@@ -191,7 +191,9 @@ A batch that is let go of without a commit is discarded.
    given is checked against the schema and every fault is listed. It keeps what the schema faults only when
    `exchange` asks it to. The tool `import_graph` does not ask, so one fault refuses the whole import, as in
    reflow2 0.105.0 (interface 11). Only `exchange` opens an import batch. A check in step 4 holds that no other
-   module does.
+   module does. A record put in an import batch by an ordinary put, and new to the design, is one the import makes
+   itself, such as the snapshot of what it replaced (interface 11, section 4, rule 11): it is written here and now, and
+   gets the stamps of any write (2026-12-23).
 7. **A link's ends must exist when the link is put** in an ordinary batch (a record put earlier in the same batch
    counts), because the check of a link needs the types at both ends. An import batch skips a link whose end is in
    neither the file nor the design and names it in the report, as reflow2 does; the rest is imported. Rules 6 and
@@ -426,7 +428,7 @@ with.
 | Commit and discard | `graph::Batch::commit`, `graph::Receipt`, `graph::Batch::discard` |
 | The view the batch writes over, the records it named, and setting the design's name | `graph::Batch::view_before_writes`, `graph::Batch::records_named`, `graph::Batch::set_name` |
 | An import batch only (section 4, rules 6, 7 and 13): an imported record and link with the times they bring, the design's id taken from the file, and what the import met | `graph::Batch::put_imported_record`, `graph::Batch::put_imported_link`, `graph::ImportedTimes`, `graph::ImportWrite`, `graph::Batch::set_id`, `graph::Batch::import_report`, `graph::ImportReport`, `graph::ImportFault` |
-| Hidden characters removed from text, for stage 3 of the call path ([interface 7](07-a-tool.md), section 4) and the import's count of them ([interface 11](11-the-import-and-export-file.md), section 4, rule 7); kept as reflow2 has it ([detailed design 3](../detailed-design/03-graph.md)) | `graph::sanitize_text`, `graph::SanitizeReport`, `graph::SanitizeReport::total`, `graph::SanitizeReport::is_clean`, `graph::SanitizeReport::merge`, `graph::SanitizeReport::describe` |
+| Hidden characters removed from text, for stage 3 of the call path ([interface 7](07-a-tool.md), section 4) and an import ([interface 11](11-the-import-and-export-file.md), section 4, rule 7); kept as reflow2 has it ([detailed design 3](../detailed-design/03-graph.md)) | `graph::sanitize_text`, `graph::SanitizeReport`, `graph::SanitizeReport::total`, `graph::SanitizeReport::is_clean`, `graph::SanitizeReport::merge`, `graph::SanitizeReport::describe` |
 | A failure (section 5), and a kind's refusal in its own words | `graph::GraphError`, `graph::GraphError::refused` |
 
 ## 10. How each function is called

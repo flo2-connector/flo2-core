@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use exchange::{ExchangeError, ExportDocument, ImportOptions, ImportReport};
+use exchange::{EarlierContent, ExchangeError, ExportDocument, ImportOptions, ImportReport};
 use graph::{Design, Expect, Properties, Reader as _, WriterFacts, props};
 
 /// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
@@ -99,6 +99,20 @@ pub fn export(design: &Design) -> ExportDocument {
 /// `exchange` may not use (owner's word of 2026-12-08); `tools`' tests import with it, where it is handed in.
 pub const NO_SETTLING: &[exchange::SettleRule] = &[];
 
+/// The keeping of a record's earlier content these tests hand an import: it stores nothing, and answers what `kinds`'
+/// would, with a name made of the record's id. `tools`' tests import with `kinds`' own.
+pub fn kept_by_a_stand_in(
+    _: &mut graph::Batch,
+    prior: &graph::Record,
+    now: &Properties,
+) -> Result<EarlierContent, graph::GraphError> {
+    let lost = |(name, was): (&String, &graph::Value)| now.get(name) != Some(was);
+    Ok(match prior.properties.iter().any(lost) {
+        true => EarlierContent::KeptIn(vec![format!("kept:{}", prior.id)]),
+        false => EarlierContent::NothingReplaced,
+    })
+}
+
 pub fn import(design: &Design, doc: &ExportDocument) -> Result<ImportReport, ExchangeError> {
     import_with(design, doc, ImportOptions::default())
 }
@@ -113,6 +127,7 @@ pub fn import_with(
         doc,
         options,
         NO_SETTLING,
+        &mut kept_by_a_stand_in,
         WriterFacts::nobody("a test"),
         WAIT,
     )

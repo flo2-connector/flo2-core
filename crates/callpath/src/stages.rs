@@ -623,8 +623,8 @@ fn check_the_arguments(
     })
 }
 
-/// Stage 3: clean a write's text; an id holding a hidden character is refused. A tool that stores what it is sent as
-/// given (`import_graph`) is not cleaned: its reply says what it found.
+/// Stage 3: clean a write's text; an id holding a hidden character is refused. The document of `import_graph` is cleaned
+/// as it is read, by `exchange`, inside or outside the call's arguments alike: its reply says what was taken out.
 fn clean_the_text(
     tool: &Tool,
     args: &mut Arguments,

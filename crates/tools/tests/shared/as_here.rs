@@ -127,12 +127,34 @@ pub const RULES: &[(&str, &str)] = &[
         "a file is read on the caller's machine",
         "section 8: `external_dependency`'s `address_baseline`",
     ),
+    (
+        WHAT_AN_IMPORT_KEPT,
+        "section 8: An import over a record the design holds",
+    ),
     ("one call answered otherwise", "answered_otherwise.json"),
     (ITS_OWN_NAME, "section 8: Where a text calls the program"),
 ];
 
 /// The rule of the program's own name, and the list of `said_otherwise.json` that holds the replies' sentences.
 const ITS_OWN_NAME: &str = "the program calls itself flo2-core";
+
+/// reflow2's note on the hidden characters of an import, before their kinds and after: it stores them.
+const HIDDEN_IN_A_DOCUMENT: [&str; 2] = [
+    "This document holds hidden characters: ",
+    ". They make text read differently to a person than to a machine. The import stored the document exactly as given, \
+     because an export's content is its identity; clean them in the source and import it again if they should not be \
+     there.",
+];
+/// flo2-core's: it takes them out (the owner's word of 2026-12-23; interface 10, section 8, "An import stores its").
+const TAKEN_OUT_OF_A_DOCUMENT: [&str; 2] = [
+    "Hidden characters were removed before this was stored: ",
+    ". They make text read differently to a person than to a machine, so flo2-core stores none of them; the zero-width \
+     joiner emoji use is kept. So an export of these records does not come back byte for byte as this document, and its \
+     content hash is another.",
+];
+
+/// The rule of what an import replaced (the owner's word of 2026-12-23): it is kept, and the reply says so.
+const WHAT_AN_IMPORT_KEPT: &str = "what an import replaced is kept";
 
 /// The end-of-batch steps a hint names once in a batch (detailed design 11, "Hints").
 const BATCH: [&str; 4] = [
@@ -261,6 +283,8 @@ pub struct SoFar {
     offered: BTreeSet<String>,
     /// Each prompt's id as reflow2 gave it, and as it is here: a hash of the prompt's text, which is said otherwise.
     pub prompts: BTreeMap<String, String>,
+    /// The snapshots an import kept what it replaced in, which an export of the design holds and reflow2's does not.
+    kept: BTreeSet<String>,
 }
 
 /// The tables, read once.
@@ -578,6 +602,18 @@ impl AsHere {
             &|id| {
                 format!(
                     "is a delivery claim, so draw SATISFIES to {id} with `create_edge` for each one that does"
+                )
+            },
+        );
+        // What an import does with the hidden characters it finds, whose count and kinds stay reflow2's.
+        said = each_named(
+            &said,
+            HIDDEN_IN_A_DOCUMENT[0],
+            HIDDEN_IN_A_DOCUMENT[1],
+            &|what| {
+                format!(
+                    "{}{what}{}",
+                    TAKEN_OUT_OF_A_DOCUMENT[0], TAKEN_OUT_OF_A_DOCUMENT[1]
                 )
             },
         );
@@ -1151,8 +1187,20 @@ impl AsHere {
             _ => return vec![format!("here {ours:?}\n  reflow2 {theirs:?}")],
         };
         let ((theirs, their_notes), (ours, our_notes)) = (theirs, ours);
+        if tool == "import_graph" {
+            let wrong = self.what_an_import_kept(ours, theirs, so_far);
+            if !wrong.is_empty() {
+                return wrong;
+            }
+        }
         let (mut a, mut a_notes) = (ours.clone(), our_notes.clone());
         self.ours(tool, &mut a);
+        if tool == "export_graph"
+            && !so_far.kept.is_empty()
+            && let Err(wrong) = without_what_was_kept(&mut a, &so_far.kept)
+        {
+            return vec![wrong];
+        }
         let mut b_notes = their_notes.clone();
         let (mut b, cut) = self.reply(tool, theirs, &mut b_notes);
         for change in put {
@@ -1256,6 +1304,45 @@ impl AsHere {
             found.extend(difference(&a_notes, &b_notes, "the notes"));
         }
         found
+    }
+
+    /// Whether an import says it kept what it replaced exactly where reflow2's own reply counts a value it changed or
+    /// removed: how many records, each with where. The field itself is one of `added.json`, taken off after this.
+    /// What it kept is remembered, for a later export.
+    fn what_an_import_kept(
+        &mut self,
+        ours: &Value,
+        theirs: &Value,
+        so_far: &mut SoFar,
+    ) -> Vec<String> {
+        let replaced = ["properties_changed", "properties_removed"]
+            .iter()
+            .filter_map(|name| theirs[*name].as_object())
+            .flat_map(Map::values)
+            .filter_map(Value::as_u64)
+            .sum::<u64>();
+        let kept = &ours["prior_state_preserved"];
+        if replaced == 0 {
+            return match kept.is_null() {
+                true => Vec::new(),
+                false => vec![format!("nothing was replaced, and it says it kept {kept}")],
+            };
+        }
+        let nodes = kept["nodes"].as_array().map_or(&[][..], Vec::as_slice);
+        let where_kept =
+            |row: &Value| row["node_id"].is_string() && !names(&row["preserved_in"]).is_empty();
+        let count = kept["count"].as_u64().unwrap_or(0);
+        if count == 0 || count > replaced || nodes.is_empty() || !nodes.iter().all(where_kept) {
+            return vec![format!(
+                "{replaced} values were replaced, and what it says it kept is {kept}"
+            )];
+        }
+        if ours["checked_only"] != json!(true) {
+            let snapshots = nodes.iter().flat_map(|row| names(&row["preserved_in"]));
+            so_far.kept.extend(snapshots);
+        }
+        self.met(WHAT_AN_IMPORT_KEPT);
+        Vec::new()
     }
 
     /// Where two answers held to a size differ in more than where a text is cut: each text the same, or cut by one or
@@ -1458,6 +1545,34 @@ fn differ_in_the_name_alone(theirs: &str, ours: &str) -> bool {
         .replace("flo2-core", "reflow2")
         .replace("FLO2-CORE", "REFLOW2");
     theirs != ours && back == theirs
+}
+
+/// An export without the snapshots an import kept, the epoch they are pinned to, and the links of either: nothing else is
+/// taken off, and one that is not there is said.
+fn without_what_was_kept(export: &mut Value, kept: &BTreeSet<String>) -> Result<(), String> {
+    const PINNED_TO: &str = "epoch:preserved-on-write";
+    let mut there = BTreeSet::new();
+    let mut its_own = |id: &Value| {
+        let id = id.as_str().unwrap_or_default();
+        let own = id == PINNED_TO || kept.contains(id);
+        if own {
+            there.insert(id.to_string());
+        }
+        own
+    };
+    if let Some(nodes) = export.get_mut("nodes").and_then(Value::as_array_mut) {
+        nodes.retain(|node| !its_own(&node["node_id"]));
+    }
+    if let Some(edges) = export.get_mut("edges").and_then(Value::as_array_mut) {
+        edges.retain(|edge| !(its_own(&edge["from_id"]) || its_own(&edge["to_id"])));
+    }
+    let missing: Vec<&String> = kept.difference(&there).collect();
+    match missing.is_empty() && there.contains(PINNED_TO) {
+        true => Ok(()),
+        false => Err(format!(
+            "the export does not hold what an import kept: {missing:?}"
+        )),
+    }
 }
 
 /// The lessons of a tool a reply gives, in their order, taken off with what is said of them.

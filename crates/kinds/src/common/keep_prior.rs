@@ -8,9 +8,13 @@
 //! `crates/reflow2-mcp/src/tools/capture.rs` (`preserve_prior`, `removed_properties`, `revision_of`, `Revision`,
 //! `edge_aware`). One change, choice K3: the snapshots of a record are read by `target_id`, an indexed property,
 //! where reflow2 read every snapshot in the design.
+//!
+//! An import keeps what it replaced here too ([`BeforeAnImport`]; the owner's word of 2026-12-23), where reflow2
+//! kept nothing: `tools` hands it to `exchange`, which may not use this module (interface 11, section 4, rule
+//! 11).
 
 use schema::names;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use graph::{Batch, Expect, GraphError, Properties, Reader, Record, Value};
 use serde::Serialize;
@@ -88,11 +92,22 @@ pub(crate) fn snapshot_state(
     id: &str,
     state: &Properties,
 ) -> Result<String, GraphError> {
-    let state_json = serde_json::to_string(state)
-        .map_err(|e| GraphError::Storage(format!("snapshot state for {id}: {e}")))?;
+    let links = snapshot_links(&*batch, id, &mut HashMap::new())?;
+    snapshot_with_links(batch, epoch, record_type, id, state, &links)
+}
+
+/// The type of each record at a link's other end, as it was read: a record many others link to is read once.
+type FarTypes = HashMap<String, Option<String>>;
+
+/// The links of `id` as `reader` holds them, as a snapshot keeps them: sorted, bookkeeping left out, as JSON.
+fn snapshot_links<R: Reader + ?Sized>(
+    reader: &R,
+    id: &str,
+    types: &mut FarTypes,
+) -> Result<String, GraphError> {
     let mut links: Vec<SnapshotLink> = Vec::new();
-    let out: Vec<graph::Link> = batch.links_out(id, None)?.collect::<Result<_, _>>()?;
-    let inn: Vec<graph::Link> = batch.links_in(id, None)?.collect::<Result<_, _>>()?;
+    let out: Vec<graph::Link> = reader.links_out(id, None)?.collect::<Result<_, _>>()?;
+    let inn: Vec<graph::Link> = reader.links_in(id, None)?.collect::<Result<_, _>>()?;
     for (link, direction) in out
         .into_iter()
         .map(|l| (l, "out"))
@@ -103,7 +118,15 @@ pub(crate) fn snapshot_state(
         } else {
             link.from.clone()
         };
-        let Some(other_type) = first_type_holding(&*batch, &other_id)? else {
+        let other_type = match types.get(&other_id) {
+            Some(read) => read.clone(),
+            None => {
+                let read = first_type_holding(reader, &other_id)?;
+                types.insert(other_id.clone(), read.clone());
+                read
+            }
+        };
+        let Some(other_type) = other_type else {
             continue;
         };
         if BOOKKEEPING_TYPES.contains(&other_type.as_str())
@@ -122,9 +145,21 @@ pub(crate) fn snapshot_state(
     links.sort_by(|a, b| {
         (&a.direction, &a.edge_type, &a.other_id).cmp(&(&b.direction, &b.edge_type, &b.other_id))
     });
-    let links_json = serde_json::to_string(&links)
-        .map_err(|e| GraphError::Storage(format!("snapshot edges for {id}: {e}")))?;
+    serde_json::to_string(&links)
+        .map_err(|e| GraphError::Storage(format!("snapshot edges for {id}: {e}")))
+}
 
+/// [`snapshot_state`], with the record's links as `links_json` gives them.
+fn snapshot_with_links(
+    batch: &mut Batch,
+    epoch: &str,
+    record_type: &str,
+    id: &str,
+    state: &Properties,
+    links_json: &str,
+) -> Result<String, GraphError> {
+    let state_json = serde_json::to_string(state)
+        .map_err(|e| GraphError::Storage(format!("snapshot state for {id}: {e}")))?;
     let base = format!("snap:{epoch}:{id}");
     let id_at = |revision: usize| {
         if revision == 1 {
@@ -143,7 +178,7 @@ pub(crate) fn snapshot_state(
         let same = |key: &str, want: &str| {
             existing.properties.get(key).and_then(Value::as_str) == Some(want)
         };
-        if same("state", &state_json) && same("edges", &links_json) {
+        if same("state", &state_json) && same("edges", links_json) {
             return Ok(existing.id);
         }
     }
@@ -161,7 +196,7 @@ pub(crate) fn snapshot_state(
             Value::String(record_type.to_string()),
         ),
         ("state".to_string(), Value::String(state_json)),
-        ("edges".to_string(), Value::String(links_json)),
+        ("edges".to_string(), Value::String(links_json.to_string())),
     ]);
     batch.put_record(names::record::SNAPSHOT, &snap, props, Expect::New)?;
     batch.put_link(
@@ -299,6 +334,52 @@ pub fn preserve_prior(
     prior: &Record,
     now: &Properties,
 ) -> Result<(), GraphError> {
+    keep(batch, prior, now, |batch| {
+        snapshot_links(batch, &prior.id, &mut HashMap::new())
+    })
+    .map(|_| ())
+}
+
+/// What was done with a record's earlier content.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Kept {
+    /// Nothing it held was replaced or removed.
+    NothingReplaced,
+    /// These snapshots hold every value replaced, one of them the whole content or each some of it.
+    In(Vec<String>),
+    /// No snapshot could be taken, and why: the write stands, as in reflow2.
+    Not(String),
+}
+
+/// The keeping of what one import replaced: the same snapshot, of the same content, in the same epoch as a revise keeps.
+#[derive(Debug, Default)]
+pub struct BeforeAnImport {
+    types: FarTypes,
+}
+
+impl BeforeAnImport {
+    /// Keep what `prior` held, the record as the design held it before the import, when `now` lost some of it. Asked
+    /// once the whole document is in the batch, so that a snapshot the document brings counts and is never written over.
+    /// The links kept beside the content are the ones the record had before the import, as the content is.
+    pub fn keep(
+        &mut self,
+        batch: &mut Batch,
+        prior: &Record,
+        now: &Properties,
+    ) -> Result<Kept, GraphError> {
+        let types = &mut self.types;
+        keep(batch, prior, now, |batch| {
+            snapshot_links(batch.view_before_writes(), &prior.id, types)
+        })
+    }
+}
+
+fn keep(
+    batch: &mut Batch,
+    prior: &Record,
+    now: &Properties,
+    links: impl FnOnce(&Batch) -> Result<String, GraphError>,
+) -> Result<Kept, GraphError> {
     let replaced: Vec<String> = now
         .iter()
         .filter(|(k, v)| prior.properties.get(*k).is_some_and(|old| old != *v))
@@ -306,26 +387,34 @@ pub fn preserve_prior(
         .chain(removed(&prior.properties, now))
         .collect();
     if replaced.is_empty() {
-        return Ok(());
+        return Ok(Kept::NothingReplaced);
     }
     let hash = graph::content_hash(&prior.properties);
-    let kept = coverage(&*batch, &prior.id, &hash, &replaced, &prior.properties)?;
-    if kept.whole.is_some() || replaced.iter().all(|f| kept.by_field.contains_key(f)) {
-        return Ok(());
+    let held = coverage(&*batch, &prior.id, &hash, &replaced, &prior.properties)?;
+    if let Some(whole) = held.whole {
+        return Ok(Kept::In(vec![whole]));
     }
+    if replaced.iter().all(|f| held.by_field.contains_key(f)) {
+        let mut each: Vec<String> = held.by_field.into_values().collect();
+        each.sort();
+        each.dedup();
+        return Ok(Kept::In(each));
+    }
+    let links = links(batch)?;
     let taken = ensure_preserve_epoch(batch).and_then(|()| {
-        snapshot_state(
+        snapshot_with_links(
             batch,
             PRESERVE_EPOCH,
             &prior.record_type,
             &prior.id,
             &prior.properties,
+            &links,
         )
     });
     match taken {
-        Ok(_) => Ok(()),
+        Ok(snapshot) => Ok(Kept::In(vec![snapshot])),
         Err(e @ (GraphError::Storage(_) | GraphError::Stopped)) => Err(e),
-        Err(_) => Ok(()),
+        Err(refused) => Ok(Kept::Not(refused.to_string())),
     }
 }
 

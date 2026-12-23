@@ -392,6 +392,28 @@ fn an_import_brings_both_times_back_and_raises_the_designs_newest_to_them(backen
     assert_eq!((x.words, x.answered), (Some(ahead(13)), None));
 }
 
+/// A record an import makes that its file does not state, such as the snapshot of what it replaced, is written here and
+/// now: it has the times of any write, and does not read as brought.
+fn a_record_an_import_makes_itself_is_stamped_as_written_here(backend: Backend) {
+    let design = backend.design();
+    let mut b = design
+        .import_batch(Duration::from_secs(1), WriterFacts::nobody("a test"), false)
+        .unwrap();
+    b.put_imported_record("Requirement", "req:x", req("X"), None)
+        .unwrap();
+    b.put_record("Requirement", "req:made", req("Made"), Expect::New)
+        .unwrap();
+    b.commit().unwrap();
+    let brought = stamps(&design, "req:x");
+    assert_eq!(
+        (brought.created, brought.origin),
+        (None, StampOrigin::Imported)
+    );
+    let made = stamps(&design, "req:made");
+    assert_eq!(made.origin, StampOrigin::Written);
+    assert!(made.created.is_some() && made.changed.is_some() && made.words.is_some());
+}
+
 fn a_property_under_either_newer_name_is_refused_in_words_of_its_own(backend: Backend) {
     let design = backend.design();
     let mut b = batch(&design);
@@ -437,5 +459,6 @@ on_both_backends!(
     marking_an_answer_writes_its_time_and_nothing_else_and_makes_no_entry_in_the_list,
     with_the_clock_set_back_the_two_newer_times_still_go_forward_and_the_older_two_follow_the_clock,
     an_import_brings_both_times_back_and_raises_the_designs_newest_to_them,
+    a_record_an_import_makes_itself_is_stamped_as_written_here,
     a_property_under_either_newer_name_is_refused_in_words_of_its_own,
 );

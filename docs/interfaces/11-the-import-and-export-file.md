@@ -162,9 +162,28 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
    have been written and whether it would have been refused. It also counts the steps of a line of reasoning the
    file holds, and says that flo2-core stores them and does not evaluate them (decided on 2026-12-03). The count
    is of the records of the step type, made as the file is read.
-7. **A document is stored as given, hidden characters included.** An export's content is its identity, so an
-   import changes none of it. The caller can ask what a document holds in hidden characters, by record and link
-   field, and `import_graph`'s reply says what was found.
+7. **Hidden characters are taken out of a document's texts, and the reply says so** (the owner's word of 2026-12-23;
+   until then a document was stored as given, as in reflow2, and the reply said what it held). The cleaning is
+   `graph`'s, the one every other write goes through, over each text a record's or a link's properties hold, at any
+   depth. `hidden_characters` in the reply says how many were taken out, of which kinds, and from which fields, the
+   first 20 named and the rest counted; a check says it of what the import would do.
+   - *An id is never cleaned, it is a fault*, since the cleaned one would name another record: a record's own id, a
+     link's two ends, the design's where an empty design would take it, and one in a property declared to name a
+     record or paired with a link. An import knows from the file and the schema which texts are ids, so it guesses at
+     none: a text that only reads like one, such as an address, is cleaned. (Stage 3 of the call path has no schema to
+     ask, and refuses any text that reads as an id; [interface 7](07-a-tool.md), section 4.)
+   - *A property's name is not cleaned*, here or on any other write.
+   - *The file is judged as it came.* Its content hash is worked out of the file before anything is taken out, so a
+     file that holds such characters and matches its own hash gives no `integrity_note`.
+   - **What is stored is then not what the file holds, and an export of it has another content hash.** That is so of a
+     design whose stored words hold such a character, brought in by an import before this date or held by reflow2: it
+     does not come back byte for byte from an export and an import. The reply says it. One of the 80 designs measured on
+     2026-12-02 is one ([the checks](../checks.md), section 10).
+   - *It settles.* The same document again changes nothing, though its reply says again what the file holds; and a design
+     so cleaned comes back byte for byte from its own export.
+   - *A pinned design* (section 1) is watched by its file as it stands, so its fingerprint does not move. Read or
+     searched, it is an import and shows the cleaned text; one with such an id is `unreadable`, with why, and still
+     watched.
 8. **Which stored values settle intent is handed in.** The table is `kinds`': a record type, the property read,
    and when its value settles. `tools` hands it to each import, and `proposals_only` and the report's count of
    records arriving settled without a signature read it. `exchange` keeps no copy.
@@ -180,6 +199,26 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
     written under ([detailed design 2](../detailed-design/02-schema.md), section 3), an empty design that takes the
     file's id included. Held since 2026-12-22 by `crates/exchange/tests/restated_from_reflow2.rs`,
     `a_file_stamped_with_another_schema_version_imports_as_any_other`.
+
+11. **What an import replaces is kept** (the owner's word of 2026-12-23; until then it was kept nowhere, as in
+    reflow2). When the document replaced or removed a value of a record the design held, what the record held, with the
+    links it had, is kept in a snapshot, the one a revise takes: pinned to the epoch `epoch:preserved-on-write`, and
+    not taken when a snapshot already holds it.
+    - *The reply names the record and where*, in `prior_state_preserved`: how many records, and the first 10 with
+      their snapshots. The rest are found from the record, by its HAS_SNAPSHOT links. So the reply does not grow with
+      the document. A record brought in as it stands is not named, nor one that only gained a value.
+    - *It is asked once the whole document is in the batch*, so a snapshot the document brings counts as one that
+      holds the earlier content, and is never written over. The links kept are the ones the record had before.
+    - *A link's own properties are kept with a record that changed*, among its links. A link written over beside records
+      that did not change is not kept, as no other write keeps one: this rule is of records.
+    - *It is one batch still.* The snapshots are in the import's own batch, and go with it when it is let go: a check
+      says what would be kept and writes nothing. They are written here and now and are stamped so, where the file's
+      own records have the times it brings.
+    - *Into a design that holds none of the document's records nothing is replaced*, so a restore or a move into an
+      empty design stores the document and nothing beside it.
+    - *How content is kept is handed in*, as the table of rule 8 is: it is `kinds`', and `exchange` may use only
+      `graph` and `schema`. A record may have 64 snapshots in one epoch; past that the import stands, as any write
+      does, and the reply names the record under `not_preserved_nodes` with why.
 
 ## 5. Failures
 
@@ -213,6 +252,7 @@ design across is allowed to keep what the tool would refuse. The owner agreed th
 
 | In reflow2 | Here | Finding answered (reflow2 as found) |
 |---|---|---|
+| An import stores hidden characters, says so, and keeps nothing of what it replaces | it takes them out and says so, refuses an id that holds one, and keeps what it replaces, naming the records (section 4, rules 7 and 11; built 2026-12-23) | none; the owner's word of 2026-12-23 |
 | An import writes through the same functions as any write, with a mode | `exchange` opens an import batch, which only it can open | the `exchange` entry of the module list |
 | Three conversions of old data run every time a design is opened, by scanning | done once, as a file is imported | section 2, opening a design |
 | An export holds the design's one lock while it reads everything | an export reads one view | section 8, row 1 |
@@ -321,6 +361,13 @@ For step 4.
   property, and the next time written there is later than both. A file made with `stamps` alone brings neither.
 - An import with one faulty record writes nothing and lists that record.
 - An import with `check_only` leaves the commit number unchanged.
+- An import takes the hidden characters out of a document's texts, at any depth and on links, names the fields and leaves
+  the file's own hash to stand; the same document again changes nothing; an id that holds one is a fault, beside every
+  other. A check says the same and writes nothing (`crates/exchange/tests/interface_11.rs`).
+- An import over a record keeps what it held, with its links, and names it; one brought in as it stands is not named; a
+  snapshot the document brings is neither taken twice nor written over (`crates/tools/tests/exchange_handlers.rs`). Into
+  an empty design nothing is asked to be kept, and what is stored is the document, its times among it. Fifteen hundred
+  records replaced are counted, and ten named (`crates/exchange/tests/interface_11.rs`).
 - After an import, opening the design reads no record (read counter), and each of the three conversions has left
   nothing for an open to do.
 - An export taken while a batch commits holds either all of that batch or none of it.
@@ -349,7 +396,8 @@ changing this table in the same pull request.
 | An import and its arguments (section 4) | `exchange::import`, `exchange::ImportOptions` |
 | The report (section 4, rule 6): what was written, what a check would write, the count of reasoning steps | `exchange::ImportReport`, `exchange::WouldWrite`, `exchange::ReasoningSteps` |
 | The third one-time conversion's part of the report (section 4, rule 4), and its line for a person | `exchange::TwinRepairs`, `exchange::TwinRepairs::is_empty`, `exchange::TwinRepairs::total`, `exchange::TwinRepairs::summary` |
-| What a document holds in hidden characters (section 4, rule 7) | `exchange::scan_hidden_characters` |
+| What was taken out of a document's texts in hidden characters (section 4, rule 7; until 2026-12-23 the ask that said what it held) | `exchange::HiddenCharacters` |
+| What an import replaced, and where it is kept (section 4, rule 11; added 2026-12-23): the function handed in that keeps it, what it answers for one record, and the report's part | `exchange::KeepEarlier`, `exchange::EarlierContent`, `exchange::PriorStatePreserved`, `exchange::KeptRecord`, `exchange::LostRecord` |
 | The table of which stored values settle intent, handed in (section 4, rule 8) | `exchange::SettleRule`, `exchange::SettleWhen` |
 | A failure (section 5) | `exchange::ExchangeError` |
 
@@ -378,5 +426,4 @@ exchange::TwinRepairs::summary(&self) -> Option<String>
 exchange::TwinRepairs::total(&self) -> usize
 exchange::export_with_words_and_answers(view: &impl Reader, graph_id: &str) -> Result<ExportDocument, ExchangeError>
 exchange::fingerprint(view: &impl Reader, graph_id: &str) -> Result<Fingerprint, ExchangeError>
-exchange::scan_hidden_characters(doc: &ExportDocument) -> Option<serde_json::Value>
 ```

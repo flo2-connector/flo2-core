@@ -64,6 +64,11 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
         "with `stamps`, the two times flo2-core keeps beside a record and reflow2 does not (2026-12-17, increment \
          \"a change leaves something owed\", step 1)",
     ),
+    (
+        "snapshot_before_change",
+        "rationale",
+        "why the change is made, as `add_change_event` takes it (2026-12-23, the four faults copied from reflow2)",
+    ),
 ];
 
 /// Arguments flo2-core adds to every tool that writes, and to no tool that reads: the argument, why.
@@ -93,8 +98,9 @@ const SKILLS: [&str; 5] = [
 const NOT_EVALUATED: &str = "a report reading a line of reasoning, which flo2-core stores and does not evaluate \
      (interface 10, section 8)";
 
-const NOT_DONE: &str = "what reflow2 does here and flo2-core does not: it measures no file and asks no server over \
-     the network (interface 10, section 8)";
+const NOT_DONE: &str = "what reflow2 does here and flo2-core does not: it measures no file, asks no server over the \
+     network, reads no setting for `loop_status`' time, and stores no hidden character nor loses what a node held in an \
+     import (interface 10, section 8)";
 
 /// Each place where flo2-core's words differ from reflow2's in a tool's entry: the tool; the place (its
 /// `description`, an `argument`, one of `$defs`, or the shape of its reply, `outputSchema`); the tools and skills of
@@ -399,6 +405,19 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
     (
         "external_dependency",
         "argument design_address",
+        &[],
+        NOT_DONE,
+    ),
+    ("add_change_event", "$defs ChangeFileReq", &[], NOT_DONE),
+    ("add_change_event", "argument checksums", &[], NOT_DONE),
+    ("import_graph", "description", &[], NOT_DONE),
+    ("link_artifact", "description", &[], NOT_DONE),
+    ("link_artifact", "argument checksum", &[], NOT_DONE),
+    ("loop_status", "argument time_budget_ms", &[], NOT_DONE),
+    ("reconcile_artifacts", "argument observed", &[], NOT_DONE),
+    (
+        "set_artifact_checksums",
+        "$defs ChecksumAcceptReq",
         &[],
         NOT_DONE,
     ),
@@ -776,7 +795,7 @@ fn each_reworded_place_leaves_out_the_tools_it_names_and_nothing_flo2_core_serve
         let skills_named = left_out.iter().filter(|n| SKILLS.contains(*n)).count();
         let expected = match (*why == NOT_EVALUATED, skills_named, items) {
             (true, _, _) => NOT_EVALUATED,
-            // The two that say what is not done name no tool: nothing is left out but the claim.
+            // The ones that say what is not done name no tool: nothing is left out but the claim.
             _ if left_out.is_empty() => NOT_DONE,
             (false, 0, 0) => NOT_KEPT,
             (false, 0, n) if n == left_out.len() => AS_AN_ITEM,

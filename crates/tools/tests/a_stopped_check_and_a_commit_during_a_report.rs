@@ -78,6 +78,7 @@ fn imported_at(place: &store::Place) -> Assembled {
         &doc,
         ImportOptions::default(),
         &tools::on_exchange::settling(),
+        &mut tools::on_exchange::keeping_earlier(),
         WriterFacts::nobody("a check"),
         Duration::from_secs(10),
     )

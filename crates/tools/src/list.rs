@@ -44,7 +44,10 @@ use serde_json::{Map, Value};
 /// impact-check), or the pointer is left out.
 ///
 /// Since 2026-12-23 it also holds two sentences that say what reflow2 does and flo2-core does not (interface 10,
-/// section 8): `external_dependency` asks no server over the network, and `reconcile_artifacts` measures no file.
+/// section 8): `external_dependency` asks no server over the network, and `reconcile_artifacts` measures no file. Since
+/// the four faults copied from reflow2 were fixed, the same day, it says so too wherever a tool takes a checksum, and
+/// `loop_status` names no setting of the server's; and `import_graph` says that it keeps what a node held and takes out
+/// hidden characters.
 pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "acknowledge_gaps",
@@ -66,6 +69,18 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "add_change_event",
         "by someone\nwho was there — the `why` skill's interviews), or `unknown`",
         "by someone\nwho was there), or `unknown`",
+    ),
+    (
+        "add_change_event",
+        "Its new checksum. Left out, it is measured where it can be read (a\nserver holding the tree, or a local \
+         client); elsewhere pass it.",
+        "Its new checksum (`sha256:<hex>`), worked out by you: flo2-core measures no\nfile, and refuses an item \
+         with none.",
+    ),
+    (
+        "add_change_event",
+        "`{artifact_id, checksum?}`; a checksum left out is measured where it\ncan be read. Every artifact",
+        "`{artifact_id, checksum}`, the checksum worked out by you. Every artifact",
     ),
     (
         "add_component",
@@ -272,9 +287,43 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "failed on it.",
     ),
     (
+        "import_graph",
+        "so a property the document leaves out is removed (counted in `properties_removed` / `properties_changed`).",
+        "so a property the document leaves out is removed (counted in `properties_removed` / `properties_changed`), \
+         and what the node held before is kept (`prior_state_preserved` says where).",
+    ),
+    (
+        "import_graph",
+        "an edge whose endpoint is missing is reported, not dropped. IDENTITY:",
+        "an edge whose endpoint is missing is reported, not dropped. Hidden characters are taken out of its text \
+         and named in the reply (`hidden_characters`); an id that holds one is refused. IDENTITY:",
+    ),
+    (
+        "link_artifact",
+        "OMIT `checksum` for a file under the project root: the server measures it (sha256, never content) and \
+         records `checksum_basis: measured`; a supplied one is `asserted` and the reply says whether it agrees.",
+        "GIVE `checksum`, worked out by you (sha256 of the file): flo2-core measures no file itself, records yours \
+         as `checksum_basis: asserted`, and registers a file given none with no baseline.",
+    ),
+    (
+        "link_artifact",
+        "compares against later. OMIT IT when the file is under the project root:\nsince 2026-09-18 the server \
+         measures it (sha256) and records\n`checksum_basis: measured`; a supplied value is recorded as \
+         `asserted`,\nand the reply says whether it agrees with what was measured. Supply one\nonly for a location \
+         this server cannot reach.",
+        "compares against later. GIVE IT, worked out by you (`sha256:<hex>`):\nflo2-core measures no file itself, \
+         so it records your value as\n`checksum_basis: asserted`. Left out, the file is registered with \
+         no\nbaseline, and a later edit to it cannot be told.",
+    ),
+    (
         "loop_status",
         "Bounded; `compare_designs` lists every change.",
         "Bounded.",
+    ),
+    (
+        "loop_status",
+        "it has (default 20,000, or the server's REFLOW2_LOOP_STATUS_BUDGET_MS).",
+        "it has (default 20,000).",
     ),
     (
         "plan_epoch",
@@ -318,6 +367,15 @@ pub const EDITS: &[(&str, &str, &str)] = &[
          basis (asserted, never measured: this server does not hold the tree).",
     ),
     (
+        "reconcile_artifacts",
+        "OPTIONAL since 2026-09-18: omitted, the server measures every\nregistered artifact that has a location \
+         under the project root itself\n(basis `measured`) and the reply's `measurement` block says what it\ncould \
+         and could not reach; supplied, your observations are used as\ngiven (basis `asserted`). A server that does \
+         not hold the tree refuses\nan omitted sweep by name.",
+        "flo2-core measures no file itself: your observations are used as given\n(basis `asserted`), and a call \
+         that leaves them out is refused by name.",
+    ),
+    (
         "reconcile_verification",
         "this about the outcomes, reconcile_deployment about what runs.",
         "this about the outcomes.",
@@ -358,6 +416,13 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "search_design",
         "the claim it was a route to. reasoning_report on that claim reads the route in full.",
         "the claim it was a route to.",
+    ),
+    (
+        "set_artifact_checksums",
+        "Omitted: measured by the server under the project root (basis\n`measured`); supplied: recorded as \
+         `asserted`.",
+        "The file's checksum (`sha256:<hex>`), worked out by you and recorded as\n`asserted`: flo2-core measures no \
+         file, and refuses an item with none.",
     ),
     (
         "set_decision_status",
@@ -548,6 +613,8 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 ///
 /// `export_graph`'s `words_and_answer_stamps` (2026-12-17; increment "a change leaves something owed", step 1):
 /// with `stamps`, the export also carries the two times flo2-core keeps beside a record and reflow2 does not.
+///
+/// `snapshot_before_change`'s `rationale` (2026-12-23): why the change is made, as `add_change_event` takes it.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
@@ -555,7 +622,25 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("set_decision_status", "scheduled_for", SCHEDULED_FOR),
     ("set_requirement_status", "scheduled_for", SCHEDULED_FOR),
     EXPORT_GRAPH_WORDS_AND_ANSWER_STAMPS,
+    SNAPSHOT_BEFORE_CHANGE_RATIONALE,
 ];
+
+/// `snapshot_before_change`'s `rationale`, as a row of [`ADDED`]: the words of `add_change_event`'s where they fit.
+const SNAPSHOT_BEFORE_CHANGE_RATIONALE: (&str, &str, &str) = (
+    "snapshot_before_change",
+    "rationale",
+    concat!(
+        r#"{"#,
+        r#"  "default": null,"#,
+        r#"  "description": "WHY the change is made: the reasoning, the lesson, what guards against it happening "#,
+        r#"again. Kept on the ChangeEvent as its `rationale`, as add_change_event keeps it. OPTIONAL, and leaving "#,
+        r#"it out is a true answer: absent means nobody said, nothing is written in its place, and it is never "#,
+        r#"inferred from `change_type`. A ChangeEvent that is already there keeps the one it holds when this is "#,
+        r#"left out. flo2-core's own: reflow2 0.105.0 does not take it.","#,
+        r#"  "type": ["string", "null"]"#,
+        r#"}"#,
+    ),
+);
 
 /// `export_graph`'s `words_and_answer_stamps`, as a row of [`ADDED`].
 const EXPORT_GRAPH_WORDS_AND_ANSWER_STAMPS: (&str, &str, &str) = (

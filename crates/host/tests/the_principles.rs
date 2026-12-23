@@ -422,11 +422,18 @@ fn a_file_is_followed_to_the_need_it_serves_and_a_break_on_the_way_is_named() {
             .unwrap()
     };
     let before = defects();
-    // Brought in by a file, so that no author is written beside it: reflow2 0.105.0 counts a link to its author as one
-    // that says what a file is for, and so does this program.
-    let lone = json!({"nodes": [{"node_type": "Artifact", "node_id": "art:lone",
-        "properties": {"name": "lone.dwg", "artifact_type": "drawing", "location": "lone.dwg"}}]});
-    mill.call("import_graph", json!({"document": lone}));
+    // Its author is written beside it, as on every write for a person who is named. reflow2 0.105.0 counts that link as
+    // one that says what a file is for; here it does not count (the owner's word of 2026-12-23).
+    mill.call(
+        "add_artifact",
+        json!({"id": "art:lone", "name": "lone.dwg", "artifact_type": "drawing", "location": "lone.dwg"}),
+    );
+    let (_, links) = mill.read("art:lone");
+    let links: Vec<(&str, &str)> = links
+        .iter()
+        .map(|(t, to, _)| (t.as_str(), to.as_str()))
+        .collect();
+    assert_eq!(links, [("AUTHORED_BY", "who:ann")]);
     assert_eq!(defects(), before + 1, "a file that serves nothing");
     mill.call(
         "realizes",
@@ -575,8 +582,8 @@ fn hide(value: &mut Value) -> usize {
 /// character in each text of it: none is stored, and the reply says that they were taken out and from where. A tool added
 /// later is under it as soon as a call of it is captured, and fails until one is.
 ///
-/// `import_graph` stores a document as it was given, so that a design goes in and comes out unchanged, and its reply says
-/// which records and links hold hidden characters. reflow2 0.105.0 answers the same.
+/// `import_graph` takes them out as it reads its document, and its reply says which records and links held them (the
+/// owner's word of 2026-12-23). reflow2 0.105.0 stores a document as it was given and reports what it holds.
 #[test]
 fn every_tool_that_writes_keeps_no_hidden_character_and_says_what_it_took_out() {
     let program = Program::new(callpath::VERSION).expect("the call path");
@@ -694,14 +701,17 @@ fn every_tool_that_writes_keeps_no_hidden_character_and_says_what_it_took_out() 
     let answer =
         ask(&design, "import_graph", &json!({"document": document})).unwrap()["structuredContent"]
             .clone();
-    assert!(
-        held(&design).contains(HIDDEN),
-        "a document is stored as given"
+    assert!(!held(&design).contains(HIDDEN), "an import stored one");
+    let taken_out = &answer["hidden_characters"];
+    assert_eq!(
+        taken_out["fields"],
+        json!(["node req:lid.name"]),
+        "{answer}"
     );
-    let said = answer["hidden_characters"].to_string();
-    assert!(
-        said.contains("req:lid"),
-        "and the reply says where: {answer}"
+    assert_eq!(
+        taken_out["found"]["hidden_formatting"],
+        json!(1),
+        "{answer}"
     );
 }
 
@@ -849,7 +859,8 @@ fn a_shared_name_joins_no_two_records_and_the_link_that_does_says_who_and_why_an
 /// The template's rule on claims, where two people, or a file, say one thing. Said as two records, each keeps its own
 /// author; said again on one record, both are its authors, the earlier words are kept whole and the reply says where. A
 /// disagreement is held as a link between the two, and neither loses its words. A file's words over a record already there
-/// are counted in the reply, and refused where the import was asked only to add. An acceptance names who gave it: nobody
+/// are counted in the reply, which names the record and where its earlier words are kept, and refused where the import was
+/// asked only to add. An acceptance names who gave it: nobody
 /// gives another's, and one that names nobody says so.
 #[test]
 fn two_sources_of_one_statement_are_both_kept_and_an_acceptance_names_who_gave_it() {
@@ -936,6 +947,10 @@ fn two_sources_of_one_statement_are_both_kept_and_an_acceptance_names_who_gave_i
         json!({"Requirement.statement": 1}),
         "{written}"
     );
+    let kept = &written["prior_state_preserved"]["nodes"][0];
+    assert_eq!(kept["node_id"], "req:stop", "{written}");
+    let (kept, _) = mill.read(kept["preserved_in"][0].as_str().unwrap());
+    assert!(kept["state"].as_str().unwrap().contains(first), "{kept}");
 
     let accept = |approver: Option<&str>| {
         let mut given = json!({"requirement_id": "req:brake", "status": "accepted"});

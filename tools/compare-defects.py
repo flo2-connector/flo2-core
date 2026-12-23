@@ -10,7 +10,9 @@ repair put back on each row from the one it sends per kind, and its parking sent
 Counted apart as EXPLAINED, because reflow2 finds or leaves them with its reasoning evaluator, which is not carried
 (decided 2026-12-03; the owner's choice of 2026-12-13 for this comparison): a row only flo2-core gives, of a
 contradiction or a set-up not followed through, that names a record in a line of reasoning; and a row only reflow2
-gives, of a single point of failure in a line of reasoning. Every other difference counts.
+gives, of a single point of failure in a line of reasoning. Explained too is a row only flo2-core gives of a file that
+nothing says the purpose of, when it is linked to its author: reflow2 counts that link as one that says it (the owner's
+word of 2026-12-23). Every other difference counts.
 
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12 hex
 digits of its SHA-256, the rows each side gives, how many match, how many are explained, and how many differ, by kind.
@@ -42,6 +44,7 @@ def said_otherwise(*lists):
 
 
 PARKS_HELD = said_otherwise("parks_held")
+A_FILE_AND_ITS_AUTHOR = said_otherwise("a file and its author")
 EVALUATOR_KINDS = {"contradiction", "unresolved_setup"}
 # The words of a single point of failure in a line of reasoning, which reflow2's evaluator finds (not carried).
 REASONING_SINGLE_POINT = "every line of reasoning concluding "
@@ -128,6 +131,8 @@ def main():
             if isinstance(row.get("repair_is_a_judgement"), str):
                 for reflow2s, flo2s in PARKS_HELD:
                     row["repair_is_a_judgement"] = row["repair_is_a_judgement"].replace(reflow2s, flo2s)
+            for reflow2s, flo2s in A_FILE_AND_ITS_AUTHOR:
+                row["message"] = row["message"].replace(reflow2s, flo2s)
             theirs.append(row)
         reasoning = {}
         mine = []
@@ -138,11 +143,15 @@ def main():
         a = collections.Counter(canon(r) for r in mine)
         b = collections.Counter(canon(r) for r in theirs)
         matched = sum((a & b).values())
+        with open(path, encoding="utf-8") as f:
+            authored = {e["from_id"] for e in json.load(f)["edges"] if e["edge_type"] == "AUTHORED_BY"}
         explained = 0
         unexplained = collections.Counter()
         for c, n in (a - b).items():
-            kind = json.loads(c)["category"]
-            if kind in EVALUATOR_KINDS and reasoning[c]:
+            row = json.loads(c)
+            kind = row["category"]
+            of_a_file = kind == "orphan_node" and row["message"].startswith("Artifact ")
+            if kind in EVALUATOR_KINDS and reasoning[c] or of_a_file and authored.issuperset(row["affected_ids"]):
                 explained += n
             else:
                 unexplained["ours_only:" + kind] += n

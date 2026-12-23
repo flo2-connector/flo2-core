@@ -8,7 +8,8 @@
 //! `snapshot_node`, `add_change_event_record`, `pin_at_epoch`, `changed`, `epoch_is_planned`,
 //! `epoch_not_happened`). reflow2's order of steps is kept. One difference, on the owner's word of 2026-12-08: a
 //! `CHANGED` link drawn again keeps the properties an acceptance put on it, and only its `action` is set, where
-//! reflow2 replaced the whole link.
+//! reflow2 replaced the whole link. Another, on the owner's word of 2026-12-23: `snapshot_before_change` takes the
+//! change's reason, `rationale`, as `add_change_event` does; reflow2's cannot be told one.
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
 use schema::names;
@@ -232,6 +233,10 @@ pub struct SnapshotBeforeChange {
     pub repair: Option<String>,
     #[serde(default)]
     pub stands_in_for: Option<String>,
+    /// Why the change is made, in the caller's words. flo2-core's own argument (interface 10, section 11): left out,
+    /// nothing is written for it, and a change already recorded keeps the reason it holds.
+    #[serde(default)]
+    pub rationale: Option<String>,
 }
 
 /// What `snapshot_before_change` wrote: the snapshot of the record as it stood, none for a record being added, and
@@ -240,6 +245,8 @@ pub struct SnapshotBeforeChange {
 pub struct Recorded {
     pub prior_snapshot: Option<Record>,
     pub current: Record,
+    /// The name swallowed the reason, which did not arrive, as `add_change_event` says it.
+    pub absorbed_markup: Option<crate::common::prose::AbsorbedMarkup>,
 }
 
 /// Record a change to a record in an epoch, taking a snapshot of the record as it stands first unless it is being
@@ -281,6 +288,10 @@ pub fn snapshot_before_change(
         batch.record(names::record::SNAPSHOT, &id)?
     };
 
+    let absorbed_markup = crate::common::prose::absorbed_markup(&[
+        ("name", Some(&args.name)),
+        ("rationale", args.rationale.as_deref()),
+    ]);
     let mut set = Properties::new();
     set.insert("name".into(), Value::String(args.name));
     set.insert("change_type".into(), Value::String(args.change_type));
@@ -292,6 +303,9 @@ pub fn snapshot_before_change(
         if let Repair::ContainedSymptom(s) = r {
             set.insert("stands_in_for".into(), Value::String(s.clone()));
         }
+    }
+    if let Some(why) = args.rationale {
+        set.insert("rationale".into(), Value::String(why));
     }
     crate::common::fields::revise_or_create(
         batch,
@@ -323,6 +337,7 @@ pub fn snapshot_before_change(
     Ok(Recorded {
         prior_snapshot,
         current,
+        absorbed_markup,
     })
 }
 
@@ -782,6 +797,36 @@ mod tests {
             r.current.properties["change_type"],
             Value::String("requirement_creep".into())
         );
+    }
+
+    /// The reason a caller gives is kept where a change event keeps its reason, and nothing is written for one it did not
+    /// give: neither a value in its place nor anything over a reason already there.
+    #[test]
+    fn a_reason_given_before_a_change_is_the_events_rationale_and_none_is_put_for_one_not_given() {
+        let d = setup("arrived");
+        let mut b = batch(&d);
+        let r = snapshot_before_change(&mut b, args("modified")).unwrap();
+        assert_eq!(r.current.properties.get("rationale"), None);
+        assert_eq!(r.current.properties.get("rationale_basis"), None);
+        let why = "The old pump could not keep up.";
+        let with = |rationale: Option<&str>| SnapshotBeforeChange {
+            rationale: rationale.map(str::to_string),
+            ..args("modified")
+        };
+        for given in [Some(why), None] {
+            let r = snapshot_before_change(&mut b, with(given)).unwrap();
+            assert_eq!(r.current.properties["rationale"], Value::String(why.into()));
+            assert_eq!(r.absorbed_markup, None);
+        }
+        let swallowed = SnapshotBeforeChange {
+            name: "The pump is faster</name>\n<parameter name=\"rationale\">It could not keep up."
+                .into(),
+            ..args("modified")
+        };
+        let said = snapshot_before_change(&mut b, swallowed)
+            .unwrap()
+            .absorbed_markup;
+        assert_eq!(said.expect("said").lost, ["rationale"]);
     }
 
     #[test]

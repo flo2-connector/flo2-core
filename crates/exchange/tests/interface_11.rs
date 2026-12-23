@@ -488,6 +488,7 @@ fn an_imported_record_carries_no_author_link_the_document_did_not_hold() {
         &export(&a_design()),
         ImportOptions::default(),
         common::NO_SETTLING,
+        &mut common::kept_by_a_stand_in,
         someone,
         WAIT,
     )
@@ -574,4 +575,230 @@ fn reflow2_imports_a_flo2_core_export_with_no_fault() {
             ours.edges.len()
         );
     }
+}
+
+/// A character a person does not see and a machine reads.
+const HIDDEN: &str = "\u{200B}";
+
+/// A document that holds one in a text, in a list and a map of texts, and on a link, and nowhere in an id. Its content
+/// hash is its own, and the text of its address reads like an id and is none.
+fn with_hidden_characters() -> ExportDocument {
+    let text = format!(
+        r#"{{"graph_id": "3333333333333333", "nodes": [
+            {{"node_type": "Requirement", "node_id": "req:lid", "properties":
+                {{"name": "The{HIDDEN} lid", "statement": "The \u202elid\u202c shuts.",
+                  "notes": ["one", "t{HIDDEN}wo"], "seen": {{"at": "no{HIDDEN}on"}}}}}},
+            {{"node_type": "Artifact", "node_id": "art:lid", "properties":
+                {{"name": "lid.dwg", "location": "https://example.org/lid{HIDDEN}.dwg"}}}},
+            {{"node_type": "Contributor", "node_id": "who:ann", "properties": {{"name": "Ann"}}}}],
+            "edges": [{{"edge_type": "AUTHORED_BY", "from_id": "req:lid", "to_id": "who:ann", "properties":
+                {{"roles": ["author"], "note": "said{HIDDEN} aloud"}}}}]}}"#
+    );
+    let mut document = doc(&text);
+    document.content_hash = Some(document.compute_content_hash());
+    document
+}
+
+#[test]
+fn an_import_takes_out_hidden_characters_and_says_which_and_from_where() {
+    let document = with_hidden_characters();
+    let g = empty();
+    let asked = ImportOptions {
+        check_only: true,
+        ..ImportOptions::default()
+    };
+    let before = commit_number(&g);
+    let checked = import_with(&g, &document, asked).unwrap();
+    assert_eq!(commit_number(&g), before, "a check writes nothing");
+    let report = import(&g, &document).unwrap();
+    let fields = [
+        "node req:lid.name",
+        "node req:lid.notes[1]",
+        "node req:lid.seen.at",
+        "node req:lid.statement",
+        "node art:lid.location",
+        "edge req:lid AUTHORED_BY who:ann.note",
+    ];
+    for (hidden, says) in [
+        (
+            checked.hidden_characters,
+            "The import would take the hidden characters out before anything is stored: ",
+        ),
+        (
+            report.hidden_characters,
+            "Hidden characters were removed before this was stored: ",
+        ),
+    ] {
+        let hidden = hidden.expect("it says so");
+        assert_eq!(hidden.fields, fields);
+        assert_eq!(hidden.fields_not_shown, None);
+        assert_eq!(
+            (hidden.found.hidden_formatting, hidden.found.bidi_control),
+            (5, 2)
+        );
+        let whole = format!("{says}2 bidi control character(s), 5 hidden formatting character(s).");
+        assert!(hidden.note.starts_with(&whole), "{}", hidden.note);
+        assert!(
+            hidden.note.contains("its content hash is another"),
+            "{}",
+            hidden.note
+        );
+    }
+    // The file is judged as it came: it matches its own hash, and what is stored is not what it was taken over.
+    assert_eq!(report.integrity_note, None);
+    let stored = export(&g);
+    let text = stored.to_file_text().unwrap();
+    for hidden in [HIDDEN, "\u{202e}", "\u{202c}"] {
+        assert!(!text.contains(hidden));
+    }
+    let lid = g.view().record("Requirement", "req:lid").unwrap().unwrap();
+    assert_eq!(
+        lid.properties["statement"],
+        graph::Value::from("The lid shuts.")
+    );
+    let address = g.view().record("Artifact", "art:lid").unwrap().unwrap();
+    assert_eq!(
+        address.properties["location"],
+        graph::Value::from("https://example.org/lid.dwg")
+    );
+    assert_ne!(stored.content_hash, document.content_hash);
+
+    // Once more it settles: the same document changes nothing, and says again what it holds.
+    let again = import(&g, &document).unwrap();
+    assert_eq!(
+        (
+            again.properties_changed.len(),
+            again.properties_removed.len()
+        ),
+        (0, 0)
+    );
+    assert_eq!(again.prior_state_preserved, None);
+    assert!(again.hidden_characters.is_some());
+    assert_eq!(export(&g), stored);
+    // And what the design now writes out comes back as it is.
+    let h = empty();
+    assert_eq!(import(&h, &stored).unwrap().hidden_characters, None);
+    assert_eq!(export(&h), stored);
+}
+
+#[test]
+fn many_fields_that_held_a_hidden_character_are_counted_and_the_first_are_named() {
+    let node = |n: usize| {
+        format!(
+            r#"{{"node_type": "Requirement", "node_id": "req:{n:02}",
+                "properties": {{"name": "The{HIDDEN} lid", "statement": "S"}}}}"#
+        )
+    };
+    let nodes: Vec<String> = (0..25).map(node).collect();
+    let report = import(
+        &empty(),
+        &doc(&format!(r#"{{"nodes": [{}]}}"#, nodes.join(","))),
+    )
+    .unwrap();
+    let hidden = report.hidden_characters.unwrap();
+    assert_eq!(hidden.fields.len(), 20);
+    assert_eq!(hidden.fields_not_shown, Some(5));
+    assert_eq!(hidden.found.total(), 25);
+}
+
+/// An id is never cleaned, since the cleaned one would name another record: a record's own, a link's ends, the design's
+/// where an empty design would take it, and one a property holds to name a record. Each is listed beside every other
+/// fault, and nothing is written.
+#[test]
+fn an_id_that_holds_a_hidden_character_is_a_fault_of_the_import() {
+    let document = doc(&format!(
+        r#"{{"graph_id": "33333333{HIDDEN}33333333", "nodes": [
+            {{"node_type": "Requirement", "node_id": "req:l{HIDDEN}id", "properties": {{"name": "The lid"}}}},
+            {{"node_type": "TemporalFact", "node_id": "fact:lid", "properties":
+                {{"name": "Seen", "subject_id": "req:l{HIDDEN}id", "subject_type": "Requirement",
+                  "statement": "It shuts."}}}}],
+            "edges": [{{"edge_type": "DEPENDS_ON", "from_id": "req:l{HIDDEN}id", "to_id": "fact:l{HIDDEN}id"}}]}}"#
+    ));
+    let g = empty();
+    let before = commit_number(&g);
+    let asked = ImportOptions {
+        check_only: true,
+        ..ImportOptions::default()
+    };
+    let faults = import_with(&g, &document, asked).unwrap().faults;
+    let refused = import(&g, &document).unwrap_err().to_string();
+    for (place, what) in [
+        (
+            "graph_id 33333333",
+            "the design's id holds 1 hidden formatting character(s)",
+        ),
+        (
+            "nodes[0] req:l",
+            "its id holds 1 hidden formatting character(s) (\"req:lid\" once they are removed)",
+        ),
+        (
+            "nodes[1] fact:lid",
+            "`subject_id`, which names a node, holds 1 hidden",
+        ),
+        ("edges[0] DEPENDS_ON", "its `from_id` holds 1 hidden"),
+        ("edges[0] DEPENDS_ON", "its `to_id` holds 1 hidden"),
+    ] {
+        let listed = |line: &&str| line.contains(place) && line.contains(what);
+        assert!(
+            faults.iter().any(|f| listed(&f.as_str())),
+            "{what}: {faults:#?}"
+        );
+        assert!(refused.lines().any(|l| listed(&l)), "{what}: {refused}");
+    }
+    // The record's own fault is listed beside it.
+    assert!(
+        faults.iter().any(|f| f.contains("statement")),
+        "{faults:#?}"
+    );
+    assert_eq!(commit_number(&g), before);
+    assert_eq!(g.view().count_records(None).unwrap(), 0);
+}
+
+/// An import into a design that holds none of the document's records replaces nothing, so nothing is asked to be kept:
+/// what a restore or a move stores is the document's records and links, and their times, and nothing beside them.
+#[test]
+fn an_import_into_an_empty_design_is_asked_to_keep_nothing_and_stores_the_document_alone() {
+    let g = a_design_at(A_FIXED_TIME);
+    let times =
+        |g: &Design| exchange::export_with_words_and_answers(&g.view(), &g.identity().id).unwrap();
+    let document = times(&g);
+    let h = empty();
+    let report = exchange::import(
+        &h,
+        &document,
+        ImportOptions::default(),
+        common::NO_SETTLING,
+        &mut |_, record, _| panic!("asked to keep {}", record.id),
+        WriterFacts::nobody("a restore"),
+        WAIT,
+    )
+    .unwrap();
+    assert_eq!(report.prior_state_preserved, None);
+    assert_eq!(report.hidden_characters, None);
+    assert_eq!(times(&h), document);
+}
+
+/// What an import replaced is counted whatever its size, and a few of the records are named, so the reply stays small.
+#[test]
+fn an_import_that_replaces_many_records_counts_them_all_and_names_a_few() {
+    let with = |statement: &str| {
+        let node = |n: usize| {
+            format!(
+                r#"{{"node_type": "Requirement", "node_id": "req:{n:04}",
+                    "properties": {{"name": "Need {n}", "statement": "{statement}"}}}}"#
+            )
+        };
+        let nodes: Vec<String> = (0..1500).map(node).collect();
+        doc(&format!(r#"{{"nodes": [{}]}}"#, nodes.join(",")))
+    };
+    let g = empty();
+    import(&g, &with("As it was.")).unwrap();
+    let report = import(&g, &with("As it is.")).unwrap();
+    let kept = report.prior_state_preserved.clone().unwrap();
+    assert_eq!((kept.count, kept.nodes.len()), (1500, 10));
+    assert_eq!(kept.nodes_not_shown, Some(1490));
+    assert_eq!(kept.nodes[0].node_id, "req:0000");
+    assert_eq!(kept.nodes[0].preserved_in, ["kept:req:0000"]);
+    let size = serde_json::to_string(&report).unwrap().len();
+    assert!(size < 4_000, "{size} characters");
 }

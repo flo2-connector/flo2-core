@@ -70,7 +70,7 @@ struct Whole {
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
     designs: 1334,
     calls: 6998,
-    rows: 53,
+    rows: 54,
     not_met: &[],
     not_named: &[],
 };
@@ -79,11 +79,18 @@ const OVER_INPUT_AND_OUTPUT: Whole = Whole {
 const HOSTED: Whole = Whole {
     designs: 1333,
     calls: 6983,
-    rows: 55,
-    not_met: &[(
-        "a step of the batch is said once",
-        "the gateway's seat is another on each call here, and a step is said once to a seat",
-    )],
+    rows: 56,
+    not_met: &[
+        (
+            "a step of the batch is said once",
+            "the gateway's seat is another on each call here, and a step is said once to a seat",
+        ),
+        (
+            "what an import replaced is kept",
+            "the document of the one recorded import that replaces a record first brings an accepted record too, and is \
+             refused hosted, where nobody is named to settle it",
+        ),
+    ],
     not_named: &[(
         "names a person; reflow2 will not",
         "a claim by somebody the design does not hold is refused before, since the gateway names them as the caller",

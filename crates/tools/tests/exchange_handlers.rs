@@ -564,3 +564,181 @@ fn an_import_runs_the_link_rules_registered_for_an_import() {
     );
     assert!(d.view().record("Contributor", "who:bob").unwrap().is_none());
 }
+
+/// An import keeps what it replaces, as every other write does (the owner's word of 2026-12-23; interface 11, section 4,
+/// rule 11): the record as the design held it, its links with it, in a snapshot pinned where a revise's is, named in the
+/// reply. A record brought in as it stands keeps nothing and is not named, a check says what would be kept and writes
+/// nothing, and the same document once more changes nothing.
+#[test]
+fn an_import_over_a_record_keeps_what_it_held_and_names_it() {
+    let (d, v) = design();
+    let nodes = |statement: &str, more: Value| {
+        let mut a = json!({"name": "A", "statement": statement});
+        a.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        json!({"document": {
+            "nodes": [
+                {"node_type": "Capability", "node_id": "cap:a", "properties": {"name": "Do A", "description": "It does A."}},
+                {"node_type": "Requirement", "node_id": "req:a", "properties": a}],
+            "edges": [{"edge_type": "SATISFIES", "from_id": "cap:a", "to_id": "req:a"}]}})
+    };
+    let first = data(import(
+        &d,
+        &v,
+        Files::NotServed,
+        nodes("S", json!({"source": "Ann"})),
+    ));
+    assert!(!first.contains_key("prior_state_preserved"), "{first:?}");
+    let before = d.view().record("Requirement", "req:a").unwrap().unwrap();
+
+    let snap = "snap:epoch:preserved-on-write:req:a";
+    let mut ask = nodes("Said otherwise.", json!({}));
+    ask["check_only"] = json!(true);
+    let checked = data(import(&d, &v, Files::NotServed, ask));
+    let named = json!([{"node_id": "req:a", "preserved_in": [snap]}]);
+    assert_eq!(checked["prior_state_preserved"]["nodes"], named);
+    let note = checked["prior_state_preserved"]["note"].as_str().unwrap();
+    assert!(
+        note.starts_with("This import would replace content on 1 node(s)"),
+        "{note}"
+    );
+    assert!(d.view().record("Snapshot", snap).unwrap().is_none());
+
+    let written = data(import(
+        &d,
+        &v,
+        Files::NotServed,
+        nodes("Said otherwise.", json!({})),
+    ));
+    assert_eq!(written["prior_state_preserved"]["count"], 1);
+    assert_eq!(written["prior_state_preserved"]["nodes"], named);
+    let view = d.view();
+    let kept = view
+        .record("Snapshot", snap)
+        .unwrap()
+        .expect("the snapshot");
+    let state: graph::Properties =
+        serde_json::from_str(kept.properties["state"].as_str().unwrap()).unwrap();
+    assert_eq!(state, before.properties, "the words and the source it lost");
+    let links = kept.properties["edges"].as_str().unwrap();
+    assert!(
+        links.contains("SATISFIES") && links.contains("cap:a"),
+        "{links}"
+    );
+    let pinned = view
+        .link("AT_EPOCH", snap, "epoch:preserved-on-write")
+        .unwrap();
+    assert!(pinned.is_some());
+    // The snapshot is written here and now, and says when, as a revise's does; the record's own times are the file's.
+    let stamps = view.stamps("Snapshot", snap).unwrap().unwrap();
+    assert_eq!(stamps.origin, graph::StampOrigin::Written);
+    assert!(stamps.created.is_some());
+    assert_eq!(
+        view.stamps("Requirement", "req:a")
+            .unwrap()
+            .unwrap()
+            .created,
+        None
+    );
+
+    let records = view.count_records(None).unwrap();
+    let again = data(import(
+        &d,
+        &v,
+        Files::NotServed,
+        nodes("Said otherwise.", json!({})),
+    ));
+    assert!(!again.contains_key("prior_state_preserved"), "{again:?}");
+    assert_eq!(d.view().count_records(None).unwrap(), records);
+    // Put back as it was, and then otherwise once more: a snapshot that holds the words already is named, none is made.
+    let source = json!({"source": "Ann"});
+    let back = data(import(&d, &v, Files::NotServed, nodes("S", source)));
+    assert_eq!(
+        back["prior_state_preserved"]["nodes"][0]["preserved_in"],
+        json!([format!("{snap}:r2")])
+    );
+    let records = d.view().count_records(None).unwrap();
+    let once_more = data(import(
+        &d,
+        &v,
+        Files::NotServed,
+        nodes("Said otherwise.", json!({})),
+    ));
+    assert_eq!(once_more["prior_state_preserved"]["nodes"], named);
+    assert_eq!(d.view().count_records(None).unwrap(), records);
+}
+
+/// The document may bring snapshots of its own, a later export of the same design's among them: one that holds the earlier
+/// words is named and none is taken beside it, and one under the id the import would have given its own is left as the
+/// document states it.
+#[test]
+fn a_snapshot_the_document_brings_is_neither_taken_twice_nor_written_over() {
+    let snap = "snap:epoch:preserved-on-write:req:a";
+    let document = |state: &str| {
+        json!({"document": {
+            "nodes": [
+                {"node_type": "DesignEpoch", "node_id": "epoch:preserved-on-write", "properties": {"name": "Preserved on write"}},
+                {"node_type": "Requirement", "node_id": "req:a", "properties": {"name": "A", "statement": "Said otherwise."}},
+                {"node_type": "Snapshot", "node_id": snap,
+                 "properties": {"target_id": "req:a", "target_type": "Requirement", "state": state}}],
+            "edges": [{"edge_type": "AT_EPOCH", "from_id": snap, "to_id": "epoch:preserved-on-write"}]}})
+    };
+    let kept_in = |reply: &Map<String, Value>| {
+        reply["prior_state_preserved"]["nodes"][0]["preserved_in"].clone()
+    };
+    let (d, v) = design();
+    let held = d.view().record("Requirement", "req:a").unwrap().unwrap();
+    let state = serde_json::to_string(&held.properties).unwrap();
+    let reply = data(import(&d, &v, Files::NotServed, document(&state)));
+    assert_eq!(kept_in(&reply), json!([snap]));
+    assert_eq!(d.view().count_records(Some("Snapshot")).unwrap(), 1);
+
+    let (d, v) = design();
+    let another = r#"{"name":"A","statement":"What it said in the other design."}"#;
+    let reply = data(import(&d, &v, Files::NotServed, document(another)));
+    assert_eq!(kept_in(&reply), json!([format!("{snap}:r2")]));
+    let brought = d.view().record("Snapshot", snap).unwrap().unwrap();
+    assert_eq!(brought.properties["state"].as_str(), Some(another));
+}
+
+/// A pinned design's export that holds hidden characters is watched by the file as it stands, so what a hub kept of it
+/// still answers, and shows none of them where it is read; one that holds one in an id is not read, and says why, and is
+/// watched all the same (interface 11, section 4, rule 7).
+#[test]
+fn a_pinned_export_is_watched_as_it_stands_and_read_without_its_hidden_characters() {
+    let export = |id: &str| {
+        let node = json!({"node_type": "Requirement", "node_id": id,
+            "properties": {"name": "The lid", "statement": "The\u{200B} lid shuts."}});
+        let text =
+            json!({"graph_id": "2222222222222222", "nodes": [node], "edges": []}).to_string();
+        let as_it_stands = exchange::ExportDocument::from_text(&text)
+            .unwrap()
+            .compute_content_hash();
+        let export = tools::exported::Export::read(&text).unwrap();
+        assert_eq!(export.says().content_hash, as_it_stands);
+        assert_eq!(export.says().ids.len(), 1);
+        export
+    };
+    let read = |export: &tools::exported::Export| {
+        let place = store::Place::Memory;
+        let spaces = tools::assemble::key_spaces();
+        let store = store::Store::open(&place, &spaces, store::OpenMode::MakeNew).unwrap();
+        let named = Some(("0000000000000000".into(), "a pinned design".into()));
+        let into = tools::assemble::put_together(&place, store, named).unwrap();
+        export.put_into(&into, graph::StopSignal::new()).map(|()| {
+            let read = into
+                .design()
+                .view()
+                .record("Requirement", "req:lid")
+                .unwrap();
+            read.unwrap().properties["statement"].clone()
+        })
+    };
+    assert_eq!(
+        read(&export("req:lid")).unwrap(),
+        graph::Value::from("The lid shuts.")
+    );
+    let why = read(&export("req:l\u{200B}id")).unwrap_err();
+    assert!(why.contains("An id is never cleaned"), "{why}");
+}

@@ -73,7 +73,7 @@ The shared part, `common`:
 | `fields.rs` | a field required to create and optional to revise; a null that unsets a field, and the fields that cannot be unset; the optional-field setters; the revise-or-create write (decided 2026-12-08): in one batch, read the record, and if it is there keep its stored fields and lay the call's over them, else put it as new | `service.rs` `RequiredFields`, `nulls.rs`, `capture.rs` setters; `graph.rs` `upsert_node` |
 | `owners_word.rs` | the table of which statuses settle intent; whether a write settles intent anew (added 2026-12-11, for `create_node` and `create_nodes`, and read by `replace_text`); whether a call can give the owner's word (moved here from the decision unit on 2026-12-11, for `replace_text`); an approver who must exist; signing as approver; the note when a status move carries nobody's name | `settles.rs`, `capture.rs` approver helpers, `intent.rs` (`newly_settles`), `service.rs` (`call_can_give_the_owners_word`) |
 | `near_match.rs` | the near-match check: the four numbers, which hits may refuse, the three ways on (sharpen, `distinct_from`, `replaces`), and the refusal in reflow2's words (choice K2) | `capture.rs` `search_first`, `refuse_unless_deliberate`, `check_replaces`, `keep_the_choice`; `supersede.rs` |
-| `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3); a record's snapshots, oldest first | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`, `snapshots_of`; `capture.rs` `revision_of` |
+| `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3); the same for what an import replaced, which `tools` hands to `exchange` (`BeforeAnImport`, added 2026-12-23; section 3); a record's snapshots, oldest first | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`, `snapshots_of`; `capture.rs` `revision_of` |
 | `prose.rs` | a status that has moved past its prose; a settled question whose prose still reads open; a name that still reads open | `prose_currency.rs` |
 | `drawn.rs` | the reply's sentences for links drawn and already present | `drawn_edges.rs` |
 | `bulk.rs` | a bulk write's words: an item that failed, the refusal of a batch with a failure in it, and what a check of the whole batch says; one copy for `set_artifact_checksums` and `create_nodes` (added 2026-12-11) | `bulk.rs` `BulkFailure`; `service.rs` `bulk_result_noting` |
@@ -936,6 +936,14 @@ checksum, writes it and its reply names the checksum it replaced and points to `
 keeps the completeness and conformance stored on the link unless the call gives new ones, the defaults applying
 only to a first link; and a change's `CHANGED` link keeps its properties, `snapshot_before_change` and an
 acceptance each setting only what they mean to, an acceptance leaving `added` as it is.
+
+On 2026-12-23, after flo2-core was accepted, the owner settled two more. **An import keeps what it replaces.** The
+keeping is the one a revise uses, with two things of its own: it is asked once the whole document is in the batch, and
+the links kept are the ones the record had before the import, read from the view the batch writes over. One value lives
+for one import, so a record many others link to has its type read once: on a made-up design of 10,018 records and
+87,575 links, every record replaced, reading the types was most of what the keeping cost. **`snapshot_before_change`
+takes the change's reason**, `rationale`, and writes nothing for one that is not given
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11).
 
 On 2026-12-09 he took three more: a snapshot past the 64 one record may have in one epoch is refused, as built;
 `add_epoch` moving an existing epoch's status gets `set_epoch_status`'s checks (`arrived` refused on a dropped or

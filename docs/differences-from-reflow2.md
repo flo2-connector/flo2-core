@@ -27,7 +27,16 @@ A record that takes part in one says so.
 **Some faults of reflow2 were not copied.** `delete_node` with the wrong type loses nothing here; reflow2 deletes
 the record's links and says it deleted nothing. A type that does not exist is refused; reflow2 answers with an empty
 list. A list of checksums or of records names every item that is wrong, not the first. `what_next` does not offer a
-decision that was withdrawn. A report that could not finish says what it did not check.
+decision that was withdrawn. A report that could not finish says what it did not check. A file that only names its
+author is found to serve nothing.
+
+**An import keeps what it replaces and stores no hidden character.** What a record held before a file was brought in
+over it is kept in the design, and the reply names the record and where, as for any other write; reflow2 keeps it
+nowhere. Characters that a person does not see and a machine reads are taken out of a file's words, and the reply says
+of which kinds and from where; reflow2 stores them and says so. **So one thing does not come back as it was: a design
+whose stored words hold such characters is not byte for byte the same after an export and an import, and its content
+hash is another.** An id that holds one is refused, since without it the id would name another record. (The owner's word
+of 2026-12-23, after flo2-core was accepted.)
 
 **`loop_status` looks at the design alone.** It does not measure files on disk, nor say whether a saved copy is
 behind, and no copy is kept beside the store. `reconcile_artifacts` is told what was seen; reflow2, holding the
@@ -108,6 +117,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | A write of a property under one of those two names is refused. | A caller could otherwise mark its own work as answered. | "A write that sets" |
 | Where a reply shows who wrote something and no agent was named, it says "unknown agent", in `who_acted`. | A blank is not to be read as a person. | "A reply that shows" |
 | The text a session opens with says never to write what a licensed professional must sign, and to record what it must meet and who signs it. | The owner's requirement, agreed by the owner on 2026-12-23. | "The opening text says" |
+| `snapshot_before_change` takes `rationale`, why the change is made, as `add_change_event` does. Left out, nothing is written for it. | The owner's word of 2026-12-23. | "`snapshot_before_change` records what" |
 
 ### Lines of reasoning are kept and not judged
 
@@ -137,6 +147,10 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `detect_gaps` does the same. | The same. | "`detect_gaps` fails the whole" |
 | `graph_report`'s measure of how parts are grouped is the same on every call. reflow2's moves in its last digit. | The parts are added in one fixed order. | "`graph_report`'s `allocation.modularity` differs in" |
 | The note that new words read like records already there names every one of them. reflow2 leaves out some once its index holds old copies of records. | The owner's word of 2026-12-23. | "The note that new" |
+| A file whose only link is to its author is found to serve nothing. reflow2 counts that link as one that says what the file is for. | The owner's word of 2026-12-23. Records of other types are read as in reflow2. | "A file is found" |
+| An import keeps what it replaces, in a snapshot as every other write does, and names the records in `prior_state_preserved`. reflow2 keeps the earlier words nowhere. | The owner's word of 2026-12-23. | "An import over a" |
+| An import takes hidden characters out and says of which kinds and from which fields; an id that holds one is refused. reflow2 stores the file as given. A design whose words hold such characters does not come back byte for byte. | The owner's word of 2026-12-23. | "An import stores its" |
+| No description says that the server measures a file, or reads a setting for `loop_status`' time. | flo2-core does neither. | "The words of `link_artifact`" |
 | A hosted import that names nobody, with a status there is not, is refused for the status, with the list of statuses. reflow2 says nobody is named to sign. | The owner's word of 2026-12-23: it says what to put right. | "A hosted import that" |
 | When a requirement is split with the names `child_id` and `parent_id`, the child is the piece. reflow2 has the two the wrong way round, and records the whole as a piece of its piece. | The owner's word of 2026-12-23. | "A `decomposes` item of" |
 

@@ -10,7 +10,8 @@
 //!
 //! reflow2 sends a kind's repair once, at the top, and leaves it off each row whose repair is the same; it is put
 //! back on each row before comparing. The repair of an orphan carries the parking sentence, which flo2-core gives as
-//! the gap checks give it (the list `parks_held` of `shared/said_otherwise.json`). Two defects can share an id (a contradiction drawn both ways), and
+//! the gap checks give it (the list `parks_held` of `shared/said_otherwise.json`), and a file with no purpose is told of
+//! in flo2-core's words, which name its author's link (the list `a file and its author`). Two defects can share an id (a contradiction drawn both ways), and
 //! reflow2 gives them in the order of its hash map, so rows are compared in the order of their id and then their
 //! words.
 
@@ -53,6 +54,7 @@ fn imported(stamp: &Value, export: &Value) -> Assembled {
         &doc,
         ImportOptions::default(),
         &tools::on_exchange::settling(),
+        &mut tools::on_exchange::keeping_earlier(),
         WriterFacts::nobody("defects"),
         Duration::from_secs(10),
     )
@@ -82,6 +84,11 @@ fn theirs(reply: &Value, carried: &BTreeSet<&str>) -> Vec<Value> {
         if let Some(Value::String(r)) = row.get_mut("repair_is_a_judgement") {
             for (reflow2s, ours) in said_otherwise("parks_held") {
                 *r = r.replace(reflow2s, ours);
+            }
+        }
+        if let Some(Value::String(message)) = row.get_mut("message") {
+            for (reflow2s, ours) in said_otherwise("a file and its author") {
+                *message = message.replace(reflow2s, ours);
             }
         }
         rows.push(row);

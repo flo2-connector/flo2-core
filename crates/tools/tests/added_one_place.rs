@@ -575,8 +575,12 @@ fn a_compare_script_that_compares_a_tool_with_an_added_field_reads_the_list() {
                 "{name} names the added field `{field}` itself: an added field is read from \
                  crates/tools/tests/shared/added.json"
             );
+            // A script sets reflow2's design up with an import, and compares nothing of what it answers.
+            let sets_up = tool == "import_graph"
+                && text.matches(tool.as_str()).count()
+                    == text.matches("call(\"import_graph\", {\"path\": ").count();
             assert!(
-                !text.contains(tool.as_str()) || text.contains("added.json"),
+                sets_up || !text.contains(tool.as_str()) || text.contains("added.json"),
                 "{name} calls {tool}, whose reply holds a field flo2-core adds, and does not read \
                  crates/tools/tests/shared/added.json"
             );

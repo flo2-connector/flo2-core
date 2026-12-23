@@ -13,7 +13,12 @@ use std::time::{Duration, Instant};
 
 use exchange::{ExportDocument, ImportOptions};
 use graph::{Design, Reader as _, WriterFacts};
+use serde_json::{Value, json};
 use store::{OpenMode, Place, Store};
+
+#[path = "shared/scaled_design.rs"]
+#[allow(dead_code)]
+mod scaled_design;
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -44,6 +49,7 @@ fn exchange_import(place: &Place, doc: &ExportDocument, with_views: bool) {
             doc,
             ImportOptions::default(),
             &tools::on_exchange::settling(),
+            &mut tools::on_exchange::keeping_earlier(),
             facts(),
             WAIT,
         );
@@ -60,6 +66,7 @@ fn exchange_import(place: &Place, doc: &ExportDocument, with_views: bool) {
             doc,
             ImportOptions::default(),
             &tools::on_exchange::settling(),
+            &mut tools::on_exchange::keeping_earlier(),
             facts(),
             WAIT,
         );
@@ -116,4 +123,75 @@ fn an_import_by_step() {
             assembled.design().view().count_records(None).unwrap()
         );
     }
+}
+
+/// How long an import takes over a design that already holds the document's records: a made-up design of the everyday
+/// size, brought into an empty design, brought in again unchanged, and brought in with one name in ten and then every
+/// name replaced. In memory, and on disk where `store` is built with its `rocksdb` feature.
+#[test]
+#[ignore = "a timing, run by hand in release"]
+fn an_import_over_a_design_that_holds_its_records() {
+    let (_, document, records, links) = scaled_design::document_linked_as_the_everyday(9_880);
+    println!("records: {records}, links: {links}");
+    let with_names = |every: usize, word: &str| {
+        let mut document = document.clone();
+        for node in document["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .step_by(every)
+        {
+            if let Some(Value::String(name)) = node["properties"].get_mut("name") {
+                name.push_str(word);
+            }
+        }
+        read(&document)
+    };
+    let as_made = read(&document);
+    let folder = std::env::temp_dir().join(format!("flo2-core-import-over-{}", std::process::id()));
+    for (at, place) in [
+        ("in memory", Place::Memory),
+        ("on disk", Place::Folder(folder.clone())),
+    ] {
+        let Ok(store) = Store::open(&place, &tools::assemble::key_spaces(), OpenMode::MakeNew)
+        else {
+            println!("TIME {at}: not built");
+            continue;
+        };
+        let named = Some(("0000000000000000".into(), "timing".into()));
+        let design = tools::assemble::put_together(&place, store, named).unwrap();
+        for (what, doc) in [
+            ("into an empty design", &as_made),
+            ("again, unchanged", &as_made),
+            ("one name in ten replaced", &with_names(10, " (one)")),
+            ("every name replaced", &with_names(1, " (all)")),
+            (
+                "every name replaced, a second time",
+                &with_names(1, " (more)"),
+            ),
+        ] {
+            let started = Instant::now();
+            let report = exchange::import(
+                design.design(),
+                doc,
+                ImportOptions::default(),
+                &tools::on_exchange::settling(),
+                &mut tools::on_exchange::keeping_earlier(),
+                facts(),
+                WAIT,
+            )
+            .unwrap_or_else(|e| panic!("{e}"));
+            println!(
+                "TIME {at}, {what}: {:?}, {} changed; {} records now",
+                started.elapsed(),
+                json!(report.properties_changed.values().sum::<usize>()),
+                design.design().view().count_records(None).unwrap()
+            );
+        }
+    }
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+fn read(document: &Value) -> ExportDocument {
+    ExportDocument::from_text(&document.to_string()).unwrap()
 }
