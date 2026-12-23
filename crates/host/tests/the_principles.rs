@@ -243,7 +243,9 @@ impl Mill {
 
 /// Whether a requirement is delivered is worked out from what the design holds: a capability that satisfies it, built, and
 /// a check of it that passes. No call says it: a status of the requirement or of the capability, and a property of that
-/// name, are each a claim, and leave the answer as it was. A check that no longer passes takes it back.
+/// name, are each a claim, and leave the answer as it was. A check that no longer passes takes it back. A link that does
+/// not say how much of the need it covers is not read as all of it (the owner's word of 2026-12-23): the need is not
+/// delivered until somebody says so, and what was not shown is said beside it when it is.
 #[test]
 fn whether_a_requirement_is_delivered_is_worked_out_and_no_call_can_say_it() {
     let mill = Mill::new();
@@ -321,7 +323,45 @@ fn whether_a_requirement_is_delivered_is_worked_out_and_no_call_can_say_it() {
         json!({"id": "ver:sack", "name": "A sack an hour", "description": "Weigh an hour's flour.", "method": "test",
                "verifies": [{"target_id": "cap:grind"}], "status": "passing"}),
     );
-    assert!(delivered(), "built, and its check passes");
+    assert!(!delivered(), "nobody has said that this is all of it");
+    let standing = |tool: &str, args: Value| mill.call(tool, args)["delivery_standing"].clone();
+    for (tool, args) in [
+        ("arrival_delta", json!({"target_id": "epoch:one"})),
+        ("closure_report", json!({})),
+        ("detect_gaps", json!({})),
+        ("graph_report", json!({})),
+        ("loop_status", json!({})),
+    ] {
+        let said = standing(tool, args);
+        assert_eq!(said["not_said"]["count"], 1, "{tool}: {said}");
+        let asked = &said["not_said"]["items"][0];
+        assert_eq!(asked["requirement_id"], "req:flour", "{tool}: {said}");
+        assert_eq!(
+            asked["satisfied_by"][0]["id"], "cap:grind",
+            "{tool}: {said}"
+        );
+    }
+    // Said by the person, on the link, which keeps whatever else it holds.
+    let cover = |coverage: &str| {
+        mill.call(
+            "draw_edges",
+            json!({"edges": [{"tool": "satisfies",
+                "arguments": {"from_id": "cap:grind", "to_id": "req:flour", "coverage": coverage}}]}),
+        );
+    };
+    cover("partial");
+    assert!(!delivered(), "a part is not the whole");
+    cover("full");
+    assert!(delivered(), "built, its check passes, and it is all of it");
+    mill.call(
+        "set_verification_status",
+        json!({"verification_id": "ver:sack", "status": "passing", "does_not_show": "Wet grain was not tried."}),
+    );
+    assert!(delivered());
+    let said = standing("arrival_delta", json!({"target_id": "epoch:one"}));
+    let less = &said["checks_that_show_less"]["items"][0];
+    assert_eq!(less["does_not_show"], "Wet grain was not tried.", "{said}");
+    assert_eq!(less["requirement_ids"], json!(["req:flour"]), "{said}");
     mill.call(
         "set_verification_status",
         json!({"verification_id": "ver:sack", "status": "failing"}),

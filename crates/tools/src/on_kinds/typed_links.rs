@@ -234,6 +234,16 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
         Ok(drawn) => drawn,
         Err(r) => return refused(r),
     };
+    // The links this call wrote that do not say how much of a requirement they cover (interface 10, section 11).
+    let satisfying: Vec<graph::Link> = drawn
+        .written
+        .iter()
+        .filter(|_| drawn.applied)
+        .filter_map(|(_, _, drew)| match drew {
+            Drew::Linked(Linked::Link(link)) => Some(link.clone()),
+            _ => None,
+        })
+        .collect();
     let reply = match drawn_reply(given, &*batch, drawn) {
         Ok(reply) => reply,
         Err(e) => return Answer::Failure(e.to_string()),
@@ -255,6 +265,9 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
         Some("reply"),
         held,
     );
+    if let Some(reply) = reply.as_object_mut() {
+        crate::delivery_standing::on_a_write(&*batch, satisfying.iter(), reply);
+    }
     Answer::data(reply)
 }
 

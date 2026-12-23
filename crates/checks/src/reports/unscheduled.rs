@@ -36,7 +36,7 @@ use views::{Kept, Withdrawn};
 
 use crate::gaps::common::{into, is_concluded, is_parked, out_of, record_by_id, text};
 use crate::gaps::decision_overtaken_by_promotion::promotion_has_landed;
-use crate::gaps::delivery::{SPLIT_DEPTH, decomposed_children};
+use crate::gaps::delivery::{SPLIT_DEPTH, Standing, decomposed_children, standing};
 use crate::reports::arrival::item_is_delivered;
 use crate::reports::increment::{Open, name_as_shown, open_records};
 use crate::shared::is_a_statement;
@@ -183,7 +183,14 @@ impl<'a> Looked<'a> {
         if carried {
             return Ok(false);
         }
-        if any && item_is_delivered(self.view, names::record::REQUIREMENT, id)? {
+        // One that would read delivered if its links said how much they cover owes that answer and no place in an
+        // increment: it is asked about where delivery is read, and listed here if the answer is a part.
+        if any
+            && matches!(
+                standing(self.view, id)?,
+                Standing::Delivered(_) | Standing::NotSaid(_)
+            )
+        {
             return Ok(false);
         }
         if is_a_statement(&record.properties)

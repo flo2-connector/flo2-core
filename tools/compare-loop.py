@@ -36,6 +36,10 @@ reflow2 gives none of them. The example asks the tool itself, so on such a desig
 A design with a file that only its author is linked to differs in how many defects it has, since flo2-core finds that
 such a file serves nothing (the owner's word of 2026-12-23): `compare-defects.py` counts those files, as explained.
 
+A design with links that do not say how much of a requirement they cover differs in what reads delivered, since flo2-core
+reads such a link as not said (the owner's word of 2026-12-23): run this on the copy `say-full.py` makes of it, where
+nothing may differ for that.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12 hex
 digits of its SHA-256 and, for each answer, whether it matched or differed, with the names of the fields that differ
 (reflow2's field names, never the design's). It exits 1 when any answer differs on a design with no reasoning.

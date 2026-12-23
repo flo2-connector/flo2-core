@@ -62,6 +62,7 @@ two disagree, the design is right and this document is out of date.
 | | | The acceptance suite. Built on 2026-12-22 (build 8, step 7): `crates/host/tests/the_acceptance_pass.rs::every_captured_call_is_answered_as_reflow2_answers_it_over_input_and_output` and `::every_captured_call_is_answered_as_reflow2_answers_it_hosted_behind_the_gateway`, and for a hub `crates/host/tests/reflow2_hub.rs::every_call_on_a_hub_is_answered_over_the_protocol_as_reflow2_answers_it` and `crates/host/tests/reflow2_hub_walk.rs::a_change_through_a_hub_reaches_over_the_protocol_what_it_reaches_in_reflow2` | test, acceptance | each kept tool, called as a client calls it, replies as reflow2 0.105.0 does, but for the differences named in one place (section 6) |
 | | | Every reflow2 server test that calls a kept tool is held here, or its difference is named. Built on 2026-12-22 (build 8, step 7): `crates/host/tests/reflow2s_tests_are_sorted.rs`, and `crates/host/tests/as_reflow2s_tests_ask.rs` for what no recorded call holds | test, acceptance | each of the 1,062 is named once, and what it points to is there (section 6) |
 | | | The owner has every difference in one list. Built on 2026-12-22 (build 8, step 7): `crates/host/tests/the_differences_are_listed.rs` | test, acceptance | every row of interface 10, section 8, is on [the list](differences-from-reflow2.md) once, and so is each difference the comparison met that no document names |
+| | | A design whose links all say how much they cover is reported as reflow2 reports it, and one whose links do not is asked about it. Built on 2026-12-23: `crates/host/tests/the_acceptance_pass.rs::where_every_link_says_it_covers_all_every_report_is_as_reflow2_gave_it`, `crates/checks/tests/a_part_is_never_read_as_the_whole.rs` and `crates/tools/tests/a_part_and_the_whole.rs` | test, acceptance | every recorded report is asked for again with each silent link said to cover all, and is reflow2's in every field; as recorded, it differs in what those links decide and in nothing else; and each report reads each case as the others do |
 | 3 | Every design on flo2.io can be imported without losing anything | Every flo2.io design goes in and comes out with the same content hash. Since 2026-12-23 that is said of a design whose words hold no hidden character: an import takes such characters out and says so, and one of the 80 designs of section 10 holds some | test, acceptance | nothing was lost or changed on the way through, but for what the reply names |
 | | | An import keeps what it replaces of a record the design holds, and names it. Built on 2026-12-23: `crates/tools/tests/exchange_handlers.rs::an_import_over_a_record_keeps_what_it_held_and_names_it` and `::a_snapshot_the_document_brings_is_neither_taken_twice_nor_written_over`, and `crates/exchange/tests/interface_11.rs::an_import_into_an_empty_design_is_asked_to_keep_nothing_and_stores_the_document_alone` | test, integration | nothing a design held is lost to a file with no word of what it was, and a design moved or restored into an empty one is the file's alone |
 | | | Every flo2.io design's export is checked against the 0.105.0 schema, before building | measurement, system | whether any real design holds something the import tool would refuse, which decides whether "keep everything" is built. Run on 2026-12-02: none does (section 10) |
@@ -104,7 +105,7 @@ table is whole and that every test it names is there (`crates/host/tests/the_pri
 | `req:text-from-outside-is-neutralised-at-the-boundary-and-the-neutralisation-is-reported` | `crates/host/tests/the_principles.rs::every_tool_that_writes_keeps_no_hidden_character_and_says_what_it_took_out` | every tool on the served list that writes and takes a text stores none of the characters a person does not see, and says which it took out and from where, `import_graph` among them since 2026-12-23, which stored a document as given until then, as reflow2 does |
 | `req:the-agent-never-authors-what-requires-accountable-sign-off` | `crates/tools/tests/reflow2_skills_and_instructions.rs::the_opening_text_is_reflow2s_less_what_is_not_carried` | an agent is told as its session opens, before it designs anything, what it does not write, agreed by the owner on 2026-12-23: what it must meet and who signs it are recorded instead |
 | `req:the-user-never-needs-systems-engineering` | A trial with a stand-in for the person (the same decision, point 6): one agent plays a person with no background in systems engineering, another works two made-up designs with them. Run by hand, and recorded in the design | the person is asked plain questions and answers them, and the design they end with is theirs |
-| `req:whether-intent-has-been-delivered-is-computed-never-asserted` | `crates/host/tests/the_principles.rs::whether_a_requirement_is_delivered_is_worked_out_and_no_call_can_say_it` | the three reports that say it agree, no status and no property moves them, and a check that no longer passes does |
+| `req:whether-intent-has-been-delivered-is-computed-never-asserted` | `crates/host/tests/the_principles.rs::whether_a_requirement_is_delivered_is_worked_out_and_no_call_can_say_it` | the three reports that say it agree, no status and no property moves them, and a check that no longer passes does. Since 2026-12-23 a function that is built and checked does not deliver a need either until somebody has said that it is all of it |
 
 **Four rules of the knowledge graph template** were confirmed by a test each, on the same day:
 
@@ -635,8 +636,8 @@ that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`
 comparisons of each tool in `crates/tools/tests/`. The comparisons of a hub and of pinned designs
 (`crates/host/tests/`) count besides the few differences only they meet, each with its row. Each entry names the row
 of [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, or the other document that decided
-it. Any other difference fails the pass, and so does an entry that no call meets. Of the 123 edits of the schema's
-descriptions 122 are met; the one left is in a note no answer of either program gives, and the pass names it.
+it. Any other difference fails the pass, and so does an entry that no call meets. Of the 124 edits of the schema's
+descriptions 123 are met; the one left is in a note no answer of either program gives, and the pass names it.
 
 One difference is in the recorded replies all over, and is read as one: since 2026-12-23 flo2-core calls itself
 flo2-core where reflow2's sentence says reflow2 of the program that answers. The replies stay as recorded. Each such
@@ -648,6 +649,16 @@ at a time is put the other way round, and one character more is added, and each 
 The faults of reflow2 that are not copied since the same day are read as named differences too, each only where it is
 met: what an import kept is taken off a reply only where reflow2's own reply says the import replaced something, and
 must be there then. `crates/tools/tests/the_faults_not_copied.rs` shows that each can still fail.
+
+A link that does not say how much of a requirement it covers is read by one rule, "a part is not read as the whole"
+(since 2026-12-23; interface 10, section 8). It is met in 62 of the recorded replies, in each of the two ways, and reads a
+report otherwise only of the requirements that report itself says wait, or by counts that must add up to reflow2's own. On
+two designs, where an increment is closed with such an item unanswered for, the pass first says what a person would be
+asked to say (`SAID_FIRST`), since every later call would otherwise be on another design. `a_part_and_the_whole.rs` shows
+that the rule can still fail, and each fix was undone once and seen to fail its tests. **And the reports are asked a third
+time**, 228 calls on the 56 designs that hold such links and are asked a report, with each of those 100 links saying that
+it covers all: flo2-core then asks nothing, the rule is met nowhere, and every reply is reflow2's but for the differences that stood
+before.
 
 **The key reads.** The questions a design must always answer are named in one place, `tools/key-reads/reads.json`,
 each with what it shows and why it is there (build 8, step 9, on 2026-12-23; the owner's choice of 2026-12-17).

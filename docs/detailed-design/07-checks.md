@@ -1764,6 +1764,61 @@ the step); where every file and check answered later, 0.064 and 0.064 s, 8,304 (
 as imported, 0.010 and 0.009 s and 6,970, as before. The asks are the same, 18,229, 17,254 and 2,261, and so is what
 is listed. `detect_gaps` took 1.25 to 1.29 s beside it, of the 5 s it is allowed.
 
+### What a link covers
+
+Built on 2026-12-23, on the owner's word after flo2-core was accepted: a part is never read as the whole. A requirement of
+any one of fourteen parts read as delivered on trials of eight, because what nobody said was read as done, in three places:
+a link with no `coverage` was read as all of the need; the readings of an increment did not read `coverage` at all, so a
+link that said `partial` delivered there; and what a trial did not show was prose. reflow2 0.105.0 reads all three so.
+
+**One function decides** (`gaps/delivery.rs`, `standing`): a requirement is delivered, with what delivers it; not said;
+covered in part; or not delivered. In order:
+
+1. a function whose link says `full`, built and checked: delivered, by every one that is so. One is enough, as before;
+2. the functions whose links say `partial` or nothing, with an accepted acknowledgement that together they are all of it,
+   and every one built and checked: delivered, by them;
+3. a requirement split into others, each delivered: delivered, by them;
+4. a function whose link says nothing, built and checked: **not said**;
+5. a split of which some pieces are not said and the others delivered: not said, through those pieces;
+6. a function whose link says `partial`, built and checked, and none that is to cover all of it: **in part**;
+7. a split of which some pieces are in part and the others at least not said: in part, through those pieces;
+8. otherwise not delivered. A link that says `planned` is a promise and is read nowhere, and a function that says nothing
+   and is not built changes nothing yet.
+
+`graph_report`, `arrival_delta`, `close_increment`, the open increments, `what_next`'s current increment and the one a
+write is told, `closure_report`, the word `loop_status` says is awaited, `decomposition_coverage`, the check for an overtaken
+idea and `unresolved_setup` all ask it. So two reports of one requirement agree but in one thing, which is as it was in
+reflow2: `graph_report` leaves out a function an accepted decision withdrew though its link says `full`, and the others do
+not. For links that say a part or nothing all of them leave it out, so the question and its answer name the same functions
+everywhere. `unsatisfied_requirements`, the design phase of `closure_report` and the maturity's function band ask whether
+anything serves a need at all, not whether it is delivered, and read every link as they did.
+
+**The answer that several are all of it** is an acknowledgement, as the two answers in words are (above): its id is made
+of the requirement and of those functions, so it lapses when one is drawn or taken off. It is looked up only when one of
+the functions is built and checked, one record by its id.
+
+**What a delivered requirement rests on** (`rests_on`): the passing checks of the functions that deliver it, or, for one
+with none of its own, of the parts it is allocated to, which is how it reads checked; through pieces, theirs. Each that
+holds `does_not_show` is named.
+
+**What is not said, over the design** (`reports/said_of_delivery.rs`) is a reading beside the reports and no check: a
+finding for each link of a design moved from reflow2 would bury every other, and reflow2's counts would move with it. One
+row is one requirement; every count is whole; and the reading is kept with the view, so the reports asked of one commit
+make it once. `accepted_unscheduled` leaves out a requirement that is not said: it owes an answer and no place in an
+increment.
+
+**Other ways looked at.** *Reading an unsaid link as `partial`*: it answers for the person, the other way round, and the
+need would read as owing work nobody named. *Refusing a link without `coverage`*: reflow2's calls would fail, and an agent
+would write `full` to pass. *A finding for each requirement*: above. *Two parts are the whole when nothing else is
+linked*: what is left out is exactly what nobody drew. *Clearing `does_not_show` on the next passing run*: silence would be
+read as a showing.
+
+**Its checks.** `crates/checks/tests/a_part_is_never_read_as_the_whole.rs`, on stand-ins: every report asked of each case,
+and held to the others. `crates/tools/tests/a_part_and_the_whole.rs`, through the served tools: the question, its answers
+and the writes; and, for the difference read in the recorded replies as they are, that it can still fail.
+`crates/host/tests/the_acceptance_pass.rs`: every recorded report of reflow2's asked again with each silent link said to
+cover all, which must be reflow2's answer in every field.
+
 ### As built, build 5 of 8
 
 Built in parts, one pull request each, every check compared with reflow2 0.105.0 (the plan is on build 5's record

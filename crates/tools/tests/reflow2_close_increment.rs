@@ -60,6 +60,10 @@ fn close_increment_answers_as_reflow2_does() {
     for d in captured["designs"].as_array().unwrap() {
         let name = d["design"].as_str().unwrap();
         let open = imported(&captured["stamp"], &d["export"]);
+        // On two designs the person is asked first whether what is built is all of a requirement, and says so.
+        for args in replay::said_first("close_increment", name) {
+            assert!(call(&open, "draw_edges", &args).committed, "{name}");
+        }
         for (i, c) in d["calls"].as_array().unwrap().iter().enumerate() {
             let label = c["label"].as_str().unwrap();
             let tool = c["tool"].as_str().unwrap();
@@ -90,16 +94,17 @@ fn close_increment_answers_as_reflow2_does() {
                 refusals += 1;
                 continue;
             }
+            // What the links that do not say how much they cover make of the reply is read first, by what the reply says
+            // of them.
+            let mut answer = called
+                .answer
+                .unwrap_or_else(|w| panic!("{at} refused: {w}"));
+            let mut theirs = masked(as_given_here(tool, &c["reply"]));
+            replay::a_part_is_not_the_whole(tool, &mut answer, &mut theirs);
             // A member flo2-core puts beside a writer shown is taken off by name (interface 10, section 11).
             let mut ours = masked(without_added(
                 tool,
-                with_the_hints(
-                    tool,
-                    &c["args"],
-                    called
-                        .answer
-                        .unwrap_or_else(|w| panic!("{at} refused: {w}")),
-                ),
+                with_the_hints(tool, &c["args"], answer),
             ));
             // An import leaves the text index to be built by the first answer that needs it, and that answer says
             // so here (interface 10, section 8, decided 2026-12-07). reflow2 builds its index at open and says
@@ -109,7 +114,6 @@ fn close_increment_answers_as_reflow2_does() {
             {
                 rebuilt += 1;
             }
-            let theirs = masked(as_given_here(tool, &c["reply"]));
             assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
             if tool == TOOL {
                 assert!(called.committed, "{at}: a close is written");

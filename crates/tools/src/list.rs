@@ -47,7 +47,8 @@ use serde_json::{Map, Value};
 /// section 8): `external_dependency` asks no server over the network, and `reconcile_artifacts` measures no file. Since
 /// the four faults copied from reflow2 were fixed, the same day, it says so too wherever a tool takes a checksum, and
 /// `loop_status` names no setting of the server's; and `import_graph` says that it keeps what a node held and takes out
-/// hidden characters.
+/// hidden characters. Since the owner's word of that day that a part is never read as the whole, `arrival_delta` says
+/// where a requirement that waits on an answer is named.
 pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "acknowledge_gaps",
@@ -188,6 +189,12 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         " It\nreads as a stated foundation, never an uncited premise, in\nreasoning_report, loop_status and \
          detect_gaps.",
         "",
+    ),
+    (
+        "arrival_delta",
+        "Read `notes` — it says what this computation cannot see.",
+        "Read `notes` — it says what this computation cannot see — and `delivery_standing`, which names each \
+         requirement that is outstanding only because nothing says how much of it is covered: ask that first.",
     ),
     (
         "claim_region",
@@ -615,6 +622,10 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 /// with `stamps`, the export also carries the two times flo2-core keeps beside a record and reflow2 does not.
 ///
 /// `snapshot_before_change`'s `rationale` (2026-12-23): why the change is made, as `add_change_event` takes it.
+///
+/// `add_capability`'s `coverage`, and `does_not_show` on the two tools that record a check's run (2026-12-23; the
+/// owner's word that a part is never read as the whole). The two rows of the second hold one description,
+/// [`DOES_NOT_SHOW`].
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
@@ -623,7 +634,42 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("set_requirement_status", "scheduled_for", SCHEDULED_FOR),
     EXPORT_GRAPH_WORDS_AND_ANSWER_STAMPS,
     SNAPSHOT_BEFORE_CHANGE_RATIONALE,
+    ADD_CAPABILITY_COVERAGE,
+    ("add_verification", "does_not_show", DOES_NOT_SHOW),
+    ("set_verification_status", "does_not_show", DOES_NOT_SHOW),
 ];
+
+/// `add_capability`'s `coverage`, as a row of [`ADDED`]: what a `satisfies` item of `draw_edges` takes, beside the
+/// `satisfies` that draws the same link here.
+const ADD_CAPABILITY_COVERAGE: (&str, &str, &str) = (
+    "add_capability",
+    "coverage",
+    concat!(
+        r#"{"#,
+        r#"  "default": null,"#,
+        r#"  "description": "HOW MUCH of the requirement `satisfies` names this capability covers: `full` (all of "#,
+        r#"it), `partial`, or `planned` (a promise). Kept on the SATISFIES link, whatever else it holds kept with "#,
+        r#"it. Left out, the link does not say, and the requirement reads as not said, not as delivered, once this "#,
+        r#"is built and checked: say it only as the person said it. Refused without `satisfies`. flo2-core's own: "#,
+        r#"reflow2 0.105.0 does not take it.","#,
+        r#"  "enum": ["full", "partial", "planned", null],"#,
+        r#"  "type": ["string", "null"]"#,
+        r#"}"#,
+    ),
+);
+
+/// The published description of `does_not_show`, the same on both tools that record a check's run.
+const DOES_NOT_SHOW: &str = concat!(
+    r#"{"#,
+    r#"  "default": null,"#,
+    r#"  "description": "WHAT THIS CHECK DID NOT SHOW, in words: the cases not tried, the parts left as they were. "#,
+    r#"Put it here and not only in `findings`, which nothing reads: a requirement that reads delivered on this "#,
+    r#"check then says so, in every report that says what is delivered. Left out, what stands stays, a later "#,
+    r#"passing run included, and the reply says so. Send an empty string when a run has shown all of it. "#,
+    r#"flo2-core's own: reflow2 0.105.0 does not take it.","#,
+    r#"  "type": ["string", "null"]"#,
+    r#"}"#,
+);
 
 /// `snapshot_before_change`'s `rationale`, as a row of [`ADDED`]: the words of `add_change_event`'s where they fit.
 const SNAPSHOT_BEFORE_CHANGE_RATIONALE: (&str, &str, &str) = (
@@ -1352,10 +1398,11 @@ mod tests {
                 "{tool} offered {argument}"
             );
             expected.retain(|n| n != argument);
-            // What flo2-core adds to every tool that writes is laid over the same entry, and is no argument of
-            // reflow2's: it is set aside here and held by its own tests.
+            // What flo2-core adds, to this tool and to every tool that writes, is laid over the same entry, and is no
+            // argument of reflow2's: it is set aside here and held by its own tests.
             let mut kept = names(after);
             kept.retain(|n| !ADDED_ON_EVERY_WRITE.iter().any(|(added, _)| added == n));
+            kept.retain(|n| !ADDED.iter().any(|(of, added, _)| of == tool && added == n));
             assert_eq!(kept, expected, "{tool}");
         }
     }

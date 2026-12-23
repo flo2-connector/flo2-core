@@ -207,6 +207,8 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
         batch.go_back(&start);
         return Answer::BadArguments(rejected_words(&failures));
     }
+    let mut not_said = serde_json::Map::new();
+    crate::delivery_standing::on_a_write(&*batch, written.iter(), &mut not_said);
     let items: Vec<Value> = match written
         .into_iter()
         .map(|l| shaped(given, &*batch, l))
@@ -215,11 +217,12 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
         Ok(items) => items,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    Answer::data(json!({
-        "applied": true,
-        "written": items.len(),
-        "items": items,
-    }))
+    let mut reply = serde_json::Map::new();
+    reply.insert("applied".into(), true.into());
+    reply.insert("written".into(), items.len().into());
+    reply.insert("items".into(), items.into());
+    reply.append(&mut not_said);
+    Answer::data(Value::Object(reply))
 }
 
 /// The handler of `delete_edge`.

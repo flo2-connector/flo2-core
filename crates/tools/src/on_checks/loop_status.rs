@@ -24,6 +24,10 @@
 //! the feeding back of test results has not run for more than ten change records (`crate::carriers`). It too says
 //! the design does not read clean, and is absent when neither is overdue.
 //!
+//! A fourth is flo2-core's own, `delivery_standing`: the requirements that read as not said or as covered in part, and the
+//! checks behind delivered ones that say what they did not show (`crate::delivery_standing`). It is absent when there is
+//! nothing to say, and says nothing of `clean`.
+//!
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
@@ -291,6 +295,19 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
     // time. When neither carrier is overdue the field is absent.
     match crate::carriers::on_the_loop(view) {
         Ok(field) => unanswered::put_on(&mut reply, crate::carriers::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
+    // What is not said of how much is delivered (interface 10, section 11): flo2-core's own field, with what is left of
+    // the call's time. It adds no line to `next` and is not counted against `clean`: nothing is broken, a question waits.
+    match crate::delivery_standing::on_a_report(
+        view,
+        &given.views.of(view),
+        None,
+        Some(budget),
+        false,
+        time.until(),
+    ) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::delivery_standing::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
     Answer::data(reply)

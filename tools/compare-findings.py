@@ -9,6 +9,10 @@ flo2-core's side is the example's own reading, not the tool's reply, so the fiel
 `detect_gaps` (the list `fields` of crates/tools/tests/shared/added.json) are not compared here. The script reads
 that list and holds that reflow2's reply has none of them, as the tests do.
 
+A design with links that do not say how much of a requirement they cover differs in what reads delivered, since flo2-core
+reads such a link as not said (the owner's word of 2026-12-23): run this on the copy `say-full.py` makes of it, where
+nothing may differ for that.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12
 hex digits of its SHA-256, how many findings each side has, how many rows are equal field for field (by id, and whether all are in place), how many ids only
 one side has, and the names of the findings that differ (names of checks, not of anything in the design). It exits 1

@@ -163,8 +163,9 @@ while both forms are made into the reply on a design of 1,000 records. `names_on
 so the words of `member` are read for a tool that is not kept, as the skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-23 with the 74 tools: 292,219 bytes in the plain form and 337,905 in a hub's, `member` adding 45,686
-(291,874 and 337,560 earlier that day, before the descriptions said what flo2-core does with a checksum and an import and
+2026-12-23 with the 74 tools: 293,942 bytes in the plain form and 339,628 in a hub's, `member` adding 45,686
+(292,219 and 337,905 earlier that day, before `add_capability` took `coverage` and the recording of a check
+`does_not_show`; 291,874 and 337,560 earlier that day, before the descriptions said what flo2-core does with a checksum and an import and
 `snapshot_before_change` took its `rationale`; 291,980 and 337,666 the day before, when the descriptions still called the program reflow2; 292,136 and 337,822
 earlier on 2026-12-22, when some descriptions still named a skill that is not served; 283,891 and 328,328 with the
 72 tools of build 7, step 6; 279,307 and 322,510 with the 70 tools of build 6). The design states no limit on it:
@@ -870,6 +871,24 @@ read clean; the export's count without the times, on the document and on the rec
 with them; a link drawn behind a source whose words did not change, absent from the write's own field and listed by
 the gap list; the cut to a quarter of `budget_chars`; a scoped list; and a loop reading out of time. The unit test
 of `unanswered.rs` holds its four sentences to interface 10's words.
+
+### What a link covers, and what a check did not show
+
+Built on 2026-12-23 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11;
+[detailed design 7](07-checks.md), "What a link covers"). Three reply fields and three arguments, each a row of `added.json`
+and, for an argument, of `list::ADDED`; the fields' shapes and sentences are in one file, `delivery_standing.rs`.
+
+`delivery_standing` is put on by the handlers of the five reports that say what is delivered, after the reply is made and
+held to its size, as `unanswered` is. On `detect_gaps`, where the question is asked from, it lists as many rows as a
+quarter of `budget_chars` holds, and five of each on the others; `arrival_delta` lists every one of its moment. Rows are
+taken off the longest list first and every count stays whole.
+
+`coverage_not_said` is put on by the four handlers that draw a SATISFIES link, from the links they answer with, so nothing
+is read again but whether the far end is a requirement. It is not a stage of the call path: what a call reads there is held
+to the records it wrote (interface 7, rule 10), and a call may draw many links and write no record. `still_does_not_show`
+is what the verification unit answers, put on by its two handlers.
+
+`acknowledge_gaps` names in `recorded_answers` an acknowledgement that says several functions are all of a requirement.
 
 ### Whether a carrier is overdue
 

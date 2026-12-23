@@ -114,8 +114,13 @@ impl Design {
     /// A link put directly, each end given with its type.
     fn link(&self, link_type: &str, from: (&str, &str), to: (&str, &str)) {
         let mut batch = self.batch();
+        // A function here is all of its need, and says so: what a link leaves unsaid has a field and tests of its own.
+        let says = match link_type {
+            "SATISFIES" => graph::props! {"coverage" => "full"},
+            _ => Properties::new(),
+        };
         batch
-            .put_link(link_type, from.0, from.1, to.0, to.1, Properties::new())
+            .put_link(link_type, from.0, from.1, to.0, to.1, says)
             .unwrap();
         batch.commit().unwrap();
     }

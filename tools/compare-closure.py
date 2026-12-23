@@ -26,6 +26,10 @@ design, whether or not this design holds a record under that id, and refuses it 
 export file. flo2-core does not carry that routing (detailed design 12) and answers on the record the design holds:
 such an answer is counted as `aimed_at_a_pin`, apart. Every other difference counts.
 
+A design with links that do not say how much of a requirement they cover differs in what reads delivered, since flo2-core
+reads such a link as not said (the owner's word of 2026-12-23): run this on the copy `say-full.py` makes of it, where
+nothing may differ for that.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12 hex
 digits of its SHA-256, how many answers matched or differed, and the names of the fields that differ (reflow2's field
 names, never the design's). It exits 1 when any answer differs on a design with no reasoning.

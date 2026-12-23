@@ -185,6 +185,7 @@ fn the_first_in_the_line_with_unfinished_work_is_worked_out_and_counted() {
                 item_type: record::CAPABILITY.into(),
                 name: Some("The capability cap:unbuilt".into()),
                 name_cut: false,
+                not_said: false,
             },
             // A question holds no name: its `question` is given.
             NextItem {
@@ -192,6 +193,7 @@ fn the_first_in_the_line_with_unfinished_work_is_worked_out_and_counted() {
                 item_type: record::QUESTION.into(),
                 name: Some("What of q:asked?".into()),
                 name_cut: false,
+                not_said: false,
             },
         ]
     );
@@ -498,11 +500,25 @@ fn each_type_a_schedule_link_may_leave_from_is_read_by_the_one_reading_of_delive
             props! {"name" => "A choice"},
         );
     design = delivered(design, "cap:meets");
-    design = linked(design, link::SATISFIES, "cap:meets", "req:met");
+    // One link says that it is all of the requirement; one says nothing, and its requirement waits on the answer.
+    design = design
+        .with_link(
+            link::SATISFIES,
+            "cap:meets",
+            "req:met",
+            props! {"coverage" => "full"},
+        )
+        .with_record(
+            record::REQUIREMENT,
+            "req:not-said",
+            props! {"name" => "Not said"},
+        );
+    design = linked(design, link::SATISFIES, "cap:meets", "req:not-said");
     // A capability delivered by the design change itself: checked, and its `delivery` reads `model`.
     design = linked(design, link::VERIFIES, "ver:scheduled", "cap:by-the-design");
     for id in [
         "req:met",
+        "req:not-said",
         "req:unmet",
         "cap:by-the-design",
         "ver:scheduled",
@@ -518,13 +534,22 @@ fn each_type_a_schedule_link_may_leave_from_is_read_by_the_one_reading_of_delive
     let found = scheduled(&design, None, 10);
     assert_eq!(
         (found.delivered, found.withdrawn, found.unfinished),
-        (3, 1, 4)
+        (3, 1, 5)
     );
     // A check and a decision are never read as delivered: they are listed until they are taken off the schedule.
     assert_eq!(
         named(&found),
-        ["dec:scheduled", "q:asked", "req:unmet", "ver:scheduled"]
+        [
+            "dec:scheduled",
+            "q:asked",
+            "req:not-said",
+            "req:unmet",
+            "ver:scheduled"
+        ]
     );
+    let waiting = found.next.iter().filter(|item| item.not_said);
+    let waiting: Vec<&str> = waiting.map(|item| item.item_id.as_str()).collect();
+    assert_eq!(waiting, ["req:not-said"]);
 }
 
 // =================================================================================================================

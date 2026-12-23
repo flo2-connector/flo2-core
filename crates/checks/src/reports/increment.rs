@@ -167,6 +167,8 @@ pub struct NextItem {
     pub name: Option<String>,
     /// Whether the name was cut.
     pub name_cut: bool,
+    /// It is a requirement that would read delivered if what satisfies it were all of it, and nobody has said so.
+    pub not_said: bool,
 }
 
 /// What is scheduled for the current increment, by `arrival_delta`'s reading of each item.
@@ -247,6 +249,7 @@ pub fn next_in_current(
             item_type: item_type.to_string(),
             name_cut,
             name,
+            not_said: all.not_said.contains(item_id),
         });
     }
     let scheduled = Scheduled {

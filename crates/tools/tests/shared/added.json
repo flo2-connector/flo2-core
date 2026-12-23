@@ -60,6 +60,61 @@
       "tool": "snapshot_before_change",
       "field": "absorbed_markup",
       "why": "The call's `name` swallowed the reason, which did not arrive: `add_change_event`'s own field, in reflow2's words, for the argument `rationale` this tool takes here. Added on 2026-12-23 with that argument. Absent on any other call."
+    },
+    {
+      "tool": "detect_gaps",
+      "field": "delivery_standing",
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. As many rows as a quarter of `budget_chars` holds. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+    },
+    {
+      "tool": "loop_status",
+      "field": "delivery_standing",
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. The first five of each; it is not counted against `clean` and adds no line to `next`. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+    },
+    {
+      "tool": "graph_report",
+      "field": "delivery_standing",
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. The first five of each, on the reply in its `json` form. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+    },
+    {
+      "tool": "closure_report",
+      "field": "delivery_standing",
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. The first five of each. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+    },
+    {
+      "tool": "arrival_delta",
+      "field": "delivery_standing",
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. Of the requirements scheduled for the moment, every one. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+    },
+    {
+      "tool": "draw_edges",
+      "field": "coverage_not_said",
+      "why": "The links the call wrote that satisfy a requirement and do not say how much of it they cover: how many, the first five, and one line. Absent when each says, on a check and on a refusal. Added on 2026-12-23 (the owner's word: a part is never read as the whole)."
+    },
+    {
+      "tool": "create_edge",
+      "field": "coverage_not_said",
+      "why": "The links the call wrote that satisfy a requirement and do not say how much of it they cover: how many, the first five, and one line. Absent when each says, on a check and on a refusal. Added on 2026-12-23 (the owner's word: a part is never read as the whole)."
+    },
+    {
+      "tool": "create_edges",
+      "field": "coverage_not_said",
+      "why": "The links the call wrote that satisfy a requirement and do not say how much of it they cover: how many, the first five, and one line. Absent when each says, on a check and on a refusal. Added on 2026-12-23 (the owner's word: a part is never read as the whole)."
+    },
+    {
+      "tool": "add_capability",
+      "field": "coverage_not_said",
+      "why": "The links the call wrote that satisfy a requirement and do not say how much of it they cover: how many, the first five, and one line. Absent when each says, on a check and on a refusal. Added on 2026-12-23 (the owner's word: a part is never read as the whole)."
+    },
+    {
+      "tool": "add_verification",
+      "field": "still_does_not_show",
+      "why": "What the check still says it did not show, when the call recorded a passing run and said nothing of it. Added on 2026-12-23 with the argument `does_not_show`. Absent on any other call."
+    },
+    {
+      "tool": "set_verification_status",
+      "field": "still_does_not_show",
+      "why": "What the check still says it did not show, when the call recorded a passing run and said nothing of it. Added on 2026-12-23 with the argument `does_not_show`. Absent on any other call."
     }
   ],
   "on_every_write": [
@@ -135,6 +190,21 @@
     {
       "tool": "snapshot_before_change",
       "argument": "rationale",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "add_capability",
+      "argument": "coverage",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "add_verification",
+      "argument": "does_not_show",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "set_verification_status",
+      "argument": "does_not_show",
       "why": "Interface 10, section 11."
     }
   ]

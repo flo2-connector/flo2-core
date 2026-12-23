@@ -17,7 +17,10 @@ use tools::served::{Files, Given, Handler, Session, find};
 #[allow(dead_code)]
 mod as_here;
 #[allow(unused_imports)]
-pub use as_here::{Answer as Compared, AsHere, SoFar};
+pub use as_here::{
+    Answer as Compared, AsHere, SoFar, a_split_that_waits, an_idea_whose_heir_waits, each_text,
+    said_first,
+};
 
 /// What flo2-core says otherwise, from the one place it is kept.
 static HERE: LazyLock<AsHere> = LazyLock::new(AsHere::new);
@@ -196,6 +199,13 @@ pub fn hints_as_given_here(reply: &mut Value) {
 /// reflow2's reply of `tool` as flo2-core gives it, whatever call it answers (`as_here.rs`).
 pub fn as_given_here(tool: &str, reply: &Value) -> Value {
     AsHere::new().reply(tool, reply, &mut Value::Null).0
+}
+
+/// What flo2-core says of a link that does not say how much it covers taken off `ours`, and `theirs` made what such links
+/// make of it (`as_here.rs`): the two are then compared as before.
+pub fn a_part_is_not_the_whole(tool: &str, ours: &mut Value, theirs: &mut Value) {
+    let wrong = AsHere::new().a_part_is_not_the_whole(tool, ours, theirs);
+    assert!(wrong.is_empty(), "{tool}: {}", wrong.join("\n"));
 }
 
 /// The design's id masked wherever a record carries it: reflow2 held each design under its own.

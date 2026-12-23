@@ -210,8 +210,9 @@ fn closure_report_and_arrival_delta_answer_as_reflow2_does() {
                 refusals += 1;
                 continue;
             }
-            let ours = ours.unwrap_or_else(|w| panic!("{at} refused: {w}"));
-            let theirs = strings_as_here(c["reply"].clone());
+            let mut ours = ours.unwrap_or_else(|w| panic!("{at} refused: {w}"));
+            let mut theirs = strings_as_here(c["reply"].clone());
+            replay::a_part_is_not_the_whole(tool, &mut ours, &mut theirs);
             assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
             if tool == "closure_report" {
                 closures += 1;

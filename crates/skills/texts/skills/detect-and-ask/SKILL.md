@@ -61,6 +61,17 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    (`set_verification_status`), and one that needs no change is answered in words, as step 5
    says. With `scope` it lists only the sources in that part, or with an item in it.
 
+   **Read `delivery_standing` beside the list too.** It is not in `count` either. `not_said` lists the
+   requirements that have something built and checked behind them, and no link that says how much of
+   the need it covers: they read as not said, and not as delivered. Each is ONE question however many
+   functions it names, "is that all of it?", put in a round like any other, and `ask` says how each
+   answer is written; one `draw_edges` call takes many answers. Give the person what the function does
+   and what its check showed, and never answer it yourself. On a design that came from elsewhere there may
+   be hundreds: `count` is whole, the rows come by priority, and a few a round is enough, those of the
+   current increment first. `in_part` lists those covered in part: ask what is left.
+   `checks_that_show_less` needs no answer: say what was not shown whenever you say that its
+   requirements are delivered.
+
    **On a large design, ask for your part.** Pass `scope` (a node id — the Component your team
    owns) and the answer narrows to that part of the design, with `depth` controlling how far the
    region reaches. The reply always says what it left out: `total` across the whole design against
@@ -155,7 +166,7 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
 
    | Gap | Record the answer with |
    |---|---|
-   | `unsatisfied_requirement` / `unallocated_capability` | `add_capability` + `draw_edges` with `satisfies` and `allocate` items |
+   | `unsatisfied_requirement` / `unallocated_capability` | `add_capability` + `draw_edges` with `satisfies` (and its `coverage`: is this all of it, or a part?) and `allocate` items |
    | `quality_target_unstated` | Ask what the system is FOR — the quality attribute it is built for — and record it with `set_quality_target` on a Decision you then accept, linking what it shapes with `governed_by`. The four pull apart (reliability wants no single part everything depends on and may duplicate a function; performance wants least cross-boundary chatter; maintainability wants what-changes-together-together; security wants trust boundaries), so this must be **asked, never inferred from the brief**. 🛑 **"I don't know yet" is a real answer**: record a PROPOSED Decision naming the candidate they lean toward and leave it proposed — the finding then reads "still being weighed" at lower severity and comes back until they settle. **Never `acknowledge_gaps` a deferral**, which is aggregate-keyed and silences it permanently |
    | `artifact_standard_undeclared` | Ask what STANDARD the design's artifacts must be in — who issues it, what tool checks a file against it — and record it as an `EnvironmentRule` (`rule_type: standard`, with `authority`, `reference`, `checker`) that the Project complies with (`draw_edges` with a `complies_with` item). **"None known for this domain" is a real answer**: `acknowledge_gaps` with that reason. The finding is keyed on whether any drawing or model exists yet, so a project that said none and later grows a drawing is asked once more, not never |
    | `artifact_not_under_declared_standard` | For each drawing or model it names: a `complies_with` item of `draw_edges` to the declared standard (`verified: true`, with the checker's output as `evidence`, only when the checker actually ran), or a `violates_rule` item saying what format it is in instead and why. A source file that generates the standard artifact — a parametric script — is not asked; only drawings and models are |
@@ -173,7 +184,7 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    | `possible_duplicate` | if the user confirms they are one thing, draw the `DUPLICATES` edge with `create_edge` — **do not merge them yourself**. If they say the two are deliberately separate, `acknowledge_gaps` with their reason |
    | `unprovided_interface` | `add_interface` + `draw_edges` with `provides` / `consumes` items |
    | `unrealized_capability` | `link_artifact` (see **link-artifacts**) |
-   | `build_without_verification`, `unverified_capability` | `add_verification` with `verifies` (its targets) and, if you have just run it, `status` / `findings` / `last_run_at` in the same call; otherwise `set_verification_status` later with the real outcome — a check left at `planned` does not count as confirmation |
+   | `build_without_verification`, `unverified_capability` | `add_verification` with `verifies` (its targets) and, if you have just run it, `status` / `findings` / `last_run_at` in the same call, and in `does_not_show` what the run did not try: nothing reads that in `findings`; otherwise `set_verification_status` later with the real outcome — a check left at `planned` does not count as confirmation |
    | `failing_verification` | fix the build (then `set_verification_status` → `passing`), or — if the *design* is what's wrong — update it on the record with `snapshot_before_change`. Never resolve this by deleting the verification or hand-flipping the status without running the check: the gap is reality contradicting the design, and both honest answers change something real |
    | `blocked_verification` | the check COULD NOT RUN, so it says nothing about the part. Find what stopped it (its `findings`, or the run's own error), make it runnable, run it, and record what the run found with `set_verification_status`. Never resolve this by setting it `failing` (that claims the part is broken) or `passing` (that claims a run that never happened) |
    | `criteria_changed_after_data` | a statistical test's α, hypothesis or chosen test changed after its data arrived. Show the owner both values and ask whether the change was legitimate. If it was, `acknowledge_gaps` with their reason; if not, restore the criterion. Never re-attach the record to make the gap go away: the first lock stands. |

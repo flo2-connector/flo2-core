@@ -12,6 +12,7 @@
 
 use std::time::Duration;
 
+use checks::reports::said_of_delivery::in_the_design;
 use exchange::{ExportDocument, ImportOptions};
 use graph::WriterFacts;
 use serde_json::Value;
@@ -25,6 +26,10 @@ const QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING: &str =
     include_str!("captured/findings_quantity_provenance_to_interface_pairing.json");
 const UNDECLARED_SEAMS_TO_INCOMPLETE_PUBLISHED_CONTRACTS: &str =
     include_str!("captured/findings_undeclared_seams_to_incomplete_published_contracts.json");
+
+#[path = "shared/replay.rs"]
+#[allow(dead_code)]
+mod replay;
 
 #[path = "shared/said_otherwise.rs"]
 #[allow(dead_code)]
@@ -118,7 +123,7 @@ fn compare(captured: &str) -> usize {
             .iter()
             .map(|r| serde_json::to_value(r).unwrap())
             .collect();
-        let theirs: Vec<Value> = d["detect_gaps"]["items"]
+        let mut theirs: Vec<Value> = d["detect_gaps"]["items"]
             .as_array()
             .unwrap()
             .iter()
@@ -126,6 +131,16 @@ fn compare(captured: &str) -> usize {
             .cloned()
             .map(as_flo2_core_says)
             .collect();
+        // A split that waits on an answer does not read delivered here (interface 10, section 8, since 2026-12-23).
+        let said = in_the_design(&view, &open.views().of(&view), checks::Until::none()).unwrap();
+        let mut waits = said.not_said_through_pieces.clone();
+        waits.extend(said.not_said.iter().map(|asked| asked.requirement.clone()));
+        if replay::a_split_that_waits(&mut theirs, &waits)
+            + replay::an_idea_whose_heir_waits(&ours, &mut theirs, &waits)
+            > 0
+        {
+            theirs.sort_by_key(|row| ours.iter().position(|other| other["id"] == row["id"]));
+        }
         for (i, (o, t)) in ours.iter().zip(&theirs).enumerate() {
             for field in [
                 "gap_source",
