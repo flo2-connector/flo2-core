@@ -101,6 +101,7 @@ it.
 | The full-text mark | nothing | the short text that changes whenever any full-text property is added or dropped (handed on from `schema` in the same way; added 2026-12-05, detailed design 5, choice T2) |
 | A derived result | which one | what `views` attached to this view (interface 5) |
 | Whether it is stopped | nothing | whether a stop signal put around it has been raised; "no" from anything that has none. A write batch answers it from the signal put around the batch (since 2026-12-20, below). It reads nothing (one of the read asks since 2026-12-16; a view was asked it before, as said below) |
+| Hold the links | nothing | nothing. A reading that is about to ask for nearly every link of the design, many of them again and again, says so first; a read view then reads them once and answers from memory, the same links in the same order, for as long as it lasts, and anything else that answers these asks does nothing (added 2026-12-23, build 8, step 10; [detailed design 3](../detailed-design/03-graph.md), section 6) |
 
 Asked of a read view only, and none of the read asks the trait holds: **the runs marked** (rule 14). Given nothing,
 it answers the commit at which each run named last ran, and how many records of each type the design's commits have
@@ -488,6 +489,7 @@ graph::Reader::derived(&self, consumer: ConsumerId) -> Option<DerivedState>
 graph::Reader::ends_in(&self, id: &str, link_type: &str, most: usize) -> Result<Ends, GraphError>
 graph::Reader::fulltext_mark(&self) -> &'static str
 graph::Reader::fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError>
+graph::Reader::hold_links(&self)
 graph::Reader::is_stopped(&self) -> bool
 graph::Reader::link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError>
 graph::Reader::links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>

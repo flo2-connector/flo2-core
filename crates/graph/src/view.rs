@@ -287,6 +287,12 @@ pub trait Reader: fmt::Debug {
     fn is_stopped(&self) -> bool {
         false
     }
+
+    /// Say that nearly every link of the design is about to be asked for, and many of them again and again, as the gap
+    /// checks do. A view then reads them once and answers from memory for as long as it lasts, the same links in the
+    /// same order; what a reader answers changes in nothing, and one that keeps nothing, which is what a reader does
+    /// unless it says otherwise, does nothing. A reading that asks for each link once has no use for it.
+    fn hold_links(&self) {}
 }
 
 // =================================================================================================================
@@ -397,7 +403,7 @@ pub(crate) struct Based {
     /// Held while a key space is looked at for the first time, so that a second reader waits for what the first
     /// finds. A read of a space already looked at does not take it.
     looking: Arc<Mutex<()>>,
-    /// The links, once this view has been asked for very many (`held.rs`).
+    /// The links, when a reading of the whole design has said it will ask for them (`held.rs`).
     links: Arc<HeldLinks>,
 }
 
@@ -1446,6 +1452,10 @@ impl Reader for View {
     fn is_stopped(&self) -> bool {
         View::is_stopped(self)
     }
+
+    fn hold_links(&self) {
+        self.inner.store.links.hold();
+    }
 }
 
 #[cfg(test)]
@@ -1696,7 +1706,7 @@ mod tests {
         }
     }
 
-    /// A view asked for very many links reads them once and answers from memory: the same links, with the same
+    /// A view told that nearly every link will be asked for reads them once and answers from memory: the same links, with the same
     /// properties, in the same order, and nothing more read from the store; and where they take more than a view may
     /// hold, from the store as before.
     fn links_held_in_memory_are_the_stores_own(design: &Design) {
@@ -1736,21 +1746,39 @@ mod tests {
             }
             read
         };
-        let holding = |asks: usize, most: usize| Based {
-            links: Arc::new(HeldLinks::after(asks, most)),
-            ..view.inner.store.clone()
+        let holding = |most: usize| {
+            let store = Based {
+                links: Arc::new(HeldLinks::at_most(most)),
+                ..view.inner.store.clone()
+            };
+            store.links.hold();
+            store
         };
-        let from_the_store = read(&holding(usize::MAX, usize::MAX));
-        let held = holding(0, usize::MAX);
+        let copied = || design.store_stats().values_copied_out;
+        let from_the_store = read(&view.inner.store);
+        let before = copied();
+        assert_eq!(read(&view.inner.store), from_the_store);
+        assert!(
+            copied() > before,
+            "not told, a view goes to the store each time"
+        );
+        // The first read of them all, and then nothing more.
+        let held = holding(usize::MAX);
         assert_eq!(read(&held), from_the_store);
         let before = design.store_stats();
         assert_eq!(read(&held), from_the_store);
         let after = design.store_stats();
         assert_eq!(after.values_copied_out, before.values_copied_out);
         assert_eq!(after.keys_passed_over, before.keys_passed_over);
-        // Part of the way through, and with no room for them.
-        assert_eq!(read(&holding(17, usize::MAX)), from_the_store);
-        assert_eq!(read(&holding(0, 4096)), from_the_store);
+        // With no room for them, from the store as before.
+        assert_eq!(read(&holding(4096)), from_the_store);
+        // Asked of the view itself, and of a copy of it.
+        view.hold_links();
+        let copy = view.with_counter(ReadCounter::new());
+        assert_eq!(read(&copy.inner.store), from_the_store);
+        let before = copied();
+        assert_eq!(read(&view.inner.store), from_the_store);
+        assert_eq!(copied(), before);
     }
 
     #[test]

@@ -69,6 +69,9 @@ pub fn run_checks(
     if every_check && let Some(kept) = views::kept::<Found>(views, KEPT) {
         return Ok(Found::clone(&kept));
     }
+    if every_check {
+        view.hold_links();
+    }
     let found = run_now(view, views, checks, until, call)?;
     if every_check && found.not_computed.is_empty() {
         views::keep(views, KEPT, Arc::new(found.clone()));

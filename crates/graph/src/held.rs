@@ -1,15 +1,15 @@
-//! The links of a design held in memory for a view that is asked for very many of them (detailed design 3, section 6;
-//! build 8, step 10).
+//! The links of a design held in memory for a view that is about to be asked for nearly all of them, again and again
+//! (detailed design 3, section 6; build 8, step 10).
 //!
 //! A reading of a whole design, as the gap checks and the loop's reading are, asks for the links at one record after
 //! another, check after check. Each ask opened a cursor in the store and then read each link's value by its key: with
-//! 83,000 links, more than half of what `detect_gaps` and `loop_status` took. So a view counts what it is asked of the
-//! three key spaces that hold links, and past [`ASKS_BEFORE_HOLDING`] it reads them once from end to end and answers from
-//! memory, in the store's key order, with the same bytes. A call that asks a little, as nearly every call does, never
-//! comes to it. A view never changes, so what is held is right for as long as the view is; the view of the next commit
-//! starts with nothing held.
+//! 83,000 links, more than half of what `detect_gaps` and `loop_status` took. So such a reading says so first
+//! ([`crate::Reader::hold_links`]), and at the next ask the view reads the three key spaces that hold links once from end
+//! to end and answers from memory, in the store's key order, with the same bytes. A reading that goes over every record
+//! once, as an export does, would only read every link twice, and does not ask for it. A view never changes, so what is
+//! held is right for as long as the view is; the view of the next commit starts with nothing held.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use store::StoreView;
@@ -18,17 +18,13 @@ use crate::GraphError;
 use crate::layout::Space;
 use crate::view::{KvStream, Source};
 
-/// The asks after which the links are held. Reading them all takes about as long as this many asks on the largest
-/// design there is, so a view that stops short of it has lost nothing.
-const ASKS_BEFORE_HOLDING: usize = 8192;
-
 /// The most memory held for one view. A design whose links take more is read from the store, as before.
 const MOST_HELD: usize = 64 * 1024 * 1024;
 
-/// What a view holds of its links, and what it was asked before it held them.
+/// What a view holds of its links.
 pub(crate) struct HeldLinks {
-    asks: AtomicUsize,
-    asks_before: usize,
+    /// Set by a reading that is about to ask for nearly all of them.
+    wanted: AtomicBool,
     most: usize,
     /// The three key spaces, once read; `None` when they take more than `most`, or could not be read, which the asks
     /// that go on to the store then say.
@@ -39,34 +35,37 @@ pub(crate) struct HeldLinks {
 
 impl HeldLinks {
     pub(crate) fn new() -> Self {
-        Self::after(ASKS_BEFORE_HOLDING, MOST_HELD)
+        Self::at_most(MOST_HELD)
     }
 
-    pub(crate) fn after(asks_before: usize, most: usize) -> Self {
+    pub(crate) fn at_most(most: usize) -> Self {
         HeldLinks {
-            asks: AtomicUsize::new(0),
-            asks_before,
+            wanted: AtomicBool::new(false),
             most,
             held: OnceLock::new(),
             reading: Mutex::new(()),
         }
     }
 
-    /// The keys of `space` as they are held, when it is a space of links and they are. The ask is counted, and the one
-    /// that passes the number reads them.
+    /// Hold the links from the next ask for any.
+    pub(crate) fn hold(&self) {
+        self.wanted.store(true, Ordering::Relaxed);
+    }
+
+    /// The keys of `space` as they are held, when it is a space of links and they are to be; read now, when they have
+    /// not been.
     pub(crate) fn of(&self, space: Space, view: &(dyn StoreView + 'static)) -> Option<&Keys> {
-        let place = SPACES.iter().position(|held| *held == space)?;
-        if let Some(held) = self.held.get() {
-            return held.as_ref().map(|spaces| &spaces[place]);
-        }
-        if self.asks.fetch_add(1, Ordering::Relaxed) < self.asks_before {
+        if !self.wanted.load(Ordering::Relaxed) {
             return None;
         }
-        let _the_one_that_reads = self.reading.try_lock().ok()?;
-        self.held
-            .get_or_init(|| self.read(view).unwrap_or_default())
-            .as_ref()
-            .map(|spaces| &spaces[place])
+        let place = SPACES.iter().position(|held| *held == space)?;
+        if self.held.get().is_none() {
+            let _the_one_that_reads = self.reading.try_lock().ok()?;
+            self.held
+                .get_or_init(|| self.read(view).unwrap_or_default());
+        }
+        let held = self.held.get()?;
+        held.as_ref().map(|spaces| &spaces[place])
     }
 
     fn read(&self, view: &(dyn StoreView + 'static)) -> Result<Option<[Keys; 3]>, GraphError> {
