@@ -77,6 +77,14 @@ In the program they are answered by `graph`'s open design and by `views`, and in
 modules ship. Attaching and every ask are called as before; the ask "search" is given a view of one commit, so a batch
 cannot be handed in, and "records that read like this text" is given either.
 
+**The one ask a kind makes, as a trait (added 2026-12-23).** `kinds` asks one thing of `search`, "records that read like
+this text", and is handed whatever answers it: `search`'s attached index in the program, and in a test a stand-in
+`search` ships behind the build switch `stand-in`. The stand-in has no index. It reads the records of the types it was told
+through the reader it is asked with, weighs them and the batch's own by the same measure (BM25, over the same words), and
+answers in the same order with the same scores, but for the last digits, for texts of 40 words or fewer (an index keeps the
+length of a longer one rounded). It can be told to fail, to report a rebuild, and to name a record the design no longer
+holds, as an index does until it has taken a delete in.
+
 ## 3. Rules that hold
 
 1. **A search answers for the view it is asked on.** The index may be behind; asked on a view at commit number N,
@@ -206,6 +214,8 @@ commit and the index loses nothing, are points of interface 5 and are not repeat
   memory run there, and on RocksDB as before; and the same writes committed to the stand-ins and to the real ones in
   memory give the same hits with the same scores, the same linked and stale records and the same index commits (added
   2026-12-23; `crates/search/tests`, the last in `the_real_design.rs`).
+- The stand-in for the one ask of a kind and an index over the same records name as many records of 60 growing designs,
+  with the same scores within a thousandth, with and without a batch's own records (added 2026-12-23; the same file).
 
 ## 9. The names in the code
 
@@ -219,9 +229,10 @@ same pull request.
 | Attach the text index (section 2) | `search::Search`, `search::Search::attach`, `search::Definitions`, `search::IndexPlace`, `search::IndexPlace::beside` |
 | Has the index confirmed the last commit, and letting go of a design being taken apart (section 2) | `search::Search::wait_confirmed`, `search::Search::let_go` |
 | Search (section 2) | `search::Search::search`, `search::Hit`, `search::SearchResult` |
-| Records that read like this text (section 2) | `search::Search::read_alike`, `search::ReadAlike`, `search::Alike`, `search::BatchRecord` |
+| Records that read like this text (section 2), and the ask as a trait, which `search` and its stand-in answer (added 2026-12-23) | `search::Search::read_alike`, `search::ReadsAlike`, `search::ReadAlike`, `search::Alike`, `search::BatchRecord` |
 | The index was built again, reported beside the answer (section 4; interface 5, rule 7) | `search::Rebuilt`, `search::Why` |
 | Storage failed, or stopped (section 4) | `search::SearchError` |
+| A stand-in for that one ask, for tests only, behind the build switch `stand-in` (section 2; added 2026-12-23) | `search::stand_in::StandInSearch`, `search::stand_in::StandInSearch::over`, `search::stand_in::StandInSearch::with_alike`, `search::stand_in::StandInSearch::with_rebuilt`, `search::stand_in::StandInSearch::failing` |
 | Read or set by a test, and used by no module | `search::Search::rebuilds`, `search::Search::index_commits`, `search::Search::at`, `search::Search::hold`, `search::Search::gate`, `search::Search::at_the_gate` |
 
 ## 10. How each function is called
@@ -233,6 +244,7 @@ line here in the same pull request.
 
 ```text
 search::IndexPlace::beside(store: &graph::Place) -> IndexPlace
+search::ReadsAlike::read_alike(&self, reader: &dyn Reader, text: &str, how_many: usize, batch: &[BatchRecord]) -> Result<ReadAlike, SearchError>
 search::Search::at(&self) -> Option<CommitNumber>
 search::Search::at_the_gate(&self) -> usize
 search::Search::attach(design: &(impl TellsFollowers + Clone + 'static), definitions: Definitions, place: &IndexPlace, views: impl views::Results + 'static) -> Result<Search, SearchError>
@@ -244,4 +256,8 @@ search::Search::read_alike<R: Reader + ?Sized>(&self, reader: &R, text: &str, ho
 search::Search::rebuilds(&self) -> u64
 search::Search::search(&self, view: &dyn CommitView, words: &str, record_type: Option<&str>, limit: usize, stop: Option<&StopSignal>) -> Result<SearchResult, SearchError>
 search::Search::wait_confirmed(&self) -> Result<CommitNumber, SearchError>
+search::stand_in::StandInSearch::failing(self, message: &str) -> Self
+search::stand_in::StandInSearch::over(record_types: &[String]) -> Self
+search::stand_in::StandInSearch::with_alike(self, record_type: &str, id: &str, score: f32) -> Self
+search::stand_in::StandInSearch::with_rebuilt(self, rebuilt: Rebuilt) -> Self
 ```

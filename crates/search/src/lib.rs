@@ -23,6 +23,10 @@ mod hits;
 mod index;
 mod near;
 mod rebuild;
+/// A stand-in for the one ask a kind makes of the text index, for the tests of a module that takes [`ReadsAlike`]. Built
+/// only with the `stand-in` feature.
+#[cfg(feature = "stand-in")]
+pub mod stand_in;
 
 use std::fmt;
 use std::path::PathBuf;
@@ -217,6 +221,32 @@ impl From<GraphError> for SearchError {
 impl From<views::ViewsError> for SearchError {
     fn from(e: views::ViewsError) -> Self {
         SearchError::Views(e)
+    }
+}
+
+/// The one ask a kind makes of the text index, before it writes a new record: which records read like a text (interface
+/// 15, section 2). A module that makes it takes `&dyn ReadsAlike`; [`Search`] answers it, and a test hands in a stand-in
+/// instead (`stand_in::StandInSearch`, with the `stand-in` feature).
+pub trait ReadsAlike {
+    /// The records of every type that read like `text`: [`Search::read_alike`].
+    fn read_alike(
+        &self,
+        reader: &dyn Reader,
+        text: &str,
+        how_many: usize,
+        batch: &[BatchRecord],
+    ) -> Result<ReadAlike, SearchError>;
+}
+
+impl ReadsAlike for Search {
+    fn read_alike(
+        &self,
+        reader: &dyn Reader,
+        text: &str,
+        how_many: usize,
+        batch: &[BatchRecord],
+    ) -> Result<ReadAlike, SearchError> {
+        Search::read_alike(self, reader, text, how_many, batch)
     }
 }
 

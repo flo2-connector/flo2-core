@@ -21,6 +21,10 @@ serde_json = "1.0.154"
 # The checks of interfaces 5 and 15 with `search` run on RocksDB as well as the in-memory store:
 # `cargo test -p search --features rocksdb`. Off by default, as it is in `graph` and `views`.
 rocksdb = ["graph/rocksdb"]
+# The stand-in for the one ask a kind makes of the index (`search::stand_in`), over any reader and with no index, for the
+# tests of a module that takes `search::ReadsAlike`. Off by default: a module names it under its `[dev-dependencies]` and
+# nowhere else, so no program is built with it.
+stand-in = []
 
 [lints]
 workspace = true

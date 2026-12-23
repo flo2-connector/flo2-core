@@ -178,3 +178,95 @@ fn search_answers_the_same_on_the_stand_ins_as_on_the_real_design_after_the_same
     assert_eq!(on_stand_in.wait_confirmed(), on_real.wait_confirmed());
     assert_eq!(stand_in.design_id(), real.identity().id);
 }
+
+/// The one ask a kind makes, asked of the stand-in for the index and of an index: the same records in the same order,
+/// with the same scores but for the last digits, on designs of short texts, with and without a batch's own records.
+#[cfg(feature = "stand-in")]
+#[test]
+fn the_stand_in_for_the_index_names_the_same_records_as_an_index_with_the_same_scores() {
+    use search::stand_in::StandInSearch;
+    use search::{BatchRecord, ReadsAlike};
+
+    let mut n = 11u64;
+    let mut below = |most: usize| {
+        n = n
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        ((n >> 33) as usize) % most
+    };
+    let common = ["the", "a", "of", "Meets", "is"];
+    let mut text = |most: usize| {
+        let word = |below: &mut dyn FnMut(usize) -> usize| match below(3) {
+            0 => common[below(5)].to_string(),
+            1 => WORDS[below(6)].to_string(),
+            _ => format!("w{}", below(40)),
+        };
+        let count = 1 + below(most);
+        let words: Vec<String> = (0..count).map(|_| word(&mut below)).collect();
+        words.join([" ", ", ", "-"][below(3)])
+    };
+    let design = StandInDesign::new(DESIGN_ID, searched(StandInReader::new()));
+    let index = Search::attach(
+        &design,
+        definitions(),
+        &IndexPlace::Memory,
+        StandInResults::new(),
+    )
+    .unwrap();
+    let stand_in = StandInSearch::over(&definitions().record_types);
+    let (mut compared, mut of_the_batch) = (0, 0);
+    for round in 0..60 {
+        design.commit(|held| {
+            held.with_record(
+                "Requirement",
+                &format!("req:{round}"),
+                req(&text(4), &text(30)),
+            )
+        });
+        let own: Vec<BatchRecord> = (0..round % 4)
+            .map(|k| BatchRecord {
+                record_type: "Requirement".to_string(),
+                // One stands in the place of a committed record.
+                id: format!("req:{}", if k == 0 { round } else { 100 + k }),
+                values: vec![text(4), text(30)],
+            })
+            .collect();
+        let view = design.view();
+        for asked in [text(20), "no-one holds this".to_string(), "?!".to_string()] {
+            let ask = |of: &dyn ReadsAlike| of.read_alike(&*view, &asked, 12, &own).unwrap().alike;
+            let (theirs, ours) = (ask(&index), ask(&stand_in));
+            assert_eq!(ours.len(), theirs.len(), "round {round}: {asked}");
+            for (ours, theirs) in ours.iter().zip(&theirs) {
+                let apart = (ours.score - theirs.score).abs();
+                assert!(
+                    apart < 1e-3 * theirs.score,
+                    "round {round}: {asked}: {ours:?} and {theirs:?}"
+                );
+            }
+            // Two records whose scores differ in the last digits alone may change places.
+            let named = |of: &[search::Alike]| {
+                let mut ids: Vec<_> = of.iter().map(|a| (a.id.clone(), a.from_batch)).collect();
+                ids.sort();
+                ids
+            };
+            if theirs.len() < 12 {
+                assert_eq!(named(&ours), named(&theirs), "round {round}: {asked}");
+            }
+            compared += theirs.len();
+            of_the_batch += theirs.iter().filter(|a| a.from_batch).count();
+        }
+    }
+    println!("  records named: {compared}, of the batch: {of_the_batch}");
+    assert!(
+        compared > 500 && of_the_batch > 30,
+        "{compared}, {of_the_batch}"
+    );
+    let failing = StandInSearch::default().failing("the index is gone");
+    assert_eq!(
+        failing.read_alike(&*design.view(), "a word", 5, &[]),
+        Err(search::SearchError::Index("the index is gone".to_string()))
+    );
+    let named = StandInSearch::default().with_alike("Requirement", "req:gone", 3.0);
+    let named = named.read_alike(&*design.view(), "a word", 5, &[]).unwrap();
+    assert_eq!(named.alike[0].id, "req:gone");
+}
