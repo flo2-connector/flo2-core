@@ -25,6 +25,10 @@
 //! what is accepted and scheduled for nothing. One of the four designs holds open increments, so flo2-core's seven
 //! JSON replies on it hold the field, and its documents do not. Each reply is passed through `without_added`, which
 //! takes off the fields `shared/added.json` lists for the tool and nothing else, before it is set beside reflow2's.
+//!
+//! No link of the four designs says how much of a requirement it covers, so where one is behind a delivered requirement
+//! flo2-core counts it as not said (interface 10, section 8, since 2026-12-23): `a_part_is_not_the_whole` reads that, by
+//! what the reply says of it, and every other field must be reflow2's.
 
 use std::time::Duration;
 
@@ -180,7 +184,7 @@ fn graph_report_answers_as_reflow2_does() {
     let mut documents = 0;
     let mut held = 0;
     let mut refusals = 0;
-    // How many of flo2-core's replies held a field flo2-core adds, by the design they were on.
+    // How many of flo2-core's replies held what is accepted and scheduled for nothing, by the design they were on.
     let mut with_an_added_field = Vec::new();
     for d in captured["designs"].as_array().unwrap() {
         let name = d["design"].as_str().unwrap();
@@ -195,14 +199,15 @@ fn graph_report_answers_as_reflow2_does() {
                 continue;
             }
             let ours = ours.unwrap_or_else(|w| panic!("{at} refused: {w}"));
-            if added_fields()
-                .iter()
-                .any(|(of, field, _)| of == "graph_report" && ours.get(field).is_some())
-            {
+            if added_fields().iter().any(|(of, field, _)| {
+                of == "graph_report" && field == "accepted_unscheduled" && ours.get(field).is_some()
+            }) {
                 with_an_added_field.push(name.to_string());
             }
+            let mut ours = ours;
+            let mut theirs = as_given_here("graph_report", &c["reply"]);
+            replay::a_part_is_not_the_whole("graph_report", &mut ours, &mut theirs);
             let ours = without_added("graph_report", ours);
-            let theirs = as_given_here("graph_report", &c["reply"]);
             if theirs.get("text").is_some() {
                 assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
                 documents += 1;

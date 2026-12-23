@@ -27,7 +27,7 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::budget::{self, Verdict};
 use crate::gaps::common::{into, is_parked, out_of, text};
-use crate::gaps::delivery::{decomposed_children, requirement_is_delivered};
+use crate::gaps::delivery::{Standing, Waiting, decomposed_children, standing};
 use crate::gaps::quantity_provenance::sweep;
 use crate::gaps::undeclared_seams::seam_sets;
 use crate::shared::live_records;
@@ -344,12 +344,7 @@ fn traceability(
             ))
         } else {
             match phase {
-                ClosurePhase::Build => (!requirement_is_delivered(view, &r.id)?).then(|| {
-                    format!(
-                        "'{}' has no capability that is built and currently checked",
-                        r.id
-                    )
-                }),
+                ClosurePhase::Build => why_not_delivered(&r.id, &standing(view, &r.id)?),
                 ClosurePhase::Design => design_trace_gap(view, views, &r.id, DEPTH)?
                     .map(|why| format!("'{}' is not traced for the design: {why}", r.id)),
             }
@@ -378,6 +373,29 @@ fn traceability(
     let mut l = leg(phase, "traceability", swept, closed, note, worst);
     l.parked = parked;
     Ok(l)
+}
+
+/// Why the requirement is not delivered, or nothing when it is: reflow2's words where nothing built and checked satisfies
+/// it, and flo2-core's own where something does and its link says a part, or nothing (interface 10, section 8).
+fn why_not_delivered(id: &str, how: &Standing) -> Option<String> {
+    let by = |waiting: &Waiting| match waiting.functions.is_empty() {
+        true => format!("its piece(s) {}", waiting.pieces.join(", ")),
+        false => waiting.functions.join(", "),
+    };
+    match how {
+        Standing::Delivered(_) => None,
+        Standing::NotSaid(waiting) => Some(format!(
+            "'{id}' is not said to be covered: nothing says whether {} is all of it",
+            by(waiting)
+        )),
+        Standing::InPart(waiting) => Some(format!(
+            "'{id}' is covered in part: what is built and checked is said to cover a part of it ({})",
+            by(waiting)
+        )),
+        Standing::Not => Some(format!(
+            "'{id}' has no capability that is built and currently checked"
+        )),
+    }
 }
 
 /// Why a requirement is not traced for the design phase, or nothing when it is: a capability satisfies it that is

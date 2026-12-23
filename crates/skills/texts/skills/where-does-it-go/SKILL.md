@@ -152,7 +152,8 @@ only in the conversation:
    only their word moves it to `accepted`, with `set_requirement_status`, their name as
    `approver`, and the open increment it goes to as `scheduled_for`.
 2. **The function.** `add_capability` for what the system will do, with `satisfies` naming the
-   requirement, and `allocated_to` naming the part the recommendation chose, once the person
+   requirement, `coverage` saying whether it is all of the need (`full`) or a part (`partial`), as the
+   person said it, and `allocated_to` naming the part the recommendation chose, once the person
    agreed to it. When the reply holds `with_no_module`, no module delivers the function yet: ask
    the question it names, a new module or which existing one, and record the answer before you
    go on.
@@ -165,7 +166,8 @@ only in the conversation:
    `set_interface_spec` for what each side must agree with. If step 5 found that boundary
    unstated, this is where it is stated.
 5. **The check.** `add_verification` for how the function will be shown to work, with
-   `verifies` naming the function. It lands `planned` until a run says otherwise. A function
+   `verifies` naming the function. It lands `planned` until a run says otherwise; what the run did
+   not try goes in `does_not_show`. A function
    with no passing check behind it does not count as delivered, however much of it is built.
 
 Then `detect_gaps` with `scope` set to the new function: what it reports is what the walk left

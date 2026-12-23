@@ -19,7 +19,9 @@ you. The standing rule is in the server's instructions.
 ## Gather
 
 - `graph_report` with `format` `markdown` — snapshot, top gaps, allocation health, **and the delivery line**:
-  *"Delivered: N of M requirement(s)"*, computed from the thread rather than from a status field.
+  *"Delivered: N of M requirement(s)"*, computed from the thread rather than from a status field, and beside it
+  how many read as not said, how many are covered in part, and how many of the delivered rest on a check that
+  says what it did not show.
   **That line is the answer to the question most users actually arrive with**, and step 3 below
   exists because a session once read it here, never said it, and recomputed the same number by
   hand four hours later.
@@ -184,7 +186,12 @@ dump. Aim for something they could read in under a minute:
    heals itself." This is the answer to "what are your conclusions".
 3. **How much of it is actually working.** Lead with the delivery line —
    *"Delivered: N of M requirement(s)"* — and say what it means: something satisfies each of those
-   requirements, the capability that satisfies it is built, and its check currently passes. It is
+   requirements and is said to cover all of it, the capability that satisfies it is built, and its
+   check currently passes. Say the counts beside it in the same breath: the ones **not said** are built
+   and checked, and nobody has said whether that is all of the need, so they are neither done nor
+   undone until the person says; the ones **in part** are not done; and where a delivered one rests on
+   a check that says what it did not show, say what that was (`delivery_standing` in `graph_report` as
+   JSON names each). It is
    **computed from the thread, not read off a status field**, which is why it cannot be inflated by
    somebody marking their own work done.
 

@@ -29,7 +29,7 @@ use serde::Serialize;
 
 use crate::ChecksError;
 use crate::gaps::common::{checked_somewhere, out_of, text};
-use crate::gaps::delivery::{capability_is_realized, requirement_is_delivered};
+use crate::gaps::delivery::{Standing, capability_is_realized, requirement_is_delivered, standing};
 
 /// What became of one scheduled item (reflow2's `ScheduleOutcome`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -339,9 +339,16 @@ pub fn unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished,
         match scheduled_item(view, epoch_id, item_type, item_id, modality)?.outcome {
             ScheduleOutcome::Delivered => unfinished.delivered += 1,
             ScheduleOutcome::Discontinued => unfinished.withdrawn += 1,
-            _ => unfinished
-                .items
-                .push((item_type.clone(), item_id.clone(), modality.clone())),
+            _ => {
+                if item_type == names::record::REQUIREMENT
+                    && matches!(standing(view, item_id)?, Standing::NotSaid(_))
+                {
+                    unfinished.not_said.push(item_id.clone());
+                }
+                unfinished
+                    .items
+                    .push((item_type.clone(), item_id.clone(), modality.clone()));
+            }
         }
     }
     Ok(unfinished)

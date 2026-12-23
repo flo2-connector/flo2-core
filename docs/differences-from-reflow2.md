@@ -38,6 +38,14 @@ whose stored words hold such characters is not byte for byte the same after an e
 hash is another.** An id that holds one is refused, since without it the id would name another record. (The owner's word
 of 2026-12-23, after flo2-core was accepted.)
 
+**A part is never read as the whole.** A link says how much of a need a function covers. Where it does not say, reflow2
+reads all of it; here the need reads as not said, and not as delivered, and the person is asked once for each need: is
+that all of it? A function that covers a part closes no increment either, which reflow2 reads in one report and not in the
+others. What a check did not show has a place of its own, and a need that reads delivered on such a check says so. **A
+design brought from reflow2 will read fewer needs delivered than it did there, until these questions are answered**: how
+many is said whole, a few are listed at a time, and one call takes many answers. (The owner's word of 2026-12-23, after
+flo2-core was accepted.)
+
 **`loop_status` looks at the design alone.** It does not measure files on disk, nor say whether a saved copy is
 behind, and no copy is kept beside the store. `reconcile_artifacts` is told what was seen; reflow2, holding the
 folder, looks itself.
@@ -52,7 +60,7 @@ designs it did not come to; reflow2 waits for the one it is on.
 
 **16 skills are served of reflow2's 36**, each from the text the owner read, and no text, description or reply names
 one of the others. What was changed in them since is set out in [the skill text changes](skill-text-changes.md),
-sections 5 to 9. The skill that starts a design asks two questions reflow2's does not: what worries the person, and
+sections 5 to 10. The skill that starts a design asks two questions reflow2's does not: what worries the person, and
 whether missing a need would sink the project. The second is asked in reflow2 by a skill that is not served here.
 
 **It calls itself flo2-core.** Until it was accepted its texts still said reflow2, as they were carried. Since
@@ -119,6 +127,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | A write of a property under one of those two names is refused. | A caller could otherwise mark its own work as answered. | "A write that sets" |
 | Where a reply shows who wrote something and no agent was named, it says "unknown agent", in `who_acted`. | A blank is not to be read as a person. | "A reply that shows" |
 | The text a session opens with says never to write what a licensed professional must sign, and to record what it must meet and who signs it. | The owner's requirement, agreed by the owner on 2026-12-23. | "The opening text says" |
+| `add_verification` and `set_verification_status` take `does_not_show`, what the check did not show, and a requirement that reads delivered on it says so. A later run that says nothing of it leaves it standing, and the reply says so. | The owner's word of 2026-12-23. | "What a check did" |
 | `snapshot_before_change` takes `rationale`, why the change is made, as `add_change_event` does. Left out, nothing is written for it. | The owner's word of 2026-12-23. | "`snapshot_before_change` records what" |
 
 ### Lines of reasoning are kept and not judged
@@ -149,6 +158,8 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `detect_gaps` does the same. | The same. | "`detect_gaps` fails the whole" |
 | `graph_report`'s measure of how parts are grouped is the same on every call. reflow2's moves in its last digit. | The parts are added in one fixed order. | "`graph_report`'s `allocation.modularity` differs in" |
 | The note that new words read like records already there names every one of them. reflow2 leaves out some once its index holds old copies of records. | The owner's word of 2026-12-23. | "The note that new" |
+| A link that does not say how much of a requirement it covers is not read as all of it, in any report: the requirement reads as not said, is asked about once, and is counted apart. A write that draws such a link says so and is not refused, and `add_capability` takes `coverage`. | The owner's word of 2026-12-23. Where every link says how much it covers, nothing differs. | "A SATISFIES link that" |
+| An increment's reading of what is delivered, and every other one, takes a function that covers a part, or is only promised, as `graph_report` does: it does not deliver the requirement. | The owner's word of 2026-12-23. In reflow2 one report says so and the others do not. | "`arrival_delta`, the open increments" |
 | A file whose only link is to its author is found to serve nothing. reflow2 counts that link as one that says what the file is for. | The owner's word of 2026-12-23. Records of other types are read as in reflow2. | "A file is found" |
 | An import keeps what it replaces, in a snapshot as every other write does, and names the records in `prior_state_preserved`. reflow2 keeps the earlier words nowhere. | The owner's word of 2026-12-23. | "An import over a" |
 | An import takes hidden characters out and says of which kinds and from which fields; an id that holds one is refused. reflow2 stores the file as given. A design whose words hold such characters does not come back byte for byte. | The owner's word of 2026-12-23. | "An import stores its" |
@@ -209,7 +220,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `claim_region` with an unknown contributor says to record them first. | `add_contributor` is not here. | "`claim_region`'s refusal of a" |
 | What a reply says of a replaced record, and of a type that cannot say what it replaces, names no skill; the second says what to draw instead. | The skill it named is not served. | "`replaces`, saying what still" |
 | Four of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's own descriptions, of which four" |
-| The schema's descriptions name no tool that is not here, and promise nothing such a tool worked out: with the four above, 105 of them are said otherwise, naming the kept way where there is one. What `find_tools` and a refused link quote of them says the same. | Those tools are not kept, nor what they worked out. No type, property, value or rule differs. | "`describe_schema` gives the schema's own descriptions, of which 72" |
+| The schema's descriptions name no tool that is not here, and promise nothing such a tool worked out: with the four above, and the one on a link that states no `coverage`, 106 of them are said otherwise, naming the kept way where there is one. What `find_tools` and a refused link quote of them says the same. | Those tools are not kept, nor what they worked out. No type, property, value or rule differs. | "`describe_schema` gives the schema's own descriptions, of which 72" |
 
 ### Skills and the text a session opens with
 

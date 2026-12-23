@@ -194,5 +194,8 @@ pub(crate) fn create_edge(given: &Given<'_>, batch: &mut graph::Batch) -> Answer
     {
         return Answer::Failure(e.to_string());
     }
+    if let Value::Object(out) = &mut reply {
+        crate::delivery_standing::on_a_write(&*batch, [&stored], out);
+    }
     Answer::data(reply)
 }

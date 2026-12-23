@@ -88,6 +88,32 @@ pub fn markdown(r: &GraphReport) -> String {
                     d.inferred_only
                 );
             }
+            // flo2-core's own (interface 10, section 11): what a delivery line must not be read without.
+            for (n, says) in [
+                (
+                    d.not_said,
+                    "read as not said: what satisfies them is built and checked, and its link does not say how much \
+                     of the need it covers. Ask, once for each, whether that is all of it",
+                ),
+                (
+                    d.in_part,
+                    "covered in part by what is built, by their own links, and not counted as delivered",
+                ),
+                (
+                    d.on_a_check_that_shows_less,
+                    "of the delivered rest on a check that says what it did not show",
+                ),
+            ] {
+                if n > 0 {
+                    let _ = write!(m, " **{n}** {says}.");
+                }
+            }
+            if d.not_said + d.in_part + d.on_a_check_that_shows_less > 0 {
+                let _ = write!(
+                    m,
+                    " `graph_report` as JSON names them in `delivery_standing`."
+                );
+            }
             let _ = writeln!(m, "\n");
         }
         let _ = writeln!(

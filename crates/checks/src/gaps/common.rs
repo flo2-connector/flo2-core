@@ -129,6 +129,19 @@ pub fn has_passing_verification(view: &dyn Reader, id: &str) -> Result<bool, Che
     Ok(false)
 }
 
+/// Every check that verifies the record and passes, in the order of their links.
+pub fn passing_checks(view: &dyn Reader, id: &str) -> Result<Vec<Record>, ChecksError> {
+    let mut passing = Vec::new();
+    for l in into(view, id, names::link::VERIFIES)? {
+        if let Some(v) = view.record(names::record::VERIFICATION, &l.from)?
+            && text(&v.properties, "status") == Some("passing")
+        {
+            passing.push(v);
+        }
+    }
+    Ok(passing)
+}
+
 /// A text property trimmed, when it is text and not empty (`frontier.rs`'s `prop`).
 fn trimmed<'a>(properties: &'a Properties, key: &str) -> Option<&'a str> {
     text(properties, key)

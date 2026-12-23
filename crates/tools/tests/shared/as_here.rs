@@ -131,6 +131,10 @@ pub const RULES: &[(&str, &str)] = &[
         WHAT_AN_IMPORT_KEPT,
         "section 8: An import over a record the design holds",
     ),
+    (
+        A_PART_IS_NOT_THE_WHOLE,
+        "section 8: A SATISFIES link that does",
+    ),
     ("one call answered otherwise", "answered_otherwise.json"),
     (ITS_OWN_NAME, "section 8: Where a text calls the program"),
 ];
@@ -155,6 +159,58 @@ const TAKEN_OUT_OF_A_DOCUMENT: [&str; 2] = [
 
 /// The rule of what an import replaced (the owner's word of 2026-12-23): it is kept, and the reply says so.
 const WHAT_AN_IMPORT_KEPT: &str = "what an import replaced is kept";
+
+/// The rule of what a link does not say (the owner's word of 2026-12-23): a requirement waits on the answer where reflow2
+/// reads it delivered.
+const A_PART_IS_NOT_THE_WHOLE: &str = "a part is not read as the whole";
+
+/// The captured designs on which a person is asked, before the first call, whether what is built is all of the requirement,
+/// and says it is: the capture, the design, and the link that says so from then on. An increment there is closed with every
+/// unfinished item answered for but the one reflow2 reads delivered; here that one waits on this answer, so the close would
+/// ask for it, and every call after it would be on another design. What a close says of one not answered is held by
+/// `crates/tools/tests/a_part_and_the_whole.rs`.
+pub const SAID_FIRST: [(&str, &str, &str, &str); 2] = [
+    (
+        "close_increment",
+        "every unfinished item answered",
+        "cap:d",
+        "req:delivered",
+    ),
+    (
+        "close_increment",
+        "dropped and superseded with items",
+        "cap:d",
+        "req:delivered",
+    ),
+];
+
+/// The arguments of `draw_edges` that say it, for each link of [`SAID_FIRST`] on this design.
+pub fn said_first(capture: &str, design: &str) -> Vec<Value> {
+    let of_it = SAID_FIRST
+        .iter()
+        .filter(|(c, d, _, _)| *c == capture && *d == design);
+    of_it
+        .map(|(_, _, from, to)| {
+            json!({"edges": [{"tool": "satisfies",
+                "arguments": {"from_id": from, "to_id": to, "coverage": "full"}}]})
+        })
+        .collect()
+}
+
+/// What reflow2 says in the finding on a split that reads delivered, and what is said where the split waits.
+const A_SPLIT_THAT_READS_DELIVERED: [(&str, &str, &str); 3] = [
+    ("title", ", and it already reports delivered", ""),
+    (
+        "description",
+        " It already reports DELIVERED on the strength of those ",
+        "",
+    ),
+    (
+        "evidence",
+        "Rolled-up delivery: delivered.",
+        "Rolled-up delivery: not yet delivered.",
+    ),
+];
 
 /// The end-of-batch steps a hint names once in a batch (detailed design 11, "Hints").
 const BATCH: [&str; 4] = [
@@ -1194,6 +1250,12 @@ impl AsHere {
             }
         }
         let (mut a, mut a_notes) = (ours.clone(), our_notes.clone());
+        let mut there = theirs.clone();
+        let wrong = self.a_part_is_not_the_whole(tool, &mut a, &mut there);
+        if !wrong.is_empty() {
+            return wrong;
+        }
+        let theirs = &there;
         self.ours(tool, &mut a);
         if tool == "export_graph"
             && !so_far.kept.is_empty()
@@ -1304,6 +1366,177 @@ impl AsHere {
             found.extend(difference(&a_notes, &b_notes, "the notes"));
         }
         found
+    }
+
+    /// Where flo2-core says that a requirement waits on an answer, or is covered in part, and reflow2 says it is
+    /// delivered: `theirs` made what the links as they stand make of it, and what flo2-core says of it taken off `ours`.
+    /// Only what `ours` names in `delivery_standing` is read so, and only from delivered to not: anything else that
+    /// differs is still there afterwards, and what cannot be from those links is said here.
+    pub fn a_part_is_not_the_whole(
+        &mut self,
+        tool: &str,
+        ours: &mut Value,
+        theirs: &mut Value,
+    ) -> Vec<String> {
+        if tool == "graph_report" && ours["text"].is_string() && theirs["text"].is_string() {
+            return self.a_part_in_the_document(ours, theirs);
+        }
+        let Some(standing) = ours
+            .as_object_mut()
+            .and_then(|map| map.remove("delivery_standing"))
+        else {
+            return Vec::new();
+        };
+        let waits = waits(&standing);
+        let mut wrong = Vec::new();
+        let mut read = 0;
+        for list in ["items", "added_after_baseline"] {
+            if tool != "arrival_delta" {
+                break;
+            }
+            let there = rows_mut(ours, list).map(|row| row.clone());
+            let there: Vec<Value> = there.collect();
+            for (here, theirs) in there.iter().zip(rows_mut(theirs, list)) {
+                let id = here["item_id"].as_str().unwrap_or_default();
+                if here["item_id"] != theirs["item_id"] || !waits.contains(id) {
+                    continue;
+                }
+                if theirs["outcome"] != "delivered" || here["outcome"] == "delivered" {
+                    wrong.push(format!(
+                        "{id} waits on an answer: here {}, reflow2 {}",
+                        here["outcome"], theirs["outcome"]
+                    ));
+                    continue;
+                }
+                read += 1;
+                theirs["outcome"] = here["outcome"].clone();
+                if let Some(due) = here.get("now_due_at") {
+                    theirs["now_due_at"] = due.clone();
+                }
+            }
+        }
+        if tool == "arrival_delta" && read > 0 {
+            // An obligation that waits is missed, and a moment with one missed is not ready.
+            let (here, there) = (
+                names(&ours["missed_obligations"]),
+                names(&theirs["missed_obligations"]),
+            );
+            let more: Vec<&String> = here.iter().filter(|id| !there.contains(id)).collect();
+            if more.iter().all(|id| waits.contains(id.as_str())) && !more.is_empty() {
+                theirs["missed_obligations"] = ours["missed_obligations"].clone();
+                theirs["ready_to_cut"] = json!(false);
+            }
+        }
+        if tool == "graph_report" {
+            read += delivery_line(&mut ours["delivery"], &mut theirs["delivery"], &mut wrong);
+        }
+        if ["graph_report", "loop_status"].contains(&tool) {
+            read += open_increments(ours, theirs, !waits.is_empty(), &mut wrong);
+        }
+        if tool == "closure_report" {
+            read += traceability(ours, theirs, waits.len(), &mut wrong);
+        }
+        for list in ["items", "top_gaps"] {
+            if ["detect_gaps", "graph_report"].contains(&tool) {
+                read += findings_that_wait(ours, theirs, list, &waits);
+            }
+        }
+        if tool == "loop_status"
+            && let Some(rows) = theirs
+                .get_mut("awaiting_word")
+                .and_then(Value::as_array_mut)
+        {
+            // Nobody is asked to close what waits on an answer.
+            let before = rows.len();
+            rows.retain(|row| !waits.contains(row["node_id"].as_str().unwrap_or_default()));
+            read += before - rows.len();
+        }
+        if read > 0 {
+            self.met(A_PART_IS_NOT_THE_WHOLE);
+        }
+        wrong
+    }
+
+    /// The same in the report as a document, which says the two counts and names no requirement: the delivery line's two
+    /// numbers, and what flo2-core says after them.
+    fn a_part_in_the_document(&mut self, ours: &mut Value, theirs: &mut Value) -> Vec<String> {
+        const NOT_SAID: &str = " read as not said: ";
+        let (here, there) = (
+            ours["text"].as_str().unwrap_or_default().to_string(),
+            theirs["text"].as_str().unwrap_or_default().to_string(),
+        );
+        let line = |text: &str| {
+            text.lines()
+                .find(|line| line.starts_with("Delivered: **"))
+                .map(String::from)
+        };
+        let (Some(a), Some(b)) = (line(&here), line(&there)) else {
+            return Vec::new();
+        };
+        let number = |line: &str, before: &str, after: &str| -> Option<u64> {
+            let rest = &line[line.find(before)? + before.len()..];
+            rest[..rest.find(after)?].parse().ok()
+        };
+        let delivered = |line: &str| number(line, "Delivered: **", "**");
+        let satisfied = |line: &str| number(line, "requirement(s) (", " satisfied)");
+        let said = a
+            .find(NOT_SAID)
+            .and_then(|at| a[..at].rsplit_once("**").map(|(before, _)| before))
+            .and_then(|before| before.rsplit_once("**"))
+            .and_then(|(_, n)| n.parse::<u64>().ok())
+            .unwrap_or(0);
+        // What is said after the two numbers and what they are worked out from.
+        let after = a.find("status field.").unwrap_or(a.len());
+        let own = [" **", " `graph_report` as JSON"].map(|starts| a[after..].find(starts));
+        let without = match own.into_iter().flatten().min() {
+            Some(at) => a[..after + at].to_string(),
+            None => a.clone(),
+        };
+        let (Some(d), Some(s), Some(theirs_d), Some(theirs_s)) =
+            (delivered(&a), satisfied(&a), delivered(&b), satisfied(&b))
+        else {
+            return Vec::new();
+        };
+        // Those recovered by inference are said in a sentence of their own, which is not there when there is none.
+        const INFERRED: &str = " further requirement(s) have a complete thread";
+        const TO_ITS_END: &str = "satisfying it proves nothing.";
+        let sentence = |line: &str| -> Option<(u64, String)> {
+            let at = line.find(INFERRED)?;
+            let from = line[..at].rfind(' ')?;
+            let end = at + line[at..].find(TO_ITS_END)? + TO_ITS_END.len();
+            Some((
+                line[from + 1..at].parse().ok()?,
+                line[from..end].to_string(),
+            ))
+        };
+        let (inferred, theirs_inferred) = (sentence(&without), sentence(&b));
+        let count = |of: &Option<(u64, String)>| of.as_ref().map_or(0, |(n, _)| *n);
+        if theirs_d + count(&theirs_inferred) != d + count(&inferred) + said || theirs_s < s {
+            return vec![format!(
+                "the delivery line: {said} not said, here {d} delivered and {s} satisfied, reflow2 {theirs_d} and \
+                 {theirs_s}"
+            )];
+        }
+        let b_inferred = theirs_inferred.map_or(String::new(), |(_, text)| text);
+        let text = inferred.map_or(String::new(), |(_, text)| text);
+        let as_here = b
+            .replacen(&b_inferred, &text, usize::from(!b_inferred.is_empty()))
+            .replacen(&format!("**{theirs_d}**"), &format!("**{d}**"), 1)
+            .replacen(
+                &format!("({theirs_s} satisfied)"),
+                &format!("({s} satisfied)"),
+                1,
+            );
+        let (here, there) = open_increments_in_the_document(
+            &here.replacen(&a, &without, 1),
+            &there.replacen(&b, &as_here, 1),
+        );
+        if ours["text"] != json!(here) || theirs["text"] != json!(there) {
+            self.met(A_PART_IS_NOT_THE_WHOLE);
+        }
+        ours["text"] = json!(here);
+        theirs["text"] = json!(there);
+        Vec::new()
     }
 
     /// Whether an import says it kept what it replaced exactly where reflow2's own reply counts a value it changed or
@@ -1535,6 +1768,336 @@ impl AsHere {
         }
         Some(found)
     }
+}
+
+/// Every requirement `delivery_standing` names as waiting on an answer or covered in part, on its own or on its pieces.
+fn waits(standing: &Value) -> BTreeSet<String> {
+    let mut waits = BTreeSet::new();
+    for part in ["not_said", "in_part"] {
+        let items = standing[part]["items"].as_array().into_iter().flatten();
+        waits.extend(items.filter_map(|row| Some(row["requirement_id"].as_str()?.to_string())));
+        waits.extend(names(
+            &standing[part]["waiting_on_their_pieces"]["requirement_ids"],
+        ));
+    }
+    waits
+}
+
+/// A count a value holds, none being no such member; and the member taken off.
+fn take_count(v: &mut Value, name: &str) -> u64 {
+    v.as_object_mut()
+        .and_then(|map| map.remove(name))
+        .and_then(|n| n.as_u64())
+        .unwrap_or(0)
+}
+
+/// `graph_report`'s delivery line: what reflow2 counts as delivered is what is counted so here with what is not said, and
+/// a split that waits in part may be among it; and what it counts as satisfied is with what only a silent link satisfies.
+fn delivery_line(ours: &mut Value, theirs: &mut Value, wrong: &mut Vec<String>) -> usize {
+    if !ours.is_object() || !theirs.is_object() {
+        return 0;
+    }
+    let said = [
+        "satisfied_not_said",
+        "not_said",
+        "in_part",
+        "on_a_check_that_shows_less",
+    ]
+    .map(|name| take_count(ours, name));
+    let [silent, not_said, in_part, _] = said;
+    let of = |v: &Value, names: &[&str]| -> u64 {
+        names.iter().filter_map(|name| v[*name].as_u64()).sum()
+    };
+    let both = ["delivered", "inferred_only"];
+    let (here, there) = (of(ours, &both), of(theirs, &both));
+    let least = here + not_said;
+    if !(least..=least + in_part).contains(&there)
+        || of(theirs, &["satisfied"]) != of(ours, &["satisfied"]) + silent
+    {
+        wrong.push(format!(
+            "the delivery line: {said:?}, here {ours}, reflow2 {theirs}"
+        ));
+        return 0;
+    }
+    for name in ["delivered", "inferred_only", "satisfied"] {
+        theirs[name] = ours[name].clone();
+    }
+    usize::from(silent + not_said + in_part > 0)
+}
+
+/// The open increments: what reflow2 counts as delivered of one is what is counted so here with what waits, and one all of
+/// whose work reads delivered there is not done while some of it waits.
+fn open_increments(
+    ours: &mut Value,
+    theirs: &mut Value,
+    any_waits: bool,
+    wrong: &mut Vec<String>,
+) -> usize {
+    const DONE: &str = "done_but_not_closed";
+    let (Some(here), Some(there)) = (
+        ours.get_mut("open_increments"),
+        theirs.get_mut("open_increments"),
+    ) else {
+        return 0;
+    };
+    let mut waiting = 0;
+    let there_rows = there.get_mut("increments").and_then(Value::as_array_mut);
+    for (here, there) in rows_mut(here, "increments").zip(there_rows.into_iter().flatten()) {
+        let waits = take_count(here, "not_said") + take_count(here, "in_part");
+        if waits == 0 {
+            continue;
+        }
+        let delivered = |v: &Value| v["delivered"].as_u64().unwrap_or(0);
+        if delivered(there) != delivered(here) + waits {
+            wrong.push(format!(
+                "an increment: {waits} wait, here {here}, reflow2 {there}"
+            ));
+            continue;
+        }
+        there["delivered"] = here["delivered"].clone();
+        if let Some(signals) = there.get_mut("signals").and_then(Value::as_array_mut) {
+            signals.retain(|signal| signal != DONE);
+        }
+        waiting += 1;
+    }
+    let count = |v: &Value| v[DONE].as_u64().unwrap_or(0);
+    let (a, b) = (count(here), count(there));
+    if any_waits && a < b {
+        // One that is no longer done shows no signal, unless it shows another.
+        let moved = b - a;
+        let none = |v: &Value| v["no_signal"].as_u64().unwrap_or(0);
+        if none(here) >= none(there) && none(here) <= none(there) + moved {
+            there[DONE] = here[DONE].clone();
+            there["no_signal"] = here["no_signal"].clone();
+            waiting += 1;
+            let (from, to) = (format!(": {b} done but not"), format!(": {a} done but not"));
+            for line in rows_mut(theirs, "next") {
+                *line = json!(line.as_str().unwrap_or_default().replace(&from, &to));
+            }
+        }
+    }
+    waiting
+}
+
+/// The same of the lines of the document, which give each increment one and the counts one above them.
+fn open_increments_in_the_document(ours: &str, theirs: &str) -> (String, String) {
+    const DONE: &str = "; done but not closed";
+    const SAYS: [&str; 2] = [
+        " not said: its link does not say how much it covers",
+        " covered in part",
+    ];
+    let line_of = |text: &str, starts: &str| {
+        text.lines()
+            .find(|line| line.starts_with(starts))
+            .map(String::from)
+    };
+    let number = |text: &str| -> Option<u64> {
+        let digits: String = text
+            .chars()
+            .rev()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        digits.chars().rev().collect::<String>().parse().ok()
+    };
+    let (mut here, mut there) = (ours.to_string(), theirs.to_string());
+    let (mut done, mut none) = (0_u64, 0_u64);
+    for line in ours.lines().filter(|line| line.starts_with("- `")) {
+        let mut own = line.to_string();
+        let mut waits = 0;
+        for says in SAYS {
+            let Some(at) = own.find(says) else { continue };
+            let Some(n) = number(&own[..at]) else {
+                continue;
+            };
+            waits += n;
+            own = own.replacen(&format!(", {n}{says}"), "", 1);
+        }
+        const DELIVERED: &str = " scheduled delivered";
+        let of = |line: &str| -> Option<(String, u64)> {
+            let before = &line[..line.find(DELIVERED)?];
+            let (delivered, scheduled) = before.rsplit_once(" of ")?;
+            Some((scheduled.to_string(), number(delivered)?))
+        };
+        let id = line.split_inclusive('`').take(2).collect::<String>();
+        let (Some((scheduled, delivered)), Some(theirs)) = (of(&own), line_of(&there, &id)) else {
+            continue;
+        };
+        if waits == 0 || of(&theirs) != Some((scheduled.clone(), delivered + waits)) {
+            continue;
+        }
+        let was = format!("{} of {scheduled}{DELIVERED}", delivered + waits);
+        let mut said = theirs.replacen(&was, &format!("{delivered} of {scheduled}{DELIVERED}"), 1);
+        if said.contains(DONE) {
+            said = said.replacen(DONE, "", 1);
+            done += 1;
+            none += u64::from(!said.contains("; overtaken") && !said.contains("; empty"));
+        }
+        here = here.replacen(line, &own, 1);
+        there = there.replacen(&theirs, &said, 1);
+    }
+    // The line of the counts: that many fewer are done, and those of them with no other sign show none.
+    let counts = |line: &&str| line.contains(" open (planned and never closed): ");
+    if let Some(line) = theirs.lines().find(counts).filter(|_| done > 0) {
+        let mut said = line.to_string();
+        for (after, change) in [
+            (" done but not closed", -done.cast_signed()),
+            (" showing none", none.cast_signed()),
+        ] {
+            let before = said.find(after).and_then(|at| number(&said[..at]));
+            if let Some(before) = before {
+                let now = before.cast_signed() + change;
+                said = said.replacen(&format!("{before}{after}"), &format!("{now}{after}"), 1);
+            }
+        }
+        there = there.replacen(line, &said, 1);
+    }
+    (here, there)
+}
+
+/// `closure_report`'s first leg in the build's reading: fewer requirements close, by no more than wait, and what follows
+/// from that in the leg and in the verdict.
+fn traceability(ours: &Value, theirs: &mut Value, waits: usize, wrong: &mut Vec<String>) -> usize {
+    let (here, there) = (&ours["legs"][0], &theirs["legs"][0]);
+    let closed = |leg: &Value| leg["closed"].as_u64().unwrap_or(0);
+    if closed(here) == closed(there) {
+        return 0;
+    }
+    let fewer = closed(there).checked_sub(closed(here));
+    if here["leg"] != "traceability" || fewer.is_none_or(|n| n > waits as u64) {
+        wrong.push(format!("{waits} wait: here {here}, reflow2 {there}"));
+        return 0;
+    }
+    let hole_is_of_it = ours["first_hole"]["leg"] == "traceability";
+    for name in ["closed", "share", "closes", "worst"] {
+        theirs["legs"][0][name] = ours["legs"][0][name].clone();
+    }
+    if hole_is_of_it {
+        for name in ["first_hole", "note", "verdict"] {
+            theirs[name] = ours[name].clone();
+        }
+    }
+    1
+}
+
+/// The findings on an idea that became several things which have been taken up, a requirement that waits here among them:
+/// said of the others. `ours` is the finding of the same decision here, whose id is made of what it names.
+pub fn an_idea_whose_heir_waits(
+    ours: &[Value],
+    rows: &mut [Value],
+    waits: &BTreeSet<String>,
+) -> usize {
+    const SOURCE: &str = "decision_overtaken_by_promotion";
+    let mut read = 0;
+    for row in rows.iter_mut().filter(|row| row["gap_source"] == SOURCE) {
+        let named = names(&row["affected_ids"]);
+        let left: Vec<String> = named
+            .iter()
+            .filter(|id| !waits.contains(*id))
+            .cloned()
+            .collect();
+        let of_it =
+            |other: &&Value| other["gap_source"] == SOURCE && names(&other["affected_ids"]) == left;
+        let Some(here) = ours.iter().find(of_it).filter(|_| left.len() < named.len()) else {
+            continue;
+        };
+        // The decision itself is among those named.
+        let (before, now) = (named.len() - 1, left.len() - 1);
+        let mut said = |field: &str, change: &dyn Fn(String) -> String| {
+            let text = row[field].as_str().unwrap_or_default().to_string();
+            row[field] = json!(change(text));
+        };
+        said("title", &|text| {
+            text.replace(
+                &format!("the {before} thing(s)"),
+                &format!("the {now} thing(s)"),
+            )
+        });
+        said("evidence", &|text| {
+            text.replace(
+                &format!("{before} outgoing EVOLVES_INTO"),
+                &format!("{now} outgoing EVOLVES_INTO"),
+            )
+        });
+        for id in named.iter().filter(|id| waits.contains(*id)) {
+            said("description", &|text| {
+                let Some(end) = text.find(&format!(" ({id})")).map(|at| at + id.len() + 3) else {
+                    return text;
+                };
+                let from = text[..end].rfind('“').unwrap_or(end);
+                let (head, tail) = (&text[..from], &text[end..]);
+                match (tail.strip_prefix(", "), head.strip_suffix(", ")) {
+                    (Some(tail), _) => format!("{head}{tail}"),
+                    (None, Some(head)) => format!("{head}{tail}"),
+                    _ => text,
+                }
+            });
+        }
+        row["affected_ids"] = json!(left);
+        if row["affected_total"].is_u64() {
+            row["affected_total"] = json!(left.len());
+        }
+        row["id"] = here["id"].clone();
+        read += 1;
+    }
+    read
+}
+
+/// The findings that name a requirement as delivered in reflow2 and wait here, each said as it is where it is not, and in
+/// the place that gives it. One on a split is less severe, in the words of one that does not
+/// read delivered.
+fn findings_that_wait(
+    ours: &Value,
+    theirs: &mut Value,
+    list: &str,
+    waits: &BTreeSet<String>,
+) -> usize {
+    let Some(rows) = theirs.get_mut(list).and_then(Value::as_array_mut) else {
+        return 0;
+    };
+    let here = ours[list].as_array().map_or(&[][..], Vec::as_slice);
+    let waiting = a_split_that_waits(rows, waits) + an_idea_whose_heir_waits(here, rows, waits);
+    if waiting > 0 {
+        let order = |row: &Value| {
+            let here = ours[list].as_array().into_iter().flatten();
+            here.into_iter().position(|other| other["id"] == row["id"])
+        };
+        rows.sort_by_key(order);
+    }
+    waiting
+}
+
+/// Each finding of `rows` on a split of a requirement that waits, said as reflow2 says one that does not read delivered; and
+/// how many there are.
+pub fn a_split_that_waits(rows: &mut [Value], waits: &BTreeSet<String>) -> usize {
+    let mut read = 0;
+    for row in rows {
+        let of_it = names(&row["affected_ids"])
+            .iter()
+            .any(|id| waits.contains(id));
+        let delivered = row["title"]
+            .as_str()
+            .is_some_and(|title| title.ends_with(A_SPLIT_THAT_READS_DELIVERED[0].1));
+        if row["gap_source"] != "decomposition_coverage" || !of_it || !delivered {
+            continue;
+        }
+        for (field, theirs, instead) in A_SPLIT_THAT_READS_DELIVERED {
+            let Some(text) = row[field].as_str().map(String::from) else {
+                continue;
+            };
+            let Some(at) = text.find(theirs) else {
+                continue;
+            };
+            // The sentence of the description goes to its end, which its count stands in the middle of.
+            let end = match field {
+                "description" => at + text[at..].find("counted as done.").unwrap_or(0) + 16,
+                _ => at + theirs.len(),
+            };
+            row[field] = json!(format!("{}{instead}{}", &text[..at], &text[end..]));
+        }
+        row["severity"] = json!(0.5);
+        read += 1;
+    }
+    read
 }
 
 /// Whether flo2-core's words are reflow2's with the program's name in place of reflow2's, or with both names where the

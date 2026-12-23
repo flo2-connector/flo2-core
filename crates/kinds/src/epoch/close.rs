@@ -92,6 +92,9 @@ pub struct Unfinished {
     pub items: Vec<(String, String, String)>,
     pub delivered: usize,
     pub withdrawn: usize,
+    /// Which of the unfinished items would be delivered if what satisfies them were all of it, and nobody has said so
+    /// (flo2-core's own reading; interface 10, section 8).
+    pub not_said: Vec<String>,
 }
 
 /// What a close wrote (reflow2's `ClosedIncrement`), the tool's reply.
@@ -366,6 +369,19 @@ pub fn close(
             unanswered.len(),
             unanswered.join(", ")
         ));
+        let not_said: Vec<&str> = unanswered
+            .iter()
+            .copied()
+            .filter(|id| unfinished.not_said.iter().any(|n| n == id))
+            .collect();
+        if !not_said.is_empty() {
+            problems.push(format!(
+                "of those, what satisfies {} is built and checked and does not say how much of it that covers, so ask \
+                 first whether it is all of it: a `satisfies` item of draw_edges with `coverage` `full` makes it \
+                 delivered, and it needs no answer here",
+                not_said.join(", ")
+            ));
+        }
     }
     if !problems.is_empty() {
         return Err(refuse(
@@ -692,6 +708,7 @@ mod tests {
                 ("Requirement".into(), "req:seed".into(), "required".into()),
             ],
             delivered: 0,
+            not_said: Vec::new(),
             withdrawn: 0,
         }
     }

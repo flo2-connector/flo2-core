@@ -28,6 +28,13 @@ pub mod spine;
 /// The `resource_type` of a reference to a record in another design.
 pub const DESIGN_NODE_REFERENCE: &str = "design-node-reference";
 
+/// Whether the link is a SATISFIES that does not say how much of its requirement it covers: `coverage` is not there. It
+/// is not read as all of it (the owner's word of 2026-12-23; interface 10, section 8), so a write that leaves one so
+/// says it in its reply.
+pub fn says_nothing_of_coverage(link: &graph::Link) -> bool {
+    link.link_type == names::link::SATISFIES && !link.properties.contains_key("coverage")
+}
+
 /// The other design and record the reference `id` stands for, when `id` is one: an id starting `xref:` that names
 /// a Resource of type `design-node-reference` with both ends stated.
 pub fn reference_target<R: Reader + ?Sized>(

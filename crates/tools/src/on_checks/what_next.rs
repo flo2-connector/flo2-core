@@ -110,6 +110,10 @@ fn current_increment(next: &NextInCurrent, held: Option<&str>) -> Value {
             if item.name_cut {
                 entry.insert("name_cut".into(), true.into());
             }
+            // What it waits on is an answer, and no work: `arrival_delta` holds the question.
+            if item.not_said {
+                entry.insert("not_said".into(), true.into());
+            }
             Value::Object(entry)
         })
         .collect();
@@ -175,6 +179,7 @@ mod tests {
             item_type: "Capability".into(),
             name: Some(name.into()),
             name_cut: cut,
+            not_said: false,
         }
     }
 
@@ -360,6 +365,7 @@ mod tests {
                         item_type: "Decision".into(),
                         name: None,
                         name_cut: false,
+                        not_said: false,
                     }],
                     ..Scheduled::default()
                 }),

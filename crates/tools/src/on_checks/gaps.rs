@@ -19,6 +19,11 @@
 //! `crate::unanswered`). It is put on after the reply is held to its size, and is absent when nothing stands
 //! unanswered, so the reply is then reflow2's.
 //!
+//! It adds a second, `delivery_standing`: the requirements that would read delivered if what satisfies them were all of it,
+//! each a row once with the question, the ones covered in part, and the checks behind delivered ones that say what they did
+//! not show (interface 10, section 11; `crate::delivery_standing`). `acknowledge_gaps` records the answer that several
+//! functions are all of it together, under the row's id, and says so in `recorded_answers`.
+//!
 //! A finding a `parks` ruling can clear is marked `parks: true` in `detect_gaps`' reply, which carries the parking
 //! sentence once; the finding `gap_to_prompt` phrases from carries it in its description, on both passes, so the
 //! prompt ids still match.
@@ -27,6 +32,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use checks::reports::behind::recorded_answer;
 use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, holds, in_scope, parks, parks_route, region};
+use checks::reports::said_of_delivery::together_answer;
 use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed, cut_to_size};
 use graph::{Batch, View};
 use kinds::Refused;
@@ -38,6 +44,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::answer::{Answer, Reply};
+use crate::delivery_standing;
 use crate::served::Given;
 use crate::unanswered::{self, Report};
 
@@ -165,6 +172,18 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
             checks::Until::none(),
         )
     };
+    // What is not said of how much is delivered, put on the same way: the question is asked from here, so every row the
+    // field's share of `budget_chars` holds is listed.
+    let standing = |region: Option<&BTreeSet<String>>| {
+        delivery_standing::on_a_report(
+            view,
+            &given.views.of(view),
+            region,
+            Some(budget),
+            true,
+            checks::Until::none(),
+        )
+    };
     match scope {
         None => {
             let list = cut_to_size(open, budget, NARROW_WITH_SCOPE);
@@ -185,7 +204,10 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
                 with_not_computed(lift_parks_route(v), not_computed),
                 &because,
             );
-            with_field(answer, field)
+            match standing(None) {
+                Ok(standing) => with_fields(answer, field, standing),
+                Err(e) => failed(e),
+            }
         }
         Some(seed) => {
             let region = match region(view, &seed, depth) {
@@ -196,11 +218,16 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
                 Ok(field) => field,
                 Err(e) => return failed(e),
             };
+            let standing = match standing(Some(&region)) {
+                Ok(standing) => standing,
+                Err(e) => return failed(e),
+            };
             let scoped = in_scope(open, &seed, depth, &region, budget);
             match serde_json::to_value(&scoped) {
-                Ok(v) => with_field(
+                Ok(v) => with_fields(
                     Answer::data(with_not_computed(lift_parks_route(v), not_computed)),
                     field,
+                    standing,
                 ),
                 Err(e) => failed(e),
             }
@@ -208,15 +235,20 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
     }
 }
 
-/// `detect_gaps`' answer with the field `unanswered` put on, when there is one.
-fn with_field(answer: Answer, field: Option<Value>) -> Answer {
-    match (answer, field) {
-        (Answer::Reply(Reply::Data(mut reply)), Some(field)) => {
-            reply.insert(unanswered::FIELD.into(), field);
-            Answer::Reply(Reply::Data(reply))
+/// `detect_gaps`' answer with the fields `unanswered` and `delivery_standing` put on, each when there is one.
+fn with_fields(answer: Answer, unanswered: Option<Value>, standing: Option<Value>) -> Answer {
+    let Answer::Reply(Reply::Data(mut reply)) = answer else {
+        return answer;
+    };
+    for (name, field) in [
+        (unanswered::FIELD, unanswered),
+        (delivery_standing::FIELD, standing),
+    ] {
+        if let Some(field) = field {
+            reply.insert(name.into(), field);
         }
-        (answer, _) => answer,
     }
+    Answer::Reply(Reply::Data(reply))
 }
 
 /// The text of an optional argument, when given.
@@ -333,7 +365,16 @@ pub(crate) fn acknowledge_gaps(given: &Given<'_>, batch: &mut Batch) -> Answer {
                 }
                 answers.push(row);
             }
-            Ok(None) => {}
+            // Or it says that the functions of a requirement are all of it together.
+            Ok(None) => match together_answer(&*batch, &item.gap_id, &item.affected_ids) {
+                Ok(Some((requirement, functions))) => answers.push(json!({
+                    "decision_id": id,
+                    "requirement_id": requirement,
+                    "together_all_of_it": functions,
+                })),
+                Ok(None) => {}
+                Err(e) => return failed(e),
+            },
             Err(e) => return failed(e),
         }
     }

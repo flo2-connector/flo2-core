@@ -214,7 +214,8 @@ loads it and it takes precedence over the served one of the same name.
    - `add_requirement` (what must be true), `add_capability` (what the system does),
      `add_component` (what part owns it), `add_interface` (the contract where two components
      meet — an API, event, data feed, save format, physical or human connection point).
-   - Link the golden thread with `draw_edges`, one item each: `satisfies` (Capability→Requirement), `allocate`
+   - Link the golden thread with `draw_edges`, one item each: `satisfies` (Capability→Requirement, with
+     `coverage`, `full` or `partial`, as the person said it; left out, they are asked later), `allocate`
      (Capability→Component), `contains` (Project→child), and `provides`/`consumes`
      (Component→Interface) for **both** sides of every contract. Use stable ids: `req:…`,
      `cap:…`, `cmp:…`, `ifc:…`, `proj:…`.

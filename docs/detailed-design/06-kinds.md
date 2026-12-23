@@ -569,6 +569,10 @@ decided:
 - A `search_round` finding is refused (K7). A round brought in with a design may still be revised, but not its
   `value`, which is the round's reading.
 - A cause that is not there is refused saying nothing was written (K8).
+- What a check did not show has a property of its own, `does_not_show`, an argument of both tools (2026-12-23, the owner's
+  word; interface 10, section 11). Left out it is kept, whatever run is recorded, and the unit answers it so that the
+  reply can say it still stands; sent empty it is taken off. It is not declared by the schema, whose files are reflow2's,
+  so `graph` names it as undeclared and keeps it.
 - A finding's `steps` are checked by the handler in `tools` (detailed design 10, S4) against the fourteen kept
   skills and the 74 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
   pointer to `list_skills`, which is not kept (rule 7).
@@ -944,6 +948,11 @@ for one import, so a record many others link to has its type read once: on a mad
 87,575 links, every record replaced, reading the types was most of what the keeping cost. **`snapshot_before_change`
 takes the change's reason**, `rationale`, and writes nothing for one that is not given
 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11).
+
+The same day he settled that **a part is never read as the whole** (detailed design 7, "What a link covers"). Here it is
+three things: `add_capability` takes `coverage` and puts it on the link `satisfies` draws, keeping what a link already
+there holds; both tools of the verification unit take `does_not_show`; and `close_increment` is handed, with what is
+unfinished, which of it only waits on an answer, and says so when it refuses for an item with none.
 
 On 2026-12-09 he took three more: a snapshot past the 64 one record may have in one epoch is refused, as built;
 `add_epoch` moving an existing epoch's status gets `set_epoch_status`'s checks (`arrived` refused on a dropped or

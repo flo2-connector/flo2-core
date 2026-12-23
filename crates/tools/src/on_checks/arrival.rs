@@ -2,6 +2,10 @@
 //! the delta of [`checks::reports::arrival`] for one moment, after reflow2's two refusals, in its words: the id
 //! names nothing, or names a record that is not a DesignEpoch or a Release. The reply is not held to a size, as
 //! reflow2's is not.
+//!
+//! One field is flo2-core's own, `delivery_standing`: which of the requirements scheduled are not said to be covered, are
+//! covered in part, or rest on a check that says what it did not show (interface 10, section 11;
+//! `crate::delivery_standing`).
 
 use schema::names;
 use serde_json::Value;
@@ -11,7 +15,9 @@ use kinds::common::fields::not_found;
 use kinds::common::resolve::first_type_holding;
 
 use crate::answer::Answer;
+use crate::delivery_standing::{FIELD, of_a_schedule};
 use crate::served::Given;
+use crate::unanswered::put_on;
 
 /// `arrival_delta`: what was planned for a moment against what was delivered.
 pub(crate) fn arrival_delta(given: &Given<'_>, view: &graph::View) -> Answer {
@@ -36,10 +42,22 @@ pub(crate) fn arrival_delta(given: &Given<'_>, view: &graph::View) -> Answer {
         ));
     }
     match delta_of(view, &target_type, target_id) {
-        Ok(d) => match serde_json::to_value(&d) {
-            Ok(v) => Answer::data(v),
-            Err(e) => Answer::Failure(e.to_string()),
-        },
+        Ok(d) => {
+            // What is not said of how much of it is delivered (interface 10, section 11): flo2-core's own field,
+            // absent when there is nothing to say.
+            let ids = d.items.iter().chain(&d.added_after_baseline);
+            let standing = match of_a_schedule(view, ids.map(|i| i.item_id.as_str())) {
+                Ok(field) => field,
+                Err(e) => return Answer::Failure(e.to_string()),
+            };
+            match serde_json::to_value(&d) {
+                Ok(mut v) => {
+                    put_on(&mut v, FIELD, standing);
+                    Answer::data(v)
+                }
+                Err(e) => Answer::Failure(e.to_string()),
+            }
+        }
         Err(e) => Answer::Failure(e.to_string()),
     }
 }

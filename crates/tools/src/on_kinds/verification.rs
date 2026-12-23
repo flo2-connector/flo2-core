@@ -4,6 +4,9 @@
 //! checks, and the links drawn and found (reflow2's `assure.rs`, `add_verification`). `set_verification_status`'s is
 //! the check, then `prose_currency` when the status moved past prose the call did not touch (reflow2's
 //! `with_prose_currency`).
+//!
+//! Both take `does_not_show`, what the run did not show, and answer `still_does_not_show` when a passing run is recorded
+//! that says nothing of what the check held to be not shown (interface 10, section 11; `crate::delivery_standing`).
 
 use serde_json::{Value, json};
 
@@ -32,6 +35,7 @@ pub(crate) fn add_verification(given: &Given<'_>, batch: &mut graph::Batch) -> A
         reply.insert("verifies".into(), json!(added.verifies));
     }
     put_drawn(&mut reply, &added.drawn);
+    crate::delivery_standing::still(&mut reply, added.still_does_not_show.as_deref());
     Answer::data(Value::Object(reply))
 }
 
@@ -47,6 +51,7 @@ pub(crate) fn set_verification_status(given: &Given<'_>, batch: &mut graph::Batc
             if let Some(note) = moved.prose_currency {
                 reply.insert("prose_currency".into(), json!(note));
             }
+            crate::delivery_standing::still(&mut reply, moved.still_does_not_show.as_deref());
             Answer::data(Value::Object(reply))
         }
         Err(r) => refused(r),

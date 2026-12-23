@@ -45,6 +45,17 @@ pub const EDITS: &[(&str, &str, &str)] = &[
          realized, its check passing) instead.\nRe-drawing",
         "design.\nRe-drawing",
     ),
+    // A link that does not say how much it covers is not read as all of it, in any report (the owner's word of
+    // 2026-12-23; interface 10, section 8).
+    (
+        "satisfies",
+        "The\ndelivery line counts only a `full` (or unstated) satisfier: a capability that only partly\nmeets a need \
+         does not deliver it, and before 2026-09-16 this field was declared on the\nedge, unreachable from this tool, \
+         and every SATISFIES read as full (bhome).",
+        "Every\nreading of delivery counts only a `full` satisfier: a capability that only partly meets a\nneed does \
+         not deliver it, and one whose link does not say reads as not said. Say it as the\nperson said it. Drawing \
+         the link again with it keeps everything else the link holds.",
+    ),
     (
         "deploy_to",
         "(`env:…`, from `add_environment`) it is deployed to.",

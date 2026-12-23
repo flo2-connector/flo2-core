@@ -205,8 +205,9 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     (
         "checks/src/reports/graph_report/markdown.rs",
         "words of the document: the trajectory's lowest band (`frontier`) and what a delivered requirement's thread \
-         holds (`satisfies`)",
-        &[("frontier", 2), ("satisfies", 1)],
+         holds (`satisfies`), and what one that is not said to be covered has: \"what satisfies them is built and \
+         checked\"",
+        &[("frontier", 2), ("satisfies", 2)],
     ),
     (
         "checks/src/reports/graph_report/maturity.rs",
@@ -340,6 +341,17 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         ],
     ),
     (
+        "kinds/src/capability.rs",
+        "`add_capability`'s argument `satisfies`, in the refusal of `coverage` sent without it",
+        &[("satisfies", 2)],
+    ),
+    (
+        "kinds/src/epoch/close.rs",
+        "the word, and `satisfies` as a `draw_edges` item, where a close is refused for an item whose link does not say \
+         how much of it is covered",
+        &[("satisfies", 2)],
+    ),
+    (
         "kinds/src/typed_links/schedule.rs",
         "`schedule_for` named as a `draw_edges` item, in the refusal of `scheduled_for` naming a record that is \
          no increment, which says how a release is scheduled for: an item to send, not a tool to call",
@@ -371,6 +383,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "search/src/index.rs",
         "the index's count of documents, in its debug print",
         &[("documents", 1)],
+    ),
+    (
+        "tools/src/delivery_standing.rs",
+        "the word, and `satisfies` and `decomposes` as `draw_edges` items, in the question of what a link covers and how \
+         each answer is written",
+        &[("decomposes", 1), ("satisfies", 2)],
     ),
     (
         "tools/src/functions.rs",
@@ -488,7 +506,7 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
     (
         "satisfies",
         "`add_capability`'s argument, and the word",
-        &[("add_capability", 1), ("send_to_design", 2)],
+        &[("add_capability", 3), ("send_to_design", 2)],
     ),
     (
         "verifies",

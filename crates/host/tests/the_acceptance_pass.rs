@@ -15,6 +15,11 @@
 //! sends: the design the caller may read, a seat, and the caller, who is the person the call signs for
 //! ([`who_it_signs_for`]).
 //!
+//! A third time the reports that say what is delivered are asked, of the same designs with one thing said that nobody
+//! said: each link that does not say how much of a requirement it covers says `full`. reflow2 reads a link that says
+//! nothing so, and flo2-core does not (interface 10, section 8, since 2026-12-23), so there its reports are reflow2's in
+//! every field, with nothing of that difference to name.
+//!
 //! What is not made here, with why, is in [`NOT_MADE`], counted.
 //!
 //! Every wait has an end (`shared/a_client.rs`), so a program that does not answer fails the pass and is ended.
@@ -40,7 +45,7 @@ use a_client::{Folder, GATEWAY, Hosted, Session};
 #[path = "../../tools/tests/shared/as_here.rs"]
 #[allow(dead_code)]
 mod as_here;
-use as_here::{Answer, AsHere, RULES, SoFar};
+use as_here::{Answer, AsHere, RULES, SoFar, said_first};
 
 #[path = "../../tools/tests/shared/captures.rs"]
 #[allow(dead_code)]
@@ -98,7 +103,7 @@ const HOSTED: Whole = Whole {
 };
 
 /// The edits of the schema's descriptions (`crates/schema/src/said_otherwise.rs`) that no answer meets, by reflow2's words,
-/// and why. Every other one, 122 of the 123, is met on the way in the answers of `describe_schema`.
+/// and why. Every other one, 123 of the 124, is met on the way in the answers of `describe_schema`.
 const IN_NO_ANSWER: &[(&str, &str)] = &[(
     "flow_report reads it as who performs a step of an assembly flow",
     "the note on what a value makes of a link, which neither program gives in any answer",
@@ -144,6 +149,9 @@ const NAMED_IN_NO_ANSWER: &[(&str, &str)] = &[
 enum Way {
     InputAndOutput,
     Hosted,
+    /// Over its input and output, with each link that does not say how much it covers said to cover all
+    /// ([`said_to_cover_all`]), and only the reports compared.
+    SaidToCoverAll,
 }
 
 /// What one worker found.
@@ -185,6 +193,88 @@ fn who_it_signs_for(args: &Value) -> Option<String> {
 /// The id a design is served by, hosted: its place in the list.
 fn id(n: usize) -> String {
     format!("{:016x}", 0x1000 + n)
+}
+
+/// The tools whose reply says what is delivered, or is made from it: what the third pass compares.
+const SAY_WHAT_IS_DELIVERED: [&str; 7] = [
+    "arrival_delta",
+    "close_increment",
+    "closure_report",
+    "detect_gaps",
+    "graph_report",
+    "loop_status",
+    "what_next",
+];
+
+/// `design` with each link that satisfies a record and does not say how much of it saying `full`: in the document it starts
+/// from, and in each call that draws one. How many were said, and whether it is asked any of the reports.
+fn said_to_cover_all(mut design: Captured) -> (Captured, usize, bool) {
+    fn rows<'a>(value: &'a mut Value, name: &str) -> impl Iterator<Item = &'a mut Value> {
+        let list = value.get_mut(name).and_then(Value::as_array_mut);
+        list.into_iter().flatten()
+    }
+    fn say(properties: &mut Value, said: &mut usize) {
+        if properties.is_null() {
+            *properties = json!({});
+        }
+        if properties["coverage"].is_null() {
+            properties["coverage"] = json!("full");
+            *said += 1;
+        }
+    }
+    fn of_a_call(tool: &str, args: &mut Value, said: &mut usize) {
+        match tool {
+            "add_capability" if args["satisfies"].is_string() => say(args, said),
+            "create_edge" if args["edge_type"] == "SATISFIES" => {
+                let name = match args.get("properties") {
+                    Some(_) => "properties",
+                    None => "props",
+                };
+                say(&mut args[name], said);
+            }
+            "create_edges" => {
+                for edge in rows(args, "edges") {
+                    if edge.is_object() {
+                        of_a_call("create_edge", edge, said);
+                    }
+                }
+            }
+            "draw_edges" => {
+                for item in rows(args, "edges") {
+                    if item["tool"] == "satisfies" && item["arguments"].is_object() {
+                        say(&mut item["arguments"], said);
+                    }
+                }
+            }
+            "import_graph" => {
+                if let Some(document) = args.get_mut("document") {
+                    of_a_document(document, said);
+                }
+            }
+            _ => {}
+        }
+    }
+    fn of_a_document(document: &mut Value, said: &mut usize) {
+        for edge in rows(document, "edges") {
+            if edge["edge_type"] == "SATISFIES" {
+                say(&mut edge["properties"], said);
+            }
+        }
+    }
+    let mut said = 0;
+    if let Some(export) = &mut design.export {
+        of_a_document(export, &mut said);
+    }
+    let mut asked = false;
+    for call in &mut design.calls {
+        for (tool, args) in &mut call.before {
+            of_a_call(&tool.clone(), args, &mut said);
+        }
+        let tool = call.call["tool"].as_str().unwrap().to_string();
+        asked |= SAY_WHAT_IS_DELIVERED.contains(&tool.as_str());
+        of_a_call(&tool, &mut call.call["args"], &mut said);
+    }
+    (design, said, asked)
 }
 
 /// How a call is sent, either way: the tool, the arguments and the metadata; the answer, as a capture keeps one.
@@ -246,6 +336,17 @@ fn played(
         }
         session(tool, args, meta.as_ref())
     };
+    // Where the person is asked first whether what is built is all of it, and says so (`as_here::SAID_FIRST`).
+    for args in said_first(&design.capture, &design.name) {
+        let made = sent("draw_edges", &args, None);
+        assert_eq!(
+            made["result"]["structuredContent"]["applied"],
+            json!(true),
+            "{}: {made}",
+            design.name
+        );
+        so_far.heard(&Answer::of_the_protocol(&made));
+    }
     let mut this = None;
     for (i, call) in design.calls.iter().enumerate() {
         for (tool, args) in &call.before {
@@ -284,6 +385,10 @@ fn played(
             sent(tool, &args, call.call.get("meta"))
         };
         let ours = Answer::of_the_protocol(&made);
+        if way == Way::SaidToCoverAll && !SAY_WHAT_IS_DELIVERED.contains(&tool) {
+            so_far.heard(&ours);
+            continue;
+        }
         let theirs = match (way, &call.served_for_others) {
             (Way::Hosted, Some(hosted)) => Answer::of_the_protocol(hosted),
             _ => Answer::captured(&call.call),
@@ -294,7 +399,18 @@ fn played(
             design.name.as_str(),
             call.label.as_str(),
         );
-        let differ = here.differences(at, &call.call, &theirs, &ours, &mut so_far);
+        let mut differ = here.differences(at, &call.call, &theirs, &ours, &mut so_far);
+        if way == Way::SaidToCoverAll
+            && let Answer::Reply { data, .. } = &ours
+            && ["not_said", "links_saying_nothing"]
+                .iter()
+                .any(|member| data["delivery_standing"].get(member).is_some())
+        {
+            differ.push(format!(
+                "every link says it covers all, and it asks: {}",
+                data["delivery_standing"]
+            ));
+        }
         if !differ.is_empty() {
             found.differences.push(format!(
                 "{way:?}: {} / {} / {} (call {i}), {tool} {}\n  {}",
@@ -378,9 +494,29 @@ fn pass(way: Way) -> Found {
         .filter(|d| !NOT_MADE.iter().any(|(capture, _, _)| *capture == d.capture))
         .filter(|d| format!("{}/{}", d.capture, d.name).contains(&only))
         // Hosted, one program serves every design, for writing.
-        .filter(|d| way == Way::InputAndOutput || !d.read_only)
+        .filter(|d| way != Way::Hosted || !d.read_only)
         .collect();
-    let folder = Folder::new(if way == Way::Hosted { "h" } else { "o" });
+    let mut links = 0;
+    let designs: Vec<Captured> = match way {
+        Way::SaidToCoverAll => designs
+            .into_iter()
+            .map(said_to_cover_all)
+            .filter(|(_, said, asked)| *said > 0 && *asked)
+            .map(|(design, said, _)| {
+                links += said;
+                design
+            })
+            .collect(),
+        _ => designs,
+    };
+    if way == Way::SaidToCoverAll {
+        println!("{links} links said to cover all");
+    }
+    let folder = Folder::new(match way {
+        Way::InputAndOutput => "o",
+        Way::Hosted => "h",
+        Way::SaidToCoverAll => "s",
+    });
     let workers = std::thread::available_parallelism().map_or(4, |n| (2 * n.get()).clamp(4, 16));
     let in_turn = |work: &(dyn Fn(usize, &Captured, &mut AsHere) + Sync)| {
         let next = AtomicUsize::new(0);
@@ -435,10 +571,12 @@ fn pass(way: Way) -> Found {
         whole.differences.len(),
         started.elapsed().as_secs_f64()
     );
+    println!("met: {:?}", whole.met);
     whole
 }
 
-fn held(way: Way, whole: &Whole) {
+/// Every difference of the pass, none of which may be there.
+fn none_differs(way: Way) -> Found {
     let mut found = pass(way);
     found.differences.sort();
     if let Ok(path) = std::env::var("SAID") {
@@ -461,6 +599,11 @@ fn held(way: Way, whole: &Whole) {
             .collect::<Vec<_>>()
             .join("\n")
     );
+    found
+}
+
+fn held(way: Way, whole: &Whole) {
+    let found = none_differs(way);
     if std::env::var("ONLY").is_ok_and(|only| !only.is_empty()) {
         return;
     }
@@ -474,6 +617,7 @@ fn held(way: Way, whole: &Whole) {
         let of_this_way = match way {
             Way::InputAndOutput => row["hosted"] != json!(true),
             Way::Hosted => row["hosted"] == json!(true),
+            Way::SaidToCoverAll => unreachable!("its rules are not counted"),
         };
         of_this_way && !found.rows.contains(n)
     });
@@ -520,6 +664,24 @@ fn every_captured_call_is_answered_as_reflow2_answers_it_over_input_and_output()
 #[test]
 fn every_captured_call_is_answered_as_reflow2_answers_it_hosted_behind_the_gateway() {
     held(Way::Hosted, &HOSTED);
+}
+
+/// Where every link says that it covers all of its requirement, flo2-core reports what reflow2 reports, in every field but
+/// for the differences that stood before, and asks nothing.
+#[test]
+fn where_every_link_says_it_covers_all_every_report_is_as_reflow2_gave_it() {
+    let found = none_differs(Way::SaidToCoverAll);
+    if std::env::var("ONLY").is_ok_and(|only| !only.is_empty()) {
+        return;
+    }
+    assert!(
+        found.designs > 20 && found.calls > 60,
+        "{} designs, {} calls",
+        found.designs,
+        found.calls
+    );
+    let rule = "a part is not read as the whole";
+    assert_eq!(found.met.get(rule), None, "there is no part to read so");
 }
 
 #[test]
