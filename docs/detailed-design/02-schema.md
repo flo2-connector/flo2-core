@@ -233,6 +233,8 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 - no two types have the same code, and a type's code is the same in two builds (S3);
 - a record with the same values stores as the same bytes whatever order its map was built in (S4);
 - every constant in `names.rs` names a declared type (S5);
+- each smaller ask that only the modules above made of it until 2026-12-23: what a value is, a type by its code, the
+  records a definition's properties name, how a link type is read (`crates/schema/tests/the_smaller_asks.rs`);
 - no module's source writes a declared type name as a literal (S5; `crates/host/tests/type_names.rs`, which reads every
   module and so sits with the other checks that do).
 

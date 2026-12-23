@@ -12,7 +12,9 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use common::{Backend, all, batch, batch_for, cap, design, ids, on_both_backends, req, shown};
+use common::{
+    Backend, all, batch, batch_for, cap, design, design_named, ids, on_both_backends, req, shown,
+};
 use graph::{
     ById, Change, Changes, Design, Ends, Expect, GraphError, Identity, ImportWrite, ImportedTimes,
     InStepConsumer, ReadCounter, ReadKind, Reader, Rule, Scope, StampOrigin, View, WriterFacts,
@@ -23,7 +25,7 @@ use graph::{
 
 #[test]
 fn a_new_design_holds_its_id_and_name_from_its_first_commit() {
-    let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "my-project").unwrap();
+    let (design, _) = design_named("0123456789abcdef", "my-project");
     assert_eq!(
         design.identity(),
         Identity::new("0123456789abcdef", "my-project")

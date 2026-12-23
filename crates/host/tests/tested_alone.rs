@@ -1,0 +1,1443 @@
+//! Which modules are tested alone: every module of docs/modules.md, each with the answer and what shows it.
+//!
+//! The owner's requirement of 2026-12-23: each module can be tested with stand-ins for every module it uses, on the
+//! writing side as well as the reading side; a test lists every module and says for each whether it is; the list of
+//! those that are not only gets shorter, and a new module is on it from its first change. The answers stand in the
+//! two tables below, [`ALONE`] and [`NOT_YET`], and nothing in a table is taken at its word: each is held to what the
+//! code says.
+//!
+//! **What is read.** A module needs the real code of a module below it when its own source names something of that
+//! module which a test could not make for itself. So this file reads, by Rust's own tokens, every name of another
+//! module that a module's source uses, in a path or in a `use`, and sorts each into two kinds:
+//!
+//! - **plain**: a trait, which a stand-in answers as well as the real thing; a value a test writes out itself; a
+//!   constant; or a small function of its arguments alone that keeps nothing and reads no design. [`PLAIN`] lists
+//!   them by module. `schema` is plain whole: it is data fixed when the program is built, and it uses nothing.
+//! - **real**: everything else. A name on no list is real, so a new name is real until somebody says why it is not.
+//!
+//! **Tested alone** ([`ALONE`]) means all of this:
+//!
+//! - no real name stands in the module's source, except in the functions the table names, whose whole job is to open
+//!   or hand back the real thing below; the module has another way in, which takes a stand-in;
+//! - the test files the table names, which run its checks with nothing real below, name nothing real either, call
+//!   none of those functions, and use a stand-in; a module that uses nothing has all its tests read;
+//! - between them they ask every function the module offers, but for the ones the table lists. The functions are the
+//!   ones the interface documents list, which `public_names.rs` holds equal to the code.
+//!
+//! **Not yet** ([`NOT_YET`]) names the modules below whose real code the module needs, and why. The test fails when
+//! the module needs one more or one fewer, and when it needs none: then it is taken off the list, and its tests are
+//! named in the other table. The list holds [`ALLOWED_NOT_YET`] modules and that number only goes down.
+//!
+//! **What `checks` asks of `kinds`** is listed function by function ([`CHECKS_ASKS_OF_KINDS`]): the requirement names
+//! it, and that list only gets shorter too.
+//!
+//! What this file cannot see: a method called on a value whose type is never named, and what a plain type's own
+//! method does. A function counts as asked when one of its name is called in those tests: which type it was called on
+//! is not read. `store`'s stand-in holds the real in-memory store inside, with failures put in, and the stand-in for
+//! the kept results builds with the functions of `views` itself: a module tested on them is tested with no name of
+//! the real thing, not with none of its lines run.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
+
+// =================================================================================================================
+// The tables
+// =================================================================================================================
+
+/// A module that is tested alone, and what shows it.
+struct Alone {
+    module: &'static str,
+    /// The functions that may name something real, by that name: they open the real thing below or hand it back.
+    joins: &'static [(&'static str, &'static [&'static str])],
+    /// The functions that go through one of those, so that no test alone may call them either.
+    through_a_join: &'static [&'static str],
+    /// The files of the crate whose tests run with nothing real below. Under `src/` the part built for tests is
+    /// read. Empty for a module that uses no module: every test it has is then one.
+    tests: &'static [&'static str],
+    /// The functions the module offers that those tests do not ask.
+    not_asked: &'static [&'static str],
+}
+
+const ALONE: &[Alone] = &[
+    // They use no module, in their tests either.
+    Alone {
+        module: "store",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[],
+        not_asked: &[],
+    },
+    Alone {
+        module: "schema",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[],
+        not_asked: &[],
+    },
+    Alone {
+        module: "skills",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[],
+        not_asked: &[],
+    },
+    // On `store`'s stand-in, through `Design::from_store`. Opening a design by its place opens the real store, and
+    // `into_store` hands the real store back; `tests/the_real_store.rs` and the runs on RocksDB hold those.
+    Alone {
+        module: "graph",
+        joins: &[("store::Store", &["open", "look_first", "into_store"])],
+        through_a_join: &["in_memory"],
+        tests: &[
+            "tests/common/mod.rs",
+            "tests/a_kinds_rules.rs",
+            "tests/a_store_that_fails.rs",
+            "tests/an_import_sets_the_id.rs",
+            "tests/graph_own.rs",
+            "tests/list_of_changes.rs",
+            "tests/read_view_and_write_batch.rs",
+            "tests/the_smaller_asks.rs",
+            "tests/words_and_answers.rs",
+            "src/clean.rs",
+            "src/runs.rs",
+        ],
+        // `graph` asks this one of the module above, at each commit; the tests answer it.
+        not_asked: &["graph::InStepConsumer::move_forward"],
+    },
+    // On a view of two lists and a stand-in for what the kinds say, both written in its own tests.
+    Alone {
+        module: "reconcile",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[
+            "src/lib.rs",
+            "src/stand_in.rs",
+            "src/files/tests.rs",
+            "src/paths/tests.rs",
+            "src/run/tests.rs",
+        ],
+        // `reconcile` asks these of its caller; the stand-in answers them.
+        not_asked: &[
+            "reconcile::WhatTheKindsSay::agree",
+            "reconcile::WhatTheKindsSay::one_form",
+        ],
+    },
+];
+
+/// A module that is not tested alone yet: the modules below whose real code it needs, and why.
+struct NotYet {
+    module: &'static str,
+    needs: &'static [&'static str],
+    why: &'static str,
+}
+
+/// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
+/// written so that it is tested alone from its first change.
+const ALLOWED_NOT_YET: usize = 9;
+
+const NOT_YET: &[NotYet] = &[
+    NotYet {
+        module: "views",
+        needs: &["graph"],
+        why: "every result is built, and moved forward by a list, on a stand-in reader; but the state is attached \
+              to a view of a real open design, so no ask of `Views` can be made without one",
+    },
+    NotYet {
+        module: "search",
+        needs: &["graph", "views"],
+        why: "what it writes to the index and reads for a hit is tested on stand-ins; but `Search` is attached to \
+              a real open design, whose lists it follows, and is asked with a view of it",
+    },
+    NotYet {
+        module: "kinds",
+        needs: &["graph", "search", "views"],
+        why: "its constructors and rules write through a real batch, over a view, the kept results and the text \
+              index of a real open design",
+    },
+    NotYet {
+        module: "checks",
+        needs: &["kinds", "views"],
+        why: "it reads the design and the kept results through stand-ins; but it asks functions of `kinds` \
+              directly, listed below, and one of `views` that says whether a record is withdrawn",
+    },
+    NotYet {
+        module: "exchange",
+        needs: &["graph"],
+        why: "an import writes through a real import batch, and an export is read from a real view",
+    },
+    NotYet {
+        module: "hub",
+        needs: &["checks", "exchange", "graph", "kinds"],
+        why: "it reads members through real views, writes through a real batch, and calls `kinds`, `checks` and \
+              `exchange` directly",
+    },
+    NotYet {
+        module: "tools",
+        needs: &[
+            "checks",
+            "exchange",
+            "graph",
+            "hub",
+            "kinds",
+            "reconcile",
+            "search",
+            "skills",
+            "store",
+            "views",
+        ],
+        why: "a handler is given a real view or batch and calls the module that does its work directly",
+    },
+    NotYet {
+        module: "callpath",
+        needs: &["graph", "hub", "kinds", "tools"],
+        why: "a call opens a real batch and runs the handler of the real list of tools",
+    },
+    NotYet {
+        module: "host",
+        needs: &["callpath", "hub", "store"],
+        why: "it opens the real store and has a real design put together, and every call goes through the real \
+              steps around it",
+    },
+];
+
+/// The functions of `kinds` that `checks` calls directly, so with no stand-in in between. The list only gets
+/// shorter: what a check needs of a kind is handed in, as `reconcile` is handed what the kinds say.
+const CHECKS_ASKS_OF_KINDS: [&str; 17] = [
+    "kinds::artifact::component_build",
+    "kinds::artifact::is_built_status",
+    "kinds::common::definitions::network_definition",
+    "kinds::common::definitions::part_network_definition",
+    "kinds::common::definitions::view_definitions",
+    "kinds::common::keep_prior::snapshots_of",
+    "kinds::common::owners_word::authored_roles",
+    "kinds::common::owners_word::role_via",
+    "kinds::common::pin::pins",
+    "kinds::common::prose::name_leads_with_open",
+    "kinds::common::resolve::first_type_holding",
+    "kinds::epoch::is_closed_status",
+    "kinds::epoch::plan::order_of_needs",
+    "kinds::typed_links::reference_target",
+    "kinds::typed_links::schedule::live_plan",
+    "kinds::typed_links::schedule::snapshot_plan",
+    "kinds::typed_links::spine::ladder",
+];
+
+/// The names of each module that are plain, beside its constants. A name stands for what is below it too
+/// (`graph::Value` for `graph::Value::as_str`). What is not here is real.
+const PLAIN: &[(&str, &[&str])] = &[
+    // Data fixed when the program is built: every name of it.
+    ("schema", &["schema"]),
+    (
+        "store",
+        &[
+            // The two traits a stand-in answers.
+            "store::OpenStore",
+            "store::StoreView",
+            // Values: what is asked, what is answered, and a list of writes that does nothing until a store takes it.
+            "store::Batch",
+            "store::CommitNumber",
+            "store::Direction",
+            "store::KeyRange",
+            "store::KeySpace",
+            "store::OpenMode",
+            "store::Place",
+            "store::ReadBy",
+            "store::StoreError",
+            "store::StoreStats",
+        ],
+    ),
+    (
+        "graph",
+        &[
+            // The traits a stand-in answers, or a module answers for `graph`.
+            "graph::InStepConsumer",
+            "graph::Reader",
+            // Values.
+            "graph::ById",
+            "graph::Change",
+            "graph::ChangeList",
+            "graph::Changes",
+            "graph::CommitNumber",
+            "graph::ConsumerId",
+            "graph::DerivedState",
+            "graph::FollowerId",
+            "graph::GraphError",
+            "graph::Link",
+            "graph::ListsAfter",
+            "graph::Place",
+            "graph::Properties",
+            "graph::Record",
+            "graph::StopSignal",
+            "graph::Stream",
+            "graph::Value",
+            // Functions of their arguments alone.
+            "graph::fnv1a",
+        ],
+    ),
+    (
+        "views",
+        &[
+            // The trait a stand-in answers, and its two typed asks.
+            "views::Kept",
+            "views::keep",
+            "views::kept",
+            // Values.
+            "views::Count",
+            "views::Neighbour",
+            "views::Network",
+            "views::NetworkDefinition",
+            "views::ViewsError",
+        ],
+    ),
+    (
+        "kinds",
+        // Values `checks` is handed or answers with.
+        &[
+            "kinds::artifact::BuildState",
+            "kinds::common::definitions::ThreadItem",
+            "kinds::common::definitions::ThreadSource",
+            "kinds::common::pin::Pin",
+            "kinds::epoch::close::Unfinished",
+            "kinds::typed_links::schedule::Plan",
+        ],
+    ),
+];
+
+/// Whether a name of another module, written whole, is plain.
+fn is_plain(name: &str) -> bool {
+    let last = name.rsplit("::").next().unwrap_or(name);
+    let a_constant = last.len() > 1
+        && last.starts_with(|c: char| c.is_ascii_uppercase())
+        && last
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+    let module = name.split("::").next().unwrap_or(name);
+    a_constant
+        || PLAIN
+            .iter()
+            .filter(|(of, _)| *of == module)
+            .flat_map(|(_, names)| names.iter())
+            .any(|plain| {
+                name == *plain
+                    || name
+                        .strip_prefix(plain)
+                        .is_some_and(|r| r.starts_with("::"))
+            })
+}
+
+// =================================================================================================================
+// Reading the code
+// =================================================================================================================
+
+/// A name of another module as a file uses it: the name written whole, and the function it stands in ("" outside
+/// one). A name brought in by a `use` stands wherever the file writes it afterwards.
+type Uses = BTreeMap<String, BTreeSet<String>>;
+
+/// What one file, or a part of one, says.
+#[derive(Default)]
+struct Read {
+    uses: Uses,
+    /// Every function called: the words before an opening bracket.
+    calls: BTreeSet<String>,
+    /// Every function called on a type or a value, `Design::open(` or `.into_store(`.
+    called_on: BTreeSet<String>,
+    /// How many items carry `#[test]`.
+    tests: usize,
+    /// Whether the word `stand_in` is written.
+    names_a_stand_in: bool,
+    /// The modules this file declares for tests only, `#[cfg(test)] mod name;`.
+    test_modules: Vec<String>,
+}
+
+/// Which part of a file is read.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    /// What the program is built from: nothing under `#[cfg(test)]`, `#[test]` or the `stand-in` switch.
+    Program,
+    /// What is built for tests alone.
+    Tests,
+    /// All of it but what the switch `rocksdb` turns on, which runs on the real store.
+    Whole,
+}
+
+fn is_punct(tree: Option<&TokenTree>, c: char) -> bool {
+    matches!(tree, Some(TokenTree::Punct(p)) if p.as_char() == c)
+}
+
+fn word(tree: Option<&TokenTree>) -> Option<String> {
+    match tree {
+        Some(TokenTree::Ident(word)) => Some(word.to_string()),
+        _ => None,
+    }
+}
+
+fn two_colons(trees: &[TokenTree], at: usize) -> bool {
+    is_punct(trees.get(at), ':') && is_punct(trees.get(at + 1), ':')
+}
+
+/// The attribute that begins at `at`, its spaces taken out, and where the next token stands.
+fn attribute(trees: &[TokenTree], at: usize) -> Option<(String, usize)> {
+    if !is_punct(trees.get(at), '#') {
+        return None;
+    }
+    let group_at = at + 1 + usize::from(is_punct(trees.get(at + 1), '!'));
+    match trees.get(group_at) {
+        Some(TokenTree::Group(group)) if group.delimiter() == Delimiter::Bracket => {
+            let text = group.stream().to_string();
+            Some((
+                text.chars().filter(|c| !c.is_whitespace()).collect(),
+                group_at + 1,
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// The words an item or a statement begins with. What begins with another is a field, a variant or an arm, which
+/// ends at its comma too.
+const BEGINS: [&str; 15] = [
+    "async",
+    "const",
+    "enum",
+    "extern",
+    "fn",
+    "impl",
+    "let",
+    "macro_rules",
+    "mod",
+    "static",
+    "struct",
+    "trait",
+    "type",
+    "unsafe",
+    "use",
+];
+
+/// Where the item that begins at `at` ends: past its body in braces, or past its `;`, or its `,` when it is a
+/// field, a variant or an arm.
+fn end_of_item(trees: &[TokenTree], from: usize) -> usize {
+    let first = (from..trees.len())
+        .find_map(|at| word(trees.get(at)).filter(|w| w != "pub"))
+        .unwrap_or_default();
+    let is_a_use = first == "use";
+    let to_the_comma = !BEGINS.contains(&first.as_str());
+    let mut at = from;
+    while at < trees.len() {
+        match &trees[at] {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::Brace && !is_a_use => {
+                return at + 1;
+            }
+            TokenTree::Punct(p) if p.as_char() == ';' => return at + 1,
+            TokenTree::Punct(p) if p.as_char() == ',' && to_the_comma => return at + 1,
+            _ => at += 1,
+        }
+    }
+    at
+}
+
+/// The names a `use` brings in: each whole, with the word the file writes for it.
+fn brought_in(trees: &[TokenTree], before: &str, out: &mut Vec<(String, String)>) {
+    for part in trees.split(|tree| is_punct(Some(tree), ',')) {
+        let mut name = before.to_string();
+        let mut at = 0;
+        let mut local = None;
+        let mut a_list = false;
+        while at < part.len() {
+            match &part[at] {
+                TokenTree::Ident(as_word) if as_word == "as" => {
+                    local = word(part.get(at + 1));
+                    break;
+                }
+                TokenTree::Ident(step) => {
+                    if step != "self" {
+                        if !name.is_empty() {
+                            name.push_str("::");
+                        }
+                        name.push_str(&step.to_string());
+                    }
+                }
+                TokenTree::Group(group) => {
+                    let inner: Vec<TokenTree> = group.stream().into_iter().collect();
+                    brought_in(&inner, &name, out);
+                    a_list = true;
+                }
+                TokenTree::Punct(p) if p.as_char() == '*' => name.push_str("::*"),
+                _ => {}
+            }
+            at += 1;
+        }
+        if !a_list && !part.is_empty() {
+            let last = name.rsplit("::").next().unwrap_or("").to_string();
+            out.push((name, local.unwrap_or(last)));
+        }
+    }
+}
+
+/// The reading of one file.
+struct Reader<'a> {
+    /// The modules whose names are looked for.
+    below: &'a BTreeSet<String>,
+    part: Part,
+    found: Read,
+    /// The words that stand for names brought in, the names, and whether the `use` stands in the part read.
+    local: BTreeMap<String, (String, bool)>,
+    /// Every other word that stands where a name could: the word, and the function it is in.
+    words: Vec<(String, String)>,
+}
+
+impl Reader<'_> {
+    fn read(&mut self, stream: TokenStream, function: &str, for_tests: bool) {
+        let trees: Vec<TokenTree> = stream.into_iter().collect();
+        let mut function = function.to_string();
+        let outer = function.clone();
+        let mut at = 0;
+        let mut attributes: Vec<String> = Vec::new();
+        while at < trees.len() {
+            if let Some((text, next)) = attribute(&trees, at) {
+                attributes.push(text);
+                at = next;
+                continue;
+            }
+            if !attributes.is_empty() {
+                let is = |a: &str| attributes.iter().any(|held| held == a);
+                let test = is("test");
+                let only_tests = test || is("cfg(test)") || is("cfg(feature=\"stand-in\")");
+                let on_the_disk = is("cfg(feature=\"rocksdb\")");
+                attributes.clear();
+                if test {
+                    self.found.tests += 1;
+                }
+                if on_the_disk && self.part == Part::Whole {
+                    at = end_of_item(&trees, at);
+                    continue;
+                }
+                if only_tests && !for_tests {
+                    let end = end_of_item(&trees, at);
+                    let item = &trees[at..end];
+                    let named = item
+                        .iter()
+                        .position(|t| matches!(t, TokenTree::Ident(w) if w == "mod"));
+                    if let (Some(named), true) = (named, is_punct(item.last(), ';')) {
+                        self.found.test_modules.extend(word(item.get(named + 1)));
+                    }
+                    if self.part != Part::Program {
+                        self.read(item.iter().cloned().collect(), &function, true);
+                    }
+                    at = end;
+                    continue;
+                }
+            }
+            let counts = self.part != Part::Tests || for_tests;
+            match &trees[at] {
+                TokenTree::Ident(w) if w == "use" => {
+                    let end = end_of_item(&trees, at);
+                    let mut names = Vec::new();
+                    brought_in(&trees[at + 1..end - 1], "", &mut names);
+                    for (name, local) in names {
+                        self.bring_in(name, local, counts);
+                    }
+                    at = end;
+                    continue;
+                }
+                TokenTree::Ident(w) if w == "fn" && word(trees.get(at + 1)).is_some() => {
+                    function = word(trees.get(at + 1)).unwrap_or_default();
+                    at += 2;
+                    continue;
+                }
+                TokenTree::Ident(_) if counts => {
+                    at = self.name(&trees, at, &function);
+                    continue;
+                }
+                TokenTree::Group(group) => {
+                    self.read(group.stream(), &function, for_tests);
+                    // A function's body ends it.
+                    if group.delimiter() == Delimiter::Brace {
+                        function.clone_from(&outer);
+                    }
+                }
+                // A function with no body, of a trait, ends here.
+                TokenTree::Punct(p) if p.as_char() == ';' => function.clone_from(&outer),
+                _ => {}
+            }
+            at += 1;
+        }
+    }
+
+    fn use_in(&mut self, name: String, function: &str) {
+        let functions = self.found.uses.entry(name).or_default();
+        functions.insert(function.to_string());
+    }
+
+    fn bring_in(&mut self, name: String, local: String, counts: bool) {
+        if counts && name.split("::").any(|step| step == "stand_in") {
+            self.found.names_a_stand_in = true;
+        }
+        let module = name.split("::").next().unwrap_or("").to_string();
+        if !self.below.contains(&module) {
+            return;
+        }
+        if local == "*" || name == module {
+            // Everything in it, or the module itself: nothing says which names are used.
+            self.use_in(name, "");
+        } else {
+            self.local.insert(local, (name, counts));
+        }
+    }
+
+    /// Read the path that begins at `at`, and answer where it ends.
+    fn name(&mut self, trees: &[TokenTree], at: usize, function: &str) -> usize {
+        let after_a_dot = at > 0 && is_punct(trees.get(at - 1), '.');
+        let after_colons = at > 1 && two_colons(trees, at - 2);
+        let mut steps = vec![word(trees.get(at)).unwrap_or_default()];
+        let mut next = at + 1;
+        while two_colons(trees, next) {
+            let Some(step) = word(trees.get(next + 2)) else {
+                break;
+            };
+            steps.push(step);
+            next += 3;
+        }
+        let last = steps.last().cloned().unwrap_or_default();
+        let bracket = |tree: Option<&TokenTree>| matches!(tree, Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis);
+        // `name(` or `name::<T>(`; a macro's `name!(` is not a function.
+        if bracket(trees.get(next))
+            || (two_colons(trees, next) && is_punct(trees.get(next + 2), '<'))
+        {
+            if after_a_dot || steps.len() > 1 {
+                self.found.called_on.insert(last.clone());
+            }
+            self.found.calls.insert(last);
+        }
+        if steps.iter().any(|step| step == "stand_in") {
+            self.found.names_a_stand_in = true;
+        }
+        if !after_a_dot && !after_colons {
+            if steps.len() > 1 && self.below.contains(&steps[0]) {
+                self.use_in(steps.join("::"), function);
+            } else {
+                self.words.push((steps.join("::"), function.to_string()));
+            }
+        }
+        next
+    }
+
+    /// The words that stand for a name brought in are that name, wherever they are written.
+    /// One written nowhere else is handed on, or not used, and is taken as used where it is brought in.
+    fn finish(mut self) -> Read {
+        let mut written = BTreeSet::new();
+        for (words, function) in std::mem::take(&mut self.words) {
+            let first = words.split("::").next().unwrap_or(&words).to_string();
+            if let Some((name, _)) = self.local.get(&first) {
+                let whole = format!("{name}{}", &words[first.len()..]);
+                self.use_in(whole, &function);
+                written.insert(first);
+            }
+        }
+        for (local, (name, counts)) in std::mem::take(&mut self.local) {
+            if counts && !written.contains(&local) {
+                self.use_in(name, "");
+            }
+        }
+        self.found
+    }
+}
+
+fn read_text(text: &str, below: &BTreeSet<String>, part: Part) -> Read {
+    let mut reader = Reader {
+        below,
+        part,
+        found: Read::default(),
+        local: BTreeMap::new(),
+        words: Vec::new(),
+    };
+    let tokens = text.parse().expect("the source reads as Rust tokens");
+    reader.read(tokens, "", false);
+    reader.finish()
+}
+
+/// A name cut back to the shortest that says what it is: a type for its method, a function for itself. A step
+/// after a type (`Store::open`) says nothing more about the module.
+fn cut_to_a_type(name: &str) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    for step in name.split("::") {
+        out.push(step);
+        if step.starts_with(|c: char| c.is_ascii_uppercase()) {
+            break;
+        }
+    }
+    out.join("::")
+}
+
+/// The real names among `uses`, each cut back to its type, with the functions that use it.
+fn real(uses: &Uses) -> Uses {
+    let mut out = Uses::new();
+    for (name, functions) in uses {
+        let a_stand_in = name.split("::").nth(1) == Some("stand_in");
+        if !is_plain(name) && !a_stand_in {
+            out.entry(cut_to_a_type(name))
+                .or_default()
+                .extend(functions.iter().cloned());
+        }
+    }
+    out
+}
+
+/// One crate as it stands: each file under it by its place in the crate, its manifest, and the functions its
+/// interface documents list.
+struct Crate {
+    files: BTreeMap<String, String>,
+    /// The modules its manifest names, in any section but the one for tests.
+    below: BTreeSet<String>,
+    /// The modules its manifest names for its tests.
+    below_in_tests: BTreeSet<String>,
+    offers: BTreeSet<String>,
+}
+
+/// What the program's source of a crate says of the modules below it.
+struct Source {
+    real: Uses,
+    /// The files that hold tests and nothing else.
+    only_for_tests: BTreeSet<String>,
+}
+
+fn source_of(held: &Crate) -> Source {
+    let mut found: Vec<(&String, Read)> = Vec::new();
+    let mut folders: Vec<String> = Vec::new();
+    for (place, text) in &held.files {
+        if !place.starts_with("src/") {
+            continue;
+        }
+        let read = read_text(text, &held.below, Part::Program);
+        let below = match place
+            .strip_suffix("/lib.rs")
+            .or(place.strip_suffix("/mod.rs"))
+        {
+            Some(folder) => folder.to_string(),
+            None => place.trim_end_matches(".rs").to_string(),
+        };
+        for module in &read.test_modules {
+            folders.push(format!("{below}/{module}.rs"));
+            folders.push(format!("{below}/{module}/"));
+        }
+        found.push((place, read));
+    }
+    let for_tests = |place: &str| {
+        folders
+            .iter()
+            .any(|f| place == f || (f.ends_with('/') && place.starts_with(f.as_str())))
+    };
+    let mut uses = Uses::new();
+    for (place, read) in &found {
+        if for_tests(place) {
+            continue;
+        }
+        for (name, functions) in &read.uses {
+            uses.entry(name.clone())
+                .or_default()
+                .extend(functions.iter().cloned());
+        }
+    }
+    Source {
+        real: real(&uses),
+        only_for_tests: held
+            .files
+            .keys()
+            .filter(|p| for_tests(p))
+            .cloned()
+            .collect(),
+    }
+}
+
+// =================================================================================================================
+// The judgement
+// =================================================================================================================
+
+fn joined(names: impl IntoIterator<Item = impl AsRef<str>>) -> String {
+    let names: Vec<String> = names
+        .into_iter()
+        .map(|n| format!("`{}`", n.as_ref()))
+        .collect();
+    if names.is_empty() {
+        "nothing".to_string()
+    } else {
+        names.join(", ")
+    }
+}
+
+/// What is wrong with the claim that a module is tested alone.
+fn not_alone(entry: &Alone, held: &Crate) -> Vec<String> {
+    let module = entry.module;
+    let mut wrong = Vec::new();
+    let source = source_of(held);
+    for (name, functions) in &source.real {
+        let allowed = entry.joins.iter().find(|(n, _)| n == name);
+        for function in functions {
+            if !allowed.is_some_and(|(_, fns)| fns.contains(&function.as_str())) {
+                let place = if function.is_empty() {
+                    "outside any function".to_string()
+                } else {
+                    format!("in `{function}`")
+                };
+                wrong.push(format!(
+                    "`{module}` is listed as tested alone and its source names `{name}` {place}: that is \
+                     the real thing below it. Reach it through what a stand-in answers too, or list the name \
+                     as plain with the reason"
+                ));
+            }
+        }
+    }
+    for (name, functions) in entry.joins {
+        for function in *functions {
+            if !source
+                .real
+                .get(*name)
+                .is_some_and(|f| f.contains(*function))
+            {
+                wrong.push(format!(
+                    "`{module}`'s `{function}` no longer names `{name}`: take it off the entry"
+                ));
+            }
+        }
+    }
+
+    // The tests that show it.
+    let joins: BTreeSet<&str> = entry
+        .joins
+        .iter()
+        .flat_map(|(_, functions)| functions.iter())
+        .chain(entry.through_a_join)
+        .copied()
+        .collect();
+    let mut places: Vec<String> = entry.tests.iter().map(|t| (*t).to_string()).collect();
+    if places.is_empty() {
+        let below: BTreeSet<&String> = held.below.union(&held.below_in_tests).collect();
+        if !below.is_empty() {
+            wrong.push(format!(
+                "`{module}` is listed with no test files, which is for a module that uses none, and its \
+                 manifest names {}",
+                joined(below)
+            ));
+        }
+        places = held.files.keys().cloned().collect();
+    }
+    let all_below: BTreeSet<String> = held.below.union(&held.below_in_tests).cloned().collect();
+    let (mut asked, mut tests, mut a_stand_in) = (BTreeSet::new(), 0, false);
+    for place in &places {
+        let Some(text) = held.files.get(place) else {
+            wrong.push(format!(
+                "`{module}` has no file {place}, which its entry names"
+            ));
+            continue;
+        };
+        let whole = !place.starts_with("src/") || source.only_for_tests.contains(place);
+        let read = read_text(
+            text,
+            &all_below,
+            if whole { Part::Whole } else { Part::Tests },
+        );
+        for name in real(&read.uses).keys() {
+            wrong.push(format!(
+                "crates/{module}/{place} is named as a test of `{module}` alone and uses `{name}`, which is real"
+            ));
+        }
+        for function in &joins {
+            if read.called_on.contains(*function) {
+                wrong.push(format!(
+                    "crates/{module}/{place} is named as a test of `{module}` alone and calls `{function}`, \
+                     which opens or hands back the real thing below"
+                ));
+            }
+        }
+        asked.extend(read.calls);
+        tests += read.tests;
+        a_stand_in |= read.names_a_stand_in;
+    }
+    if tests == 0 {
+        wrong.push(format!(
+            "`{module}` is listed as tested alone and the files named hold no test"
+        ));
+    }
+    if !held.below.is_empty() && !a_stand_in {
+        wrong.push(format!(
+            "`{module}` is listed as tested alone and no file named uses a stand-in"
+        ));
+    }
+    for name in &held.offers {
+        let function = name.rsplit("::").next().unwrap_or(name);
+        let listed = entry.not_asked.contains(&name.as_str());
+        // No test alone may ask a join, and the module's own stand-in is for the modules above it.
+        if joins.contains(function) || name.contains("::stand_in::") {
+            continue;
+        }
+        match (asked.contains(function), listed) {
+            (false, false) => wrong.push(format!(
+                "`{name}` is offered and no test of `{module}` alone asks it: ask it there, or list it in \
+                 `not_asked`"
+            )),
+            (true, true) => wrong.push(format!(
+                "`{name}` is asked by a test of `{module}` alone: take it off `not_asked`"
+            )),
+            _ => {}
+        }
+    }
+    for name in entry.not_asked {
+        if !held.offers.contains(*name) {
+            wrong.push(format!(
+                "`{name}` is in `not_asked` and `{module}` offers no such function"
+            ));
+        }
+    }
+    wrong
+}
+
+/// What is wrong with a module's place on the list of those not tested alone yet.
+fn not_yet_is_wrong(entry: &NotYet, held: &Crate) -> Vec<String> {
+    let module = entry.module;
+    let found = source_of(held).real;
+    let of = |name: &String| name.split("::").next().unwrap_or("").to_string();
+    let needs: BTreeSet<String> = found.keys().map(of).collect();
+    let stated: BTreeSet<String> = entry.needs.iter().map(|n| (*n).to_string()).collect();
+    if needs.is_empty() {
+        return vec![format!(
+            "`{module}` needs nothing real below it any more: take it off the list of modules not tested \
+             alone, lower the number allowed, and name its tests in the list of those that are"
+        )];
+    }
+    let mut wrong = Vec::new();
+    for one in stated.difference(&needs) {
+        wrong.push(format!(
+            "`{module}` no longer needs anything real of `{one}`: take `{one}` off its entry"
+        ));
+    }
+    for one in needs.difference(&stated) {
+        let names = found.keys().filter(|name| of(name) == *one);
+        wrong.push(format!(
+            "`{module}` needs one module more than its entry says, `{one}`, for {}: reach it through what a \
+             stand-in answers too",
+            joined(names)
+        ));
+    }
+    if entry.why.trim().is_empty() {
+        wrong.push(format!("`{module}` is on the list with no reason"));
+    }
+    wrong
+}
+
+/// Everything wrong with the two tables, held against the module list and the crates.
+fn judge(
+    modules: &[String],
+    crates: &BTreeMap<String, Crate>,
+    alone: &[Alone],
+    not_yet: &[NotYet],
+    allowed: usize,
+) -> Vec<String> {
+    let mut wrong = Vec::new();
+    for module in modules {
+        let listed = alone.iter().filter(|e| e.module == module).count()
+            + not_yet.iter().filter(|e| e.module == module).count();
+        match listed {
+            1 => {}
+            0 => wrong.push(format!(
+                "`{module}` is in docs/modules.md and on neither list: say whether it is tested alone"
+            )),
+            _ => wrong.push(format!("`{module}` is listed {listed} times")),
+        }
+    }
+    let named = alone
+        .iter()
+        .map(|e| e.module)
+        .chain(not_yet.iter().map(|e| e.module));
+    for module in named {
+        if !modules.iter().any(|m| m == module) {
+            wrong.push(format!(
+                "`{module}` is listed and is no module of docs/modules.md"
+            ));
+        }
+    }
+    if not_yet.len() > allowed {
+        wrong.push(format!(
+            "{} modules are listed as not tested alone and {allowed} are allowed: the number only goes down. \
+             A new module is tested alone from its first change",
+            not_yet.len()
+        ));
+    }
+    if not_yet.len() < allowed {
+        wrong.push(format!(
+            "{} modules are listed as not tested alone and {allowed} are allowed: lower the number allowed",
+            not_yet.len()
+        ));
+    }
+    for entry in alone {
+        if let Some(held) = crates.get(entry.module) {
+            wrong.extend(not_alone(entry, held));
+        }
+    }
+    for entry in not_yet {
+        if let Some(held) = crates.get(entry.module) {
+            wrong.extend(not_yet_is_wrong(entry, held));
+        }
+    }
+    wrong
+}
+
+// =================================================================================================================
+// The repository
+// =================================================================================================================
+
+fn workspace_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .expect("crates/host sits two folders below the workspace root")
+        .to_path_buf()
+}
+
+/// The modules of section 2 of docs/modules.md, in its order.
+fn modules_of(modules_md: &str) -> Vec<String> {
+    let mut inside = false;
+    let mut out = Vec::new();
+    for line in modules_md.lines() {
+        if line.starts_with("## ") {
+            inside = line.starts_with("## 2.");
+        } else if let Some(rest) = line.strip_prefix("### ").filter(|_| inside)
+            && !rest.contains("not a crate")
+        {
+            out.extend(rest.split_whitespace().next().map(str::to_string));
+        }
+    }
+    out
+}
+
+fn rust_files(root: &Path, folder: &Path, into: &mut BTreeMap<String, String>) {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries {
+        let path = entry.expect("a folder entry can be read").path();
+        if path.is_dir() {
+            rust_files(root, &path, into);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            let place = path.strip_prefix(root).expect("a file of the crate");
+            let text = fs::read_to_string(&path)
+                .unwrap_or_else(|e| panic!("{} cannot be read: {e}", path.display()));
+            into.insert(place.to_string_lossy().into_owned(), text);
+        }
+    }
+}
+
+/// The modules a manifest names: outside the section for tests, and in it.
+fn named_by(manifest: &str, modules: &[String]) -> (BTreeSet<String>, BTreeSet<String>) {
+    let (mut below, mut in_tests) = (BTreeSet::new(), BTreeSet::new());
+    let mut section = "";
+    for line in manifest.lines().map(str::trim) {
+        if line.starts_with('[') {
+            section = line;
+            continue;
+        }
+        let name = line.split(['=', '.']).next().unwrap_or("").trim();
+        if section.ends_with("dependencies]") && modules.iter().any(|m| m == name) {
+            if section.ends_with("dev-dependencies]") {
+                in_tests.insert(name.to_string());
+            } else {
+                below.insert(name.to_string());
+            }
+        }
+    }
+    (below, in_tests)
+}
+
+/// The functions the interface documents list, by the module each belongs to. `public_names.rs` holds the lists
+/// equal to the code.
+fn offered() -> BTreeMap<String, BTreeSet<String>> {
+    let folder = workspace_root().join("docs/interfaces");
+    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for entry in fs::read_dir(&folder).expect("docs/interfaces") {
+        let path = entry.expect("an interface document can be listed").path();
+        if path.extension().is_none_or(|ext| ext != "md") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).expect("an interface document can be read");
+        let (mut inside, mut fenced) = (false, false);
+        for line in text.lines() {
+            if line.starts_with("## ") && !fenced {
+                inside = line.ends_with("How each function is called");
+            } else if line.starts_with("```") {
+                fenced = inside && !fenced;
+            } else if fenced && inside {
+                let line = line
+                    .trim_start_matches("async ")
+                    .trim_start_matches("unsafe ");
+                let name: String = line
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == ':')
+                    .collect();
+                if name.contains("::") && !line.starts_with(' ') {
+                    let module = name.split("::").next().unwrap_or("").to_string();
+                    out.entry(module).or_default().insert(name);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn every_crate(modules: &[String]) -> BTreeMap<String, Crate> {
+    let mut offers = offered();
+    let mut out = BTreeMap::new();
+    for module in modules {
+        let root = workspace_root().join("crates").join(module);
+        // A module with no crate yet is for `module_uses.rs` to say; here it is on neither list.
+        let Ok(manifest) = fs::read_to_string(root.join("Cargo.toml")) else {
+            continue;
+        };
+        let (below, below_in_tests) = named_by(&manifest, modules);
+        let mut files = BTreeMap::new();
+        rust_files(&root, &root.join("src"), &mut files);
+        rust_files(&root, &root.join("tests"), &mut files);
+        let held = Crate {
+            files,
+            below,
+            below_in_tests,
+            offers: offers.remove(module).unwrap_or_default(),
+        };
+        out.insert(module.clone(), held);
+    }
+    out
+}
+
+fn the_modules() -> Vec<String> {
+    let text =
+        fs::read_to_string(workspace_root().join("docs/modules.md")).expect("docs/modules.md");
+    modules_of(&text)
+}
+
+#[test]
+fn every_module_is_tested_alone_or_on_the_list_that_only_gets_shorter() {
+    let modules = the_modules();
+    assert!(modules.len() >= 14, "the module list is read: {modules:?}");
+    let crates = every_crate(&modules);
+    let wrong = judge(&modules, &crates, ALONE, NOT_YET, ALLOWED_NOT_YET);
+    assert!(
+        wrong.is_empty(),
+        "what this file says of a module and what its code says differ:\n{}",
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn what_checks_asks_of_kinds_is_listed_and_only_gets_shorter() {
+    let modules = the_modules();
+    let crates = every_crate(&modules);
+    let asked: BTreeSet<String> = source_of(&crates["checks"])
+        .real
+        .into_keys()
+        .filter(|name| name.starts_with("kinds::"))
+        .collect();
+    let listed: BTreeSet<String> = CHECKS_ASKS_OF_KINDS
+        .iter()
+        .map(|n| (*n).to_string())
+        .collect();
+    let more: Vec<&String> = asked.difference(&listed).collect();
+    let fewer: Vec<&String> = listed.difference(&asked).collect();
+    assert!(
+        more.is_empty() && fewer.is_empty(),
+        "`checks` asks functions of `kinds` that are not listed ({}): have what they say handed in, since the \
+         list only gets shorter. Listed and no longer asked, so to be taken off: {}",
+        joined(more),
+        joined(fewer)
+    );
+}
+
+/// Prints, for each module, what stands in the way: `cargo test -p host --test tested_alone -- --ignored --nocapture`.
+#[test]
+#[ignore = "prints what each module needs of the real code below it; it checks nothing"]
+fn print_what_each_module_needs() {
+    let modules = the_modules();
+    for (module, held) in every_crate(&modules) {
+        let real = source_of(&held).real;
+        println!("## {module}: {} real names", real.len());
+        for (name, functions) in real {
+            println!("{name}: {}", joined(functions));
+        }
+    }
+}
+
+// =================================================================================================================
+// The judgement on made-up modules: each failure is seen to fail
+// =================================================================================================================
+
+/// A made-up crate of these files, which uses these modules and offers these functions.
+fn made_up(files: &[(&str, &str)], below: &[&str], offers: &[&str]) -> Crate {
+    let set = |names: &[&str]| names.iter().map(|n| (*n).to_string()).collect();
+    Crate {
+        files: files
+            .iter()
+            .map(|(place, text)| ((*place).to_string(), (*text).to_string()))
+            .collect(),
+        below: set(below),
+        below_in_tests: BTreeSet::new(),
+        offers: set(offers),
+    }
+}
+
+/// `views`, made up: `lib` is its source, and one test file asks its one function on a stand-in.
+fn views_of(lib: &str) -> BTreeMap<String, Crate> {
+    let test =
+        "use graph::stand_in::StandInReader; #[test] fn t() { views::ask(&StandInReader::new()); }";
+    let files = [("src/lib.rs", lib), ("tests/alone.rs", test)];
+    let held = made_up(&files, &["graph"], &["views::ask"]);
+    BTreeMap::from([("views".to_string(), held)])
+}
+
+const ON_A_READER: &str = "use graph::Reader; pub fn ask(of: &dyn Reader) {}";
+const ON_A_VIEW: &str = "use graph::{Reader, View}; pub fn ask(of: &View) {}";
+
+fn views_is_alone() -> Alone {
+    Alone {
+        module: "views",
+        joins: &[],
+        through_a_join: &[],
+        tests: &["tests/alone.rs"],
+        not_asked: &[],
+    }
+}
+
+fn views_is_not_yet(needs: &'static [&'static str]) -> NotYet {
+    NotYet {
+        module: "views",
+        needs,
+        why: "made up",
+    }
+}
+
+fn views_alone() -> Vec<String> {
+    vec!["views".to_string()]
+}
+
+/// That there is exactly one thing wrong, and that it says this.
+fn says(wrong: &[String], this: &str) {
+    assert_eq!(wrong.len(), 1, "{wrong:#?}");
+    assert!(wrong[0].contains(this), "{wrong:#?}");
+}
+
+#[test]
+fn a_module_listed_right_passes_on_either_list() {
+    let judged = judge(
+        &views_alone(),
+        &views_of(ON_A_READER),
+        &[views_is_alone()],
+        &[],
+        0,
+    );
+    assert_eq!(judged, Vec::<String>::new());
+    let judged = judge(
+        &views_alone(),
+        &views_of(ON_A_VIEW),
+        &[],
+        &[views_is_not_yet(&["graph"])],
+        1,
+    );
+    assert_eq!(judged, Vec::<String>::new());
+}
+
+#[test]
+fn a_module_on_neither_list_on_both_or_of_no_document_fails() {
+    let crates = views_of(ON_A_READER);
+    let mut modules = views_alone();
+    modules.push("new".to_string());
+    says(
+        &judge(&modules, &crates, &[views_is_alone()], &[], 0),
+        "`new` is in docs/modules.md and on neither list",
+    );
+    let both = judge(
+        &views_alone(),
+        &crates,
+        &[views_is_alone(), views_is_alone()],
+        &[],
+        0,
+    );
+    says(&both, "`views` is listed 2 times");
+    let none = judge(&[], &BTreeMap::new(), &[views_is_alone()], &[], 0);
+    says(&none, "`views` is listed and is no module");
+}
+
+#[test]
+fn a_module_put_on_the_not_yet_list_beyond_the_number_fails_and_so_does_a_number_not_lowered() {
+    let crates = views_of(ON_A_VIEW);
+    let entry = || [views_is_not_yet(&["graph"])];
+    says(
+        &judge(&views_alone(), &crates, &[], &entry(), 0),
+        "0 are allowed: the number only goes down",
+    );
+    says(
+        &judge(&views_alone(), &crates, &[], &entry(), 2),
+        "lower the number allowed",
+    );
+}
+
+#[test]
+fn a_module_that_has_become_testable_alone_is_taken_off_the_not_yet_list() {
+    let judged = judge(
+        &views_alone(),
+        &views_of(ON_A_READER),
+        &[],
+        &[views_is_not_yet(&["graph"])],
+        1,
+    );
+    says(
+        &judged,
+        "`views` needs nothing real below it any more: take it off",
+    );
+}
+
+#[test]
+fn a_module_that_needs_one_module_fewer_or_one_more_than_its_entry_says_fails() {
+    let crates = views_of(ON_A_VIEW);
+    let judged = judge(
+        &views_alone(),
+        &crates,
+        &[],
+        &[views_is_not_yet(&["graph", "store"])],
+        1,
+    );
+    says(&judged, "no longer needs anything real of `store`");
+    let judged = judge(&views_alone(), &crates, &[], &[views_is_not_yet(&[])], 1);
+    says(
+        &judged,
+        "needs one module more than its entry says, `graph`, for `graph::View`",
+    );
+}
+
+#[test]
+fn a_real_name_in_the_source_of_a_module_listed_as_alone_fails_wherever_it_stands() {
+    let judged = |lib: &str| judge(&views_alone(), &views_of(lib), &[views_is_alone()], &[], 0);
+    says(&judged(ON_A_VIEW), "names `graph::View` in `ask`");
+    says(
+        &judged("pub struct Held { of: graph::Design }"),
+        "names `graph::Design` outside any function",
+    );
+    // Under another name, called in full, inside a macro, handed on, or brought in with everything else.
+    says(
+        &judged("use graph::View as Seen; fn f(x: Seen) {}"),
+        "`graph::View` in `f`",
+    );
+    says(
+        &judged("fn f() { graph::Design::in_memory(); }"),
+        "`graph::Design` in `f`",
+    );
+    says(
+        &judged("fn f() { vec![graph::sanitize_text(x)]; }"),
+        "`graph::sanitize_text` in `f`",
+    );
+    says(
+        &judged("pub use graph::Batch;"),
+        "`graph::Batch` outside any function",
+    );
+    says(&judged("use graph::*;"), "`graph::*` outside any function");
+    // Code built for tests, and a module's own name that reads the same, are not it.
+    let own = "#[cfg(test)] mod tests { use graph::View; fn f(x: View) {} } fn g() { crate::graph::View; }";
+    assert_eq!(judged(own), Vec::<String>::new());
+}
+
+#[test]
+fn a_join_is_allowed_in_the_functions_named_and_in_no_other() {
+    let entry = |functions| Alone {
+        joins: functions,
+        ..views_is_alone()
+    };
+    let lib = "use graph::Design; pub fn open() -> Design { Design::open() } pub fn ask(of: &dyn graph::Reader) {}";
+    let judged = |lib, joins| judge(&views_alone(), &views_of(lib), &[entry(joins)], &[], 0);
+    assert_eq!(
+        judged(lib, &[("graph::Design", &["open"])]),
+        Vec::<String>::new()
+    );
+    let more = "use graph::Design; fn open() -> Design { Design::open() } fn also(of: Design) {}";
+    says(
+        &judged(more, &[("graph::Design", &["open"])]),
+        "`graph::Design` in `also`",
+    );
+    says(
+        &judged(ON_A_READER, &[("graph::Design", &["open"])]),
+        "`views`'s `open` no longer names `graph::Design`",
+    );
+}
+
+/// What is wrong when the made-up `views` is listed as alone on the word of this test file.
+fn shown_by(test: &str, entry: Alone) -> Vec<String> {
+    let files = [("src/lib.rs", ON_A_READER), ("tests/alone.rs", test)];
+    let held = made_up(&files, &["graph"], &["views::ask"]);
+    judge(
+        &views_alone(),
+        &BTreeMap::from([("views".to_string(), held)]),
+        &[entry],
+        &[],
+        0,
+    )
+}
+
+#[test]
+fn a_test_that_does_not_show_it_fails() {
+    let real = "use graph::stand_in::StandInReader; #[test] fn t() { views::ask(&graph::Design::in_memory()); }";
+    says(
+        &shown_by(real, views_is_alone()),
+        "uses `graph::Design`, which is real",
+    );
+    let no_stand_in = "#[test] fn t() { views::ask(&Mine); }";
+    says(
+        &shown_by(no_stand_in, views_is_alone()),
+        "no file named uses a stand-in",
+    );
+    let no_test =
+        "use graph::stand_in::StandInReader; fn t() { views::ask(&StandInReader::new()); }";
+    says(
+        &shown_by(no_test, views_is_alone()),
+        "the files named hold no test",
+    );
+    let asks_nothing =
+        "use graph::stand_in::StandInReader; #[test] fn ask() { StandInReader::new(); }";
+    says(
+        &shown_by(asks_nothing, views_is_alone()),
+        "`views::ask` is offered and no test of `views` alone asks it",
+    );
+    let through = Alone {
+        through_a_join: &["in_memory"],
+        ..views_is_alone()
+    };
+    let by_the_way = "use graph::stand_in::StandInReader; #[test] fn t() { views::ask(&views::Own::in_memory()); }";
+    says(
+        &shown_by(by_the_way, through),
+        "calls `in_memory`, which opens",
+    );
+    let asked =
+        "use graph::stand_in::StandInReader; #[test] fn t() { views::ask(&StandInReader::new()); }";
+    let listed = Alone {
+        not_asked: &["views::ask"],
+        ..views_is_alone()
+    };
+    says(&shown_by(asked, listed), "take it off `not_asked`");
+}
+
+#[test]
+fn what_runs_on_the_real_store_only_with_its_switch_on_is_not_read_as_a_test_alone() {
+    let test = "use graph::stand_in::StandInReader;
+         #[cfg(feature = \"rocksdb\")] use graph::Design;
+         enum On { Memory, #[cfg(feature = \"rocksdb\")] Disk(Design), }
+         #[test] fn t() { match x { On::Memory => views::ask(&StandInReader::new()),
+             #[cfg(feature = \"rocksdb\")] On::Disk(d) => { Design::open(d); } } }";
+    assert_eq!(shown_by(test, views_is_alone()), Vec::<String>::new());
+}
+
+#[test]
+fn a_module_with_no_test_files_named_must_use_no_module() {
+    let entry = Alone {
+        tests: &[],
+        ..views_is_alone()
+    };
+    let judged = judge(&views_alone(), &views_of(ON_A_READER), &[entry], &[], 0);
+    says(
+        &judged,
+        "for a module that uses none, and its manifest names `graph`",
+    );
+}

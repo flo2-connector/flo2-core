@@ -54,8 +54,11 @@ mod tests {
 
     use crate::{Design, Expect, WriterFacts, props};
 
+    /// A design on `store`'s stand-in: `graph` is tested here with nothing real below it.
     fn design() -> Design {
-        Design::in_memory(schema::the_schema(), "00000000000000aa", "runs").unwrap()
+        let store = store::stand_in::StandInStore::new(&crate::key_spaces()).unwrap();
+        let new = Some(crate::Identity::new("00000000000000aa", "runs"));
+        Design::from_store(schema::the_schema(), store, new).unwrap()
     }
 
     fn batch(design: &Design) -> crate::Batch {
