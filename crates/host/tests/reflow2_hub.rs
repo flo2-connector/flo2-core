@@ -28,6 +28,10 @@ use rmcp::ErrorData;
 use rmcp::model::CallToolResult;
 use serde_json::{Value, json};
 
+#[path = "../../tools/tests/shared/as_here.rs"]
+#[allow(dead_code)]
+mod as_here;
+
 #[path = "shared/on_a_hub.rs"]
 mod on_a_hub;
 use on_a_hub::{Folder, HUB, called, connection, difference, facts, without_added};
@@ -51,13 +55,15 @@ const NOT_SERVED: &str = "eeeeeeeeeeeeeeee";
 const BLANK: &str = "ffffffffffffffff";
 
 /// How many times each named difference was met (interface 10, section 8, but for the first two, which are the program's
-/// own name and version in reflow2's words).
+/// own version and a name said another way in reflow2's words).
 #[derive(Debug, Default, PartialEq)]
 struct Differences {
     /// A refusal of arguments names the running program's version.
     version: usize,
     /// "reflow2 stores none" of the hidden characters: this server does not.
     own_name: usize,
+    /// A sentence that calls the program by its name says flo2-core (`crates/tools/tests/shared/as_here.rs`).
+    calls_itself: usize,
     /// The refusal of a writer a design does not hold names a tool flo2-core does not keep, and a setting it has not.
     no_such_writer: usize,
     /// A type there is not is refused by `scan_nodes`, and not answered as an empty list.
@@ -197,6 +203,7 @@ fn as_answered_here(theirs: &Value, reads: u64, met: &mut Differences) -> Value 
             "so this server stores none of them",
         )
     });
+    met.calls_itself += as_here::AsHere::new().named_as_here(&mut answer);
     each_text(&mut answer, &mut met.no_such_writer, &|t| {
         let Some((who, _)) = t
             .strip_prefix("This call writes for '")
@@ -413,6 +420,7 @@ fn every_call_on_a_hub_is_answered_as_reflow2_answers_it() {
         Differences {
             version: 5,
             own_name: 1,
+            calls_itself: 4,
             no_such_writer: 2,
             no_such_type: 2,
             skill_size: 3,

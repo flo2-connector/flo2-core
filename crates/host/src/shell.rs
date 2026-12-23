@@ -182,12 +182,12 @@ pub fn import(program: &Program, design: Design<'_>, source: &str, accept_newer:
             }
             Ok(_) => {
                 return refused(
-                    "stdin is not a reflow2 export document\n\nCaused by:\n    not one JSON object",
+                    "stdin is not a flo2-core or reflow2 export document\n\nCaused by:\n    not one JSON object",
                 );
             }
             Err(e) => {
                 return refused(&format!(
-                    "stdin is not a reflow2 export document\n\nCaused by:\n    {e}"
+                    "stdin is not a flo2-core or reflow2 export document\n\nCaused by:\n    {e}"
                 ));
             }
         }

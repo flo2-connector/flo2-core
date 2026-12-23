@@ -1,8 +1,8 @@
 # Where flo2-core differs from reflow2 0.105.0
 
-**For the owner, to accept from (build 8 of 8, step 7, 2026-12-22).** The first two parts are what to read. The full
-list is under them: every difference, why, and where it was decided. A test holds that every row of [interface
-10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, is on it
+**The owner accepted flo2-core on 2026-12-23, at main 83473cb, from the first two parts below.** The full list is
+under them: every difference, why, and where it was decided. It is kept up to date since: a test holds that every
+row of [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, is on it
 (`crates/host/tests/the_differences_are_listed.rs`).
 
 ## What a person or an agent would notice
@@ -44,6 +44,10 @@ designs it did not come to; reflow2 waits for the one it is on.
 **16 skills are served of reflow2's 36**, each with the text the owner read, and no text, description or reply names
 one of the others.
 
+**It calls itself flo2-core.** Until it was accepted its texts still said reflow2, as they were carried. Since
+2026-12-23 each says flo2-core where it means the program the reader is talking to, and reflow2 only where it means
+reflow2.
+
 ## What was compared, and what was found
 
 reflow2 0.105.0's answers to 7,832 calls are kept in the repository: every one of the 74 tools, on made-up designs,
@@ -64,6 +68,12 @@ already there names every one of them, and a hosted import with a status that is
 ## The full list
 
 The words in quotation marks are how the row of interface 10, section 8, opens, where more is said.
+
+### Its name
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| Where a text means the program the reader is talking to, it says flo2-core. A sentence about reflow2 itself, a file or a design of either program's, and every name another program reads keep reflow2's name. | The owner's word of 2026-12-22, done once flo2-core was accepted. | "Where a text calls the program" |
 
 ### Which tools there are
 

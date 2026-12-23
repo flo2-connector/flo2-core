@@ -1,4 +1,4 @@
-//! The lens `loop_status` gives: that `next` is written in reflow2's nouns for the agent, and that a person reads
+//! The lens `loop_status` gives: that `next` is written in flo2-core's nouns for the agent, and that a person reads
 //! what it means for their design in their words; which people the design records, by id and name, with a role
 //! written down or not; and where the reader's lens comes from, which is never the design.
 //!
@@ -60,7 +60,7 @@ pub fn reader_lens(view: &dyn Reader) -> Result<ReaderLens, ChecksError> {
 /// The sentence on the lens (reflow2's `lens_line`): `get_skill` gives it as it is, beside a skill's text, and
 /// `loop_status` inside [`lens_field`].
 pub fn lens_line(lens: &ReaderLens) -> String {
-    let rule = "Speak the reader's domain, never reflow2's — say what it MEANS for their design, \
+    let rule = "Speak the reader's domain, never flo2-core's — say what it MEANS for their design, \
                 and keep their own field's words (a systems engineer wants `requirement` and \
                 `verification`; someone who knows livestock or baseball wants theirs). This is a \
                 vocabulary swap, not simplification.";
@@ -145,7 +145,7 @@ pub fn lens_line(lens: &ReaderLens) -> String {
 /// The `lens` field of `loop_status`' reply (reflow2's handler wording around `lens_line`).
 pub fn lens_field(lens: &ReaderLens) -> String {
     format!(
-        "`next` is the agent's to-do list, written in reflow2's nouns; what a \
+        "`next` is the agent's to-do list, written in flo2-core's nouns; what a \
          person reads is what it MEANS for their design, in their words. {}",
         lens_line(lens)
     )

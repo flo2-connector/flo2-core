@@ -63,7 +63,8 @@ fn as_flo2_core_says(mut row: Value) -> Value {
     for field in ["title", "description", "evidence"] {
         if let Some(text) = row[field].as_str() {
             let mut text = text.to_string();
-            for (theirs, ours) in said_otherwise("findings") {
+            let its_own_name = said_otherwise("the program calls itself flo2-core");
+            for (theirs, ours) in said_otherwise("findings").iter().chain(its_own_name) {
                 text = text.replace(theirs, ours);
             }
             row[field] = Value::from(text);

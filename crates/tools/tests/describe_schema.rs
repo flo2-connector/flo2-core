@@ -359,7 +359,7 @@ fn describe_schema_finds_a_record_type_by_a_fields_word() {
     let lemma = ok(json!({"node_type": "Lemma"}));
     assert_eq!(
         lemma["note"],
-        "`Lemma` is not one of reflow2's type names. In mathematics it names what reflow2 calls Requirement, so \
+        "`Lemma` is not one of flo2-core's type names. In mathematics it names what flo2-core calls Requirement, so \
          this is Requirement's own answer. `found_by_term` says what that mapping means and what it does not."
     );
     // required_only narrows the same answer, as it does for a type's name.
@@ -397,7 +397,7 @@ fn describe_schema_finds_a_link_type_by_a_fields_word() {
     }
     assert_eq!(
         ok(json!({"node_type": "premise"}))["note"],
-        "`premise` is not one of reflow2's type names. In mathematics it names what reflow2 draws as the edge \
+        "`premise` is not one of flo2-core's type names. In mathematics it names what flo2-core draws as the edge \
          type PREMISE_OF, so this is PREMISE_OF's answer, whole, with the tools that draw it. `found_by_term` \
          says what that mapping means and what it does not."
     );

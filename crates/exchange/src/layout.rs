@@ -79,7 +79,7 @@ impl ItemLayout {
     /// neither a record nor a link.
     pub fn add(&mut self, place: &str, content: &[u8]) -> Result<(), String> {
         let file: ItemFile = serde_json::from_slice(content)
-            .map_err(|e| format!("{place} is not a reflow2 item file: {e}"))?;
+            .map_err(|e| format!("{place} is not a flo2-core or reflow2 item file: {e}"))?;
         let ends = (
             file.node_type,
             file.node_id,
@@ -228,10 +228,13 @@ mod tests {
             );
         }
         for (content, says) in [
-            ("<<<<<<< ours", "nodes/a.json is not a reflow2 item file: "),
+            (
+                "<<<<<<< ours",
+                "nodes/a.json is not a flo2-core or reflow2 item file: ",
+            ),
             (
                 r#"{"node_id": "a", "node_type": "Requirement", "notes": ""}"#,
-                "nodes/a.json is not a reflow2 item file: unknown field `notes`, expected one of `node_type`, `node_id`",
+                "nodes/a.json is not a flo2-core or reflow2 item file: unknown field `notes`, expected one of `node_type`, `node_id`",
             ),
             (
                 r#"{"node_id": "a"}"#,

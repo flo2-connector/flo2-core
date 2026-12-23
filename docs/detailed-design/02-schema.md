@@ -27,7 +27,7 @@ One crate, `schema`.
 | `files/*.yaml` | the 11 schema files, copied unchanged from reflow2 0.105.0 (decided 2026-12-02) |
 | `lib.rs` | `the_schema()`, which hands every caller the one schema of the program; the public types |
 | `load.rs` | the versions of the schema the program knows, each with its files (section 3); reads the 11 files, joins them, checks they agree, and builds the lookup tables of section 3 |
-| `said_otherwise.rs` | flo2-core's words where a description names a tool or a skill it does not keep, or promises what it does not work out (since 2026-12-22; interface 10, section 8): one table of edits, each with every place it is made, reflow2's words and flo2-core's, put in as the files are read, so the files stay as copied |
+| `said_otherwise.rs` | flo2-core's words where a description names a tool or a skill it does not keep, or promises what it does not work out (since 2026-12-22; interface 10, section 8): one table of edits, each with every place it is made, reflow2's words and flo2-core's, put in as the files are read, so the files stay as copied; and a second, `OWN_NAME`, where a description calls the program by its name (since 2026-12-23) |
 | `check.rs` | the three checks (a record, a link, one value) |
 | `hints.rs` | what a check says beyond yes or no, held once for every module that checks: a whole number widened where a number is declared, the properties that name a record, what a refused link should have been, the link types modelled for a pair (build 5 step 7: before it, `graph`, `kinds` and `exchange` held copies) |
 | `describe.rs` | the data `describe_schema` replies with |
@@ -225,6 +225,7 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 - the newest version listed is the schema and names every version listed, and a list that disagrees with its files or
   is out of order makes none (`load.rs`,
   `the_newest_version_listed_is_the_schema_and_it_names_every_version_listed`);
+- an edit of `OWN_NAME` changes the name and nothing else;
 - each edit of `said_otherwise.rs` finds reflow2's words once in every place it names and in no other, no edit undoes
   another, nothing else of the schema changes, and each description said otherwise is read back into reflow2's words
   (its own tests), which is how the described schema is compared with reflow2's; that no description names a tool or

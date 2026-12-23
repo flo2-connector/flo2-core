@@ -356,7 +356,7 @@ fn prompt_for(f: &Finding) -> String {
     format!(
         "Rewrite this design gap as one question the reader can answer, in THEIR vocabulary. Match their domain: keep \
          the words their field uses — a systems engineer wants `interface` and `verification` kept, a clinician wants \
-         theirs. Drop only reflow2's own internal vocabulary (gap-source names, node and edge types), because that is \
+         theirs. Drop only flo2-core's own internal vocabulary (gap-source names, node and edge types), because that is \
          jargon nobody outside this tool shares. Swapping vocabulary is not simplifying, and simplifying is not what \
          is wanted here. Return only the question.\n\nGap: {}\nWhy it matters: {}",
         f.title, f.description

@@ -98,7 +98,7 @@ fn no_session_seat() -> String {
     "this request negotiated MCP 2026-07-28, where the transport has no sessions: rmcp builds a handler per \
      REQUEST, so a seat minted here would be a different string on your very next call and this claim's owner \
      would change under you. WHAT WORKS: call `mint_seat` once, keep the `seat` it returns for the life of your \
-     session, and pass it as `seat` to `claim_region` (and to any tool that takes one). reflow2 will not mint one \
+     session, and pass it as `seat` to `claim_region` (and to any tool that takes one). flo2-core will not mint one \
      for you here — a claim that looks held and is not is worse than being told to claim it properly \
      (req:seat-per-client, dec:stateless-seat-handle)."
         .to_string()

@@ -148,6 +148,12 @@ fn differences(path: &str, ours: &Value, theirs: &Value, out: &mut Vec<String>) 
     }
 }
 
+/// The walks held to a size whose whole reply names the program: the design, the call.
+const NAMED_ONCE: [(&str, &str); 2] = [
+    ("a recorded change", "the change, small budget"),
+    ("redo list", "redo, small budget"),
+];
+
 #[test]
 fn each_walk_answers_as_reflow2_answered_it() {
     let captured: Value = serde_json::from_str(CAPTURED).unwrap();
@@ -184,6 +190,18 @@ fn each_walk_answers_as_reflow2_answered_it() {
                     }
                     let theirs = masked(as_given_here("propagate_from", theirs), &theirs_id);
                     let ours = masked(without_added("propagate_from", ours), &here);
+                    // The size of the whole reply, which holds the redo list's note: its sentence that names the program
+                    // is as much longer as the name is.
+                    let theirs = match theirs.pointer("/budget/full_chars").and_then(Value::as_u64)
+                    {
+                        Some(size) if NAMED_ONCE.contains(&(name, label)) => {
+                            let mut theirs = theirs;
+                            let longer = "flo2-core".len() - "reflow2".len();
+                            theirs["budget"]["full_chars"] = (size + longer as u64).into();
+                            theirs
+                        }
+                        _ => theirs,
+                    };
                     differences("", &ours, &theirs, &mut out);
                 }
                 (Err(ours), _, Some(Value::String(theirs))) if &ours == theirs => {}

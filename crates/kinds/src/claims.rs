@@ -177,7 +177,7 @@ pub fn claim_region(
             }
             None => format!(
                 "no Contributor '{who}' exists yet, so there is nobody to hold this claim. RECORD the Contributor \
-                 '{who}' FIRST, then claim again. (A claim is advisory and names a person; reflow2 will not \
+                 '{who}' FIRST, then claim again. (A claim is advisory and names a person; flo2-core will not \
                  invent one, because a region held by a contributor nobody declared is a claim no colleague can \
                  ask about.)"
             ),

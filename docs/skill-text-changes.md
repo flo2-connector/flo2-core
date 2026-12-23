@@ -208,6 +208,10 @@ and a round is at most three questions. They are advice of flo2-core's own, and 
 apart from the 169. So the texts as they are served differ from reflow2 0.105.0's by 180 changes: the 176
 above and these four.
 
+**Since 2026-12-23, for the program's own name.** 69 changes in fourteen texts, set out in section 7 and counted
+apart from the rest: flo2-core calls itself flo2-core. So the texts as they are served differ from reflow2 0.105.0's
+by 249 changes: the 180 above and these 69.
+
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
@@ -3232,3 +3236,662 @@ Two lines of this text were settled when the script was written, in step 9 of bu
 at line 79, which was left to that step, and item 3 at line 18, whose first wording asked flo2-core to measure the
 files, which it does not do. Each is shown above with why. Both were settled after the owner read and agreed the
 text, were put to him with that step, and were agreed by him on 2026-12-20 ("Serve as written").
+
+## 7. The program's own name, on 2026-12-23
+
+The owner accepted flo2-core on 2026-12-23, and had said on 2026-12-22 that flo2-core calls itself flo2-core. So
+where a text calls the program reflow2, meaning the program the reader is talking to, it says flo2-core. Where a
+sentence is about reflow2 itself the name stays: what was measured on reflow2's own design, repository or graph, its
+kit, its design in a hub, and `clean`, which is reflow2's reading. So do names another program reads: the file
+`REFLOW2.md`, the marks `<!-- reflow2:local -->`, an id, a setting.
+
+69 changes, each on top of those above; the line is the text's as it was served before them. 58 change the name
+and nothing else. The other eleven stood in a sentence that says what reflow2 does and flo2-core does not, so the
+name alone would have left it untrue: each says what flo2-core does, with why beside it. No change was needed in
+optimize, root-cause, where-does-it-go or build-gate.
+
+### AGENTS.md (`texts/AGENTS.md`)
+
+**Line 1** · its own name
+
+```diff
+- # AGENTS.md — build this project with reflow2 as the design brain
++ # AGENTS.md — build this project with flo2-core as the design brain
+```
+
+**Line 3** · its own name, and how the text reaches the reader
+
+```diff
+- > Installed by `reflow2_init.py`. **If this project already had its own `AGENTS.md`, this content
+- > is in `REFLOW2.md` instead** — your file was left alone, because overwriting the instructions a
+- > project actually runs on is not a thing an installer gets to do. Add a line to your `AGENTS.md`
+- > pointing here so the agent reads both.
+- >
+- > This file is about designing *your* project. It is not the reflow2 development guide; that lives
+- > in the reflow2 repo and is not installed.
++ > Served by the flo2-core server, not kept in your project. What a project holds is a short pointer to
++ > it, in `AGENTS.md`, or in `REFLOW2.md` when the project already had its own `AGENTS.md`. Add a line to
++ > that `AGENTS.md` pointing to it so the agent reads both.
++ >
++ > This text is about designing *your* project. It is not the flo2-core development guide; that lives
++ > in the flo2-core repo and is not served.
+```
+
+> reflow2 installs this file with `reflow2_init.py`; flo2-core serves it (`get_instructions`) and installs nothing.
+
+**Line 11** · its own name
+
+```diff
+- You are the builder. **reflow2 is the persistent, coherent design brain you don't have** — it
++ You are the builder. **flo2-core is the persistent, coherent design brain you don't have** — it
+```
+
+**Line 13** · its own name
+
+```diff
+- reached through the **`reflow2` MCP server** (tools listed below). You write every line of
+- code; reflow2 decides *what* to build, keeps concept→product coherent, and tells you exactly
++ reached through the **`flo2-core` MCP server** (tools listed below). You write every line of
++ code; flo2-core decides *what* to build, keeps concept→product coherent, and tells you exactly
+```
+
+**Line 23** · its own name
+
+```diff
+- ⭐ **And before you BUILD anything against reflow2, ask whether it already exists.** `find_tools`
++ ⭐ **And before you BUILD anything against flo2-core, ask whether it already exists.** `find_tools`
+```
+
+**Line 69** · its own name
+
+```diff
+- ## Speak the reader's domain, never reflow2's
++ ## Speak the reader's domain, never flo2-core's
+```
+
+**Line 71** · its own name
+
+```diff
+- **This applies to every reply you make, not to one skill.** reflow2's vocabulary — *gap*, *loop*,
++ **This applies to every reply you make, not to one skill.** flo2-core's vocabulary — *gap*, *loop*,
+```
+
+**Line 85** · its own name
+
+```diff
+- reflow2's nouns. **Look first in a reply's `cues` block**, at the top of its structured content:
++ flo2-core's nouns. **Look first in a reply's `cues` block**, at the top of its structured content:
+```
+
+**Line 115** · its own name
+
+```diff
+- compiled into the reflow2 server, so they always match the version you are talking to and nothing
++ compiled into the flo2-core server, so they always match the version you are talking to and nothing
+```
+
+**Line 143** · its own name
+
+```diff
+-    reflow2) while the capture→detect→ask→decide loop silently stops. A discipline that depends
++    flo2-core) while the capture→detect→ask→decide loop silently stops. A discipline that depends
+```
+
+**Line 146** · its own name: the trigger is reflow2's
+
+```diff
+-    The kit ships that trigger: `tools/loop_nudge.py` (stdlib, beside `reflow2_check.py` in the
++    flo2-core installs no trigger of its own, so here the convention is yours to keep. For a design kept
++    in reflow2, reflow2's kit ships one: `tools/loop_nudge.py` (stdlib, beside `reflow2_check.py` in the
+```
+
+> The script is in reflow2's kit, reads the store in `.reflow2` and counts calls to a server named `reflow2`, so it
+> sees nothing of a design kept here. flo2-core carries no such reminder (detailed design 13, choice R9). The
+> passage stays, for a design kept in reflow2, and says so.
+
+**Line 159** · its own name: the trigger is reflow2's
+
+```diff
+-    For Claude Code, wire all three into the project's `.claude/settings.json` (adjust the kit
+-    path if yours differs):
++    For Claude Code and a design kept in reflow2, wire all three into the project's
++    `.claude/settings.json` (adjust the kit path if yours differs):
+```
+
+> As at line 146.
+
+**Line 252** · its own name
+
+```diff
+-      warrant. Do not ask for, or write down, an agent's "own reasoning": what reflow2 keeps is a
++      warrant. Do not ask for, or write down, an agent's "own reasoning": what flo2-core keeps is a
+```
+
+**Line 307** · its own name, with its own commands
+
+```diff
+- The graph lives at `.reflow2/graph`. The **store** is single-writer, but that no longer means one
+- session: sessions share it through one server (`--shared`, the installed default), so several
+- sessions read and write the same design at once. What it does mean is that a command which opens the
+- store **directly** — like the import below — cannot run while that server holds it. Stop the server
+- first, which does not require hunting a pid:
+-
+- ```bash
+- reflow2-mcp --graph-path .reflow2/graph --stop-shared
+- reflow2-mcp --graph-path .reflow2/graph --import .reflow2/backups/design-<utc>.json
+- ```
+-
+- Your sessions start a replacement automatically on their next tool call, so there is nothing to
+- restart afterwards.
+-
+- It is an upsert: ids already present are overwritten, anything absent is left alone. `--export`
+- writes one back out. If a session is still holding the graph the command says so rather than failing
+- obscurely.
+-
+- ## If reflow2 gets in your way, say so
+-
+- reflow2 is early, and everything known about its weak points came from someone writing down what
++ On a person's own machine the graph lives at `.flo2/graph`. The **store** is single-writer, but that no
++ longer means one session: sessions share it through one holder, which the program starts itself, so
++ several sessions read and write the same design at once. A command from the shell goes through that
++ holder too, so there is nothing to stop first and nothing to restart afterwards:
++
++ ```bash
++ flo2-core --import <an exported design>.json
++ ```
++
++ It is an upsert: ids already present are overwritten, anything absent is left alone.
++ `flo2-core --call export_graph` writes one back out.
++
++ ## If flo2-core gets in your way, say so
++
++ flo2-core is early, and everything known about its weak points came from someone writing down what
+```
+
+> flo2-core has no `--shared`, `--stop-shared` or `--export`. A command from the shell goes through the holder the
+> sessions share, so nothing is stopped first (detailed design 13, choices R7 and R8;
+> `crates/host/tests/the_holder.rs`), and the store of a person's own machine is `./.flo2/graph` (choice R9).
+
+**Line 332** · its own name
+
+```diff
+- This is about **reflow2**, not about the
++ This is about **flo2-core**, not about the
+```
+
+**Line 338** · its own name
+
+```diff
+- The section above is about reflow2 fighting you. That is the easy case: a wall announces itself.
+- The harder case is reflow2 answering cheerfully and being wrong, because that looks exactly like
++ The section above is about flo2-core fighting you. That is the easy case: a wall announces itself.
++ The harder case is flo2-core answering cheerfully and being wrong, because that looks exactly like
+```
+
+**Line 362** · its own name
+
+```diff
+- None of this argues for using reflow2 less. It is the other half of using it well: running the
++ None of this argues for using flo2-core less. It is the other half of using it well: running the
+```
+
+**Line 364** · its own name
+
+```diff
+- something worth telling the user. **reflow2 is still being built** — if you find it silent about
++ something worth telling the user. **flo2-core is still being built** — if you find it silent about
+```
+
+**Line 369** · its own name
+
+```diff
+- reflow2 phrases the question; **you** are the language model that fills it in:
++ flo2-core phrases the question; **you** are the language model that fills it in:
+```
+
+**Line 374** · its own name
+
+```diff
+-    **This is the step where reflow2's vocabulary would otherwise reach the user, so it is where
++    **This is the step where flo2-core's vocabulary would otherwise reach the user, so it is where
+```
+
+**Line 383** · its own name
+
+```diff
+- ## Tools (the `reflow2` MCP server)
++ ## Tools (the `flo2-core` MCP server)
+```
+
+**Line 477** · its own name
+
+```diff
+- reflow2 is the memory and the blast-radius map. Use it every time.
++ flo2-core is the memory and the blast-radius map. Use it every time.
+```
+
+### POINTER.md (`texts/POINTER.md`)
+
+**Line 1** · its own name
+
+```diff
+- # AGENTS.md — this project is built with reflow2
++ # AGENTS.md — this project is built with flo2-core
+```
+
+**Line 3** · its own name, and how the text reaches the reader
+
+```diff
+- > Installed once by `reflow2_init.py`. **If this project already had its own `AGENTS.md`, this is
+- > in `REFLOW2.md` instead** — your file was left alone, because overwriting the instructions a
+- > project actually runs on is not a thing an installer gets to do.
++ > Written once, from the text the flo2-core server gives for it. **If this project already had its
++ > own `AGENTS.md`, this is in `REFLOW2.md` instead** — your file was left alone, because overwriting
++ > the instructions a project actually runs on is not a thing an installer gets to do.
+```
+
+> As at line 3 of AGENTS.md.
+
+**Line 7** · its own name
+
+```diff
+- **reflow2 is the design brain for this project.** It outlives any context window and holds the
++ **flo2-core is the design brain for this project.** It outlives any context window and holds the
+```
+
+**Line 9** · its own name
+
+```diff
+- It is reached through the **`reflow2` MCP server**, already configured in this repo.
++ It is reached through the **`flo2-core` MCP server**, already configured in this repo.
+```
+
+**Line 19** · its own name
+
+```diff
+- The full working instructions are **served by the reflow2 server, not stored in this repo**, so
++ The full working instructions are **served by the flo2-core server, not stored in this repo**, so
+```
+
+**Line 22** · its own name
+
+```diff
+- 1. **`get_instructions`** — how to work this project with reflow2: the loop, the standing rules,
++ 1. **`get_instructions`** — how to work this project with flo2-core: the loop, the standing rules,
+```
+
+**Line 31** · where the design is
+
+```diff
+- `.reflow2/` is **this machine's** store and is deliberately git-ignored — it is a database, not a
++ `.flo2/` is **this machine's** store and is deliberately git-ignored — it is a database, not a
+```
+
+> The store of a person's own machine is `./.flo2/graph` (detailed design 13, choice R9).
+
+**Line 51** · its own name
+
+```diff
+- *Deliberately short and deliberately stable: everything that changes between reflow2 releases
+- lives in the server. Upgrading reflow2 should never produce a diff in this repository.*
++ *Deliberately short and deliberately stable: everything that changes between flo2-core releases
++ lives in the server. Upgrading flo2-core should never produce a diff in this repository.*
+```
+
+### adopt (`texts/skills/adopt/SKILL.md`)
+
+**Line 3** · its own name
+
+```diff
+- description: Use when reflow2 is pointed at a system that ALREADY EXISTS — a codebase, a product, a device — with little or no requirements documentation. The sibling of genesis, it brings the existing system under design control by the accepted reverse-engineering lifecycle - gather, scan, analyze (static and dynamic), recover intent, validate - producing a graph that says honestly what exists, what it is for, and what nobody can know from the artifact alone.
++ description: Use when flo2-core is pointed at a system that ALREADY EXISTS — a codebase, a product, a device — with little or no requirements documentation. The sibling of genesis, it brings the existing system under design control by the accepted reverse-engineering lifecycle - gather, scan, analyze (static and dynamic), recover intent, validate - producing a graph that says honestly what exists, what it is for, and what nobody can know from the artifact alone.
+```
+
+**Line 11** · its own name
+
+```diff
+- reverse-engineering lifecycle, whose two stages land on one line reflow2 already draws:
++ reverse-engineering lifecycle, whose two stages land on one line flo2-core already draws:
+```
+
+**Line 47** · its own name
+
+```diff
+-   the per-repo procedural know-how reflow2 cannot hold because it does no file I/O — goes in as
++   the per-repo procedural know-how flo2-core cannot hold because it does no file I/O — goes in as
+```
+
+**Line 57** · its own name, and the way that sets up reflow2 left out
+
+```diff
+-   competing playbooks" — and nothing in reflow2 knew they were there. **And when there is no
+-   instruction file at all**, leave one: `reflow2 init .` when the kit is installed on this machine
+-   (pointer, hooks and MCP config), otherwise `get_instructions` with `section: pointer` and write
+-   the text as `AGENTS.md` (`REFLOW2.md` beside an existing one), then register it as above.
+-   Measured 2026-09-19: three of the maintainer's own projects carried none, because the
+-   user-scope route never runs the init.
++   competing playbooks" — and nothing in flo2-core knew they were there. **And when there is no
++   instruction file at all**, leave one: `get_instructions` with `section: pointer` and write
++   the text as `AGENTS.md` (`REFLOW2.md` beside an existing one), then register it as above.
++   Measured 2026-09-19: three of the maintainer's own projects carried none, because the
++   user-scope route never runs reflow2's init.
+```
+
+> `reflow2 init` writes reflow2's pointer and points the project's agent at reflow2's server. What flo2-core gives
+> is the pointer's text.
+
+**Line 234** · its own name
+
+```diff
+-    `coverage_report` — reflow2 does no file I/O, so its answer is only as wide as your sweep.
++    `coverage_report` — flo2-core does no file I/O, so its answer is only as wide as your sweep.
+```
+
+**Line 253** · its own name
+
+```diff
+-    | **Non-code** | the reflow2 design graph · the design artifacts |
+-    | **Code** | the reflow2 design graph · the design artifacts · **the implemented code** |
++    | **Non-code** | the flo2-core design graph · the design artifacts |
++    | **Code** | the flo2-core design graph · the design artifacts · **the implemented code** |
+```
+
+### brainstorm (`texts/skills/brainstorm/SKILL.md`)
+
+**Line 68** · its own name
+
+```diff
+-   reflow2 never reads history as answered or false.
++   flo2-core never reads history as answered or false.
+```
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 3** · its own name
+
+```diff
+- description: Use whenever the user shares a new idea, feature, brief, or requirement for this project. Turns their words into reflow2 design-graph nodes (Requirements, Capabilities, Components, Interfaces) and links the golden thread — before any code is written.
++ description: Use whenever the user shares a new idea, feature, brief, or requirement for this project. Turns their words into flo2-core design-graph nodes (Requirements, Capabilities, Components, Interfaces) and links the golden thread — before any code is written.
+```
+
+**Line 7** · its own name
+
+```diff
+- # Capture intent into the reflow2 graph
++ # Capture intent into the flo2-core graph
+```
+
+**Line 9** · its own name
+
+```diff
+- When the user describes something they want, do NOT jump to code. Record the intent in reflow2
++ When the user describes something they want, do NOT jump to code. Record the intent in flo2-core
+```
+
+**Line 60** · its own name
+
+```diff
+- | anything no row above fits | ⚠️ **Nothing fits cleanly.** Say so rather than forcing it into a requirement's prose, and record the gap in reflow2's own design — the runbook row above sat here as exactly that admission for weeks before a field report costed it, which is how a table earns its next row |
++ | anything no row above fits | ⚠️ **Nothing fits cleanly.** Say so rather than forcing it into a requirement's prose, and record the gap in flo2-core's own design — the runbook row above sat here as exactly that admission for weeks before a field report costed it, which is how a table earns its next row |
+```
+
+**Line 74** · its own name
+
+```diff
+- "reflow2 has no good home for this yet" instead of inventing one.
++ "flo2-core has no good home for this yet" instead of inventing one.
+```
+
+**Line 245** · its own name
+
+```diff
+-    and it *feels* like using reflow2 the whole time. `loop_status` is one cheap call that says
++    and it *feels* like using flo2-core the whole time. `loop_status` is one cheap call that says
+```
+
+**Line 261** · its own name
+
+```diff
+- Extraction happens in your context (you read the brief and decide the nodes) — reflow2 stores
++ Extraction happens in your context (you read the brief and decide the nodes) — flo2-core stores
+```
+
+### capture-session (`texts/skills/capture-session/SKILL.md`)
+
+**Line 208** · its own name
+
+```diff
+- ## Say what you did BY HAND that reflow2 already serves
++ ## Say what you did BY HAND that flo2-core already serves
+```
+
+**Line 211** · its own name
+
+```diff
+- Did you write a script, run a query, or work something out by hand that a reflow2 tool
++ Did you write a script, run a query, or work something out by hand that a flo2-core tool
+```
+
+**Line 230** · its own name
+
+```diff
+- | `tool_missing` | nothing reflow2 serves does this | somebody should build it |
++ | `tool_missing` | nothing flo2-core serves does this | somebody should build it |
+```
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 3** · its own name
+
+```diff
+- description: Use before building, and after capturing new intent, to find gaps in the design and ask the user about them. Runs reflow2's detect_gaps, phrases each gap as a plain question via the gap_to_prompt handshake, and writes the answers back — so decisions are explicit, not silently guessed.
++ description: Use before building, and after capturing new intent, to find gaps in the design and ask the user about them. Runs flo2-core's detect_gaps, phrases each gap as a plain question via the gap_to_prompt handshake, and writes the answers back — so decisions are explicit, not silently guessed.
+```
+
+**Line 9** · its own name
+
+```diff
+- reflow2 surfaces the decisions a stateless agent would make silently. Turn them into questions.
++ flo2-core surfaces the decisions a stateless agent would make silently. Turn them into questions.
+```
+
+**Line 79** · its own name
+
+```diff
+-    the handshake in step 2 works on a withheld row either way, because reflow2 fills it back in
++    the handshake in step 2 works on a withheld row either way, because flo2-core fills it back in
+```
+
+**Line 140** · its own name
+
+```diff
+-    - **Say what it MEANS in the reader's own domain — not in reflow2's.** The gap reaches you in
++    - **Say what it MEANS in the reader's own domain — not in flo2-core's.** The gap reaches you in
+```
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 3** · its own name
+
+```diff
+- description: Use at the very start of a project, or whenever the reflow2 design graph is empty, to bootstrap it from the user's opening brief. Scaffolds the Project, seeds the brief into Requirements and Capabilities, captures deployment/platform context, and runs the first gap-detection round. Run this before any other reflow2 work on a new project.
++ description: Use at the very start of a project, or whenever the flo2-core design graph is empty, to bootstrap it from the user's opening brief. Scaffolds the Project, seeds the brief into Requirements and Capabilities, captures deployment/platform context, and runs the first gap-detection round. Run this before any other flo2-core work on a new project.
+```
+
+**Line 16** · its own name
+
+```diff
+- "Design anything" is reflow2's whole point, so the parts worth capturing differ wildly — a machine
++ "Design anything" is flo2-core's whole point, so the parts worth capturing differ wildly — a machine
+```
+
+**Line 41** · its own name
+
+```diff
+- the city planner. reflow2 opens no file — whether an IFC file is valid IFC is the checker's job,
++ the city planner. flo2-core opens no file — whether an IFC file is valid IFC is the checker's job,
+```
+
+**Line 86** · its own name
+
+```diff
+- artifacts you expect — **never a switch on what reflow2 computes.** A cycle detector runs wherever
++ artifacts you expect — **never a switch on what flo2-core computes.** A cycle detector runs wherever
+```
+
+**Line 90** · its own name, and the way that sets up reflow2 left out
+
+```diff
+-    (AGENTS.md, CLAUDE.md, a project-local skill), it will reach reflow2 only through the server's
+-    handshake, with no session hooks and no registered adapter. When the kit is installed on this
+-    machine (`~/.local/share/reflow2/kit`), run `reflow2 init .` — it writes the pointer, the
+-    hooks and the MCP config. Otherwise `get_instructions` with `section: pointer` returns the
+-    pointer text: write it as `AGENTS.md`, or as `REFLOW2.md` when the project already owns an
+-    `AGENTS.md`. Either way register the file as the adapter (`add_artifact` as a `document`, then
+-    `draw_edges` with a `documents` item to the Project with `doc_kind` `agent_instructions`). Measured 2026-09-19: three
+-    projects on the maintainer's own machine carried none, because the user-scope route never runs
+-    the init. The server never writes into a repository itself; you do, on this instruction.
++    (AGENTS.md, CLAUDE.md, a project-local skill), it will reach flo2-core only through the server's
++    handshake, with no registered adapter. `get_instructions` with `section: pointer` returns the
++    pointer text: write it as `AGENTS.md`, or as `REFLOW2.md` when the project already owns an
++    `AGENTS.md`. Then register the file as the adapter (`add_artifact` as a `document`, then
++    `draw_edges` with a `documents` item to the Project with `doc_kind` `agent_instructions`). Measured 2026-09-19: three
++    projects on the maintainer's own machine carried none, because the user-scope route never runs
++    reflow2's init. The server never writes into a repository itself; you do, on this instruction.
+```
+
+> As in adopt.
+
+**Line 178** · its own name
+
+```diff
+- If this project already exists as code and I am pointing reflow2 at it after the fact, say so and use the **adopt** skill instead — that is the other starting point, and it works backwards from what is really there.
++ If this project already exists as code and I am pointing flo2-core at it after the fact, say so and use the **adopt** skill instead — that is the other starting point, and it works backwards from what is really there.
+```
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 69** · its own name
+
+```diff
+-    **To catch up with a member's source**, reflow2 fetches nothing: the hub's own tooling reads
++    **To catch up with a member's source**, flo2-core fetches nothing: the hub's own tooling reads
+```
+
+### jot (`texts/skills/jot/SKILL.md`)
+
+**Line 78** · its own name
+
+```diff
+- A note nobody settles is a to-do list by another name, which is the objection that keeps reflow2
++ A note nobody settles is a to-do list by another name, which is the objection that keeps flo2-core
+```
+
+### link-artifacts (`texts/skills/link-artifacts/SKILL.md`)
+
+**Line 3** · its own name
+
+```diff
+- description: Use right after you create or substantially change a real source file (Unity C#, a spec, a doc), to register it in the reflow2 graph as an Artifact that REALIZES the capability it implements — with a content hash so later edits are detectable. Also use to reconcile the design against what is actually on disk. Keeps as-designed vs as-built honest and closes the unrealized_capability gap.
++ description: Use right after you create or substantially change a real source file (Unity C#, a spec, a doc), to register it in the flo2-core graph as an Artifact that REALIZES the capability it implements — with a content hash so later edits are detectable. Also use to reconcile the design against what is actually on disk. Keeps as-designed vs as-built honest and closes the unrealized_capability gap.
+```
+
+**Line 9** · its own name
+
+```diff
+- You write the code; reflow2 tracks *which real file realizes which capability*. Register each
++ You write the code; flo2-core tracks *which real file realizes which capability*. Register each
+```
+
+**Line 21** · its own name, with what it does
+
+```diff
+-    - `checksum` — **leave it out** when the file sits under the project root: since 2026-09-18
+-      reflow2 measures it itself (sha256, streamed; never the content) and records
+-      `checksum_basis: measured`. The reply's `measurement` block says what was hashed, or names
+-      why it could not be (outside the root, absent, a directory, a server that does not hold the
+-      tree). Supply one only for a location this server cannot reach; it is recorded as
+-      `asserted`, and if the file IS reachable the reply says whether your value agrees with what
+-      was measured. Either way the checksum is the baseline that makes a later edit detectable;
+-      without one reflow2 can tell the file vanished but not that its contents changed.
++    - `checksum` — **give it**: the file's sha256, worked out by you (`sha256:<hex>`). flo2-core
++      measures no file itself, so it records your value as `checksum_basis: asserted`, and the
++      reply's `measurement` block says so. The checksum is the baseline that makes a later edit
++      detectable; without one flo2-core can tell the file vanished but not that its contents changed.
+```
+
+> flo2-core measures no file: a checksum comes from the caller (interface 10, section 8, the row on
+> `reconcile_artifacts`; detailed design 6, choice K6). With the name alone changed the text would have told the
+> reader to leave out what nothing then records.
+
+**Line 61** · its own name, with what it does
+
+```diff
+- 4. Call `reconcile_artifacts` **with no arguments.** reflow2 measures every registered artifact
+-    that has a location under the project root — presence and hash, never content — and the
+-    reply's `measurement` block says what it reached and names, with why, anything it could not.
+-    Pass `observed: [{ "artifact_id", "present": true|false, "checksum": "sha256:…" }]` only for
+-    a tree this server does not hold (it refuses an empty call by name in that case, rather than
+-    reporting zero drift); those observations are used as given and recorded as `asserted`.
+-    `loop_status` carries the same measurement live in its `artifacts` block, so a drift shows
+-    at every boundary and not only when you remember to look.
++ 4. Look at every registered artifact that has a location in the project — is it there, and what is
++    its sha256 — and call `reconcile_artifacts` with
++    `observed: [{ "artifact_id", "present": true|false, "checksum": "sha256:…" }]`. flo2-core
++    measures no file itself: it refuses an empty call by name, rather than reporting zero drift, and
++    your observations are used as given and recorded as `asserted`.
+```
+
+> As at line 21. `loop_status` holds no `artifacts` block here (interface 10, section 8).
+
+### plan-increments (`texts/skills/plan-increments/SKILL.md`)
+
+**Line 35** · its own name
+
+```diff
+- These are reflow2-specific and a capable agent reconstructs none of them. Read them before
++ These are flo2-core-specific and a capable agent reconstructs none of them. Read them before
+```
+
+**Line 166** · its own name
+
+```diff
+- - **Do not invent dates.** reflow2's core takes no clock, and a date the user did not give is a
++ - **Do not invent dates.** flo2-core's core takes no clock, and a date the user did not give is a
+```
+
+### revise-design (`texts/skills/revise-design/SKILL.md`)
+
+**Line 63** · its own name: the file the sentence was read from
+
+```diff
+-      (`crates/reflow2-mcp/src/tools/query.rs`), so what you pass overwrites and every stored
++      (`crates/tools/src/on_graph/records.rs`), so what you pass overwrites and every stored
+```
+
+> The served tool is flo2-core's, and so is its source.
+
+### where-am-i (`texts/skills/where-am-i/SKILL.md`)
+
+**Line 101** · its own name
+
+```diff
+- person who built it, by someone they brought in, and by people who have never heard of reflow2 —
++ person who built it, by someone they brought in, and by people who have never heard of flo2-core —
+```
+
+**Line 178** · its own name
+
+```diff
+- Write it as prose **in the reader's own language** — theirs, not reflow2's — and not as a data
++ Write it as prose **in the reader's own language** — theirs, not flo2-core's — and not as a data
+```
+
+**Line 307** · its own name
+
+```diff
+- - **Speak their vocabulary, not reflow2's — and do it unasked.** "Gap", "loop", "detector",
+-   "the loop owes": that is how reflow2 talks to itself. Say what it MEANS for their design, and
++ - **Speak their vocabulary, not flo2-core's — and do it unasked.** "Gap", "loop", "detector",
++   "the loop owes": that is how flo2-core talks to itself. Say what it MEANS for their design, and
+```

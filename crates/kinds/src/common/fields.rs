@@ -101,7 +101,7 @@ pub(crate) fn required_to_create(record_type: &str, id: &str, missing: &[&str]) 
 pub fn not_found(record_type: &str, id: &str) -> String {
     format!(
         "Node not found: {record_type} {id}. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES \
-         THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and \
+         THAT NODE, THE TWO ARE NOT ORDERED — flo2-core serialises access, not intent, so this call can run first and \
          the node genuinely does not exist yet. Sequence the create before the call that names it, or use a \
          constructor that does both in one call where one exists. If the node was never created at all, that is \
          the other reading and this message cannot tell them apart."

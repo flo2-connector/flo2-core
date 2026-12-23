@@ -214,7 +214,7 @@ fn describe_by_term(
             (
                 with_writers(t, bound(v)),
                 format!(
-                    "`{word}` is not one of reflow2's type names. In {} it names what reflow2 \
+                    "`{word}` is not one of flo2-core's type names. In {} it names what flo2-core \
                      calls {t}, so this is {t}'s own answer. `found_by_term` says what that \
                      mapping means and what it does not.",
                     fields.join(" and ")
@@ -232,7 +232,7 @@ fn describe_by_term(
             (
                 v,
                 format!(
-                    "`{word}` is not one of reflow2's type names. In {} it names what reflow2 \
+                    "`{word}` is not one of flo2-core's type names. In {} it names what flo2-core \
                      draws as the edge type {e}, so this is {e}'s answer, whole, with the tools \
                      that draw it. \
                      `found_by_term` says what that mapping means and what it does not.",
