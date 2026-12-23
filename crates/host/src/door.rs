@@ -40,6 +40,10 @@
 //! door after that is answered 503, "this server is stopping"; and what was done is said. A second signal ends the
 //! program at once with 1.
 //!
+//! **SIGUSR1** copies every design while the program goes on serving (build 8 of 8, step 5; `backup.rs`, reflow2's
+//! `checkpoint.rs`), or is logged when `--checkpoint-dir` names no place for the copies. It ends the program no
+//! longer. A stop ends a copy under way, and leaves it under a name that says it is not whole.
+//!
 //! **A session belongs to the design address it was opened at** (settled on 2026-12-21): the table of sessions is
 //! wrapped so that a session id sent to another address is not known there, and rmcp answers it 404 in its own words,
 //! as reflow2, which keeps a table of sessions for each design, answers it. Closing a design still
@@ -70,6 +74,7 @@ use rmcp::transport::streamable_http_server::{
 };
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
+use crate::backup::{Asked, Backup};
 use crate::command::DEFAULT_MAX_REQUEST_BYTES;
 use crate::designs::{Designs, Hold, Refusal, Settings};
 use crate::session::{CallerRule, Finder};
@@ -106,6 +111,8 @@ pub struct Hosted<'a> {
     pub call_time: Duration,
     /// How long a stop lets requests finish (`--shutdown-grace`).
     pub grace: Duration,
+    /// Where SIGUSR1 puts a copy of every design (`--checkpoint-dir`).
+    pub checkpoint_dir: Option<&'a Path>,
 }
 
 /// The listener on `http`, bound exactly as given, as reflow2 binds it; a failure in reflow2's shape, the address
@@ -120,8 +127,17 @@ pub async fn bind(http: &str) -> Result<tokio::net::TcpListener, String> {
 /// Say what is under the folder, listen, say where, and answer every request until the first stop signal; then
 /// stop as choice R6 and reflow2's `drain.rs` stop (`stopping.rs`): no new connection, the requests in progress let
 /// finish within the grace, every session and stream ended with each call still running stopped, every design
-/// closed within 2 seconds, and what was done said. A second signal ends the program at once with 1.
+/// closed within 2 seconds, and what was done said. A second signal ends the program at once with 1. SIGUSR1, at any
+/// time before the stop, copies every design (`backup.rs`).
 pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), String> {
+    // Before anything that takes time, since until it is taken the signal ends the program.
+    let copy_asked = Asked::take();
+    if let Some(why) = hosted
+        .checkpoint_dir
+        .and_then(|dir| crate::backup::refused(dir, hosted.root))
+    {
+        return Err(why);
+    }
     // reflow2's order: the open-file limit raised and checked, what is under the folder, how it is served, the
     // caller rule, then the listener's lines.
     for line in crate::files::at_start(hosted.max_open) {
@@ -150,11 +166,21 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
     );
     // Taken before the line that says where it listens, so a signal sent once that line is read is never missed.
     let mut signals = Signals::take();
+    let (ask_to_stop, stop_asked) = tokio::sync::watch::channel(false);
+    let backup = Backup {
+        designs: door.designs.clone(),
+        root: hosted.root.to_path_buf(),
+        read_only: hosted.read_only,
+        dir: hosted.checkpoint_dir.map(Path::to_path_buf),
+        free: crate::backup::free_at,
+        stop: stop_asked.clone(),
+    };
+    eprintln!("{}", backup.at_start());
+    let copies = tokio::spawn(backup.answer(copy_asked));
     for line in operator_lines(&hosted, &bound) {
         eprintln!("{line}");
     }
     let work = Work::default();
-    let (ask_to_stop, stop_asked) = tokio::sync::watch::channel(false);
     let why = loop {
         tokio::select! {
             why = signals.next() => break why,
@@ -206,7 +232,7 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
         "{}",
         crate::stopping::stopping_line(why, in_flight, hosted.grace)
     );
-    // 2. Each connection finishes the exchange it is in, then closes.
+    // 2. Each connection finishes the exchange it is in, then closes. A copy of every design goes no further.
     let _ = ask_to_stop.send(true);
     // 3. The requests in progress are let finish, for up to the grace.
     let cut_off = if work
@@ -222,6 +248,8 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
     // 5. Every design is closed, within 2 seconds.
     let deadline = tokio::time::Instant::now() + CLOSE_BOUND;
     let all = door.designs.close_all(deadline, &ended.by_address).await;
+    // A copy that had begun holds a store the table does not when its design was not open: let go in the same time.
+    let _ = tokio::time::timeout_at(deadline, copies).await;
     let connections_left = if work.connections_done_by(deadline).await {
         0
     } else {
@@ -1336,6 +1364,7 @@ mod tests {
             calls_at_once: 128,
             call_time: Duration::from_secs(300),
             grace: Duration::from_secs(5),
+            checkpoint_dir: None,
         }
     }
 

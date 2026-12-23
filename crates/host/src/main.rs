@@ -3,6 +3,7 @@
 //! HTTP (detailed design 13, file `main.rs`). Started in its own plugin's folder, it keeps the design in the client's
 //! first folder instead (`roots.rs`).
 
+mod backup;
 mod command;
 mod designs;
 mod door;
@@ -126,6 +127,7 @@ fn hosted(command: &command::Command) -> ExitCode {
             calls_at_once: command.calls_at_once,
             call_time: command.call_time,
             grace: command.shutdown_grace,
+            checkpoint_dir: command.checkpoint_dir.as_deref(),
         },
         program,
     ));
