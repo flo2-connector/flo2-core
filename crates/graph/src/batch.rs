@@ -1444,11 +1444,6 @@ impl Batch {
             meta.id = id;
             meta_changed = true;
         }
-        let known = layout.schema().version();
-        if meta.schema_version != known {
-            meta.schema_version = known;
-            meta_changed = true;
-        }
         // The newest words or answer time the design holds is kept with the commit that wrote or brought it, so
         // the next write, in this run of the program or another, is given a later one.
         if let Some(newest) = newest_time

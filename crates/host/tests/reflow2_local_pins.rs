@@ -508,7 +508,8 @@ fn data(answer: &Value) -> &Value {
 
 /// What this program does not read, and reflow2 would read or wait on: a folder that holds a design as one file for
 /// each record, a pipe nobody writes to, and a file over the size that is read. Each is `unreadable`, with why, in all
-/// that read a pin, and the call goes on; the file is found again once it is one that reads.
+/// that read a pin, and the call goes on; the file is found again once it is one that reads, whatever schema version
+/// it was written under.
 #[cfg(unix)]
 #[test]
 fn a_file_reflow2_would_read_or_wait_on_is_named_with_why_and_the_call_goes_on() {
@@ -571,7 +572,11 @@ fn a_file_reflow2_would_read_or_wait_on_is_named_with_why_and_the_call_goes_on()
             "{refused}"
         );
     }
-    folder.put("valve.json", &valve);
+    // Its stamp names a schema version nobody has: an export's is compared with nothing (interface 11, section 4, rule
+    // 10), whichever version this program writes a design of its own under.
+    let mut valve: Value = serde_json::from_str(&valve).unwrap();
+    valve["stamp"]["schema_version"] = json!(999);
+    folder.put("valve.json", &valve.to_string());
     let declared = session.call(
         "external_dependency",
         &pin("dep:v", VALVE, "valve.json"),

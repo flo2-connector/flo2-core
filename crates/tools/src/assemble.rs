@@ -22,6 +22,13 @@ pub fn key_spaces() -> Vec<store::KeySpace> {
     graph::key_spaces()
 }
 
+/// Before `host` opens the store at `place` for writing: whether the design there is written under a schema version
+/// this program knows, asked without writing anything, or the refusal in `graph`'s words. Any other fault is left for
+/// the open itself to say.
+pub fn look_first(place: &store::Place) -> Result<(), String> {
+    graph::Design::look_first(schema::the_schema(), place).map_err(|e| e.to_string())
+}
+
 /// Put a design together from the store `host` opened at `place` (interface 7, section 3): its text index kept in a
 /// directory of its own beside the store (choice T2), so an open takes in only the lists the index has not confirmed
 /// and rebuilds nothing. `host` hands over the place with the store, on the owner's word of 2026-12-07: a store does

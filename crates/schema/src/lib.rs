@@ -45,7 +45,7 @@ pub use value::{Properties, Value};
 /// The `Result` is kept rather than only the schema, so a broken file fails
 /// the same way on the first call and on every call after it.
 static THE_SCHEMA: LazyLock<Result<Schema, LoadError>> =
-    LazyLock::new(|| load::read(load::FILES, TypeCode::of_name));
+    LazyLock::new(|| load::newest(load::VERSIONS, TypeCode::of_name));
 
 /// The one schema of the program.
 ///
@@ -109,6 +109,8 @@ impl std::error::Error for LoadError {}
 pub struct Schema {
     name: String,
     version: u32,
+    /// Every version of the schema the program knows, oldest first; this one is the last.
+    versions_known: Vec<u32>,
     record_types: BTreeMap<String, RecordType>,
     link_types: BTreeMap<String, LinkType>,
     /// The extraction settings the files carry: kept as data, offered by no
@@ -131,6 +133,12 @@ impl Schema {
     /// The schema's version number, read from the files.
     pub fn version(&self) -> u32 {
         self.version
+    }
+
+    /// Every version of the schema the program knows, oldest first: this one is the last. A design is opened only
+    /// when the version it says it is written under is among them.
+    pub fn versions_known(&self) -> &[u32] {
+        &self.versions_known
     }
 
     /// The record types' names, sorted.

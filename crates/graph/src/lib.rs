@@ -278,8 +278,13 @@ pub enum GraphError {
     Busy { waited: Duration },
     /// A pull on a stream after the stop signal was raised.
     Stopped,
-    /// The design was written by a newer schema than this program's (choice G4).
-    WrittenByNewerSchema { found: u32, known: u32 },
+    /// The design is written under a schema version this program does not know, newer or not (choice G4).
+    SchemaVersionNotKnown {
+        /// The version the design says it is written under.
+        found: u32,
+        /// Every version the program knows, oldest first.
+        known: Vec<u32>,
+    },
     /// The store holds no design identity, and none was given to write in its first commit.
     NoIdentity,
     /// The store holds another design than the one named.
@@ -381,11 +386,31 @@ impl fmt::Display for GraphError {
                 waited.as_millis()
             ),
             GraphError::Stopped => f.write_str("stopped"),
-            GraphError::WrittenByNewerSchema { found, known } => write!(
-                f,
-                "this design was written by schema version {found}, and this program knows versions up \
-                 to {known}: reading it would show less than is there. Run a newer program."
-            ),
+            GraphError::SchemaVersionNotKnown { found, known } => {
+                let knows = match known.as_slice() {
+                    [one] => format!("schema version {one}"),
+                    many => format!(
+                        "schema versions {}",
+                        many.iter()
+                            .map(u32::to_string)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                };
+                let what_to_do = if known.iter().all(|k| found > k) {
+                    format!("Open it with a newer flo2-core, one that knows schema version {found}.")
+                } else {
+                    format!(
+                        "Open it with the program that wrote it, or with a flo2-core that knows schema version {found}."
+                    )
+                };
+                write!(
+                    f,
+                    "this design is written under schema version {found}, and this program knows {knows}. Read under a \
+                     version it was not written under, it could show less than is there, so it was not opened, and \
+                     nothing in it was changed. {what_to_do}"
+                )
+            }
             GraphError::NoIdentity => f.write_str(
                 "the store holds no design's identity, and none was given to write in its first commit",
             ),

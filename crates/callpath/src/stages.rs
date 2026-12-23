@@ -40,7 +40,7 @@ use crate::session::{CallFacts, Connection, Counts, Established};
 use crate::aim::To;
 pub(crate) use passes::Arguments;
 
-pub use tools::assemble::{Assembled as OpenDesign, key_spaces, put_together};
+pub use tools::assemble::{Assembled as OpenDesign, key_spaces, look_first, put_together};
 pub use tools::exported::Export;
 
 /// The program's version, as the shell and a connection name it.

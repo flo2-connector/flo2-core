@@ -1307,7 +1307,8 @@ fn past_the_calls_at_once_a_request_waits_5_seconds_then_is_told_to_wait_and_is_
 
 /// Settled on 2026-12-21: a session belongs to the design address it was opened at. Its id sent to another design's
 /// address is not known there, 404 in rmcp's words, as reflow2, with a table of sessions for each design, answers
-/// it; a close sent there closes nothing.
+/// it; a close sent there closes nothing, and since rmcp 3.17.0 (2026-12-22) is answered 404 too, where it was
+/// answered 202 as if it had closed something.
 #[cfg(feature = "rocksdb")]
 #[test]
 fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
@@ -1329,7 +1330,8 @@ fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
     assert_eq!(stream_elsewhere.body, "Not Found: Session not found");
     // A close sent to the other address closes nothing: the session goes on at its own.
     let closed_elsewhere = on_a.send_to("DELETE", &at_b, "");
-    assert_eq!(closed_elsewhere.status, 202, "{closed_elsewhere:#?}");
+    assert_eq!(closed_elsewhere.status, 404, "{closed_elsewhere:#?}");
+    assert_eq!(closed_elsewhere.body, "Not Found: Session not found");
     assert_eq!(on_a.call(3, "design_identity", json!({}))["graph_id"], a);
     // At its own address, in either form of the address, it is known; closed there, it is gone.
     let other_form = on_a.send_to("POST", &format!("/g/{a}"), &call);
@@ -1339,6 +1341,103 @@ fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
     let gone = on_a.send_to("POST", &on_a.path, &call);
     assert_eq!(gone.status, 404, "{gone:#?}");
     assert_eq!(gone.body, "Not Found: Session not found");
+    let closed_again = on_a.send_to("DELETE", &on_a.path, "");
+    assert_eq!(closed_again.status, 404, "{closed_again:#?}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What rmcp 3.17.0 refuses and 3.12.1 took (2026-12-22), each by the protocol's own words: a tool's arguments sent
+/// as null, which its schema of `tools/call` does not allow, and a session's or a version's header sent twice, which
+/// two readers of one request could read two ways. A call that leaves its arguments out is answered as before, in a
+/// session and in the version of 2026-07-28, where each call stands alone.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn null_arguments_and_a_header_sent_twice_are_refused_and_arguments_left_out_are_not() {
+    let (dir, root, run_dir) = root_and_run("notallowed");
+    let id = make(&root, "first", &run_dir);
+    let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    let port = hosted.port();
+    let path = format!("/g/{id}/");
+    let (session, _) = Session::open(port, &path);
+    let left_out = session.ask(2, "tools/call", json!({"name": "design_identity"}));
+    assert_eq!(data(&left_out)["graph_id"], id);
+    let null = session.ask(
+        3,
+        "tools/call",
+        json!({"name": "design_identity", "arguments": null}),
+    );
+    assert_eq!(null["error"]["code"], -32602, "{null}");
+    assert_eq!(
+        null["error"]["data"]["detail"], "null value not allowed for field `arguments`",
+        "{null}"
+    );
+
+    // Each call standing alone: no session, and the version, the method and the tool named in the headers too.
+    let alone = |request: u64, params: Value| {
+        let mut params = params;
+        params["_meta"] = json!({
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {"name": "a test", "version": "1"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        });
+        send(
+            port,
+            "POST",
+            &path,
+            &[
+                ("MCP-Protocol-Version", "2026-07-28"),
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", "design_identity"),
+            ],
+            &json!({"jsonrpc": "2.0", "id": request, "method": "tools/call", "params": params})
+                .to_string(),
+        )
+    };
+    let answered = alone(4, json!({"name": "design_identity"}));
+    assert_eq!(answered.status, 200, "{answered:#?}");
+    assert_eq!(answered.header("mcp-session-id"), None, "{answered:#?}");
+    let answered = answered.answer(4);
+    assert_eq!(data(&answered)["graph_id"], id);
+    assert_eq!(answered["result"]["resultType"], "complete", "{answered}");
+    let null = alone(5, json!({"name": "design_identity", "arguments": null}));
+    assert_eq!(null.answer(5)["error"]["code"], -32602, "{null:#?}");
+
+    let call = json!({"jsonrpc": "2.0", "id": 6, "method": "tools/call",
+                      "params": {"name": "design_identity", "arguments": {}}})
+    .to_string();
+    let twice = |name: &str, value: &str| {
+        send(
+            port,
+            "POST",
+            &path,
+            &[
+                ("Mcp-Session-Id", &session.id),
+                ("MCP-Protocol-Version", VERSION),
+                (name, value),
+            ],
+            &call,
+        )
+    };
+    let two_sessions = twice("Mcp-Session-Id", &session.id);
+    assert_eq!(two_sessions.status, 400, "{two_sessions:#?}");
+    assert_eq!(
+        two_sessions.body,
+        "Bad Request: duplicate Mcp-Session-Id header"
+    );
+    let two_versions = twice("MCP-Protocol-Version", VERSION);
+    assert_eq!(two_versions.status, 400, "{two_versions:#?}");
+    let said: Value = serde_json::from_str(&two_versions.body).unwrap();
+    assert_eq!(
+        (&said["id"], &said["error"]["message"]),
+        (&json!(6), &json!("duplicate MCP-Protocol-Version header")),
+        "{said}"
+    );
+    // The session goes on after each refusal.
+    assert_eq!(
+        session.call(7, "design_identity", json!({}))["graph_id"],
+        id
+    );
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
 }

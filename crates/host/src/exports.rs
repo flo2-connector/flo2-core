@@ -155,7 +155,7 @@ impl Exports {
     }
 
     /// How many files are remembered now.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "rocksdb"))]
     pub fn remembered(&self) -> usize {
         self.lock().len()
     }

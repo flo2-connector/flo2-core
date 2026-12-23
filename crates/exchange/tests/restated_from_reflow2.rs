@@ -371,6 +371,23 @@ fn a_document_from_this_or_an_older_reflow2_imports_without_ceremony() {
     import(&empty(), &d).expect("older writer");
 }
 
+/// The schema version a file is stamped with is compared with nothing, as in reflow2 0.105.0, whose import of one file
+/// compares the format's version alone. What the file brings is checked against the schema here (interface 11,
+/// section 4, rule 10).
+#[test]
+fn a_file_stamped_with_another_schema_version_imports_as_any_other() {
+    let design = a_design();
+    let own = export(&design).stamp.unwrap().schema_version;
+    for stamped in [own - 1, own + 1] {
+        let mut d = export(&design);
+        d.stamp.as_mut().unwrap().schema_version = stamped;
+        let g = empty();
+        let report = import(&g, &d).expect("imported as any other");
+        assert_eq!(report.nodes_written, d.nodes.len());
+        assert_eq!(export(&g).content_hash, d.content_hash);
+    }
+}
+
 #[test]
 fn an_import_reports_the_values_it_materialised() {
     let mut d = export(&a_design());
