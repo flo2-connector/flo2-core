@@ -16,7 +16,8 @@
 //! call still running when the grace runs out has its stop signal raised and writes nothing, every design is closed
 //! within 2 seconds, and a second signal ends the program at once with 1. A design made while it runs, and a copy
 //! made as flo2.io makes one, are served with no restart, and the container's entry starts it with flo2.io's settings
-//! (step 9).
+//! (step 9). SIGUSR1 copies every design while the program goes on serving, or is logged when there is nowhere to put
+//! the copies (build 8 of 8, step 5).
 //!
 //! The designs are made as flo2.io makes them: the program started on a new folder's named place, sent one opening,
 //! and its input closed. That opens a store, so the tests that make one run with the `rocksdb` feature, on by
@@ -33,7 +34,11 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 /// The environment settings reflow2 reads, removed from every program a test starts unless the test sets them.
-const SETTINGS: [&str; 2] = ["REFLOW2_TRUSTED_GATEWAY", "REFLOW2_HTTP_MAX_REQUEST_BYTES"];
+const SETTINGS: [&str; 3] = [
+    "REFLOW2_TRUSTED_GATEWAY",
+    "REFLOW2_HTTP_MAX_REQUEST_BYTES",
+    "REFLOW2_CHECKPOINT_DIR",
+];
 
 /// The protocol version the gateway speaks, in which a session is opened and its id sent back.
 #[cfg(feature = "rocksdb")]
@@ -59,7 +64,7 @@ struct Hosted {
 }
 
 impl Hosted {
-    /// Start the program on `root` with `args` and the settings `env`, and wait up to 30 seconds for the line that
+    /// Start the program on `root` with `args` and the settings `env`, and wait up to 60 seconds for the line that
     /// says where it listens, as the gateway's fixture waits.
     fn start(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_flo2-core"));
@@ -105,10 +110,12 @@ impl Hosted {
         hosted
     }
 
-    /// Read what it prints until a line `matches`, for up to 30 seconds; that line.
+    /// Read what it prints until a line `matches`, for up to 60 seconds in all, whatever else it prints; that line.
     fn wait_for(&mut self, matches: impl Fn(&str) -> bool, what: &str) -> String {
+        let until = std::time::Instant::now() + Duration::from_secs(60);
         loop {
-            let Ok(line) = self.heard.recv_timeout(Duration::from_secs(30)) else {
+            let left = until.saturating_duration_since(std::time::Instant::now());
+            let Ok(line) = self.heard.recv_timeout(left) else {
                 panic!("{what} was not printed; it printed: {:#?}", self.lines)
             };
             self.lines.push(line.clone());
@@ -261,8 +268,16 @@ fn send_as_written(port: u16, request: &str) -> Reply {
         .unwrap();
     stream.write_all(request.as_bytes()).unwrap();
     let mut got = Vec::new();
-    // A read that times out keeps what came before it.
-    let _ = stream.read_to_end(&mut got);
+    // Up to 5 minutes in all: an event stream kept open is sent a line now and then, so the wait for one read alone
+    // would never end. A read that times out keeps what came before it.
+    let until = std::time::Instant::now() + Duration::from_secs(300);
+    let mut part = [0; 16 * 1024];
+    while std::time::Instant::now() < until {
+        match stream.read(&mut part) {
+            Ok(0) | Err(_) => break,
+            Ok(read) => got.extend_from_slice(&part[..read]),
+        }
+    }
     let end = got
         .windows(4)
         .position(|w| w == b"\r\n\r\n")
@@ -434,7 +449,48 @@ fn run(args: &[&str], env: &[(&str, &str)]) -> Output {
         command.env_remove(name);
     }
     command.envs(env.iter().copied());
-    command.stdin(Stdio::null()).output().unwrap()
+    ended_within(command, Duration::from_secs(120))
+}
+
+/// Run `command` until it ends, and what it printed; past `within` it is killed and the test fails, so a program
+/// that serves where it should have refused is a failure and never a wait without end.
+fn ended_within(mut command: Command, within: Duration) -> Output {
+    fn read_whole(from: impl std::io::Read + Send + 'static) -> std::thread::JoinHandle<Vec<u8>> {
+        // Read as it comes, so a full pipe never holds the program up.
+        std::thread::spawn(move || {
+            let (mut from, mut got) = (from, Vec::new());
+            let _ = from.read_to_end(&mut got);
+            got
+        })
+    }
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let stdout = read_whole(child.stdout.take().unwrap());
+    let stderr = read_whole(child.stderr.take().unwrap());
+    let until = std::time::Instant::now() + within;
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if std::time::Instant::now() >= until {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "{command:?} had not ended after {within:?}; it printed: {}",
+                String::from_utf8_lossy(&stderr.join().unwrap())
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    Output {
+        status,
+        stdout: stdout.join().unwrap(),
+        stderr: stderr.join().unwrap(),
+    }
 }
 
 /// The program started over its input and output on a design's named place, as flo2.io's gateway starts it to make a
@@ -732,12 +788,13 @@ fn a_hosted_setting_is_refused_by_another_way_only_when_the_command_line_gives_i
         "--args",
         r#"{"id":"req:a"}"#,
     ];
-    // flo2.io sets both for every program it starts. From the environment they are not the caller's word.
+    // flo2.io sets the first two for every program it starts. From the environment they are not the caller's word.
     let from_settings = run(
         &read,
         &[
             ("REFLOW2_TRUSTED_GATEWAY", "flo2.io"),
             ("REFLOW2_HTTP_MAX_REQUEST_BYTES", "16MiB"),
+            ("REFLOW2_CHECKPOINT_DIR", dir.to_str().unwrap()),
         ],
     );
     let said = String::from_utf8_lossy(&from_settings.stderr);
@@ -2452,6 +2509,336 @@ fn a_second_signal_ends_the_program_at_once_with_1() {
     let _ = slow.join();
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What is in the folder the copies go to, by name.
+#[cfg(all(unix, feature = "rocksdb"))]
+fn sets_in(copies: &Path) -> Vec<String> {
+    let mut sets: Vec<String> = std::fs::read_dir(copies)
+        .into_iter()
+        .flatten()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    sets.sort();
+    sets
+}
+
+/// The line that says a whole set was made.
+#[cfg(all(unix, feature = "rocksdb"))]
+fn a_whole_set(line: &str) -> bool {
+    line.starts_with("flo2-core: checkpointed the designs this server serves: set=")
+}
+
+/// The content hash of the design whose store is at `store`, opened by the program from the shell.
+#[cfg(feature = "rocksdb")]
+fn hash_at(store: &Path, run_dir: &Path) -> String {
+    let shell = run(
+        &[
+            "--graph-path",
+            store.to_str().unwrap(),
+            "--call",
+            "export_graph",
+        ],
+        &[
+            ("XDG_RUNTIME_DIR", run_dir.to_str().unwrap()),
+            ("FLO2_CORE_HOLDER_IDLE", "1"),
+        ],
+    );
+    assert_eq!(shell.status.code(), Some(0), "{shell:?}");
+    let export: Value = serde_json::from_slice(&shell.stdout).unwrap();
+    export["content_hash"].as_str().unwrap().to_string()
+}
+
+/// Detailed design 13, "A copy of every design while it is open", with reflow2's
+/// `a_signal_copies_every_design_into_one_whole_set_and_the_server_keeps_serving`: on SIGUSR1 a running program
+/// copies the design it holds open and is writing to, and one it does not. Every write made meanwhile is answered.
+/// Each copy opens with this program, the closed design's with the content hash it had, and the open one's with the
+/// hash of one of the commits that were made, neither the first nor the last. The copy is held by the debug seam, so
+/// writes are made before it, while it is held and after it.
+#[cfg(all(unix, feature = "rocksdb"))]
+#[test]
+fn a_copy_of_every_design_is_taken_on_the_signal_while_one_is_written_to_and_opens_as_it_was() {
+    let (dir, root, run_dir) = root_and_run("copied");
+    let written = make(&root, "written", &run_dir);
+    let closed = make(&root, "closed", &run_dir);
+    let copies = dir.join("c");
+    let mut hosted = Hosted::start(
+        &root,
+        &[
+            "--http",
+            "127.0.0.1:0",
+            "--checkpoint-dir",
+            copies.to_str().unwrap(),
+        ],
+        &[(
+            "FLO2_CORE_TEST_COPY_DELAY",
+            &format!("{written}=1000,{closed}=500"),
+        )],
+    );
+    assert!(
+        hosted.lines.iter().any(|l| l
+            == &format!(
+                "flo2-core: SIGUSR1 takes a checkpoint of every design this server serves into {} \
+                 (--checkpoint-dir). A copy is opened by flo2-core, not by reflow2.",
+                copies.display()
+            )),
+        "{:#?}",
+        hosted.lines
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{written}/"));
+    let write = move |n: u64| -> String {
+        session.call(
+            2 * n + 10,
+            "create_nodes",
+            json!({"nodes": [{"node_type": "Actor", "id": format!("act:a{n}"),
+                              "props": {"name": format!("Actor {n}")}}]}),
+        );
+        let export = session.call(2 * n + 11, "export_graph", json!({}));
+        export["content_hash"].as_str().unwrap().to_string()
+    };
+    let mut hashes: Vec<String> = (0..3).map(&write).collect();
+    let before = hashes.len();
+    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let writer = {
+        let done = std::sync::Arc::clone(&done);
+        std::thread::spawn(move || {
+            let mut hashes = Vec::new();
+            for n in 3.. {
+                let last = done.load(std::sync::atomic::Ordering::SeqCst);
+                hashes.push(write(n));
+                if last {
+                    return hashes;
+                }
+            }
+            unreachable!()
+        })
+    };
+    hosted.signal(rustix::process::Signal::USR1);
+    let line = hosted.wait_for(a_whole_set, "the line that says the set is whole");
+    done.store(true, std::sync::atomic::Ordering::SeqCst);
+    hashes.extend(writer.join().expect("every write is answered"));
+    assert!(line.contains(" copied=2 failed=0 took_ms="), "{line}");
+
+    let sets = sets_in(&copies);
+    assert_eq!(sets.len(), 1, "{sets:?}");
+    let set = copies.join(&sets[0]);
+    assert!(line.contains(&format!("set={} ", set.display())), "{line}");
+    let result: Value =
+        serde_json::from_slice(&std::fs::read(set.join("result.json")).unwrap()).unwrap();
+    assert_eq!(result["stamp"], sets[0]);
+    for one in result["designs"].as_array().unwrap() {
+        let open = one["graph_id"] == written.as_str();
+        assert_eq!(one["was_open"], open, "{result}");
+        assert_eq!(one["folder"], if open { "written" } else { "closed" });
+    }
+    let copy = |folder: &str| set.join(folder).join("graph");
+    assert_eq!(id_beside(&copy("written")), written);
+    assert_eq!(id_beside(&copy("closed")), closed);
+    let copied = hash_at(&copy("written"), &run_dir);
+    let at = hashes
+        .iter()
+        .position(|h| *h == copied)
+        .unwrap_or_else(|| panic!("the copy holds a commit that was made: {copied} of {hashes:?}"));
+    assert!(
+        at >= before && at + 1 < hashes.len(),
+        "{at} of {} writes, {before} of them before the signal",
+        hashes.len()
+    );
+    // The design that was not open is served as before, and its copy is what it holds.
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{closed}/"));
+    let export = session.call(2, "export_graph", json!({}));
+    assert_eq!(hash_at(&copy("closed"), &run_dir), export["content_hash"]);
+    hosted.signal(rustix::process::Signal::TERM);
+    let status = hosted
+        .ended(Duration::from_secs(60))
+        .expect("the program ends");
+    assert_eq!(status.code(), Some(0), "{:#?}", hosted.lines);
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// reflow2's `a_server_with_nowhere_to_put_a_copy_survives_the_signal_and_says_why`: with no folder for the copies
+/// the signal is logged, and the program goes on.
+#[cfg(unix)]
+#[test]
+fn with_nowhere_to_put_a_copy_the_signal_is_logged_and_the_program_goes_on() {
+    let root = folder("nowhere");
+    let mut hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    assert!(
+        hosted.lines.iter().any(|l| l
+            == "flo2-core: SIGUSR1 is logged and does nothing: no --checkpoint-dir was given."),
+        "{:#?}",
+        hosted.lines
+    );
+    let pid = rustix::process::Pid::from_raw(i32::try_from(hosted.child.id()).unwrap()).unwrap();
+    for _ in 0..2 {
+        rustix::process::kill_process(pid, rustix::process::Signal::USR1).unwrap();
+        hosted.wait_for(
+            |l| {
+                l == "flo2-core: SIGUSR1 received, and nothing was copied: this server was started without \
+                      --checkpoint-dir (or REFLOW2_CHECKPOINT_DIR), so it has nowhere to put a checkpoint."
+            },
+            "the line that says nothing was copied",
+        );
+        assert_eq!(send(hosted.port(), "GET", "/healthz", &[], "").status, 200);
+    }
+    assert!(hosted.child.try_wait().unwrap().is_none());
+    drop(hosted);
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// A stop while a design is being copied, one that is open and one that is not: the call running is answered within
+/// the grace, every store is let go and the program ends with 0, and what was copied keeps the name that says it is
+/// not whole, with no result file. The copy is held by the debug seam for far longer than the test waits, until the
+/// stop ends it.
+#[cfg(all(unix, feature = "rocksdb"))]
+#[test]
+fn a_stop_during_a_copy_leaves_no_whole_set_and_the_call_running_is_answered() {
+    let (dir, root, run_dir) = root_and_run("copystop");
+    let open = make(&root, "open", &run_dir);
+    let closed = make(&root, "closed", &run_dir);
+    for (held, copies) in [(&open, dir.join("c1")), (&closed, dir.join("c2"))] {
+        let mut hosted = Hosted::start(
+            &root,
+            &["--http", "127.0.0.1:0", "--shutdown-grace", "30"],
+            &[
+                ("REFLOW2_CHECKPOINT_DIR", copies.to_str().unwrap()),
+                ("FLO2_CORE_TEST_COPY_DELAY", &format!("{held}=600000")),
+                ("FLO2_CORE_TEST_CALL_DELAY", "get_node=4000"),
+            ],
+        );
+        let (session, _) = Session::open(hosted.port(), &format!("/g/{open}/"));
+        session.call(
+            2,
+            "create_nodes",
+            json!({"nodes": [{"node_type": "Actor", "id": "act:a", "props": {"name": "One"}}]}),
+        );
+        hosted.signal(rustix::process::Signal::USR1);
+        hosted.wait_for(
+            |l| l == format!("flo2-core: a test holds the copy of design {held} for 600000 ms."),
+            "the copy running",
+        );
+        let slow = std::thread::spawn(move || {
+            session.call(3, "get_node", json!({"id": "act:a", "node_type": "Actor"}))
+        });
+        hosted.wait_for(
+            |l| l.starts_with("flo2-core: a test holds `get_node` on design "),
+            "the slow call running",
+        );
+        hosted.signal(rustix::process::Signal::TERM);
+        let node = slow.join().expect("the call running is answered");
+        assert_eq!(node["node"]["properties"]["name"], "One", "{node}");
+        let status = hosted
+            .ended(Duration::from_secs(60))
+            .expect("the program ends");
+        assert_eq!(status.code(), Some(0), "{:#?}", hosted.lines);
+        let sets = sets_in(&copies);
+        assert_eq!(sets.len(), 1, "{sets:?}");
+        assert!(sets[0].ends_with(".partial"), "{sets:?}");
+        assert!(!copies.join(&sets[0]).join("result.json").exists());
+        for said in [
+            format!(
+                " of 2 copied. {} is not a whole set, and is left as it is.",
+                copies.join(&sets[0]).display()
+            ),
+            "1 request(s) in progress finished within the 30s grace. 1 session(s) ended. 1 design(s) closed, every \
+             store released cleanly."
+                .to_string(),
+        ] {
+            assert!(
+                hosted.lines.iter().any(|l| l.ends_with(&said)),
+                "{said}\n{:#?}",
+                hosted.lines
+            );
+        }
+        assert!(!hosted.lines.iter().any(|l| a_whole_set(l)));
+        drop(hosted);
+        // No copy left a store held or in doubt.
+        for folder in ["open", "closed"] {
+            hash_at(&root.join(folder).join(".reflow2").join("graph"), &run_dir);
+        }
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Signals that come while a copy is being taken are one more ask, answered after it, as in reflow2: one set at a
+/// time, each under its own name, and none lost or half made.
+#[cfg(all(unix, feature = "rocksdb"))]
+#[test]
+fn a_second_signal_during_a_copy_makes_one_more_set_after_it() {
+    let (dir, root, run_dir) = root_and_run("copytwice");
+    let a = make(&root, "first", &run_dir);
+    let copies = dir.join("c");
+    let mut hosted = Hosted::start(
+        &root,
+        &[
+            "--http",
+            "127.0.0.1:0",
+            "--checkpoint-dir",
+            copies.to_str().unwrap(),
+        ],
+        &[("FLO2_CORE_TEST_COPY_DELAY", &format!("{a}=2000"))],
+    );
+    hosted.signal(rustix::process::Signal::USR1);
+    let held = format!("flo2-core: a test holds the copy of design {a} for 2000 ms.");
+    hosted.wait_for(|l| l == held, "the first copy running");
+    for _ in 0..3 {
+        hosted.signal(rustix::process::Signal::USR1);
+    }
+    for _ in 0..2 {
+        hosted.wait_for(a_whole_set, "a whole set");
+    }
+    // One set at a time: each is held, then whole.
+    let in_order: Vec<bool> = hosted
+        .said()
+        .iter()
+        .filter(|l| **l == held || a_whole_set(l))
+        .map(|l| a_whole_set(l))
+        .collect();
+    assert_eq!(in_order, [false, true, false, true], "{:#?}", hosted.lines);
+    // A stop now would find a third copy running, or make none: neither leaves another name.
+    hosted.signal(rustix::process::Signal::TERM);
+    let status = hosted
+        .ended(Duration::from_secs(60))
+        .expect("the program ends");
+    assert_eq!(status.code(), Some(0), "{:#?}", hosted.lines);
+    drop(hosted);
+    let sets = sets_in(&copies);
+    assert_eq!(sets.len(), 2, "{sets:?}");
+    for set in &sets {
+        assert!(!set.ends_with(".partial"), "{sets:?}");
+        assert_eq!(id_beside(&copies.join(set).join("first").join("graph")), a);
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A folder for the copies inside the folder of designs is refused before anything listens, however it is given, and
+/// nothing is made. reflow2 takes one.
+#[test]
+fn a_folder_for_the_copies_inside_the_folder_of_designs_is_refused_at_start() {
+    let root = folder("copyinside");
+    let inside = root.join(".checkpoints");
+    let (root_arg, inside_arg) = (root.to_str().unwrap(), inside.to_str().unwrap());
+    let start = ["--registry-root", root_arg, "--http", "127.0.0.1:0"];
+    let mut by_flag = start.to_vec();
+    by_flag.extend_from_slice(&["--checkpoint-dir", inside_arg]);
+    for refused in [
+        run(&by_flag, &[]),
+        run(&start, &[("REFLOW2_CHECKPOINT_DIR", inside_arg)]),
+    ] {
+        assert_eq!(refused.status.code(), Some(1), "{refused:?}");
+        let said = String::from_utf8_lossy(&refused.stderr);
+        assert!(
+            said.starts_with(&format!(
+                "Error: --checkpoint-dir (or REFLOW2_CHECKPOINT_DIR) names {inside_arg}, which is inside {root_arg}, \
+                 where the designs are kept."
+            )),
+            "{said}"
+        );
+    }
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
+    std::fs::remove_dir_all(&root).unwrap();
 }
 
 /// reflow2 0.105.0's `acknowledge_gaps`, served for others, captured on 2026-12-21: one program behind a stand-in for

@@ -186,7 +186,13 @@ is the in-memory scan wrapped by `Scan::over`. Interface 1, section 3, says what
 
 - **Close** flushes and drops the database; it answers when everything committed is on disk.
 - **Copy while open** is a RocksDB checkpoint into the empty place: hard links where the place is on the same
-  disk, copies where not. It answers with the commit number the copy holds. The in-memory backend refuses it.
+  disk, copies where not. It answers with the commit number the copy holds. The in-memory backend refuses it. A
+  commit waits while a copy is taken, and a view does not. Of a store opened for reading only, RocksDB's checkpoint
+  leaves out the commits that are only in the write-ahead log, as a killed program leaves them, and says nothing
+  (found on 2026-12-22, build 8, step 5, when `host` came to use the copy). So the log is copied beside the tables,
+  the copy is opened to read the commit number it holds, and one that holds less than was read from the store is
+  refused (`crates/store/tests/check_interface.rs`,
+  `a_copy_of_a_store_opened_for_reading_only_holds_the_commits_that_are_only_in_its_log`).
 - **Memory limit:** as reflow2 does since 2026-09-27, one block cache for the whole process, with every store's
   write buffers charged to it, so one number bounds both across all open designs. Set once, before the first
   store opens. "Memory in use" reads the cache's figure.

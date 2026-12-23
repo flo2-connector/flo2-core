@@ -7,6 +7,7 @@
 use std::any::Any;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 use std::time::Duration;
@@ -614,6 +615,17 @@ impl Design {
     /// that a write is refused before its batch is opened (interface 13, section 8).
     pub fn batches_opened(&self) -> u64 {
         self.shared.batches_opened.load(Ordering::Relaxed)
+    }
+
+    /// Copy the design's store, while the design stays open, into `into`, an empty or absent folder: `store`'s "copy
+    /// while open" (interface 1). A whole store as of one commit, whose number is answered: a commit waits for the
+    /// copy, and a read does not. The text index is not in the copy, and is built again when the copy is opened.
+    pub fn copy_while_open(&self, into: &Path) -> Result<CommitNumber, GraphError> {
+        self.shared
+            .store
+            .copy_while_open(into)
+            .map(CommitNumber::from)
+            .map_err(GraphError::storage)
     }
 
     /// Close the design and hand its store back, to close it or open it again. Refused (the design is handed back)

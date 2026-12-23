@@ -402,6 +402,7 @@ with.
 | Before a store is opened for writing: whether the design there is under a schema version the program knows, asked with nothing written (added 2026-12-22, [detailed design 3](../detailed-design/03-graph.md), section 3) | `graph::Design::look_first` |
 | What a design's store is opened with: the eight key spaces, and `store`'s own place and way of opening, handed on | `graph::key_spaces`, `graph::Place`, `graph::OpenMode` |
 | Closing a design and handing its store back (`store`'s own store; a design opened on another form of a store is handed back itself) | `graph::Design::into_store` |
+| Copying a design's store while the design stays open, for `host`'s copy of every design ([detailed design 13](../detailed-design/13-host.md); added 2026-12-22, build 8, step 5): `store`'s "copy while open" ([interface 1](01-storage.md), section 3), asked through the design that holds the store | `graph::Design::copy_while_open` |
 | Asked of an open design: a read view, a write batch, an import batch, its identity (section 3) | `graph::Design::view`, `graph::Design::batch`, `graph::Design::import_batch`, `graph::Design::identity`, `graph::Identity`, `graph::Identity::new` |
 | The number of the design's last commit | `graph::Design::commit_number` |
 | For the checks that count: what the store reports of itself, how many batches were opened, and a clock a test sets | `graph::Design::store_stats`, `graph::Design::batches_opened`, `graph::Design::set_clock`, `graph::Clock`, `graph::format_stamp_time` |
@@ -464,6 +465,7 @@ graph::CommitNumber::new(n: u64) -> Self
 graph::Design::batch(&self, wait: Duration, facts: WriterFacts) -> Result<Batch, GraphError>
 graph::Design::batches_opened(&self) -> u64
 graph::Design::commit_number(&self) -> CommitNumber
+graph::Design::copy_while_open(&self, into: &Path) -> Result<CommitNumber, GraphError>
 graph::Design::from_store(schema: &'static Schema, store: impl OpenStore, new: Option<Identity>) -> Result<Design, GraphError>
 graph::Design::identity(&self) -> Identity
 graph::Design::import_batch(&self, wait: Duration, facts: WriterFacts, keep_faulted: bool) -> Result<Batch, GraphError>

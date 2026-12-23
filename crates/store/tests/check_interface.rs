@@ -960,3 +960,50 @@ fn a_copy_while_open_is_a_complete_store_as_of_one_commit() {
         store.close().unwrap();
     }
 }
+
+/// Copy while open, of a store opened for reading only, as a hosted program started with `--read-only` holds each
+/// design: the commits that are only in the write-ahead log, as a killed program leaves them, are in the copy too,
+/// and the number answered is the one the copy holds.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_copy_of_a_store_opened_for_reading_only_holds_the_commits_that_are_only_in_its_log() {
+    let folder = tempfile::tempdir().expect("a temporary folder");
+    let place = |name: &str| Place::Folder(folder.path().join(name));
+    let writing = Store::open(&place("written"), &key_spaces(), OpenMode::MakeNew).unwrap();
+    put(&writing, "whole", b"first", b"1");
+    put(&writing, "whole", b"last", b"2");
+    let number = writing.last_commit_number();
+    // The files as they are while the store is open and nothing was flushed: what a kill leaves.
+    let killed = folder.path().join("killed");
+    std::fs::create_dir(&killed).unwrap();
+    for file in std::fs::read_dir(folder.path().join("written")).unwrap() {
+        let file = file.unwrap();
+        std::fs::copy(file.path(), killed.join(file.file_name())).unwrap();
+    }
+    writing.close().unwrap();
+    assert!(
+        std::fs::read_dir(&killed).unwrap().all(|f| f
+            .unwrap()
+            .path()
+            .extension()
+            .is_none_or(|e| e != "sst")),
+        "every commit is in the log alone"
+    );
+
+    let read_only = Store::open(&place("killed"), &key_spaces(), OpenMode::ReadOnly).unwrap();
+    assert_eq!(read_only.last_commit_number(), number);
+    let copied = read_only
+        .copy_while_open(folder.path().join("copy"))
+        .unwrap();
+    assert_eq!(copied, number);
+    read_only.close().unwrap();
+    let copy = Store::open(&place("copy"), &key_spaces(), OpenMode::OpenExisting).unwrap();
+    assert_eq!(copy.last_commit_number(), number);
+    let view = copy.view().unwrap();
+    assert_eq!(
+        view.get("whole", b"last").unwrap().as_deref(),
+        Some(&b"2"[..])
+    );
+    drop(view);
+    copy.close().unwrap();
+}

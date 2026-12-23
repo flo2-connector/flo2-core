@@ -246,6 +246,9 @@ For step 4. Each is run against both backends unless it says otherwise.
 - "Delete every key under this prefix" removes an earlier put of the same batch and keeps a later one.
 - A count and a key scan copy no value out (counted at the backend).
 - A scan of far more keys than fit the memory limit completes in bounded memory (RocksDB only).
+- A copy taken while the store is open is a whole store as of the commit number answered, and a commit made after it
+  is not in it; so too of a store opened for reading only whose last commits are only in the write-ahead log (RocksDB
+  only; the second added 2026-12-22, build 8, step 5).
 - The commit number is the same after a close and an open, and higher after any commit that changed something.
 - Asked through the two traits, a store and a view answer as they do when asked directly (added 2026-12-16).
 
