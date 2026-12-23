@@ -156,6 +156,7 @@ pub fn call_across(
         Answer::Refusal(w)
         | Answer::BadArguments(w)
         | Answer::BadArgumentsWithData(w, _)
+        | Answer::NotAllowed(w)
         | Answer::Failure(w) => Err(w),
     };
     Called {

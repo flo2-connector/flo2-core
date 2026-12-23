@@ -202,6 +202,12 @@ hub at line 48: it named "the composed check (section 2, step 5)", and that step
 counted apart from the 169 too, so the texts as they are served differ from reflow2 0.105.0's by 176 changes: the 175
 above and this one.
 
+**Since 2026-12-23, on the owner's word after the stand-in trial** (build 8, step 8). Four changes, three in genesis at
+lines 24, 64 and 69 and one in detect-and-ask at line 86: the person is asked what worries them or what could go wrong,
+and a round is at most three questions. They are advice of flo2-core's own, and are counted
+apart from the 169. So the texts as they are served differ from reflow2 0.105.0's by 180 changes: the 176
+above and these four.
+
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
@@ -1581,6 +1587,21 @@ are written as decided; a change a question covers says so.
 
 > `detect_gaps` holds `unanswered`, whole or scoped, when something stands unanswered, and is reflow2's reply byte for byte when nothing does (interface 10, section 11, "`detect_gaps` and `loop_status`: the reply field `unanswered`"). Without the sentence, "If empty" would send the reader to build while the field says something is owed. reflow2's sentence is unchanged and kept first.
 
+**Line 86** · at most three questions a round · added 2026-12-23 (the owner's word, after the stand-in trial of build 8, step 8)
+
+```diff
+-    - **A round holds every question that is ready now** — one whose prerequisites are already
+-      settled, so it can be answered without guessing at an answer nobody has given yet. Run the
+-      handshake for each, send the whole round in one message, and wait for the reply.
++    - **A round holds questions that are ready now, at most three** — a ready question is one whose
++      prerequisites are already settled, so it can be answered without guessing at an answer nobody
++      has given yet. When more are ready, the first three go now, in the order below, and the rest in
++      the next round. Each asks one thing. Run the handshake for each, send the whole round in one
++      message, and wait for the reply.
+```
+
+> The same finding as genesis's at its line 69.
+
 **Line 146** · `satisfies`, `allocate` · draw_edges item
 
 ```diff
@@ -1803,6 +1824,21 @@ are written as decided; a change a question covers says so.
 
 ### genesis (`texts/skills/genesis/SKILL.md`)
 
+**Line 24** · the question about worries, added · added 2026-12-23 (the owner's word, after the stand-in trial of build 8, step 8)
+
+```diff
+- as schemas and migrations.
++ as schemas and migrations.
++
++ **And ask what worries them**, in these words: *"What worries you about this, or what could go
++ wrong?"* It belongs in the first round or the one after. People name a danger in passing and do not
++ call it one: a blade in a yard where children play, water above somebody's ceiling. Keep what they
++ say as a need of its own, in their words (`add_requirement`), and before those rounds are over look
++ back through what they told you for a danger nobody has asked about.
+```
+
+> A stand-in for the person was led through two designs by these texts (the trial of 2026-12-23, `ver:the-stand-in-trial-2026-12-23` in the design). They had spoken of a hedge trimmer and of children playing in the same yard, were never asked what worried them, and the design was closed without it. No text had such a question.
+
 **Line 28** · `complies_with` · draw_edges item
 
 ```diff
@@ -1828,6 +1864,33 @@ are written as decided; a change a question covers says so.
 ```
 
 > set_interface_spec wrote Interface properties (InterfaceSpecReq: interface_id, medium, …, units; crates/reflow2-mcp/src/service.rs:6558); `units` is an Interface property in schema/structure.yaml, and create_node on an existing id merges (CreateNodeReq, service.rs:3022). As agreed on 2026-12-05 the units were set with create_node; set_interface_spec is kept since 2026-12-14 and served since build 5 step 16, so its clause is reflow2's again.
+
+**Line 64** · the first rounds · added 2026-12-23 (the owner's word, after the stand-in trial of build 8, step 8)
+
+```diff
+- So the first
+- round is every question ready with nothing settled — what the thing is, what must be true of it,
+- what gets handed over, how they would know it was done — and the standard, the units and the
+- closure criterion come in a later round, once those answers are in.
++ So the first
++ rounds are the questions ready with nothing settled — what the thing is, what must be true of it,
++ what worries them, what gets handed over, how they would know it was done — and the standard, the
++ units and the closure criterion come in a later round, once those answers are in.
+```
+
+> The question on worries is one of them, and with three in a round they are more than one round.
+
+**Line 69** · at most three questions a round · added 2026-12-23 (the owner's word, after the stand-in trial of build 8, step 8)
+
+```diff
+- Each round goes
+- out whole, each question numbered,
++ A round is
++ at most three questions, each asking one thing. Each round goes
++ out whole, each question numbered,
+```
+
+> In the trial the first round was five questions with more inside some of them, and the person's answer was that it was a lot at once.
 
 **Line 88** · `documents` · draw_edges item
 

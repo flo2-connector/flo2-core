@@ -73,6 +73,7 @@ fn main() {
             Answer::Refusal(w)
             | Answer::BadArguments(w)
             | Answer::BadArgumentsWithData(w, _)
+            | Answer::NotAllowed(w)
             | Answer::Failure(w) => json!({ "refused": w }),
         }
     };

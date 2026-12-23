@@ -15,7 +15,7 @@ mod captures;
 const LIST: &str = include_str!("reflow2-0.105.0/server-tests.tsv");
 
 /// The tests sorted, and how many of each kind, as docs/checks.md gives them.
-const SORTED: [(&str, usize); 3] = [("covered", 668), ("difference", 392), ("not covered", 2)];
+const SORTED: [(&str, usize); 3] = [("covered", 670), ("difference", 390), ("not covered", 2)];
 
 /// A line of the list.
 struct Line<'a> {

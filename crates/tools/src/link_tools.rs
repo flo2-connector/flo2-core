@@ -133,7 +133,32 @@ fn edited(mut tool: LinkTool) -> LinkTool {
             }
         }
     }
+    if tool.name == "decomposes" {
+        name_the_ends_of_a_split_as_they_are(&mut tool.input_schema);
+    }
     tool
+}
+
+/// `decomposes` takes the piece as `from_id` and the whole as `to_id`. reflow2 0.105.0 also reads `parent_id` for the
+/// first and `child_id` for the second, which records the whole as a piece of its piece; here each is the other's
+/// (the owner's word of 2026-12-23; interface 10, section 8).
+fn name_the_ends_of_a_split_as_they_are(input_schema: &mut Map<String, Value>) {
+    for (end, theirs, ours) in [
+        ("from_id", "parent_id", "child_id"),
+        ("to_id", "child_id", "parent_id"),
+    ] {
+        let names = input_schema
+            .get_mut("properties")
+            .and_then(|p| p.get_mut(end))
+            .and_then(|p| p.get_mut(crate::arguments::ALIASES))
+            .and_then(Value::as_array_mut)
+            .expect("reflow2's schema gives both ends other names");
+        let name = names
+            .iter_mut()
+            .find(|name| name.as_str() == Some(theirs))
+            .expect("reflow2 has the two the wrong way round");
+        *name = Value::from(ours);
+    }
 }
 
 /// Every typed link tool `draw_edges` runs, with its arguments, edited.
@@ -187,5 +212,25 @@ mod tests {
             serde_json::json!(["capability_id", "node_id"])
         );
         assert!(schema_of("frobnicate").is_none());
+    }
+
+    #[test]
+    fn the_piece_of_a_split_is_the_child_and_the_whole_its_parent() {
+        let named = |tool: &str, end: &str| {
+            schema_of(tool).unwrap()["properties"][end]["x-reflow2-aliases"].clone()
+        };
+        assert_eq!(
+            named("decomposes", "from_id"),
+            serde_json::json!(["child_id", "node_id"])
+        );
+        assert_eq!(
+            named("decomposes", "to_id"),
+            serde_json::json!(["parent_id"])
+        );
+        // A part inside another is drawn from the whole, so there the names are reflow2's.
+        assert_eq!(
+            named("contain_component", "from_id"),
+            serde_json::json!(["parent_id", "node_id"])
+        );
     }
 }

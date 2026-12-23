@@ -316,7 +316,7 @@ for `host` to open a design with.
 | The call path with another time for a call to every design of a hub, for the check of what such a call answers once its time is over ([interface 8](08-find-a-design-by-its-id.md), rule 5; added 2026-12-22) | `callpath::Program::allowing_every_design` |
 | One call on one open design, stage by stage | `callpath::Program::run_call` |
 | What one call did, counted as it ran, for the checks of section 9 | `callpath::Trace`, `callpath::Program::prepare_traced`, `callpath::Program::run_traced` |
-| A refusal made before the handler ran, and what a refusal of an unknown tool says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::reply::where_to_look` |
+| A refusal made before the handler ran, what a refusal of an unknown tool says the name was near (added 2026-12-23), and what it says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::reply::not_served`, `callpath::reply::where_to_look` |
 | `tools`' own, handed on for `host`: an open design put together with its rules and consumers, the key spaces a store is opened with, and whether a design is under a schema version the program knows, asked before its store is opened for writing | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces`, `callpath::look_first` |
 | `tools`' own, handed on for `host`: the document of an export file, for a design read from one on a person's own machine ([interface 8](08-find-a-design-by-its-id.md), section 3; added 2026-12-22, build 8, step 12), and the files of one that is a folder | `callpath::Export`, `callpath::ExportFiles` |
 
@@ -338,6 +338,7 @@ each find it by the tool's name. Each name has one path.
 | The document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12; `callpath` hands it on to `host`, which opens the file) | `tools::exported::Export`, `tools::exported::Export::read`, `tools::exported::Export::says`, `tools::exported::Export::put_into` |
 | The files of an export that is a folder, one for each record and link, taken in one at a time and made into that document (added the same day) | `tools::exported::ExportFiles`, `tools::exported::ExportFiles::name`, `tools::exported::ExportFiles::add`, `tools::exported::ExportFiles::together` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
+| What a name nothing serves was near, for the refusal of it (added 2026-12-23) | `tools::unknown_tool::refused` |
 | For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
 | For the comparisons with reflow2: what the gap checks find and the names they can raise, read without a call | `tools::on_checks::findings`, `tools::on_checks::Findings`, `tools::on_checks::names_raised` |
 | For `propagate_from` on a hub (section 3; added 2026-12-22, build 8, step 4): the walk `callpath` carries on before the handler runs, and how much of a reply its size is held to | `tools::on_checks::propagate::set_out`, `tools::on_checks::propagate::size_held` |
@@ -377,6 +378,7 @@ callpath::listing::Listing::result_on_a_hub(&self) -> ListToolsResult
 callpath::listing::Listing::tools(&self) -> &[Tool]
 callpath::look_first(place: &store::Place) -> Result<(), String>
 callpath::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
+callpath::reply::not_served(name: &str) -> String
 callpath::reply::refused_before_running(words: String) -> CallToolResult
 callpath::reply::where_to_look() -> String
 tools::answer::Answer::commits(&self) -> bool
@@ -430,5 +432,6 @@ tools::served::Tool::access(&self) -> Access
 tools::served::find(name: &str) -> Option<&'static Tool>
 tools::served::served() -> &'static [Tool]
 tools::with_no_module::after_a_write(view: &dyn Reader, wrote: &Wrote) -> Option<Value>
+tools::unknown_tool::refused(name: &str) -> String
 tools::writers::names(text: &str, tool: &str) -> bool
 ```

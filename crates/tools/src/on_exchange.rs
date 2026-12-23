@@ -145,7 +145,7 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
         };
     };
     if given.files == Files::ReadOnly {
-        return Answer::Refusal(format!(
+        return Answer::NotAllowed(format!(
             "this flo2-core server is READ-ONLY, and `export_graph` would write {path}. Read-only \
              changes nothing, in the design or on disk, so no file was written. Call \
              `export_graph` without `path` to get the document in the reply, or use a server \

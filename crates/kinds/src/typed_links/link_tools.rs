@@ -390,9 +390,12 @@ pub fn contains(batch: &mut Batch, a: Contains) -> Result<Linked, Refused> {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(expecting = "struct DecomposesReq", deny_unknown_fields)]
 pub struct Decomposes {
-    #[serde(alias = "parent_id", alias = "node_id")]
+    /// The piece. reflow2 0.105.0 reads `parent_id` here and `child_id` below, so a call that used those names recorded
+    /// the whole as a piece of its piece; each is read as what it says (the owner's word of 2026-12-23).
+    #[serde(alias = "child_id", alias = "node_id")]
     pub from_id: String,
-    #[serde(alias = "child_id")]
+    /// The whole.
+    #[serde(alias = "parent_id")]
     pub to_id: String,
 }
 

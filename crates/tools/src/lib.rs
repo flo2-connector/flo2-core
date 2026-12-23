@@ -29,6 +29,7 @@ pub mod opening;
 pub mod record;
 pub mod served;
 mod unanswered;
+pub mod unknown_tool;
 mod unscheduled;
 mod who_acted;
 pub mod with_no_module;

@@ -71,6 +71,9 @@ pub enum Answer {
     /// Bad arguments, with data beside the words that a client can branch on without reading them, as reflow2's
     /// refusal carries it (`gap_to_prompt`'s `reason: gap_closed`). The batch is discarded.
     BadArgumentsWithData(String, Value),
+    /// The program was started so that this is never done, whatever the arguments: a request it does not take, as the
+    /// call path refuses a write there. The batch is discarded.
+    NotAllowed(String),
     /// Something below failed. The batch is discarded.
     Failure(String),
 }

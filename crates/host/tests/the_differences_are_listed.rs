@@ -76,15 +76,17 @@ fn every_difference_no_document_names_is_said_to_the_owner() {
     .unwrap();
     let found = kept["calls"].as_array().unwrap().iter();
     let found: Vec<&Value> = found.filter(|row| row["found"] == json!(true)).collect();
-    // The note on words that read alike, the code of a refusal, what is said of a guessed name, and which of two
-    // faults an import is refused for.
+    // None since 2026-12-23, when the owner settled the four that were found. One found later is kept with `found`, and
+    // is said on the page before this holds again.
     let whys: BTreeSet<&str> = found
         .iter()
         .map(|row| row["why"].as_str().unwrap())
         .collect();
-    assert_eq!(whys.len(), 4, "{whys:#?}");
+    assert_eq!(whys.len(), 0, "{whys:#?}");
     let list = document("docs/differences-from-reflow2.md");
-    assert!(list.contains("**Four differences were found that no document had named."));
+    assert!(list.contains(
+        "**Four differences were found that no document had named, and the owner settled each on 2026-12-23.**"
+    ));
 }
 
 /// The one place of differences points to where each was decided; a row of section 8 it points to is there.
