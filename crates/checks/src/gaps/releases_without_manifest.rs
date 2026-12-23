@@ -13,6 +13,15 @@ use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use schema::names;
 
+/// Whether the release records shipping anything: the first link says it, and a release can ship hundreds.
+fn ships_something(view: &dyn graph::Reader, release: &str) -> Result<bool, ChecksError> {
+    let first = view
+        .links_out(release, Some(names::link::INCLUDES))?
+        .next()
+        .transpose()?;
+    Ok(first.is_some())
+}
+
 /// The releases-without-a-manifest check.
 #[derive(Debug)]
 pub(crate) struct ReleasesWithoutManifest;
@@ -38,7 +47,7 @@ impl Check for ReleasesWithoutManifest {
         }
         let mut with_manifest = 0usize;
         for rel in &releases {
-            if !out_of(view, &rel.id, names::link::INCLUDES)?.is_empty() {
+            if ships_something(view, &rel.id)? {
                 with_manifest += 1;
             }
         }
@@ -47,8 +56,7 @@ impl Check for ReleasesWithoutManifest {
         }
         let mut found = Vec::new();
         for rel in &releases {
-            if !out_of(view, &rel.id, names::link::INCLUDES)?.is_empty() || !pinned(view, &rel.id)?
-            {
+            if ships_something(view, &rel.id)? || !pinned(view, &rel.id)? {
                 continue;
             }
             if out_of(view, &rel.id, names::link::DEPLOYED_TO)?.is_empty() {
