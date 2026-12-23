@@ -132,6 +132,7 @@ fn call(open: &Assembled, tool: &str, args: &Value, session: Session) -> Result<
         Answer::Refusal(w)
         | Answer::BadArguments(w)
         | Answer::BadArgumentsWithData(w, _)
+        | Answer::NotAllowed(w)
         | Answer::Failure(w) => Err(w),
         other => panic!("{other:?}"),
     }

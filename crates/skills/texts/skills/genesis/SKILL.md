@@ -23,6 +23,12 @@ you what the Artifacts are**, and people answer it concretely when they cannot y
 else. Blueprints, structural and electrical drawings and a permit set are as much an artifact layer
 as schemas and migrations.
 
+**And ask what worries them**, in these words: *"What worries you about this, or what could go
+wrong?"* It belongs in the first round or the one after. People name a danger in passing and do not
+call it one: a blade in a yard where children play, water above somebody's ceiling. Keep what they
+say as a need of its own, in their words (`add_requirement`), and before those rounds are over look
+back through what they told you for a danger nobody has asked about.
+
 **Then ask what STANDARD those artifacts must be in** — the recognized form the domain exchanges
 and checks them in (IFC for a building model, STEP for a machined part, Gerber for a board, SysML
 for a systems model), who issues it, and what tool checks a file against it. Record the answer as
@@ -62,10 +68,11 @@ never a gate: a release can be cut while the design does not close, and the rele
 **Put these questions in rounds, ordered by what depends on what** (detect-and-ask, step 2, has
 the full rule). They lean on one another: the standard the artifacts must be in waits on knowing
 what the artifacts are, and the units wait on knowing which quantities the thing has. So the first
-round is every question ready with nothing settled — what the thing is, what must be true of it,
-what gets handed over, how they would know it was done — and the standard, the units and the
-closure criterion come in a later round, once those answers are in. The questions of steps 2 and 3
-(what the system is for, where it runs) join the first round they are ready in. Each round goes
+rounds are the questions ready with nothing settled — what the thing is, what must be true of it,
+what worries them, what gets handed over, how they would know it was done — and the standard, the
+units and the closure criterion come in a later round, once those answers are in. The questions of steps 2 and 3
+(what the system is for, where it runs) join the first round they are ready in. A round is
+at most three questions, each asking one thing. Each round goes
 out whole, each question numbered, each with your recommended answer and worded so "yes" accepts
 it. A fact you can look up is looked up, never asked: a brief they attached, the files already in
 the folder, an existing design — read it while the round goes out, and only the questions that

@@ -360,14 +360,15 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   `propagate_from` after every write that changes the network; the times of the tools are in
   [checks.md](../checks.md), section 5. Working it out on several threads would divide it by the cores, and can
   be done with the same bits (the sources worked out side by side, their shares added in the sources' order);
-  that changes "threads: none of its own" above and is the owner's to decide. He decided on 2026-12-15 that it stays
-  on one thread unless the first `propagate_from` takes over 5 seconds on flo2.io's box.
-- **On several threads since 2026-12-23** (build 8, step 10), under that decision. In the rehearsal of the load of 100
-  callers at once, on processors held to the box's speed, one thread put `propagate_from` over its limit:
-  76% of its calls within the 5 seconds, 95% within 6.2 ([checks.md](../checks.md), section 5). A network of fewer than 512 records is worked out on the
-  caller's thread alone. A larger one is worked out on the caller's and up to three more, as many as the machine lets
-  the program use: each takes the next run of sources (32, or fewer where what their walks give would take over 2
-  MiB), walks from each with working lists of its own, and adds what the walks gave when those of every source before
+  that changes "threads: none of its own" above and is the owner's to decide. The owner decided on 2026-12-15 that it
+  stays on one thread unless the first `propagate_from` takes over 5 seconds on flo2.io's box. Alone on that box it
+  took 3.8 to 4.3 seconds that day, so it stayed on one.
+- **On several threads since 2026-12-23** (build 8, step 10). With 100 callers at once, in the rehearsal on
+  processors held to the box's speed and not on the box itself, one thread put `propagate_from` over its limit: 76% of
+  its calls within the 5 seconds, 95% within 6.2 ([checks.md](../checks.md), section 5). A network of fewer than 512
+  records is worked out on the caller's thread alone. A larger one is worked out on the caller's and up to three more,
+  as many as the machine lets the program use: each takes the next run of sources (32, or fewer where what their walks
+  give would take over 2 MiB), walks from each with working lists of its own, and adds what the walks gave when those of every source before
   the run have been added. So every sum is added to in the sources' order, whatever the threads do, and the numbers
   are the same to the last bit, which the test holds on one, two, three and seven threads. The stop signal is asked by
   the caller's thread, and ends them all. Timed by hand on a network the size of the everyday design's, on the test

@@ -93,9 +93,11 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    person wait on you between every answer; all of them at once makes them answer some against
    a guess. Rounds are the middle course:
 
-   - **A round holds every question that is ready now** — one whose prerequisites are already
-     settled, so it can be answered without guessing at an answer nobody has given yet. Run the
-     handshake for each, send the whole round in one message, and wait for the reply.
+   - **A round holds questions that are ready now, at most three** — a ready question is one whose
+     prerequisites are already settled, so it can be answered without guessing at an answer nobody
+     has given yet. When more are ready, the first three go now, in the order below, and the rest in
+     the next round. Each asks one thing. Run the handshake for each, send the whole round in one
+     message, and wait for the reply.
    - **A question that depends on one still open waits for a later round.** Which part a
      function belongs in depends on what the system is for; ask both together and the second is
      answered against a guess, or answered twice. Dependency decides the round. Within a round,

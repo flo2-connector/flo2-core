@@ -133,6 +133,7 @@ impl<'a> Session<'a> {
             Answer::Refusal(words)
             | Answer::BadArguments(words)
             | Answer::BadArgumentsWithData(words, _)
+            | Answer::NotAllowed(words)
             | Answer::Failure(words) => {
                 batch.discard();
                 Err(words)

@@ -614,103 +614,60 @@
       "where": "interface 10, section 9"
     },
     {
-      "capture": "thin_tools",
-      "design": "started for reading only",
-      "label": "a file written out",
-      "found": true,
-      "refuses": "this flo2-core server is READ-ONLY, and `export_graph` would write out.json. Read-only changes nothing",
-      "why": "the words are reflow2's, and the protocol's code beside them is -32602 (the arguments are wrong) where reflow2 gives -32600 (the request is)",
-      "where": "no document names it"
-    },
-    {
       "capture": "reflow2s_own_tests",
       "design": "the_near_match_report_is_not_cut_at_three::a_crowded_near_match_band_is_not_cut_at_three",
       "label": "call 10",
-      "found": true,
       "not_held": true,
       "why": "reflow2 gives no note of the four and five records these words are near to, and flo2-core gives it. Nearness is judged by a share of a search score, and reflow2's scores move once its index holds earlier copies of records: asked on a fresh copy of the same design, it gives the note as flo2-core does (measured 2026-12-22)",
-      "where": "interface 15, section 8, says reflow2's scores move so; no document says a note can go missing by it"
+      "where": "section 8: The note that new words read"
     },
     {
       "capture": "reflow2s_own_tests",
       "design": "the_near_match_report_is_not_cut_at_three::a_crowded_near_match_band_is_not_cut_at_three",
       "label": "call 11",
-      "found": true,
       "not_held": true,
       "why": "reflow2 gives no note of the four and five records these words are near to, and flo2-core gives it. Nearness is judged by a share of a search score, and reflow2's scores move once its index holds earlier copies of records: asked on a fresh copy of the same design, it gives the note as flo2-core does (measured 2026-12-22)",
-      "where": "interface 15, section 8, says reflow2's scores move so; no document says a note can go missing by it"
-    },
-    {
-      "capture": "thin_tools",
-      "design": "a tool there is not",
-      "label": "asked for 'update_node'",
-      "found": true,
-      "refuses": "tool not found: no tool named `update_node` is served. find_tools finds a tool",
-      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
-      "where": "no document names it"
-    },
-    {
-      "capture": "thin_tools",
-      "design": "a tool there is not",
-      "label": "asked for 'update'",
-      "found": true,
-      "refuses": "tool not found: no tool named `update` is served. find_tools finds a tool",
-      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
-      "where": "no document names it"
+      "where": "section 8: The note that new words read"
     },
     {
       "capture": "thin_tools",
       "design": "a tool there is not",
       "label": "asked for 'set_node'",
-      "found": true,
-      "refuses": "tool not found: no tool named `set_node` is served. find_tools finds a tool",
-      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
-      "where": "no document names it"
-    },
-    {
-      "capture": "thin_tools",
-      "design": "a tool there is not",
-      "label": "asked for 'update_requirement'",
-      "found": true,
-      "refuses": "tool not found: no tool named `update_requirement` is served. find_tools finds a tool",
-      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
-      "where": "no document names it"
+      "refuses": "tool not found: no tool named `set_node` is served.",
+      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "where": "section 8: A name nothing serves is"
     },
     {
       "capture": "thin_tools",
       "design": "a tool there is not",
       "label": "asked for 'add_temporal_fact'",
-      "found": true,
-      "refuses": "tool not found: no tool named `add_temporal_fact` is served. find_tools finds a tool",
-      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
-      "where": "no document names it"
+      "refuses": "tool not found: no tool named `add_temporal_fact` is served.",
+      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "where": "section 8: A name nothing serves is"
     },
     {
       "capture": "thin_tools",
       "design": "a tool there is not",
       "label": "asked for 'record_fact'",
-      "found": true,
-      "refuses": "tool not found: no tool named `record_fact` is served. find_tools finds a tool",
-      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
-      "where": "no document names it"
+      "refuses": "tool not found: no tool named `record_fact` is served.",
+      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "where": "section 8: A name nothing serves is"
     },
     {
       "capture": "thin_tools",
       "design": "a tool there is not",
       "label": "asked for 'add_fact'",
-      "found": true,
-      "refuses": "tool not found: no tool named `add_fact` is served. find_tools finds a tool",
-      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
-      "where": "no document names it"
+      "refuses": "tool not found: no tool named `add_fact` is served.",
+      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "where": "section 8: A name nothing serves is"
     },
     {
       "capture": "thin_tools",
       "design": "a tool there is not",
       "label": "asked for ''",
-      "found": true,
-      "refuses": "tool not found: no tool named `` is served. find_tools finds a tool",
-      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
-      "where": "no document names it"
+      "refuses": "tool not found: no tool named `` is served.",
+      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "where": "section 8: A name nothing serves is"
     },
     {
       "capture": "reflow2s_own_tests",
@@ -745,10 +702,9 @@
       "design": "a design brought in",
       "label": "a value outside its list",
       "hosted": true,
-      "found": true,
       "refuses": "Validation error on GraphExport.nodes/edges: 1 item(s) in this document are invalid, and NOTHING was written",
       "why": "both refuse the import. The status of the record is no value of the list and the call names nobody to sign: flo2-core says the first, and reflow2 the second, that the call would settle intent",
-      "where": "no document names it"
+      "where": "section 8: A hosted import that names"
     }
   ]
 }

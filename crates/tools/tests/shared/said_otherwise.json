@@ -451,6 +451,16 @@
           "ours": "To retire a node, draw OBSOLETES to it from an accepted Decision with `create_edge`."
         }
       ]
+    },
+    "a name nothing serves": {
+      "about": "reflow2's words that flo2-core says otherwise in the refusal of a tool name nothing serves (interface 10, section 8).",
+      "pairs": [
+        {
+          "why": "reflow2 has a tool for each link; here a link is drawn with `draw_edges`.",
+          "theirs": "A relation is revised the same way, by calling its tool again for the same pair.",
+          "ours": "A relation is revised the same way, by drawing it again with draw_edges for the same pair."
+        }
+      ]
     }
   }
 }

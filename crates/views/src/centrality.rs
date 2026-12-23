@@ -626,14 +626,15 @@ mod tests {
     #[test]
     fn a_stop_part_of_the_way_ends_every_thread() {
         let adjacency = made_up(600, 3_000, 3);
+        // Said within the caller's first run of sources, whatever share of them the other threads have taken by then.
         for threads in [1, 2, 4] {
             let asked = std::cell::Cell::new(0);
             let stopped = || {
                 asked.set(asked.get() + 1);
-                asked.get() > 20
+                asked.get() > 4
             };
             assert!(betweenness_on(threads, 8, &adjacency, true, &stopped).is_none());
-            assert_eq!(asked.get(), 21, "not asked again once it has said to stop");
+            assert_eq!(asked.get(), 5, "not asked again once it has said to stop");
         }
     }
 

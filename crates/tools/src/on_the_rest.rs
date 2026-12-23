@@ -298,11 +298,7 @@ fn lessons_block(tool: &str, lessons: &[crate::lessons::Lesson]) -> Value {
 
 /// The refusal of a tool that is not served, with the nearest served names.
 fn not_served(name: &str) -> String {
-    let served: Vec<&str> = crate::served::served()
-        .iter()
-        .map(|t| t.entry.name.as_str())
-        .collect();
-    let near = nearest(name, &served);
+    let near = nearest_served(name);
     let nearest = if near.is_empty() {
         String::new()
     } else {
@@ -319,7 +315,16 @@ fn not_served(name: &str) -> String {
     )
 }
 
-/// The closest served names to a typo: containment first, then a shared start of three or more, then a
+/// The served names nearest to one that is not served, at most five.
+pub(crate) fn nearest_served(asked: &str) -> Vec<String> {
+    let served: Vec<&str> = crate::served::served()
+        .iter()
+        .map(|t| t.entry.name.as_str())
+        .collect();
+    nearest(asked, &served)
+}
+
+/// The closest of `served` to a typo: containment first, then a shared start of three or more, then a
 /// cheap edit distance. At most five (reflow2's `nearest`, `crates/reflow2-mcp/src/lessons.rs`).
 fn nearest(asked: &str, served: &[&str]) -> Vec<String> {
     let lower = asked.to_ascii_lowercase();

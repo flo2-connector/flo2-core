@@ -127,3 +127,33 @@ fn a_refused_import_from_the_shell_writes_nothing_and_says_why() {
     assert!(reply["node"].is_null(), "{reply}");
     let _ = std::fs::remove_dir_all(&f);
 }
+
+/// As reflow2's `a_guessed_update_tool_is_pointed_at_the_revise_path_through_the_door` holds: a tool name nothing serves
+/// is refused from the shell with how a record is changed, and no design is made for it.
+#[test]
+fn a_guessed_name_is_told_from_the_shell_how_a_record_is_changed() {
+    let f = folder("guessed");
+    let out = program(
+        &f,
+        &[
+            "--call",
+            "update_node",
+            "--args",
+            r#"{"id":"art:x","status":"realized"}"#,
+        ],
+        None,
+    );
+    assert_eq!(out.status.code(), Some(1));
+    let said = text(&out.stderr);
+    for words in [
+        "no tool named `update_node` is served.",
+        "with the same id",
+        "add_artifact",
+        "--call takes a served tool name;",
+        "find_tools",
+    ] {
+        assert!(said.contains(words), "{words}: {said}");
+    }
+    assert_eq!(std::fs::read_dir(&f).unwrap().count(), 0, "nothing is made");
+    let _ = std::fs::remove_dir_all(&f);
+}

@@ -129,6 +129,7 @@ fn words(answer: Answer) -> String {
         Answer::BadArguments(w)
         | Answer::BadArgumentsWithData(w, _)
         | Answer::Refusal(w)
+        | Answer::NotAllowed(w)
         | Answer::Failure(w) => w,
         other => panic!("not refused: {other:?}"),
     }

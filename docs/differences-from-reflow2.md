@@ -52,17 +52,14 @@ its input and output, and hosted over HTTP behind a stand-in for the gateway, wh
 too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.
 
 Of reflow2's 1,600 server tests, 1,062 call a tool that is kept. Each is
-[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 668 are held here, 392 ask
+[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 670 are held here, 390 ask
 something this list or another document names as different, and two assert nothing a client sees.
 
-**Four differences were found that no document had named. They are the owner's to say:**
-
-| What | reflow2 0.105.0 | flo2-core |
-|---|---|---|
-| The note that new words read like a record already there, when the caller has named four or five such records as distinct (met once, in reflow2's own test of a crowded list) | `add_decision` says nothing of them on two of the records of that test, and does on others like them. Its search index holds earlier copies of records, which moves its scores: on a fresh copy of the same design it names them | it names all four, and all five |
-| A tool asked for by a name that is not served, such as `update_requirement` | refused, and it says what the guess was near: that no tool is named for updating and which ones do it, that `add_requirement` makes a requirement, and the five nearest names | refused in the same words, without that; it points to `find_tools` |
-| `import_graph` behind the gateway, by a call that names nobody, of a requirement whose status is no status there is, such as `wished` | refused, since the call would settle intent and nobody is named to sign | refused, since `wished` is not one of the statuses, which it lists |
-| `export_graph` with a path, on a program started for reading only | refused, with the protocol's code for a bad request (-32600) | refused in the same words, with the code for bad arguments (-32602) |
+**Four differences were found that no document had named, and the owner settled each on 2026-12-23.** In two flo2-core
+now answers as reflow2 does: a tool asked for by a name that is not served, such as `update_requirement`, is refused
+with what the guess was near; and a file asked of `export_graph` on a program started for reading only is refused
+with reflow2's code. In two its own answer stays, and is on the list below: the note that new words read like records
+already there names every one of them, and a hosted import with a status that is none is refused for the status.
 
 ## The full list
 
@@ -77,6 +74,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `describe_schema` asked about one tool says the lessons are given there, and does not say they are in the tool list. | They are not in the list (the line above). | "`describe_schema` asked about one" |
 | `find_tools` searches the 74, so its count is 74 and for 29 of the 297 questions reflow2's own tests ask, another tool comes first than reflow2 put first among the 74. | A word is rarer or commoner among 74 descriptions than among 200. | "`find_tools` weighs a question's" |
 | A list of the tools that write a record type or draw a link names only tools that are served. | A pointer to a tool that is not there sends an agent to a call that fails. | "Every tool reflow2 serves" |
+| A name nothing serves is refused with what it was near, as in reflow2: the tool that makes a record type it names, how a record is changed, and the nearest names, which are of the 74. | Only a tool that is there is named. | "A name nothing serves" |
 
 ### What a reply holds beside reflow2's fields
 
@@ -99,6 +97,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `export_graph` takes `words_and_answer_stamps`, which carries those two times in the file. | Off unless asked, since reflow2 does not know the two names. | "`export_graph` with `stamps` writes" |
 | A write of a property under one of those two names is refused. | A caller could otherwise mark its own work as answered. | "A write that sets" |
 | Where a reply shows who wrote something and no agent was named, it says "unknown agent", in `who_acted`. | A blank is not to be read as a person. | "A reply that shows" |
+| The text a session opens with says never to write what a licensed professional must sign, and to record what it must meet and who signs it. | The owner's requirement, agreed by the owner on 2026-12-23. | "The opening text says" |
 
 ### Lines of reasoning are kept and not judged
 
@@ -127,6 +126,9 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `graph_report` answers what it could work out and names each check that did not run. reflow2 fails the whole call. | A shorter list must never read as a quieter design. | "`graph_report` fails the whole" |
 | `detect_gaps` does the same. | The same. | "`detect_gaps` fails the whole" |
 | `graph_report`'s measure of how parts are grouped is the same on every call. reflow2's moves in its last digit. | The parts are added in one fixed order. | "`graph_report`'s `allocation.modularity` differs in" |
+| The note that new words read like records already there names every one of them. reflow2 leaves out some once its index holds old copies of records. | The owner's word of 2026-12-23. | "The note that new" |
+| A hosted import that names nobody, with a status there is not, is refused for the status, with the list of statuses. reflow2 says nobody is named to sign. | The owner's word of 2026-12-23: it says what to put right. | "A hosted import that" |
+| When a requirement is split with the names `child_id` and `parent_id`, the child is the piece. reflow2 has the two the wrong way round, and records the whole as a piece of its piece. | The owner's word of 2026-12-23. | "A `decomposes` item of" |
 
 ### What a reply says to do next, where reflow2 names a tool or a skill that is not here
 

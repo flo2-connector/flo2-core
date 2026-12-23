@@ -110,6 +110,7 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
         Answer::Refusal(w)
         | Answer::BadArguments(w)
         | Answer::BadArgumentsWithData(w, _)
+        | Answer::NotAllowed(w)
         | Answer::Failure(w) => Err(w),
     }
 }

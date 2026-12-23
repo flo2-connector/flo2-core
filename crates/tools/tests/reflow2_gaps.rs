@@ -174,6 +174,7 @@ fn call(open: &Assembled, tool: &str, args: &Value) -> Result<Value, String> {
         Answer::Refusal(w)
         | Answer::BadArguments(w)
         | Answer::BadArgumentsWithData(w, _)
+        | Answer::NotAllowed(w)
         | Answer::Failure(w) => Err(w),
         other => panic!("{other:?}"),
     }
