@@ -38,7 +38,7 @@ fn record_line(record_type: &str, id: &str) -> String {
 }
 
 /// The set built fresh from a view: the one path that scans.
-fn fresh(view: &View) -> Contents {
+fn fresh(view: &dyn Reader) -> Contents {
     let mut set = Contents::new();
     for record_type in TYPES {
         for record in all(view.records_of_type(record_type)) {
@@ -114,8 +114,8 @@ impl InStepConsumer for Mirror {
     fn move_forward(
         &self,
         changes: &Changes,
-        _before: &View,
-        after: &View,
+        _before: &dyn Reader,
+        after: &dyn Reader,
         state: &DerivedState,
     ) -> Result<DerivedState, String> {
         self.calls.fetch_add(1, Ordering::Relaxed);

@@ -136,10 +136,23 @@ builds a result or moves one forward reads through the read asks of interface 3 
 set, a count, the design network, the centrality measure (which asks only whether its reader is stopped), the ids
 chained to a record (since 2026-12-17), and the whole state moved forward by a list of changes. So that work is
 tested alone against the stand-in reader of interface 3, with a read made to fail, the reader stopped, and a list
-written by hand. What still names a read view is what needs one. The asks of the table above are given a view
-because the state of `views` is attached to it, and only a view can have a state attached. And `graph` calls
-`views` at each commit with the view before and the view after, in a call whose shape is `graph`'s (interface 5,
-section 5). No ask of this document changed in what it is given or what it answers.
+written by hand.
+
+**What `views` is registered with, and what it is asked about (2026-12-23).** `views` names no open design and no read
+view of `graph`. It is registered with whatever tells it of each commit in step, and asked about a view of one commit;
+both are traits of interface 5 (section 5, "What each consumer asks"), answered in the program by `graph`'s open design
+and its read view, and in the tests by the stand-ins `graph` ships. Every ask of the table above is called as before.
+The asks are given a view of one commit because the state of `views` is attached to it, and nothing else can have one:
+a batch cannot be handed in. So registering, every ask, the state moved forward or dropped at a commit and a design
+that fails are tested alone.
+
+**The results a module holds (added 2026-12-23).** `search` holds the results of `views` and asks about whichever view
+it reads: how many records of a type its newest view holds, and the linked records of a hit in the view it was asked on.
+What it asks is a trait of two asks, answered by `views` in the program: the kept results of a view (the one thing of
+the paragraph above, for that view), and a record's neighbours in anything that answers the read asks. `views` ships a
+stand-in for it, behind the same build switch `stand-in`: the kept results of a view are then the stand-in above, made
+over the view at each ask, neighbours are read by `views`' own function, and a count of records it is given is answered
+as given.
 
 **The list to start is the one above (decided 2026-12-05).** Interface 4, section 9, names one more that the
 rules need, which snapshot holds which earlier content; it is added when the rule that needs it is brought over.
@@ -243,6 +256,12 @@ For step 4. That each result equals the same result built fresh is a point of in
 - Building each result, and moving the state forward by a list, run on the stand-in reader of interface 3 with no
   store and no open design: each equals the same result built fresh, and a read that fails or a reader that is
   stopped fails the build by name (added 2026-12-16; unit tests of `views`).
+- Every ask of this document runs on the stand-in design of interface 5, with nothing real below `views`: registering,
+  each result held, moved forward, dropped and built again, a read that fails at a commit or at an ask, a commit that
+  hands on "everything may have changed", a result a user keeps, and a design opened again. The checks of interface 5
+  and of this section that ran on a design in memory run there, and on RocksDB as before; and the same writes
+  committed to the stand-in and to the real design in memory get the same answers from `views`, with the same number of
+  builds (added 2026-12-23; `crates/views/tests`, the last in `the_real_design.rs`).
 - The ids chained to a record, held and changed in place, equal the ids read fresh: after any sequence of lists
   written at random, on the stand-in reader and a table of made-up names; and after any sequence of batches through
   real commits, on both stores, for every open increment, where a result held before a commit that names nothing of
@@ -277,6 +296,8 @@ same pull request.
 | A result its user keeps with the view (section 2) | `views::Views::kept`, `views::Views::keep` |
 | The ids chained to a record (section 2): the table `kinds` writes, the ask, the answer and what can be asked of it, and what made it (added 2026-12-17) | `views::Chains`, `views::Views::chained_to`, `views::ChainedTo`, `views::ChainedTo::contains`, `views::ChainedTo::count`, `views::ChainedTo::ids`, `views::ChainedTo::made_by`, `views::MadeBy` |
 | The kept results of one view, asked with no view (section 2): the seven asks as a trait, what `views` answers them with for a view, and a kept result of one type asked through it (added 2026-12-16) | `views::Kept`, `views::Views::of`, `views::KeptOf`, `views::kept`, `views::keep` |
+| The results a module holds and asks about whichever view it reads (section 2; added 2026-12-23) | `views::Results` |
+| A stand-in for them, for tests only, behind the build switch `stand-in` (section 2; added 2026-12-23) | `views::stand_in::StandInResults`, `views::stand_in::StandInResults::new`, `views::stand_in::StandInResults::with_records` |
 | A stand-in for the kept results, for tests only, behind the build switch `stand-in` (section 2): put over a reader, and given a network definition, the withdrawn ids, what withdraws a record, a count to answer, and since 2026-12-17 the table of chains (added 2026-12-16) | `views::stand_in::StandInKept`, `views::stand_in::StandInKept::over`, `views::stand_in::StandInKept::with_chains`, `views::stand_in::StandInKept::with_network`, `views::stand_in::StandInKept::with_withdrawn`, `views::stand_in::StandInKept::with_withdrawn_by`, `views::stand_in::StandInKept::with_count` |
 | A result could not be built, and which result (section 4) | `views::ViewsError`, `views::Derived`, `views::Derived::name` |
 | Read by a test: how many times a result was built from a view (section 8) | `views::Views::builds` |
@@ -318,16 +339,18 @@ views::Network::link_count(&self) -> usize
 views::Network::links(&self) -> impl Iterator<Item = (usize, usize)> + '_
 views::Network::neighbours(&self, index: usize) -> &[usize]
 views::Network::record_type(&self, index: usize) -> &str
+views::Results::kept_of<'a>(&'a self, view: &'a dyn CommitView) -> Box<dyn Kept + 'a>
+views::Results::neighbours(&self, reader: &dyn Reader, id: &str, link_types: Option<&[String]>) -> Result<Vec<Neighbour>, ViewsError>
 views::Views::builds(&self, result: Derived) -> u64
-views::Views::centrality(&self, view: &View) -> Result<Arc<Centrality>, ViewsError>
-views::Views::chained_to(&self, view: &View, end: &str) -> Result<ChainedTo, ViewsError>
-views::Views::count(&self, view: &View, which: Count<'_>) -> Result<u64, ViewsError>
-views::Views::is_withdrawn(&self, view: &View, id: &str) -> Result<bool, ViewsError>
-views::Views::keep<T: Any + Send + Sync>(&self, view: &View, name: &'static str, result: Arc<T>) -> Arc<T>
-views::Views::kept<T: Any + Send + Sync>(&self, view: &View, name: &'static str) -> Option<Arc<T>>
-views::Views::network(&self, view: &View) -> Result<Arc<Network>, ViewsError>
-views::Views::of<'a>(&'a self, view: &'a View) -> KeptOf<'a>
-views::Views::register(design: &Design, definitions: Definitions) -> Result<Self, GraphError>
+views::Views::centrality(&self, view: &dyn CommitView) -> Result<Arc<Centrality>, ViewsError>
+views::Views::chained_to(&self, view: &dyn CommitView, end: &str) -> Result<ChainedTo, ViewsError>
+views::Views::count(&self, view: &dyn CommitView, which: Count<'_>) -> Result<u64, ViewsError>
+views::Views::is_withdrawn(&self, view: &dyn CommitView, id: &str) -> Result<bool, ViewsError>
+views::Views::keep<T: Any + Send + Sync>(&self, view: &dyn CommitView, name: &'static str, result: Arc<T>) -> Arc<T>
+views::Views::kept<T: Any + Send + Sync>(&self, view: &dyn CommitView, name: &'static str) -> Option<Arc<T>>
+views::Views::network(&self, view: &dyn CommitView) -> Result<Arc<Network>, ViewsError>
+views::Views::of<'a>(&'a self, view: &'a dyn CommitView) -> KeptOf<'a>
+views::Views::register(design: &dyn TellsInStep, definitions: Definitions) -> Result<Self, GraphError>
 views::Withdrawn::is_withdrawn_in(&self, view: &dyn Reader, id: &str) -> Result<bool, GraphError>
 views::keep<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str, result: Arc<T>) -> Arc<T>
 views::kept<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str) -> Option<Arc<T>>
@@ -337,4 +360,6 @@ views::stand_in::StandInKept::with_count(self, which: Count<'_>, n: u64) -> Self
 views::stand_in::StandInKept::with_network(self, definition: NetworkDefinition) -> Self
 views::stand_in::StandInKept::with_withdrawn(self, ids: &[&str]) -> Self
 views::stand_in::StandInKept::with_withdrawn_by(self, definition: Withdrawn) -> Self
+views::stand_in::StandInResults::new() -> Self
+views::stand_in::StandInResults::with_records(self, record_type: &str, n: u64) -> Self
 ```

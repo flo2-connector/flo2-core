@@ -147,9 +147,14 @@ field added. It keeps no index: records by a property are found for any property
 record's stamps are the ones it was given, and a record given none has no time recorded. It knows only the
 full-text properties it was given: a type given none answers none, whatever its records hold, and its full-text mark
 is empty whatever it was given, so the mark does not change when a full-text property is added or dropped (changed
-2026-12-16; before, it knew no full-text property at all). It carries no derived result, so `views` keeps nothing
-on it (interface 14, section 2, has a stand-in of its own). The links at a record come in the order of their type's
-name, where a view orders the types by their stored codes. It writes nothing and stays at commit number 1.
+2026-12-16; before, it knew no full-text property at all). The links at a record come in the order of their type's
+name, where a view orders the types by their stored codes. It writes nothing, and its commit number never changes. Made
+by itself it is at commit 1, holds no list of changes and has no place for a derived result, so `views` works each one
+out again at every ask (interface 14, section 2, has a stand-in of its own). Since 2026-12-23 it is also what a view of
+the stand-in design is, and then it has its commit's number, the lists of changes and a place for each in-step
+consumer's state ([interface 5](05-list-of-changes.md), section 5, "A stand-in for the open design"). For writing one
+content after another, a record or a link can be taken out of it, a record with its links; and a counter or a stop
+signal is put around a copy of it as around a view.
 
 ### Asked of a write batch only
 
@@ -419,7 +424,7 @@ with.
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
 | A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20); and the same signal raised of itself too at a time, for one design's part of a call to every design of a hub, with whether that time stopped a reader (since 2026-12-22) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::StopSignal::with_time`, `graph::StopSignal::time_stopped_it`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
-| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
+| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16); a record or a link taken out of it, and a counter or a stop signal put around a copy (added 2026-12-23) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::without_record`, `graph::stand_in::StandInReader::without_link`, `graph::stand_in::StandInReader::with_counter`, `graph::stand_in::StandInReader::with_stop`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
 | Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
@@ -529,8 +534,12 @@ graph::stand_in::StandInReader::failing(self, read: ReadKind, type_name: Option<
 graph::stand_in::StandInReader::new() -> Self
 graph::stand_in::StandInReader::stop(&self)
 graph::stand_in::StandInReader::stopped_from_read(self, n: u64) -> Self
+graph::stand_in::StandInReader::with_counter(&self, counter: ReadCounter) -> Self
 graph::stand_in::StandInReader::with_fulltext(self, record_type: &str, names: &[&str]) -> Self
 graph::stand_in::StandInReader::with_link(self, link_type: &str, from: &str, to: &str, properties: Properties) -> Self
 graph::stand_in::StandInReader::with_record(self, record_type: &str, id: &str, properties: Properties) -> Self
 graph::stand_in::StandInReader::with_stamps(self, record_type: &str, id: &str, stamps: Stamps) -> Self
+graph::stand_in::StandInReader::with_stop(&self, stop: StopSignal) -> Self
+graph::stand_in::StandInReader::without_link(self, link_type: &str, from: &str, to: &str) -> Self
+graph::stand_in::StandInReader::without_record(self, record_type: &str, id: &str) -> Self
 ```

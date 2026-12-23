@@ -11,8 +11,10 @@
 //! - [`Batch`]: the writes made so far over a view; committed whole into a [`Receipt`] with its [`ChangeList`], or
 //!   discarded.
 //! - [`Rule`]: what a kind registers, run at the points of interface 4. `graph` holds no rule about any one kind.
-//! - `stand_in::StandInReader`, with the `stand-in` feature only: a design held in memory that answers [`Reader`]
-//!   with no store and no schema, for the tests of a module that reads through the trait.
+//! - [`TellsInStep`], [`TellsFollowers`] and [`CommitView`]: the open design and a view of it as the two consumers of
+//!   the list of changes ask them, `views` and `search`.
+//! - `stand_in::StandInReader` and `stand_in::StandInDesign`, with the `stand-in` feature only: a design held in memory
+//!   that answers [`Reader`], and one that commits, with no store and no schema, for the tests of the modules above.
 //!
 //! ```
 //! use graph::{Design, Expect, Reader, WriterFacts, props};
@@ -47,8 +49,8 @@ mod open;
 mod rules;
 mod runs;
 mod stamps;
-/// A stand-in for a read view, for the tests of a module that reads through [`Reader`]. Built only with the
-/// `stand-in` feature.
+/// Stand-ins for a read view and for an open design that commits, for the tests of a module that reads through
+/// [`Reader`] or follows the lists of changes. Built only with the `stand-in` feature.
 #[cfg(feature = "stand-in")]
 pub mod stand_in;
 mod view;
@@ -60,8 +62,8 @@ use serde::{Deserialize, Serialize};
 
 pub use batch::{Batch, ImportFault, ImportReport, ImportWrite, Mark, Receipt, WriteOutcome};
 pub use changes::{
-    Bell, Change, ChangeList, Changes, ConsumerFailure, ConsumerId, DerivedState, FollowerId,
-    InStepConsumer, LIST_LIMIT, LISTS_KEPT, ListsAfter,
+    Bell, Change, ChangeList, Changes, CommitView, ConsumerFailure, ConsumerId, DerivedState,
+    FollowerId, InStepConsumer, LIST_LIMIT, LISTS_KEPT, ListsAfter, TellsFollowers, TellsInStep,
 };
 pub use clean::{SanitizeReport, sanitize_text};
 pub use hash::content_hash;

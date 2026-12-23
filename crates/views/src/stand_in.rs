@@ -1,6 +1,7 @@
 //! A stand-in for the kept results, for tests: it answers [`Kept`] over any reader, with no open design and
 //! nothing registered. A module that reads the kept results through `&dyn Kept` is tested alone against it. It is
-//! built only with the `stand-in` feature, which a module turns on for its tests.
+//! built only with the `stand-in` feature, which a module turns on for its tests. [`StandInResults`], at its end, is
+//! the stand-in for a module that holds a [`Results`] and asks about whichever view it reads.
 //!
 //! What it works out as `views` does, by `views`' own code:
 //!
@@ -35,14 +36,14 @@ use std::any::Any;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
-use graph::{GraphError, Reader};
+use graph::{CommitView, GraphError, Reader};
 
 use crate::centrality::Centrality;
 use crate::chains::{ChainedTo, Chains};
 use crate::counts::{Count, Counts};
 use crate::network::{Network, NetworkDefinition};
 use crate::state::lock;
-use crate::{Derived, Kept, ViewsError, Withdrawn};
+use crate::{Derived, Kept, Neighbour, Results, ViewsError, Withdrawn, neighbours};
 
 /// The kept results of whatever design `reader` reads, answering [`Kept`]. The module's own documentation says what
 /// it works out as `views` does and what it only stores.
@@ -238,12 +239,52 @@ impl Kept for StandInKept<'_> {
     }
 }
 
+/// The derived results of whatever view is asked about, answering [`Results`]: the kept results of a view are a
+/// [`StandInKept`] made over it at each ask, so nothing is attached to the view or held from one ask to the next, and
+/// a record's neighbours are read by `views`' own function. A count it was given is answered as given, of every view.
+#[derive(Debug, Clone, Default)]
+pub struct StandInResults {
+    records: BTreeMap<String, u64>,
+}
+
+impl StandInResults {
+    /// Results with no count given.
+    pub fn new() -> Self {
+        StandInResults::default()
+    }
+
+    /// These results with `n` as the number of records of `record_type`, whatever a view holds.
+    pub fn with_records(mut self, record_type: &str, n: u64) -> Self {
+        self.records.insert(record_type.to_string(), n);
+        self
+    }
+}
+
+impl Results for StandInResults {
+    fn kept_of<'a>(&'a self, view: &'a dyn CommitView) -> Box<dyn Kept + 'a> {
+        let kept = self
+            .records
+            .iter()
+            .fold(StandInKept::over(view), |kept, (record_type, n)| {
+                kept.with_count(Count::Records(record_type), *n)
+            });
+        Box::new(kept)
+    }
+
+    fn neighbours(
+        &self,
+        reader: &dyn Reader,
+        id: &str,
+        link_types: Option<&[String]>,
+    ) -> Result<Vec<Neighbour>, ViewsError> {
+        neighbours(reader, id, link_types)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
-    use graph::stand_in::StandInReader;
-    use graph::{Design, Expect, ReadCounter, ReadKind, StopSignal, WriterFacts, props};
+    use graph::stand_in::{StandInDesign, StandInReader};
+    use graph::{ReadCounter, ReadKind, StopSignal, props};
 
     use crate::{Definitions, Views, keep, kept};
 
@@ -293,39 +334,24 @@ mod tests {
         }
     }
 
-    fn empty() -> Design {
-        Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap()
+    fn empty() -> StandInDesign {
+        StandInDesign::new("0123456789abcdef", StandInReader::new())
     }
 
     /// Write a star into `design`: one capability that satisfies three requirements, and a fourth requirement
     /// nothing satisfies.
-    fn fill(design: &Design) {
-        let mut batch = design
-            .batch(Duration::from_secs(1), WriterFacts::nobody("test"))
-            .unwrap();
-        for id in ["req:a", "req:b", "req:c", "req:lone"] {
-            let properties = props! {"name" => id, "statement" => "It works."};
-            batch
-                .put_record("Requirement", id, properties, Expect::New)
-                .unwrap();
-        }
-        let properties = props! {"name" => "Hub", "description" => "Does it."};
-        batch
-            .put_record("Capability", "cap:hub", properties, Expect::New)
-            .unwrap();
-        for to in ["req:a", "req:b", "req:c"] {
-            batch
-                .put_link(
-                    "SATISFIES",
-                    "Capability",
-                    "cap:hub",
-                    "Requirement",
-                    to,
-                    props! {},
-                )
-                .unwrap();
-        }
-        batch.commit().unwrap();
+    fn fill(design: &StandInDesign) {
+        design.commit(|mut d| {
+            for id in ["req:a", "req:b", "req:c", "req:lone"] {
+                let properties = props! {"name" => id, "statement" => "It works."};
+                d = d.with_record("Requirement", id, properties);
+            }
+            for to in ["req:a", "req:b", "req:c"] {
+                d = d.with_link("SATISFIES", "cap:hub", to, props! {});
+            }
+            let properties = props! {"name" => "Hub", "description" => "Does it."};
+            d.with_record("Capability", "cap:hub", properties)
+        });
     }
 
     #[test]
@@ -368,8 +394,8 @@ mod tests {
         fill(&design);
 
         let view = design.view();
-        let real = views.of(&view);
-        let stand_in = StandInKept::over(&view).with_network(network_definition());
+        let real = views.of(&*view);
+        let stand_in = StandInKept::over(&*view).with_network(network_definition());
         assert_eq!(stand_in.network().unwrap(), real.network().unwrap());
         assert_eq!(stand_in.centrality().unwrap(), real.centrality().unwrap());
         for which in [
@@ -427,7 +453,7 @@ mod tests {
         fill(&design);
 
         let view = design.view();
-        let none_given = StandInKept::over(&view);
+        let none_given = StandInKept::over(&*view);
         assert!(matches!(
             none_given.network(),
             Err(ViewsError::NotBuilt {
@@ -525,27 +551,17 @@ mod tests {
         let design = empty();
         let views = Views::register(&design, definitions()).unwrap();
         fill(&design);
-        let mut batch = design
-            .batch(Duration::from_secs(1), WriterFacts::nobody("test"))
-            .unwrap();
-        for (id, status) in [("dec:drop", "accepted"), ("dec:maybe", "proposed")] {
-            let properties = props! {
-                "name" => id, "status" => status, "rationale" => "r", "question" => "q", "decision" => "d"
-            };
-            batch
-                .put_record("Decision", id, properties, Expect::New)
-                .unwrap();
-        }
-        for (from, to) in [("dec:drop", "req:a"), ("dec:maybe", "req:b")] {
-            batch
-                .put_link("OBSOLETES", "Decision", from, "Requirement", to, props! {})
-                .unwrap();
-        }
-        batch.commit().unwrap();
+        design.commit(|mut d| {
+            for (id, status) in [("dec:drop", "accepted"), ("dec:maybe", "proposed")] {
+                d = d.with_record("Decision", id, props! {"name" => id, "status" => status});
+            }
+            d.with_link("OBSOLETES", "dec:drop", "req:a", props! {})
+                .with_link("OBSOLETES", "dec:maybe", "req:b", props! {})
+        });
 
         let view = design.view();
-        let real = views.of(&view);
-        let stand_in = StandInKept::over(&view).with_withdrawn_by(definitions().withdrawn);
+        let real = views.of(&*view);
+        let stand_in = StandInKept::over(&*view).with_withdrawn_by(definitions().withdrawn);
         for id in ["req:a", "req:b", "req:c", "nobody"] {
             assert_eq!(stand_in.is_withdrawn(id), real.is_withdrawn(id), "{id}");
         }
@@ -553,37 +569,27 @@ mod tests {
     }
 
     /// The ids chained to a record are worked out from the reader by `views`' own code, once for each record asked
-    /// about: over a view of a real design the stand-in answers the result `Views` holds for that view, the same in
+    /// about: over a view of a design the stand-in answers the result `Views` holds for that view, the same in
     /// everything it holds and in what it says made it. `Views` built its result two commits earlier and changed it
     /// in place at each commit since; the stand-in builds its own fresh from the last view. So this is also the
-    /// check that a result moved forward through real commits equals one built fresh, the rule's name, its version
+    /// check that a result moved forward through commits equals one built fresh, the rule's name, its version
     /// and the commit it is current at among what is compared.
     #[test]
     fn given_the_table_of_chains_it_answers_what_views_answers_after_commits() {
         let design = empty();
         let views = Views::register(&design, definitions()).unwrap();
         fill(&design);
-        let batch = || {
-            design
-                .batch(Duration::from_secs(1), WriterFacts::nobody("test"))
-                .unwrap()
-        };
-        let mut b = batch();
-        let open = props! {"name" => "The first increment", "status" => "planned"};
-        b.put_record("DesignEpoch", "epoch:one", open, Expect::New)
-            .unwrap();
-        b.put_link(
-            "SCHEDULED_FOR",
-            "Requirement",
-            "req:a",
-            "DesignEpoch",
-            "epoch:one",
-            props! {},
-        )
-        .unwrap();
-        b.commit().unwrap();
+        design.commit(|d| {
+            let open = props! {"name" => "The first increment", "status" => "planned"};
+            d.with_record("DesignEpoch", "epoch:one", open).with_link(
+                "SCHEDULED_FOR",
+                "req:a",
+                "epoch:one",
+                props! {},
+            )
+        });
         let first = design.view();
-        let held = views.chained_to(&first, "epoch:one").unwrap();
+        let held = views.chained_to(&*first, "epoch:one").unwrap();
         let ids =
             |result: &ChainedTo| -> BTreeSet<String> { result.ids().map(str::to_string).collect() };
         let set =
@@ -594,54 +600,23 @@ mod tests {
 
         // Two commits: a file that realizes the capability, and a second requirement scheduled; then the first
         // requirement taken out of the plan.
-        let mut b = batch();
-        b.put_record(
-            "Artifact",
-            "art:hub",
-            props! {"name" => "hub.rs"},
-            Expect::New,
-        )
-        .unwrap();
-        b.put_link(
-            "REALIZES",
-            "Artifact",
-            "art:hub",
-            "Capability",
-            "cap:hub",
-            props! {},
-        )
-        .unwrap();
-        b.put_link(
-            "SCHEDULED_FOR",
-            "Requirement",
-            "req:lone",
-            "DesignEpoch",
-            "epoch:one",
-            props! {},
-        )
-        .unwrap();
-        b.commit().unwrap();
+        design.commit(|d| {
+            d.with_record("Artifact", "art:hub", props! {"name" => "hub.rs"})
+                .with_link("REALIZES", "art:hub", "cap:hub", props! {})
+                .with_link("SCHEDULED_FOR", "req:lone", "epoch:one", props! {})
+        });
         let second = design.view();
-        let after_one = views.chained_to(&second, "epoch:one").unwrap();
+        let after_one = views.chained_to(&*second, "epoch:one").unwrap();
         assert_eq!(
             ids(&after_one),
             set(&["epoch:one", "req:a", "cap:hub", "art:hub", "req:lone"])
         );
-        let mut b = batch();
-        b.delete_link("SCHEDULED_FOR", "req:a", "epoch:one")
-            .unwrap();
-        b.put_link(
-            "SCHEDULED_FOR",
-            "Requirement",
-            "req:b",
-            "DesignEpoch",
-            "epoch:one",
-            props! {},
-        )
-        .unwrap();
-        b.commit().unwrap();
+        design.commit(|d| {
+            d.without_link("SCHEDULED_FOR", "req:a", "epoch:one")
+                .with_link("SCHEDULED_FOR", "req:b", "epoch:one", props! {})
+        });
         let last = design.view();
-        let moved = views.chained_to(&last, "epoch:one").unwrap();
+        let moved = views.chained_to(&*last, "epoch:one").unwrap();
         assert_eq!(
             views.builds(Derived::ChainedTo),
             1,
@@ -676,8 +651,8 @@ mod tests {
         assert_eq!(results.chained_to("epoch:none").unwrap().count(), 1);
         assert_eq!(counter.total(), asked + 1);
         // The views of the two commits before still answer as each was.
-        assert_eq!(views.chained_to(&first, "epoch:one").unwrap(), held);
-        assert_eq!(views.chained_to(&second, "epoch:one").unwrap(), after_one);
+        assert_eq!(views.chained_to(&*first, "epoch:one").unwrap(), held);
+        assert_eq!(views.chained_to(&*second, "epoch:one").unwrap(), after_one);
     }
 
     #[test]
@@ -685,7 +660,7 @@ mod tests {
         let design = empty();
         fill(&design);
         let view = design.view();
-        let none = StandInKept::over(&view);
+        let none = StandInKept::over(&*view);
         let failed = none.chained_to("epoch:one").unwrap_err();
         assert_eq!(
             failed.to_string(),

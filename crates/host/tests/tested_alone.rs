@@ -33,9 +33,9 @@
 //!
 //! What this file cannot see: a method called on a value whose type is never named, and what a plain type's own
 //! method does. A function counts as asked when one of its name is called in those tests: which type it was called on
-//! is not read. `store`'s stand-in holds the real in-memory store inside, with failures put in, and the stand-in for
-//! the kept results builds with the functions of `views` itself: a module tested on them is tested with no name of
-//! the real thing, not with none of its lines run.
+//! is not read. `store`'s stand-in holds the real in-memory store inside, with failures put in, and the stand-ins for
+//! the results of `views` build and read with the functions of `views` itself: a module tested on them is tested with
+//! no name of the real thing, not with none of its lines run.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -99,12 +99,55 @@ const ALONE: &[Alone] = &[
             "tests/list_of_changes.rs",
             "tests/read_view_and_write_batch.rs",
             "tests/the_smaller_asks.rs",
+            "tests/the_stand_in_design.rs",
             "tests/words_and_answers.rs",
             "src/clean.rs",
             "src/runs.rs",
         ],
         // `graph` asks this one of the module above, at each commit; the tests answer it.
         not_asked: &["graph::InStepConsumer::move_forward"],
+    },
+    // On `graph`'s stand-in design and reader. No function of it opens anything: it is registered with a design, and
+    // asked about a view, through the traits `graph` states for its consumers. `tests/the_real_design.rs` holds the
+    // stand-in and the real design to the same answers, and the checks run on the real one over RocksDB too.
+    Alone {
+        module: "views",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[
+            "tests/common/mod.rs",
+            "tests/a_design_that_fails.rs",
+            "tests/derived_results.rs",
+            "tests/list_of_changes.rs",
+            "src/centrality.rs",
+            "src/chains.rs",
+            "src/discontinued.rs",
+            "src/neighbours.rs",
+            "src/network.rs",
+            "src/stand_in.rs",
+            "src/state.rs",
+        ],
+        not_asked: &[],
+    },
+    // On the stand-in design and reader of `graph` and the stand-in results of `views`; the index is its own, over
+    // Tantivy, in every test. `tests/the_real_design.rs` holds the stand-ins and the real two to the same answers.
+    Alone {
+        module: "search",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[
+            "tests/common/mod.rs",
+            "tests/a_design_that_fails.rs",
+            "tests/like_reflow2.rs",
+            "tests/list_of_changes.rs",
+            "tests/one_writer.rs",
+            "tests/text_search.rs",
+            "src/follow.rs",
+            "src/hits.rs",
+            "src/index.rs",
+            "src/rebuild.rs",
+        ],
+        not_asked: &[],
     },
     // On a view of two lists and a stand-in for what the kinds say, both written in its own tests.
     Alone {
@@ -135,21 +178,9 @@ struct NotYet {
 
 /// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
 /// written so that it is tested alone from its first change.
-const ALLOWED_NOT_YET: usize = 9;
+const ALLOWED_NOT_YET: usize = 7;
 
 const NOT_YET: &[NotYet] = &[
-    NotYet {
-        module: "views",
-        needs: &["graph"],
-        why: "every result is built, and moved forward by a list, on a stand-in reader; but the state is attached \
-              to a view of a real open design, so no ask of `Views` can be made without one",
-    },
-    NotYet {
-        module: "search",
-        needs: &["graph", "views"],
-        why: "what it writes to the index and reads for a hit is tested on stand-ins; but `Search` is attached to \
-              a real open design, whose lists it follows, and is asked with a view of it",
-    },
     NotYet {
         module: "kinds",
         needs: &["graph", "search", "views"],
@@ -252,14 +283,19 @@ const PLAIN: &[(&str, &[&str])] = &[
         "graph",
         &[
             // The traits a stand-in answers, or a module answers for `graph`.
+            "graph::CommitView",
             "graph::InStepConsumer",
             "graph::Reader",
-            // Values.
+            "graph::TellsFollowers",
+            "graph::TellsInStep",
+            // Values. A bell is a function the module below is handed, and a read counter a count a test begins at zero.
+            "graph::Bell",
             "graph::ById",
             "graph::Change",
             "graph::ChangeList",
             "graph::Changes",
             "graph::CommitNumber",
+            "graph::ConsumerFailure",
             "graph::ConsumerId",
             "graph::DerivedState",
             "graph::FollowerId",
@@ -268,23 +304,29 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::ListsAfter",
             "graph::Place",
             "graph::Properties",
+            "graph::ReadCounter",
+            "graph::ReadKind",
             "graph::Record",
             "graph::StopSignal",
             "graph::Stream",
             "graph::Value",
-            // Functions of their arguments alone.
+            // Functions of their arguments alone. `props` writes properties out: it is `schema`'s, handed on.
             "graph::fnv1a",
+            "graph::props",
         ],
     ),
     (
         "views",
         &[
-            // The trait a stand-in answers, and its two typed asks.
+            // The traits a stand-in answers, and the two typed asks of the first.
             "views::Kept",
+            "views::Results",
             "views::keep",
             "views::kept",
             // Values.
             "views::Count",
+            "views::Derived",
+            "views::Direction",
             "views::Neighbour",
             "views::Network",
             "views::NetworkDefinition",

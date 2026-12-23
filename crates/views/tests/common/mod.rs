@@ -1,113 +1,409 @@
-//! Helpers shared by `views`' checks. Each check runs on both store backends: it is written once as
-//! `fn the_check(backend: Backend)`, and `on_both_backends!(the_check)` makes the tests `the_check::in_memory` and,
-//! with `views`' `rocksdb` feature, `the_check::on_rocksdb`.
+//! Helpers shared by `views`' checks. Each check is written once as `fn the_check(backend: Backend)`, and
+//! `on_both_backends!(the_check)` makes the tests `the_check::in_memory`, on the stand-in design `graph` ships
+//! (`graph::stand_in::StandInDesign`), so with nothing real below `views` (`crates/host/tests/tested_alone.rs` reads
+//! that from these files; since 2026-12-23), and, with `views`' `rocksdb` feature, `the_check::on_rocksdb`, on
+//! `graph`'s open design over RocksDB. What holds the stand-in to the real design in memory is `the_real_design.rs`.
+//!
+//! A check writes through [`batch`], whose asks are named as a batch's of `graph` are. On the stand-in a write is
+//! refused here, in the test's own words, where `graph` would refuse it: a record to be made that is there, a change
+//! to one that is not, a link with an end that is missing.
 #![allow(dead_code, unused_imports, unused_macros)]
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::ops::Deref;
+#[cfg(feature = "rocksdb")]
 use std::path::PathBuf;
+use std::sync::Arc;
+#[cfg(feature = "rocksdb")]
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(feature = "rocksdb")]
 use std::time::Duration;
 
+use graph::stand_in::{StandInDesign, StandInReader};
+#[cfg(feature = "rocksdb")]
+use graph::{Batch, Design, Identity, Mark, OpenMode, Place, WriterFacts};
 use graph::{
-    Batch, Design, GraphError, Identity, OpenMode, Place, Properties, ReadCounter, ReadKind,
-    Reader, Value, View, WriterFacts,
+    Change, ChangeList, CommitView, ConsumerFailure, ConsumerId, GraphError, InStepConsumer, Link,
+    Properties, ReadCounter, ReadKind, Reader, StopSignal, TellsInStep, Value,
 };
-use views::{Chains, Definitions, NetworkDefinition, Views, Withdrawn};
+use views::{Chains, Definitions, Derived, NetworkDefinition, Views, Withdrawn};
 
-/// Which store a check runs on.
+/// Which design a check runs on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Backend {
-    /// The in-memory store.
+    /// `graph`'s stand-in design, held in memory.
     Memory,
-    /// RocksDB, in a folder of its own under cargo's place for integration tests' files.
+    /// `graph`'s open design on RocksDB, in a folder of its own under cargo's place for integration tests' files.
     #[cfg(feature = "rocksdb")]
     RocksDb,
 }
 
-/// A design made for one check on one backend. It reads as the [`Design`] it holds; a RocksDB design's folder is
-/// removed when it is let go.
+/// A design made for one check on one backend. A RocksDB design's folder is removed when it is let go.
 pub struct TestDesign {
-    design: Option<Design>,
-    folder: Option<PathBuf>,
+    held: Held,
 }
 
-impl Deref for TestDesign {
-    type Target = Design;
+enum Held {
+    StandIn(StandInDesign),
+    #[cfg(feature = "rocksdb")]
+    Real(OnDisk),
+}
 
-    fn deref(&self) -> &Design {
+/// `graph`'s open design on RocksDB, in a folder removed when it is let go.
+#[cfg(feature = "rocksdb")]
+pub struct OnDisk {
+    design: Option<Design>,
+    folder: PathBuf,
+}
+
+#[cfg(feature = "rocksdb")]
+impl OnDisk {
+    pub fn new() -> OnDisk {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let folder = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
+            "views-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        if folder.exists() {
+            std::fs::remove_dir_all(&folder).expect("an old folder removed");
+        }
+        let design = Design::open(
+            schema::the_schema(),
+            &Place::Folder(folder.clone()),
+            OpenMode::MakeNew,
+            Some(Identity::new("0123456789abcdef", "test-design")),
+        )
+        .expect("a new design");
+        OnDisk {
+            design: Some(design),
+            folder,
+        }
+    }
+
+    pub fn design(&self) -> &Design {
         self.design.as_ref().expect("the design is held")
     }
 }
 
-impl Drop for TestDesign {
+#[cfg(feature = "rocksdb")]
+impl Drop for OnDisk {
     fn drop(&mut self) {
         drop(self.design.take());
-        if let Some(folder) = &self.folder {
-            let _ = std::fs::remove_dir_all(folder);
-        }
+        let _ = std::fs::remove_dir_all(&self.folder);
     }
 }
 
 impl Backend {
     /// A new design on this backend.
     pub fn design(self) -> TestDesign {
-        let (place, folder) = match self {
-            Backend::Memory => (Place::Memory, None),
-            #[cfg(feature = "rocksdb")]
-            Backend::RocksDb => {
-                static NEXT: AtomicU64 = AtomicU64::new(0);
-                let folder = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
-                    "views-{}-{}",
-                    std::process::id(),
-                    NEXT.fetch_add(1, Ordering::Relaxed)
-                ));
-                if folder.exists() {
-                    std::fs::remove_dir_all(&folder).expect("an old folder removed");
-                }
-                (Place::Folder(folder.clone()), Some(folder))
+        let held = match self {
+            Backend::Memory => {
+                Held::StandIn(StandInDesign::new("0123456789abcdef", StandInReader::new()))
             }
+            #[cfg(feature = "rocksdb")]
+            Backend::RocksDb => Held::Real(OnDisk::new()),
         };
-        let design = Design::open(
-            schema::the_schema(),
-            &place,
-            OpenMode::MakeNew,
-            Some(Identity::new("0123456789abcdef", "test-design")),
-        )
-        .expect("a new design");
-        TestDesign {
-            design: Some(design),
-            folder,
+        TestDesign { held }
+    }
+}
+
+impl TellsInStep for TestDesign {
+    fn register_in_step(
+        &self,
+        consumer: Arc<dyn InStepConsumer>,
+    ) -> Result<ConsumerId, GraphError> {
+        match &self.held {
+            Held::StandIn(design) => design.register_in_step(consumer),
+            #[cfg(feature = "rocksdb")]
+            Held::Real(real) => real.design().register_in_step(consumer),
         }
     }
 }
 
 impl TestDesign {
-    /// Close the design and open it again from where it is kept, as the next run of the program would: a RocksDB
-    /// store is closed and opened again from its folder; an in-memory store, which cannot outlive its program, is
-    /// handed back and the design opened on it again. Every other handle on the design must be let go first.
-    pub fn reopen(mut self) -> TestDesign {
-        let design = self.design.take().expect("the design is held");
-        let store = design
-            .into_store()
-            .unwrap_or_else(|_| panic!("another handle still holds the design"));
-        let reopened = match &self.folder {
-            None => Design::from_store(schema::the_schema(), store, None).expect("opened again"),
-            Some(folder) => {
+    /// The view of the last commit.
+    pub fn view(&self) -> Arc<dyn CommitView + Send + Sync> {
+        match &self.held {
+            Held::StandIn(design) => design.view(),
+            #[cfg(feature = "rocksdb")]
+            Held::Real(real) => Arc::new(real.design().view()),
+        }
+    }
+
+    /// The view of the last commit, with `counter` put around it.
+    pub fn counted(&self, counter: ReadCounter) -> Arc<dyn CommitView> {
+        match &self.held {
+            Held::StandIn(design) => Arc::new(design.view().with_counter(counter)),
+            #[cfg(feature = "rocksdb")]
+            Held::Real(real) => Arc::new(real.design().view().with_counter(counter)),
+        }
+    }
+
+    /// The view of the last commit, with `stop` put around it.
+    pub fn stopped_by(&self, stop: StopSignal) -> Arc<dyn CommitView> {
+        match &self.held {
+            Held::StandIn(design) => Arc::new(design.view().with_stop(stop)),
+            #[cfg(feature = "rocksdb")]
+            Held::Real(real) => Arc::new(real.design().view().with_stop(stop)),
+        }
+    }
+
+    /// Have an ask of the kind `read` that names `type_name` fail as `graph` fails one for a type its schema does not
+    /// know, in `words`. The real design does so of itself.
+    pub fn does_not_know(&self, read: ReadKind, type_name: &str, words: &str) {
+        match &self.held {
+            Held::StandIn(design) => design.fail(read, Some(type_name), words),
+            #[cfg(feature = "rocksdb")]
+            Held::Real(_) => {}
+        }
+    }
+
+    /// Close the design and open it again from where it is kept, as the next run of the program would. Every other
+    /// handle on the design must be let go first.
+    pub fn reopen(self) -> TestDesign {
+        let held = match self.held {
+            Held::StandIn(design) => Held::StandIn(design.reopened()),
+            #[cfg(feature = "rocksdb")]
+            Held::Real(mut real) => {
+                let store = real
+                    .design
+                    .take()
+                    .expect("the design is held")
+                    .into_store()
+                    .unwrap_or_else(|_| panic!("another handle still holds the design"));
                 store.close().expect("closed");
-                Design::open(
-                    schema::the_schema(),
-                    &Place::Folder(folder.clone()),
-                    OpenMode::OpenExisting,
-                    None,
-                )
-                .expect("opened again")
+                real.design = Some(
+                    Design::open(
+                        schema::the_schema(),
+                        &Place::Folder(real.folder.clone()),
+                        OpenMode::OpenExisting,
+                        None,
+                    )
+                    .expect("opened again"),
+                );
+                Held::Real(real)
             }
         };
-        TestDesign {
-            design: Some(reopened),
-            folder: self.folder.take(),
+        TestDesign { held }
+    }
+
+    /// What has been read of the design since it was opened. On RocksDB it is counted at the store: the values it
+    /// copied out and the keys a scan or a count passed over. On the stand-in it is the asks made of its views, but
+    /// for the ask for a state kept with one, which reads nothing of the design.
+    pub fn read(&self) -> u64 {
+        match &self.held {
+            Held::StandIn(design) => {
+                let counter = design.counter();
+                counter.total() - counter.get(ReadKind::Derived)
+            }
+            #[cfg(feature = "rocksdb")]
+            Held::Real(real) => {
+                let stats = real.design().store_stats();
+                stats.values_copied_out + stats.keys_passed_over
+            }
         }
+    }
+}
+
+/// What a put of a record says about the record already there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Expect {
+    /// It must not exist yet.
+    New,
+    /// Either.
+    Either,
+}
+
+/// What a commit answers, as `graph`'s receipt does.
+pub struct Receipt {
+    pub committed: bool,
+    pub commit: graph::CommitNumber,
+    pub changes: ChangeList,
+    pub consumer_failures: Vec<ConsumerFailure>,
+}
+
+/// The writes of one commit, made one by one.
+pub enum TestBatch {
+    /// What the stand-in design is to hold, and the design.
+    StandIn(StandInDesign, Box<StandInReader>),
+    #[cfg(feature = "rocksdb")]
+    Real(Box<Batch>),
+}
+
+/// A point in a batch to go back to.
+pub enum TestMark {
+    StandIn(Box<StandInReader>),
+    #[cfg(feature = "rocksdb")]
+    Real(Mark),
+}
+
+/// A batch on `design`, for nobody named.
+pub fn batch(design: &TestDesign) -> TestBatch {
+    match &design.held {
+        Held::StandIn(design) => {
+            let now = design.view().with_counter(ReadCounter::new());
+            TestBatch::StandIn(design.clone(), Box::new(now))
+        }
+        #[cfg(feature = "rocksdb")]
+        Held::Real(real) => TestBatch::Real(Box::new(
+            real.design()
+                .batch(Duration::from_secs(5), WriterFacts::nobody("a test"))
+                .expect("a batch"),
+        )),
+    }
+}
+
+/// Change what the stand-in is to hold.
+fn now_holds(now: &mut StandInReader, write: impl FnOnce(StandInReader) -> StandInReader) {
+    *now = write(now.with_counter(ReadCounter::new()));
+}
+
+fn refused(what: String) -> GraphError {
+    GraphError::RefusedByRule { message: what }
+}
+
+impl TestBatch {
+    pub fn put_record(
+        &mut self,
+        record_type: &str,
+        id: &str,
+        properties: Properties,
+        expect: Expect,
+    ) -> Result<(), GraphError> {
+        match self {
+            TestBatch::StandIn(_, now) => {
+                if expect == Expect::New && now.record(record_type, id)?.is_some() {
+                    return Err(refused(format!("{record_type} {id} is there")));
+                }
+                now_holds(now, |d| d.with_record(record_type, id, properties));
+                Ok(())
+            }
+            #[cfg(feature = "rocksdb")]
+            TestBatch::Real(b) => {
+                let expect = match expect {
+                    Expect::New => graph::Expect::New,
+                    Expect::Either => graph::Expect::Either,
+                };
+                b.put_record(record_type, id, properties, expect)
+                    .map(|_| ())
+            }
+        }
+    }
+
+    pub fn change_record(
+        &mut self,
+        record_type: &str,
+        id: &str,
+        properties: Properties,
+    ) -> Result<(), GraphError> {
+        match self {
+            TestBatch::StandIn(_, now) => {
+                let Some(mut record) = now.record(record_type, id)? else {
+                    return Err(refused(format!("{record_type} {id} is not there")));
+                };
+                record.properties.extend(properties);
+                now_holds(now, |d| d.with_record(record_type, id, record.properties));
+                Ok(())
+            }
+            #[cfg(feature = "rocksdb")]
+            TestBatch::Real(b) => b
+                .change_record(record_type, id, properties, &[])
+                .map(|_| ()),
+        }
+    }
+
+    pub fn delete_record(&mut self, record_type: &str, id: &str) -> Result<bool, GraphError> {
+        match self {
+            TestBatch::StandIn(_, now) => {
+                let there = now.record(record_type, id)?.is_some();
+                now_holds(now, |d| d.without_record(record_type, id));
+                Ok(there)
+            }
+            #[cfg(feature = "rocksdb")]
+            TestBatch::Real(b) => b.delete_record(record_type, id),
+        }
+    }
+
+    pub fn put_link(
+        &mut self,
+        link_type: &str,
+        from_type: &str,
+        from: &str,
+        to_type: &str,
+        to: &str,
+        properties: Properties,
+    ) -> Result<(), GraphError> {
+        match self {
+            TestBatch::StandIn(_, now) => {
+                for (record_type, id) in [(from_type, from), (to_type, to)] {
+                    if now.record(record_type, id)?.is_none() {
+                        return Err(refused(format!("{record_type} {id} is not there")));
+                    }
+                }
+                now_holds(now, |d| d.with_link(link_type, from, to, properties));
+                Ok(())
+            }
+            #[cfg(feature = "rocksdb")]
+            TestBatch::Real(b) => b
+                .put_link(link_type, from_type, from, to_type, to, properties)
+                .map(|_| ()),
+        }
+    }
+
+    pub fn delete_link(&mut self, link_type: &str, from: &str, to: &str) -> Result<(), GraphError> {
+        match self {
+            TestBatch::StandIn(_, now) => {
+                now_holds(now, |d| d.without_link(link_type, from, to));
+                Ok(())
+            }
+            #[cfg(feature = "rocksdb")]
+            TestBatch::Real(b) => b.delete_link(link_type, from, to).map(|_| ()),
+        }
+    }
+
+    pub fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError> {
+        match self {
+            TestBatch::StandIn(_, now) => now.link(link_type, from, to),
+            #[cfg(feature = "rocksdb")]
+            TestBatch::Real(b) => b.link(link_type, from, to),
+        }
+    }
+
+    pub fn mark(&self) -> TestMark {
+        match self {
+            TestBatch::StandIn(_, now) => {
+                TestMark::StandIn(Box::new(now.with_counter(ReadCounter::new())))
+            }
+            #[cfg(feature = "rocksdb")]
+            TestBatch::Real(b) => TestMark::Real(b.mark()),
+        }
+    }
+
+    pub fn go_back(&mut self, mark: TestMark) {
+        match (self, mark) {
+            (TestBatch::StandIn(_, now), TestMark::StandIn(then)) => *now = then,
+            #[cfg(feature = "rocksdb")]
+            (TestBatch::Real(b), TestMark::Real(mark)) => b.go_back(&mark),
+            #[cfg(feature = "rocksdb")]
+            _ => panic!("a mark of another batch"),
+        }
+    }
+
+    /// Let the writes go; nothing is committed.
+    pub fn discard(self) {}
+
+    pub fn commit(self) -> Result<Receipt, GraphError> {
+        let receipt = match self {
+            TestBatch::StandIn(design, now) => design.commit(|_| *now),
+            #[cfg(feature = "rocksdb")]
+            TestBatch::Real(b) => b.commit()?,
+        };
+        Ok(Receipt {
+            committed: receipt.committed,
+            commit: receipt.commit,
+            changes: receipt.changes,
+            consumer_failures: receipt.consumer_failures,
+        })
     }
 }
 
@@ -259,7 +555,7 @@ pub fn network_definition() -> NetworkDefinition {
 /// The design network built fresh from a view, in the test's own words: the ids of every record of a member type
 /// whose id is not a review record's, sorted; and each coupling link between two of them, as an unordered pair,
 /// a link from a record to itself left out. The one path that reads every record and link.
-pub fn fresh_network(view: &View) -> (Vec<String>, BTreeSet<(String, String)>) {
+pub fn fresh_network(view: &dyn Reader) -> (Vec<String>, BTreeSet<(String, String)>) {
     let mut ids = BTreeSet::new();
     for t in RECORD_TYPES.iter().filter(|t| !LEFT_OUT.contains(t)) {
         for record in view.records_of_type(t).expect("records") {
@@ -357,18 +653,11 @@ pub fn fresh_centrality(
 }
 
 /// A count built fresh from a view, in the test's own words: records by a count of keys, links one by one.
-pub fn fresh_count(view: &View, which: views::Count<'_>) -> u64 {
+pub fn fresh_count(view: &dyn Reader, which: views::Count<'_>) -> u64 {
     match which {
         views::Count::Records(t) => view.count_records(Some(t)).expect("a count"),
         views::Count::Links(t) => view.links_of_type(t).expect("links").count() as u64,
     }
-}
-
-/// What the store has read, counted at the store: the values it copied out and the keys a scan or a count passed
-/// over (the shape `graph`'s own checks count with).
-pub fn read_at_the_store(design: &Design) -> u64 {
-    let stats = design.store_stats();
-    stats.values_copied_out + stats.keys_passed_over
 }
 
 /// Text properties.
@@ -393,16 +682,9 @@ pub fn decision(status: &str) -> Properties {
     ])
 }
 
-/// An ordinary batch, for nobody named.
-pub fn batch(design: &Design) -> Batch {
-    design
-        .batch(Duration::from_secs(5), WriterFacts::nobody("a test"))
-        .expect("a batch")
-}
-
 /// The withdrawn set built fresh from a view, in the test's own words: every record an accepted decision obsoletes
 /// (reflow2 0.105.0's `discontinued_ids`). The one path that reads every decision.
-pub fn fresh_withdrawn(view: &View) -> BTreeSet<String> {
+pub fn fresh_withdrawn(view: &dyn Reader) -> BTreeSet<String> {
     let mut set = BTreeSet::new();
     for decision in view.records_of_type("Decision").expect("decisions") {
         let decision = decision.expect("a decision");
@@ -422,15 +704,14 @@ pub fn fresh_withdrawn(view: &View) -> BTreeSet<String> {
 /// the set on this ask (by reading every decision) rather than reading the one moved forward at the commit.
 pub fn as_views_answers(
     views: &Views,
-    view: &View,
+    view: &dyn CommitView,
     universe: &[String],
 ) -> (BTreeSet<String>, bool) {
-    let counter = ReadCounter::new();
-    let counted = view.with_counter(counter.clone());
+    let built = views.builds(Derived::Withdrawn);
     let set = universe
         .iter()
-        .filter(|id| views.is_withdrawn(&counted, id).expect("an answer"))
+        .filter(|id| views.is_withdrawn(view, id).expect("an answer"))
         .cloned()
         .collect();
-    (set, counter.get(ReadKind::RecordsOfType) > 0)
+    (set, views.builds(Derived::Withdrawn) > built)
 }

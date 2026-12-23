@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use graph::{Change, ChangeList, GraphError, Reader, View};
+use graph::{Change, ChangeList, CommitView, GraphError, Reader};
 
 use crate::{Views, ViewsError};
 
@@ -100,7 +100,7 @@ impl Views {
     /// from the view on the first ask for that type on a view, read on every later one. Another caller asking at
     /// the same time waits for the one count (choice V4); a count that fails holds nothing, and fails the ask by
     /// name. A type the schema does not know fails, as `graph` refuses it.
-    pub fn count(&self, view: &View, which: Count<'_>) -> Result<u64, ViewsError> {
+    pub fn count(&self, view: &dyn CommitView, which: Count<'_>) -> Result<u64, ViewsError> {
         self.state(view).count(view, which, &self.builds)
     }
 }

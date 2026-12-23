@@ -11,7 +11,6 @@
 mod common;
 
 use common::{Backend, Fixture, batch, req};
-use graph::Expect;
 use tantivy::collector::TopDocs;
 use tantivy::query::{BooleanQuery, Occur, Query, TermQuery};
 use tantivy::schema::{IndexRecordOption, STORED, STRING, Schema, TEXT, Value as _};
@@ -198,16 +197,15 @@ fn the_same_words_find_the_same_records_with_the_same_scores_as_reflow2_and_ties
             ]),
             _ => req(name, statement),
         };
-        b.put_record(record_type, id, properties, Expect::New)
-            .unwrap();
+        b.put_record(record_type, id, properties);
     }
-    b.commit().unwrap();
+    b.commit();
 
     for (words, record_type) in ASKED {
         let expected = theirs.search(common::DESIGN_ID, words, record_type);
         let found = ours
             .search
-            .search(&ours.design.view(), words, record_type, 20, None)
+            .search(&*ours.design.view(), words, record_type, 20, None)
             .unwrap();
         let got: Vec<(String, f32)> = found.hits.iter().map(|h| (h.id.clone(), h.score)).collect();
         assert_eq!(
