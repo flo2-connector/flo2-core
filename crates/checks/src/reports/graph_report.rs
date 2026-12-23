@@ -185,7 +185,7 @@ pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, 
 
     let allocation = allocation::allocation(view)?;
     let granularity = granularity::granularity(view)?;
-    let maturity = maturity::maturity(view)?;
+    let maturity = maturity::maturity(view, views)?;
 
     let mut surprising = surprises::surprising_connections(view, views)?;
     let surprising_truncated = surprising.len().saturating_sub(TOP_N);
@@ -221,7 +221,7 @@ pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, 
         confirmation,
         declining,
         declining_truncated,
-        open_increments: open_increments(view)?.listed(OPEN_INCREMENTS_LISTED),
+        open_increments: open_increments(view, views)?.listed(OPEN_INCREMENTS_LISTED),
         not_computed,
     })
 }

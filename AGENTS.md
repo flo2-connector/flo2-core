@@ -53,10 +53,11 @@ only its author is linked to, what an import replaces and the hidden characters 
 named difference on that page. A design whose stored words hold hidden characters no longer comes back byte for byte
 from an export and an import.
 
-Since the same day a part is never read as the whole: a SATISFIES link that does not say how much of the requirement it
-covers (`coverage`) is asked about and not counted as delivered, a part closes no increment, and what a check did not
-show is recorded in `does_not_show`. One function decides how a requirement stands (`crates/checks/src/gaps/delivery.rs`);
-a report that says what is delivered asks it, and works nothing out itself.
+Since the same day a part is never read as the whole: a SATISFIES link that does not say how much of the requirement
+it covers (`coverage`) is asked about and not counted as delivered, a part closes no increment, and what a check did
+not show is recorded in `does_not_show`. A function an accepted decision has withdrawn delivers nothing, in any
+report. One function decides how a requirement stands (`crates/checks/src/gaps/delivery.rs`); a report that says
+what is delivered asks it, and works nothing out itself.
 
 **The build under way is build 8 of 8.** Each
 interface document and detailed design says, in the line under its status, whether its module holds code and which

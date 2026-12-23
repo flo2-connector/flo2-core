@@ -57,10 +57,18 @@ impl Check for StatusContradictions {
             ));
         }
         for req in live_records(view, views, names::record::REQUIREMENT)? {
-            if text(&req.properties, "status") != Some("met")
-                || !into(view, &req.id, names::link::SATISFIES)?.is_empty()
-                || is_concluded(view, &req.id)?
-            {
+            if text(&req.properties, "status") != Some("met") || is_concluded(view, &req.id)? {
+                continue;
+            }
+            // A function an accepted decision withdrew satisfies nothing (the owner's word of 2026-12-23).
+            let (mut stands, mut withdrawn) = (false, 0usize);
+            for l in into(view, &req.id, names::link::SATISFIES)? {
+                match views.is_withdrawn(&l.from)? {
+                    true => withdrawn += 1,
+                    false => stands = true,
+                }
+            }
+            if stands {
                 continue;
             }
             let name = name_of(&req);
@@ -75,8 +83,15 @@ impl Check for StatusContradictions {
                 vec![req.id.clone()],
                 2,
                 format!(
-                    "Requirement '{}' has status=met and 0 incoming SATISFIES; `met` suppresses unsatisfied_requirement by design, so this is the only detector that can see it.",
-                    req.id
+                    "Requirement '{}' has status=met and 0 incoming SATISFIES{}; `met` suppresses unsatisfied_requirement by design, so this is the only detector that can see it.",
+                    req.id,
+                    if withdrawn > 0 {
+                        format!(
+                            " that stands ({withdrawn} from what an accepted decision withdrew)"
+                        )
+                    } else {
+                        String::new()
+                    }
                 ),
             ));
         }

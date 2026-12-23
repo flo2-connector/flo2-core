@@ -41,7 +41,8 @@ of 2026-12-23, after flo2-core was accepted.)
 **A part is never read as the whole.** A link says how much of a need a function covers. Where it does not say, reflow2
 reads all of it; here the need reads as not said, and not as delivered, and the person is asked once for each need: is
 that all of it? A function that covers a part closes no increment either, which reflow2 reads in one report and not in the
-others. What a check did not show has a place of its own, and a need that reads delivered on such a check says so. **A
+others. What a check did not show has a place of its own, and a need that reads delivered on such a check says so. A
+function that was withdrawn delivers nothing in any report, where reflow2 leaves it out of one. **A
 design brought from reflow2 will read fewer needs delivered than it did there, until these questions are answered**: how
 many is said whole, a few are listed at a time, and one call takes many answers. (The owner's word of 2026-12-23, after
 flo2-core was accepted.)
@@ -159,6 +160,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `graph_report`'s measure of how parts are grouped is the same on every call. reflow2's moves in its last digit. | The parts are added in one fixed order. | "`graph_report`'s `allocation.modularity` differs in" |
 | The note that new words read like records already there names every one of them. reflow2 leaves out some once its index holds old copies of records. | The owner's word of 2026-12-23. | "The note that new" |
 | A link that does not say how much of a requirement it covers is not read as all of it, in any report: the requirement reads as not said, is asked about once, and is counted apart. A write that draws such a link says so and is not refused, and `add_capability` takes `coverage`. | The owner's word of 2026-12-23. Where every link says how much it covers, nothing differs. | "A SATISFIES link that" |
+| A function that an accepted decision has withdrawn delivers no requirement and satisfies none, in any report, and the reports say so where that is why a requirement does not read delivered. | The owner's word of 2026-12-23. In reflow2 one report leaves it out and the others count it. | "A function an accepted" |
 | An increment's reading of what is delivered, and every other one, takes a function that covers a part, or is only promised, as `graph_report` does: it does not deliver the requirement. | The owner's word of 2026-12-23. In reflow2 one report says so and the others do not. | "`arrival_delta`, the open increments" |
 | A file whose only link is to its author is found to serve nothing. reflow2 counts that link as one that says what the file is for. | The owner's word of 2026-12-23. Records of other types are read as in reflow2. | "A file is found" |
 | An import keeps what it replaces, in a snapshot as every other write does, and names the records in `prior_state_preserved`. reflow2 keeps the earlier words nowhere. | The owner's word of 2026-12-23. | "An import over a" |

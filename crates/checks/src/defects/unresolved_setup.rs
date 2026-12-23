@@ -15,7 +15,7 @@ use super::common::{is_parked_idea, links_from_held, status};
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::{into, out_of};
-use crate::gaps::delivery::requirement_is_delivered;
+use crate::gaps::delivery::Deliveries;
 use crate::gaps::fix_sweep::{asserts_a_link, finding_is_closed};
 
 /// The unresolved-setup check.
@@ -33,13 +33,14 @@ impl DefectCheck for UnresolvedSetup {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Vec<Defect>, ChecksError> {
         let view = reading.view;
+        let deliveries = Deliveries::of(view, Some(reading.views));
         let index = reading.shared.index(view)?;
         let mut found = Vec::new();
         for e in links_from_held(view, index, names::link::ANTICIPATES)? {
             if is_parked_idea(view, index, &e.from)? || is_parked_idea(view, index, &e.to)? {
                 continue;
             }
-            if follows_through(view, index, &e.to)? {
+            if follows_through(&deliveries, view, index, &e.to)? {
                 continue;
             }
             let condition = arrival_condition(index.get(&e.to).map(String::as_str));
@@ -88,6 +89,7 @@ fn arrival_condition(node_type: Option<&str>) -> String {
 
 /// Whether the record evolved into something, or arrived (reflow2's `follows_through`).
 fn follows_through(
+    deliveries: &Deliveries<'_>,
     view: &dyn Reader,
     index: &BTreeMap<String, String>,
     id: &str,
@@ -95,11 +97,12 @@ fn follows_through(
     if !out_of(view, id, names::link::EVOLVES_INTO)?.is_empty() {
         return Ok(true);
     }
-    has_arrived(view, index, id)
+    has_arrived(deliveries, view, index, id)
 }
 
 /// Whether the record has arrived, by its type (reflow2's `arrival`).
 fn has_arrived(
+    deliveries: &Deliveries<'_>,
     view: &dyn Reader,
     index: &BTreeMap<String, String>,
     id: &str,
@@ -119,7 +122,7 @@ fn has_arrived(
         names::record::REQUIREMENT => match st {
             Some("met") => true,
             Some("dropped") => false,
-            _ => requirement_is_delivered(view, id)?,
+            _ => deliveries.is_delivered(id)?,
         },
         names::record::DESIGN_EPOCH => st == Some("arrived"),
         names::record::CHANGE_EVENT | names::record::DESIGN_RULE => true,
