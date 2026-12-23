@@ -171,11 +171,12 @@ impl Kept for StandInKept<'_> {
         if let Some(n) = slot.held(which) {
             return Ok(n);
         }
-        slot.build(self.reader, which)
-            .map_err(|failure| ViewsError::NotBuilt {
-                result: Derived::Counts,
-                failure,
-            })
+        let n = Counts::counted(self.reader, which).map_err(|failure| ViewsError::NotBuilt {
+            result: Derived::Counts,
+            failure,
+        })?;
+        slot.hold(which, n);
+        Ok(n)
     }
 
     fn network(&self) -> Result<Arc<Network>, ViewsError> {
