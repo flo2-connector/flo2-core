@@ -19,6 +19,9 @@ together (section 3), with rules 3 to 6 and 8, and rule 9 for a search of every 
 Built on 2026-12-22 (build 8, step 4): a change's spread carried from one design of a hub into the others (section
 3, "A change's spread carried on"; rule 11).
 
+Built on 2026-12-22 (build 8, step 12): on a person's own machine, the designs a design pins, read from their export
+files (section 3, "A design that pins others, on a person's own machine"; section 5; rule 12).
+
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
 [7 (a tool)](07-a-tool.md) and [9 (a session)](09-a-session.md).
@@ -81,8 +84,13 @@ found design is, is the finder's own type: `hub` may not name what `tools` puts 
 
 Hosted, the narrowing comes from what the gateway sends with the call
 ([interface 12](12-what-the-gateway-sends.md)): the members of this hub, and the designs the caller may read. A
-hub does not store its member list. On a person's own machine there is one design and no gateway, and the finder
-is empty, to start (section 8): it has no members, finds nothing, and knows only which design the call came to.
+hub does not store its member list.
+
+On a person's own machine there is one design and no gateway. The finder has no members, and finds the designs that
+one design pins, each read from the export file its pin names, open in memory and for reading only (since 2026-12-22,
+build 8, step 12, on the owner's word of that day; until then it found nothing). What it may find is what the design
+itself says it pins: nothing a call lists adds to it. A call that has reached no design, because none is made yet, has
+the empty finder.
 
 ## 3. What crosses
 
@@ -93,6 +101,8 @@ is empty, to start (section 8): it has no members, finds nothing, and knows only
 | The members | nothing | the hub's own id, and the ids of its members as the host named them, in its order, each once, the hub itself left out: all of them, those the caller may read, and those the caller may not. Or that the design is no hub: the call named no member list. A hub whose list is empty is a hub still |
 | Find a design | its id; and when the call's clock ends, for a call that has one (rule 5) | an open design (interface 3), which stays open while it is held; "not here"; "cannot be opened now"; or "not in time". Each refusal carries its words |
 | Is this the design the call came to | an id | yes or no |
+| The designs this one pins | nothing | on a person's own machine, the id of the design the call came to and the designs it pins by their ids, each once, by the first pin that names it, with where each could be read; or why they could not be read. Nothing hosted, where a pin is no way to another design. Added 2026-12-22 (build 8, step 12) |
+| The export files pins name | nothing; then a path, as a pin writes it | on a person's own machine, what the file there holds: its design's id, its content hash as worked out from it, and the ids of its records; or why it was not read. Nothing hosted: no path is ever opened there, whatever a pin says. Added 2026-12-22 (build 8, step 12) |
 
 The asker waits for the answer. `host` opens a design on tasks of its own, and a call runs on a thread it may block,
 so the waiting is `host`'s, behind a plain function. It ends when the design is open, when the call's clock ends
@@ -106,6 +116,11 @@ beside each store, which follows the design's own record: an import into an empt
 does so for a member as it does for the design a call came to, and what it cannot do is the call's answer. Built on
 2026-12-22 (build 8, step 3), when an import could first be aimed at a member.
 
+**Two asks and not one, for an export.** A design found is open, and an open design is what an import made of its
+file: defaults are filled in, older forms are brought up to date, and a link to nothing is left out. So its content
+hash need not be the file's, and a file the schema faults is no design at all, though reflow2 watches it. A watch, a
+declaration and a link therefore ask what the file holds; a read and a search ask for the design.
+
 ### Asked of `hub` by `callpath`
 
 | Ask | Given | Answer |
@@ -113,9 +128,11 @@ does so for a member as it does for the design a call came to, and what it canno
 | Take `member` as sent | the value of the argument | the id it names, or nothing; or a refusal when it is not an id |
 | Take the marks off the arguments | the arguments; the hub's members | the members the arguments name, and the ids that carried a mark |
 | Where is this call aimed | the tool's name, whether it writes, and whether it stays on the hub; the member sent; the members named; the hub's members | one of the aims below |
+| Where is this call aimed on a design that pins others | the tool's name, and whether it writes, a file to a path included; the member sent; the pinned designs the arguments name; the pins | here, with the note its reply carries when `member` named the design itself; one pinned design; or a refusal |
+| Does a write link to nothing | the design; the export files; the write's arguments | nothing; or the refusal that names each record a pinned design's export does not hold |
 | The clock of a call to every design | when the call arrived; the time it gave its tool, if it gave one | when the clock ends, and whether it has |
 | Mark a member's reply | the member; a view of it; the ids the call passed with its mark | the reply, or the words of a refusal, with the member's ids marked |
-| Put these replies together | each design's reply, or why it has none, or that it was not reached in time | one reply, and the sentence of text beside it |
+| Put these replies together | each design's reply, or why it has none, or that it was not reached in time; and, of a search over the designs one pins, those it did not search, with why | one reply, and the sentence of text beside it |
 | Carry a change's spread on | the finder, the clock and the stop signal of the call; the walk of the design the call runs on, made before (`propagate_from`'s alone) | what the walk came to in the hub's other designs |
 
 | Aim | When | What `callpath` then does |
@@ -177,6 +194,38 @@ A member the caller may not read is not named, and neither is the hub's own desi
 may read leaves it out, as in reflow2. The rows are held to the size the reply is, given up whole from the end; what
 was not reached in time is never given up.
 
+### A design that pins others, on a person's own machine
+
+Built on 2026-12-22 (build 8, step 12). There is no hub there, and reflow2 0.105.0 lets a design that pins others stand
+in for one, for reading only: a hub of designs kept on one machine is a design with a pin to each one's export. So does
+flo2-core, in reflow2's words but where [interface 10](10-the-tools-as-a-client-sees-them.md), section 8, says.
+
+| The call | What it does |
+|---|---|
+| names no other design | runs on the design it came to, and nowhere else: a read does not go to the pinned designs of itself, as it goes to a hub's members |
+| a read that names a pinned design, by `member` or by an id that begins with the pinned design's id and a colon | runs on that design alone, read from its export. The mark is taken off the arguments and put on the ids of the reply, by the rules of a hub's member, and `view_note` says which design answered, from which file, as of when it was taken |
+| `search_design` with `tracked_designs: true` | runs on the design and on each one it pins, one after another, at most 16 files read, and answers one list of hits in order of score, each with its `design`. `read_from` and `design_names` say what was read; `not_searched` names each pinned design that was not, with its `state` and why |
+| a write that names a pinned design by `member`, and an export to a path with the same | is refused, and nothing runs: an export is another design's record, read here and never written |
+| any other write | is this design's own, whatever its ids begin with |
+| `member` as null | names nothing, and nothing else in the call is read as naming a design either |
+| names two designs, or by `member` a design that is not pinned, or a pinned design that cannot be read | is refused, with the state and why |
+
+| `state` | The pinned design was not read because |
+|---|---|
+| `missing` | nothing is at the path |
+| `unreadable` | the file could not be read as a design; or it holds another design than the pin says; or an import refuses it |
+| `not_reached` | its pin names a server and no file |
+| `nowhere` | its pin names neither |
+| `not_read` | 16 were read already |
+| `not_followed` | it is pinned by a design that was searched, and not by this one |
+
+**What a file may be.** Its path is read against the folder of the program the session started ([interface
+9](09-a-session.md), section 2), as reflow2 reads it against its own, and links are followed. It is one .json file of at
+most 128 MiB, over twice the largest export measured ([interface 11](11-the-import-and-export-file.md), section 8);
+what is no plain file is not opened, since a read of it might never end. Whichever program wrote it is read, and its
+schema version is compared with nothing. One a later reflow2 wrote is watched, and refused as an import when it is to be
+searched or read, as in reflow2. What a file holds is data, as any design's text is.
+
 **The size of a reply.** A reply from the hub alone with a note, or from one member, is held to the size the call
 named, or to the one every reply is held to, with what `hub` adds counted: over it, the design is asked again at
 what it answered less what was over, at most four times, and the note says so. A write is never run twice. In a read
@@ -186,7 +235,7 @@ up from its end.
 ## 4. Rules that hold
 
 1. **`hub` reaches another design only through the finder.** It opens no store, reads no folder, and makes no
-   network call.
+   network call. An export file a pin names is opened by `host`, on a person's own machine alone.
 2. **The finder never gives out a design the caller may not read**, and gives the same answer, "not here", for a
    design that does not exist and one the caller may not read. A design the gateway listed as readable, and not
    served, is "not here" too, and its words say so, as reflow2's do: that tells the caller nothing they may not
@@ -231,13 +280,20 @@ up from its end.
     changed, by a call sent with no list of members, at the same address. That is reflow2's behaviour, read from its
     source and seen in its answers (`crates/host/tests/reflow2_hub.rs`), and it settles the question left open in
     [interface 10](10-the-tools-as-a-client-sees-them.md), section 8, on 2026-12-14. The mark of a design that is
-    pinned and is no member of the hub means nothing: such an id is this design's.
+    pinned and is no member of the hub means nothing: such an id is this design's. On a person's own machine, where a
+    design that pins others stands in for a hub, the mark of a pinned design is that design's in a read, as here, and in
+    a write the id is this design's; a record this design holds under such an id is read by the same call with `member`
+    sent as null.
 11. **A change's spread is carried under one clock, one design held at a time, each asked for its references once.**
     The clock is the 25 seconds of rule 5, counted from when the call arrived, whatever design the call was aimed
     at; the walk of the design it is aimed at, and its reply, are outside it. That design is let go while the walk
     is carried on, and found again to answer. The references a design keeps are read once for a call and kept, so a
     design that refers only to one the walk comes to later is entered then. A design not reached in time is named,
     never dropped. Built on 2026-12-22 (build 8, step 4).
+12. **An export file is read again when it has changed, and not before.** What was read is kept between calls, by the
+    program that serves the design, within a bound of its own ([detailed design 13](../detailed-design/13-host.md),
+    section 3, "The designs a design pins"), and the file is looked at on every ask: a change is seen on the next call.
+    Nothing is written to it or beside it. Built on 2026-12-22 (build 8, step 12).
 
 ## 5. The four tools of `hub`
 
@@ -257,6 +313,19 @@ under the call's one clock of rule 5. Whatever the finder does not give reads `n
 words, and never as unchanged; a link into it reads as one whose other end is unknown. An error in reading a design
 the finder did give is said the same way, and a call that was stopped ends there.
 
+**On a person's own machine** (built on 2026-12-22, build 8, step 12) both read the export file the pin names, whatever
+design the pin says it holds, or names none, as reflow2 does. The fingerprint is the file's content hash worked out from
+the file, so a baseline reflow2 took of it still holds in a design brought over with its pins. `external_dependency`
+records it as `design_export_hash`; when the file cannot be read the reply's `export_baseline` says so, with the state, which
+reflow2 leaves to be found. `upstream_status` gives reflow2's findings: `missing`, `unreadable`, and
+`graph_id_mismatch` for a file that holds another design. A pin at a server is not looked at (`not_observed`): the
+program makes no network call.
+
+**A link into a pinned design is looked for as it is drawn**, there too: `review_relations` and `add_decision` refuse,
+before anything is written, a link whose `other_id` the export of the pinned `other_design` does not hold. A link into a
+design whose file cannot be read, or that is pinned at a server or not at all, is drawn, and `upstream_status` says that
+its other end is unknown.
+
 ## 6. Failures
 
 | Failure | When | What the caller is told |
@@ -269,6 +338,7 @@ the finder did give is said the same way, and a call that was stopped ends there
 | Out of time | a call to every member; a change's spread carried on | the members not reached, and the time allowed |
 | A design a change's spread may go on into cannot be read | it is not served here, or cannot be opened now, or reading it fails | a row that says why, in place of its radius; the walk goes on elsewhere |
 | The walk a change's spread sets out on fails | reading the design the call is aimed at | the failure, as for any read |
+| An export file was not read | it is missing, unreadable or too large, or holds another design | the state and why (section 3); the call goes on wherever it can: a search over the other designs, a declaration recorded, a link drawn |
 | Will not reach out | a tool is asked to read a design at a network address, where the way of running does not allow it | which design, and where it could be read |
 
 ## 7. Different from reflow2 0.105.0
@@ -279,7 +349,7 @@ the finder did give is said the same way, and a call that was stopped ends there
 | The handle that gives out a member authorises nothing; the check sits in the service, before the handle is used | the finder is narrowed before `hub` sees it | none; read from the source for this document |
 | Routing and the steps around a call are parts of one function | `hub` answers where; `callpath` runs | the `hub` and `callpath` entries of the module list |
 | Each open design has its own service and its own sessions | one host, one set of stages, an open design per design | reflow2 as found, section 3, hosting |
-| A design that pins others can stand in for a hub on one machine, read from export files in the folder | not to start: a local design is one design, and its finder is empty (section 8) | reflow2 as found, section 3: more than a dozen ways to start |
+| A pinned design's export is read whole, and a design made of it, for every call that asks | what was read is kept while the file has not changed (rule 12) | none; a hub of fourteen designs would be read whole for each search |
 
 ## 8. Decided by the owner, and not decided
 
@@ -288,12 +358,12 @@ Decided on 2026-12-02:
 - **Where the finder's shape is declared.** In `hub`; `host` supplies what stands behind it (section 1).
 - **Who runs a call aimed at a member.** `hub` says where, and `callpath` runs the tool there (sections 1 and 3).
 - **What the finder holds on a person's own machine.** Nothing, to start: a local design is one design, and working
-  across designs is done through flo2.io. reflow2 reads the designs a design pins from their export files, so a
-  search can cover them without a host. That needs export files kept beside the design
-  ([interface 11](11-the-import-and-export-file.md)), which is also not done to start. It is a loss against
-  reflow2 for a person working without flo2.io, and the owner accepted it as the starting point.
-- **`upstream_status` reads a pinned design through the finder, when the finder gives it.** Otherwise the tool says
-  the design was not reached and where it could be read. reflow2 0.105.0 has no way to read a design held by the
+  across designs is done through flo2.io. It was a loss against reflow2 for a person working without flo2.io, and the
+  owner accepted it as the starting point. **Changed on his word of 2026-12-22:** the designs a design pins are read
+  from their export files there, as reflow2 reads them, for a hub of designs kept on one machine. Built the same day
+  (build 8, step 12; section 3).
+- **Hosted, `upstream_status` reads a pinned design through the finder, when the finder gives it.** Otherwise the tool
+  says the design was not reached and where it could be read. reflow2 0.105.0 has no way to read a design held by the
   same host from inside the program (read from its source on 2026-12-02). It reads a pinned design from an export
   file named by a path, or fetches it from its address over the network; hosted it does not reach out, so a design
   pinned by its address comes back as refused. Reading it through the finder is more than reflow2 does. Built on
@@ -415,6 +485,21 @@ stand-in for the gateway, a pinned design is read when the call lists it and not
 (`crates/host/tests/over_http.rs`,
 `a_pinned_design_is_read_when_the_gateway_lists_it_and_said_not_to_have_been_when_it_does_not`).
 
+Built with the pins of a design on a person's own machine on 2026-12-22 (build 8, step 12):
+
+- 214 calls reflow2 0.105.0 answered over stdio on made-up designs, made again on the program itself, started in a folder
+  of its own, are answered alike, but for the differences interface 10, section 8, names, each counted
+  (`crates/host/tests/reflow2_local_pins.rs`,
+  `every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it`): every way of naming a pinned design,
+  every kind of read of one, searches over all of them, writes refused; each state of a file, in all four tools that
+  read one; links looked for as they are drawn; a file that changes, goes and comes back; and more pins than are read;
+- in the same file, what the program does where reflow2 has nothing to compare
+  (`a_file_reflow2_would_read_or_wait_on_is_named_with_why_and_the_call_goes_on`), and that neither a file nor its folder
+  is written to (`nothing_is_written_to_a_pinned_design_or_beside_it`);
+- how long what was read is kept, and its bounds, in the tests of `crates/host/src/exports.rs`; and, hosted, that no path
+  a pin names is opened (`crates/host/tests/over_http.rs`,
+  `hosted_no_path_a_pin_names_is_ever_opened`).
+
 Built with the finder on 2026-12-22, beside those points, in the tests of `crates/host/src/session.rs`:
 
 - a found design is held until it is let go, and a hub needs one place under the limit for its members
@@ -425,8 +510,8 @@ Built with the finder on 2026-12-22, beside those points, in the tests of `crate
   (`a_tool_of_hub_is_handed_read_views_held_and_stopped_with_the_call`), and no other tool is handed the finder
   (`crates/tools/tests/through_tools_alone_and_proposals_apart.rs`,
   `every_served_tool_is_handed_only_what_its_access_says`);
-- on a person's own machine the finder is empty, whatever the caller lists
-  (`on_a_persons_own_machine_the_finder_is_empty`; section 8).
+- on a person's own machine what the caller lists gives the finder nothing
+  (`on_a_persons_own_machine_what_a_caller_lists_gives_the_finder_nothing`; section 2).
 
 ## 10. The names in the code
 
@@ -439,20 +524,24 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 
 | What it belongs to | Names in `hub` |
 |---|---|
-| The finder: the three asks, which `host` answers (section 3) | `hub::finder::Finder` |
+| The finder: the asks of section 3, which `host` answers | `hub::finder::Finder` |
+| The export files pins name, what one holds, and why one was not read (sections 3 and 5) | `hub::finder::Exports`, `hub::finder::Exported`, `hub::finder::Unread`, `hub::finder::Unread::state`, `hub::finder::Unread::words` |
+| The designs one pins, on a person's own machine (section 3) | `hub::pins::Pins`, `hub::pins::Pins::of`, `hub::pins::Pins::named`, `hub::pins::Pins::as_members`, `hub::pins::Pinned`, `hub::pins::Pinned::readable`, `hub::pins::Pinned::not_searched`, `hub::pins::MOST_READ` |
 | A found design, held open until it is let go (section 3; rule 7) | `hub::finder::Held` |
 | The hub and its members, those the caller may read and those they may not | `hub::finder::Members` |
 | Why a design was not found, and its words (sections 3 and 6) | `hub::finder::NotFound`, `hub::finder::NotFound::words` |
-| The empty finder, of a call on a person's own machine (section 8) | `hub::finder::Alone`, `hub::finder::Alone::on` |
+| The empty finder, of a call that has reached no design (section 2) | `hub::finder::Alone` |
 | The time a call across designs is allowed, and the clock of a call to every design (rule 5) | `hub::finder::CALL_TIME`, `hub::clock::Clock`, `hub::clock::Clock::start`, `hub::clock::Clock::allowing`, `hub::clock::Clock::ends`, `hub::clock::Clock::spent` |
 | Where a call is aimed (section 3): the argument's name; the argument as sent; the marks taken off the arguments, and what they named; what of the tool matters; and the aim | `hub::aim::MEMBER`, `hub::aim::member_sent`, `hub::aim::take_marks_off`, `hub::aim::Named`, `hub::aim::Asked`, `hub::aim::aim`, `hub::aim::Aim` |
+| Where a call is aimed on a design that pins others, and what it is told when the one it was aimed at was not read (section 3) | `hub::aim::aim_at_pins`, `hub::aim::AimAtPins`, `hub::aim::pinned_not_read` |
 | What a call is told where there is no hub, and where one is not served (section 6) | `hub::aim::no_hub`, `hub::aim::hub_not_served`, `hub::aim::alone` |
-| The marks on a member's reply, and the notes on it (section 3) | `hub::together::Its`, `hub::together::Its::new`, `hub::together::Its::mark`, `hub::together::Its::mark_words`, `hub::together::ran_on`, `hub::together::held_to` |
-| The replies of every design put together (section 3), and what a search through a hub says of `tracked_designs` | `hub::together::Answers`, `hub::together::Answers::new`, `hub::together::Answers::answered`, `hub::together::Answers::not_reached`, `hub::together::Answers::by_design`, `hub::together::Answers::merged_search`, `hub::together::Answers::search_sentence`, `hub::together::Part`, `hub::together::TRACKED_DESIGNS` |
+| The marks on a member's reply, and the notes on it (section 3) | `hub::together::Its`, `hub::together::Its::new`, `hub::together::Its::mark`, `hub::together::Its::mark_words`, `hub::together::ran_on`, `hub::together::read_from_its_export`, `hub::together::held_to` |
+| The replies of every design put together (section 3), and what a search through a hub says of `tracked_designs` | `hub::together::Answers`, `hub::together::Answers::new`, `hub::together::Answers::answered`, `hub::together::Answers::not_reached`, `hub::together::Answers::by_design`, `hub::together::Answers::merged_search`, `hub::together::Answers::over_pins`, `hub::together::Answers::search_sentence`, `hub::together::Part`, `hub::together::TRACKED_DESIGNS` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
 | `upstream_status`: what it answers, its findings, how each pinned design stands to this one, and what the pass had no room for (section 5) | `hub::pins::upstream_status`, `hub::pins::UpstreamReport`, `hub::pins::UpstreamFinding`, `hub::pins::MemberRelation`, `hub::pins::NotRead` |
 | The pinned designs a search did not look in, where each could be read, and the sentence beside them (rule 9) | `hub::pins::not_searched`, `hub::pins::not_searched_note`, `hub::pins::NotSearched`, `hub::pins::ReadAt` |
+| A write's links into a pinned design that name no record there (section 5) | `hub::pins::links_to_nothing` |
 | `receive_from_design`: what it is given and what it answers (section 5) | `hub::flowdown::receive_from_design`, `hub::flowdown::ReceiveFromDesign`, `hub::flowdown::Received` |
 | `send_to_design`: what it is given and what it answers (section 5) | `hub::flowdown::send_to_design`, `hub::flowdown::SendToDesign`, `hub::flowdown::Sent` |
 | Which handing over it is: a requirement moved, a piece of one, or what a decision makes the receiver do (section 5) | `hub::flowdown::Handoff` |
@@ -466,25 +555,37 @@ line here in the same pull request.
 
 ```text
 hub::aim::aim(asked: &Asked<'_>, member: Option<&str>, named: &Named, members: &Members) -> Result<Aim, String>
+hub::aim::aim_at_pins(asked: &Asked<'_>, member: Option<&str>, named: &Named, pins: &Pins) -> Result<AimAtPins, String>
 hub::aim::alone(here: &str, why: &str) -> String
 hub::aim::hub_not_served(member: &str, why: &str) -> String
 hub::aim::member_sent(sent: Option<Value>) -> Result<Option<String>, String>
 hub::aim::no_hub(tool: &str) -> String
+hub::aim::pinned_not_read(tool: &str, design: &str, state: &str, why: &str) -> String
 hub::aim::take_marks_off(arguments: &mut Map<String, Value>, members: &Members) -> Named
 hub::clock::Clock::allowing(self, allowed: Duration) -> Self
 hub::clock::Clock::ends(&self) -> Instant
 hub::clock::Clock::spent(&self) -> bool
 hub::clock::Clock::start(arrived: Instant, asked_ms: Option<u64>) -> Self
-hub::finder::Alone::on(here: &str) -> Self
+hub::finder::Exports::read(&self, path: &str) -> Result<Arc<Exported>, Unread>
+hub::finder::Finder::exports(&self) -> Option<&dyn Exports>
 hub::finder::Finder::find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<D>>, NotFound>
 hub::finder::Finder::is_here(&self, id: &str) -> bool
 hub::finder::Finder::members(&self) -> Option<Members>
+hub::finder::Finder::pins(&self) -> Option<Result<Pins, String>>
 hub::finder::Held::design(&self) -> &D
 hub::finder::Held::follow_the_record(&self) -> Result<(), String>
 hub::finder::NotFound::words(&self) -> &str
+hub::finder::Unread::state(&self) -> &'static str
+hub::finder::Unread::words(&self, path: &str) -> String
 hub::flowdown::receive_from_design(batch: &mut Batch, this_design: &str, args: ReceiveFromDesign) -> Result<Received, Refused>
 hub::flowdown::send_to_design(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<Sent, Refused>
+hub::pins::Pinned::not_searched(&self, state: &'static str, why: String) -> NotSearched
+hub::pins::Pinned::readable(&self, exports: &dyn Exports) -> Result<&str, NotFound>
+hub::pins::Pins::as_members(&self) -> Members
+hub::pins::Pins::named(&self, id: &str) -> Option<&Pinned>
+hub::pins::Pins::of<R: Reader + ?Sized>(here: String, reader: &R) -> Result<Self, GraphError>
 hub::pins::external_dependency(batch: &mut Batch, others: &dyn Finder<View>, args: ExternalDependency) -> Result<Declaration, Refused>
+hub::pins::links_to_nothing<'a, R: Reader + ?Sized>(reader: &R, exports: &dyn Exports, argument: impl Fn(&str) -> Option<&'a serde_json::Value>) -> Result<Option<String>, GraphError>
 hub::pins::not_searched<R: Reader + ?Sized>(reader: &R, is_there: impl Fn(&str) -> Option<bool>) -> Result<Vec<NotSearched>, GraphError>
 hub::pins::not_searched_note(count: usize, through_a_hub: bool) -> String
 hub::pins::upstream_status(view: &View, others: &dyn Finder<View>, arrived: Instant) -> Result<UpstreamReport, GraphError>
@@ -493,12 +594,14 @@ hub::together::Answers::by_design(self) -> (Value, String)
 hub::together::Answers::merged_search(&self, tracked: Option<&str>) -> Value
 hub::together::Answers::new(tool: &'a str, members: &'a Members, clock: Clock) -> Self
 hub::together::Answers::not_reached(&mut self, design: &str, begun: bool)
+hub::together::Answers::over_pins(&self, pins: &Pins, searched: &[&Pinned], unsearched: Vec<NotSearched>) -> (Value, String)
 hub::together::Answers::search_sentence(&self, reply: &Value) -> String
 hub::together::Its::mark(&mut self, reply: &mut Value)
 hub::together::Its::mark_words(&mut self, words: &str) -> String
 hub::together::Its::new(member: &'a str, view: &'a View, passed: &'a BTreeSet<String>) -> Self
 hub::together::held_to(note: &str, size: usize, asked: usize) -> String
 hub::together::ran_on(member: &str) -> String
+hub::together::read_from_its_export(design: &str, path: &str) -> String
 hub::walk::Carried::starting(from: Reached) -> Self
 hub::walk::Walkable::view(&self) -> View
 hub::walk::Walkable::walk(&self, view: &View, seeds: &[String], max_depth: usize) -> Result<Reached, ChecksError>

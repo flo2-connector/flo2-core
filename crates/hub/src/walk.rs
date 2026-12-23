@@ -262,7 +262,7 @@ impl<D: Walkable> Walks<'_, D> {
                 NotFound::NotHere(_) => {
                     Known::NotRead(format!("no design {design} is served here"))
                 }
-                NotFound::NotNow(why) => Known::NotRead(why),
+                NotFound::NotNow(why) | NotFound::NotRead { why, .. } => Known::NotRead(why),
                 NotFound::NotInTime(_) => Known::NotInTime { begun: true },
             })
     }

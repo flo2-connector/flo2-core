@@ -8,12 +8,11 @@
 //! reflow2's hit carries, with `kinds` where a field is a kind's rule: a claim's age and what overturned it, the
 //! record a failed route was a route to, and the design a reference stands for (detailed design 5, choice T6).
 //!
-//! What a single design's search answers in place of reflow2's search across pinned designs: this design only, and
-//! the pinned designs it did not look in named beside the answer, on every search, as reflow2 names them
-//! (`not_searched`, from `hub`; interface 8, rule 9; build 8, step 2). reflow2 searched a local design's pins from
-//! their export files (`service/tracked.rs`); that is not carried (decided 2026-12-02; interface 8, section 8;
-//! detailed design 12, section 7), and searching a hub's members is `callpath`'s and `hub`'s (interface 15, rule 7),
-//! since build 8, step 3: this handler answers for each design, and `hub` puts the hits in one list.
+//! It searches one design, and names beside the answer the pinned designs it did not look in, on every search, as
+//! reflow2 names them (`not_searched`, from `hub`; interface 8, rule 9; build 8, step 2). A search of a hub's members
+//! (interface 15, rule 7; since build 8, step 3), and one of a local design and the designs it pins, from their export
+//! files (`tracked_designs`; since step 12), are `callpath`'s and `hub`'s: this handler answers for each design, and
+//! `hub` puts the hits in one list.
 
 use serde_json::{Map, Value, json};
 
@@ -34,8 +33,8 @@ const DEFAULT_LIMIT: usize = 10;
 /// What a held search reply says to do instead (reflow2's `held_search`).
 const HELD: &str = "raise `budget_chars`, lower `limit`, or narrow the query or `node_type`";
 
-/// The note when `tracked_designs` is asked of a design that pins others: no way of running here reads an export
-/// file a pin names (interface 8, section 8; detailed design 12, section 7), so a search covers this design only.
+/// The note when `tracked_designs` is asked of a design that pins others where no path is opened, which is every
+/// hosted call: a search covers this design only (interface 8, section 8).
 ///
 /// Reworded on the owner's word of 2026-12-07 from reflow2 0.105.0's `TRACKED_ON_A_REGISTRY`, which said "this
 /// server holds many designs" (false on a person's own machine, where reflow2 read the pins' exports instead). Its
@@ -44,6 +43,13 @@ const HELD: &str = "raise `budget_chars`, lower `limit`, or narrow the query or 
 pub(crate) const TRACKED_NOT_SERVED: &str = "`tracked_designs` was not served: this server does not read the export \
      file a pin names. This search covered this design only; `not_searched` names its pinned designs. Search them \
      through a hub's address, which searches every member of its view.";
+
+/// The note when `tracked_designs` is asked on a person's own machine and the search was not made over the pinned
+/// designs: `callpath` makes that search, taking the argument off, so a call that reaches the handler with it was aimed
+/// at this design alone, or at none (reflow2's `NOT_AT_THE_CALL_LAYER`, in its words).
+pub(crate) const NOT_AT_THE_CALL_LAYER: &str = "`tracked_designs` was not served on this path: the pinned designs' \
+     exports are loaded where a tool call is received, and this search reached the handler without passing there. It \
+     covered this design only.";
 
 /// The note when `tracked_designs` is asked of a design that pins none, in the words reflow2 uses on a person's own
 /// machine: where it serves many designs it gives the note above, which names a list the reply does not hold.
@@ -102,6 +108,8 @@ pub(crate) fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
     if tracked {
         let note = if pinned.is_empty() {
             NOTHING_PINNED
+        } else if given.files != Files::NotServed {
+            NOT_AT_THE_CALL_LAYER
         } else {
             TRACKED_NOT_SERVED
         };

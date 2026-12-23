@@ -185,7 +185,8 @@ Values, streams, commit numbers, and failures (section 5). Nothing else: `store`
 6. **Deleting a key that is absent is not a failure. Naming a key space the store was not opened with is.**
 7. **Every ask may wait on the disk.** `store` does not know about the server's worker threads; the caller chooses
    which thread waits. This is what lets rule 7 of the module list be kept above it.
-8. **Both backends keep every rule here**: in memory (for tests) and RocksDB. One set of checks is run against
+8. **Both backends keep every rule here**: in memory (for tests, and since 2026-12-22 for a pinned design read from
+   its export, [interface 8](08-find-a-design-by-its-id.md)) and RocksDB. One set of checks is run against
    both. The in-memory backend's commit number starts at zero each time, and it refuses "copy while open". An
    in-memory place holds nothing before a store is made in it, so "open existing" and "open read-only" are refused
    there, as a place that is not what the open asked for (settled 2026-12-15).

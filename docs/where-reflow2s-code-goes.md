@@ -565,7 +565,7 @@ them. From reading:
 | Server file | Lines in functions | Would go to | What it is |
 |---|---:|---|---|
 | `main.rs` | 1,988 | `host` | Starts the program in each of its ways of running. |
-| `service/tracked.rs` | 438 | not carried, to start | Reads the designs a hub pins from their saved copies in a folder. flo2-core does not do this, to start. |
+| `service/tracked.rs` | 438 | `hub`, `callpath` and `host` | Reads the designs a design pins from their export files, on a person's own machine. Not carried, to start; carried on the owner's word of 2026-12-22 (build 8, step 12): where a call is aimed and the merged reply in `hub`, the stages in `callpath`, the files in `host`. |
 | `degraded.rs` | 255 | `host` | The server that starts when a design cannot be opened. |
 | `file_handles.rs` | 219 | `host` | Raises the open-file limit for a server holding many designs. |
 | `usage.rs` | 217 | not carried, to start | The usage record (stage 11). Decided on 2026-12-03: left out, to start. The memory of hints already offered, which reflow2 reads from this file's tail, is a table in the running program (interface 7, section 8). |

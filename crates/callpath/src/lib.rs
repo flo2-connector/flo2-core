@@ -14,6 +14,6 @@ pub mod reply;
 mod stages;
 
 pub use stages::{
-    OpenDesign, Program, Ready, Stage, StepFour, Trace, VERSION, key_spaces, look_first,
+    Export, OpenDesign, Program, Ready, Stage, StepFour, Trace, VERSION, key_spaces, look_first,
     put_together,
 };

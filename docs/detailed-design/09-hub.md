@@ -11,7 +11,8 @@ on top of `graph`, `kinds`, `checks` and `exchange` as their detailed designs ([
 `hub` holds the two writes of intent handed between designs (`flowdown.rs`) and, built on 2026-12-22, the finder's
 shape (`finder.rs`; build 8, step 1), the pins (`pins.rs`; step 2), where a call on a hub is aimed, its clock and
 its replies put together (`aim.rs`, `clock.rs`, `together.rs`; step 3), and a change's spread carried from one
-design into the others (`walk.rs`; step 4).
+design into the others (`walk.rs`; step 4). Since step 12 of the same day `pins.rs`, `aim.rs` and `together.rs` also
+hold what a design that pins others does on a person's own machine (section 3, "A design that pins others").
 
 It is built on those documents; on the `hub` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: the handlers of `external_dependency`, `upstream_status`, `receive_from_design`
@@ -24,7 +25,7 @@ into other designs), and the library files `depends.rs`, `flowdown.rs` and `cros
 Working across designs: saying where a call on a hub is aimed and putting the replies together; the four tools
 that record and check how one design stands to another; carrying a change's spread from one member to the next.
 It reaches another design only through the finder `host` provides, and makes no network call and reads no file
-(interface 8, rule 1).
+(interface 8, rule 1): an export file a pin names is `host`'s to open, behind the finder.
 
 It provides interface 8. It uses `graph`, `kinds` (its two writes), `checks` (`propagate_from` on a member) and
 `exchange` (the content fingerprint).
@@ -100,7 +101,15 @@ keeps every other writer of its design waiting for as long as the other design t
 ([detailed design 12](12-callpath.md), choice P1), counted from the ask and not from when the call arrived, since the
 call may have waited for its own turn.
 
-`Alone` is the empty finder of a person's own machine.
+`Alone` is the empty finder, of a call that has reached no design.
+
+Two asks were added on 2026-12-22 (build 8, step 12) for a person's own machine, each answered with nothing hosted:
+`pins`, the designs one pins, which stage 1 needs before it can say where a call is aimed; and `exports`, the export
+files by their paths. A found design comes through `find` as a hub's member does, so the tools of `hub`, the marks and
+the stages needed nothing new. `exports` is beside it because a found design is an import of its file and a watch is of
+the file itself: an import fills in defaults and leaves out a link to nothing, which would make a file nobody touched
+read as moved; a file an import refuses is still watched; and a pin is watched at its own path, whatever design is
+there, which no id can ask for.
 
 ### Where a call is aimed, and the replies put together
 
@@ -155,6 +164,23 @@ reflow2's findings are never given: `missing`, `unreadable`, `unreachable` and `
 answered, and here every one of them is `not_observed` with why; and `graph_id_mismatch` cannot be, since a design
 is found by the id the pin names. A pin that names a design and nowhere to watch it stays `not_watched`, as in
 reflow2: it holds no fingerprint, so reading the design would settle nothing.
+
+**On a person's own machine** (built on 2026-12-22, build 8, step 12) both tools look at the export file the pin names,
+by its path and not by an id, through the finder's `exports`. The fingerprint is the hash `exchange` works out from the
+document. `missing`, `unreadable` and `graph_id_mismatch` are given there, in reflow2's words; the first two are counted
+with `not_observed` in the note, as reflow2 counts them. A pin at a server is `not_observed`. A baseline not taken of a
+file is said in `export_baseline`, with its state. The declaration reads the file inside its batch, as it finds a design
+there; another writer waits for that read, which is of one file and no import.
+
+### A design that pins others
+
+Built on 2026-12-22 (build 8, step 12), for a person's own machine. `Pins` is what a design pins, each design once, by
+the first pin that names it (reflow2's `pins_of`); `Pinned::readable` says whether a pin's export can be read as that
+design, or reflow2's state and why (its `read_document`); `aim_at_pins` says where a call that names one is aimed (its
+`serve`); `Answers::over_pins` is the reply to a search over them (its `search`), made of the merged search of a hub's
+view; and `links_to_nothing` is the look at a write's links into pinned designs (its
+`far_nodes_not_in_their_export`), which `callpath` asks before the batch opens. The marks are a hub's: `take_marks_off`
+with the pinned designs' ids, and `Its` on what comes back.
 
 ### The designs a search did not look in
 
@@ -246,7 +272,7 @@ Interface 8, section 6, as written, with reflow2's words. Also:
   fingerprint is worked out, the document its export would be, one at a time. Choice H4 gives a view's needing no such
   document as its reason, and it is so for the finder, which hands over no document; `exchange` makes one inside, so
   that the fingerprint and an export's hash come from one function (built 2026-12-22, build 8, step 2).
-- **Disk and network:** none (interface 8, rule 1). The finder gives what the host holds.
+- **Disk and network:** none (interface 8, rule 1). The finder gives what the host holds, or has read of an export file.
 - **Set by measurement:** the time of a search across the largest hub on flo2.io; whether reading members at once
   is worth it (decided to measure first, 2026-12-02).
 
@@ -258,11 +284,12 @@ Interface 8, section 6, as written, with reflow2's words. Also:
 | `service/view.rs`: running the member's call on a fresh session of its own | `callpath` runs the stages (interface 8) |
 | `depends.rs`, `upstream.rs`: the pin, its watch, `upstream_status`'s findings | kept; the design is read through the finder, not a file or the network (decided 2026-12-02) |
 | `upstream.rs`: fetching an export over the network with a stored key | not carried (interface 8, rule 1) |
-| `upstream.rs`: reading a pinned export file from disk | not carried; on reflow2 hosted, a pin that already held a path would still have been read from the server's disk |
+| `upstream.rs`: reading a pinned export file from disk | kept on a person's own machine since 2026-12-22 (build 8, step 12): the file is opened by `host`, and what it says is judged here. Not hosted, where in reflow2 a pin that already held a path would still have been read from the server's disk |
 | `flowdown.rs`, `crosslink.rs` | the writes, by functions of the kind's units (H1) |
 | `service/far.rs` `walk_on` | kept, each design's references read once (H2). `carry_walk_on`, which puts what it found on the reply, is the handler's in `tools` |
 | `service/far.rs` `far_readings` (before every call, the reading of each premise held in another design) | not carried: it needs the evaluator (decided 2026-12-03) |
-| `service/tracked.rs` (a local design searching its pins' export files) | not carried (decided 2026-12-02) |
+| `service/tracked.rs` (a local design searching its pins' export files, and a read aimed at one) | kept since 2026-12-22 (build 8, step 12; not carried until then, decided 2026-12-02): the pins, the aim and the merged reply here, the stages run by `callpath`, the files read and kept by `host`. reflow2 keeps nothing of a file between calls |
+| `service/composed.rs` (one composed check over a design and those it pins) | not carried: `compose_and_analyse` is not kept (decided 2026-12-02) |
 
 ## 8. Tests
 
@@ -282,6 +309,8 @@ Its own tests:
 - `upstream_status` on a pin whose design has changed reports it moved, and one whose far record is gone reports
   it stale (H4). Built on 2026-12-22 (build 8, step 2), beside reflow2 0.105.0's answers to 90 calls of the two tools
   and of `search_design` on made-up designs with pins (`crates/tools/tests/reflow2_pins.rs`);
+- on a person's own machine, 214 calls on a design that pins others answer as reflow2 0.105.0 answered them. Built on
+  2026-12-22 (build 8, step 12) in `crates/host/tests/reflow2_local_pins.rs`, on the program itself;
 - a received requirement that reads like one already here is written, proposed (H1);
 - the sources of `hub` name no file, socket or network library (read from the crate). Built on 2026-12-22 (build 8,
   step 1): `crates/hub/tests/its_sources.rs`. The finder `host` supplies is held by the tests interface 8, section 9,

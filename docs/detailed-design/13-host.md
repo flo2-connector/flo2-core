@@ -59,6 +59,7 @@ One crate, `host`, which builds the one program, `flo2-core`.
 | `local.rs` | a person's own machine: the design held by one process, made or opened, each call run on it; a session served; and a session's input and output passed through the holder (R7) | `main.rs`, the input-and-output way; `proxy.rs` |
 | `holder.rs` | the background holder of one design for every session of one account on one machine: where it is met, who holds it, each connection a session, a call from the shell (R7) | `shared.rs` |
 | `shell.rs` | one tool, an import or an export from the shell, through `callpath` (R8); the exit codes | `main.rs` `--call`, `--import`, `--export` |
+| `exports.rs` | on a person's own machine, the designs a design pins, read from their export files: the finder of a call there, and what is kept of the files it read (added 2026-12-22, build 8, step 12) | `service/tracked.rs` `read`; `upstream.rs` `observe_one` |
 | `making.rs` | a new store made: the id minted, the identity file written (R1, R2) | `identity.rs` (library), the minting and the file |
 | `folder.rs` | a design found in the folder by its identity file (R1) | `registry.rs` `discover` |
 | `designs.rs` | hosted, the designs open at once: one open per design, the limit, the least recently used closed, the idle sweep, the holds (R4, R5) | `registry_http.rs`, the router and its slots |
@@ -474,9 +475,37 @@ for the gateway's line in the opening):
   has 512 threads that may block unless told otherwise, and `--calls-at-once` may be set above that, so hosted it is
   given room for two for each call at once, and never fewer than 512 (`door.rs`, `blocking_threads`). A thread is
   made only when it is needed.
-- **On a person's own machine** the finder is the empty one (`hub::finder::Alone`), whatever the caller lists: made
-  with the call's facts, and told which design the call came to once that design is made or open (`local.rs`),
-  before the call's arguments are looked at when it is open already, for `member` may name it.
+- **On a person's own machine** the finder is `exports.rs`' own, whatever the caller lists: made once the design the call
+  came to is made or open (`local.rs`), before the call's arguments are looked at when it is open already, for `member`
+  and an id may name a design that one pins. Until there is a design it is the empty one (`hub::finder::Alone`).
+
+### The designs a design pins
+
+Built on 2026-12-22 (build 8, step 12), in `exports.rs`, for a person's own machine
+([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 3 and rule 12). Hosted, none of it is made:
+`session.rs` supplies the finder there, which opens no path.
+
+- **What is asked.** Of a file by its path, what it says: its design's id, its content hash and its records' ids. Of a
+  pinned design by its id, the design itself, imported into a store in memory with its rules, its derived results and
+  its text index, all of it taken in before it is handed over. The first needs no import, and `upstream_status`, a
+  declaration and a link ask no more.
+- **Where a path is.** Against the working folder of the program the session started, which the holder is told, so two
+  sessions in two folders each read their own; what is kept is by the whole path. Links are followed. A folder, a pipe or
+  a device is not opened, and a file over 128 MiB is not read.
+- **How long what was read is kept.** By the program that has the design open, for all its sessions, until the file
+  changes or goes, or the design is closed. On every ask the system is asked about the file: its length, when it was
+  last written, and, on Unix, when its record last changed and which file it is. Any of them moved, it is read again.
+  A file that changed less than two seconds before it was read is read again on the next ask whatever they say, since a
+  second change within one tick of a file system's clock shows in none of them. So a change is seen on the next call,
+  and a file at rest is read once for what it says and once more when a design is first made of it.
+- **How much.** What 64 files say, the one asked for longest ago going first. Designs are kept open for at most 64 MiB of
+  files; one that would go over is made for its call and let go, and those kept stay, so a search over more than fits
+  does not make every one of them again each time. A design nobody asked for in 15 minutes gives up its room when
+  another file is read. Measured on 2026-12-22 on four made-up designs of 10,000 records and 9,999 links, 6.9 MB each:
+  about six bytes of memory for each of the file's, so some 400 MB at the bound.
+- **One file at a time is read**, by whichever call asks; a second call that asks for the same one waits and finds it
+  kept. A call that is stopped reads no more, and the import of a file ends with it.
+- **Nothing is written**: no lock, no mark and no index beside the file.
 
 **As built** (build 7 of 8, step 5, on 2026-12-21; `crates/kinds/src/decision/acknowledge.rs`, with the rules of
 step 4 in `typed_links/signature.rs` and `common/owners_word.rs`, and the writer's facts
@@ -1152,7 +1181,8 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   the pool has room for two threads for each call at once (section 3, "The finder, as built").
 - **Memory.** The one store budget for the whole process (128 MB to start; detailed design 1, choice C6), set once
   before any store opens; and each open design's text index (detailed design 5). `host` holds the table of open
-  designs, rmcp's table of sessions, and one hold for each call.
+  designs, rmcp's table of sessions, and one hold for each call. On a person's own machine, what was read of the export
+  files a design pins, within the bounds of section 3, "The designs a design pins", and one more file while it is read.
 - **Disk.** `host` writes the identity file when it makes a store, the holder's socket and log in the runtime
   folder, and the copies asked for by SIGUSR1. Nothing else. reflow2 also writes, beside each store, a version
   stamp, a sync record, the client's record, a usage file, and the shared server's record and log. None of these
@@ -1408,6 +1438,17 @@ Not carried, each a way of running or a flag that the three ways do not need:
     section 9, names them), and of `door.rs`, the threads there are room for; of `opening.rs`, the
     caller's line in reflow2's words and order; and of `kinds`, a proposal written and nothing signed or settled
     where nothing establishes the caller.
+- **The designs a design pins** (built on 2026-12-22, build 8, step 12), in the tests of `exports.rs`: a file at rest is
+  read once, and one written in place, or replaced, with the length and the time it had is read again
+  (`a_file_is_read_again_when_it_has_changed_and_not_before`); one that has just changed is read on every ask
+  (`a_file_that_has_just_changed_is_read_on_every_ask`); the bounds, and what is let go
+  (`what_is_kept_is_bounded_and_let_go`; in `local.rs`,
+  `the_exports_read_are_kept_with_the_design_and_let_go_when_it_is_closed`); a pipe is not opened and the ask ends
+  (`what_is_no_file_or_too_large_is_not_opened_and_the_ask_ends`); a stopped call reads none
+  (`a_stopped_call_reads_no_file`); and what the finder finds (`a_call_finds_what_its_design_pins_and_nothing_else`).
+  Over the program itself, the comparison with reflow2 0.105.0 and that nothing is written
+  (`crates/host/tests/reflow2_local_pins.rs`), and hosted that no path is opened (`crates/host/tests/over_http.rs`,
+  `hosted_no_path_a_pin_names_is_ever_opened`).
 - **A hub's address** (built on 2026-12-22, build 8, step 3), in `crates/host/tests/over_http.rs`,
   `a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read`: the list of tools a client is given
   with a hub's members sent and without; a read of every design with room for two open and three members; a write in

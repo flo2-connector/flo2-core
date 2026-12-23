@@ -145,7 +145,8 @@ impl OpenMode {
 pub enum Place {
     /// A folder on disk (RocksDB).
     Folder(PathBuf),
-    /// In memory, for tests. Holds nothing before a store is made in it, and nothing after it is closed.
+    /// In memory, for tests, and for a design read from its export for the calls that ask for it. Holds nothing before a
+    /// store is made in it, and nothing after it is closed.
     Memory,
 }
 

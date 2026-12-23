@@ -52,6 +52,7 @@ handler file uses one module below it.
 | `on_exchange.rs` | `import_graph` and `export_graph`, with the file side of both on a person's own machine (choice X3). The only file in `tools` that touches a file | `tools/exchange.rs` |
 | `on_the_rest.rs` | `search_design`, `describe_schema`, and in `on_the_rest/skill_texts.rs` (since build 6, step 3) `get_skill` and `get_instructions` | `tools/query.rs`, `skills_tools.rs`; `describe_tool.rs` |
 | `opening.rs` | the fixed part of the text a new connection is given, which `callpath` puts the lines that vary in front of (since build 6, step 3) | `service.rs` `handshake_instructions` and `STANDING_RULES`; `cues.rs` `FIRST_READ_CUE`; `skills.rs` `catalogue` |
+| `exported.rs` | the document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12). It opens no file: `host` hands it the text, through `callpath` | `service/tracked.rs` `read`; `upstream.rs` `observe_one` |
 | `find_tools.rs` | `find_tools`, the one tool whose work is `tools`' own (choice L5) | `tools/query.rs`, `find_relations.rs`, `field_terms.rs` |
 | `lessons.rs` | a design's lessons for one tool or skill (choice L4) | `lessons.rs` |
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
@@ -980,9 +981,10 @@ not a refusal (detailed design 6).
 **Every handler holds one view or one batch for the whole call.** In reflow2 four handlers hold the design more
 than once in one call: `external_dependency` (a read, then the network, then a write), `review_relations` (a
 read and a file, then a write), `record_finding` (two writes) and `upstream_status` (two reads around the
-network). Here none reads the network or a file (interface 8, rule 1; choice K5), so each becomes one hold. The two
-of `hub` look at a pinned design inside it, through the finder; the declaration, whose batch keeps other writers of
-its design waiting, waits for the other design at most five seconds (built 2026-12-22, build 8, step 2; detailed
+network). Here none reads the network, and none opens a file (interface 8, rule 1; choice K5), so each becomes one hold:
+the file `review_relations` reads there is looked at by `callpath`, before the batch. The two
+of `hub` look at a pinned design inside it, through the finder, which on a person's own machine reads its export; the
+declaration, whose batch keeps other writers of its design waiting, waits for the other design at most five seconds (built 2026-12-22, build 8, step 2; detailed
 design 9, section 3). On a hub `propagate_from`'s walk is made on a view of its own, before the handler's: its design
 is let go while the walk is carried into others.
 
@@ -1172,7 +1174,7 @@ Interface 7, section 6, as written, with reflow2's words, and these of `tools`' 
 | `registry_http.rs` `open_design`: waiting for an earlier copy, finding the design | `host`'s |
 | reflow2-core `graph.rs` `open_rocksdb_stamping` | `graph`'s open, and `assemble.rs` (section 3) |
 | The person's own description of themselves that flo2.io adds to replies | not reflow2's: read from the source, reflow2 only ever takes it out. Nothing here |
-| `tools/query.rs` `TRACKED_ON_A_REGISTRY`: the note when `tracked_designs` is not served | reworded (decided 2026-12-07): it said "this server holds many designs", false on a person's own machine, and "`not_searched` names its pinned designs", which no reply holds until `hub` reads the pins in build 8 of 8 (build 7 until 2026-12-20). The note now says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. The `not_searched` sentence came back with build 8, step 2 (2026-12-22), when every search of a design with pins began to name the pinned designs it did not look in. Of a design that pins none the note is `NOTHING_PINNED`, reflow2's own words on a person's own machine (`service/tracked.rs`) |
+| `tools/query.rs` `TRACKED_ON_A_REGISTRY`: the note when `tracked_designs` is not served | reworded (decided 2026-12-07): it said "this server holds many designs", false on a person's own machine, and "`not_searched` names its pinned designs", which no reply holds until `hub` reads the pins in build 8 of 8 (build 7 until 2026-12-20). The note now says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. The `not_searched` sentence came back with build 8, step 2 (2026-12-22), when every search of a design with pins began to name the pinned designs it did not look in. Of a design that pins none the note is `NOTHING_PINNED`, reflow2's own words on a person's own machine (`service/tracked.rs`). Since 2026-12-22 (build 8, step 12) the note is hosted's alone: on a person's own machine `callpath` makes the search over the pinned designs, and one that reaches the handler all the same, aimed at this design by `member`, gets reflow2's `NOT_AT_THE_CALL_LAYER` |
 
 ## 8. Tests
 
@@ -1503,5 +1505,5 @@ and 74th tools and the last of the list, one writing and one reading, each hande
 them `search_design` names, on every search, the pinned designs it did not look in: `hub` answers which, and the
 handler tells it whether an export file a pin names is there, where a tool may open a file. On every captured call
 the three answered as reflow2 0.105.0 did (90 calls, 8 of them refused) but for the differences named in interface
-10, section 8. With the two listed, `find_tools` puts another tool first than reflow2's for 28 of the 297 questions,
+10, section 8. (Since step 12 of the same day the file is read, by what `host` stands behind the finder.) With the two listed, `find_tools` puts another tool first than reflow2's for 28 of the 297 questions,
 27 before, each named in `crates/tools/tests/find_tools.rs`.

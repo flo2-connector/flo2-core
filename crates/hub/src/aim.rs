@@ -14,6 +14,7 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value};
 
 use crate::finder::Members;
+use crate::pins::Pins;
 
 /// The argument that aims a call at one design of a hub: the id of a member, or of the hub itself.
 pub const MEMBER: &str = "member";
@@ -157,6 +158,74 @@ pub fn aim(
     Ok(Aim::Every)
 }
 
+/// Where a call runs on a person's own machine, on a design that pins others.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AimAtPins {
+    /// On the design the call came to, with the note its reply carries when `member` named it.
+    Here(Option<String>),
+    /// On this pinned design, read from its export.
+    Pinned(String),
+}
+
+/// Where a call that names a pinned design, by `member` or by a mark on its arguments, is aimed (reflow2's
+/// `tracked::serve`): on that design's export alone. Refused, in reflow2's words, when two designs are named, when the
+/// one named is not pinned, and when the call writes, for an export is another design's record and is never written.
+/// `pins` holds one design at least: where a design pins none, there is nothing to aim at ([`no_hub`]).
+pub fn aim_at_pins(
+    asked: &Asked<'_>,
+    member: Option<&str>,
+    named: &Named,
+    pins: &Pins,
+) -> Result<AimAtPins, String> {
+    let tool = asked.tool;
+    let mut designs: Vec<&str> = member.into_iter().collect();
+    designs.extend(
+        named
+            .members
+            .iter()
+            .map(String::as_str)
+            .filter(|n| Some(*n) != member),
+    );
+    let one = match designs.as_slice() {
+        [] => return Ok(AimAtPins::Here(None)),
+        [one] => *one,
+        several => {
+            return Err(format!(
+                "REFUSED, and nothing ran: this call names {} designs ({}). A read runs on one design at a time: name \
+                 one, or search them together with search_design and `tracked_designs: true`.",
+                several.len(),
+                several.join(", ")
+            ));
+        }
+    };
+    let here = &pins.here;
+    if one == here {
+        return Ok(AimAtPins::Here(Some(format!(
+            "`{MEMBER}` named this design's own graph_id ({here}), so `{tool}` ran here alone."
+        ))));
+    }
+    if pins.named(one).is_none() {
+        return Err(format!(
+            "REFUSED, and nothing ran: `{MEMBER}` names design {one}, which this design ({here}) does not pin. Outside \
+             a hub's address, `{MEMBER}` aims a READ at a design this one pins by its committed export: {}.",
+            pins.as_members().named.join(", ")
+        ));
+    }
+    if asked.writes {
+        return Err(format!(
+            "REFUSED, and nothing ran: `{tool}` writes, and design {one} is pinned here by its committed export, which \
+             this design reads and never writes. Write it in that design's own store, export it there, then re-declare \
+             this pin (external_dependency with the same id) to take the new baseline."
+        ));
+    }
+    Ok(AimAtPins::Pinned(one.to_string()))
+}
+
+/// The refusal of a call aimed at a pinned design that could not be read, with reflow2's `state` for that and `why`.
+pub fn pinned_not_read(tool: &str, design: &str, state: &str, why: &str) -> String {
+    format!("REFUSED, and nothing ran: `{tool}` was aimed at design {design} ({state}): {why}.")
+}
+
 /// The refusal of `member` on a call the host sent with no list of members: the argument aims a call at one design of
 /// a hub, and there is none.
 pub fn no_hub(tool: &str) -> String {
@@ -186,6 +255,7 @@ pub fn alone(here: &str, why: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pins::{Pinned, ReadAt};
     use serde_json::json;
 
     fn members() -> Members {
@@ -306,5 +376,51 @@ mod tests {
         for bad in [json!(""), json!("  "), json!(3), json!(["A"])] {
             assert!(member_sent(Some(bad)).is_err());
         }
+    }
+
+    /// On a person's own machine: `member`, then a mark, each naming one pinned design; a write aimed at one is
+    /// refused, and so are two designs, and one that is not pinned.
+    #[test]
+    fn a_call_is_aimed_at_a_pinned_design_by_member_or_by_a_mark_and_never_to_write() {
+        let pins = Pins {
+            here: "H".into(),
+            pinned: ["abc", "abcd"]
+                .map(|id| Pinned {
+                    design: id.into(),
+                    read_at: ReadAt::default(),
+                    ..Pinned::default()
+                })
+                .to_vec(),
+        };
+        let at = |member: Option<&str>, marks: &[&str]| {
+            aim_at_pins(&READ, member, &naming(marks), &pins)
+        };
+        assert_eq!(at(None, &[]), Ok(AimAtPins::Here(None)));
+        for aimed in [
+            at(Some("abc"), &[]),
+            at(Some("abc"), &["abc"]),
+            at(None, &["abc"]),
+        ] {
+            assert_eq!(aimed, Ok(AimAtPins::Pinned("abc".into())));
+        }
+        assert!(matches!(at(Some("H"), &[]), Ok(AimAtPins::Here(Some(_)))));
+        for refused in [
+            at(Some("H"), &["abc"]),
+            at(Some("abc"), &["abcd"]),
+            at(None, &["abc", "abcd"]),
+        ] {
+            assert!(refused.unwrap_err().contains("this call names 2 designs"));
+        }
+        assert!(at(Some("Z"), &[]).unwrap_err().contains("does not pin"));
+        let write = Asked {
+            writes: true,
+            ..READ
+        };
+        let refused = aim_at_pins(&write, Some("abc"), &naming(&[]), &pins).unwrap_err();
+        assert!(refused.contains("reads and never writes"), "{refused}");
+        assert!(matches!(
+            aim_at_pins(&write, Some("H"), &naming(&[]), &pins),
+            Ok(AimAtPins::Here(Some(_)))
+        ));
     }
 }

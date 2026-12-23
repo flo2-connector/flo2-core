@@ -5,7 +5,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use hub::finder::{Alone, Finder, Held, Members, NotFound};
+use hub::finder::{Alone, Exports, Finder, Held, Members, NotFound};
 
 use crate::OpenDesign;
 
@@ -147,7 +147,7 @@ impl Stop {
     }
 
     /// The signal `graph` is handed, around a view or a batch.
-    pub(crate) fn signal(&self) -> graph::StopSignal {
+    pub fn signal(&self) -> graph::StopSignal {
         self.0.clone()
     }
 
@@ -171,7 +171,7 @@ impl CallFacts {
             design_owners: Vec::new(),
             increments: Increments::default(),
             stop: Stop::default(),
-            finder: Arc::new(Alone::default()),
+            finder: Arc::new(Alone),
             hub_not_served: None,
         }
     }
@@ -244,6 +244,12 @@ impl Finder<OpenDesign> for OnAMember {
     fn is_here(&self, id: &str) -> bool {
         id == self.member
     }
+
+    /// A pinned design may pin others by their exports, and says of those what this one says of its own. No call is
+    /// aimed from it: it is asked for no pins.
+    fn exports(&self) -> Option<&dyn Exports> {
+        self.finder.exports()
+    }
 }
 
 /// A call's finder, giving read views (`CallFacts::others`).
@@ -281,6 +287,10 @@ impl Finder<graph::View> for ReadOnly {
 
     fn is_here(&self, id: &str) -> bool {
         self.finder.is_here(id)
+    }
+
+    fn exports(&self) -> Option<&dyn Exports> {
+        self.finder.exports()
     }
 }
 

@@ -275,7 +275,7 @@ impl Fixture {
             // The tools of `hub`: these two find no other design, so they answer the same with the empty finder.
             Handler::WritesAcross(handler) => {
                 let mut batch = self.batch_through(agent);
-                let answer = handler(&given, &mut batch, &hub::finder::Alone::default());
+                let answer = handler(&given, &mut batch, &hub::finder::Alone);
                 if matches!(answer, Answer::Reply(_)) {
                     batch.commit().unwrap();
                 } else {

@@ -25,6 +25,7 @@ use rmcp::service::{RequestContext, RoleServer};
 use serde_json::{Map, Value};
 use store::{Found, OpenMode, Place, Store, StoreError};
 
+use crate::exports::{Exports, Finder};
 use crate::making;
 
 /// When a design may be made where there is none (choice R2).
@@ -45,6 +46,8 @@ pub struct OwnDesign {
     making: Making,
     read_only: bool,
     open: Mutex<Option<Arc<OpenDesign>>>,
+    /// The export files read of the designs it pins.
+    exports: Arc<Exports>,
 }
 
 /// Why a design was not opened.
@@ -94,6 +97,7 @@ impl OwnDesign {
             making,
             read_only,
             open: Mutex::new(None),
+            exports: Arc::default(),
         }
     }
 
@@ -133,6 +137,7 @@ impl OwnDesign {
 
     /// Close the design, if one is open: everything committed is on disk when this returns (interface 1).
     pub fn close(&self) -> Result<(), String> {
+        self.exports.let_go();
         let Some(design) = self.lock().take() else {
             return Ok(());
         };
@@ -154,6 +159,7 @@ impl OwnDesign {
         let Some(design) = open.take() else {
             return Closing::NothingOpen;
         };
+        self.exports.let_go();
         let design = match Arc::try_unwrap(design) {
             Ok(design) => design,
             Err(design) => {
@@ -288,14 +294,18 @@ pub fn call(
         facts,
         counts,
     } = *asking;
-    // The empty finder: one design is served here, and no other is reached (interface 8, section 2). It knows the
-    // design when there is one, so a call may name it.
-    let alone = |id: &str| {
-        let finder = Arc::new(hub::finder::Alone::on(id));
-        facts.clone().with_finder(finder)
+    // The finder of a person's own machine: one design is served here, and what it finds besides is the designs that
+    // one pins, read from their exports (interface 8, section 2). With no design yet it is the empty one.
+    let on = |design: &Arc<OpenDesign>| {
+        facts.clone().with_finder(Arc::new(Finder::for_call(
+            Arc::clone(design),
+            Arc::clone(&own.exports),
+            connection.working_folder.clone(),
+            facts.stop.clone(),
+        )))
     };
     let known = match own.for_call(false) {
-        Ok(Some(design)) => alone(&design.id()),
+        Ok(Some(design)) => on(&design),
         Ok(None) => facts.clone(),
         Err(why) => return Err(ErrorData::internal_error(why, None)),
     };
@@ -306,7 +316,7 @@ pub fn call(
     match own.for_call(ready.writes()) {
         Ok(Some(design)) => {
             let id_before = design.id();
-            let answer = program.run(&design, ready, &alone(&id_before));
+            let answer = program.run(&design, ready, &on(&design));
             // An import into an empty design gives it the file's id (detailed design 8): the identity file
             // follows the design's own record, as reflow2's does.
             let id_after = design.id();
@@ -646,6 +656,42 @@ mod tests {
         );
         own.close().unwrap();
         std::fs::remove_dir_all(place.parent().unwrap()).unwrap();
+    }
+
+    /// What was read of the designs one pins is kept with it between calls, and let go when it is closed, by a session's
+    /// end or the holder's.
+    #[test]
+    fn the_exports_read_are_kept_with_the_design_and_let_go_when_it_is_closed() {
+        let dir = scratch("exports");
+        let program = Program::new(callpath::VERSION).unwrap();
+        let mut connection = crate::session::own_machine(false, false);
+        connection.working_folder = Some(dir.clone());
+        let file = json!({"graph_id": "bbbbbbbbbbbbbbbb", "nodes": [], "edges": []});
+        std::fs::write(dir.join("b.json"), file.to_string()).unwrap();
+        type Close = fn(&OwnDesign);
+        let ways: [(&str, Close); 2] = [
+            ("one", |own| own.close().unwrap()),
+            ("two", |own| assert_eq!(own.try_close(), Closing::Closed)),
+        ];
+        for (name, close) in ways {
+            let place = dir.join(name);
+            let own = OwnDesign::at_start(place.clone(), Making::AtStart, false).unwrap();
+            let pin = json!({"id": "dep:b", "name": "b", "source": "s", "version": "v1",
+                "graph_id": "bbbbbbbbbbbbbbbb", "design_export": "b.json"});
+            let facts = crate::session::facts_on_own_machine(None);
+            let asking = Asking {
+                place: &place,
+                connection: &connection,
+                facts: &facts,
+                counts: &Counts::default(),
+            };
+            let declared = call(&program, &own, "external_dependency", args(pin), &asking).unwrap();
+            assert_ne!(declared.is_error, Some(true), "{declared:?}");
+            assert_eq!(own.exports.remembered(), 1);
+            close(&own);
+            assert_eq!(own.exports.remembered(), 0);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

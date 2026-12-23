@@ -22,6 +22,7 @@ use serde_json::{Map, Value, json};
 use crate::aim::MEMBER;
 use crate::clock::Clock;
 use crate::finder::Members;
+use crate::pins::{NotSearched, Pinned, Pins};
 
 /// The field a change's spread carried into other designs stands under: each entry's ids carry that design's mark
 /// already, so a member's is never put on them.
@@ -244,6 +245,16 @@ pub fn ran_on(member: &str) -> String {
     )
 }
 
+/// The note on the reply of a read that ran on a pinned design, read from its export at `path` (reflow2's `route`).
+pub fn read_from_its_export(design: &str, path: &str) -> String {
+    format!(
+        "This read ran on design {design} alone, from its committed export at {path}, read-only: the design as of when \
+         that export was taken, not its live store. Ids that design holds carry its graph_id as a prefix \
+         ('{design}:<id>'); pass one back here, or pass `{MEMBER}: \"{design}\"`, and the read goes to that export \
+         again."
+    )
+}
+
 /// `note`, on a reply asked for again at `asked` characters so that it fits `size` with what the hub adds.
 pub fn held_to(note: &str, size: usize, asked: usize) -> String {
     format!(
@@ -463,6 +474,92 @@ impl<'a> Answers<'a> {
         }
         self.name_the_not_reached(&mut reply);
         Value::Object(reply)
+    }
+
+    /// The reply to `search_design` with `tracked_designs` on a person's own machine, and the sentence beside it: the
+    /// hits of the design the call came to and of each design it pins whose export was read (`searched`, the members of
+    /// these answers), in one list; with the pinned designs that were not searched (`unsearched`), and those the
+    /// searched ones pin in turn, which are not followed (reflow2's `tracked::search`).
+    pub fn over_pins(
+        &self,
+        pins: &Pins,
+        searched: &[&Pinned],
+        unsearched: Vec<NotSearched>,
+    ) -> (Value, String) {
+        let Value::Object(mut reply) = self.merged_search(None) else {
+            return (Value::Null, String::new());
+        };
+        let here = &pins.here;
+        let text = |pin: &Value, name: &str| pin[name].as_str().unwrap_or_default().to_string();
+        let beyond = match reply.remove("not_searched") {
+            Some(Value::Array(beyond)) => beyond,
+            _ => Vec::new(),
+        };
+        let mut unsearched: Vec<Value> = unsearched.iter().map(|pin| json!(pin)).collect();
+        for mut pin in beyond {
+            let (by, design) = (text(&pin, "pinned_by"), text(&pin, "design"));
+            // This design's own pins are in `unsearched` or were searched; and it is not beyond itself.
+            if by == *here || design == *here || pins.named(&design).is_some() {
+                continue;
+            }
+            pin["state"] = json!("not_followed");
+            pin["why"] = json!(format!(
+                "pinned by design {by}, whose export was searched; a pinned design's own pins are not followed from \
+                 here, so search {design} where it is held"
+            ));
+            unsearched.push(pin);
+        }
+        for only_of_a_hub in ["view", "unreachable", "view_note", "not_searched_note"] {
+            reply.remove(only_of_a_hub);
+        }
+        let (read, missed) = (searched.len(), unsearched.len());
+        let not_these = if missed == 0 {
+            "Every design it pins was searched.".to_string()
+        } else {
+            format!(
+                "{missed} design(s) it pins were NOT searched, each named in `not_searched` with its `state` and why, \
+                 so a hit missing here says nothing about them."
+            )
+        };
+        if reply.contains_key("empty_because") {
+            reply.insert(
+                "empty_because".into(),
+                json!(format!(
+                    "no design searched matched the query: this design and {read} pinned design(s) read from their \
+                     exports; `searched` says how many nodes the searches ran over in all. {not_these}"
+                )),
+            );
+        }
+        reply.insert(
+            "view_note".into(),
+            json!(format!(
+                "search_design over this design ({here}) and the {read} design(s) it pins whose committed exports were \
+                 read on this machine (`read_from`), read-only and as of when each was exported: every design's hits \
+                 ranked together by score, `design` naming where each came from, a pinned design's node_id prefixed \
+                 with its graph_id ('<graph_id>:<id>', which get_node opens) and this design's own unprefixed. Scores \
+                 come from each design's own index, so the order across designs is a guide, not a measurement. The one \
+                 `limit` bounds the merged list: `found_in` says how many each design with hits returned and \
+                 `hits_withheld` counts what fell outside it. {not_these}"
+            )),
+        );
+        let of_each = |what: fn(&Pinned) -> &str| -> Value {
+            searched
+                .iter()
+                .map(|pin| (pin.design.clone(), json!(what(pin))))
+                .collect::<Map<String, Value>>()
+                .into()
+        };
+        reply.insert(
+            "read_from".into(),
+            of_each(|pin| pin.read_at.export.as_deref().unwrap_or_default()),
+        );
+        reply.insert("design_names".into(), of_each(|pin| &pin.name));
+        reply.insert("not_searched".into(), Value::Array(unsearched));
+        let sentence = format!(
+            "search_design over this design and {read} pinned design(s) read from their committed exports, the hits \
+             merged and ranked together; {missed} pinned design(s) not searched."
+        );
+        (Value::Object(reply), sentence)
     }
 
     /// The sentence beside a merged search's reply, which says which designs it was over, as `reply` names them once
