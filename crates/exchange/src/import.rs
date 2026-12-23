@@ -329,7 +329,7 @@ fn integrity_note(doc: &ExportDocument) -> Option<String> {
     match doc.verify_content_hash() {
         Some(false) => Some(
             "the document's content_hash does not match its content — it was edited outside \
-             flo2-core or corrupted since it was exported"
+             flo2-core or reflow2 or corrupted since it was exported"
                 .to_string(),
         ),
         _ => None,

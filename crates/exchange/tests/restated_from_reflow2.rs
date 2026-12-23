@@ -197,8 +197,8 @@ fn tampering_and_prehash_documents_are_distinguished() {
     let note = import(&empty(), &doc).unwrap().integrity_note.unwrap();
     assert_eq!(
         note,
-        "the document's content_hash does not match its content — it was edited outside flo2-core or corrupted \
-         since it was exported"
+        "the document's content_hash does not match its content — it was edited outside flo2-core or reflow2 or \
+         corrupted since it was exported"
     );
     doc.content_hash = None;
     assert_eq!(doc.verify_content_hash(), None);

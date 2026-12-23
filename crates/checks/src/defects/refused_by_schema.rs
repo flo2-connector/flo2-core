@@ -180,7 +180,7 @@ fn defect(refusal: StoredRefusal) -> Defect {
         Severity::Critical,
         format!(
             "{what} is stored, and the current schema refuses it: {rules}. It was written under \
-             an older flo2-core. Nothing reads it as broken today, but an export carrying it \
+             an older flo2-core or reflow2. Nothing reads it as broken today, but an export carrying it \
              cannot be imported — the import refuses the whole document — so this design \
              cannot be moved, restored or forked until it is repaired.{replacement}"
         ),

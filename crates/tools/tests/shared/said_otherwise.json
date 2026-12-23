@@ -507,7 +507,7 @@
         },
         {
           "theirs": "an older reflow2. Nothing reads",
-          "ours": "an older flo2-core. Nothing reads"
+          "ours": "an older flo2-core or reflow2. Nothing reads"
         },
         {
           "theirs": "Update reflow2 before writing",
