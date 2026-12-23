@@ -66,16 +66,16 @@ struct Whole {
 }
 
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
-    designs: 1333,
-    calls: 6884,
+    designs: 1334,
+    calls: 6998,
     rows: 57,
     not_met: &[],
 };
 
 /// Without the design asked of a program started for reading only: one program serves every design here, for writing.
 const HOSTED: Whole = Whole {
-    designs: 1332,
-    calls: 6869,
+    designs: 1333,
+    calls: 6983,
     rows: 58,
     not_met: &[(
         "a step of the batch is said once",

@@ -104,13 +104,14 @@ table is whole and that every test it names is there (`crates/host/tests/the_pri
 | `req:the-user-never-needs-systems-engineering` | A trial with a stand-in for the person (the same decision, point 6): one agent plays a person with no background in systems engineering, another works two made-up designs with them. Run by hand, and recorded in the design | the person is asked plain questions and answers them, and the design they end with is theirs |
 | `req:whether-intent-has-been-delivered-is-computed-never-asserted` | `crates/host/tests/the_principles.rs::whether_a_requirement_is_delivered_is_worked_out_and_no_call_can_say_it` | the three reports that say it agree, no status and no property moves them, and a check that no longer passes does |
 
-**Three rules of the knowledge graph template** were confirmed by a test each, on the same day:
+**Four rules of the knowledge graph template** were confirmed by a test each, on the same day:
 
 | Rule | Check | What it shows |
 |---|---|---|
 | Identity (`req:kg-template-t6-a-reference-across-designs-is-a-reviewed-identity-link`) | `crates/host/tests/the_principles.rs::a_shared_name_joins_no_two_records_and_the_link_that_does_says_who_and_why_and_is_undone` | two records of one name stay two, in one design, through an import, and in two designs read through a hub; the link that joins them says who drew it, why, and that it is only suspected, and is undone |
 | Claims (`req:kg-template-t3-each-sources-support-kept-and-confirmation-named`) | `crates/host/tests/the_principles.rs::two_sources_of_one_statement_are_both_kept_and_an_acceptance_names_who_gave_it` | each source of a statement keeps its name on it, the words another call replaced are kept whole, a disagreement is a link between both, and nobody accepts in another's name |
 | Visibility (`req:kg-template-t7-derived-answers-only-use-what-the-reader-may-read`) | `crates/host/tests/a_marked_record.rs::a_marked_record_comes_back_from_no_tool_to_a_caller_who_may_not_see_it` | every tool on the served list, called over HTTP on a hub that has the marked design among its members, pins it and refers to it: about 4,000 answers to three callers who may not read it hold no mark, and are the answers given where there is no such design; each reading tool that says anything of a design gives the mark to a caller who may |
+| Assurance (`req:kg-template-t10-key-reads-answer-the-same-after-migration-and-restore`) | `crates/host/tests/the_key_reads.rs::a_copy_made_while_writes_go_on_answers_as_the_design_did_and_so_does_the_design_started_again` | the key reads, named once (section 6), are answered as reflow2 0.105.0 answers them, and after a restore as before the copy, with the times of each record and the schema version. That the data is whole, that what came in is valid and that the answers agree are said apart |
 
 What a person may read is a whole design, and the gateway says so on each call ([interface
 12](interfaces/12-what-the-gateway-sends.md), section 3). That the gateway itself refuses a person at the address of a
@@ -460,7 +461,7 @@ designs, made as a client makes them. This replaces the decision of 2026-12-02, 
 restated through the protocol: what those tests ask is among the recorded calls. Built on 2026-12-22 (build 8, step
 7). What the owner accepts from is [one list of every difference](differences-from-reflow2.md).
 
-**The recorded calls.** reflow2 0.105.0's answers to 7,718 calls of the 74 kept tools, 1,302 of them refusals, are
+**The recorded calls.** reflow2 0.105.0's answers to 7,832 calls of the 74 kept tools, 1,302 of them refusals, are
 in `crates/tools/tests/captured/` and `crates/host/tests/captured/`. Every tool has at least 12, and each both
 answers and refuses. They are on made-up designs only. Beside the captures each build made for its tools, this step
 added three:
@@ -474,12 +475,14 @@ added three:
 - `schemas_words.json`, 43 calls: what `describe_schema` says of each type whose descriptions flo2-core says
   otherwise, whole and held to a size.
 
+Step 9 added `key_reads.json`, 114 calls, the key reads (below).
+
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 
 **The pass.** `crates/host/tests/the_acceptance_pass.rs` makes the calls on the program itself and sets the two
-answers side by side: 6,884 calls on 1,333 designs over its input and output, and 6,869 on 1,332 hosted over HTTP
+answers side by side: 6,998 calls on 1,334 designs over its input and output, and 6,983 on 1,333 hosted over HTTP
 behind a stand-in for the trusted gateway. Each design is set up by importing the document reflow2 answered on.
-Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 864
+Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 865
 answers that differ are kept and compared there (`served_for_others.json`). The calls on a hub and on designs that
 pin others are made on the program by `reflow2_hub.rs`, `reflow2_hub_walk.rs` and `reflow2_local_pins.rs`. 99 calls,
 whose pinned designs come and go between one call and the next, are not made there; the pass names them and where
@@ -493,6 +496,34 @@ comparisons of each tool in `crates/tools/tests/`. The comparisons of a hub and 
 of [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, or the other document that decided
 it. Any other difference fails the pass, and so does an entry that no call meets. Of the 123 edits of the schema's
 descriptions 122 are met; the one left is in a note no answer of either program gives, and the pass names it.
+
+**The key reads.** The questions a design must always answer are named in one place, `tools/key-reads/reads.json`,
+each with what it shows and why it is there (build 8, step 9, on 2026-12-23; the owner's choice of 2026-12-17).
+There are 22, of 17 tools: which design it is; the whole of it, with its times; the records of each type; a record
+with its links; what is found by its words; what is open; what is owed, by all and by one person; where it stands,
+as data and as a page; whether it closes; what to settle next; what was asked; what a change reaches; what an
+increment and a release delivered; what rests on a patch; which choices are in doubt; what a change made untrue; and
+the designs it stands on. The other six reading tools are named there with why: each answers from the program, or
+from what the caller sends, and not from the design. The calls are chosen from the design's own records, so the one
+list serves any design.
+
+- *Of reflow2.* The list was asked of reflow2 0.105.0 on a made-up design with a record of each of the 28 types and a
+  link of each of the 71 (`tools/reflow2-tests/the_key_reads.py`), and the pass above holds flo2-core to its answers.
+  One read is flo2-core's alone, the export with the two times reflow2 does not keep. A list that is changed and not
+  asked of reflow2 again fails, and so does a reading tool that is neither asked nor left out with why.
+- *Before and after a design is carried.* The same list is asked of a design and of the same design restored from a
+  copy made on SIGUSR1 while writes went on, imported from its export, and served by a second start of the program
+  (`crates/host/tests/the_key_reads.rs`). The asking and the comparing are the script an operator runs,
+  `tools/key-reads/key_reads.py` ([detailed design 13](detailed-design/13-host.md), section 3). It says apart
+  whether the data is whole, whether what came in is valid, and whether the answers agree.
+- *What is rightly otherwise* is on the same list, by the way the design was carried, and any other difference fails:
+
+  | After | What is otherwise, beside the program's own counts and clock |
+  |---|---|
+  | a second start | nothing |
+  | a copy restored | a search's scores, and so the order of its hits: the text index is built again. Which records are found is held |
+  | an export with its times, imported | the same, and the design's name, which the new folder gives it |
+  | an export without its times, imported | the same, and what is told by times: when records were made and changed, the order of the open increments and what moved them last, and what stands unanswered |
 
 **reflow2's own server tests, sorted.** They were counted again on 2026-12-22 for the 74, by a program that reads
 each test function and the helpers of its file it calls (`tools/reflow2-tests/count.py`). The count of 2026-12-02

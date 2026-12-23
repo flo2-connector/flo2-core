@@ -180,6 +180,9 @@ commit and the index loses nothing, are points of interface 5 and are not repeat
   order as reflow2 0.105.0 for a set of queries." Measured on flo2.io's 82 designs on 2026-12-07: on 8 of them,
   reflow2's long-kept index scored differently from one rebuilt fresh (7 of the 8 held deleted documents), so the
   comparison is made on fresh ones.
+- An index built again, as after a restore or an import, finds the same records for the same words, and may give them
+  other scores and so another order: the index kept before also weighed what was since reworded or deleted, as the
+  long-kept ones above did. Held by the key reads (added 2026-12-23; [the checks](../checks.md), section 6).
 - A new requirement that reads like a committed one is refused in reflow2's words, and the refusal names the same
   record.
 - A search reads a hit's linked records without a link scan of its own (read counter).
