@@ -26,7 +26,7 @@ use std::collections::BTreeSet;
 
 use serde::Deserialize;
 
-use graph::{Batch, GraphError, Link, Reader, Record, Value, WriterFacts};
+use graph::{GraphError, Link, Reader, Record, Value, Writer, WriterFacts};
 
 use super::govern::resolved;
 use super::link_tools::Linked;
@@ -140,7 +140,7 @@ fn plan_lost(target_id: &str, what: &str) -> String {
 
 /// Refuse a delete that would destroy part of a plan nobody has recorded (reflow2's `guard_schedule_loss`). Adding
 /// to a plan is not guarded: it loses no earlier claim.
-fn guard_plan_loss(batch: &Batch, target_id: &str, what: &str) -> Result<(), GraphError> {
+fn guard_plan_loss(batch: &dyn Writer, target_id: &str, what: &str) -> Result<(), GraphError> {
     match plan_is_recorded(batch, target_id) {
         Ok(true) => Ok(()),
         Ok(false) => Err(GraphError::refused(plan_lost(target_id, what))),
@@ -171,7 +171,7 @@ impl Drop for Vouched {
 /// which checks every answer first, files the plan's snapshot or finds it filed, and only then lets its items go.
 /// Every other rule on the link's delete still runs. Answers whether the link was there.
 pub(crate) fn unschedule_on_the_record(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     item_id: &str,
     target_id: &str,
 ) -> Result<bool, GraphError> {
@@ -184,7 +184,7 @@ pub(crate) fn unschedule_on_the_record(
 /// whose plan is not on the record is refused. A close's own delete is let through
 /// ([`unschedule_on_the_record`]).
 pub(crate) fn check_unscheduling(
-    batch: &Batch,
+    batch: &dyn Writer,
     link: &Link,
     _: &WriterFacts,
 ) -> Result<(), GraphError> {
@@ -200,7 +200,7 @@ pub(crate) fn check_unscheduling(
 
 /// Before a record that may take part in a plan is deleted, with its links (reflow2's core `delete_node`): each
 /// moment it is scheduled for, in turn, and then itself, when it is a moment something is scheduled for.
-pub(crate) fn check_record_deletion(batch: &Batch, record: &Record) -> Result<(), GraphError> {
+pub(crate) fn check_record_deletion(batch: &dyn Writer, record: &Record) -> Result<(), GraphError> {
     let id = &record.id;
     let scheduled_for: Vec<Link> = batch
         .links_out(id, Some(names::link::SCHEDULED_FOR))?
@@ -238,7 +238,7 @@ pub(crate) fn planned_types() -> Vec<String> {
 
 /// Schedule an item for a moment (reflow2's `schedule_for_on` over `schedule_for`): the moment's type is resolved
 /// first, then the item's; the modality is `expected` unless given.
-pub fn schedule_for(batch: &mut Batch, a: ScheduleFor) -> Result<Linked, Refused> {
+pub fn schedule_for(batch: &mut dyn Writer, a: ScheduleFor) -> Result<Linked, Refused> {
     let modality = modality_of(a.modality.as_deref());
     let target_type = resolved(
         &*batch,
@@ -314,7 +314,7 @@ const OPEN_NAMED: usize = 10;
 /// with the modality that function gives a claim that states none. A claim the record holds on another moment is
 /// not touched: the call adds one link and removes none.
 pub fn schedule_accepted(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     item_type: &str,
     item_id: &str,
     epoch_id: &str,
@@ -427,6 +427,8 @@ mod tests {
     use super::*;
     use crate::common::keep_prior::snapshot_state;
     use crate::testing::{batch, design, put, refusal};
+    use graph::stand_in::StandInDesign;
+    use search::stand_in::StandInSearch;
 
     fn scheduled(item: &str, target: &str, modality: Option<&str>) -> ScheduleFor {
         ScheduleFor {
@@ -507,7 +509,7 @@ mod tests {
     /// the record, a moment with two items scheduled for it is deleted whole, its links going with it.
     #[test]
     fn a_delete_loses_no_plan_that_is_not_on_the_record() {
-        let d = graph::Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        let d = crate::testing::empty();
         crate::register_rules(&d).unwrap();
         let mut b = batch(&d);
         for (id, name) in [("req:a", "A"), ("req:b", "B")] {
@@ -578,7 +580,7 @@ mod tests {
 
     /// A design with a requirement and a decision, each at `status`, and three epochs: one open, one arrived and
     /// one that states no status.
-    fn with_an_accepted(status: &str) -> (graph::Design, search::Search) {
+    fn with_an_accepted(status: &str) -> (StandInDesign, StandInSearch) {
         let (d, search) = design();
         put(
             &d,
@@ -788,7 +790,7 @@ mod tests {
             "This design holds no open increment: plan one with plan_epoch."
         );
         b.discard();
-        let planned = |d: &graph::Design, id: &str| {
+        let planned = |d: &StandInDesign, id: &str| {
             put(
                 d,
                 "DesignEpoch",

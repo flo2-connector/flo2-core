@@ -16,7 +16,7 @@
 //! `proposed`, so it settles nothing, and runs no near-match check (choice H1): it carries the sender's words.
 //! Every registered rule runs on what is written, as on every write.
 
-use graph::{Batch, Expect, GraphError, Properties, Reader, Record, Value};
+use graph::{Expect, GraphError, Properties, Reader, Record, Value, Writer};
 use schema::names;
 use serde::{Deserialize, Serialize};
 
@@ -145,7 +145,7 @@ fn text(properties: &Properties, key: &str) -> Option<String> {
 /// a sender cannot rewrite it. A requirement still `proposed` here takes the sender's words, keeping what they do
 /// not name, as reflow2 writes it, with no earlier version kept.
 pub fn receive(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     this_design: &str,
     args: ReceiveFromDesign,
 ) -> Result<Received, Refused> {
@@ -275,7 +275,7 @@ pub fn sent<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Sent>, GraphError> {
 
 /// The checks every send makes before it reads the record sent (reflow2's handler): a move settles the
 /// requirement here, so it needs an approver; an approver named must be a contributor of this design.
-pub(crate) fn may_send(batch: &Batch, args: &SendToDesign) -> Result<(), Refused> {
+pub(crate) fn may_send(batch: &dyn Writer, args: &SendToDesign) -> Result<(), Refused> {
     let tool = "send_to_design";
     gate(
         tool,
@@ -289,7 +289,7 @@ pub(crate) fn may_send(batch: &Batch, args: &SendToDesign) -> Result<(), Refused
 }
 
 /// The record sent, of the type its hand-off sends, or reflow2's refusal naming that type.
-pub(crate) fn record_sent(batch: &Batch, args: &SendToDesign) -> Result<Record, Refused> {
+pub(crate) fn record_sent(batch: &dyn Writer, args: &SendToDesign) -> Result<Record, Refused> {
     let record_type = args.kind.sent_type();
     batch
         .record(record_type, &args.node_id)?
@@ -300,7 +300,7 @@ pub(crate) fn record_sent(batch: &Batch, args: &SendToDesign) -> Result<Record, 
 /// sent, marked with the hand-off and the record it came from (reflow2's `send_to_design`, its common part); the
 /// reference's id.
 pub(crate) fn record_where_it_went(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     this_design: &str,
     args: &SendToDesign,
     sent: &Record,
@@ -342,7 +342,11 @@ pub(crate) fn sent_reply(args: &SendToDesign, reference: String) -> Sent {
 /// `send_to_design` with `moved` or `piece`). A move is refused while a capability here still satisfies the
 /// requirement; it drops the requirement here, its reference obsoleting it, and carries the approver's signature.
 /// An approver named with `piece` is checked and not drawn, as in reflow2.
-pub fn send(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<Sent, Refused> {
+pub fn send(
+    batch: &mut dyn Writer,
+    this_design: &str,
+    args: SendToDesign,
+) -> Result<Sent, Refused> {
     if args.kind == Handoff::Derived {
         return crate::decision::send(batch, this_design, args);
     }

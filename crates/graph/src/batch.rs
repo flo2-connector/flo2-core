@@ -8,16 +8,16 @@ use std::collections::HashSet;
 use std::fmt;
 use std::sync::{Arc, PoisonError};
 
-use schema::{End, Refusal, RefusalKind, TypeKind};
+use schema::{End, Refusal, RefusalKind};
 
 use crate::changes::{
     Change, ChangeList, Changes, ConsumerFailure, ConsumerId, DerivedState, LISTS_KEPT,
     links_before_their_records, prefixes_covering,
 };
-use crate::checks::{self, text_of};
+use crate::checks::{self, check_id, text_of};
 use crate::layout::{CODE_LEN, Kind, META_KEY, Space};
 use crate::open::{Shared, WriterGuard, lock};
-use crate::rules::{Fields, LinkPut, Point, PointKind, RecordPut, Written, passed_up};
+use crate::rules::{Fields, LinkPut, RecordPut, Written};
 use crate::runs::RunMark;
 use crate::stamps::{self, ImportedTimes, Stamps};
 use crate::view::{
@@ -63,13 +63,13 @@ pub struct Receipt {
 /// A point in a batch to go back to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mark {
-    undo: usize,
-    touched: usize,
-    named: usize,
-    undeclared: usize,
-    name: Option<String>,
-    id: Option<String>,
-    report: [usize; 4],
+    pub(crate) undo: usize,
+    pub(crate) touched: usize,
+    pub(crate) named: usize,
+    pub(crate) undeclared: usize,
+    pub(crate) name: Option<String>,
+    pub(crate) id: Option<String>,
+    pub(crate) report: [usize; 4],
 }
 
 /// What an import write did with what it was given.
@@ -192,13 +192,6 @@ impl fmt::Debug for Batch {
             .field("facts", &self.facts)
             .finish()
     }
-}
-
-fn check_id(id: &str) -> Result<(), GraphError> {
-    if id.as_bytes().contains(&0) {
-        return Err(GraphError::BadId { id: id.to_string() });
-    }
-    Ok(())
 }
 
 impl Batch {
@@ -421,138 +414,21 @@ impl Batch {
 
     // ---- the rules ------------------------------------------------------------------------------------------
 
-    fn before_record_put(&self, put: &RecordPut<'_>) -> Result<(), GraphError> {
-        let cell = Arc::clone(&self.shared.rules);
-        let Some(rules) = cell.get() else {
-            return Ok(());
-        };
-        for (i, rule) in rules.at(
-            PointKind::BeforeRecordPut,
-            &put.record.record_type,
-            self.is_import(),
-        ) {
-            rules.ran(i);
-            if let Point::BeforeRecordPut(check) = &rule.point {
-                check(self, put).map_err(|e| passed_up(rule, e))?;
-            }
-        }
-        Ok(())
-    }
-
-    /// Whether any "before a link is put" rule runs on a link of this type in this batch.
-    fn any_rule_before_link_put(&self, link_type: &str) -> bool {
-        self.shared.rules.get().is_some_and(|rules| {
-            rules
-                .at(PointKind::BeforeLinkPut, link_type, self.is_import())
-                .next()
-                .is_some()
-        })
-    }
-
-    fn before_link_put(&self, put: &LinkPut<'_>) -> Result<(), GraphError> {
-        let cell = Arc::clone(&self.shared.rules);
-        let Some(rules) = cell.get() else {
-            return Ok(());
-        };
-        for (i, rule) in rules.at(
-            PointKind::BeforeLinkPut,
-            &put.link.link_type,
-            self.is_import(),
-        ) {
-            rules.ran(i);
-            if let Point::BeforeLinkPut(check) = &rule.point {
-                check(self, put).map_err(|e| passed_up(rule, e))?;
-            }
-        }
-        Ok(())
-    }
-
-    fn before_record_delete(&self, record: &Record) -> Result<(), GraphError> {
-        let cell = Arc::clone(&self.shared.rules);
-        let Some(rules) = cell.get() else {
-            return Ok(());
-        };
-        for (i, rule) in rules.at(
-            PointKind::BeforeRecordDelete,
-            &record.record_type,
-            self.is_import(),
-        ) {
-            rules.ran(i);
-            if let Point::BeforeRecordDelete(check) = &rule.point {
-                check(self, record).map_err(|e| passed_up(rule, e))?;
-            }
-        }
-        Ok(())
-    }
-
-    fn before_link_delete(&self, link: &Link) -> Result<(), GraphError> {
-        let cell = Arc::clone(&self.shared.rules);
-        let Some(rules) = cell.get() else {
-            return Ok(());
-        };
-        for (i, rule) in rules.at(
-            PointKind::BeforeLinkDelete,
-            &link.link_type,
-            self.is_import(),
-        ) {
-            rules.ran(i);
-            if let Point::BeforeLinkDelete(check) = &rule.point {
-                check(self, link, &self.facts).map_err(|e| passed_up(rule, e))?;
-            }
-        }
-        Ok(())
-    }
-
     /// The "after a write" rules of what was written, unless this write was itself made by one (interface 4,
-    /// rule 5).
-    fn after_write(&mut self, written: Written) -> Result<Fields, GraphError> {
-        let mut fields = Fields::new();
+    /// rule 5). The rules are held apart from the batch, which each is handed whole.
+    fn after_write(&mut self, written: &Written) -> Result<Fields, GraphError> {
         if self.after_depth > 0 {
-            return Ok(fields);
+            return Ok(Fields::new());
         }
         let cell = Arc::clone(&self.shared.rules);
         let Some(rules) = cell.get() else {
-            return Ok(fields);
+            return Ok(Fields::new());
         };
-        let indexes: Vec<usize> = rules
-            .at(PointKind::AfterWrite, written.type_name(), self.is_import())
-            .map(|(i, _)| i)
-            .collect();
-        if indexes.is_empty() {
-            return Ok(fields);
-        }
-        let facts = self.facts.clone();
         self.after_depth += 1;
-        let mut failed = None;
-        for i in indexes {
-            rules.ran(i);
-            let rule = rules.rule(i);
-            if let Point::AfterWrite(add) = &rule.point {
-                match add(self, &written, &facts) {
-                    Ok(more) => fields.extend(more),
-                    Err(e) => {
-                        failed = Some(match e {
-                            GraphError::Storage(_)
-                            | GraphError::Stopped
-                            | GraphError::RuleFailed { .. } => GraphError::RuleFailed {
-                                rule: rule.name.clone(),
-                                failure: Box::new(e),
-                            },
-                            refusal => GraphError::AddedWriteRefused {
-                                rule: rule.name.clone(),
-                                refusal: Box::new(refusal),
-                            },
-                        });
-                        break;
-                    }
-                }
-            }
-        }
+        let import = self.is_import();
+        let fields = rules.after_write(self, written, import);
         self.after_depth -= 1;
-        match failed {
-            Some(e) => Err(e),
-            None => Ok(fields),
-        }
+        fields
     }
 
     // ---- records --------------------------------------------------------------------------------------------
@@ -601,17 +477,7 @@ impl Batch {
             };
             for name in remove {
                 if def.properties.get(name).is_some_and(|d| d.required) {
-                    return Err(GraphError::RefusedBySchema(Refusal {
-                        kind: RefusalKind::MissingRequired,
-                        on: TypeKind::Record,
-                        type_name: record_type.to_string(),
-                        property: Some(name.clone()),
-                        reason: format!(
-                            "`{name}` is REQUIRED on {record_type} and cannot be unset: a null here would \
-                             leave a node the schema cannot read. Omit the field to keep the stored value, \
-                             or pass a value."
-                        ),
-                    }));
+                    return Err(checks::cannot_be_unset(record_type, name));
                 }
                 properties.remove(name);
             }
@@ -764,11 +630,14 @@ impl Batch {
             id: id.to_string(),
             properties: properties.clone(),
         });
-        self.before_record_put(&RecordPut {
-            record: &record,
-            before: before.as_ref(),
-            facts: &self.facts,
-        })?;
+        if let Some(rules) = self.shared.rules.get() {
+            let put = RecordPut {
+                record: &record,
+                before: before.as_ref(),
+                facts: &self.facts,
+            };
+            rules.before_record_put(self, &put, self.is_import())?;
+        }
         // 7. The write: the value with its stamps, `id_types` on the first write, the index entries that moved.
         self.write_record(
             code,
@@ -781,7 +650,7 @@ impl Batch {
         // 8. The paired links follow their properties.
         self.keep_pairs(name, id, &record.properties, old.as_ref().map(|(_, p)| p))?;
         // 9. The "after a write" rules.
-        let fields = self.after_write(Written::RecordPut { record, before })?;
+        let fields = self.after_write(&Written::RecordPut { record, before })?;
         self.named.push((record_type.to_string(), id.to_string()));
         let undeclared = report.undeclared;
         self.undeclared
@@ -803,16 +672,9 @@ impl Batch {
     ) -> Result<(), GraphError> {
         let changed = old.is_none_or(|(_, before)| before != properties);
         let old_stamps = old.map(|(stamps, _)| stamps);
-        // The record's words are its type's full-text properties, as `schema` names them: `graph` names none.
         let words_changed = changed
             && old.is_some_and(|(_, before)| {
-                self.shared
-                    .layout
-                    .schema()
-                    .fulltext_properties(name)
-                    .unwrap_or_default()
-                    .iter()
-                    .any(|property| before.get(property) != properties.get(property))
+                stamps::words_changed(self.shared.layout.schema(), name, before, properties)
             });
         let stamps = if self.is_import() && (from_a_file || old.is_some()) {
             let stamps =
@@ -959,7 +821,9 @@ impl Batch {
             id: id.to_string(),
             properties,
         };
-        self.before_record_delete(&record)?;
+        if let Some(rules) = self.shared.rules.get() {
+            rules.before_record_delete(self, &record, self.is_import())?;
+        }
         // Its links: two prefix scans under its own id, so the cost follows the record's links, not the design.
         let out = self.inner().ends_at(id, true)?;
         let into = self.inner().ends_at(id, false)?;
@@ -988,7 +852,7 @@ impl Batch {
         self.set(Space::IdTypes, layout.id_types_key(id, code), None);
         self.set(Space::Records, layout.record_key(code, id), None);
         self.touch(Touched::Record(name, id.to_string()));
-        self.after_write(Written::RecordDeleted { record })?;
+        self.after_write(&Written::RecordDeleted { record })?;
         self.named.push((record_type.to_string(), id.to_string()));
         Ok(true)
     }
@@ -1035,7 +899,14 @@ impl Batch {
     ) -> Result<Option<GraphError>, GraphError> {
         check_id(from)?;
         check_id(to)?;
-        checks::paired_refusal(&self.inner(), link_type, from, to, false)
+        checks::paired_refusal(
+            &self.inner(),
+            self.shared.layout.schema(),
+            link_type,
+            from,
+            to,
+            false,
+        )
     }
 
     /// Put an imported link (import batch only). Each end is given with its record type, found by `exchange` as
@@ -1208,7 +1079,14 @@ impl Batch {
         // A link that is a property's copy is not written directly (interface 3, rule 8).
         if origin == Origin::Direct
             && !self.is_import()
-            && let Some(e) = checks::paired_refusal(&self.inner(), link_type, from, to, false)?
+            && let Some(e) = checks::paired_refusal(
+                &self.inner(),
+                self.shared.layout.schema(),
+                link_type,
+                from,
+                to,
+                false,
+            )?
         {
             return Err(e);
         }
@@ -1220,15 +1098,18 @@ impl Batch {
             to: to.to_string(),
             properties,
         };
-        if self.any_rule_before_link_put(link_type) {
+        if let Some(rules) = self.shared.rules.get()
+            && rules.any_before_link_put(link_type, self.is_import())
+        {
             let from_record = self.end_record(&from_type, from)?;
             let to_record = self.end_record(&to_type, to)?;
-            self.before_link_put(&LinkPut {
+            let put = LinkPut {
                 link: &link,
                 from: &from_record,
                 to: &to_record,
                 facts: &self.facts,
-            })?;
+            };
+            rules.before_link_put(self, &put, self.is_import())?;
         }
         // The three keys; a link written again unchanged writes nothing.
         if existing.as_ref() != Some(&link.properties) {
@@ -1258,7 +1139,7 @@ impl Batch {
             ..link.clone()
         });
         let fields = if origin == Origin::Direct {
-            self.after_write(Written::LinkPut { link, before })?
+            self.after_write(&Written::LinkPut { link, before })?
         } else {
             Fields::new()
         };
@@ -1306,7 +1187,14 @@ impl Batch {
         };
         if origin == Origin::Direct
             && !self.is_import()
-            && let Some(e) = checks::paired_refusal(&self.inner(), link_type, from, to, true)?
+            && let Some(e) = checks::paired_refusal(
+                &self.inner(),
+                self.shared.layout.schema(),
+                link_type,
+                from,
+                to,
+                true,
+            )?
         {
             return Err(e);
         }
@@ -1318,8 +1206,10 @@ impl Batch {
         };
         // A link deleted with the record at one of its ends is guarded by that record's own "before a record is
         // deleted" rules, as reflow2 guards it (owner's word of 2026-12-11).
-        if origin == Origin::Direct {
-            self.before_link_delete(&link)?;
+        if origin == Origin::Direct
+            && let Some(rules) = self.shared.rules.get()
+        {
+            rules.before_link_delete(self, &link, self.is_import())?;
         }
         let layout = self.shared.layout;
         self.set(Space::Links, layout.link_key(code, from, to), None);
@@ -1327,7 +1217,7 @@ impl Batch {
         self.set(Space::LinksIn, layout.end_key(to, code, from), None);
         self.touch(Touched::Link(name, from.to_string(), to.to_string()));
         if origin == Origin::Direct {
-            self.after_write(Written::LinkDeleted { link })?;
+            self.after_write(&Written::LinkDeleted { link })?;
         }
         Ok(true)
     }

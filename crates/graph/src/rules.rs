@@ -18,7 +18,7 @@
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::{Batch, GraphError, Link, Reader, Record, Value, WriterFacts};
+use crate::{GraphError, Link, Reader, Record, Value, Writer, WriterFacts};
 
 /// Named fields a rule adds to a reply, in the order the rules gave them.
 pub type Fields = Vec<(String, Value)>;
@@ -75,13 +75,14 @@ impl Written {
     }
 }
 
-type BeforeRecordPutFn = dyn Fn(&Batch, &RecordPut<'_>) -> Result<(), GraphError> + Send + Sync;
-type BeforeLinkPutFn = dyn Fn(&Batch, &LinkPut<'_>) -> Result<(), GraphError> + Send + Sync;
-type BeforeRecordDeleteFn = dyn Fn(&Batch, &Record) -> Result<(), GraphError> + Send + Sync;
+type BeforeRecordPutFn =
+    dyn Fn(&dyn Writer, &RecordPut<'_>) -> Result<(), GraphError> + Send + Sync;
+type BeforeLinkPutFn = dyn Fn(&dyn Writer, &LinkPut<'_>) -> Result<(), GraphError> + Send + Sync;
+type BeforeRecordDeleteFn = dyn Fn(&dyn Writer, &Record) -> Result<(), GraphError> + Send + Sync;
 type BeforeLinkDeleteFn =
-    dyn Fn(&Batch, &Link, &WriterFacts) -> Result<(), GraphError> + Send + Sync;
+    dyn Fn(&dyn Writer, &Link, &WriterFacts) -> Result<(), GraphError> + Send + Sync;
 type AfterWriteFn =
-    dyn Fn(&mut Batch, &Written, &WriterFacts) -> Result<Fields, GraphError> + Send + Sync;
+    dyn Fn(&mut dyn Writer, &Written, &WriterFacts) -> Result<Fields, GraphError> + Send + Sync;
 type ReadFn = dyn Fn(&dyn Reader, &Record) -> Result<Fields, GraphError> + Send + Sync;
 
 /// The type a rule is registered for.
@@ -164,7 +165,7 @@ impl Rule {
     pub fn before_record_put(
         name: impl Into<String>,
         scope: Scope,
-        rule: impl Fn(&Batch, &RecordPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static,
+        rule: impl Fn(&dyn Writer, &RecordPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static,
     ) -> Rule {
         Rule::new(name, scope, Point::BeforeRecordPut(Box::new(rule)))
     }
@@ -173,7 +174,7 @@ impl Rule {
     pub fn before_link_put(
         name: impl Into<String>,
         scope: Scope,
-        rule: impl Fn(&Batch, &LinkPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static,
+        rule: impl Fn(&dyn Writer, &LinkPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static,
     ) -> Rule {
         Rule::new(name, scope, Point::BeforeLinkPut(Box::new(rule)))
     }
@@ -182,7 +183,7 @@ impl Rule {
     pub fn before_record_delete(
         name: impl Into<String>,
         scope: Scope,
-        rule: impl Fn(&Batch, &Record) -> Result<(), GraphError> + Send + Sync + 'static,
+        rule: impl Fn(&dyn Writer, &Record) -> Result<(), GraphError> + Send + Sync + 'static,
     ) -> Rule {
         Rule::new(name, scope, Point::BeforeRecordDelete(Box::new(rule)))
     }
@@ -193,7 +194,10 @@ impl Rule {
     pub fn before_link_delete(
         name: impl Into<String>,
         scope: Scope,
-        rule: impl Fn(&Batch, &Link, &WriterFacts) -> Result<(), GraphError> + Send + Sync + 'static,
+        rule: impl Fn(&dyn Writer, &Link, &WriterFacts) -> Result<(), GraphError>
+        + Send
+        + Sync
+        + 'static,
     ) -> Rule {
         Rule::new(name, scope, Point::BeforeLinkDelete(Box::new(rule)))
     }
@@ -203,7 +207,7 @@ impl Rule {
     pub fn after_write(
         name: impl Into<String>,
         scope: Scope,
-        rule: impl Fn(&mut Batch, &Written, &WriterFacts) -> Result<Fields, GraphError>
+        rule: impl Fn(&mut dyn Writer, &Written, &WriterFacts) -> Result<Fields, GraphError>
         + Send
         + Sync
         + 'static,
@@ -279,7 +283,7 @@ impl fmt::Debug for RuleSet {
 
 /// Which kind of point a run is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PointKind {
+enum PointKind {
     BeforeRecordPut,
     BeforeLinkPut,
     BeforeRecordDelete,
@@ -333,7 +337,7 @@ impl RuleSet {
 
     /// The rules of one point for one type, in the order registered; in an import batch only those that run on an
     /// import too (interface 4, rules 2, 3 and 6).
-    pub(crate) fn at(
+    fn at(
         &self,
         kind: PointKind,
         type_name: &str,
@@ -353,13 +357,145 @@ impl RuleSet {
         })
     }
 
-    pub(crate) fn rule(&self, index: usize) -> &Rule {
-        &self.rules[index]
+    /// Count one run of a rule.
+    fn ran(&self, index: usize) {
+        self.runs[index].fetch_add(1, Ordering::Relaxed);
     }
 
-    /// Count one run of a rule.
-    pub(crate) fn ran(&self, index: usize) {
-        self.runs[index].fetch_add(1, Ordering::Relaxed);
+    /// Whether any "before a link is put" rule runs on a link of this type.
+    pub(crate) fn any_before_link_put(&self, link_type: &str, import: bool) -> bool {
+        self.at(PointKind::BeforeLinkPut, link_type, import)
+            .next()
+            .is_some()
+    }
+
+    /// Run the rules of one "before" point for one type, in order, until one refuses: `run` asks one of them.
+    fn before(
+        &self,
+        kind: PointKind,
+        type_name: &str,
+        import: bool,
+        run: impl Fn(&Point) -> Result<(), GraphError>,
+    ) -> Result<(), GraphError> {
+        for (i, rule) in self.at(kind, type_name, import) {
+            self.ran(i);
+            run(&rule.point).map_err(|e| passed_up(rule, e))?;
+        }
+        Ok(())
+    }
+
+    /// The "before a record is put" rules, asked of the batch the record is about to be put in.
+    pub(crate) fn before_record_put(
+        &self,
+        batch: &dyn Writer,
+        put: &RecordPut<'_>,
+        import: bool,
+    ) -> Result<(), GraphError> {
+        let type_name = &put.record.record_type;
+        self.before(
+            PointKind::BeforeRecordPut,
+            type_name,
+            import,
+            |point| match point {
+                Point::BeforeRecordPut(check) => check(batch, put),
+                _ => Ok(()),
+            },
+        )
+    }
+
+    /// The "before a link is put" rules.
+    pub(crate) fn before_link_put(
+        &self,
+        batch: &dyn Writer,
+        put: &LinkPut<'_>,
+        import: bool,
+    ) -> Result<(), GraphError> {
+        let type_name = &put.link.link_type;
+        self.before(
+            PointKind::BeforeLinkPut,
+            type_name,
+            import,
+            |point| match point {
+                Point::BeforeLinkPut(check) => check(batch, put),
+                _ => Ok(()),
+            },
+        )
+    }
+
+    /// The "before a record is deleted" rules.
+    pub(crate) fn before_record_delete(
+        &self,
+        batch: &dyn Writer,
+        record: &Record,
+        import: bool,
+    ) -> Result<(), GraphError> {
+        let type_name = &record.record_type;
+        self.before(
+            PointKind::BeforeRecordDelete,
+            type_name,
+            import,
+            |point| match point {
+                Point::BeforeRecordDelete(check) => check(batch, record),
+                _ => Ok(()),
+            },
+        )
+    }
+
+    /// The "before a link is deleted" rules.
+    pub(crate) fn before_link_delete(
+        &self,
+        batch: &dyn Writer,
+        link: &Link,
+        import: bool,
+    ) -> Result<(), GraphError> {
+        self.before(
+            PointKind::BeforeLinkDelete,
+            &link.link_type,
+            import,
+            |point| match point {
+                Point::BeforeLinkDelete(check) => check(batch, link, batch.writer_facts()),
+                _ => Ok(()),
+            },
+        )
+    }
+
+    /// The "after a write" rules of what was written, in order, and the fields they give for the reply. The caller sees
+    /// to it that a write made by one runs none (interface 4, rule 5).
+    pub(crate) fn after_write(
+        &self,
+        batch: &mut dyn Writer,
+        written: &Written,
+        import: bool,
+    ) -> Result<Fields, GraphError> {
+        let mut fields = Fields::new();
+        let mut facts = None;
+        for (i, rule) in self.at(PointKind::AfterWrite, written.type_name(), import) {
+            self.ran(i);
+            let Point::AfterWrite(add) = &rule.point else {
+                continue;
+            };
+            let facts = facts.get_or_insert_with(|| batch.writer_facts().clone());
+            match add(batch, written, facts) {
+                Ok(more) => fields.extend(more),
+                Err(
+                    e @ (GraphError::Storage(_)
+                    | GraphError::Stopped
+                    | GraphError::RuleFailed { .. }),
+                ) => {
+                    return Err(GraphError::RuleFailed {
+                        rule: rule.name.clone(),
+                        failure: Box::new(e),
+                    });
+                }
+                Err(refusal) => {
+                    return Err(GraphError::AddedWriteRefused {
+                        rule: rule.name.clone(),
+                        refusal: Box::new(refusal),
+                    });
+                }
+            }
+        }
+        Ok(fields)
     }
 
     /// The fields the read rules of a record's type give, and the names of those that failed (a failed read rule
@@ -390,7 +526,7 @@ impl RuleSet {
 }
 
 /// A rule's answer, as `graph` passes it up: a refusal unchanged, anything else as the rule's failure.
-pub(crate) fn passed_up(rule: &Rule, failure: GraphError) -> GraphError {
+fn passed_up(rule: &Rule, failure: GraphError) -> GraphError {
     match failure {
         GraphError::RefusedByRule { .. } => failure,
         other => GraphError::RuleFailed {

@@ -1,8 +1,9 @@
 //! The stand-ins of `graph`, for tests: [`StandInReader`], a design held in memory that answers every read ask of
-//! interface 3 with no store and no schema, and [`StandInDesign`] (`stand_in/design.rs`), an open design that commits
-//! and tells its consumers, whose view of each commit is a `StandInReader`. A module that reads through [`Reader`], or
-//! keeps results in step with the lists of changes, is tested alone against them. They are built only with the
-//! `stand-in` feature, which a module turns on for its tests. The rest of this page is about the reader.
+//! interface 3 with no store; [`StandInDesign`] (`stand_in/design.rs`), an open design that commits and tells its
+//! consumers, whose view of each commit is a `StandInReader`; and [`StandInBatch`] (`stand_in/batch.rs`), that design's
+//! one write batch, which answers [`Writer`](crate::Writer). A module that reads through [`Reader`], writes through
+//! `Writer`, or keeps results in step with the lists of changes, is tested alone against them. They are built only with
+//! the `stand-in` feature, which a module turns on for its tests. The rest of this page is about the reader.
 //!
 //! What it answers as a [`View`](crate::View) does:
 //!
@@ -15,25 +16,26 @@
 //!
 //! What it does not do:
 //!
-//! - **It checks nothing against a schema.** It holds any record and any link it is given, so it accepts designs
-//!   the real `graph` would refuse: a type no schema declares, a link whose ends are missing, a record without a
-//!   required property. An ask for a type it holds nothing of answers "none", where a view fails on a type the
-//!   schema does not know.
-//! - **It runs no rule.** A record read in full is the record with no field added and no rule failed, as a view
-//!   answers when no kind registered a read rule.
-//! - **It keeps no index.** The records by a property are found by comparing every record of the type, for any
-//!   property and any value, where a view refuses a property that is not indexed.
-//! - **It has no clock.** A record's stamps are the ones it was given ([`StandInReader::with_stamps`]); a record
-//!   given none answers stamps with no time recorded, as written here.
-//! - **It knows only the full-text properties it was given** ([`StandInReader::with_fulltext`]). A type given none
-//!   answers none, whatever its records hold, and the full-text mark is empty whatever was given: it does not
-//!   change when a full-text property is added or dropped, as a view's does.
+//! - **What it is given is checked against no schema.** It holds any record and any link it is given, so it accepts
+//!   designs the real `graph` would refuse: a type no schema declares, a link whose ends are missing, a record without
+//!   a required property.
+//! - **It asks a schema only when it was given one** ([`StandInReader::with_schema`]). Then an ask refuses what a view
+//!   refuses: a type the schema does not know, an id with a zero byte, a property that is not indexed; it answers the
+//!   schema's full-text properties and mark, and orders links of several types as a view does. Without one, an ask for
+//!   a type it holds nothing of answers "none", and it knows only the full-text properties it was given
+//!   ([`StandInReader::with_fulltext`]): a type given none answers none, whatever its records hold, and the full-text
+//!   mark is empty whatever was given.
+//! - **It runs only the read rules of the [`StandInDesign`] it is a view of.** One made by itself has none: a record
+//!   read in full is the record with no field added and no rule failed.
+//! - **It keeps no index.** The records by a property are found by comparing every record of the type.
+//! - **It has no clock.** A record's stamps are the ones it was given ([`StandInReader::with_stamps`]), or the ones a
+//!   [`StandInBatch`] wrote; a record given none answers stamps with no time recorded, as written here.
 //! - **It keeps derived state only as a view of a [`StandInDesign`]**, which has a place for each consumer registered.
 //!   One made by itself has none: a state attached is handed back and not kept, as a view does for a consumer it has
 //!   no place for, so `views` works every result out again at each ask.
-//! - **It does not order links as the store does across types.** The links at a record come in the order of their
-//!   link type's name and then the other end's id; a view orders the types by their stored codes. Within one link
-//!   type the order is the view's.
+//! - **Given no schema, it does not order links as the store does across types.** The links at a record come in the
+//!   order of their link type's name and then the other end's id; a view orders the types by their stored codes, which
+//!   are the schema's. Within one link type the order is the view's.
 //! - **It writes nothing, and its commit number never changes**: 1 for one made by itself, which holds no list of
 //!   changes, and the number of its commit for a view of a [`StandInDesign`].
 
@@ -42,14 +44,18 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::changes::{CommitView, ConsumerId, DerivedState, ListsAfter};
+use crate::checks::{Held, check_id};
+use crate::layout::Layout;
 use crate::open::lock;
-use crate::rules::Fields;
+use crate::rules::{Fields, RuleSet};
 use crate::stamps::{StampOrigin, Stamps};
 use crate::view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream};
 use crate::{CommitNumber, Ends, GraphError, Link, Properties, Record, Value};
 
+mod batch;
 mod design;
 
+pub use batch::StandInBatch;
 use design::Lists;
 pub use design::StandInDesign;
 
@@ -67,6 +73,10 @@ struct Failing {
 #[derive(Debug)]
 pub struct StandInReader {
     held: Arc<Contents>,
+    /// The schema it answers by, with the codes its keys would hold; `None`, and it knows no schema.
+    layout: Option<Layout>,
+    /// The rules of the design this is a view of; none for one made by itself.
+    rules: Arc<OnceLock<RuleSet>>,
     commit: CommitNumber,
     /// One place per in-step consumer of the design this is a view of; none for one made by itself.
     slots: Arc<Vec<OnceLock<DerivedState>>>,
@@ -95,6 +105,8 @@ impl Default for StandInReader {
     fn default() -> Self {
         StandInReader {
             held: Arc::default(),
+            layout: None,
+            rules: Arc::default(),
             commit: CommitNumber::new(1),
             slots: Arc::default(),
             lists: Arc::default(),
@@ -190,6 +202,13 @@ impl StandInReader {
         self
     }
 
+    /// This design with `schema` as the schema it answers by. What it is given is still held as given; a
+    /// [`StandInDesign`] made of it checks each write of a batch by that schema.
+    pub fn with_schema(mut self, schema: &'static schema::Schema) -> Self {
+        self.layout = Some(Layout::standard(schema));
+        self
+    }
+
     /// This design with one read made to fail: every ask of the kind `read` answers `GraphError::Storage(message)`.
     /// With a `type_name`, only the asks that name that record type or link type fail. The ask itself fails, for a
     /// stream too; no fulltext mark and no derived state can be made to fail, because those two asks answer no
@@ -231,6 +250,8 @@ impl StandInReader {
     fn copy(&self) -> Self {
         StandInReader {
             held: Arc::clone(&self.held),
+            layout: self.layout,
+            rules: Arc::clone(&self.rules),
             commit: self.commit,
             slots: Arc::clone(&self.slots),
             lists: Arc::clone(&self.lists),
@@ -267,6 +288,34 @@ impl StandInReader {
             Some(f) => Err(GraphError::Storage(f.message.clone())),
             None => Ok(()),
         }
+    }
+
+    /// Refuse a record type the schema given does not know; anything, when none was given.
+    fn known_record(&self, record_type: &str) -> Result<(), GraphError> {
+        self.layout
+            .map_or(Ok(()), |l| l.record_code(record_type).map(drop))
+    }
+
+    /// Refuse a link type the schema given does not know.
+    fn known_link(&self, link_type: &str) -> Result<(), GraphError> {
+        self.layout
+            .map_or(Ok(()), |l| l.link_code(link_type).map(drop))
+    }
+
+    /// Refuse an id a view refuses, when a schema was given.
+    fn known_id(&self, id: &str) -> Result<(), GraphError> {
+        self.layout.map_or(Ok(()), |_| check_id(id))
+    }
+
+    /// The links at one end of a record, in the order a view answers them when a schema was given: by the stored code of
+    /// their type, then as held.
+    fn links_at(&self, link_type: Option<&str>, at: impl Fn(&str, &str) -> bool) -> Vec<Link> {
+        let mut links = self
+            .links_where(|t, from, to| at(from, to) && link_type.is_none_or(|asked| t == asked));
+        if let Some(layout) = self.layout {
+            links.sort_by_key(|link| layout.link_code(&link.link_type).ok());
+        }
+        links
     }
 
     /// `items` as a stream that ends with "stopped" on the first pull after the stop signal is raised.
@@ -336,11 +385,14 @@ impl Reader for StandInReader {
 
     fn record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
         self.ask(ReadKind::Record, Some(record_type))?;
+        self.known_record(record_type)?;
+        self.known_id(id)?;
         Ok(self.record_of(record_type, id))
     }
 
     fn record_by_id(&self, id: &str) -> Result<ById, GraphError> {
         self.ask(ReadKind::RecordById, None)?;
+        self.known_id(id)?;
         let mut found: Vec<Record> = self
             .held
             .records
@@ -362,11 +414,13 @@ impl Reader for StandInReader {
 
     fn records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError> {
         self.ask(ReadKind::RecordsOfType, Some(record_type))?;
+        self.known_record(record_type)?;
         Ok(self.stream(self.records_where(|t, _| t == record_type)))
     }
 
     fn count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError> {
         self.ask(ReadKind::CountRecords, record_type)?;
+        record_type.map_or(Ok(()), |t| self.known_record(t))?;
         Ok(self
             .held
             .records
@@ -377,22 +431,24 @@ impl Reader for StandInReader {
 
     fn links_out(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError> {
         self.ask(ReadKind::LinksOut, link_type)?;
-        Ok(self.stream(
-            self.links_where(|t, from, _| from == id && link_type.is_none_or(|asked| t == asked)),
-        ))
+        self.known_id(id)?;
+        link_type.map_or(Ok(()), |t| self.known_link(t))?;
+        Ok(self.stream(self.links_at(link_type, |from, _| from == id)))
     }
 
     fn links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError> {
         self.ask(ReadKind::LinksIn, link_type)?;
-        Ok(self.stream(
-            self.links_where(|t, _, to| to == id && link_type.is_none_or(|asked| t == asked)),
-        ))
+        self.known_id(id)?;
+        link_type.map_or(Ok(()), |t| self.known_link(t))?;
+        Ok(self.stream(self.links_at(link_type, |_, to| to == id)))
     }
 
     /// The far ends of one type's links into a record, from the links held, in order of id: counted and failed as
     /// an ask for the links into a record, as a view counts it.
     fn ends_in(&self, id: &str, link_type: &str, most: usize) -> Result<Ends, GraphError> {
         self.ask(ReadKind::LinksIn, Some(link_type))?;
+        self.known_id(id)?;
+        self.known_link(link_type)?;
         if self.stop.is_raised() {
             return Err(GraphError::Stopped);
         }
@@ -414,6 +470,9 @@ impl Reader for StandInReader {
 
     fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError> {
         self.ask(ReadKind::Link, Some(link_type))?;
+        self.known_link(link_type)?;
+        self.known_id(from)?;
+        self.known_id(to)?;
         Ok(self
             .held
             .links
@@ -428,6 +487,7 @@ impl Reader for StandInReader {
 
     fn links_of_type(&self, link_type: &str) -> Result<Stream<'_, Link>, GraphError> {
         self.ask(ReadKind::LinksOfType, Some(link_type))?;
+        self.known_link(link_type)?;
         Ok(self.stream(self.links_where(|t, _, _| t == link_type)))
     }
 
@@ -438,6 +498,9 @@ impl Reader for StandInReader {
         value: &Value,
     ) -> Result<Stream<'_, Record>, GraphError> {
         self.ask(ReadKind::RecordsByProperty, Some(record_type))?;
+        if let Some(layout) = self.layout {
+            layout.asked_index(record_type, property, value)?;
+        }
         Ok(self.stream(self.records_where(|t, properties| {
             t == record_type && properties.get(property) == Some(value)
         })))
@@ -445,11 +508,15 @@ impl Reader for StandInReader {
 
     fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError> {
         self.ask(ReadKind::Stamps, Some(record_type))?;
+        self.known_record(record_type)?;
+        self.known_id(id)?;
         Ok(self.held(record_type, id).map(|(_, stamps)| stamps.clone()))
     }
 
     fn content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError> {
         self.ask(ReadKind::ContentHash, Some(record_type))?;
+        self.known_record(record_type)?;
+        self.known_id(id)?;
         Ok(self
             .held(record_type, id)
             .map(|(properties, _)| crate::hash::content_hash(properties)))
@@ -457,11 +524,14 @@ impl Reader for StandInReader {
 
     fn fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError> {
         self.ask(ReadKind::FulltextProperties, Some(record_type))?;
-        Ok(self.held.fulltext.get(record_type).copied().unwrap_or(&[]))
+        self.known_record(record_type)?;
+        let of_the_schema = || self.layout?.schema().fulltext_properties(record_type);
+        let given = self.held.fulltext.get(record_type).copied();
+        Ok(given.or_else(of_the_schema).unwrap_or(&[]))
     }
 
     fn fulltext_mark(&self) -> &'static str {
-        ""
+        self.layout.map_or("", |l| l.schema().fulltext_mark())
     }
 
     fn derived(&self, consumer: ConsumerId) -> Option<DerivedState> {
@@ -472,15 +542,36 @@ impl Reader for StandInReader {
 
     fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError> {
         self.ask(ReadKind::Reading, Some(record_type))?;
-        Ok(self.record_of(record_type, id).map(|record| Reading {
-            record,
-            fields: Fields::new(),
-            failed_rules: Vec::new(),
+        self.known_record(record_type)?;
+        self.known_id(id)?;
+        Ok(self.record_of(record_type, id).map(|record| {
+            let (fields, failed_rules) = match self.rules.get() {
+                Some(rules) => rules.read_fields(self, &record),
+                None => (Fields::new(), Vec::new()),
+            };
+            Reading {
+                record,
+                fields,
+                failed_rules,
+            }
         }))
     }
 
     fn is_stopped(&self) -> bool {
         self.stop.is_raised()
+    }
+}
+
+/// Read as `graph`'s own checks read a batch: neither counted nor made to fail.
+impl Held for StandInReader {
+    fn holds_id(&self, id: &str) -> Result<bool, GraphError> {
+        Ok(self.held.records.keys().any(|(_, held)| held == id))
+    }
+
+    fn properties_of(&self, record_type: &str, id: &str) -> Result<Option<Properties>, GraphError> {
+        Ok(self
+            .held(record_type, id)
+            .map(|(properties, _)| properties.clone()))
     }
 }
 

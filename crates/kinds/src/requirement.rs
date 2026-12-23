@@ -13,9 +13,9 @@
 //! Not carried, decided on 2026-12-03 with the reasoning evaluator: reflow2's watch on what a write refutes
 //! (`watch_attacks`, `now_refuted`).
 
-use graph::{Batch, GraphError, Properties, Reader as _, Record, Value};
+use graph::{GraphError, Properties, Record, Value, Writer};
 use schema::names;
-use search::Search;
+use search::ReadsAlike;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -232,8 +232,8 @@ fn failed_route_conflict<R: graph::Reader + ?Sized>(
 /// Make or revise a requirement through `batch` (reflow2's `add_requirement`). `nulled` names the arguments the call
 /// sent as null. A new requirement is first scored by the near-match check over `search` (choice K2).
 pub fn add(
-    batch: &mut Batch,
-    search: &Search,
+    batch: &mut dyn Writer,
+    search: &dyn ReadsAlike,
     args: AddRequirement,
     nulled: &[String],
 ) -> Result<Added, Refused> {
@@ -436,7 +436,10 @@ pub struct StatusMoved {
 /// Move a requirement's status (reflow2's `set_requirement_status`). A move past `proposed` with no approver is
 /// written and carries a note, as reflow2 declares it; the approver, when named, is drawn whatever the status.
 /// Every other property is kept, and nothing is snapshotted.
-pub fn set_status(batch: &mut Batch, args: SetRequirementStatus) -> Result<StatusMoved, Refused> {
+pub fn set_status(
+    batch: &mut dyn Writer,
+    args: SetRequirementStatus,
+) -> Result<StatusMoved, Refused> {
     let tool = "set_requirement_status";
     let id = args.requirement_id;
     checked(approver_must_exist(&*batch, args.approver.as_deref(), tool))?;
@@ -488,7 +491,7 @@ pub(crate) const LINEAGES: [&str; 3] = ["original", "decomposed", "derived"];
 
 /// Set where a requirement came from (reflow2's `set_requirement_lineage`): one property, every other kept; no
 /// link is drawn, no signature, no snapshot.
-pub fn set_lineage(batch: &mut Batch, args: SetRequirementLineage) -> Result<Record, Refused> {
+pub fn set_lineage(batch: &mut dyn Writer, args: SetRequirementLineage) -> Result<Record, Refused> {
     let id = args.requirement_id;
     if !LINEAGES.contains(&args.lineage.as_str()) {
         return Err(Refused::Refusal(format!(
@@ -515,6 +518,7 @@ pub fn set_lineage(batch: &mut Batch, args: SetRequirementLineage) -> Result<Rec
 mod tests {
     use super::*;
     use crate::testing::{batch, design, refusal};
+    use graph::Reader as _;
 
     fn args(id: &str) -> AddRequirement {
         AddRequirement {

@@ -10,7 +10,7 @@
 //! design and only printed a failure, so a record could stand without its author link; here `callpath` asks for it
 //! inside the batch, before the commit, and a failure fails the batch.
 
-use graph::{Batch, GraphError, Reader, WriterFacts};
+use graph::{GraphError, Reader, Writer, WriterFacts};
 use schema::names;
 
 use crate::common::owners_word::{authored_by, require_contributor};
@@ -85,7 +85,7 @@ pub fn check_writer<R: Reader + ?Sized>(
 /// contributors, each record once, and none for a record the batch named and then deleted. A batch for nobody
 /// named, or one that only drew links, credits nothing. A refusal here is a failure of the batch (interface 13,
 /// rule 4), and its words say which.
-pub fn credit(batch: &mut Batch) -> Result<(), GraphError> {
+pub fn credit(batch: &mut dyn Writer) -> Result<(), GraphError> {
     let Some(who) = batch.writer_facts().writes_for.clone() else {
         return Ok(());
     };
@@ -114,7 +114,8 @@ pub fn credit(batch: &mut Batch) -> Result<(), GraphError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use graph::{Design, Established, Expect, Properties, Value};
+    use graph::stand_in::StandInDesign;
+    use graph::{Established, Expect, Properties, Value};
     use std::time::Duration;
 
     fn facts(writes_for: Option<&str>, agent: Option<&str>) -> WriterFacts {
@@ -132,8 +133,8 @@ mod tests {
             .collect()
     }
 
-    fn design() -> Design {
-        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    fn design() -> StandInDesign {
+        let d = crate::testing::empty();
         let mut b = d
             .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
             .unwrap();
@@ -161,12 +162,13 @@ mod tests {
     fn the_writer_and_the_agent_must_be_contributors_of_the_right_kind_in_reflow2s_words() {
         let d = design();
         let v = d.view();
+        let v = &*v;
         assert_eq!(
-            check_writer(&v, &facts(Some("who:ann"), Some("who:bot"))).unwrap(),
+            check_writer(v, &facts(Some("who:ann"), Some("who:bot"))).unwrap(),
             Ok(())
         );
-        assert_eq!(check_writer(&v, &facts(None, None)).unwrap(), Ok(()));
-        let words = check_writer(&v, &facts(Some("act:user"), None))
+        assert_eq!(check_writer(v, &facts(None, None)).unwrap(), Ok(()));
+        let words = check_writer(v, &facts(Some("act:user"), None))
             .unwrap()
             .unwrap_err();
         assert!(
@@ -176,7 +178,7 @@ mod tests {
             ),
             "{words}"
         );
-        let words = check_writer(&v, &facts(Some("Ann"), None))
+        let words = check_writer(v, &facts(Some("Ann"), None))
             .unwrap()
             .unwrap_err();
         assert!(
@@ -186,7 +188,7 @@ mod tests {
             ),
             "{words}"
         );
-        let words = check_writer(&v, &facts(Some("who:ann"), Some("who:ann")))
+        let words = check_writer(v, &facts(Some("who:ann"), Some("who:ann")))
             .unwrap()
             .unwrap_err();
         assert!(

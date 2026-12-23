@@ -60,6 +60,10 @@ reflow2 does around a write, and each of reflow2's rules has to land in one plac
 A rule registers for one record type, for one link type, or for every type. "Every type" has to be said on
 purpose; reflow2 has one such rule, the mark that a record has been discontinued.
 
+**The batch is handed to a rule as the write asks of interface 3 (`Writer`), not by its type (2026-12-23).** Rules are
+kept as a list of functions, and no such function can be generic, so the trait is handed as `&dyn Writer`, or
+`&mut dyn Writer` after a write. The stand-in batch runs the same rules, by the same function of `graph`.
+
 **The writer's facts** are three things about the call that opened the batch: who the write is for, how that was
 established, and the agent acting for them, if one was named. They come from the session (interface 9). `graph`
 keeps them with the batch and hands them to a rule. It reads none of them itself.
@@ -267,7 +271,7 @@ What `kinds` itself makes public, the function that registers every unit's rules
 | The six points a rule runs at | `graph::Rule::before_record_put`, `graph::Rule::before_link_put`, `graph::Rule::before_record_delete`, `graph::Rule::before_link_delete`, `graph::Rule::after_write`, `graph::Rule::when_read` |
 | What a rule is handed: the record or link about to be put, and what was written | `graph::RecordPut`, `graph::LinkPut`, `graph::Written`, `graph::Written::type_name` |
 | The named fields a rule adds to a reply | `graph::Fields` |
-| Registering a rule while a design is put together, and the seal after which none is taken | `graph::Design::register_rule`, `graph::Design::seal` |
+| Registering a rule while a design is put together, and the seal after which none is taken; and the first as a trait, which the open design and its stand-in answer (added 2026-12-23) | `graph::Design::register_rule`, `graph::Design::seal`, `graph::RunsRules` |
 | The registered rules, and how many times each has run (section 10, counted where the rule runs) | `graph::Design::rules`, `graph::RuleSet`, `graph::RuleSet::len`, `graph::RuleSet::is_empty`, `graph::RuleSet::listed`, `graph::RuleSet::runs` |
 
 ## 12. How each function is called
@@ -281,11 +285,11 @@ line here in the same pull request.
 graph::Design::register_rule(&self, rule: Rule) -> Result<(), GraphError>
 graph::Design::rules(&self) -> Option<&RuleSet>
 graph::Design::seal(&self)
-graph::Rule::after_write(name: impl Into<String>, scope: Scope, rule: impl Fn(&mut Batch, &Written, &WriterFacts) -> Result<Fields, GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::before_link_delete(name: impl Into<String>, scope: Scope, rule: impl Fn(&Batch, &Link, &WriterFacts) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::before_link_put(name: impl Into<String>, scope: Scope, rule: impl Fn(&Batch, &LinkPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::before_record_delete(name: impl Into<String>, scope: Scope, rule: impl Fn(&Batch, &Record) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::before_record_put(name: impl Into<String>, scope: Scope, rule: impl Fn(&Batch, &RecordPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::after_write(name: impl Into<String>, scope: Scope, rule: impl Fn(&mut dyn Writer, &Written, &WriterFacts) -> Result<Fields, GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::before_link_delete(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Writer, &Link, &WriterFacts) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::before_link_put(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Writer, &LinkPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::before_record_delete(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Writer, &Record) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::before_record_put(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Writer, &RecordPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
 graph::Rule::name(&self) -> &str
 graph::Rule::on_import_too(self) -> Rule
 graph::Rule::when_read(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Reader, &Record) -> Result<Fields, GraphError> + Send + Sync + 'static) -> Rule
@@ -293,6 +297,7 @@ graph::RuleSet::is_empty(&self) -> bool
 graph::RuleSet::len(&self) -> usize
 graph::RuleSet::listed(&self) -> Vec<(&str, &'static str, Option<&str>)>
 graph::RuleSet::runs(&self, name: &str) -> u64
+graph::RunsRules::register_rule(&self, rule: Rule) -> Result<(), GraphError>
 graph::Scope::of(type_name: impl Into<String>) -> Scope
 graph::Written::type_name(&self) -> &str
 ```

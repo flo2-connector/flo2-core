@@ -1,44 +1,39 @@
-//! What the units' tests share: a design with its text index attached, as `tools` attaches it before the first
-//! commit, holding one contributor; a batch on it; and a refusal's words.
+//! What the units' tests share: a design holding one contributor and the check a constructor asks its text index, a batch
+//! on it, and a refusal's words. Nothing real stands below them: the design and its batch are the stand-ins `graph`
+//! ships, the index is the one `search` ships, and what a unit asks of the kept results is answered by the stand-in of
+//! `views` (`crates/host/tests/tested_alone.rs` reads that from these files; since 2026-12-23). `tests/the_real_design.rs`
+//! holds the units to the same answers on the real ones.
 
 use std::time::Duration;
 
-use graph::{Batch, Design, Expect, Properties, Value, WriterFacts};
-use search::Search;
+use graph::stand_in::{StandInBatch, StandInDesign, StandInReader};
+use graph::{Expect, Properties, Value, WriterFacts};
+use search::stand_in::StandInSearch;
 
 use crate::Refused;
 
-/// A design in memory with its views and text index attached, and the contributor `who:owner`.
-pub(crate) fn design() -> (Design, Search) {
-    let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
-    let views = views::Views::register(&d, crate::common::definitions::view_definitions()).unwrap();
-    let s = Search::attach(
-        &d,
-        crate::common::definitions::search_definitions(),
-        &search::IndexPlace::Memory,
-        views,
-    )
-    .unwrap();
-    let mut b = batch(&d);
-    b.put_record(
-        "Contributor",
-        "who:owner",
-        Properties::from_iter([("name".to_string(), Value::String("The Owner".into()))]),
-        Expect::New,
-    )
-    .unwrap();
-    b.commit().unwrap();
-    (d, s)
+/// A design in memory holding nothing, whose writes are checked by the program's schema.
+pub(crate) fn empty() -> StandInDesign {
+    let nothing = StandInReader::new().with_schema(schema::the_schema());
+    StandInDesign::new("0123456789abcdef", nothing)
+}
+
+/// A design in memory holding the contributor `who:owner`, and the check of its text a constructor asks for.
+pub(crate) fn design() -> (StandInDesign, StandInSearch) {
+    let d = empty();
+    put(&d, "Contributor", "who:owner", &[("name", "The Owner")]);
+    let types = crate::common::definitions::search_definitions().record_types;
+    (d, StandInSearch::over(&types))
 }
 
 /// A batch on `d`, written by nobody in particular.
-pub(crate) fn batch(d: &Design) -> Batch {
+pub(crate) fn batch(d: &StandInDesign) -> StandInBatch {
     d.batch(Duration::from_secs(1), WriterFacts::nobody("test"))
         .unwrap()
 }
 
 /// When a record last answered, as `graph` keeps it beside the record (interface 3, rule 9), read through `b`.
-pub(crate) fn answered(b: &Batch, record_type: &str, id: &str) -> Option<String> {
+pub(crate) fn answered(b: &StandInBatch, record_type: &str, id: &str) -> Option<String> {
     use graph::Reader as _;
     b.stamps(record_type, id)
         .unwrap()
@@ -55,7 +50,8 @@ pub(crate) fn refusal(r: Result<impl std::fmt::Debug, Refused>) -> String {
 }
 
 /// A record of `record_type` with the given text properties, written and committed.
-pub(crate) fn put(d: &Design, record_type: &str, id: &str, properties: &[(&str, &str)]) {
+pub(crate) fn put(d: &StandInDesign, record_type: &str, id: &str, properties: &[(&str, &str)]) {
+    use graph::Writer as _;
     let mut b = batch(d);
     b.put_record(
         record_type,
@@ -63,7 +59,7 @@ pub(crate) fn put(d: &Design, record_type: &str, id: &str, properties: &[(&str, 
         properties
             .iter()
             .map(|(k, v)| (k.to_string(), Value::String(v.to_string())))
-            .collect(),
+            .collect::<Properties>(),
         Expect::New,
     )
     .unwrap();

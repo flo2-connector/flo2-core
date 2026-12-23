@@ -19,7 +19,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use graph::{Batch, ById, GraphError, Link, Reader};
+use graph::{ById, GraphError, Link, Reader, Writer};
 use schema::names;
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -182,7 +182,7 @@ fn cannot_need(
 /// The type of the record a step names, or what is wrong with it: a type a schedule link may not leave from, an id
 /// no record holds, or an id more than one type holds with no type said.
 fn step_type(
-    batch: &Batch,
+    batch: &dyn Writer,
     sources: &schema::Ends,
     step: &Step,
 ) -> Result<Result<String, String>, GraphError> {
@@ -429,7 +429,7 @@ fn chain_of(needs: &Needs, items: &BTreeSet<String>) -> Chain {
 
 /// Check the steps of a call, all of them, before anything is written: each step in the order given, each step's
 /// own problems before its needs', and a circle last. One refusal names every problem.
-fn check_steps(batch: &Batch, epoch_id: &str, steps: &[Step]) -> Result<Ready, Refused> {
+fn check_steps(batch: &dyn Writer, epoch_id: &str, steps: &[Step]) -> Result<Ready, Refused> {
     let schema = schema::the_schema();
     let (Some(schedule_link), Some(needs_link)) = (
         schema.link_type(names::link::SCHEDULED_FOR),
@@ -673,7 +673,7 @@ fn read_plan<R: Reader + ?Sized>(
 /// the call gave none. The epoch's own checks come first, in reflow2's words; then, with a step, that the increment
 /// is open, and every step and need; then the writes.
 pub fn plan(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: AddEpoch,
     nulled: &[String],
     steps: Vec<Step>,
@@ -727,7 +727,8 @@ pub fn plan(
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
-    use graph::{Change, Design, Properties, Value};
+    use graph::stand_in::{StandInBatch, StandInDesign};
+    use graph::{Change, Properties, Value};
 
     const WHAT_A_STEP_IS: &str = "a step is a record that is already there, so make it with its own tool first, or \
                                   check the id";
@@ -735,7 +736,7 @@ mod tests {
     /// A design holding the worked example's four records (interface 10, section 11), two more capabilities, a
     /// component, an id two types hold, and three epochs: one open with `req:held` scheduled for it as `required`,
     /// one arrived and one dropped.
-    fn farm() -> Design {
+    fn farm() -> StandInDesign {
         let (d, _search) = design();
         for id in [
             "cap:store-opens",
@@ -864,7 +865,7 @@ mod tests {
 
     /// Everything a planning could have written for `epoch_id`, as the batch holds it: the epoch, the links
     /// scheduled for it, and every need out of a record a step can name.
-    fn held(b: &Batch, epoch_id: &str) -> (Option<graph::Record>, Vec<Link>, Vec<Link>) {
+    fn held(b: &StandInBatch, epoch_id: &str) -> (Option<graph::Record>, Vec<Link>, Vec<Link>) {
         let scheduled = b
             .links_in(epoch_id, Some(names::link::SCHEDULED_FOR))
             .unwrap()
@@ -887,7 +888,12 @@ mod tests {
     }
 
     /// The words of the refusal, after which the batch holds what it held before.
-    fn refused_whole(d: &Design, args: AddEpoch, nulled: &[String], steps: Vec<Step>) -> String {
+    fn refused_whole(
+        d: &StandInDesign,
+        args: AddEpoch,
+        nulled: &[String],
+        steps: Vec<Step>,
+    ) -> String {
         let mut b = batch(d);
         let id = args.id.clone();
         let before = held(&b, &id);
@@ -896,7 +902,7 @@ mod tests {
         words
     }
 
-    fn draw_need(d: &Design, item: &str, needed: &str) {
+    fn draw_need(d: &StandInDesign, item: &str, needed: &str) {
         let mut b = batch(d);
         depends_on(
             &mut b,

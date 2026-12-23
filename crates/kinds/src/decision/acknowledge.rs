@@ -16,7 +16,7 @@
 //! 0.105.0 served for others, behind a stand-in for the trusted gateway and with none named, in build 7 of 8, step 5
 //! (`crates/host/tests/over_http.rs`, `an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does`).
 
-use graph::{Batch, Expect, Properties, Reader as _, Value};
+use graph::{Expect, Properties, Value, Writer};
 use schema::names;
 
 use crate::Refused;
@@ -48,7 +48,7 @@ pub(crate) fn acknowledgement_id(gap_id: &str) -> String {
 
 /// The refusal of an approver the design does not hold, as reflow2 words it, without its pointer to
 /// `add_contributor`, which flo2-core does not keep (interface 10, rule 7 and section 8).
-fn no_such_approver(batch: &Batch, who: &str) -> Result<String, Refused> {
+fn no_such_approver(batch: &dyn Writer, who: &str) -> Result<String, Refused> {
     let message = match contributor_name_hint(batch, who)? {
         Some(hint) => format!(
             "no Contributor has the id `{who}` in this design, so the acknowledgement was NOT recorded. {hint}"
@@ -68,7 +68,10 @@ fn no_such_approver(batch: &Batch, who: &str) -> Result<String, Refused> {
 
 /// Accept one finding: the decision that records why, its governing links and the approver's signature. Answers the
 /// decision's id.
-pub fn record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<String, Refused> {
+pub fn record_acknowledgement(
+    batch: &mut dyn Writer,
+    ack: &Acknowledge,
+) -> Result<String, Refused> {
     if let Some(who) = ack.approver.as_deref()
         && batch.record(names::record::CONTRIBUTOR, who)?.is_none()
     {
@@ -128,13 +131,15 @@ pub fn record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<St
 mod tests {
     use std::time::Duration;
 
-    use graph::{Design, Established, WriterFacts};
+    use graph::{Established, WriterFacts};
 
     use super::*;
+    use graph::Reader as _;
+    use graph::stand_in::{StandInBatch, StandInDesign};
 
     /// A design in memory with every kind's rules registered, two people and a requirement.
-    fn design() -> Design {
-        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    fn design() -> StandInDesign {
+        let d = crate::testing::empty();
         crate::register_rules(&d).unwrap();
         let mut b = batch(&d, WriterFacts::nobody("a test"));
         for (id, name) in [("who:ann", "Ann"), ("who:bob", "Bob")] {
@@ -156,7 +161,7 @@ mod tests {
         d
     }
 
-    fn batch(d: &Design, facts: WriterFacts) -> Batch {
+    fn batch(d: &StandInDesign, facts: WriterFacts) -> StandInBatch {
         d.batch(Duration::from_secs(10), facts).unwrap()
     }
 

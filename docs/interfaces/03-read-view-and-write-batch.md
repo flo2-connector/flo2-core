@@ -132,7 +132,7 @@ the lists of changes after a commit number; a copy with a stop signal around it)
 reads takes the trait (added 2026-12-16; interface 14, section 2, and interface 15, section 2).
 
 **A stand-in reader, for tests only (added 2026-12-16).** `graph` ships one more thing that answers the read asks: a
-design held in memory, with no store and no schema, built only when the build switch `stand-in` is on. A module
+design held in memory, with no store, built only when the build switch `stand-in` is on. A module
 turns the switch on for its tests alone, so no program is built with it. It is given its records, its links, a
 record's stamps, and the names of a type's full-text properties (the last added 2026-12-16, for the tests of
 `search`). It can be told to fail one kind of read, for one type or for every type, with a storage failure in
@@ -140,15 +140,14 @@ words the test chooses, and to raise its stop signal before any read or as the n
 by kind as a read counter does, a stream of it ends with "stopped" as a view's does, and a record's content hash is
 worked out by `graph`'s own function.
 
-What the stand-in does not do. It checks nothing against a schema, so it holds designs `graph` would refuse (a type
-no schema declares, a link whose ends are missing), and an ask for a type it holds nothing of answers "none" where a
-view fails on a type the schema does not know. It runs no kind's rule: a record read in full is the record with no
-field added. It keeps no index: records by a property are found for any property and any value. It has no clock: a
-record's stamps are the ones it was given, and a record given none has no time recorded. It knows only the
-full-text properties it was given: a type given none answers none, whatever its records hold, and its full-text mark
-is empty whatever it was given, so the mark does not change when a full-text property is added or dropped (changed
-2026-12-16; before, it knew no full-text property at all). The links at a record come in the order of their type's
-name, where a view orders the types by their stored codes. It writes nothing, and its commit number never changes. Made
+What the stand-in does not do. What it is given is checked against no schema, so it holds designs `graph` would refuse
+(a type no schema declares, a link whose ends are missing). It has no clock: a record's stamps are the ones it was
+given, and a record given none has no time recorded. Given no schema, an ask for a type it holds nothing of answers
+"none" where a view fails on a type the schema does not know; records by a property are found for any property and any
+value; it knows only the full-text properties it was given, and its full-text mark is empty; and the links at a record
+come in the order of their type's name, where a view orders the types by their stored codes. **Given a schema (added
+2026-12-23), it answers each of those as a view does**, the refusals in the same words. It runs a kind's read rules only
+as a view of a stand-in design they were registered with. It writes nothing, and its commit number never changes. Made
 by itself it is at commit 1, holds no list of changes and has no place for a derived result, so `views` works each one
 out again at every ask (interface 14, section 2, has a stand-in of its own). Since 2026-12-23 it is also what a view of
 the stand-in design is, and then it has its commit's number, the lists of changes and a place for each in-step
@@ -177,6 +176,24 @@ signal is put around a copy of it as around a view.
 | Say that a run ran | the run's name | done: the commit marks it in `meta` (rule 14), and commits even when the batch writes nothing else. Going back to a mark of the batch does not take it back; a discarded batch marks nothing (added 2026-12-18) |
 
 A batch that is let go of without a commit is discarded.
+
+**The write asks can be handed over alone (added 2026-12-23, on the owner's word).** The asks a kind makes of a batch are
+one trait beside the read asks, `Writer`: put, change and delete a record, put and delete a link, mark a record as having
+answered, mark a point and go back to it, the writer's facts, the records named, and what the design held before the
+batch's writes. It is a read ask too, since a batch reads its own writes. A module that writes takes it as
+`&mut dyn Writer` and names no batch: `kinds` does, and so does every rule (interface 4). Opening a batch, committing it
+and letting it go are not in it, since they are its opener's, and neither is what only `exchange` or `tools` asks: an
+import's writes, the design's name and id, a run marked, a link's refusal asked ahead of its put.
+
+**A stand-in batch, for tests only (added 2026-12-23).** The stand-in design (interface 5, section 5) opens one, when it
+was given a schema, and there can be one at a time, as of the real design. It answers `Writer` and the read asks, makes
+every check of an ordinary write in the order and the words of a real one, by `graph`'s own functions and the schema's,
+runs the rules registered with its design by the same functions, keeps a paired property and its link in step, and gives
+a record its times from the design's clock by the same functions, the words and the answer time later than every one the
+design held. Its commit makes the list of changes in the order first written and tells the design's consumers. It holds no
+key and no encoded value, it is no import batch, and a read made to fail fails what is asked of it and not the reads its own
+checks make. It is one thing with the stand-in design and not a second stand-in beside it: a kind's write, the commit and the
+list a consumer is handed are then one path in a test as in the program.
 
 ## 4. Rules that hold
 
@@ -385,6 +402,12 @@ For step 4.
   a record stored before the two times reads with neither, byte for byte as it was written; an import brings
   both back and raises the design's newest to them, and a time that does not read as one is not believed; a
   property under either name is refused.
+- The stand-in batch and the real one, given the same writes, answer the same (added 2026-12-23;
+  `crates/graph/tests/the_stand_in_batch.rs`, on both stores): 6,000 random writes, more than half of them refusals, under a
+  rule at each of the six points, with marks gone back to, batches thrown away and a clock that goes back as well as on.
+  After each write the answer or the refusal, every record with its times, its content hash and its reading in full, every
+  link in its order and the records named are the same; and so are each commit's receipt, its list in its order, and the
+  view after it.
 - An import through `import_graph` with one record the schema faults writes nothing and lists that record.
 - Only `exchange` opens an import batch (read from the crates' sources).
 - Writing a record with a paired property writes its link; putting that link directly is refused where it
@@ -424,8 +447,10 @@ with.
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
 | A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20); and the same signal raised of itself too at a time, for one design's part of a call to every design of a hub, with whether that time stopped a reader (since 2026-12-22) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::StopSignal::with_time`, `graph::StopSignal::time_stopped_it`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
-| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16); a record or a link taken out of it, and a counter or a stop signal put around a copy (added 2026-12-23) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::without_record`, `graph::stand_in::StandInReader::without_link`, `graph::stand_in::StandInReader::with_counter`, `graph::stand_in::StandInReader::with_stop`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
+| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16); a record or a link taken out of it, and a counter or a stop signal put around a copy (added 2026-12-23) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::without_record`, `graph::stand_in::StandInReader::without_link`, `graph::stand_in::StandInReader::with_counter`, `graph::stand_in::StandInReader::with_stop`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::with_schema`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
+| The write asks a kind makes of a batch, answered alike by a batch and by its stand-in (section 3; added 2026-12-23) | `graph::Writer` |
+| A stand-in batch, for tests only, behind the build switch `stand-in` (section 3; added 2026-12-23), which the stand-in design opens (interface 5) | `graph::stand_in::StandInBatch`, `graph::stand_in::StandInBatch::commit`, `graph::stand_in::StandInBatch::discard`, `graph::stand_in::StandInBatch::set_counter`, `graph::stand_in::StandInBatch::set_stop` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
 | Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
 | Mark a point and go back to it | `graph::Batch::mark`, `graph::Mark`, `graph::Batch::go_back` |
@@ -523,12 +548,27 @@ graph::View::is_stopped(&self) -> bool
 graph::View::runs(&self) -> Result<Runs, GraphError>
 graph::View::with_counter(&self, counter: ReadCounter) -> View
 graph::View::with_stop(&self, stop: StopSignal) -> View
+graph::Writer::before_writes(&self) -> &dyn Reader
+graph::Writer::change_record(&mut self, record_type: &str, id: &str, set: Properties, remove: &[String]) -> Result<WriteOutcome, GraphError>
+graph::Writer::delete_link(&mut self, link_type: &str, from: &str, to: &str) -> Result<bool, GraphError>
+graph::Writer::delete_record(&mut self, record_type: &str, id: &str) -> Result<bool, GraphError>
+graph::Writer::go_back(&mut self, mark: &Mark)
+graph::Writer::mark(&self) -> Mark
+graph::Writer::mark_answered(&mut self, record_type: &str, id: &str) -> Result<(), GraphError>
+graph::Writer::put_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<WriteOutcome, GraphError>
+graph::Writer::put_record(&mut self, record_type: &str, id: &str, properties: Properties, expect: Expect) -> Result<WriteOutcome, GraphError>
+graph::Writer::records_named(&self) -> &[(String, String)]
+graph::Writer::writer_facts(&self) -> &WriterFacts
 graph::WriterFacts::nobody(why: impl Into<String>) -> Self
 graph::content_hash(properties: &Properties) -> String
 graph::fnv1a(input: &str) -> u64
 graph::format_stamp_time(secs: i64, micros: u32) -> String
 graph::key_spaces() -> Vec<KeySpace>
 graph::sanitize_text(input: &str) -> (Cow<'_, str>, SanitizeReport)
+graph::stand_in::StandInBatch::commit(self) -> Result<Receipt, GraphError>
+graph::stand_in::StandInBatch::discard(self)
+graph::stand_in::StandInBatch::set_counter(&mut self, counter: ReadCounter)
+graph::stand_in::StandInBatch::set_stop(&mut self, stop: StopSignal)
 graph::stand_in::StandInReader::counter(&self) -> &ReadCounter
 graph::stand_in::StandInReader::failing(self, read: ReadKind, type_name: Option<&str>, message: &str) -> Self
 graph::stand_in::StandInReader::new() -> Self
@@ -538,6 +578,7 @@ graph::stand_in::StandInReader::with_counter(&self, counter: ReadCounter) -> Sel
 graph::stand_in::StandInReader::with_fulltext(self, record_type: &str, names: &[&str]) -> Self
 graph::stand_in::StandInReader::with_link(self, link_type: &str, from: &str, to: &str, properties: Properties) -> Self
 graph::stand_in::StandInReader::with_record(self, record_type: &str, id: &str, properties: Properties) -> Self
+graph::stand_in::StandInReader::with_schema(self, schema: &'static schema::Schema) -> Self
 graph::stand_in::StandInReader::with_stamps(self, record_type: &str, id: &str, stamps: Stamps) -> Self
 graph::stand_in::StandInReader::with_stop(&self, stop: StopSignal) -> Self
 graph::stand_in::StandInReader::without_link(self, link_type: &str, from: &str, to: &str) -> Self

@@ -448,10 +448,12 @@ pub fn part_network_definition() -> NetworkDefinition {
 mod tests {
     use std::time::Duration;
 
-    use graph::{Design, Expect, WriterFacts, props};
-    use views::Views;
+    use graph::{Expect, WriterFacts, props};
+    use views::Results as _;
+    use views::stand_in::StandInResults;
 
     use super::*;
+    use graph::Writer as _;
 
     #[test]
     fn every_type_the_network_definition_names_is_one_the_schema_knows() {
@@ -671,8 +673,8 @@ mod tests {
 
     #[test]
     fn views_builds_the_design_network_from_the_definitions_kinds_hands_it() {
-        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
-        let views = Views::register(&design, view_definitions()).unwrap();
+        let design = crate::testing::empty();
+        let results = StandInResults::new().with_definitions(view_definitions());
         let mut b = design
             .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
             .unwrap();
@@ -711,7 +713,8 @@ mod tests {
         )
         .unwrap();
         b.commit().unwrap();
-        let network = views.network(&design.view()).unwrap();
+        let view = design.view();
+        let network = results.kept_of(&*view).network().unwrap();
         assert_eq!(network.ids(), ["cap:a", "req:a"]);
         assert_eq!(network.links().collect::<Vec<_>>(), [(0, 1)]);
     }

@@ -14,7 +14,7 @@
 //! - The accepting change's `CHANGED` link keeps its properties (owner's word of 2026-12-08): reflow2 drew it again
 //!   with a fresh set, losing what an earlier acceptance put there, and wrote `modified` over `added`.
 
-use graph::{Batch, GraphError, Link, Properties, Reader as _, Record, Value, fnv1a};
+use graph::{GraphError, Link, Properties, Record, Value, Writer, fnv1a};
 use schema::names;
 use serde::Deserialize;
 
@@ -62,7 +62,7 @@ pub(crate) fn stored_checksum(record: &Record) -> Option<&str> {
 /// accepted, the one with the highest `accepted_seq`, the smaller change id on a tie (reflow2's
 /// `current_acceptance`).
 pub(crate) fn current_acceptance(
-    batch: &Batch,
+    batch: &dyn Writer,
     artifact_id: &str,
 ) -> Result<Option<Link>, GraphError> {
     let seq = |l: &Link| {
@@ -91,7 +91,7 @@ pub(crate) fn current_acceptance(
 /// Record how a file's checksum came to be on it, `measured` or `asserted`, on the file and on the acceptance in
 /// force when that acceptance holds the same checksum (reflow2's `set_checksum_basis`).
 pub(crate) fn set_checksum_basis(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     artifact_id: &str,
     basis: &str,
 ) -> Result<(), Refused> {
@@ -215,7 +215,7 @@ pub(crate) fn parse_disposition(
 /// The checksum an item names, or reflow2's refusal for a file it could not measure: with no checksum given, a
 /// file is measured nowhere here (choice K6), as on a reflow2 server that does not hold the project's files.
 pub(crate) fn given_checksum(
-    batch: &Batch,
+    batch: &dyn Writer,
     artifact_id: &str,
     given: Option<&str>,
 ) -> Result<String, Refused> {
@@ -255,7 +255,7 @@ fn event_id(prefix: &str, artifact_id: &str, checksum: &str) -> String {
 /// Accept `checksum` as a file's baseline with what it meant (reflow2's `set_artifact_checksum`). Answers the file
 /// as written and the change event that carries the acceptance.
 pub(crate) fn accept_checksum(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     artifact_id: &str,
     checksum: &str,
     disposition: Disposition,
@@ -363,14 +363,14 @@ pub(crate) fn accept_checksum(
 /// section 2, "Marked as having answered"). `graph` writes the time whether or not anything of the file changed,
 /// so a checksum accepted again as it stands still moves it: the acceptance was made again. reflow2 0.105.0 keeps
 /// no such time; no property and no reply is touched.
-pub(crate) fn answered(batch: &mut Batch, artifact_id: &str) -> Result<(), GraphError> {
+pub(crate) fn answered(batch: &mut dyn Writer, artifact_id: &str) -> Result<(), GraphError> {
     batch.mark_answered(names::record::ARTIFACT, artifact_id)
 }
 
 /// Write the change event an acceptance makes for itself, when it is not there yet (reflow2 writes nothing for one
 /// already there).
 fn new_event(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     id: &str,
     name: &str,
     change_type: &str,
@@ -392,7 +392,7 @@ fn new_event(
 }
 
 /// Every unresolved drift recorded against the file is resolved by its acceptance.
-fn resolve_drift(batch: &mut Batch, artifact_id: &str) -> Result<(), GraphError> {
+fn resolve_drift(batch: &mut dyn Writer, artifact_id: &str) -> Result<(), GraphError> {
     let from: Vec<String> = batch
         .links_in(artifact_id, Some(names::link::DEPENDS_ON))?
         .map(|l| l.map(|l| l.from))
@@ -415,7 +415,7 @@ fn resolve_drift(batch: &mut Batch, artifact_id: &str) -> Result<(), GraphError>
 /// acceptances (reflow2's `accept_changed_edge` and `stamp_acceptance`). The link keeps every other property, and
 /// an `added` action stays `added` (owner's word of 2026-12-08); a basis recorded for another checksum is dropped.
 fn stamp_acceptance(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     event_id: &str,
     artifact_id: &str,
     checksum: &str,
@@ -522,7 +522,10 @@ pub enum Checksums {
 /// failure named (choice K8): first each item's disposition and checksum are read, against the design as the call
 /// found it, as reflow2's handler read them; then each item that passed is accepted in order. Any failure, or
 /// `check_only`, takes the batch back to where it was.
-pub fn set_artifact_checksums(batch: &mut Batch, args: SetChecksums) -> Result<Checksums, Refused> {
+pub fn set_artifact_checksums(
+    batch: &mut dyn Writer,
+    args: SetChecksums,
+) -> Result<Checksums, Refused> {
     let start = batch.mark();
     let mut failures = Vec::new();
     let mut ready = Vec::new();
@@ -605,6 +608,7 @@ pub fn set_artifact_checksums(batch: &mut Batch, args: SetChecksums) -> Result<C
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put};
+    use graph::Reader as _;
 
     fn accept(id: &str, checksum: Option<&str>, disposition: &str) -> Accept {
         Accept {

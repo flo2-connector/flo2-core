@@ -21,8 +21,8 @@
 //!   reflow2 installs no signer on a local engine.
 
 use graph::{
-    Batch, Design, Established, GraphError, Link, LinkPut, Properties, Reader as _, RecordPut,
-    Rule, Scope, WriterFacts,
+    Established, GraphError, Link, LinkPut, Properties, RecordPut, Rule, RunsRules, Scope, Writer,
+    WriterFacts,
 };
 use schema::names;
 
@@ -104,7 +104,7 @@ fn nobody_signs(why: &str, what: &str) -> String {
 /// May this write record `contributor` in `role` on an author link (reflow2's `may_sign`)? The rule the batch
 /// applies where the link is put, for a handler to ask before its first write, so a refusal leaves nothing half
 /// written. `Err(words)` refuses, in reflow2's words; always `Ok(())` on a person's own machine.
-pub(crate) fn may_sign(batch: &Batch, contributor: &str, role: &str) -> Result<(), String> {
+pub(crate) fn may_sign(batch: &dyn Writer, contributor: &str, role: &str) -> Result<(), String> {
     match signer(batch.writer_facts()) {
         None => Ok(()),
         Some(Signer::Caller { me, how }) if contributor != me => Err(signed_for_another(
@@ -138,7 +138,7 @@ fn approval(properties: Option<&Properties>) -> (bool, Option<graph::Value>) {
 /// Before an author link is put (reflow2's `check_signature_write`): with a caller established, the link must name
 /// the caller, or be rewritten exactly as it is stored; with nothing establishing the caller, the approval it
 /// carries, and its date, must stay as they are.
-pub(crate) fn check_write(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
+pub(crate) fn check_write(batch: &dyn Writer, put: &LinkPut<'_>) -> Result<(), GraphError> {
     let Some(signer) = signer(put.facts) else {
         return Ok(());
     };
@@ -174,7 +174,11 @@ pub(crate) fn check_write(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphE
 
 /// Before an author link is deleted (reflow2's `check_signature_removal`): with a caller established, only the
 /// caller's own may go; with nothing establishing the caller, no approval may.
-pub(crate) fn check_removal(_: &Batch, link: &Link, facts: &WriterFacts) -> Result<(), GraphError> {
+pub(crate) fn check_removal(
+    _: &dyn Writer,
+    link: &Link,
+    facts: &WriterFacts,
+) -> Result<(), GraphError> {
     let Some(signer) = signer(facts) else {
         return Ok(());
     };
@@ -201,7 +205,7 @@ pub(crate) fn check_removal(_: &Batch, link: &Link, facts: &WriterFacts) -> Resu
 /// Before a record is put (reflow2's `check_settle_write`): with nothing establishing the caller, no value may move
 /// into settled intent. With a caller established, the settle stands on its signature, checked where that is
 /// written.
-fn check_settle(_: &Batch, put: &RecordPut<'_>) -> Result<(), GraphError> {
+fn check_settle(_: &dyn Writer, put: &RecordPut<'_>) -> Result<(), GraphError> {
     let Some(Signer::Nobody { why }) = signer(put.facts) else {
         return Ok(());
     };
@@ -222,7 +226,7 @@ fn check_settle(_: &Batch, put: &RecordPut<'_>) -> Result<(), GraphError> {
 
 /// Register the settle rule for each record type whose stored value settles intent, on an import too, as reflow2
 /// asks it at every record write.
-pub(crate) fn register_the_settle_rule(design: &Design) -> Result<(), GraphError> {
+pub(crate) fn register_the_settle_rule(design: &dyn RunsRules) -> Result<(), GraphError> {
     for settling in SETTLING {
         design.register_rule(
             Rule::before_record_put(

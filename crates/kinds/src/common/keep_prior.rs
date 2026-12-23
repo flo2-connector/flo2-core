@@ -16,7 +16,7 @@
 use schema::names;
 use std::collections::{BTreeMap, HashMap};
 
-use graph::{Batch, Expect, GraphError, Properties, Reader, Record, Value};
+use graph::{Expect, GraphError, Properties, Reader, Record, Value, Writer};
 use serde::Serialize;
 
 use crate::common::resolve::first_type_holding;
@@ -48,7 +48,7 @@ const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
 
 /// Make the epoch [`PRESERVE_EPOCH`] if the design has none (reflow2's `add_epoch` with its name, kind and
 /// sequence; its status is the schema's default, `arrived`).
-pub(crate) fn ensure_preserve_epoch(batch: &mut Batch) -> Result<(), GraphError> {
+pub(crate) fn ensure_preserve_epoch(batch: &mut dyn Writer) -> Result<(), GraphError> {
     if batch
         .record(names::record::DESIGN_EPOCH, PRESERVE_EPOCH)?
         .is_none()
@@ -86,7 +86,7 @@ struct SnapshotLink {
 /// out. The first snapshot of a record in an epoch is `snap:{epoch}:{id}`, later ones `:r2`, `:r3`; one the same as
 /// the last is not taken again. Answers the snapshot's id.
 pub(crate) fn snapshot_state(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     epoch: &str,
     record_type: &str,
     id: &str,
@@ -151,7 +151,7 @@ fn snapshot_links<R: Reader + ?Sized>(
 
 /// [`snapshot_state`], with the record's links as `links_json` gives them.
 fn snapshot_with_links(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     epoch: &str,
     record_type: &str,
     id: &str,
@@ -330,7 +330,7 @@ fn removed(prior: &Properties, now: &Properties) -> Vec<String> {
 /// here leaves the write standing and the reply's `revision` names the fields at risk; a storage failure fails
 /// the write.
 pub fn preserve_prior(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     prior: &Record,
     now: &Properties,
 ) -> Result<(), GraphError> {
@@ -363,22 +363,22 @@ impl BeforeAnImport {
     /// The links kept beside the content are the ones the record had before the import, as the content is.
     pub fn keep(
         &mut self,
-        batch: &mut Batch,
+        batch: &mut dyn Writer,
         prior: &Record,
         now: &Properties,
     ) -> Result<Kept, GraphError> {
         let types = &mut self.types;
         keep(batch, prior, now, |batch| {
-            snapshot_links(batch.view_before_writes(), &prior.id, types)
+            snapshot_links(batch.before_writes(), &prior.id, types)
         })
     }
 }
 
 fn keep(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     prior: &Record,
     now: &Properties,
-    links: impl FnOnce(&Batch) -> Result<String, GraphError>,
+    links: impl FnOnce(&dyn Writer) -> Result<String, GraphError>,
 ) -> Result<Kept, GraphError> {
     let replaced: Vec<String> = now
         .iter()
@@ -646,7 +646,8 @@ impl Revision {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use graph::{Design, WriterFacts};
+    use graph::WriterFacts;
+    use graph::stand_in::StandInDesign;
     use std::time::Duration;
 
     fn text(pairs: &[(&str, &str)]) -> Properties {
@@ -656,8 +657,8 @@ mod tests {
             .collect()
     }
 
-    fn design_with_a_requirement() -> (Design, Record) {
-        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    fn design_with_a_requirement() -> (StandInDesign, Record) {
+        let d = crate::testing::empty();
         let mut b = d
             .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
             .unwrap();

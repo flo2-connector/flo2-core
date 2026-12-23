@@ -7,7 +7,7 @@
 //! `crates/reflow2-core/src/graph.rs` (`upsert_node`). reflow2 wrote a constructor's fields in several merges; here
 //! they are one put of the whole record, which leaves the same record (detailed design 6, section 3, step 3).
 
-use graph::{Batch, Expect, GraphError, Properties, Reader as _, Record, Value};
+use graph::{Expect, GraphError, Properties, Record, Value, Writer};
 use schema::names;
 
 /// The required fields of a record, each the value the call passed or else the one stored (reflow2's
@@ -176,7 +176,7 @@ pub(crate) fn list_of_names(field: &str, items: &[String]) -> Result<Value, Stri
 /// one that does not is created from `set`, its defaults filled in by `graph` (reflow2's `upsert_node`, a read and a
 /// put in one batch; owner's word of 2026-12-08). Answers the record as it was before, `None` for a new one.
 pub fn revise_or_create(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     set: Properties,
@@ -269,7 +269,7 @@ pub(crate) fn refuse_what_a_null_cannot_unset(
 /// `status`, are refused in reflow2's words ([`refuse_what_a_null_cannot_unset`]); a required one is refused by
 /// `graph`. Answers every nulled property of the type, stored or not, as reflow2's `unset` reply field names them.
 pub(crate) fn unset_nulled(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     nulled: &[String],
@@ -301,10 +301,12 @@ pub(crate) fn unset_nulled(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use graph::{Design, WriterFacts};
+    use graph::Reader as _;
+    use graph::WriterFacts;
+    use graph::stand_in::{StandInBatch, StandInDesign};
     use std::time::Duration;
 
-    fn batch(d: &Design) -> Batch {
+    fn batch(d: &StandInDesign) -> StandInBatch {
         d.batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
             .unwrap()
     }
@@ -318,7 +320,7 @@ mod tests {
 
     #[test]
     fn a_revise_keeps_every_field_it_was_not_given_and_a_create_fills_the_defaults() {
-        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        let d = crate::testing::empty();
         let mut b = batch(&d);
         let before = revise_or_create(
             &mut b,
@@ -344,7 +346,7 @@ mod tests {
 
     #[test]
     fn a_null_unsets_an_optional_field_and_is_refused_on_history_and_status_in_reflow2s_words() {
-        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        let d = crate::testing::empty();
         let mut b = batch(&d);
         revise_or_create(
             &mut b,

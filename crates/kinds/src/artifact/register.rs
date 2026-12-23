@@ -13,7 +13,7 @@
 //!   to record why it moved; and a re-link keeps the completeness and conformance stored on the link unless the
 //!   call gives new ones, where reflow2 wrote its defaults over them (owner's word of 2026-12-08).
 
-use graph::{Batch, ById, GraphError, Properties, Reader as _, Record, Value};
+use graph::{ById, GraphError, Properties, Record, Value, Writer};
 use schema::names;
 use serde::{Deserialize, Serialize};
 
@@ -128,7 +128,7 @@ pub struct Added {
 
 /// Make or revise a file's record (reflow2's `add_artifact`). `nulled` names the arguments sent as null.
 pub fn add_artifact(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: AddArtifact,
     nulled: &[String],
 ) -> Result<Added, Refused> {
@@ -218,7 +218,7 @@ fn text(props: &Properties, key: &str) -> Option<String> {
 /// (reflow2's `set_artifact_inputs`). Every input is checked before any link is written; an input link no longer
 /// named is taken away, and each named one is drawn again whole.
 fn set_inputs(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     artifact_id: &str,
     inputs: Vec<InputArg>,
 ) -> Result<Vec<RecordedInput>, Refused> {
@@ -408,7 +408,7 @@ pub struct Linked {
 /// Register a file and link it to what it realizes, or to the check it is (reflow2's `link_artifact`).
 /// `target_type` is the type already resolved from the call.
 pub fn link_artifact(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: LinkArtifact,
     target_type: &str,
 ) -> Result<Linked, Refused> {
@@ -617,7 +617,7 @@ pub struct Realizes {
 
 /// `realizes`' one body, for the tool and for a `draw_edges` item (reflow2's `realizes_on`): the target's type is
 /// resolved, then the link drawn keeping what it holds. The link as stored.
-pub(crate) fn realizes_link(batch: &mut Batch, a: Realizes) -> Result<graph::Link, Refused> {
+pub(crate) fn realizes_link(batch: &mut dyn Writer, a: Realizes) -> Result<graph::Link, Refused> {
     let target_type = crate::typed_links::govern::resolved(
         &*batch,
         a.target_type.as_deref(),
@@ -646,7 +646,7 @@ pub(crate) fn realizes_link(batch: &mut Batch, a: Realizes) -> Result<graph::Lin
 /// values given (reflow2's `realizes`, through `draw_edge_keeping`). Answers the link's properties as stored.
 /// `graph` refuses a missing end and a target the schema does not allow, in reflow2's words.
 pub fn realizes(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     artifact_id: &str,
     target_type: &str,
     target_id: &str,
@@ -677,6 +677,7 @@ pub fn realizes(
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
+    use graph::Reader as _;
 
     fn link(target: &str) -> LinkArtifact {
         LinkArtifact {

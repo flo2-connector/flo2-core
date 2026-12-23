@@ -13,10 +13,10 @@ pub mod checksums;
 pub mod drift;
 pub mod register;
 
-use graph::{Reader, Value, View};
+use graph::{CommitView, Reader, Value};
 use schema::names;
 use serde::Serialize;
-use views::{Kept, Views, ViewsError};
+use views::{Kept, Results, ViewsError};
 
 /// Whether a status says the thing is built: `realized` or `verified` (reflow2's `is_built_status`, the
 /// one clause every arrival reads).
@@ -171,9 +171,9 @@ pub fn component_build(
 
 /// The reading served as `built_reading` on a component.
 pub fn built_reading(
-    views: &Views,
-    view: &View,
+    views: &dyn Results,
+    view: &dyn CommitView,
     component_id: &str,
 ) -> Result<BuiltReading, ViewsError> {
-    Ok(component_build(&views.of(view), view, component_id)?.reading())
+    Ok(component_build(&*views.kept_of(view), view, component_id)?.reading())
 }

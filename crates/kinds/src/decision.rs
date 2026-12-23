@@ -11,10 +11,10 @@
 //! side of a decision handed to another design, `send_to_design` with `derived` ([`send`]), shares the requirement
 //! unit's hand-off ([`crate::requirement::handoff`]).
 
-use graph::{Batch, Properties, Reader as _, Record, Value, View};
+use graph::{CommitView, Properties, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
-use views::{Views, ViewsError};
+use views::{Results, ViewsError};
 
 use crate::common::fields::not_found;
 use crate::common::owners_word::{
@@ -30,7 +30,7 @@ use crate::{Refused, checked};
 /// `send_to_design` with `derived`): the reference here for the requirement there, governed by the decision. Any
 /// other hand-off is the requirement unit's.
 pub fn send(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     this_design: &str,
     args: crate::requirement::handoff::SendToDesign,
 ) -> Result<crate::requirement::handoff::Sent, Refused> {
@@ -59,8 +59,12 @@ pub(crate) mod add;
 pub use add::{AddDecision, DecisionAdded, add, landing_hint};
 
 /// Whether an accepted decision has withdrawn the record `id`, as of `view`'s commit.
-pub fn discontinued(views: &Views, view: &View, id: &str) -> Result<bool, ViewsError> {
-    views.is_withdrawn(view, id)
+pub fn discontinued(
+    views: &dyn Results,
+    view: &dyn CommitView,
+    id: &str,
+) -> Result<bool, ViewsError> {
+    views.kept_of(view).is_withdrawn(id)
 }
 
 /// The statuses a decision may hold (reflow2-core's `DECISION_STATUSES`).
@@ -116,7 +120,7 @@ pub struct StatusMoved {
 /// is read (absent is refused); the status is written, the approver signed whatever the status, then `chose` and
 /// the trimmed `name`. A decision accepted from another status has the prose it governs, and its own, read for a
 /// question still open.
-pub fn set_status(batch: &mut Batch, args: SetDecisionStatus) -> Result<StatusMoved, Refused> {
+pub fn set_status(batch: &mut dyn Writer, args: SetDecisionStatus) -> Result<StatusMoved, Refused> {
     let tool = "set_decision_status";
     let id = args.decision_id;
     checked(approver_must_exist(&*batch, args.approver.as_deref(), tool))?;
@@ -205,7 +209,10 @@ pub struct SetQualityTarget {
 /// State the quality axis a decision says the design is built for (reflow2's `set_quality_target`): the axis is
 /// checked before the record is read; one property is written on a decision of any status, every other kept; no
 /// link, no signature.
-pub fn set_quality_target(batch: &mut Batch, args: SetQualityTarget) -> Result<Record, Refused> {
+pub fn set_quality_target(
+    batch: &mut dyn Writer,
+    args: SetQualityTarget,
+) -> Result<Record, Refused> {
     let id = args.decision_id;
     if !QUALITY_TARGETS.contains(&args.quality_target.as_str()) {
         return Err(Refused::Refusal(format!(
@@ -232,9 +239,10 @@ mod tests {
     use super::*;
     use crate::common::owners_word::NOBODYS_NAME;
     use crate::testing::{batch, design, put, refusal};
-    use graph::Design;
+    use graph::Reader as _;
+    use graph::stand_in::StandInDesign;
 
-    fn a_decision(d: &Design) {
+    fn a_decision(d: &StandInDesign) {
         put(
             d,
             names::record::DECISION,
@@ -254,7 +262,7 @@ mod tests {
         }
     }
 
-    fn status(d: &Design) -> Option<String> {
+    fn status(d: &StandInDesign) -> Option<String> {
         d.view()
             .record(names::record::DECISION, "dec:a")
             .unwrap()

@@ -12,7 +12,7 @@
 //! `declare_external_dependency`, `declared_dependencies`, `watched_at`, `MEMBER_RELATIONS`, `WATCH_PROPERTIES`), in
 //! its words and order.
 
-use graph::{Batch, Expect, GraphError, Properties, Reader, Record, Value};
+use graph::{Expect, GraphError, Properties, Reader, Record, Value, Writer};
 use schema::names;
 
 use super::keep_prior::{Revision, preserve_prior, revision_of};
@@ -256,7 +256,7 @@ pub struct Declared {
 /// pin does not say stays (`declared_in`, `graph_id`, `note`, and anything a pin does not own), the watch and the
 /// relation are written whole, and the earlier state is kept in a snapshot as every revise keeps it. Every project
 /// of the design is linked to the pin as needing it.
-pub fn declare(batch: &mut Batch, pin: &Pin) -> Result<Declared, Refused> {
+pub fn declare(batch: &mut dyn Writer, pin: &Pin) -> Result<Declared, Refused> {
     may_declare(pin)?;
     let ty = names::record::RESOURCE;
     let prior = batch.record(ty, &pin.id)?;

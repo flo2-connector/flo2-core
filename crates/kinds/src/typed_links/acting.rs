@@ -12,9 +12,7 @@
 //! handshake name). flo2-core names the agent only in each call's metadata (interface 9), which is reflow2's
 //! `request`.
 
-use graph::{
-    Batch, ById, Fields, GraphError, Properties, Reader as _, Value, WriterFacts, Written,
-};
+use graph::{ById, Fields, GraphError, Properties, Value, Writer, WriterFacts, Written};
 use schema::names;
 
 use crate::common::owners_word::{list_of_strings, normalize, role_date_key, role_via_key};
@@ -28,7 +26,7 @@ const ROUTE: &str = "request";
 /// After an author link is put: stamp the agent beside each role the write added or re-dated, and draw the agent as
 /// acting for the person if it is not yet.
 pub(crate) fn record_the_agent(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     written: &Written,
     facts: &WriterFacts,
 ) -> Result<Fields, GraphError> {
@@ -102,7 +100,7 @@ pub(crate) fn record_the_agent(
 /// Draw the agent as acting for the person, if it is not yet (reflow2's `record_acts_for`): the first route that drew
 /// it is kept. Also drawn by `answer_question`, for an answer given through an agent.
 pub(crate) fn draw_acts_for(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     agent: &str,
     person: &str,
 ) -> Result<(), GraphError> {

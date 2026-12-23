@@ -16,7 +16,7 @@
 //! record the index names that the batch no longer holds is left out, as reflow2's `stale` hits never reached
 //! the check.
 
-use graph::{Batch, ById, GraphError, Properties, Reader as _, Record, Value};
+use graph::{ById, GraphError, Properties, Record, Value, Writer};
 use schema::names;
 
 use crate::common::drawn::{Drawn, sentence};
@@ -24,7 +24,7 @@ use crate::common::keep_prior::{
     BOOKKEEPING_TYPES, COMMITMENT_LINKS, PRESERVE_EPOCH, ensure_preserve_epoch, snapshot_state,
 };
 use crate::common::resolve::first_type_holding;
-use search::{BatchRecord, Search};
+use search::{BatchRecord, ReadsAlike};
 use serde::Serialize;
 
 /// How many near matches are reported, at most (reflow2's `NEAR_MATCH_LIMIT`).
@@ -134,7 +134,7 @@ pub(crate) fn inherited_links(record_type: &str) -> &'static [(&'static str, Sid
 /// The new record as the index would hold it once written, for scoring with the batch's records: its type, its
 /// id, and the values of its full-text properties in the order `batch` names them.
 pub(crate) fn as_indexed(
-    batch: &Batch,
+    batch: &dyn Writer,
     record_type: &str,
     id: &str,
     properties: &graph::Properties,
@@ -159,8 +159,8 @@ pub(crate) fn as_indexed(
 /// fails, or `new` does not score for its own text, the finding says the check was unavailable and claims
 /// nothing (detailed design 6, section 5).
 pub fn search_first(
-    batch: &Batch,
-    search: &Search,
+    batch: &dyn Writer,
+    search: &dyn ReadsAlike,
     new: &BatchRecord,
     text: &str,
 ) -> Result<Checked, GraphError> {
@@ -245,7 +245,7 @@ fn could_not_search(why: &str, rebuilt: Vec<search::Rebuilt>) -> Checked {
 }
 
 /// The batch's own records of types with full-text properties, as the index would hold them once committed.
-fn batch_records(batch: &Batch) -> Result<Vec<BatchRecord>, GraphError> {
+fn batch_records(batch: &dyn Writer) -> Result<Vec<BatchRecord>, GraphError> {
     let mut out = Vec::new();
     for (record_type, id) in batch.records_named() {
         if batch.fulltext_properties(record_type)?.is_empty() {
@@ -369,7 +369,7 @@ pub(crate) fn refuse_unless_deliberate(
 /// (`stored`), then each id judged that names a record, in the order given, once; an id naming nothing is reported
 /// in `not_recorded`, never refused. The list only grows. `None` when nothing was judged.
 pub fn judged_distinct(
-    batch: &Batch,
+    batch: &dyn Writer,
     id: &str,
     stored: &[String],
     judged: &[String],
@@ -577,7 +577,7 @@ fn standing<R: graph::Reader + ?Sized>(
 /// [`crate::common::keep_prior::PRESERVE_EPOCH`]; and the new record OBSOLETES the old. The old record's status is
 /// not changed. `via` names the tool, for the words.
 pub(crate) fn supersede(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     record_type: &str,
     new_id: &str,
     old_id: &str,
@@ -794,7 +794,7 @@ pub struct Kept {
 /// Keep the choice the call made past the near-match check (reflow2's `keep_the_choice`): the `distinct_from`
 /// judgement on the record, then each record it `replaces`. The links drawn are added to `drawn`.
 pub(crate) fn keep_the_choice(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     via: &str,

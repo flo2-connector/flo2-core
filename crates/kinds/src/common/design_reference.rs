@@ -9,7 +9,7 @@
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/crosslink.rs` (`ensure_design_reference`, `reference_id`,
 //! `design_references`).
 
-use graph::{Batch, Expect, GraphError, Reader, Record, Value};
+use graph::{Expect, GraphError, Reader, Record, Value, Writer};
 use schema::names;
 use serde::Serialize;
 
@@ -131,7 +131,7 @@ pub fn references<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Reference>, Grap
 
 /// The fingerprint of `design` as this design last pinned it, when a dependency on it is declared, for the
 /// reference's `design_fingerprint_at_link`.
-fn fingerprint(batch: &Batch, design: &str) -> Result<Option<String>, GraphError> {
+fn fingerprint(batch: &dyn Writer, design: &str) -> Result<Option<String>, GraphError> {
     Ok(super::pin::pins(batch)?
         .into_iter()
         .find(|p| p.graph_id.as_deref() == Some(design))
@@ -142,7 +142,7 @@ fn fingerprint(batch: &Batch, design: &str) -> Result<Option<String>, GraphError
 /// The reference this design keeps for `node_id` in `design`, written or refreshed (reflow2's
 /// `ensure_design_reference`); its id.
 pub(crate) fn ensure_reference(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     this_design: &str,
     design: &str,
     node_id: &str,

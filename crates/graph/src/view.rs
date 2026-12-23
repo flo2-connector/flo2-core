@@ -16,6 +16,7 @@ use std::time::Instant;
 use store::{Direction, KeyRange, StoreView};
 
 use crate::changes::{ConsumerId, DerivedState};
+use crate::checks::check_id;
 use crate::held::HeldLinks;
 use crate::layout::{CODE_LEN, Kind, Layout, META_KEY, Space};
 use crate::rules::{Fields, RuleSet};
@@ -654,13 +655,6 @@ pub(crate) struct Ctx<'a> {
     pub(crate) rules: Option<&'a RuleSet>,
 }
 
-fn check_id(id: &str) -> Result<(), GraphError> {
-    if id.as_bytes().contains(&0) {
-        return Err(GraphError::BadId { id: id.to_string() });
-    }
-    Ok(())
-}
-
 impl<'a> Ctx<'a> {
     fn count(&self, kind: ReadKind) {
         if let Some(counter) = self.counter {
@@ -942,25 +936,7 @@ impl<'a> Ctx<'a> {
         self.count(ReadKind::RecordsByProperty);
         let code = self.layout.record_code(record_type)?;
         let name = self.layout.type_name(&code, Kind::Record)?;
-        let indexed = self
-            .layout
-            .schema()
-            .indexed_properties(record_type)
-            .is_some_and(|names| names.iter().any(|n| n == property));
-        let not_indexed = |why: &str| GraphError::NotIndexed {
-            record_type: record_type.to_string(),
-            property: property.to_string(),
-            why: why.to_string(),
-        };
-        if !indexed {
-            return Err(not_indexed("the schema does not declare it indexed"));
-        }
-        let prefix = self
-            .layout
-            .index_prefix(code, property, value)
-            .ok_or_else(|| {
-                not_indexed("only text, whole-number and true-or-false values are indexed")
-            })?;
+        let prefix = self.layout.asked_index(record_type, property, value)?;
         let prefix_len = prefix.len();
         let keys = self.src.scan_under(Space::Index, prefix, false)?;
         Ok(self.guarded(Box::new(IndexedRecords {
