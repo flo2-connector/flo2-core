@@ -1,0 +1,2090 @@
+{
+  "about": "The calls that set a design up before a captured call, for the captures that are lists of calls made on designs started empty: by capture, by the call's `design` (empty where the capture has one), by the label of the call they come before. Each was made on reflow2 0.105.0 before that call was captured; the captures were made again with them on 2026-12-22, and every answer was the one kept.",
+  "setups": {
+   "add_change_event": {
+    "": {
+     "ce new": [
+      [
+       "create_node",
+       {
+        "id": "who:owner",
+        "node_type": "Contributor",
+        "props": {
+         "name": "The Owner"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "Stores each reading as it is taken.",
+        "id": "cap:a",
+        "name": "Keep every reading",
+        "satisfies": "req:a"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "ver:a",
+        "node_type": "Verification",
+        "props": {
+         "method": "test",
+         "name": "Pump starts on call"
+        }
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "checksum": "aa",
+        "id": "art:a",
+        "name": "pump.rs"
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "id": "art:b",
+        "name": "valve.rs"
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "id": "art:c",
+        "location": "src/gauge.rs",
+        "name": "gauge.rs"
+       }
+      ]
+     ]
+    }
+   },
+   "links_and_deletes": {
+    "many": {
+     "e two": [
+      [
+       "create_nodes",
+       {
+        "nodes": [
+         {
+          "id": "req:a",
+          "node_type": "Requirement",
+          "props": {
+           "name": "A",
+           "statement": "A holds."
+          }
+         },
+         {
+          "id": "req:b",
+          "node_type": "Requirement",
+          "props": {
+           "name": "B",
+           "statement": "B holds."
+          }
+         },
+         {
+          "id": "req:c",
+          "node_type": "Requirement",
+          "props": {
+           "name": "C",
+           "statement": "C holds."
+          }
+         },
+         {
+          "id": "cap:x",
+          "node_type": "Capability",
+          "props": {
+           "description": "X.",
+           "name": "X"
+          }
+         },
+         {
+          "id": "cmp:y",
+          "node_type": "Component",
+          "props": {
+           "name": "Y",
+           "purpose": "Runs X."
+          }
+         },
+         {
+          "id": "who:alice",
+          "node_type": "Contributor",
+          "props": {
+           "name": "Alice"
+          }
+         },
+         {
+          "id": "fact:1",
+          "node_type": "TemporalFact",
+          "props": {
+           "subject_id": "req:a"
+          }
+         },
+         {
+          "id": "dup:x",
+          "node_type": "Requirement",
+          "props": {
+           "name": "Dup",
+           "statement": "Dup holds."
+          }
+         },
+         {
+          "id": "dup:x",
+          "node_type": "Capability",
+          "props": {
+           "description": "Dup.",
+           "name": "Dup"
+          }
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    "gone": {
+     "d one": [
+      [
+       "create_nodes",
+       {
+        "nodes": [
+         {
+          "id": "req:a",
+          "node_type": "Requirement",
+          "props": {
+           "name": "A",
+           "statement": "A holds."
+          }
+         },
+         {
+          "id": "req:b",
+          "node_type": "Requirement",
+          "props": {
+           "name": "B",
+           "statement": "B holds."
+          }
+         },
+         {
+          "id": "cap:x",
+          "node_type": "Capability",
+          "props": {
+           "description": "X.",
+           "name": "X"
+          }
+         },
+         {
+          "id": "who:alice",
+          "node_type": "Contributor",
+          "props": {
+           "name": "Alice"
+          }
+         },
+         {
+          "id": "fact:1",
+          "node_type": "TemporalFact",
+          "props": {
+           "subject_id": "req:a"
+          }
+         },
+         {
+          "id": "inf:s",
+          "node_type": "Inference",
+          "props": {}
+         }
+        ]
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "SATISFIES",
+        "from_id": "cap:x",
+        "to_id": "req:a"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "DEPENDS_ON",
+        "from_id": "req:a",
+        "to_id": "req:b"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "AUTHORED_BY",
+        "from_id": "req:a",
+        "props": {
+         "roles": [
+          "author"
+         ]
+        },
+        "to_id": "who:alice"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "PREMISE_OF",
+        "from_id": "req:a",
+        "to_id": "inf:s"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "PREMISE_OF",
+        "from_id": "req:b",
+        "to_id": "inf:s"
+       }
+      ]
+     ],
+     "d scheduled unrecorded": [
+      [
+       "add_epoch",
+       {
+        "epoch_type": "milestone",
+        "id": "epoch:a",
+        "name": "Build one",
+        "sequence": 10
+       }
+      ],
+      [
+       "plan_epoch",
+       {
+        "epoch_type": "milestone",
+        "id": "epoch:p",
+        "name": "Build two",
+        "sequence": 20
+       }
+      ],
+      [
+       "draw_edges",
+       {
+        "edges": [
+         {
+          "arguments": {
+           "item_id": "req:a",
+           "target_id": "epoch:p"
+          },
+          "tool": "schedule_for"
+         },
+         {
+          "arguments": {
+           "item_id": "req:b",
+           "target_id": "epoch:p"
+          },
+          "tool": "schedule_for"
+         }
+        ]
+       }
+      ]
+     ],
+     "d scheduled recorded": [
+      [
+       "snapshot_before_change",
+       {
+        "action": "modified",
+        "change_event_id": "chg:a",
+        "change_type": "scope_change",
+        "epoch_id": "epoch:a",
+        "name": "Build two's plan moves",
+        "target_id": "epoch:p"
+       }
+      ]
+     ]
+    },
+    "drop": {
+     "x typed": [
+      [
+       "create_nodes",
+       {
+        "nodes": [
+         {
+          "id": "req:a",
+          "node_type": "Requirement",
+          "props": {
+           "name": "A",
+           "statement": "A holds."
+          }
+         },
+         {
+          "id": "req:b",
+          "node_type": "Requirement",
+          "props": {
+           "name": "B",
+           "statement": "B holds."
+          }
+         },
+         {
+          "id": "cap:x",
+          "node_type": "Capability",
+          "props": {
+           "description": "X.",
+           "name": "X"
+          }
+         },
+         {
+          "id": "cmp:y",
+          "node_type": "Component",
+          "props": {
+           "name": "Y",
+           "purpose": "Runs X."
+          }
+         },
+         {
+          "id": "dup:x",
+          "node_type": "Requirement",
+          "props": {
+           "name": "Dup",
+           "statement": "Dup holds."
+          }
+         },
+         {
+          "id": "dup:x",
+          "node_type": "Capability",
+          "props": {
+           "description": "Dup.",
+           "name": "Dup"
+          }
+         },
+         {
+          "id": "zz:q",
+          "node_type": "Requirement",
+          "props": {
+           "name": "Q",
+           "statement": "Q holds."
+          }
+         },
+         {
+          "id": "plain",
+          "node_type": "Requirement",
+          "props": {
+           "name": "Plain",
+           "statement": "Plain holds."
+          }
+         },
+         {
+          "id": "req:cap",
+          "node_type": "Capability",
+          "props": {
+           "description": "Odd.",
+           "name": "Odd"
+          }
+         },
+         {
+          "id": "req:s",
+          "node_type": "Requirement",
+          "props": {
+           "name": "S",
+           "statement": "S holds."
+          }
+         },
+         {
+          "id": "req:t",
+          "node_type": "Requirement",
+          "props": {
+           "name": "T",
+           "statement": "T holds."
+          }
+         },
+         {
+          "id": "inf:s",
+          "node_type": "Inference",
+          "props": {}
+         },
+         {
+          "id": "req:p",
+          "node_type": "Requirement",
+          "props": {
+           "name": "P",
+           "statement": "P holds."
+          }
+         },
+         {
+          "id": "req:w",
+          "node_type": "Requirement",
+          "props": {
+           "name": "W",
+           "statement": "W holds."
+          }
+         },
+         {
+          "id": "req:v",
+          "node_type": "Requirement",
+          "props": {
+           "name": "V",
+           "statement": "V holds."
+          }
+         },
+         {
+          "id": "req:u",
+          "node_type": "Requirement",
+          "props": {
+           "name": "U",
+           "statement": "U holds."
+          }
+         }
+        ]
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "SATISFIES",
+        "from_id": "cap:x",
+        "to_id": "req:a"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "DEPENDS_ON",
+        "from_id": "req:a",
+        "to_id": "req:b"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "ALLOCATED_TO",
+        "from_id": "cap:x",
+        "to_id": "cmp:y"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "PREMISE_OF",
+        "from_id": "req:a",
+        "to_id": "inf:s"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "PREMISE_OF",
+        "from_id": "req:p",
+        "to_id": "inf:s"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "DEPENDS_ON",
+        "from_id": "req:w",
+        "to_id": "req:v"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "DEPENDS_ON",
+        "from_id": "req:u",
+        "to_id": "req:v"
+       }
+      ]
+     ],
+     "x scheduled item": [
+      [
+       "add_epoch",
+       {
+        "epoch_type": "milestone",
+        "id": "epoch:a",
+        "name": "Build one",
+        "sequence": 10
+       }
+      ],
+      [
+       "plan_epoch",
+       {
+        "epoch_type": "milestone",
+        "id": "epoch:p",
+        "name": "Build two",
+        "sequence": 20
+       }
+      ],
+      [
+       "draw_edges",
+       {
+        "edges": [
+         {
+          "arguments": {
+           "item_id": "req:s",
+           "target_id": "epoch:p"
+          },
+          "tool": "schedule_for"
+         },
+         {
+          "arguments": {
+           "item_id": "req:t",
+           "target_id": "epoch:p"
+          },
+          "tool": "schedule_for"
+         }
+        ]
+       }
+      ]
+     ],
+     "x scheduled moment recorded": [
+      [
+       "snapshot_before_change",
+       {
+        "action": "modified",
+        "change_event_id": "chg:a",
+        "change_type": "scope_change",
+        "epoch_id": "epoch:a",
+        "name": "Build two's plan moves",
+        "target_id": "epoch:p"
+       }
+      ]
+     ]
+    }
+   },
+   "create_node": {
+    "one": {
+     "n new": [
+      [
+       "create_node",
+       {
+        "id": "who:alice",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Alice"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "who:bob",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Bob"
+        }
+       }
+      ]
+     ]
+    },
+    "owner": {
+     "o decision proposed": [
+      [
+       "create_node",
+       {
+        "id": "who:alice",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Alice"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "who:bob",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Bob"
+        }
+       }
+      ]
+     ]
+    },
+    "many": {
+     "b two new": [
+      [
+       "create_node",
+       {
+        "id": "who:alice",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Alice"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "who:bob",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Bob"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "draw_edges": {
+    "": {
+     "de capture links": [
+      [
+       "create_node",
+       {
+        "id": "who:owner",
+        "node_type": "Contributor",
+        "props": {
+         "name": "The Owner"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "who:ann",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Ann Example"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "act:user",
+        "node_type": "Actor",
+        "props": {
+         "name": "User"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:b",
+        "name": "Readings arrive in order",
+        "statement": "Readings reach the store in the order they were taken."
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:p",
+        "name": "The plant is safe",
+        "statement": "The plant never harms anyone working in it."
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:c",
+        "name": "The valve closes on a fault",
+        "statement": "The valve shuts within a second of a fault."
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:d",
+        "name": "The pump restarts itself",
+        "statement": "The pump starts again after a power cut."
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "Each reading is written to the store.",
+        "id": "cap:a",
+        "name": "Store each reading"
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "Readings are put in the order taken.",
+        "id": "cap:b",
+        "name": "Order the readings"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:a",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The store",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:b",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The gauge",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "if:a",
+        "node_type": "Interface",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "Reading feed"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "proj:a",
+        "node_type": "Project",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The plant"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "env:a",
+        "node_type": "Environment",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The plant floor"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "rule:a",
+        "node_type": "EnvironmentRule",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "No open flame",
+         "statement": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "ver:a",
+        "node_type": "Verification",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "Reading round trip"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "res:a",
+        "node_type": "Resource",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "Spare pump"
+        }
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "description": "Made for the capture.",
+        "id": "art:a",
+        "name": "store.md"
+       }
+      ],
+      [
+       "add_release",
+       {
+        "description": "Made for the capture.",
+        "id": "rel:a",
+        "name": "First cut"
+       }
+      ],
+      [
+       "add_epoch",
+       {
+        "description": "Made for the capture.",
+        "epoch_type": "milestone",
+        "id": "ep:a",
+        "name": "First increment",
+        "sequence": 1
+       }
+      ],
+      [
+       "add_epoch",
+       {
+        "description": "Made for the capture.",
+        "epoch_type": "milestone",
+        "id": "ep:b",
+        "name": "Second increment",
+        "sequence": 2
+       }
+      ],
+      [
+       "add_decision",
+       {
+        "decision": "All readings go to one store.",
+        "id": "dec:a",
+        "name": "One store holds the readings"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "q:a",
+        "node_type": "Question",
+        "props": {
+         "asked_of": "who:owner",
+         "name": "Which store keeps the readings?",
+         "question": "Which store keeps the readings?",
+         "status": "asked"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "draw_edges_five": {
+    "": {
+     "dh constrains": [
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:b",
+        "name": "Readings arrive in order",
+        "statement": "Readings reach the store in the order they were taken."
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "Each reading is written to the store.",
+        "id": "cap:a",
+        "name": "Store each reading"
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "Readings are put in the order taken.",
+        "id": "cap:b",
+        "name": "Order the readings"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:a",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The frame",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:b",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The pump",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:c",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The valve",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:sub",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "level": "subsystem",
+         "name": "The pump set",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:sys",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "level": "system",
+         "name": "The plant",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:odd",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "level": "widget",
+         "name": "The widget",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "if:a",
+        "node_type": "Interface",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "Reading feed"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "proj:a",
+        "node_type": "Project",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The plant"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "flow:a",
+        "node_type": "Flow",
+        "props": {
+         "description": "Made for the capture.",
+         "flow_type": "assembly",
+         "name": "Put the pump set together"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "rule:dr",
+        "node_type": "DesignRule",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "Nothing heavier than it must be",
+         "statement": "Every part is as light as it can be."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "q:a",
+        "node_type": "Question",
+        "props": {
+         "name": "When is the pump set due?",
+         "question": "When is the pump set due?",
+         "status": "asked"
+        }
+       }
+      ],
+      [
+       "add_constraint",
+       {
+        "id": "con:a",
+        "limit": 100.0,
+        "name": "Mass",
+        "quantity": "mass",
+        "statement": "The pump set weighs at most 100 kg.",
+        "unit": "kg"
+       }
+      ],
+      [
+       "add_epoch",
+       {
+        "description": "Made for the capture.",
+        "epoch_type": "milestone",
+        "id": "ep:a",
+        "name": "First increment",
+        "sequence": 1
+       }
+      ],
+      [
+       "add_epoch",
+       {
+        "description": "Made for the capture.",
+        "epoch_type": "milestone",
+        "id": "ep:b",
+        "name": "Second increment",
+        "sequence": 2
+       }
+      ],
+      [
+       "add_release",
+       {
+        "description": "Made for the capture.",
+        "id": "rel:a",
+        "name": "First cut"
+       }
+      ]
+     ],
+     "dh move own ladder skip": [
+      [
+       "create_node",
+       {
+        "node_type": "Project",
+        "id": "proj:l",
+        "props": {
+         "name": "The plant, by its own ladder",
+         "description": "Made for the capture.",
+         "decomposition_levels": [
+          "part",
+          "assembly",
+          "machine"
+         ]
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:part",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "level": "part",
+         "name": "A bolt",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:mach",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "level": "machine",
+         "name": "The press",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "decisions_capabilities_constraints": {
+    "": {
+     "cap new with satisfies": [
+      [
+       "create_node",
+       {
+        "id": "who:owner",
+        "node_type": "Contributor",
+        "props": {
+         "name": "The Owner"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:frame",
+        "node_type": "Component",
+        "props": {
+         "name": "Frame",
+         "purpose": "Holds the parts."
+        }
+       }
+      ]
+     ],
+     "dec empty name": [
+      [
+       "create_node",
+       {
+        "id": "dec:a",
+        "node_type": "Decision",
+        "props": {
+         "decision": "Every design is kept in one store.",
+         "name": "One store holds every design"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:g",
+        "name": "Designs are kept",
+        "statement": "Where designs are kept is not yet decided."
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "GOVERNED_BY",
+        "from_id": "req:g",
+        "to_id": "dec:a"
+       }
+      ]
+     ]
+    }
+   },
+   "send_and_receive": {
+    "receiver": {
+     "r piece": [
+      [
+       "create_node",
+       {
+        "id": "who:bob",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Bob"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "who:carol",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Carol"
+        }
+       }
+      ],
+      [
+       "create_nodes",
+       {
+        "nodes": [
+         {
+          "id": "req:kept",
+          "node_type": "Requirement",
+          "props": {
+           "name": "Kept words",
+           "priority": "high",
+           "rationale": "Said by the owner.",
+           "statement": "It holds."
+          }
+         },
+         {
+          "approver": "who:carol",
+          "id": "req:ruled",
+          "node_type": "Requirement",
+          "props": {
+           "name": "Ruled",
+           "statement": "It was ruled on.",
+           "status": "accepted"
+          }
+         },
+         {
+          "id": "dec:here",
+          "node_type": "Decision",
+          "props": {
+           "decision": "Brass.",
+           "name": "A decision here"
+          }
+         },
+         {
+          "id": "res:pin",
+          "node_type": "Resource",
+          "props": {
+           "dependency_graph_id": "0f1e2d3c4b5a6978",
+           "design_address_hash": "sha256:abc123",
+           "name": "The pinned design",
+           "resource_type": "design-dependency"
+          }
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    "sender": {
+     "s piece": [
+      [
+       "create_node",
+       {
+        "id": "who:alice",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Alice"
+        }
+       }
+      ],
+      [
+       "create_nodes",
+       {
+        "nodes": [
+         {
+          "id": "req:top",
+          "node_type": "Requirement",
+          "props": {
+           "name": "The plant starts in 10 s",
+           "statement": "The plant starts in 10 s."
+          }
+         },
+         {
+          "id": "req:whole",
+          "node_type": "Requirement",
+          "props": {
+           "name": "The panel shows the flow",
+           "statement": "The panel shows the flow."
+          }
+         },
+         {
+          "id": "req:sat",
+          "node_type": "Requirement",
+          "props": {
+           "name": "Satisfied here",
+           "statement": "Held here."
+          }
+         },
+         {
+          "id": "cap:meter",
+          "node_type": "Capability",
+          "props": {
+           "description": "A meter.",
+           "name": "Meter"
+          }
+         },
+         {
+          "id": "dec:brass",
+          "node_type": "Decision",
+          "props": {
+           "decision": "Brass fittings.",
+           "name": "Brass"
+          }
+         }
+        ]
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "SATISFIES",
+        "from_id": "cap:meter",
+        "to_id": "req:sat"
+       }
+      ]
+     ]
+    }
+   },
+   "text_and_identity": {
+    "edit": {
+     "t replace once": [
+      [
+       "create_node",
+       {
+        "id": "who:alice",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Alice"
+        }
+       }
+      ],
+      [
+       "create_nodes",
+       {
+        "nodes": [
+         {
+          "id": "req:a",
+          "node_type": "Requirement",
+          "props": {
+           "name": "The pump starts quickly",
+           "rationale": "Measured on the rig — café bench.",
+           "statement": "The pump starts in 2 s. The pump stops on command."
+          }
+         },
+         {
+          "id": "req:b",
+          "node_type": "Requirement",
+          "props": {
+           "name": "B",
+           "statement": "B holds.",
+           "tags": [
+            "x",
+            "y"
+           ],
+           "weight": 3
+          }
+         },
+         {
+          "id": "dec:d",
+          "node_type": "Decision",
+          "props": {
+           "decision": "Use the 2 kW pump.",
+           "name": "Which pump"
+          }
+         },
+         {
+          "approver": "who:alice",
+          "id": "dec:o",
+          "node_type": "Decision",
+          "props": {
+           "decision": "Brass valves.",
+           "name": "OPEN — which valve?",
+           "status": "accepted"
+          }
+         },
+         {
+          "id": "cap:x",
+          "node_type": "Capability",
+          "props": {
+           "description": "",
+           "name": "X"
+          }
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   },
+   "snapshot_before_change": {
+    "": {
+     "snap modified": [
+      [
+       "create_node",
+       {
+        "id": "who:owner",
+        "node_type": "Contributor",
+        "props": {
+         "name": "The Owner"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:b",
+        "name": "The pump starts quickly",
+        "statement": "The pump starts within two seconds of a call."
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "DEPENDS_ON",
+        "from_id": "req:a",
+        "to_id": "req:b"
+       }
+      ],
+      [
+       "add_epoch",
+       {
+        "epoch_type": "milestone",
+        "id": "epoch:a",
+        "name": "Build one",
+        "sequence": 10
+       }
+      ],
+      [
+       "plan_epoch",
+       {
+        "epoch_type": "milestone",
+        "id": "epoch:p",
+        "name": "Build two",
+        "sequence": 20
+       }
+      ]
+     ],
+     "snap after a revise": [
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "statement": "Every reading taken reaches the store within a minute."
+       }
+      ]
+     ]
+    }
+   },
+   "artifacts": {
+    "": {
+     "add new": [
+      [
+       "create_node",
+       {
+        "id": "who:owner",
+        "node_type": "Contributor",
+        "props": {
+         "name": "The Owner"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "Stores each reading as it is taken.",
+        "id": "cap:a",
+        "name": "Keep every reading",
+        "satisfies": "req:a"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:a",
+        "node_type": "Component",
+        "props": {
+         "name": "Pump controller",
+         "purpose": "Starts and stops the pump."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "ver:a",
+        "node_type": "Verification",
+        "props": {
+         "method": "test",
+         "name": "Pump starts on call"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "drift:a",
+        "node_type": "DriftEvent",
+        "props": {
+         "drift_type": "checksum_change",
+         "name": "valve file moved"
+        }
+       }
+      ],
+      [
+       "add_constraint",
+       {
+        "direction": "setpoint",
+        "id": "con:flow",
+        "limit": 12.5,
+        "name": "Pump flow",
+        "quantity": "flow",
+        "statement": "The pump delivers 12.5 L/min.",
+        "unit": "L/min"
+       }
+      ],
+      [
+       "add_epoch",
+       {
+        "epoch_type": "milestone",
+        "id": "epoch:a",
+        "name": "Build one",
+        "sequence": 10
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "id": "art:f",
+        "location": "src/flow.rs",
+        "name": "flow.rs"
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "checksum": "aa00",
+        "id": "art:g",
+        "name": "gauge.rs"
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "checksum": "e0",
+        "id": "art:e",
+        "name": "engine.rs"
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "id": "art:k",
+        "name": "keeper.rs"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "DEPENDS_ON",
+        "from_id": "drift:a",
+        "to_id": "art:g"
+       }
+      ],
+      [
+       "snapshot_before_change",
+       {
+        "action": "added",
+        "change_event_id": "chg:add",
+        "change_type": "new_feature",
+        "epoch_id": "epoch:a",
+        "name": "The engine file is new",
+        "target_id": "art:e",
+        "target_type": "Artifact"
+       }
+      ]
+     ]
+    }
+   },
+   "checks_and_findings": {
+    "": {
+     "v minimal": [
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "Each reading is written to the store.",
+        "id": "cap:a",
+        "name": "Store each reading"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:a",
+        "node_type": "Component",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The pump",
+         "purpose": "Filled for the capture."
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "proj:a",
+        "node_type": "Project",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "The plant"
+        }
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "checksum": "aa",
+        "id": "art:a",
+        "location": "tests/pump_test.rs",
+        "name": "pump_test.rs"
+       }
+      ]
+     ]
+    }
+   },
+   "epochs_and_releases": {
+    "": {
+     "epoch no sequence none yet": [
+      [
+       "create_node",
+       {
+        "id": "who:owner",
+        "node_type": "Contributor",
+        "props": {
+         "name": "The Owner"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "comp:frame",
+        "node_type": "Component",
+        "props": {
+         "name": "Frame",
+         "purpose": "Holds the parts."
+        }
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "The outdoor unit sends running totals rather than deltas.",
+        "id": "cap:a",
+        "name": "Readings survive a lost message",
+        "satisfies": "req:a"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "art:a",
+        "node_type": "Artifact",
+        "props": {
+         "checksum": "sha256:aa",
+         "name": "a.rs"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "art:b",
+        "node_type": "Artifact",
+        "props": {
+         "name": "b.rs"
+        }
+       }
+      ]
+     ],
+     "includes apply": [
+      [
+       "create_edge",
+       {
+        "edge_type": "AT_EPOCH",
+        "from_id": "rel:1",
+        "to_id": "epoch:a"
+       }
+      ]
+     ],
+     "includes second release": [
+      [
+       "add_release",
+       {
+        "id": "rel:2",
+        "name": "Second"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "AT_EPOCH",
+        "from_id": "rel:2",
+        "to_id": "epoch:c"
+       }
+      ],
+      [
+       "set_capability_status",
+       {
+        "capability_id": "cap:a",
+        "status": "realized"
+       }
+      ]
+     ],
+     "includes earlier than a kept one": [
+      [
+       "add_release",
+       {
+        "id": "rel:0",
+        "name": "Zero"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "AT_EPOCH",
+        "from_id": "rel:0",
+        "to_id": "epoch:p"
+       }
+      ]
+     ],
+     "includes not pinned": [
+      [
+       "add_release",
+       {
+        "id": "rel:3",
+        "name": "Third"
+       }
+      ]
+     ]
+    }
+   },
+   "project_start": {
+    "one": {
+     "c not a project": [
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading reaches the store."
+       }
+      ]
+     ]
+    },
+    "whole": {},
+    "rescan": {},
+    "flexible": {},
+    "epoch first": {
+     "g over an epoch": [
+      [
+       "add_epoch",
+       {
+        "epoch_type": "milestone",
+        "id": "epoch:genesis",
+        "name": "Made first",
+        "sequence": 3
+       }
+      ]
+     ]
+    },
+    "project first": {
+     "g over a hand-made project": [
+      [
+       "create_node",
+       {
+        "id": "proj:made",
+        "node_type": "Project",
+        "props": {
+         "mode": "rigid",
+         "name": "Made by hand"
+        }
+       }
+      ]
+     ]
+    },
+    "project no mode": {
+     "get hand-made project": [
+      [
+       "create_node",
+       {
+        "id": "proj:z",
+        "node_type": "Project",
+        "props": {
+         "name": "Z",
+         "status": "active"
+        }
+       }
+      ]
+     ]
+    },
+    "odd": {},
+    "odd 2": {},
+    "odd 3": {},
+    "odd 4": {},
+    "odd 5": {
+     "g id held by another type": [
+      [
+       "add_requirement",
+       {
+        "id": "req:x",
+        "name": "A need",
+        "statement": "Something is needed."
+       }
+      ]
+     ]
+    },
+    "odd 6": {},
+    "odd 7": {},
+    "odd 8": {}
+   },
+   "questions": {
+    "": {
+     "q minimal": [
+      [
+       "create_node",
+       {
+        "id": "who:alice",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Alice"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "who:bob",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Bob"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "who:bot",
+        "node_type": "Contributor",
+        "props": {
+         "kind": "automated_agent",
+         "name": "An agent"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "act:visitor",
+        "node_type": "Actor",
+        "props": {
+         "description": "Made for the capture.",
+         "name": "Visitor"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "add_capability",
+       {
+        "description": "Each reading is written to the store.",
+        "id": "cap:a",
+        "name": "Store each reading"
+       }
+      ],
+      [
+       "add_decision",
+       {
+        "decision": "Readings are kept for one year.",
+        "id": "dec:a",
+        "name": "Readings are kept a year",
+        "status": "proposed"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "question:gap-one",
+        "node_type": "Question",
+        "props": {
+         "gap_id": "gap:gap-one",
+         "question": "Is a reading kept after a restart?",
+         "status": "asked"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "typed_links": {
+    "": {
+     "ab author": [
+      [
+       "create_node",
+       {
+        "id": "who:owner",
+        "node_type": "Contributor",
+        "props": {
+         "name": "The Owner"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "who:ann",
+        "node_type": "Contributor",
+        "props": {
+         "name": "Ann Example"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "act:user",
+        "node_type": "Actor",
+        "props": {
+         "name": "User"
+        }
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:a",
+        "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:b",
+        "name": "Readings arrive in order",
+        "statement": "Readings reach the store in the order they were taken."
+       }
+      ],
+      [
+       "add_requirement",
+       {
+        "id": "req:q",
+        "name": "OPEN: which store keeps the readings",
+        "statement": "Where readings are kept is not yet decided."
+       }
+      ],
+      [
+       "add_artifact",
+       {
+        "id": "art:a",
+        "name": "store.md"
+       }
+      ]
+     ],
+     "failed route premise": [
+      [
+       "create_node",
+       {
+        "id": "st:p",
+        "node_type": "Requirement",
+        "props": {
+         "name": "The pump starts",
+         "statement": "The pump starts.",
+         "statement_kind": "proposition"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "st:c",
+        "node_type": "Requirement",
+        "props": {
+         "name": "Water flows",
+         "statement": "Water flows.",
+         "statement_kind": "proposition"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "st:d",
+        "node_type": "Requirement",
+        "props": {
+         "name": "The tank fills",
+         "statement": "The tank fills.",
+         "statement_kind": "proposition"
+        }
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "inf:s",
+        "node_type": "Inference",
+        "props": {
+         "name": "all of 1 premise(s) support st:c",
+         "rule": "all"
+        }
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "PREMISE_OF",
+        "from_id": "st:p",
+        "to_id": "inf:s"
+       }
+      ],
+      [
+       "create_edge",
+       {
+        "edge_type": "CONCLUDES",
+        "from_id": "inf:s",
+        "to_id": "st:c"
+       }
+      ],
+      [
+       "create_node",
+       {
+        "id": "st:f",
+        "node_type": "Requirement",
+        "props": {
+         "name": "Pumping by hand",
+         "route_to": "st:d",
+         "statement": "Pumping by hand fills the tank.",
+         "statement_kind": "failed_route"
+        }
+       }
+      ]
+     ]
+    }
+   }
+  }
+}

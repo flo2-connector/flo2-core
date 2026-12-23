@@ -1,0 +1,1599 @@
+//! reflow2 0.105.0's answer to a captured call, as flo2-core gives it (build 8, step 7): THE ONE PLACE the comparisons
+//! read what flo2-core answers otherwise. The comparisons of each tool in `crates/tools/tests/` read it, and so does the
+//! pass of every capture over the protocol (`crates/host/tests/the_acceptance_pass.rs`), so no two can come to hold
+//! different lists.
+//!
+//! A difference is held in one of four ways, each beside this file:
+//!
+//! - words, in `said_otherwise.json`: reflow2's, and flo2-core's; those of the tools' descriptions and of the schema's
+//!   are read from the tables that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`);
+//! - what flo2-core adds, in `added.json`: a reply's field, a member beside a writer, a tool's argument;
+//! - one call, in `answered_otherwise.json`: the capture and its label, and what is answered in its place;
+//! - a rule, here: a part of a reply reflow2 gives and flo2-core does not, wherever it is met. Each is named in
+//!   [`RULES`] with where it was decided, and counted each time it is met.
+//!
+//! It reads files and no crate of the project, since a test of `host` may not use `tools` (docs/modules.md): the
+//! edits of the descriptions are read from the source that holds them.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use serde_json::{Map, Value, json};
+
+/// Each rule: its name, and where the difference was decided. A name of section 8 is how its row of interface 10 opens.
+pub const RULES: &[(&str, &str)] = &[
+    (
+        "a hint to a call not kept is left out",
+        "section 8: A reply's hints, ranked by",
+    ),
+    (
+        "a step of the batch is said once",
+        "section 8: A reply's hints, ranked by",
+    ),
+    (
+        "no skill by that name",
+        "section 8: `get_skill` serves 36 skills",
+    ),
+    (
+        "no type by that name",
+        "section 8: `scan_nodes` asked for a",
+    ),
+    (
+        "a line of reasoning is not read",
+        "section 8: A read says how a record",
+    ),
+    (
+        "no refutation is said",
+        "section 8: A read says how a record",
+    ),
+    (
+        "an argument beside a link is not read",
+        "section 8: A read says how a record",
+    ),
+    (
+        "what breaks along a line of reasoning",
+        "section 8: `propagate_from`'s reply carries the steps",
+    ),
+    (
+        "the reasoning is counted and not judged",
+        "section 8: `loop_status`' `reasoning` says what",
+    ),
+    (
+        "a gap about reasoning",
+        "section 8: A read says how a record",
+    ),
+    ("the steps of reasoning a file holds", "interface 11"),
+    (
+        "what is read outside the design",
+        "section 8: `loop_status` adds blocks that",
+    ),
+    (
+        "the program's own name and version",
+        "section 8: `loop_status`' `served_by` gives",
+    ),
+    (
+        "the session's own counts",
+        "section 8: `loop_status`' `session.seat` is",
+    ),
+    (
+        "a section's own call",
+        "section 8: `loop_status`' lines in `next`",
+    ),
+    (
+        "the lessons are not in the tool list",
+        "section 8: The tool list is rebuilt",
+    ),
+    ("a writer not kept", "section 8: Every tool reflow2 serves"),
+    (
+        "where the design's id came from",
+        "section 8: `design_identity` answers `graph_id`",
+    ),
+    ("nothing is going away", "interface 10, section 9"),
+    ("the file says who wrote it", "interface 11"),
+    (
+        "a seat is the holder's",
+        "section 8: Several sessions on one",
+    ),
+    (
+        "a retired link tool",
+        "section 8: `draw_edges` runs 30 typed",
+    ),
+    (
+        "a description quoted is cut elsewhere",
+        "section 8: Descriptions, hints and skill texts",
+    ),
+    (
+        "cut to another size",
+        "the words said otherwise are longer or shorter, so a reply held to a size is cut elsewhere",
+    ),
+    (
+        "the texts of the skills",
+        "section 8: `get_skill` serves 36 skills",
+    ),
+    (
+        "the instructions",
+        "section 8: `get_instructions` lists a section",
+    ),
+    (
+        "the tools searched",
+        "section 8: `find_tools` weighs a question's",
+    ),
+    (
+        "a file is read on the caller's machine",
+        "section 8: `external_dependency`'s `address_baseline`",
+    ),
+    ("one call answered otherwise", "answered_otherwise.json"),
+];
+
+/// The end-of-batch steps a hint names once in a batch (detailed design 11, "Hints").
+const BATCH: [&str; 4] = [
+    "loop_hint/detect_gaps",
+    "loop_hint/get_skill:detect-and-ask",
+    "loop_hint/loop_status",
+    "loop_hint/governed_by",
+];
+
+/// What `get_node` says of a record in a line of reasoning, which only reflow2's evaluator works out.
+const READINGS: [&str; 6] = [
+    "failed_route",
+    "foundations",
+    "foundations_and_proof",
+    "inference_reading",
+    "proof_status",
+    "statement_reading",
+];
+
+/// What a walk says breaks along a line of reasoning.
+const ALONG_A_LINE: [&str; 7] = [
+    "arguments_lost",
+    "checks_gone_stale",
+    "equivalents_reached",
+    "inferences",
+    "objections_returning",
+    "reasons_to_exist_lost",
+    "rulings_lost",
+];
+
+/// The parts of a report read outside the design, or kept beside it.
+const OUTSIDE: [&str; 19] = [
+    "ahead_of_export",
+    "artifacts",
+    "auto_export",
+    "behind_record",
+    "cross_design_links",
+    "export_standing",
+    "identity_on_open",
+    "members_unlinked",
+    "nudge",
+    "nudge_advisory",
+    "received_waiting",
+    "record_moved",
+    "repaired_on_open",
+    "search_index_rebuilt_on_open",
+    "since_export",
+    "sync",
+    "unexported",
+    "unexported_unavailable",
+    "upstream_moved",
+];
+
+/// The checks on a line of reasoning, which are not carried.
+const NOT_RAISED: [&str; 3] = [
+    "conclusion_does_not_follow",
+    "reasoning_not_as_stated",
+    "unconfirmed_reasoning",
+];
+
+const ITS_OWN_CALL: &str = "loop_status with a larger `time_budget_ms` (no other call computes it)";
+
+/// An answer: a reply's data with its notes, or a refusal with how it came.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Answer {
+    Reply {
+        data: Value,
+        notes: Value,
+    },
+    /// The words, and the protocol's code; no code for a reply marked as an error, and `None` when not captured.
+    Refused {
+        words: String,
+        code: Option<Value>,
+    },
+}
+
+impl Answer {
+    /// The answer a capture holds: the whole result or error of the protocol, or the data or words alone.
+    pub fn captured(call: &Value) -> Self {
+        if let Some(words) = call.get("refused").and_then(Value::as_str) {
+            return Self::Refused {
+                words: words.into(),
+                code: None,
+            };
+        }
+        match call.get("reply") {
+            Some(data) => Self::Reply {
+                data: data.clone(),
+                notes: Value::Null,
+            },
+            None => Self::of_the_protocol(call),
+        }
+    }
+
+    /// The answer of a protocol message, or of a capture that keeps one: `result` or `error`.
+    pub fn of_the_protocol(message: &Value) -> Self {
+        if let Some(error) = message.get("error") {
+            return Self::Refused {
+                words: error["message"].as_str().unwrap_or_default().into(),
+                code: Some(error["code"].clone()),
+            };
+        }
+        let result = &message["result"];
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+        if result["isError"] == json!(true) {
+            return Self::Refused {
+                words: text.into(),
+                code: Some(Value::Null),
+            };
+        }
+        let data = match result.get("structuredContent") {
+            Some(data) => data.clone(),
+            None => json!({ "text": text }),
+        };
+        Self::Reply {
+            data,
+            notes: result.get("_meta").cloned().unwrap_or(json!({})),
+        }
+    }
+}
+
+/// What one design's calls have said so far, which a later answer is read by.
+#[derive(Debug, Default)]
+pub struct SoFar {
+    /// The hints offered.
+    offered: BTreeSet<String>,
+    /// Each prompt's id as reflow2 gave it, and as it is here: a hash of the prompt's text, which is said otherwise.
+    pub prompts: BTreeMap<String, String>,
+}
+
+/// The tables, read once.
+pub struct AsHere {
+    pairs: Vec<(String, String)>,
+    link_edits: Vec<(String, String)>,
+    /// The edits of the schema's descriptions.
+    schemas: Vec<(String, String)>,
+    /// Which of them were met: reflow2's words stood in an answer of its own.
+    schemas_met: Mutex<BTreeSet<usize>>,
+    served: BTreeSet<String>,
+    /// Each argument flo2-core adds, by tool.
+    adds: BTreeMap<String, Vec<String>>,
+    skills: BTreeMap<String, usize>,
+    added: Value,
+    /// The calls answered otherwise, by capture, design and label.
+    calls: Vec<Value>,
+    /// How many times each rule was met.
+    pub met: BTreeMap<&'static str, usize>,
+    /// The rows of `calls` met, by their place in the file.
+    pub calls_met: BTreeSet<usize>,
+    /// Whether the answers compared are of programs that serve others behind the gateway: a row of
+    /// `answered_otherwise.json` with `hosted` is for that way alone, or, `false`, for the other alone.
+    pub hosted: bool,
+}
+
+fn crates() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
+}
+
+fn read(path: &str) -> String {
+    let path = crates().join(path);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+fn read_json(path: &str) -> Value {
+    serde_json::from_str(&read(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// The rows of a table of texts in a source file, `const <name>: &[..] = &[(..), ..];`: the texts of each, in order, a
+/// line break as it stands. No crate of the project is used for it (docs/modules.md).
+fn rows_of(path: &str, name: &str) -> Vec<Vec<String>> {
+    let source = read(path);
+    let from = source.find(&format!("const {name}:"));
+    let source = &source[from.unwrap_or_else(|| panic!("{path} holds no {name}"))..];
+    let source = &source[source.find("= &[").unwrap() + 4..source.find("\n];").unwrap()];
+    let mut rows = Vec::new();
+    let mut chars = source.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '/' if chars.peek() == Some(&'/') => drop(chars.by_ref().find(|c| *c == '\n')),
+            '(' => rows.push(Vec::new()),
+            '"' => {
+                let mut text = String::new();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => break,
+                        '\\' => match chars.next().unwrap() {
+                            'n' => text.push('\n'),
+                            '\n' => while chars.next_if(|c| c.is_whitespace()).is_some() {},
+                            other => text.push(other),
+                        },
+                        other => text.push(other),
+                    }
+                }
+                rows.last_mut().expect("a row is open").push(text);
+            }
+            _ => {}
+        }
+    }
+    rows
+}
+
+/// The edits of the tools' descriptions, `EDITS` in a source file, each row a tool, reflow2's words and flo2-core's. A
+/// line break in a description is a space where a refusal quotes it.
+fn edits(path: &str) -> Vec<(String, String)> {
+    let rows = rows_of(path, "EDITS");
+    assert!(rows.len() >= 10, "{path}: {} rows", rows.len());
+    let on_one_line = |text: &str| text.replace('\n', " ");
+    let row = |row: Vec<String>| match &row[..] {
+        [_, theirs, ours] => (on_one_line(theirs), on_one_line(ours)),
+        other => panic!("{path}: a row of {} texts", other.len()),
+    };
+    rows.into_iter().map(row).collect()
+}
+
+/// The edits of the schema's descriptions (`crates/schema/src/said_otherwise.rs`), reflow2's words and flo2-core's: each
+/// row there is the places it is made, then these two.
+fn schemas_edits() -> Vec<(String, String)> {
+    let rows = rows_of("schema/src/said_otherwise.rs", "SAID_OTHERWISE");
+    assert!(rows.len() > 100, "{} rows", rows.len());
+    let row = |mut row: Vec<String>| {
+        assert!(row.len() >= 3, "a row of {} texts", row.len());
+        let ours = row.pop().unwrap();
+        (row.pop().unwrap(), ours)
+    };
+    rows.into_iter().map(row).collect()
+}
+
+fn names(v: &Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(String::from)
+        .collect()
+}
+
+/// `v` with every text in it made what `change` makes of it.
+pub fn each_text(v: &mut Value, change: &dyn Fn(&str) -> String) {
+    match v {
+        Value::String(text) => *text = change(text),
+        Value::Array(items) => items.iter_mut().for_each(|v| each_text(v, change)),
+        Value::Object(map) => map.values_mut().for_each(|v| each_text(v, change)),
+        _ => {}
+    }
+}
+
+/// The items of a list a value holds, to be changed; none when it holds no such list.
+fn rows_mut<'a>(v: &'a mut Value, name: &str) -> impl Iterator<Item = &'a mut Value> {
+    let list = v.get_mut(name).and_then(Value::as_array_mut);
+    list.into_iter().flatten()
+}
+
+fn remove(v: &mut Value, name: &str) -> bool {
+    v.as_object_mut()
+        .is_some_and(|map| map.remove(name).is_some())
+}
+
+/// `words` with each `before<name>after` made what `now` makes of the name.
+fn each_named(words: &str, before: &str, after: &str, now: &dyn Fn(&str) -> String) -> String {
+    let mut said = String::with_capacity(words.len());
+    let mut rest = words;
+    while let Some(at) = rest.find(before) {
+        let inside = &rest[at + before.len()..];
+        match inside.find(after) {
+            Some(end) => {
+                said.push_str(&rest[..at]);
+                said.push_str(&now(&inside[..end]));
+                rest = &inside[end + after.len()..];
+            }
+            None => {
+                said.push_str(&rest[..at + before.len()]);
+                rest = inside;
+            }
+        }
+    }
+    said.push_str(rest);
+    said
+}
+
+/// The names in backquotes a text opens with, joined by `by`, and what follows them.
+fn quoted_names<'a>(text: &'a str, by: &str) -> (Vec<&'a str>, &'a str) {
+    let mut names = Vec::new();
+    let mut rest = text;
+    while let Some(name) = rest.strip_prefix('`') {
+        let Some(end) = name.find('`') else { break };
+        names.push(&name[..end]);
+        rest = &name[end + 1..];
+        match rest.strip_prefix(by) {
+            Some(next) if next.starts_with('`') => rest = next,
+            _ => break,
+        }
+    }
+    (names, rest)
+}
+
+impl AsHere {
+    pub fn new() -> Self {
+        let said = read_json("tools/tests/shared/said_otherwise.json");
+        let mut pairs: Vec<(String, String)> = Vec::new();
+        for list in said["lists"].as_object().unwrap().values() {
+            for pair in list["pairs"].as_array().unwrap() {
+                let text = |side: &str| pair[side].as_str().unwrap().to_string();
+                pairs.push((text("theirs"), text("ours")));
+            }
+        }
+        pairs.extend(edits("tools/src/list.rs"));
+        let list = read_json("tools/list.json");
+        let tools = list["tools"].as_array().unwrap();
+        let added = read_json("tools/tests/shared/added.json");
+        let mut adds: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for tool in tools {
+            let name = tool["name"].as_str().unwrap();
+            for row in added["arguments"].as_array().unwrap() {
+                let every = row["tool"] == "every tool that writes"
+                    && tool["annotations"]["readOnlyHint"] != json!(true);
+                if every || row["tool"] == name {
+                    let argument = row["argument"].as_str().unwrap().to_string();
+                    adds.entry(name.into()).or_default().push(argument);
+                }
+            }
+        }
+        let mut skills = BTreeMap::new();
+        for folder in std::fs::read_dir(crates().join("skills/texts/skills")).unwrap() {
+            let folder = folder.unwrap().path();
+            let text = std::fs::read_to_string(folder.join("SKILL.md")).unwrap();
+            let name = folder.file_name().unwrap().to_string_lossy().into_owned();
+            skills.insert(name, text.chars().count());
+        }
+        let otherwise = read_json("tools/tests/shared/answered_otherwise.json");
+        Self {
+            pairs,
+            link_edits: edits("tools/src/link_tools.rs"),
+            schemas: schemas_edits(),
+            schemas_met: Mutex::default(),
+            served: tools
+                .iter()
+                .map(|t| t["name"].as_str().unwrap().into())
+                .collect(),
+            adds,
+            skills,
+            added,
+            calls: otherwise["calls"].as_array().unwrap().clone(),
+            met: BTreeMap::new(),
+            calls_met: BTreeSet::new(),
+            hosted: false,
+        }
+    }
+
+    /// The rows of the calls answered otherwise.
+    pub fn calls(&self) -> &[Value] {
+        &self.calls
+    }
+
+    /// How many edits of the schema's descriptions there are, and the ones met since this was last asked.
+    pub fn schemas_met(&self) -> (usize, BTreeSet<usize>) {
+        let met = std::mem::take(&mut *self.schemas_met.lock().unwrap());
+        (self.schemas.len(), met)
+    }
+
+    /// reflow2's words for an edit of the schema's descriptions, to name one.
+    pub fn schemas_words(&self, edit: usize) -> &str {
+        &self.schemas[edit].0
+    }
+
+    fn met(&mut self, rule: &'static str) {
+        debug_assert!(RULES.iter().any(|(name, _)| *name == rule), "{rule}");
+        *self.met.entry(rule).or_default() += 1;
+    }
+
+    /// Whether flo2-core has what a hint points to.
+    fn has(&self, hint: &str) -> bool {
+        // It stands beside a line of `loop_status` on what another design says, which is not read here.
+        if hint == "next/external_dependency" {
+            return false;
+        }
+        let call = hint.split_once('/').map_or(hint, |(_, call)| call);
+        match call.strip_prefix("get_skill:") {
+            Some(skill) => self.skills.contains_key(skill),
+            None => self.served.contains(call),
+        }
+    }
+
+    /// reflow2's words as flo2-core says them.
+    pub fn words(&self, theirs: &str) -> String {
+        let mut said = theirs.to_string();
+        for (n, (theirs, ours)) in self.schemas.iter().enumerate() {
+            if said.contains(theirs.as_str()) {
+                said = said.replace(theirs.as_str(), ours);
+                self.schemas_met.lock().unwrap().insert(n);
+            }
+        }
+        for (theirs, ours) in &self.pairs {
+            if said.contains(theirs.as_str()) {
+                said = said.replace(theirs.as_str(), ours);
+            }
+        }
+        said = each_named(
+            &said,
+            "CALL `add_contributor` FIRST with id '",
+            "', then",
+            &|id| format!("RECORD the Contributor '{id}' FIRST, then"),
+        );
+        // A link to be drawn by a tool not kept, with the record it goes to.
+        said = each_named(
+            &said,
+            " and draw `documents` from it to `",
+            "`; until then reasoning_report lists it as uncited.",
+            &|id| format!(" and draw DOCUMENTS from it to `{id}` with `create_edge`."),
+        );
+        said = each_named(
+            &said,
+            "is a delivery claim, so draw `satisfies` to ",
+            " for each one that does",
+            &|id| {
+                format!(
+                    "is a delivery claim, so draw SATISFIES to {id} with `create_edge` for each one that does"
+                )
+            },
+        );
+        said = said.replace(
+            "this server (0.105.0)",
+            &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        );
+        said = each_named(&said, "Nearest served names: ", ". A step is", &|all| {
+            let kept = all
+                .split(", ")
+                .filter(|n| self.served.contains(*n) || self.skills.contains_key(*n));
+            format!(
+                "Nearest served names: {}. A step is",
+                kept.collect::<Vec<_>>().join(", ")
+            )
+        });
+        self.what_a_tool_takes(&self.what_draws_it(&said))
+    }
+
+    /// The tools a link is said to be drawn with, but for those not kept: `create_edge` when none is left.
+    fn what_draws_it(&self, words: &str) -> String {
+        const DRAW: &str = "draw it with ";
+        let mut said = String::with_capacity(words.len());
+        let mut rest = words;
+        while let Some(at) = rest.find(DRAW) {
+            let (before, after) = rest.split_at(at + DRAW.len());
+            let (all, left) = quoted_names(after, " or ");
+            said.push_str(before);
+            rest = left;
+            if all.is_empty() {
+                continue;
+            }
+            let kept: Vec<String> = all
+                .iter()
+                .filter(|name| self.served.contains(**name))
+                .map(|name| format!("`{name}`"))
+                .collect();
+            said.push_str(&if kept.is_empty() {
+                "`create_edge`".into()
+            } else {
+                kept.join(" or ")
+            });
+        }
+        said.push_str(rest);
+        said
+    }
+
+    /// The list of what a tool takes, in the refusal of an argument it does not, with what flo2-core adds to that tool
+    /// at its place, and without the one argument it does not take.
+    fn what_a_tool_takes(&self, words: &str) -> String {
+        const LISTS: &str = " is not a parameter of this tool; it takes ";
+        const REFUSED: &str = "` was refused before it ran";
+        let mut said = String::with_capacity(words.len());
+        let mut rest = words;
+        while let Some(at) = rest.find(LISTS) {
+            let (before, after) = rest.split_at(at + LISTS.len());
+            said.push_str(before);
+            let tool = said.rfind(REFUSED).and_then(|end| {
+                let start = said[..end].rfind('`')?;
+                Some(said[start + 1..end].to_string())
+            });
+            let (all, left) = quoted_names(after, ", ");
+            rest = left;
+            if all.is_empty() {
+                continue;
+            }
+            let mut all: Vec<&str> = all
+                .into_iter()
+                .filter(|name| *name != "hypothesis_block")
+                .collect();
+            for added in tool
+                .and_then(|tool| self.adds.get(&tool))
+                .into_iter()
+                .flatten()
+            {
+                if !all.contains(&added.as_str()) {
+                    let place = all.iter().position(|name| *name > added.as_str());
+                    all.insert(place.unwrap_or(all.len()), added);
+                }
+            }
+            let listed: Vec<String> = all.iter().map(|name| format!("`{name}`")).collect();
+            said.push_str(&listed.join(", "));
+        }
+        said.push_str(rest);
+        said
+    }
+
+    /// reflow2's reply of `tool` as flo2-core gives it. The second answer says whether a hint was left out, after which
+    /// the block of the three first is not reflow2's.
+    pub fn reply(&mut self, tool: &str, theirs: &Value, notes: &mut Value) -> (Value, bool) {
+        let mut reply = theirs.clone();
+        each_text(&mut reply, &|text| self.words(text));
+        let mut cut = self.hints(&mut reply, notes);
+        // Its whole hint is to run `detect_defects`.
+        if tool == "add_component" && remove(&mut reply, "loop_hint") {
+            self.met("a hint to a call not kept is left out");
+            cut = true;
+        }
+        self.records(tool, &mut reply);
+        match tool {
+            "propagate_from" => {
+                for name in ALONG_A_LINE {
+                    if remove(&mut reply, name) {
+                        self.met("what breaks along a line of reasoning");
+                    }
+                }
+            }
+            "design_identity" => {
+                for name in ["origin", "minted_by"] {
+                    if remove(&mut reply, name) {
+                        self.met("where the design's id came from");
+                    }
+                }
+            }
+            "describe_schema" => {
+                if remove(&mut reply, "deprecations") {
+                    self.met("nothing is going away");
+                }
+                self.writers(&mut reply);
+                if let Some(Value::String(text)) = reply.pointer_mut("/served/description")
+                    && let Some(at) = text.find("\n\n⭐ LESSONS THIS DESIGN HOLDS FOR")
+                {
+                    text.truncate(at);
+                    self.met("the lessons are not in the tool list");
+                }
+            }
+            "loop_status" | "graph_report" => self.report(tool, &mut reply),
+            "detect_gaps" => self.gaps(&mut reply),
+            "draw_edges" => self.items(&mut reply),
+            _ => {}
+        }
+        (reply, cut)
+    }
+
+    /// The hints flo2-core has nothing to point to left out, and a skill's hint with the size of its text here.
+    pub fn hints(&mut self, reply: &mut Value, notes: &mut Value) -> bool {
+        let mut left_out = false;
+        if let Some(items) = reply
+            .pointer_mut("/cues/items")
+            .and_then(Value::as_array_mut)
+        {
+            let before = items.len();
+            items.retain(|hint| self.has(hint["cue"].as_str().unwrap_or_default()));
+            left_out |= items.len() < before;
+            for hint in items.iter_mut() {
+                let size = hint["args"]["name"]
+                    .as_str()
+                    .and_then(|name| self.skills.get(name));
+                if let (Some(size), Some(said)) = (size.copied(), hint.get_mut("size_chars")) {
+                    *said = json!(size);
+                }
+            }
+            if items.is_empty() {
+                remove(reply, "cues");
+            }
+        }
+        if let Some(ids) = notes.get_mut("reflow2/cues").and_then(Value::as_array_mut) {
+            let before = ids.len();
+            ids.retain(|id| self.has(id.as_str().unwrap_or_default()));
+            left_out |= ids.len() < before;
+            if ids.is_empty() {
+                remove(notes, "reflow2/cues");
+            }
+        }
+        if left_out {
+            self.met("a hint to a call not kept is left out");
+        }
+        left_out
+    }
+
+    /// What is said of a record's or a link's place in a line of reasoning, and what a write refuted.
+    fn records(&mut self, tool: &str, reply: &mut Value) {
+        if let Some(node) = reply.get_mut("node") {
+            let mut read = false;
+            for name in READINGS {
+                read |= remove(node, name);
+            }
+            if read {
+                node["reasoning_note"] = json!("<the note on reasoning>");
+            }
+            if remove(node, "reason_to_exist") || read {
+                self.met("a line of reasoning is not read");
+            }
+        }
+        let links = reply
+            .pointer_mut("/edges/items")
+            .and_then(Value::as_array_mut);
+        let argued = links.into_iter().flatten().filter(|_| tool == "get_node");
+        if argued
+            .map(|link| remove(link, "argument"))
+            .filter(|had| *had)
+            .count()
+            > 0
+        {
+            self.met("an argument beside a link is not read");
+        }
+        if remove(reply, "now_refuted") {
+            self.met("no refutation is said");
+        }
+    }
+
+    /// The tools that write a record's type or draw a link, but for those not kept.
+    fn writers(&mut self, v: &mut Value) {
+        match v {
+            Value::Array(items) => items.iter_mut().for_each(|v| self.writers(v)),
+            Value::Object(map) => {
+                for name in ["written_by", "drawn_by"] {
+                    let Some(all) = map.get(name).map(names) else {
+                        continue;
+                    };
+                    let kept: Vec<&String> = all
+                        .iter()
+                        .filter(|tool| self.served.contains(*tool))
+                        .collect();
+                    if kept.len() == all.len() {
+                        continue;
+                    }
+                    self.met("a writer not kept");
+                    let none = kept.is_empty();
+                    let kept = json!(kept);
+                    map.insert(name.into(), kept);
+                    if none && name == "written_by" {
+                        map.entry("no_typed_writer").or_insert(json!(
+                            "No typed tool writes this type; `create_node` does, validated against its properties."
+                        ));
+                    }
+                }
+                map.values_mut().for_each(|v| self.writers(v));
+            }
+            _ => {}
+        }
+    }
+
+    /// `loop_status` and `graph_report`: nothing read outside the design, the program by its own name, no judgement of
+    /// a line of reasoning, and each section's own call.
+    fn report(&mut self, tool: &str, reply: &mut Value) {
+        for name in OUTSIDE {
+            if remove(reply, name) {
+                self.met("what is read outside the design");
+            }
+        }
+        if reply.get("served_by").is_some() {
+            reply["served_by"] =
+                json!({"flo2_core_version": env!("CARGO_PKG_VERSION"), "stale": false});
+            self.met("the program's own name and version");
+        }
+        if tool != "loop_status" {
+            return;
+        }
+        if reply.get("reasoning").is_some() {
+            reply["reasoning"] = json!("<the reasoning>");
+            self.met("the reasoning is counted and not judged");
+        }
+        const ELSEWHERE: [&str; 3] = ["confirmation_ledger", "reasoning_report", "detect_defects"];
+        for section in rows_mut(reply, "not_computed") {
+            if ELSEWHERE.contains(&section["call"].as_str().unwrap_or_default()) {
+                section["call"] = json!(ITS_OWN_CALL);
+                self.met("a section's own call");
+            }
+        }
+        for line in rows_mut(reply, "next") {
+            for call in ELSEWHERE {
+                let theirs = format!("Call {call} on its own");
+                let said = line.as_str().unwrap_or_default();
+                *line = json!(said.replace(&theirs, &format!("Call {ITS_OWN_CALL} on its own")));
+            }
+        }
+        // What the lines say of what is not read here.
+        let outside = [
+            "THE REASONING OWES",
+            "YOUR UNEXPORTED",
+            "THIS DESIGN HAS NEVER BEEN EXPORTED",
+        ];
+        if let Some(next) = reply.get_mut("next").and_then(Value::as_array_mut) {
+            next.retain(|line| {
+                let line = line.as_str().unwrap_or_default();
+                !outside.iter().any(|start| line.starts_with(start))
+                    && !line.contains("does not say how it stands to this design")
+                    && !line.contains("wait on this design's owner")
+                    && !line.contains("links into design ")
+            });
+        }
+    }
+
+    /// A list of findings without those of the checks on a line of reasoning.
+    fn gaps(&mut self, reply: &mut Value) {
+        let raised = |row: &Value| !NOT_RAISED.contains(&row["gap_source"].as_str().unwrap_or(""));
+        let Some(items) = reply.get_mut("items").and_then(Value::as_array_mut) else {
+            return;
+        };
+        let before = items.len();
+        items.retain(raised);
+        let gone = before - items.len();
+        if gone == 0 {
+            return;
+        }
+        self.met("a gap about reasoning");
+        for at in ["/count", "/budget/listed", "/budget/of"] {
+            if let Some(n) = reply.pointer_mut(at) {
+                *n = json!(n.as_u64().unwrap() - gone as u64);
+            }
+        }
+        if let Some(by_source) = reply.get_mut("by_source") {
+            for name in NOT_RAISED {
+                remove(by_source, name);
+            }
+        }
+    }
+
+    /// `draw_edges`' items: a refusal in the words of an item, not of a tool, and the two retired tools not known.
+    fn items(&mut self, reply: &mut Value) {
+        if remove(reply, "deprecation_notice") {
+            self.met("a retired link tool");
+        }
+        for item in rows_mut(reply, "written") {
+            if item
+                .get_mut("reply")
+                .is_some_and(|reply| remove(reply, "argument"))
+            {
+                self.met("an argument beside a link is not read");
+            }
+        }
+        for failure in rows_mut(reply, "failures") {
+            let tool = failure["tool"].as_str().unwrap_or_default().to_string();
+            let mut words = failure["error"].as_str().unwrap_or_default().to_string();
+            for (theirs, ours) in &self.link_edits {
+                words = words.replace(theirs.as_str(), ours);
+            }
+            if ["verifies", "gate_on"].contains(&tool.as_str()) {
+                words = "is not a typed edge helper".into();
+            }
+            if !self.served.contains(&tool) {
+                let version = env!("CARGO_PKG_VERSION");
+                words = words
+                    .replace(
+                        &format!("`{tool}` was refused before it ran: its arguments do not fit its published input schema"),
+                        &format!("`{tool}` was refused before it ran: its arguments do not fit the arguments `draw_edges` takes for `{tool}`"),
+                    )
+                    .replace(
+                        &format!("If nothing listed is what you meant, your client's tool list may predate this server ({version}). Reconnect (a new session) to refresh the schema.\n"),
+                        "",
+                    )
+                    .replace(&format!("call `{tool}` again"), &format!("send the `{tool}` item again"));
+            }
+            failure["error"] = json!(without_quotes(&as_no_helper(&words)));
+        }
+    }
+
+    /// flo2-core's reply with what it adds taken off, and what neither side is held to.
+    fn ours(&mut self, tool: &str, reply: &mut Value) {
+        for row in self.added["on_every_write"].as_array().unwrap() {
+            remove(reply, row["field"].as_str().unwrap());
+        }
+        for row in self.added["fields"].as_array().unwrap() {
+            if row["tool"] == tool {
+                remove(reply, row["field"].as_str().unwrap());
+            }
+        }
+        let beside = self.added["beside_a_writer"].as_array().unwrap().iter();
+        let beside: Vec<String> = beside
+            .filter(|row| names(&row["tools"]).iter().any(|t| t == tool))
+            .map(|row| row["member"].as_str().unwrap().into())
+            .collect();
+        without_members(reply, &beside);
+        remove(reply, "index_rebuilt");
+        if remove(reply, "reasoning_steps") {
+            self.met("the steps of reasoning a file holds");
+        }
+        remove(reply, "since_export_unavailable");
+        if reply.pointer("/node/reasoning_note").is_some() {
+            reply["node"]["reasoning_note"] = json!("<the note on reasoning>");
+        }
+        if tool == "loop_status" && reply.get("reasoning").is_some() {
+            reply["reasoning"] = json!("<the reasoning>");
+        }
+        for failure in rows_mut(reply, "failures") {
+            let words = failure["error"].as_str().unwrap_or_default().to_string();
+            failure["error"] = json!(without_quotes(&as_no_helper(&words)));
+        }
+    }
+
+    /// Where flo2-core's answer differs from reflow2's, but for what is named: nothing when it is the same. `at` is the
+    /// capture, the design and the call's label.
+    pub fn differences(
+        &mut self,
+        at: (&str, &str, &str),
+        call: &Value,
+        theirs: &Answer,
+        ours: &Answer,
+        so_far: &mut SoFar,
+    ) -> Vec<String> {
+        let tool = call["tool"].as_str().unwrap();
+        let args = &call["args"];
+        let row = self.calls.iter().position(|row| {
+            row.get("hosted")
+                .is_none_or(|hosted| *hosted == json!(self.hosted))
+                && row["capture"] == at.0
+                && row["label"] == at.2
+                && row.get("design").is_none_or(|design| design == at.1)
+        });
+        let mut put = Vec::new();
+        if let Some(n) = row {
+            self.calls_met.insert(n);
+            self.met("one call answered otherwise");
+            let row = self.calls[n].clone();
+            if row.get("not_held").is_some() {
+                return Vec::new();
+            }
+            if let Some(start) = row["refuses"].as_str() {
+                return match ours {
+                    Answer::Refused { words, .. } if words.starts_with(start) => Vec::new(),
+                    other => vec![format!(
+                        "a refusal that starts {start:?} was expected, and it answered {other:?}"
+                    )],
+                };
+            }
+            put = row["answers"].as_array().cloned().unwrap_or_default();
+            if let Some(says) = row["says"].as_array() {
+                let said = |text: &str| {
+                    says.iter().fold(text.to_string(), |text, pair| {
+                        text.replace(pair[0].as_str().unwrap(), pair[1].as_str().unwrap())
+                    })
+                };
+                let mut theirs = theirs.clone();
+                match &mut theirs {
+                    Answer::Reply { data, .. } => each_text(data, &said),
+                    Answer::Refused { words, .. } => *words = said(words),
+                }
+                return self.compared(tool, args, &theirs, ours, &put, so_far);
+            }
+            if let Some(reply) = row.get("whole") {
+                let theirs = Answer::Reply {
+                    data: reply.clone(),
+                    notes: Value::Null,
+                };
+                return self.compared(tool, args, &theirs, ours, &put, so_far);
+            }
+        }
+        self.compared(tool, args, theirs, ours, &put, so_far)
+    }
+
+    fn compared(
+        &mut self,
+        tool: &str,
+        args: &Value,
+        theirs: &Answer,
+        ours: &Answer,
+        put: &[Value],
+        so_far: &mut SoFar,
+    ) -> Vec<String> {
+        // Two refusals in place of an answer.
+        if let (Answer::Reply { data, .. }, Answer::Refused { words, .. }) = (theirs, ours) {
+            if tool == "scan_nodes"
+                && data["total"] == json!(0)
+                && words.contains("is not a node type in this schema")
+            {
+                self.met("no type by that name");
+                return Vec::new();
+            }
+            let name = data["name"].as_str().unwrap_or_default();
+            if tool == "get_instructions" && args["section"] == "vscode-terminal-route" {
+                self.met("the instructions");
+                return Vec::new();
+            }
+            if tool == "get_skill"
+                && words.contains("no skill named")
+                && !self.skills.contains_key(name)
+            {
+                self.met("no skill by that name");
+                return Vec::new();
+            }
+        }
+        let (theirs, ours) = match (theirs, ours) {
+            (
+                Answer::Refused {
+                    words: theirs,
+                    code: a,
+                },
+                Answer::Refused {
+                    words: ours,
+                    code: b,
+                },
+            ) => {
+                let theirs = so_far.here(&self.words(theirs));
+                let lead = |words: &str| {
+                    words
+                        .split("This server carries ")
+                        .next()
+                        .unwrap()
+                        .to_string()
+                };
+                if tool == "get_skill" && theirs.contains("no skill named") {
+                    self.met("no skill by that name");
+                    return difference(&json!(lead(ours)), &json!(lead(&theirs)), "")
+                        .into_iter()
+                        .collect();
+                }
+                let mut found: Vec<String> = difference(&json!(ours), &json!(theirs), "")
+                    .into_iter()
+                    .collect();
+                if !found.is_empty()
+                    && (ours.contains('…') || theirs.contains('…'))
+                    && without_quotes(ours) == without_quotes(&theirs)
+                {
+                    self.met("a description quoted is cut elsewhere");
+                    found.clear();
+                }
+                if a.is_some() && a != b {
+                    found.push(format!("the refusal's code: here {b:?}, reflow2 {a:?}"));
+                }
+                return found;
+            }
+            (
+                Answer::Reply {
+                    data: theirs,
+                    notes: a,
+                },
+                Answer::Reply {
+                    data: ours,
+                    notes: b,
+                },
+            ) => ((theirs, a), (ours, b)),
+            _ => return vec![format!("here {ours:?}\n  reflow2 {theirs:?}")],
+        };
+        let ((theirs, their_notes), (ours, our_notes)) = (theirs, ours);
+        let (mut a, mut a_notes) = (ours.clone(), our_notes.clone());
+        self.ours(tool, &mut a);
+        let mut b_notes = their_notes.clone();
+        let (mut b, cut) = self.reply(tool, theirs, &mut b_notes);
+        for change in put {
+            set_at(&mut b, change["at"].as_str().unwrap(), &change["is"]);
+        }
+        if let (Some(ours), Some(theirs)) = (a["prompts"].as_array(), b["prompts"].as_array()) {
+            for (ours, theirs) in ours.iter().zip(theirs) {
+                if let (Some(ours), Some(theirs)) = (ours["id"].as_str(), theirs["id"].as_str()) {
+                    so_far.prompts.insert(theirs.into(), ours.into());
+                }
+            }
+        }
+        each_text(&mut b, &|text| so_far.here(text));
+        // The note stands wherever a record takes part in a line, whether or not reflow2 reads anything of it.
+        if a.pointer("/node/reasoning_note").is_some() && b["node"].is_object() {
+            b["node"]["reasoning_note"] = a["node"]["reasoning_note"].clone();
+        }
+        self.said_once(&mut a, &mut b, (&mut a_notes, &mut b_notes), cut, so_far);
+        match tool {
+            "loop_status" if b["session"].is_object() => self.met("the session's own counts"),
+            "export_graph" if b["stamp"].is_object() => self.met("the file says who wrote it"),
+            _ => {}
+        }
+        [&mut a, &mut b]
+            .into_iter()
+            .for_each(|reply| neutral(tool, reply));
+        if tool == "loop_status" && b.get("reasoning").is_some() {
+            [&mut a, &mut b].into_iter().for_each(but_for_reasoning);
+        }
+        if tool == "detect_gaps" && b["count"] == json!(0) && theirs["count"] != json!(0) {
+            // Nothing was left when the gaps about reasoning were taken off, so reflow2 did not say why.
+            remove(&mut a, "empty_because");
+        }
+        if let Some(found) = self.its_own_text(tool, &a, &b) {
+            return found;
+        }
+        match tool {
+            "external_dependency"
+                if a["export_baseline"]["taken"] == json!(false)
+                    && b.get("export_baseline").is_none() =>
+            {
+                remove(&mut a, "export_baseline");
+                self.met("a file is read on the caller's machine");
+            }
+            // The process a claim is made in is the holder's, and its number is not reflow2's.
+            "claim_region" if b["seat"].as_str().is_some_and(|seat| seat.contains('<')) => {
+                for name in ["seat", "liveness"] {
+                    remove(&mut a, name);
+                    remove(&mut b, name);
+                }
+                self.met("a seat is the holder's");
+            }
+            // A design held in memory has no name of its own in reflow2, and one in a folder has the folder's.
+            "design_identity" if b["label"].is_null() || b["label"] == "<the folder's name>" => {
+                for name in ["label", "note"] {
+                    remove(&mut a, name);
+                    remove(&mut b, name);
+                }
+            }
+            _ => {}
+        }
+        if tool == "describe_schema" {
+            // The lessons are held whole by `reflow2_skills_and_instructions.rs`: here, that the same ones are given.
+            let (here, there) = (lessons(&mut a), lessons(&mut b));
+            if !there.is_empty() && here != there {
+                return vec![format!("the lessons: here {here:?}, reflow2 {there:?}")];
+            }
+            for argument in args["tool"]
+                .as_str()
+                .and_then(|t| self.adds.get(t))
+                .into_iter()
+                .flatten()
+            {
+                for schema in ["/input_schema/properties", "/served/inputSchema/properties"] {
+                    if let Some(properties) = a.pointer_mut(schema) {
+                        remove(properties, argument);
+                    }
+                }
+            }
+        }
+        let mut found: Vec<String> = difference(&a, &b, "").into_iter().collect();
+        let held = b.get("budget").is_some() || args.get("budget_chars").is_some();
+        if tool == "describe_schema" && !found.is_empty() && held {
+            found = self.texts_cut_alike(
+                (&a, &b),
+                [&a, &b].map(|reply| reply.get("budget").is_some()),
+                "",
+            );
+        }
+        if !found.is_empty() && held && tool != "describe_schema" && shape(&a) == shape(&b) {
+            self.met("cut to another size");
+            return Vec::new();
+        }
+        if found.is_empty() && !their_notes.is_null() && !our_notes.is_null() {
+            found.extend(difference(&a_notes, &b_notes, "the notes"));
+        }
+        found
+    }
+
+    /// Where two answers held to a size differ in more than where a text is cut: each text the same, or cut by one or
+    /// both, and then the same as far as both go, an edit reflow2's cut runs through read as far as it goes.
+    fn texts_cut_alike(
+        &mut self,
+        (a, b): (&Value, &Value),
+        shortened: [bool; 2],
+        at: &str,
+    ) -> Vec<String> {
+        match (a, b) {
+            (Value::Object(x), Value::Object(y)) => {
+                let names: BTreeSet<&String> = x.keys().chain(y.keys()).collect();
+                let names = names.into_iter().filter(|name| *name != "budget");
+                let none = Value::Null;
+                let inner = |map: &'_ Map<String, Value>, name: &str| {
+                    map.get(name).cloned().unwrap_or(none.clone())
+                };
+                names
+                    .flat_map(|name| {
+                        self.texts_cut_alike(
+                            (&inner(x, name), &inner(y, name)),
+                            shortened,
+                            &format!("{at}.{name}"),
+                        )
+                    })
+                    .collect()
+            }
+            // Shorter words leave room for another row: the rows both give are the same, and only a list a budget
+            // shortened gives fewer.
+            (Value::Array(x), Value::Array(y))
+                if x.len() == y.len() || shortened[usize::from(x.len() > y.len())] =>
+            {
+                if x.len() != y.len() {
+                    self.met("cut to another size");
+                }
+                let pairs = x.iter().zip(y).enumerate();
+                pairs
+                    .flat_map(|(n, (x, y))| {
+                        self.texts_cut_alike((x, y), shortened, &format!("{at}[{n}]"))
+                    })
+                    .collect()
+            }
+            (Value::String(x), Value::String(y))
+                if x != y && (x.ends_with('…') || y.ends_with('…')) =>
+            {
+                let (x, y) = (x.trim_end_matches('…'), y.trim_end_matches('…'));
+                let alike = |x: &str, y: &str| x.starts_with(y) || y.starts_with(x);
+                let through_an_edit = || {
+                    let mut edits = self.schemas.iter().chain(&self.pairs);
+                    edits.any(|(theirs, ours)| {
+                        let starts = y.char_indices().map(|(n, _)| n);
+                        starts.into_iter().any(|n| {
+                            let ends = theirs.starts_with(&y[n..]) && x.is_char_boundary(n);
+                            ends && x.get(..n) == Some(&y[..n]) && alike(&x[n..], ours)
+                        })
+                    })
+                };
+                if alike(x, y) || through_an_edit() {
+                    self.met("cut to another size");
+                    return Vec::new();
+                }
+                difference(a, b, at).into_iter().collect()
+            }
+            _ => difference(a, b, at).into_iter().collect(),
+        }
+    }
+
+    /// A hint's end-of-batch step named once in a batch, as reflow2 names it where its design keeps a usage file, which
+    /// a design held in memory does not: set aside once the same connection was offered it.
+    fn said_once(
+        &mut self,
+        a: &mut Value,
+        b: &mut Value,
+        (a_notes, b_notes): (&mut Value, &mut Value),
+        cut: bool,
+        so_far: &mut SoFar,
+    ) {
+        let (here, there) = (offered(a, a_notes), offered(b, b_notes));
+        let gone: Vec<&String> = there.difference(&here).collect();
+        let once = !gone.is_empty()
+            && here.is_subset(&there)
+            && gone
+                .iter()
+                .all(|h| BATCH.contains(&h.as_str()) && so_far.offered.contains(*h));
+        if once {
+            self.met("a step of the batch is said once");
+        }
+        so_far.offered.extend(here);
+        if once || cut {
+            for reply in [a, b] {
+                remove(reply, "cues");
+                if once {
+                    remove(reply, "loop_hint");
+                }
+            }
+            *a_notes = Value::Null;
+            *b_notes = Value::Null;
+        }
+    }
+
+    /// The three tools whose reply is a text of flo2-core's own, or a search of it: what of the reply is reflow2's.
+    /// Each is held whole by its own test in `crates/tools/tests/`.
+    fn its_own_text(&mut self, tool: &str, a: &Value, b: &Value) -> Option<Vec<String>> {
+        let mut found = Vec::new();
+        let keys = |v: &Value, but: &[&str]| -> BTreeSet<String> {
+            let map = v.as_object().cloned().unwrap_or_else(Map::new);
+            map.keys()
+                .filter(|k| !but.contains(&k.as_str()))
+                .cloned()
+                .collect()
+        };
+        let mut same_keys = |but: &[&str]| {
+            if keys(a, but) != keys(b, but) {
+                found.push(format!(
+                    "fields: here {:?}, reflow2 {:?}",
+                    keys(a, but),
+                    keys(b, but)
+                ));
+            }
+        };
+        match tool {
+            "get_skill" => {
+                self.met("the texts of the skills");
+                same_keys(&["body", "body_bytes", "budget", "cues", "requested_as"]);
+                let kept_as = match b["name"].as_str().unwrap_or_default() {
+                    "onboarding" => "where-does-it-go",
+                    "ci-gate" => "build-gate",
+                    name => name,
+                };
+                let ranked = |v: &Value| {
+                    let shown = v["lessons"]["items"].as_array().into_iter().flatten();
+                    let shown = shown.filter_map(|i| i["id"].as_str()).map(String::from);
+                    shown
+                        .chain(names(&v["lessons"]["withheld_ids"]))
+                        .collect::<Vec<_>>()
+                };
+                if a["name"] != kept_as || ranked(a) != ranked(b) {
+                    found.push(format!("the skill or its lessons: here {a}, reflow2 {b}"));
+                }
+            }
+            "get_instructions" => {
+                self.met("the instructions");
+                same_keys(&["instructions", "instructions_bytes", "budget"]);
+                let sections = |v: &Value| {
+                    let all = v["sections"].as_array().into_iter().flatten();
+                    let all = all.filter_map(|s| s["section"].as_str()).map(String::from);
+                    all.filter(|s| s != "vscode-terminal-route")
+                        .collect::<Vec<_>>()
+                };
+                if sections(a) != sections(b) {
+                    found.push("the sections".into());
+                }
+            }
+            "find_tools" => {
+                self.met("the tools searched");
+                same_keys(&[
+                    "schemas_left_out",
+                    "relations",
+                    "also_see",
+                    "near_miss",
+                    "what_joins",
+                    "note",
+                ]);
+                if a["searched"] != self.served.len() {
+                    found.push(format!("the tools searched: {}", a["searched"]));
+                }
+                for theirs in b["items"].as_array().into_iter().flatten() {
+                    let name = &theirs["tool"];
+                    let ours = a["items"].as_array().into_iter().flatten();
+                    let Some(ours) = ours.into_iter().find(|i| i["tool"] == *name) else {
+                        continue;
+                    };
+                    let mut takes: BTreeSet<String> =
+                        names(&theirs["parameters"]).into_iter().collect();
+                    takes.remove("hypothesis_block");
+                    let adds = name
+                        .as_str()
+                        .and_then(|n| self.adds.get(n))
+                        .into_iter()
+                        .flatten();
+                    takes.extend(adds.filter(|a| *a != "working_on").cloned());
+                    let here: BTreeSet<String> = names(&ours["parameters"]).into_iter().collect();
+                    if here != takes {
+                        found.push(format!("{name} takes: here {here:?}, reflow2 {takes:?}"));
+                    }
+                }
+            }
+            _ => return None,
+        }
+        Some(found)
+    }
+}
+
+/// The lessons of a tool a reply gives, in their order, taken off with what is said of them.
+fn lessons(reply: &mut Value) -> Vec<String> {
+    let given = reply["lessons"].clone();
+    if given["items"].is_array() || given["where"].is_string() {
+        remove(reply, "lessons");
+    }
+    let shown = given["items"].as_array().into_iter().flatten();
+    let shown = shown.filter_map(|i| i["id"].as_str()).map(String::from);
+    shown.chain(names(&given["withheld_ids"])).collect()
+}
+
+impl SoFar {
+    /// What a call that is not compared said: the hints it offered.
+    pub fn heard(&mut self, answer: &Answer) {
+        if let Answer::Reply { data, notes } = answer {
+            self.offered.extend(offered(data, notes));
+        }
+    }
+
+    /// reflow2's text with each prompt's id as it is here.
+    pub fn here(&self, text: &str) -> String {
+        let mut text = text.to_string();
+        for (theirs, ours) in &self.prompts {
+            if text.contains(theirs.as_str()) {
+                text = text.replace(theirs.as_str(), ours);
+            }
+        }
+        text
+    }
+}
+
+/// The hints a reply offers, by name: from its notes, or from the block where no note was captured.
+fn offered(reply: &Value, notes: &Value) -> BTreeSet<String> {
+    let noted = names(&notes["reflow2/cues"]);
+    if !noted.is_empty() {
+        return noted.into_iter().collect();
+    }
+    let items = reply["cues"]["items"].as_array().into_iter().flatten();
+    items
+        .filter_map(|i| i["cue"].as_str())
+        .map(String::from)
+        .collect()
+}
+
+/// A refusal's words without the descriptions it quotes, each of which is cut at one length wherever it ends.
+fn without_quotes(words: &str) -> String {
+    let lines = words.lines().map(|line| match line.split_once(" — ") {
+        Some((said, _)) if line.starts_with("  · `") => said,
+        _ => line,
+    });
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// A refusal of a name `draw_edges` does not run, whose rest lists the names it does.
+fn as_no_helper(words: &str) -> String {
+    match words.contains("is not a typed edge helper") {
+        true => "<not a typed link helper>".into(),
+        false => words.into(),
+    }
+}
+
+/// `value` without the members named, at any depth but among a record's or a link's own properties.
+fn without_members(value: &mut Value, members: &[String]) {
+    match value {
+        Value::Object(map) => {
+            map.retain(|name, _| !members.contains(name));
+            for (_, inner) in map.iter_mut().filter(|(name, _)| *name != "properties") {
+                without_members(inner, members);
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|v| without_members(v, members)),
+        _ => {}
+    }
+}
+
+/// What neither program is held to, taken off both: a design's own id, a clock, a session's counts and its seat, the
+/// size of a finding's words, the hash and the stamp of a file, which say by what it was written, and which of several
+/// hits of one score comes first (interface 15, section 5).
+fn neutral(tool: &str, reply: &mut Value) {
+    fn masked(v: &mut Value) {
+        match v {
+            Value::Object(map) => {
+                for (name, inner) in map.iter_mut() {
+                    if name == "graph_id" {
+                        *inner = json!("<design>");
+                    } else {
+                        masked(inner);
+                    }
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(masked),
+            _ => {}
+        }
+    }
+    masked(reply);
+    // How many hints a block left out counts reflow2's of tools not kept.
+    if let Some(block) = reply.get_mut("cues") {
+        remove(block, "left_out");
+    }
+    if let Some(time) = reply.get_mut("time_budget") {
+        remove(time, "elapsed_ms");
+    }
+    match tool {
+        "loop_status" => {
+            if reply["session"].is_object() {
+                remove(reply, "session");
+            }
+        }
+        "detect_gaps" => {
+            if reply["budget"].is_object() {
+                remove(&mut reply["budget"], "chars");
+                if let Some(note) = reply["budget"]["note"].as_str() {
+                    let digits = |c: char| c.is_ascii_digit() || c == ',';
+                    let note: String = note.chars().filter(|c| !digits(*c)).collect();
+                    reply["budget"]["note"] = json!(note);
+                }
+            }
+        }
+        "export_graph" => {
+            remove(reply, "content_hash");
+            if reply["stamp"].is_object() {
+                remove(&mut reply["stamp"], "written_by");
+                remove(&mut reply["stamp"], "schema_version");
+            }
+        }
+        "import_graph" => {
+            for name in ["adopted_identity", "would_adopt_identity"] {
+                remove(reply, name);
+            }
+        }
+        "mint_seat" => {
+            for name in ["seat", "liveness_of_this_seat"] {
+                remove(reply, name);
+            }
+        }
+        "propagate_from" => {
+            if reply.get("design").is_some() {
+                reply["design"] = json!("<design>");
+            }
+        }
+        "search_design" => {
+            if let Some(hits) = reply.get_mut("hits").and_then(Value::as_array_mut) {
+                for group in hits.chunk_by_mut(|a, b| a["score"] == b["score"]) {
+                    group.sort_by_key(|hit| hit["node_id"].to_string());
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// `loop_status` on a design that holds steps of reasoning, without what is read from one: a gap about a step, and a
+/// requirement a step concludes, which reflow2 counts as delivered.
+fn but_for_reasoning(reply: &mut Value) {
+    for name in ["awaiting_word", "clean", "cues", "unsurfaced_gaps"] {
+        remove(reply, name);
+    }
+    if let Some(next) = reply.get_mut("next").and_then(Value::as_array_mut) {
+        next.retain(|line| {
+            let line = line.as_str().unwrap_or_default();
+            !line.contains("open gap(s)") && !line.contains("await an owner's word")
+        });
+    }
+}
+
+/// What a reply held to a size keeps whatever its size: its counts and its lists' lengths, but for the lines on what
+/// to do next.
+fn shape(v: &Value) -> Value {
+    let mut out = Map::new();
+    for (name, inner) in v.as_object().into_iter().flatten() {
+        match inner {
+            _ if name == "budget" || name == "next" => {}
+            Value::Array(items) => {
+                out.insert(name.clone(), json!(items.len()));
+            }
+            Value::Number(_) | Value::Bool(_) | Value::Null => {
+                out.insert(name.clone(), inner.clone());
+            }
+            _ => {}
+        }
+    }
+    Value::Object(out)
+}
+
+/// `value` with `with` at the JSON pointer `at`, its objects made where missing; `null` takes the member out.
+fn set_at(value: &mut Value, at: &str, with: &Value) {
+    let (parent, name) = at.rsplit_once('/').expect("a JSON pointer");
+    if parent.is_empty() || value.pointer(parent).is_some() {
+        let parent = value.pointer_mut(parent).unwrap();
+        match parent {
+            Value::Array(items) => items[name.parse::<usize>().unwrap()] = with.clone(),
+            Value::Object(map) if with.is_null() => {
+                map.remove(name);
+            }
+            Value::Object(map) => {
+                map.insert(name.into(), with.clone());
+            }
+            other => panic!("{at}: {other} holds nothing"),
+        }
+        return;
+    }
+    set_at(value, parent, &json!({}));
+    set_at(value, at, with);
+}
+
+/// Where two values first differ.
+pub fn difference(ours: &Value, theirs: &Value, at: &str) -> Option<String> {
+    match (ours, theirs) {
+        (Value::Object(a), Value::Object(b)) => {
+            let names: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+            names.into_iter().find_map(|k| match (a.get(k), b.get(k)) {
+                (Some(x), Some(y)) => difference(x, y, &format!("{at}.{k}")),
+                (Some(x), None) => Some(format!("{at}.{k}: only here: {x}")),
+                (None, y) => Some(format!("{at}.{k}: only in reflow2: {}", y.unwrap())),
+            })
+        }
+        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => a
+            .iter()
+            .zip(b)
+            .enumerate()
+            .find_map(|(i, (x, y))| difference(x, y, &format!("{at}[{i}]"))),
+        (Value::String(a), Value::String(b)) if a != b => {
+            let same = a.chars().zip(b.chars()).take_while(|(x, y)| x == y).count();
+            let cut = |s: &str| {
+                s.chars()
+                    .skip(same.saturating_sub(60))
+                    .take(220)
+                    .collect::<String>()
+            };
+            Some(format!(
+                "{at}, from character {same}:\n    here    {:?}\n    reflow2 {:?}",
+                cut(a),
+                cut(b)
+            ))
+        }
+        _ => (ours != theirs).then(|| format!("{at}: here {ours}, reflow2 {theirs}")),
+    }
+}

@@ -545,7 +545,12 @@ For step 4.
   the 74, build 7, step 6, 72, and the 74 hold since build 8, step 2 (the owner's word of 2026-12-18; the bullets on
   those steps, below).
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
-  differences this document names.
+  differences this document names. Built with step 7 of build 8, on 2026-12-22: 6,884 calls that reflow2 0.105.0
+  answered, of all 74 tools, are made on the program over its input and output and 6,869 of them hosted over HTTP
+  (`crates/host/tests/the_acceptance_pass.rs`), and what may differ is read from one place,
+  `crates/tools/tests/shared/as_here.rs`, whose every entry names its row here or the document that decided it and
+  is met by a call. Every row of section 8 is on [the owner's list](../differences-from-reflow2.md)
+  (`crates/host/tests/the_differences_are_listed.rs`).
 - A call with an argument the tool does not declare is refused in reflow2's words; the list of what a tool
   that writes takes names `working_on` too (section 11).
 - Each settling tool's declaration equals reflow2 0.105.0's, and flo2.io's gateway signs a settling call through

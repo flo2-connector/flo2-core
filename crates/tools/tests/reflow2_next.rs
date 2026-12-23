@@ -50,12 +50,7 @@ use added::{added_fields, without_added};
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
 mod replay;
-use replay::{hints_as_given_here, with_the_hints};
-
-#[path = "shared/said_otherwise.rs"]
-#[allow(dead_code)]
-mod said_otherwise;
-use said_otherwise::said_otherwise;
+use replay::{hints_as_given_here, said_as_here, with_the_hints};
 
 const CAPTURED: &str = include_str!("captured/next_and_questions.json");
 
@@ -158,34 +153,6 @@ fn renamed(v: Value, ids: &BTreeMap<String, String>) -> Value {
         Value::Array(a) => Value::Array(a.into_iter().map(|x| renamed(x, ids)).collect()),
         other => other,
     }
-}
-
-/// One of reflow2's strings as flo2-core says it: the findings' words said otherwise, the parking sentence with its
-/// clauses held, and a contributor to record without naming `add_contributor`, which flo2-core does not keep.
-fn said_as_here(text: &str) -> String {
-    let mut s = text.to_string();
-    for (theirs, ours) in said_otherwise("findings")
-        .iter()
-        .chain(said_otherwise("parks_held").iter())
-    {
-        s = s.replace(theirs, ours);
-    }
-    s = s.replace(
-        "call `add_contributor` for the human",
-        "record the human as a Contributor first",
-    );
-    let call = "CALL `add_contributor` FIRST with id '";
-    while let Some(at) = s.find(call) {
-        let rest = &s[at + call.len()..];
-        let end = rest.find("', then call").expect("the id is closed");
-        let id = rest[..end].to_string();
-        s = format!(
-            "{}RECORD the Contributor '{id}' FIRST, then call{}",
-            &s[..at],
-            &rest[end + "', then call".len()..]
-        );
-    }
-    s
 }
 
 fn as_flo2_core_says(v: Value) -> Value {

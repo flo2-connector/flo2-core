@@ -48,10 +48,10 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, Session, find};
 
-#[path = "shared/said_otherwise.rs"]
+#[path = "shared/replay.rs"]
 #[allow(dead_code)]
-mod said_otherwise;
-use said_otherwise::said_otherwise;
+mod replay;
+use replay::said_as_here;
 
 const CAPTURED: &str = include_str!("captured/closure_and_arrival.json");
 
@@ -114,23 +114,6 @@ fn call(open: &Assembled, tool: &str, args: &Value) -> Result<Value, String> {
         | Answer::BadArgumentsWithData(w, _)
         | Answer::Failure(w) => Err(w),
     }
-}
-
-/// One of reflow2's strings as flo2-core says it.
-fn said_as_here(text: &str) -> String {
-    let mut text = text.to_string();
-    for (theirs, ours) in said_otherwise("findings")
-        .iter()
-        .chain(said_otherwise("parks_held").iter())
-        .chain(said_otherwise("closure_report").iter())
-    {
-        text = text.replace(theirs, ours);
-    }
-    // A refusal of arguments names the program's own version.
-    text.replace(
-        "this server (0.105.0)",
-        &format!("this server ({})", env!("CARGO_PKG_VERSION")),
-    )
 }
 
 /// Every string in `v` as flo2-core says it.

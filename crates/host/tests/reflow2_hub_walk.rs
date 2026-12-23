@@ -31,6 +31,15 @@ mod on_a_hub;
 mod scaled_design;
 use on_a_hub::{Folder, HUB, called, connection, difference, facts, without_added};
 
+#[cfg(feature = "rocksdb")]
+#[path = "shared/a_client.rs"]
+#[allow(dead_code)]
+mod a_client;
+
+#[cfg(feature = "rocksdb")]
+#[path = "shared/hub_over_the_protocol.rs"]
+mod hub_over_the_protocol;
+
 const CAPTURED: &str = include_str!("captured/a_walk_on_a_hub.json");
 
 const VALVE: &str = "1111111111111111";
@@ -266,6 +275,31 @@ impl Hub {
         let asked = std::mem::take(&mut *self.folder.asked.lock().unwrap());
         (answer.unwrap().structured_content.unwrap(), asked)
     }
+}
+
+/// The same calls made on the program itself (build 8, step 7): hosted over HTTP behind the gateway, with no gateway, and
+/// over the input and output of a program that holds the one design.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_change_through_a_hub_reaches_over_the_protocol_what_it_reaches_in_reflow2() {
+    let file: Value = serde_json::from_str(CAPTURED).unwrap();
+    let mut found = Vec::new();
+    let mut made = 0;
+    let runs = file["runs"].as_array().unwrap().iter();
+    hub_over_the_protocol::each_call(&file, runs, |run, c, answer| {
+        let label = c["label"].as_str().unwrap();
+        let ours = as_kept(&answer, &mut Differences::default());
+        let theirs = as_answered_here(c, &mut Differences::default());
+        found.extend(difference(&ours, &theirs, &format!("{run} / {label}")));
+        made += 1;
+    });
+    assert!(
+        found.is_empty(),
+        "{} differ\n{}",
+        found.len(),
+        found.join("\n")
+    );
+    assert_eq!(made, 72, "every captured call is made");
 }
 
 /// How often `design` was asked for.

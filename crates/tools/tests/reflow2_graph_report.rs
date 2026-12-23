@@ -37,10 +37,10 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, Session, find};
 
-#[path = "shared/said_otherwise.rs"]
+#[path = "shared/replay.rs"]
 #[allow(dead_code)]
-mod said_otherwise;
-use said_otherwise::said_otherwise;
+mod replay;
+use replay::{as_given_here, said_as_here};
 
 #[path = "shared/added.rs"]
 #[allow(dead_code)]
@@ -112,47 +112,6 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
         | Answer::BadArgumentsWithData(w, _)
         | Answer::Failure(w) => Err(w),
     }
-}
-
-/// One of reflow2's strings as flo2-core says it.
-fn said_as_here(text: &str) -> String {
-    let mut text = text.to_string();
-    for (theirs, ours) in said_otherwise("findings")
-        .iter()
-        .chain(said_otherwise("parks_held").iter())
-        .chain(said_otherwise("graph_report").iter())
-    {
-        text = text.replace(theirs, ours);
-    }
-    text
-}
-
-/// Every string in `v` as flo2-core says it.
-fn strings_as_here(v: Value) -> Value {
-    match v {
-        Value::String(s) => Value::String(said_as_here(&s)),
-        Value::Object(o) => Value::Object(
-            o.into_iter()
-                .map(|(k, v)| (k, strings_as_here(v)))
-                .collect(),
-        ),
-        Value::Array(a) => Value::Array(a.into_iter().map(strings_as_here).collect()),
-        other => other,
-    }
-}
-
-/// reflow2's reply as flo2-core gives it: the program named as flo2-core, and its words said as here.
-fn as_flo2_core_says(theirs: Value) -> Value {
-    let mut theirs = strings_as_here(theirs);
-    if let Some(o) = theirs.as_object_mut()
-        && o.contains_key("served_by")
-    {
-        o.insert(
-            "served_by".into(),
-            json!({"flo2_core_version": env!("CARGO_PKG_VERSION"), "stale": false}),
-        );
-    }
-    theirs
 }
 
 /// What a reply held to a size keeps whatever its size: its counts and its lists' lengths.
@@ -241,7 +200,7 @@ fn graph_report_answers_as_reflow2_does() {
                 with_an_added_field.push(name.to_string());
             }
             let ours = without_added("graph_report", ours);
-            let theirs = as_flo2_core_says(c["reply"].clone());
+            let theirs = as_given_here("graph_report", &c["reply"]);
             if theirs.get("text").is_some() {
                 assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
                 documents += 1;

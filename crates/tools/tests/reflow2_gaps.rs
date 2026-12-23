@@ -22,68 +22,16 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, find};
 
-#[path = "shared/said_otherwise.rs"]
+#[path = "shared/replay.rs"]
 #[allow(dead_code)]
-mod said_otherwise;
-use said_otherwise::said_otherwise;
+mod replay;
+use replay::said_as_here;
 
 #[path = "shared/added.rs"]
 #[allow(dead_code)]
 mod added;
 
 const CAPTURED: &str = include_str!("captured/gaps_and_questions.json");
-
-/// reflow2's words as flo2-core gives them where reflow2 points to a tool flo2-core does not keep: `add_contributor`,
-/// `check_intent_authority` and `design_regions` (interface 10, rule 7).
-const KEPT_TOOLS_ONLY: [(&str, &str); 4] = [
-    // `answers` is drawn through `draw_edges`, its typed tool not kept, as `answer_question`'s test has it.
-    (
-        "(or draw `answers` from it)",
-        "(or draw `answers` from it with draw_edges)",
-    ),
-    (
-        "(a Component, Capability or Project id — `design_regions` names the parts this design has)",
-        "(a Component, Capability or Project id)",
-    ),
-    (
-        "Create them with add_contributor, or omit",
-        "Record them as a Contributor first, or omit",
-    ),
-    (
-        "says that needs a name, so check_intent_authority will report them. Pass",
-        "says that needs a name. Pass",
-    ),
-];
-
-/// reflow2's words for a contributor to put a question to, as flo2-core gives them (as `ask_question`'s are).
-fn record_the_contributor_first(mut s: String) -> String {
-    let call = "CALL `add_contributor` FIRST with id '";
-    while let Some(at) = s.find(call) {
-        let rest = &s[at + call.len()..];
-        let end = rest.find("', then call").expect("the id is closed");
-        let id = rest[..end].to_string();
-        s = format!(
-            "{}RECORD the Contributor '{id}' FIRST, then call{}",
-            &s[..at],
-            &rest[end + "', then call".len()..]
-        );
-    }
-    s
-}
-
-/// One of reflow2's strings as flo2-core says it: the findings' words said otherwise (as the findings test has
-/// them), the parking sentence with its two clauses held, and no pointer to a tool flo2-core does not keep.
-fn said_as_here(text: &str) -> String {
-    let mut text = text.to_string();
-    for (theirs, ours) in said_otherwise("findings")
-        .iter()
-        .chain(said_otherwise("parks_held").iter())
-        .chain(KEPT_TOOLS_ONLY.iter())
-    {
-        text = text.replace(theirs, ours);
-    }
-    record_the_contributor_first(text)
-}
 
 /// Every string in `v` as flo2-core says it.
 fn as_flo2_core_says(v: Value) -> Value {

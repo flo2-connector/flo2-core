@@ -24,8 +24,7 @@
 //!
 //! Here each export is imported and each call made in the same order. Every reply, every refusal and every read
 //! back must be reflow2's, field for field, but for the differences named in interface 10, section 8, which are
-//! applied to reflow2's side from the one place they are kept (`shared/said_otherwise.json`, the lists
-//! `close_increment` and `closure_report`): a refusal names `add_epoch` where reflow2 names `set_epoch_status`,
+//! applied to reflow2's side from the one place they are kept (`shared/as_here.rs`): a refusal names `add_epoch` where reflow2 names `set_epoch_status`,
 //! a `draw_edges` item `schedule_for` where reflow2 names the tool, and no `add_contributor`; and
 //! `arrival_delta`'s note on a capability checked and not built names `create_node`. A member flo2-core puts beside
 //! a writer shown, `who_acted`, is taken off our side by name (interface 10, section 11).
@@ -42,7 +41,7 @@ use tools::served::{Handler, find};
 #[allow(dead_code)]
 mod replay;
 use replay::{
-    call, captured, design_named, difference, hints_as_given_here, imported, masked, said_as_here,
+    as_given_here, call, captured, design_named, difference, imported, masked, said_as_here,
     with_the_hints,
 };
 
@@ -51,45 +50,8 @@ use replay::{
 mod added;
 use added::without_added;
 
-#[path = "shared/said_otherwise.rs"]
-#[allow(dead_code)]
-mod said_otherwise;
-use said_otherwise::said_otherwise;
-
 const CAPTURED: &str = include_str!("captured/close_increment.json");
 const TOOL: &str = "close_increment";
-
-/// One of reflow2's strings as flo2-core says it.
-fn words_as_said_here(text: &str) -> String {
-    let mut text = said_as_here(text);
-    for (theirs, ours) in said_otherwise("close_increment")
-        .iter()
-        .chain(said_otherwise("closure_report").iter())
-    {
-        text = text.replace(theirs, ours);
-    }
-    text
-}
-
-/// Every string in `v` as flo2-core says it.
-fn strings_as_said_here(v: Value) -> Value {
-    match v {
-        Value::String(s) => Value::String(words_as_said_here(&s)),
-        Value::Object(o) => Value::Object(
-            o.into_iter()
-                .map(|(k, v)| (k, strings_as_said_here(v)))
-                .collect(),
-        ),
-        Value::Array(items) => Value::Array(items.into_iter().map(strings_as_said_here).collect()),
-        other => other,
-    }
-}
-
-/// reflow2's reply as flo2-core gives it (interface 10, section 8).
-fn as_said_here(mut reply: Value) -> Value {
-    hints_as_given_here(&mut reply);
-    strings_as_said_here(reply)
-}
 
 #[test]
 fn close_increment_answers_as_reflow2_does() {
@@ -122,7 +84,7 @@ fn close_increment_answers_as_reflow2_does() {
             }
             let called = call(&open, tool, &c["args"]);
             if let Some(words) = c.get("refused").and_then(Value::as_str) {
-                assert_eq!(called.answer, Err(words_as_said_here(words)), "{at}");
+                assert_eq!(called.answer, Err(said_as_here(words)), "{at}");
                 assert!(!called.committed, "{at}: a refused call writes nothing");
                 assert_eq!(tool, TOOL, "{at}: only a close is refused here");
                 refusals += 1;
@@ -147,7 +109,7 @@ fn close_increment_answers_as_reflow2_does() {
             {
                 rebuilt += 1;
             }
-            let theirs = masked(as_said_here(c["reply"].clone()));
+            let theirs = masked(as_given_here(tool, &c["reply"]));
             assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
             if tool == TOOL {
                 assert!(called.committed, "{at}: a close is written");

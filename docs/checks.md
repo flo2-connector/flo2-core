@@ -58,7 +58,9 @@ two disagree, the design is right and this document is out of date.
 | | | No text names a skill that is not served. Built on 2026-12-22: `crates/tools/tests/names_only_served.rs::no_text_names_a_skill_that_is_not_served` | test, unit | every tool's entry and `draw_edges` item as served, the skill texts, the opening instructions and the pointer, the schema as described and every string in the code are read for a skill of reflow2's 36, or its slash command, that `get_skill` does not serve; a word that reads as one and is none is listed with why |
 | | | No description of the schema's names a tool that is not served. Built on 2026-12-22: `crates/tools/tests/names_only_served.rs::no_description_of_the_schemas_names_a_tool_that_is_not_served` and the tests of `crates/schema/src/said_otherwise.rs` | test, unit | every description `describe_schema` can send, of a type, a property or a link, is read for a name among reflow2's 200 tools that is not served; a word or a `draw_edges` item is listed with its place and why; each edit finds reflow2's words once in every place it names and in no other, and nothing else of the schema differs from reflow2 0.105.0's |
 | | | Where a reply shows who wrote something and no agent was named, the member `who_acted` says "unknown agent" beside reflow2's fields, which keep reflow2's words and values. Built on 2026-12-21 (build 7, step 7): `crates/tools/tests/who_acted.rs` calls each of the twelve tools whose replies show an author link or a question's answer, and holds the member where no agent was named and its absence where one was, where the writer is itself an agent and where nothing shows a writer, that nothing stored changes, that no write is refused for naming none, and that a list fitted to a budget shows the same rows and paging and budget fields with the member as without it; `crates/tools/tests/added_one_place.rs` holds that no reply reflow2 gave holds the member, so each comparison with reflow2's captured replies takes it off by name and nothing else | test, integration | the template item the owner chose on 2026-12-17, its first stage, as interface 10, section 11, sets it out: a blank agent is never read as a person, and nothing of reflow2's answer is changed |
-| | | The acceptance suite | test, acceptance | each kept tool, called as a client calls it, replies as reflow2 0.105.0 does (section 6) |
+| | | The acceptance suite. Built on 2026-12-22 (build 8, step 7): `crates/host/tests/the_acceptance_pass.rs::every_captured_call_is_answered_as_reflow2_answers_it_over_input_and_output` and `::every_captured_call_is_answered_as_reflow2_answers_it_hosted_behind_the_gateway`, and for a hub `crates/host/tests/reflow2_hub.rs::every_call_on_a_hub_is_answered_over_the_protocol_as_reflow2_answers_it` and `crates/host/tests/reflow2_hub_walk.rs::a_change_through_a_hub_reaches_over_the_protocol_what_it_reaches_in_reflow2` | test, acceptance | each kept tool, called as a client calls it, replies as reflow2 0.105.0 does, but for the differences named in one place (section 6) |
+| | | Every reflow2 server test that calls a kept tool is held here, or its difference is named. Built on 2026-12-22 (build 8, step 7): `crates/host/tests/reflow2s_tests_are_sorted.rs`, and `crates/host/tests/as_reflow2s_tests_ask.rs` for what no recorded call holds | test, acceptance | each of the 1,062 is named once, and what it points to is there (section 6) |
+| | | The owner has every difference in one list. Built on 2026-12-22 (build 8, step 7): `crates/host/tests/the_differences_are_listed.rs` | test, acceptance | every row of interface 10, section 8, is on [the list](differences-from-reflow2.md) once, and so is each difference the comparison met that no document names |
 | 3 | Every design on flo2.io can be imported without losing anything | Every flo2.io design goes in and comes out with the same content hash | test, acceptance | nothing was lost or changed on the way through |
 | | | Every flo2.io design's export is checked against the 0.105.0 schema, before building | measurement, system | whether any real design holds something the import tool would refuse, which decides whether "keep everything" is built. Run on 2026-12-02: none does (section 10) |
 | | | The check set of interface 11 | test, integration | the ten points of that document |
@@ -417,43 +419,73 @@ step 6, the 74 from build 8, step 2.
 
 ## 6. The acceptance suite, and what reflow2's tests offer it
 
-Decided by the owner on 2026-12-02: the acceptance checks are reflow2 0.105.0's server tests that exercise a kept
-tool, restated to call the tool as a client does, through the protocol, on a design set up by importing a prepared
-file. The library's own tests are a source to draw on, not acceptance checks.
+Decided by the owner on 2026-12-22: flo2-core is accepted on reflow2 0.105.0's **recorded replies**. Calls are made
+on reflow2 0.105.0 itself, its answers are kept in this repository, and flo2-core answers the same calls on the same
+designs, made as a client makes them. This replaces the decision of 2026-12-02, that reflow2's server tests be
+restated through the protocol: what those tests ask is among the recorded calls. Built on 2026-12-22 (build 8, step
+7). What the owner accepts from is [one list of every difference](differences-from-reflow2.md).
 
-For this document the server tests of reflow2 0.105.0 were counted by a script that reads their source. **The
-numbers below are word matches made by that script. They were not checked one test at a time, and they are a guide
-to the size of the work, not a result.**
+**The recorded calls.** reflow2 0.105.0's answers to 7,718 calls of the 74 kept tools, 1,302 of them refusals, are
+in `crates/tools/tests/captured/` and `crates/host/tests/captured/`. Every tool has at least 12, and each both
+answers and refuses. They are on made-up designs only. Beside the captures each build made for its tools, this step
+added three:
 
-| Counted | Number |
-|---|---|
-| Test functions in the server crate | about 1,600 |
-| Of those, tests that call at least one tool | 998 |
-| Of those, tests that call at least one of the 66 kept tools | 924 |
-| Of the 924, tests that call only kept tools | 365 |
-| Of the 924, tests that also call a tool outside the 66, mostly to set a design up | 559 |
-| Of the 924, tests that look restatable as they stand | about 652 |
-| Of the 924, tests that depend on something a client call on an imported design cannot reproduce | about 272 |
-| Kept tools with at least one server test | 63 of 66 |
+- `thin_tools.json`, 821 calls: the ordinary use, each argument that changes the answer, an empty design and the
+  refusals of the tools that had few; and for all 74 what is said of arguments of the wrong type, of values outside
+  their lists and of items with nothing in them.
+- `reflow2s_own_tests.json`, 4,104 calls: the ones reflow2's own server tests make. Each test function was read from
+  reflow2's source and followed, call by call, on reflow2 0.105.0. Where a test calls a tool flo2-core does not
+  keep, the design is exported and the calls after it are kept on that export.
+- `schemas_words.json`, 43 calls: what `describe_schema` says of each type whose descriptions flo2-core says
+  otherwise, whole and held to a size.
 
-What follows from the count:
+`tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 
-1. **Three kept tools have no server test: `set_quality_target`, `arrival_delta` and `unclaimed_findings`.** Their
-   acceptance cases are written from reflow2 0.105.0's behaviour, by calling it.
-2. **Thirteen more have between one and three tests.** The suite is thin there, and a case or two is added for
-   each from reflow2's behaviour.
-3. **Most tests set a design up with tools outside the 66.** Setting up by import of a prepared file, as decided,
-   is what makes them restatable at all.
-4. **Some reflow2 tests assert things the owner has decided flo2-core does not do**: an export file kept current
-   after writes and the finding that a design was never exported; a signed token checked by the engine; the short
-   tool list and the tool that calls another; a reply shaped by the client's name; the acting agent guessed from
-   the client's name (seven tests, all in one file); lessons added to tool descriptions (about 11 tests); the
-   notice of removal, until it is built (about 11); and, decided on 2026-12-03, what the reasoning evaluator
-   works out (about 59 tests that could have been restated as they stand, and about 151 more that would have
-   needed rewriting first; both are counts of words, from [the reasoning rules](reasoning-rules.md)). Each such
-   test becomes a **named difference**: it is listed with the decision that removed it, and is not restated.
-5. **Some reflow2 tests assert things not yet decided** (section 7). Each is an acceptance case if the thing is
-   kept and a named difference if it is not.
+**The pass.** `crates/host/tests/the_acceptance_pass.rs` makes the calls on the program itself and sets the two
+answers side by side: 6,884 calls on 1,333 designs over its input and output, and 6,869 on 1,332 hosted over HTTP
+behind a stand-in for the trusted gateway. Each design is set up by importing the document reflow2 answered on.
+Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 864
+answers that differ are kept and compared there (`served_for_others.json`). The calls on a hub and on designs that
+pin others are made on the program by `reflow2_hub.rs`, `reflow2_hub_walk.rs` and `reflow2_local_pins.rs`. 99 calls,
+whose pinned designs come and go between one call and the next, are not made there; the pass names them and where
+they are made. On four processors the two ways, one after the other, take under three minutes.
+
+**What may differ is said in one place,** `crates/tools/tests/shared/as_here.rs` and the three files of words, added
+fields and single calls beside it; the words of the tools' and the schema's descriptions are read from the tables
+that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`). The pass reads it, and so do the
+comparisons of each tool in `crates/tools/tests/`. The comparisons of a hub and of pinned designs
+(`crates/host/tests/`) count besides the few differences only they meet, each with its row. Each entry names the row
+of [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, or the other document that decided
+it. Any other difference fails the pass, and so does an entry that no call meets. Of the 123 edits of the schema's
+descriptions 122 are met; the one left is in a note no answer of either program gives, and the pass names it.
+
+**reflow2's own server tests, sorted.** They were counted again on 2026-12-22 for the 74, by a program that reads
+each test function and the helpers of its file it calls (`tools/reflow2-tests/count.py`). The count of 2026-12-02
+was of words, for the 66 tools kept then.
+
+| Counted | 2026-12-02, for 66 tools | 2026-12-22, for 74 |
+|---|---|---|
+| Test functions in the server crate | about 1,600 | 1,600 |
+| Of those, tests that call at least one tool | 998 | 1,390 |
+| Of those, tests that call at least one kept tool | 924 | 1,062 |
+| Of these, tests that call only kept tools | 365 | 197 |
+
+`crates/host/tests/reflow2-0.105.0/server-tests.tsv` names each of the 1,062 once, with what holds it here:
+
+| Sorted | Tests | What holds it |
+|---|---|---|
+| Covered | 668 | 495 by recorded calls, the rest by a test of flo2-core |
+| A named difference | 392 | the row of interface 10, section 8, or the document that names it. Most ask a tool that is not kept |
+| Not covered | 2 | neither asserts anything a client sees: one is of a build of reflow2 with no storage on disk, one is a measurement that is not run with the others |
+
+`crates/host/tests/reflow2s_tests_are_sorted.rs` holds that every capture, test, row and sentence the list points to
+is there. What reflow2's tests ask that no recorded call can hold is asked in
+`crates/host/tests/as_reflow2s_tests_ask.rs`: calls and replies of more than 16 MiB, that no refused call changes
+the design, that nobody's signature is written but the caller's, and who is told that a decision is a question for
+the owner.
+
+**What the comparison found.** Four answers differ and no document had named it. They are the owner's to say, and
+are in [the list of differences](differences-from-reflow2.md).
 
 ## 7. Not yet defined, and the owner's to say
 
@@ -732,7 +764,7 @@ to an earlier row.
 | 81 | Any timing | Still not established. The limits and their judge are set (section 5); a timing is taken when there is code to time | In part |
 | 82 | Exact reach, which a call graph made by the compiler would settle | Ruled on 2026-12-02: set aside. Code is brought over piece by piece against its tests, and that settles reach in practice | Set aside |
 | 83 | The reach of the steps around every call, as a line count | Ruled on 2026-12-02: the lines of each module are reported as it is built. There is no pass mark unless the owner sets one | To be measured |
-| 84 | What each test asserts | Section 6 counts by word match. The cases are listed one by one as each module is built | In part |
+| 84 | What each test asserts | Each of the 1,062 server tests that call a kept tool is listed with what holds it here (section 6, 2026-12-22) | Answered |
 | 85 | Whether any handler lets go of the lock part-way through a long analysis | It no longer bears on the structure: under rule 5 a read holds nothing a writer waits on | Answered |
 | 86 | How often designs are reopened when hosted | Read on 2026-12-03 from flo2.io's logs, by counts only (section 12). The engine closes about 105 unused designs a day, and a typical run of calls on one design is 6 calls in under 3 minutes, so opening a design is an everyday event and rule 6 carries weight. flo2.io allows 64 designs open at once and closes an unused one after 15 minutes | Answered |
 | 87 | The cost of argument handling inside the protocol library, and its connection time limits | Ruled on 2026-12-02: measured when `host` is built | To be measured |
@@ -759,8 +791,7 @@ Ruled by the owner on 2026-12-02, each on the agent's recommendation.
   someone else has not been made.
 - **No check has a file yet.** A check gets a file when the module it checks is built. Until then its place is the
   design and this document.
-- **The acceptance suite's cases are not listed one by one.** Section 6 gives their size. The list is made tool by
-  tool as each module is built, and each case names the reflow2 test it restates.
+- The acceptance suite's cases are listed one by one since 2026-12-22 (section 6).
 
 ## 10. The measurement of the real flo2.io designs, run on 2026-12-02
 

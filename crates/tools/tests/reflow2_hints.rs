@@ -26,6 +26,11 @@ use std::path::Path;
 
 use serde_json::Value;
 
+#[path = "shared/added.rs"]
+#[allow(dead_code)]
+mod added;
+use added::WHOLE_ANSWERS;
+
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
 mod replay;
@@ -177,6 +182,10 @@ fn every_reply_carries_reflow2s_hints() {
         .unwrap()
         .map(|e| e.unwrap().path())
         .collect();
+    // The answers kept whole are compared with their hints as the program sends them, by `host`'s acceptance pass.
+    files.retain(|file| {
+        !WHOLE_ANSWERS.contains(&file.file_name().unwrap().to_string_lossy().as_ref())
+    });
     files.sort();
     let (mut with_a_block, mut with_none, mut not_compared, mut text_taken_out) = (0, 0, 0, 0);
     let mut out = Vec::new();

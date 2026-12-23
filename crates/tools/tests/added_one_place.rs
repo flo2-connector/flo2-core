@@ -22,6 +22,10 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, captured, captured_entry};
 
+#[path = "shared/captures.rs"]
+#[allow(dead_code)]
+mod captures;
+
 #[path = "shared/added.rs"]
 mod added;
 use added::{
@@ -193,6 +197,54 @@ fn no_reply_reflow2_gave_holds_an_added_field() {
             .count(),
         201
     );
+}
+
+/// The file's `arguments`, which `as_here.rs` says reflow2's refusals with, are the code's own two lists.
+#[test]
+fn the_arguments_the_file_lists_are_the_ones_the_code_adds() {
+    let kept: Value = serde_json::from_str(include_str!("shared/added.json")).unwrap();
+    let listed: BTreeSet<(String, String)> = kept["arguments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            let text = |name: &str| row[name].as_str().unwrap().to_string();
+            (text("tool"), text("argument"))
+        })
+        .collect();
+    let every = ADDED_ON_EVERY_WRITE.iter();
+    let every = every.map(|(argument, _)| ("every tool that writes".into(), argument.to_string()));
+    let one = ADDED
+        .iter()
+        .map(|(tool, argument, _)| (tool.to_string(), argument.to_string()));
+    assert_eq!(listed, every.chain(one).collect());
+}
+
+/// And no answer kept whole holds one: each reply of `reflow2s_own_tests.json` and `thin_tools.json` (build 8, step 7).
+#[test]
+fn no_answer_kept_whole_holds_an_added_field() {
+    let on_every_write = added_on_every_write();
+    let mut read = 0;
+    for design in captures::all() {
+        for call in &design.calls {
+            let Some(reply) = call.call["result"]["structuredContent"].as_object() else {
+                continue;
+            };
+            read += 1;
+            let tool = call.call["tool"].as_str().unwrap();
+            let fields = added_fields().iter().filter(|(of, _, _)| of == tool);
+            let fields = fields.map(|(_, field, _)| field);
+            for field in fields.chain(on_every_write.iter().map(|(field, _)| field)) {
+                assert!(
+                    !reply.contains_key(field),
+                    "{} / {}: {field}",
+                    design.name,
+                    call.label
+                );
+            }
+        }
+    }
+    assert!(read > 4000, "{read} replies read");
 }
 
 /// A reply field nobody named is found (increment "a change leaves something owed", step 5). [`unnamed`] passes

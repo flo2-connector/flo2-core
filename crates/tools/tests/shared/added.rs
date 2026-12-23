@@ -15,9 +15,9 @@
 //! `properties` object, which is as stored; `added_one_place.rs` holds that no reply reflow2 gave holds one.
 //!
 //! The argument flo2-core adds to every tool that writes shows in one place of reflow2's words: the refusal of an
-//! argument a tool does not take lists every argument it does take. `with_what_every_write_takes`, in `replay.rs`
-//! beside this file, says reflow2's refusal as flo2-core says it, from the code's own list of what is added, and
-//! every test that sets such a refusal beside reflow2's passes reflow2's words through it.
+//! argument a tool does not take lists every argument it does take. The file's fourth list,
+//! `arguments`, holds each argument added, and `as_here.rs` beside this file says reflow2's refusal with it; every test
+//! that sets such a refusal beside reflow2's passes reflow2's words through that.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -146,6 +146,15 @@ pub fn without_added(tool: &str, mut reply: Value) -> Value {
     reply
 }
 
+/// The captures that keep each answer whole, as the protocol carried it (build 8, step 7): `captures.rs` reads them, and
+/// `added_one_place.rs` holds them to the same rule.
+#[allow(dead_code)]
+pub const WHOLE_ANSWERS: [&str; 3] = [
+    "reflow2s_own_tests.json",
+    "served_for_others.json",
+    "thin_tools.json",
+];
+
 /// Every call reflow2 answered that a file under `captured/` holds: the tool, and the reply. A call names its tool
 /// beside its reply, in every file but one that is named for the tool all its calls are of
 /// (`captured/propagate_from.json`): there a `reply` with no `tool` beside it is a reply of the tool the file is
@@ -186,8 +195,8 @@ pub fn reflow2_replies() -> Vec<(String, Value, String)> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(&folder).expect("the crate holds tests/captured/") {
         let path = entry.unwrap().path();
-        if path.extension().is_some_and(|e| e == "json") {
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        if name.ends_with(".json") && !WHOLE_ANSWERS.contains(&name.as_str()) {
             let text = std::fs::read_to_string(&path).unwrap();
             let doc: Value =
                 serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name} is not JSON: {e}"));
