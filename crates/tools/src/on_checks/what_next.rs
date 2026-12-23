@@ -44,7 +44,7 @@ pub(crate) fn what_next(given: &Given<'_>, view: &graph::View) -> Answer {
     // What is next in the current increment, put on last: a reading that fails fails the call, as a failed read of
     // the bands does.
     let held = given.session.working_on.as_deref();
-    match next_in_current(view, held, limit) {
+    match next_in_current(view, &given.views.of(view), held, limit) {
         Ok(None) => {}
         Ok(Some(next)) => {
             if let Answer::Reply(Reply::Data(map)) = &mut answer {

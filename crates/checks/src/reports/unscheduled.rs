@@ -32,11 +32,11 @@ use std::collections::{BTreeSet, HashMap};
 
 use graph::{Reader, Record, Value};
 use schema::names;
-use views::{Kept, Withdrawn};
+use views::Kept;
 
 use crate::gaps::common::{into, is_concluded, is_parked, out_of, record_by_id, text};
 use crate::gaps::decision_overtaken_by_promotion::promotion_has_landed;
-use crate::gaps::delivery::{SPLIT_DEPTH, Standing, decomposed_children, standing};
+use crate::gaps::delivery::{Deliveries, SPLIT_DEPTH, Standing, decomposed_children};
 use crate::reports::arrival::item_is_delivered;
 use crate::reports::increment::{Open, name_as_shown, open_records};
 use crate::shared::is_a_statement;
@@ -73,37 +73,28 @@ pub struct AcceptedUnscheduled {
     pub not_computed: bool,
 }
 
-/// How it is asked whether an accepted decision has withdrawn a record.
-enum Withdrawal<'a> {
-    /// From the set the design keeps: for a report.
-    Kept(&'a dyn Kept),
-    /// From the one record's own links: after a write, where the set may not be built.
-    Read(Withdrawn),
-}
-
 /// One reading: the view, how withdrawn is asked, and what has been read of the moments so far.
 struct Looked<'a> {
     view: &'a dyn Reader,
-    withdrawal: Withdrawal<'a>,
+    /// The reading of delivery, which also says what an accepted decision has withdrawn: from the set the design keeps,
+    /// for a report, and from the one record's own links after a write, where the set may not be built.
+    deliveries: Deliveries<'a>,
     /// Each moment looked at, and whether it is still to come. The open increments are put in before the first
     /// record is looked at, so a link to one of them costs no read.
     moments: HashMap<String, bool>,
 }
 
 impl<'a> Looked<'a> {
-    fn new(view: &'a dyn Reader, withdrawal: Withdrawal<'a>, open: &[String]) -> Self {
+    fn new(view: &'a dyn Reader, kept: Option<&'a dyn Kept>, open: &[String]) -> Self {
         Self {
             view,
-            withdrawal,
+            deliveries: Deliveries::of(view, kept),
             moments: open.iter().map(|id| (id.clone(), true)).collect(),
         }
     }
 
     fn withdrawn(&self, id: &str) -> Result<bool, ChecksError> {
-        Ok(match &self.withdrawal {
-            Withdrawal::Kept(kept) => kept.is_withdrawn(id)?,
-            Withdrawal::Read(definition) => definition.is_withdrawn_in(self.view, id)?,
-        })
+        self.deliveries.is_withdrawn(id)
     }
 
     /// Whether a moment is still to come: a DesignEpoch that reads `planned` or `deferred`, or a Release that reads
@@ -187,7 +178,7 @@ impl<'a> Looked<'a> {
         // increment: it is asked about where delivery is read, and listed here if the answer is a part.
         if any
             && matches!(
-                standing(self.view, id)?,
+                self.deliveries.standing(id)?,
                 Standing::Delivered(_) | Standing::NotSaid(_)
             )
         {
@@ -214,13 +205,13 @@ impl<'a> Looked<'a> {
             let Some(heir) = record_by_id(self.view, &link.to)? else {
                 continue;
             };
-            let answers =
-                self.held(&heir.id)? || promotion_has_landed(self.view, &heir.record_type, &heir)?;
+            let answers = self.held(&heir.id)?
+                || promotion_has_landed(&self.deliveries, self.view, &heir.record_type, &heir)?;
             if answers && !self.withdrawn(&heir.id)? {
                 return Ok(false);
             }
         }
-        if item_is_delivered(self.view, names::record::DECISION, id)? {
+        if item_is_delivered(&self.deliveries, self.view, names::record::DECISION, id)? {
             return Ok(false);
         }
         if is_parked(self.view, id)? {
@@ -270,8 +261,7 @@ pub fn unscheduled_among(
         return Ok(Vec::new());
     }
     let open: Vec<String> = open.iter().map(|o| o.epoch_id.clone()).collect();
-    let definition = kinds::common::definitions::view_definitions().withdrawn;
-    let mut looked = Looked::new(view, Withdrawal::Read(definition), &open);
+    let mut looked = Looked::new(view, None, &open);
     let records: BTreeSet<(&str, &str)> = accepted
         .iter()
         .filter(|(record_type, _)| {
@@ -320,7 +310,7 @@ pub fn accepted_unscheduled(
         }
     }
     records.sort_by(|a, b| (&a.id, &a.record_type).cmp(&(&b.id, &b.record_type)));
-    let mut looked = Looked::new(view, Withdrawal::Kept(views), &open);
+    let mut looked = Looked::new(view, Some(views), &open);
     let mut found = AcceptedUnscheduled::default();
     for record in &records {
         if until.is_past() {

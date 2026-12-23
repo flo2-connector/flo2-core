@@ -14,9 +14,7 @@ use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{has_passing_verification, into, out_of, text};
-use crate::gaps::delivery::{
-    Standing, capability_is_realized, decomposed_children, rests_on, standing_but_for_withdrawn,
-};
+use crate::gaps::delivery::{Deliveries, Standing, capability_is_realized, decomposed_children};
 
 /// How firmly the requirements stand, from each one's status and provenance (reflow2's `CertaintyBreakdown`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -232,6 +230,7 @@ pub(crate) fn delivery_coverage(
         in_part: 0,
         on_a_check_that_shows_less: 0,
     };
+    let deliveries = Deliveries::of(view, Some(views));
     for req in view.records_of_type(names::record::REQUIREMENT)? {
         let req = req?;
         if text(&req.properties, "status").unwrap_or("proposed") == "dropped" {
@@ -255,7 +254,7 @@ pub(crate) fn delivery_coverage(
         } else if nothing {
             d.satisfied_not_said += 1;
         }
-        let by = match standing_but_for_withdrawn(view, views, &req.id)? {
+        let by = match deliveries.standing(&req.id)? {
             Standing::Delivered(by) => by,
             Standing::NotSaid(_) => {
                 d.not_said += 1;
@@ -272,7 +271,7 @@ pub(crate) fn delivery_coverage(
         } else {
             d.delivered += 1;
         }
-        if !rests_on(view, &by)?.is_empty() {
+        if !deliveries.rests_on(&by)?.is_empty() {
             d.on_a_check_that_shows_less += 1;
         }
     }

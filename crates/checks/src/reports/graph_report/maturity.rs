@@ -12,6 +12,7 @@ use std::collections::{BTreeSet, HashSet};
 
 use graph::Reader;
 use serde::Serialize;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, text};
@@ -125,7 +126,7 @@ fn empty_reason(name: &str) -> String {
 }
 
 /// The trajectory (reflow2's `maturity_report`).
-pub fn maturity(view: &dyn Reader) -> Result<MaturityProfile, ChecksError> {
+pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, ChecksError> {
     let mut live = 0usize;
     let mut confirmed = 0usize;
     let mut live_ids: Vec<String> = Vec::new();
@@ -147,8 +148,12 @@ pub fn maturity(view: &dyn Reader) -> Result<MaturityProfile, ChecksError> {
     let mut realized = 0usize;
     for c in view.records_of_type(names::record::CAPABILITY)? {
         let c = c?;
-        for l in out_of(view, &c.id, names::link::SATISFIES)? {
-            satisfied.insert(l.to);
+        // A function an accepted decision withdrew satisfies nothing (the owner's word of 2026-12-23); the bands on the
+        // functions themselves count it as they did.
+        if !views.is_withdrawn(&c.id)? {
+            for l in out_of(view, &c.id, names::link::SATISFIES)? {
+                satisfied.insert(l.to);
+            }
         }
         if !out_of(view, &c.id, names::link::ALLOCATED_TO)?.is_empty() {
             allocated += 1;

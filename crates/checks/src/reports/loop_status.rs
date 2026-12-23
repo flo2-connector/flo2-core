@@ -439,7 +439,8 @@ pub fn loop_status_for(
     resting_on_stale_numbers.truncate(OWED_LISTED);
     let fixes_answering_nothing = repair::fixes_answering_nothing(view, views)?.len();
     let repairs = RepairLine::of(view, views)?;
-    let open_increments = open_increments::open_increments(view)?.listed(OPEN_INCREMENTS_LISTED);
+    let open_increments =
+        open_increments::open_increments(view, views)?.listed(OPEN_INCREMENTS_LISTED);
     let verifications = recency::verification_recency(view)?;
 
     // ---- The five sections, each under the call's time ----

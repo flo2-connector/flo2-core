@@ -64,27 +64,27 @@
     {
       "tool": "detect_gaps",
       "field": "delivery_standing",
-      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. As many rows as a quarter of `budget_chars` holds. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, which do not read delivered since the function that delivered them was withdrawn, and which passing checks behind delivered ones say what they did not show. As many rows as a quarter of `budget_chars` holds. Absent when every link says `coverage`, none a part of what is built, nothing built was withdrawn, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
     },
     {
       "tool": "loop_status",
       "field": "delivery_standing",
-      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. The first five of each; it is not counted against `clean` and adds no line to `next`. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, which do not read delivered since the function that delivered them was withdrawn, and which passing checks behind delivered ones say what they did not show. The first five of each; it is not counted against `clean` and adds no line to `next`. Absent when every link says `coverage`, none a part of what is built, nothing built was withdrawn, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
     },
     {
       "tool": "graph_report",
       "field": "delivery_standing",
-      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. The first five of each, on the reply in its `json` form. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, which do not read delivered since the function that delivered them was withdrawn, and which passing checks behind delivered ones say what they did not show. The first five of each, on the reply in its `json` form. Absent when every link says `coverage`, none a part of what is built, nothing built was withdrawn, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
     },
     {
       "tool": "closure_report",
       "field": "delivery_standing",
-      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. The first five of each. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, which do not read delivered since the function that delivered them was withdrawn, and which passing checks behind delivered ones say what they did not show. The first five of each. Absent when every link says `coverage`, none a part of what is built, nothing built was withdrawn, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
     },
     {
       "tool": "arrival_delta",
       "field": "delivery_standing",
-      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, and which passing checks behind delivered ones say what they did not show. Of the requirements scheduled for the moment, every one. Absent when every link says `coverage`, none a part of what is built, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
+      "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, which do not read delivered since the function that delivered them was withdrawn, and which passing checks behind delivered ones say what they did not show. Of the requirements scheduled for the moment, every one. Absent when every link says `coverage`, none a part of what is built, nothing built was withdrawn, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
     },
     {
       "tool": "draw_edges",

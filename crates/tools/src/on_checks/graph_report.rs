@@ -95,7 +95,7 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
             Err(e) => return failed(e),
         }
     };
-    let open = match open_increments(view) {
+    let open = match open_increments(view, &given.views.of(view)) {
         Ok(o) => o,
         Err(e) => return failed(e),
     };

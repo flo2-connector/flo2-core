@@ -49,6 +49,10 @@ impl Check for InternalOnlyDelivery {
             let mut declared_consumer = false;
             let mut undeclared = 0usize;
             for sat in into(view, &req.id, names::link::SATISFIES)? {
+                // What an accepted decision withdrew delivers nothing to anybody (the owner's word of 2026-12-23).
+                if views.is_withdrawn(&sat.from)? {
+                    continue;
+                }
                 for real in into(view, &sat.from, names::link::REALIZES)? {
                     match audience_of.get(&real.from).map(String::as_str) {
                         Some("consumer") => declared_consumer = true,

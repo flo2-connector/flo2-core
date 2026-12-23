@@ -41,10 +41,12 @@ use graph::{Reader, Record, Value};
 use kinds::common::definitions::{OPEN_STATUS, TOUCHING_CHAINS};
 use kinds::epoch::plan::order_of_needs;
 use schema::names;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
-use crate::reports::arrival::{any_unfinished, unfinished_items};
+use crate::gaps::delivery::Deliveries;
+use crate::reports::arrival::{any_unfinished, unfinished_by};
 use crate::reports::loop_status::open_increments::cut_name;
 
 /// The status an open increment reads: `kinds`' word for it, which `views` is handed too.
@@ -206,16 +208,18 @@ pub struct NextInCurrent {
 ///
 /// Which increment is current is [`current`]'s answer for the same view and the same held id, worked out by the one
 /// function the two share. Where `current` reads each increment of the line as far as its first unfinished item,
-/// this reads each one's plan whole by [`unfinished_items`] and keeps the answer for the one that turns out
+/// this reads each one's plan whole as [`crate::reports::arrival::unfinished_items`] does and keeps the answer for the one that turns out
 /// current, so no item's delivery is read twice. The unfinished items are then put in the order their needs give,
 /// which `kinds` answers, and the name is read of each item shown and of no other.
 pub fn next_in_current(
     view: &dyn Reader,
+    kept: &dyn Kept,
     held: Option<&str>,
     show: usize,
 ) -> Result<Option<NextInCurrent>, ChecksError> {
+    let deliveries = Deliveries::of(view, Some(kept));
     let (current, read) = decided(view, None, held, |id| {
-        let all = unfinished_items(view, id)?;
+        let all = unfinished_by(&deliveries, view, id)?;
         Ok((!all.items.is_empty()).then_some(Some(all)))
     })?;
     if current.open.is_empty() && current.held_not_open.is_none() {
@@ -230,7 +234,7 @@ pub fn next_in_current(
     // An increment taken as the session said it was read by nobody on the way here.
     let all = match read {
         Some(all) => all,
-        None => unfinished_items(view, id)?,
+        None => unfinished_by(&deliveries, view, id)?,
     };
     let types: HashMap<&str, &str> = all
         .items
@@ -574,7 +578,10 @@ mod tests {
                 "{epoch}"
             );
             assert_eq!(
-                !unfinished_items(&design, epoch).unwrap().items.is_empty(),
+                !crate::reports::arrival::unfinished_items(&design, epoch)
+                    .unwrap()
+                    .items
+                    .is_empty(),
                 unfinished,
                 "{epoch}"
             );

@@ -27,7 +27,7 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::budget::{self, Verdict};
 use crate::gaps::common::{into, is_parked, out_of, text};
-use crate::gaps::delivery::{Standing, Waiting, decomposed_children, standing};
+use crate::gaps::delivery::{Deliveries, Standing, Waiting, decomposed_children};
 use crate::gaps::quantity_provenance::sweep;
 use crate::gaps::undeclared_seams::seam_sets;
 use crate::shared::live_records;
@@ -163,6 +163,8 @@ fn is_review(id: &str) -> bool {
 
 /// The report (reflow2's `closure_report`).
 pub fn closure_report(view: &dyn Reader, views: &dyn Kept) -> Result<ClosureReport, ChecksError> {
+    // Two readings of every requirement, function and budget, each at its links.
+    view.hold_links();
     let mut projects = live_records(view, views, names::record::PROJECT)?;
     projects.sort_by(|a, b| a.id.cmp(&b.id));
     let mut project_id = projects.first().map(|p| p.id.clone());
@@ -326,6 +328,7 @@ fn traceability(
 ) -> Result<ClosureLeg, ChecksError> {
     let mut reqs = live_records(view, views, names::record::REQUIREMENT)?;
     reqs.sort_by(|a, b| a.id.cmp(&b.id));
+    let deliveries = Deliveries::of(view, Some(views));
     let (mut swept, mut closed, mut parked) = (0usize, 0usize, 0usize);
     let mut worst: Option<ClosureHole> = None;
     for r in &reqs {
@@ -344,7 +347,7 @@ fn traceability(
             ))
         } else {
             match phase {
-                ClosurePhase::Build => why_not_delivered(&r.id, &standing(view, &r.id)?),
+                ClosurePhase::Build => why_not_delivered(&deliveries, &r.id)?,
                 ClosurePhase::Design => design_trace_gap(view, views, &r.id, DEPTH)?
                     .map(|why| format!("'{}' is not traced for the design: {why}", r.id)),
             }
@@ -376,26 +379,34 @@ fn traceability(
 }
 
 /// Why the requirement is not delivered, or nothing when it is: reflow2's words where nothing built and checked satisfies
-/// it, and flo2-core's own where something does and its link says a part, or nothing (interface 10, section 8).
-fn why_not_delivered(id: &str, how: &Standing) -> Option<String> {
+/// it, and flo2-core's own where something does and its link says a part, or nothing, or it was withdrawn (interface 10,
+/// section 8).
+fn why_not_delivered(deliveries: &Deliveries<'_>, id: &str) -> Result<Option<String>, ChecksError> {
     let by = |waiting: &Waiting| match waiting.functions.is_empty() {
         true => format!("its piece(s) {}", waiting.pieces.join(", ")),
         false => waiting.functions.join(", "),
     };
-    match how {
+    Ok(match deliveries.standing(id)? {
         Standing::Delivered(_) => None,
         Standing::NotSaid(waiting) => Some(format!(
             "'{id}' is not said to be covered: nothing says whether {} is all of it",
-            by(waiting)
+            by(&waiting)
         )),
         Standing::InPart(waiting) => Some(format!(
             "'{id}' is covered in part: what is built and checked is said to cover a part of it ({})",
-            by(waiting)
+            by(&waiting)
         )),
-        Standing::Not => Some(format!(
-            "'{id}' has no capability that is built and currently checked"
-        )),
-    }
+        Standing::Not => {
+            let withdrawn = deliveries.withdrawn_from(id)?;
+            Some(match withdrawn.is_empty() {
+                true => format!("'{id}' has no capability that is built and currently checked"),
+                false => format!(
+                    "'{id}' has no capability that is built and currently checked: an accepted decision withdrew {}",
+                    withdrawn.join(", ")
+                ),
+            })
+        }
+    })
 }
 
 /// Why a requirement is not traced for the design phase, or nothing when it is: a capability satisfies it that is

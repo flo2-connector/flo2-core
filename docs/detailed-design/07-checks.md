@@ -1771,7 +1771,7 @@ any one of fourteen parts read as delivered on trials of eight, because what nob
 a link with no `coverage` was read as all of the need; the readings of an increment did not read `coverage` at all, so a
 link that said `partial` delivered there; and what a trial did not show was prose. reflow2 0.105.0 reads all three so.
 
-**One function decides** (`gaps/delivery.rs`, `standing`): a requirement is delivered, with what delivers it; not said;
+**One function decides** (`gaps/delivery.rs`, `Deliveries::standing`): a requirement is delivered, with what delivers it; not said;
 covered in part; or not delivered. In order:
 
 1. a function whose link says `full`, built and checked: delivered, by every one that is so. One is enough, as before;
@@ -1787,11 +1787,28 @@ covered in part; or not delivered. In order:
 
 `graph_report`, `arrival_delta`, `close_increment`, the open increments, `what_next`'s current increment and the one a
 write is told, `closure_report`, the word `loop_status` says is awaited, `decomposition_coverage`, the check for an overtaken
-idea and `unresolved_setup` all ask it. So two reports of one requirement agree but in one thing, which is as it was in
-reflow2: `graph_report` leaves out a function an accepted decision withdrew though its link says `full`, and the others do
-not. For links that say a part or nothing all of them leave it out, so the question and its answer name the same functions
-everywhere. `unsatisfied_requirements`, the design phase of `closure_report` and the maturity's function band ask whether
-anything serves a need at all, not whether it is delivered, and read every link as they did.
+idea and `unresolved_setup` all ask it, so two reports of one requirement agree. `unsatisfied_requirements`, the design
+phase of `closure_report`, the check on a requirement marked `met` and the maturity's function band ask whether anything
+serves a need at all, not whether it is delivered, and read a link whatever it says of how much.
+
+**A function an accepted decision has withdrawn delivers nothing** (the owner's word of 2026-12-23, his answer to what the
+step above left open). reflow2 0.105.0 leaves it out of `graph_report`'s reading of a requirement and counts it in every
+other, and in that report's reading of a requirement's pieces. Here it is left out where the links are read
+(`said_by_its_links`), so of every list the eight steps above are made of. What withdraws it is `kinds`' one definition, an
+OBSOLETES link from an accepted decision: asked of the set `views` keeps in a report, and read from the function's own links
+where there is none, in a batch and in the reading after a write. Three readings that ask what satisfies a need, and not
+whether it is delivered, leave it out too: the check on a requirement marked `met` (its finding says how many links are from
+what was withdrawn), `internal_only_delivery`, and the maturity's function band; `unsatisfied_requirements` and
+`closure_report`'s design phase did already, as reflow2's do.
+
+A requirement that stops reading delivered for it says so: `reports/said_of_delivery.rs` lists each that is not delivered
+and has a withdrawn function built and checked for it whose link said it was all of the need, or said nothing, a piece in
+place of the requirement split into it. One that is deferred, parked or withdrawn itself is not listed, and neither is one
+the open question is about, or one a part of is delivered: those rows say what to do next. `closure_report`'s hole names the
+function.
+
+What is as it was, in every report, and is not the owner's word: a withdrawn requirement, a withdrawn or dropped piece of a
+split, a withdrawn check, a withdrawn file, and the withdrawn function itself where it is what is scheduled.
 
 **The answer that several are all of it** is an acknowledgement, as the two answers in words are (above): its id is made
 of the requirement and of those functions, so it lapses when one is drawn or taken off. It is looked up only when one of
@@ -1813,8 +1830,37 @@ would write `full` to pass. *A finding for each requirement*: above. *Two parts 
 linked*: what is left out is exactly what nobody drew. *Clearing `does_not_show` on the next passing run*: silence would be
 read as a showing.
 
+**Worked out once for a commit** (2026-12-23). How a requirement stands was asked again by each reading: `closure_report`
+asked it of every requirement, and of the pieces once more for the requirement split into them; its field
+`delivery_standing` asked all of it again; and what withdrew each function was read record by record. `Deliveries` keeps
+three small tables with the view, by `views::keep`, as the gap checks' findings are: how each requirement stands, whether
+each function is built and checked, and what its checks did not show. They are filled as they are asked, so
+`arrival_delta` fills only its own moment's, and the reports asked of one commit share them; the next commit starts with
+none. A standing is kept with how many levels of a split it was read from, and answered only where the bound of 64 would
+have reached as far, so an answer never depends on what was asked before. `closure_report` also says that it is about to
+ask for nearly every link (`hold_links`), as `loop_status` and the checks do.
+
+Measured on 2026-12-23, release build, store on disk, the machine to itself, on a made-up design of 9,545 records and
+21,498 links with 2,000 requirements and about 6,000 SATISFIES links, five sessions turn about, each report asked after a
+write; the median in seconds:
+
+| Links | Report | Before a part was told from the whole | After | Now |
+|---|---|---|---|---|
+| say nothing | `closure_report` | 1.22 | 2.70 | 0.11 |
+| | `graph_report` | 1.70 | 2.27 | 1.08 |
+| | `loop_status` | 0.47 | 0.68 | 0.52 |
+| | `detect_gaps` | 0.26 | 0.42 | 0.33 |
+| | `arrival_delta` | 0.08 | 0.33 | 0.07 |
+| | `what_next` | 0.09 | 0.20 | 0.06 |
+| say `full` | `closure_report` | 1.14 | 1.72 | 0.12 |
+| | `graph_report` | 1.66 | 2.07 | 1.65 |
+| | `loop_status` | 0.51 | 0.60 | 0.52 |
+| | `detect_gaps` | 0.26 | 0.35 | 0.33 |
+| | `arrival_delta` | 0.08 | 0.17 | 0.11 |
+| | `what_next` | 0.09 | 0.11 | 0.08 |
+
 **Its checks.** `crates/checks/tests/a_part_is_never_read_as_the_whole.rs`, on stand-ins: every report asked of each case,
-and held to the others. `crates/tools/tests/a_part_and_the_whole.rs`, through the served tools: the question, its answers
+and held to the others, with a function withdrawn and without. `crates/tools/tests/a_part_and_the_whole.rs`, through the served tools: the question, its answers
 and the writes; and, for the difference read in the recorded replies as they are, that it can still fail.
 `crates/host/tests/the_acceptance_pass.rs`: every recorded report of reflow2's asked again with each silent link said to
 cover all, which must be reflow2's answer in every field.
