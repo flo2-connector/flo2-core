@@ -32,6 +32,15 @@ use serde_json::{Value, json};
 mod on_a_hub;
 use on_a_hub::{Folder, HUB, called, connection, difference, facts, without_added};
 
+#[cfg(feature = "rocksdb")]
+#[path = "shared/a_client.rs"]
+#[allow(dead_code)]
+mod a_client;
+
+#[cfg(feature = "rocksdb")]
+#[path = "shared/hub_over_the_protocol.rs"]
+mod hub_over_the_protocol;
+
 const CAPTURED: &str = include_str!("captured/calls_on_a_hub.json");
 
 /// The hub's members, the one the caller may not read, the one that is not served, and the empty one.
@@ -410,6 +419,49 @@ fn every_call_on_a_hub_is_answered_as_reflow2_answers_it() {
             counted: 8,
             set_by: 3,
         }
+    );
+}
+
+/// The same calls made on the program itself (build 8, step 7): hosted over HTTP behind the gateway, with no gateway, and
+/// over the input and output of a program that holds the one design. The run with no time for the members is left out: the
+/// time is no setting of the program's (interface 10, section 8), and the test above gives it to the call path.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn every_call_on_a_hub_is_answered_over_the_protocol_as_reflow2_answers_it() {
+    let file: Value = serde_json::from_str(CAPTURED).unwrap();
+    let mut found = Vec::new();
+    let mut made = 0;
+    let runs = file["runs"].as_array().unwrap().iter();
+    hub_over_the_protocol::each_call(
+        &file,
+        runs.filter(|run| run["run"] != "no time"),
+        |run, c, answer| {
+            let (tool, label) = (c["tool"].as_str().unwrap(), c["label"].as_str().unwrap());
+            let mut ours = as_kept(tool, &answer, c["only_what_is_round_it"] == json!(true));
+            // How many reads the connection had made is the test above's to hold; here it is what the program says.
+            let mut said = ours["result"].clone();
+            let reads = match said["structuredContent"].is_object() && tool == "loop_status" {
+                true => sessions(&mut said)
+                    .first()
+                    .and_then(|(_, s)| s["reads"].as_u64()),
+                false => None,
+            };
+            let mut theirs = as_answered_here(c, reads.unwrap_or(0), &mut Differences::default());
+            held_to(&mut ours);
+            held_to(&mut theirs);
+            found.extend(difference(&ours, &theirs, &format!("{run} / {label}")));
+            made += 1;
+        },
+    );
+    assert!(
+        found.is_empty(),
+        "{} differ\n{}",
+        found.len(),
+        found.join("\n")
+    );
+    assert_eq!(
+        made, 153,
+        "every captured call is made but the four with no time"
     );
 }
 

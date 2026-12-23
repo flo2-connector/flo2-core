@@ -28,15 +28,12 @@
 //! comparison holds (a skill's text, the published arguments) is in the capture as what stands round it. Every
 //! difference is one interface 10, section 8, names, made on reflow2's side by [`as_answered_here`] and counted.
 //!
-//! Every wait has an end: a program that has not answered in [`LIMIT`] is ended, and the test fails.
+//! Every wait has an end (`shared/a_client.rs`): a program that does not answer is ended, and the test fails.
 
 #![cfg(feature = "rocksdb")]
 
-use std::io::{BufRead as _, BufReader, Write as _};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::mpsc::{Receiver, channel};
-use std::time::Duration;
+use std::process::Command;
 
 use serde_json::{Value, json};
 
@@ -45,127 +42,15 @@ use serde_json::{Value, json};
 mod on_a_hub;
 use on_a_hub::{difference, without_added};
 
+#[path = "shared/a_client.rs"]
+#[allow(dead_code)]
+mod a_client;
+use a_client::{Folder, Session};
+
 const CAPTURED: &str = include_str!("captured/pins_on_your_own_machine.json");
 const CAPTURED_FOLDERS: &str = include_str!("captured/pins_to_a_folder.json");
 
-/// How long a program may take over one answer, or over its end.
-const LIMIT: Duration = Duration::from_secs(60);
-
-/// A client's session with the program, started in `folder`.
-struct Session {
-    child: Child,
-    input: Option<ChildStdin>,
-    lines: Receiver<String>,
-    next: u64,
-}
-
-impl Session {
-    fn start(folder: &Path) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_flo2-core"))
-            .current_dir(folder)
-            .env("FLO2_CORE_HOLDER_IDLE", "1")
-            .env("HOSTNAME", "box-a")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .expect("the program starts");
-        let input = child.stdin.take();
-        let output = BufReader::new(child.stdout.take().unwrap());
-        let (send, lines) = channel();
-        std::thread::spawn(move || {
-            for line in output.lines().map_while(Result::ok) {
-                if send.send(line).is_err() {
-                    return;
-                }
-            }
-        });
-        let mut session = Self {
-            child,
-            input,
-            lines,
-            next: 1,
-        };
-        session.ask(
-            "initialize",
-            json!({"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}),
-        );
-        session.send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
-        session
-    }
-
-    fn send(&mut self, message: &Value) {
-        let input = self.input.as_mut().unwrap();
-        writeln!(input, "{message}").unwrap();
-        input.flush().unwrap();
-    }
-
-    fn ask(&mut self, method: &str, params: Value) -> Value {
-        let id = self.next;
-        self.next += 1;
-        self.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
-        loop {
-            // `Drop` ends the program when this fails.
-            let line = self
-                .lines
-                .recv_timeout(LIMIT)
-                .unwrap_or_else(|e| panic!("no answer to {method} in {LIMIT:?}: {e}"));
-            let reply: Value = serde_json::from_str(&line).expect("one JSON message per line");
-            if reply["id"] == json!(id) {
-                return reply;
-            }
-        }
-    }
-
-    fn call(&mut self, tool: &str, args: &Value, meta: Option<&Value>) -> Value {
-        let mut params = json!({"name": tool, "arguments": args});
-        if let Some(meta) = meta {
-            params["_meta"] = meta.clone();
-        }
-        let reply = self.ask("tools/call", params);
-        match reply.get("error") {
-            Some(e) => json!({"error": {"code": e["code"], "message": e["message"]}}),
-            None => json!({ "result": reply["result"] }),
-        }
-    }
-
-    /// Close the input, as a client does when it ends, and wait for the program to end.
-    fn stop(mut self) {
-        drop(self.input.take());
-        let end = std::time::Instant::now() + LIMIT;
-        while std::time::Instant::now() < end {
-            if let Some(status) = self.child.try_wait().unwrap() {
-                assert!(status.success(), "the program ended with {status}");
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        panic!("the program did not end in {LIMIT:?}");
-    }
-}
-
-impl Drop for Session {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-
-/// A folder of the test's own, taken away with it.
-struct Folder(PathBuf);
-
 impl Folder {
-    fn new(name: &str) -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "flo2-core-local-pins-{}-{}",
-            std::process::id(),
-            name.replace(' ', "-")
-        ));
-        let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
     fn put(&self, name: &str, text: &str) {
         std::fs::write(self.0.join(name), text).unwrap();
     }
@@ -173,7 +58,7 @@ impl Folder {
     /// A program started here, holding `design` under its own id.
     fn holding(&self, design: &Value) -> Session {
         self.put("the-design.in.json", &design.to_string());
-        let mut session = Session::start(&self.0);
+        let mut session = Session::start(&self.0, &[]);
         let taken = session.call("import_graph", &json!({"path": "the-design.in.json"}), None);
         assert_eq!(
             taken["result"]["structuredContent"]["adopted_identity"], design["graph_id"],
@@ -181,12 +66,6 @@ impl Folder {
         );
         std::fs::remove_file(self.0.join("the-design.in.json")).unwrap();
         session
-    }
-}
-
-impl Drop for Folder {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
     }
 }
 
@@ -669,7 +548,7 @@ fn nothing_is_written_to_a_pinned_design_or_beside_it() {
     for (place, holds) in file["folders"]["valve"].as_object().unwrap() {
         write_at(&folder.0.join("valve").join(place), holds.as_str().unwrap());
     }
-    let mut other = Session::start(&folder.0);
+    let mut other = Session::start(&folder.0, &[]);
     let before = listed(&folder.0);
     assert!(before.len() > 20, "the folder's files are among them");
     for path in ["valve.json", "valve"] {

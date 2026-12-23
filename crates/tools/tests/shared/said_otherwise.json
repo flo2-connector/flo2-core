@@ -261,6 +261,216 @@
           "ours": "Record them as a Contributor first, or check the id."
         }
       ]
+    },
+    "replies": {
+      "about": "reflow2's words in any other reply or refusal that flo2-core says otherwise: each names a tool or a skill flo2-core does not keep, or a link it runs only as a `draw_edges` item (interface 10, rule 7 and section 8).",
+      "pairs": [
+        {
+          "why": "`add_contributor` is not kept: a person is recorded as a Contributor.",
+          "theirs": "call `add_contributor` for the human",
+          "ours": "record the human as a Contributor first"
+        },
+        {
+          "why": "`add_contributor` is not kept: a person is recorded as a Contributor.",
+          "theirs": "Create them with add_contributor first, or",
+          "ours": "Record them as a Contributor first, or"
+        },
+        {
+          "why": "`add_contributor` is not kept: a person is recorded as a Contributor.",
+          "theirs": "Create them with add_contributor, or omit",
+          "ours": "Record them as a Contributor first, or omit"
+        },
+        {
+          "why": "the reasoning evaluator and its tools are not kept.",
+          "theirs": ", record a second step (add_inference)",
+          "ours": ", record a second step"
+        },
+        {
+          "why": "the reasoning evaluator and its tools are not kept.",
+          "theirs": " in its `route_to`, where reasoning_report reads it.",
+          "ours": " in its `route_to`."
+        },
+        {
+          "why": "`satisfies` is run as a `draw_edges` item.",
+          "theirs": "loop: wire satisfies to the requirement",
+          "ours": "loop: wire SATISFIES to the requirement"
+        },
+        {
+          "why": "`relation_candidates` is not kept.",
+          "theirs": " After writing, relation_candidates on a node offers the nodes it may duplicate.",
+          "ours": ""
+        },
+        {
+          "why": "`withdraw_question` is not kept.",
+          "theirs": "withdraw the old one (withdraw_question) if events overtook it.",
+          "ours": "withdraw the old one if events overtook it."
+        },
+        {
+          "why": "`answers` is run as a `draw_edges` item.",
+          "theirs": "(or draw `answers` from it)",
+          "ours": "(or draw `answers` from it with draw_edges)"
+        },
+        {
+          "why": "`answers` is run as a `draw_edges` item.",
+          "theirs": "omit `record` and draw `answers` later.",
+          "ours": "omit `record` and draw `answers` later with draw_edges."
+        },
+        {
+          "why": "`satisfies` and `contains` are run as `draw_edges` items.",
+          "theirs": "with contains). Do NOT",
+          "ours": "with contains; draw both links with draw_edges). Do NOT"
+        },
+        {
+          "why": "`add_environment_rule` is not kept.",
+          "theirs": "add_environment_rule with rule_type",
+          "ours": "create_node with type `EnvironmentRule` with rule_type"
+        },
+        {
+          "why": "`complies_with` is run as a `draw_edges` item.",
+          "theirs": "from the Project. `None known",
+          "ours": "from the Project, drawn with draw_edges. `None known"
+        },
+        {
+          "why": "`check_intent_authority` is not kept.",
+          "theirs": "says that needs a name, so check_intent_authority will report them. Pass",
+          "ours": "says that needs a name. Pass"
+        },
+        {
+          "why": "`design_regions` is not kept.",
+          "theirs": "(a Component, Capability or Project id — `design_regions` names the parts this design has)",
+          "ours": "(a Component, Capability or Project id)"
+        },
+        {
+          "why": "`require_resource` is run as a `draw_edges` item.",
+          "theirs": "records what requires it (require_resource), so",
+          "ours": "records what requires it (a `draw_edges` item `require_resource`), so"
+        },
+        {
+          "why": "`provides` is run as a `draw_edges` item.",
+          "theirs": "or leave it out and draw `provides` later.",
+          "ours": "or leave it out and draw it later with a `draw_edges` item `provides`."
+        },
+        {
+          "why": "`consumes` is run as a `draw_edges` item.",
+          "theirs": "or leave it out and draw `consumes` later.",
+          "ours": "or leave it out and draw it later with a `draw_edges` item `consumes`."
+        },
+        {
+          "why": "`detect_defects` is not kept.",
+          "theirs": ", then run detect_defects (check-health) when the batch lands",
+          "ours": ""
+        },
+        {
+          "why": "a run of spaces in reflow2's source (the owner's word of 2026-12-11).",
+          "theirs": "NOTHING                      was written",
+          "ours": "NOTHING was written"
+        },
+        {
+          "why": "`hierarchy_issues` is not kept.",
+          "theirs": " Set the levels with add_component; hierarchy_issues is the authority.",
+          "ours": " Set the levels with add_component."
+        },
+        {
+          "why": "`hierarchy_issues` is not kept.",
+          "theirs": " — the containment is inverted and hierarchy_issues will report level_mismatch.",
+          "ours": " — the containment is inverted, a level_mismatch."
+        },
+        {
+          "why": "`hierarchy_issues` is not kept.",
+          "theirs": " — hierarchy_issues will report missing_intermediate_level.",
+          "ours": " — a missing_intermediate_level."
+        },
+        {
+          "why": "`hierarchy_issues` is not kept.",
+          "theirs": "The move was made; hierarchy_issues reports this as unknown_level.",
+          "ours": "The move was made, and this is an unknown_level."
+        },
+        {
+          "why": "`changelog_view` is not kept.",
+          "theirs": " changelog_view reads it as one end of the balance between two releases, and it is never rewritten.",
+          "ours": " It is never rewritten."
+        },
+        {
+          "why": "a session has no `writes_for` of its own.",
+          "theirs": "(Named by this session's `writes_for`, or by the request's",
+          "ours": "(Named by the request's"
+        },
+        {
+          "why": "`add_design_rule` is not kept.",
+          "theirs": "A lesson is hung on a tool with record_finding or add_design_rule (`steps`).",
+          "ours": "A lesson is hung on a tool with record_finding, or with create_node for a DesignRule (`steps`)."
+        },
+        {
+          "why": "the program's own name.",
+          "theirs": "so reflow2 stores none of them",
+          "ours": "so this server stores none of them"
+        },
+        {
+          "why": "`changelog_view` is not kept.",
+          "theirs": "Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest",
+          "ours": "One reading goes quiet as a result: the verification digest"
+        },
+        {
+          "why": "neither the tool nor the skill is kept.",
+          "theirs": "Mirror the member's surface here (`mirror_surface`, the link-projects skill).",
+          "ours": "Mirror the member's surface here."
+        },
+        {
+          "why": "one reading is named, not two: `changelog_view` is not kept.",
+          "theirs": "Neither can say so about this event — they will simply not mention it.",
+          "ours": "It cannot say so about this event — it will simply not mention it."
+        },
+        {
+          "why": "`set_epoch_status` is not kept: `add_epoch` moves an epoch's status.",
+          "theirs": "or call set_epoch_status to mark this one `arrived` first if it now has.",
+          "ours": "or mark this one `arrived` first with add_epoch (`status: arrived`) if it now has."
+        },
+        {
+          "why": "`list_skills` is not kept.",
+          "theirs": "is a skill name (`list_skills`) or a tool name",
+          "ours": "is a skill name or a tool name"
+        },
+        {
+          "why": "the program's own name.",
+          "theirs": "this reflow2 server is READ-ONLY",
+          "ours": "this flo2-core server is READ-ONLY"
+        },
+        {
+          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
+          "theirs": "withdraws it from the gap and delivery counts (retire-from-design)",
+          "ours": "withdraws it from the gap and delivery counts"
+        },
+        {
+          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
+          "theirs": "set_requirement_status `dropped` with their approver (retire-from-design).",
+          "ours": "set_requirement_status `dropped` with their approver."
+        },
+        {
+          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
+          "theirs": "To retire a node, follow retire-from-design.",
+          "ours": "To retire a node, draw OBSOLETES to it from an accepted Decision with `create_edge`."
+        },
+        {
+          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
+          "theirs": "a small case where its bound fails (work-a-proof-hole).",
+          "ours": "a small case where its bound fails."
+        },
+        {
+          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
+          "theirs": "The retire-from-design skill (/retire-from-design) walks it, and asks the question that decides it: was this ever true?",
+          "ours": "The question that decides it: was this ever true?"
+        },
+        {
+          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
+          "theirs": "the `why` skill's interview of a system's designer",
+          "ours": "an interview of a system's designer"
+        },
+        {
+          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
+          "theirs": "by its own description, the parallel-work skill says release at checkout, and on a",
+          "ours": "by its own description, and on a"
+        }
+      ]
     }
   }
 }

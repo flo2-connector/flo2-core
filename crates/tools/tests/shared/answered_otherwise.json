@@ -1,0 +1,754 @@
+{
+  "about": "The captured calls flo2-core answers otherwise than reflow2 0.105.0 on a decision, one row each, for the comparisons of crates/tools/tests/shared/as_here.rs. `capture`, `design` and `label` say which call (no `design` where the label is the capture's only one); `hosted` that it is so only behind the gateway, or, `false`, only elsewhere. `refuses`: flo2-core refuses, in words that start so. `answers`: it answers reflow2's reply with each value at a JSON pointer set, `null` taking it out. `whole`: the reply it gives. `why` is the reason, and `where` the document that decided it: a row of interface 10, section 8, by how it opens, or another document. A row with `found` names a difference no document had named when this was written; it is listed for the owner in docs/differences-from-reflow2.md.",
+  "calls": [
+    {
+      "capture": "decisions_capabilities_constraints",
+      "label": "con bad composition",
+      "refuses": "`add_constraint` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `composition`: expected one of `sum`, `path`, `each`, or null; got the string \"max\". — HOW THE QUANTITY COMPOSES: `sum` (every contribution adds — mass, cost)",
+      "why": "the refusal quotes a description that is edited, and is cut at the same length, so it ends at another word",
+      "where": "section 8: Descriptions, hints and skill texts"
+    },
+    {
+      "capture": "epochs_and_releases",
+      "label": "plan new with arrived",
+      "refuses": "`plan_epoch` does not move an epoch's status",
+      "why": "a status it would not leave on the epoch is refused, where reflow2 ignores it",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "epochs_and_releases",
+      "label": "plan existing with planned",
+      "refuses": "`plan_epoch` does not move an epoch's status",
+      "why": "a status it would not leave on the epoch is refused, where reflow2 ignores it",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "epochs_and_releases",
+      "label": "epoch null status",
+      "refuses": "`status` on DesignEpoch cannot be unset: a null never resets a status to its default. To change it, re-send this call with the status you mean; omit the field to keep it. Nothing was written.",
+      "why": "a null never resets a status; the words name no tool that is not kept",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "artifacts",
+      "label": "sums holds no type",
+      "refuses": "nothing was written — 1 of the items failed and a bulk write is all or nothing",
+      "why": "every item is tried and every failure named, where reflow2 stops at the first (choice K8)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "artifacts",
+      "label": "sums no checksum located",
+      "refuses": "nothing was written — 1 of the items failed and a bulk write is all or nothing",
+      "why": "every item is tried and every failure named, where reflow2 stops at the first (choice K8)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "artifacts",
+      "label": "sums no location",
+      "refuses": "nothing was written — 1 of the items failed and a bulk write is all or nothing",
+      "why": "every item is tried and every failure named, where reflow2 stops at the first (choice K8)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "artifacts",
+      "label": "sums two items one bad",
+      "refuses": "nothing was written — 1 of the items failed and a bulk write is all or nothing",
+      "why": "every item is tried and every failure named, where reflow2 stops at the first (choice K8)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "artifacts",
+      "label": "link again bare",
+      "answers": [
+        {
+          "at": "/completeness",
+          "is": "stub"
+        },
+        {
+          "at": "/conformance",
+          "is": "reviewed"
+        }
+      ],
+      "why": "a link drawn again keeps what it held unless the call says otherwise (2026-12-08)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "artifacts",
+      "label": "link again other checksum",
+      "answers": [
+        {
+          "at": "/completeness",
+          "is": "stub"
+        },
+        {
+          "at": "/conformance",
+          "is": "reviewed"
+        },
+        {
+          "at": "/replaced_checksum",
+          "is": {
+            "checksum": "sha256:cc11",
+            "note": "this re-link wrote `sha256:dd22` over the checksum the design held for `art:d`, `sha256:cc11`, and recorded nothing about why it moved: say what the change meant with set_artifact_checksums (design_holds or design_updated)"
+          }
+        }
+      ],
+      "why": "the same, and the checksum replaced is named (2026-12-08)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "artifacts",
+      "label": "get chg add",
+      "answers": [
+        {
+          "at": "/edges/items/0/properties/action",
+          "is": "added"
+        }
+      ],
+      "why": "an acceptance leaves a change recorded as `added` as it was (2026-12-08)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "add_change_event",
+      "label": "get chg g",
+      "answers": [
+        {
+          "at": "/edges/items/0/properties/action",
+          "is": "added"
+        }
+      ],
+      "why": "an acceptance leaves a change recorded as `added` as it was (2026-12-08)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "add_change_event",
+      "label": "ce checksums unmeasured",
+      "refuses": "checksums: accepting them against \"chg:i\" was refused, so NOTHING WAS WRITTEN, the change included: nothing was written — 1 of the items failed",
+      "why": "every item is tried and every failure named (choice K8)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "checks_and_findings",
+      "label": "v hypothesis",
+      "refuses": "`add_verification` was refused before it ran: its arguments do not fit its published input schema",
+      "why": "the argument is not taken",
+      "where": "section 8: `add_verification` takes a `hypothesis_block`"
+    },
+    {
+      "capture": "checks_and_findings",
+      "label": "f steps unknown",
+      "refuses": "`steps` names \"frobnicate\", which this server serves as neither a skill nor a tool — so nothing would ever deliver the lesson there. Nearest served names: ",
+      "why": "the names it is nearest to are of the skills and tools here",
+      "where": "section 8: A finding's `steps` must name"
+    },
+    {
+      "capture": "checks_and_findings",
+      "label": "f round",
+      "refuses": "`search_round` findings are not recorded here: when a round of a proof search ends",
+      "why": "the map of a proof search is not carried (choice K7)",
+      "where": "section 8: `record_finding` takes a round of"
+    },
+    {
+      "capture": "checks_and_findings",
+      "label": "f round value",
+      "refuses": "`search_round` findings are not recorded here: when a round of a proof search ends",
+      "why": "the map of a proof search is not carried (choice K7)",
+      "where": "section 8: `record_finding` takes a round of"
+    },
+    {
+      "capture": "checks_and_findings",
+      "label": "f cause missing typed",
+      "refuses": "cause not found: Component \"comp:none\". Nothing was written, neither the finding nor its CAUSES edge.",
+      "why": "the refusal says what was written: nothing (choice K8)",
+      "where": "section 8: `record_finding` with a cause that"
+    },
+    {
+      "capture": "links_and_deletes",
+      "label": "d unknown type",
+      "refuses": "Unknown edge type: FOO",
+      "why": "a type that does not exist is refused",
+      "where": "section 8: `delete_edge` given a link type,"
+    },
+    {
+      "capture": "links_and_deletes",
+      "label": "x unknown type",
+      "refuses": "Unknown node type: Gizmo",
+      "why": "a type that does not exist is refused",
+      "where": "section 8: `delete_edge` given a link type,"
+    },
+    {
+      "capture": "links_and_deletes",
+      "label": "x wrong type left the link",
+      "answers": [
+        {
+          "at": "/deleted",
+          "is": true
+        }
+      ],
+      "why": "the delete before it, under a type the record is not held as, deleted nothing, so the link is there to delete",
+      "where": "section 8: `delete_node` given a type the"
+    },
+    {
+      "capture": "create_node",
+      "label": "b unset",
+      "answers": [
+        {
+          "at": "/items/0/properties",
+          "is": {
+            "actor_type": "user",
+            "colour": "red",
+            "name": "First"
+          }
+        },
+        {
+          "at": "/items/0/unset",
+          "is": [
+            "description"
+          ]
+        }
+      ],
+      "why": "a null sent in a list unsets the property too",
+      "where": "section 8: `create_node` reads a null in"
+    },
+    {
+      "capture": "create_node",
+      "label": "b unknown approver",
+      "refuses": "1 item(s) were refused, and NOTHING was written:\n  - nodes[0]: `create_nodes`: no Contributor `who:nobody` in this design",
+      "why": "the heading says what went wrong",
+      "where": "section 8: `create_nodes`' refusal of items the",
+      "hosted": false
+    },
+    {
+      "capture": "thin_tools",
+      "label": "one set aside arrives",
+      "refuses": "Validation error on DesignEpoch.status: 'ep:shut' was closed as `dropped`",
+      "why": "an epoch closed as dropped or superseded is reopened first (2026-12-09)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "a_change_accepts_its_files_checksums_in_the_same_call::an_acceptance_refused_after_the_change_takes_the_change_back",
+      "label": "call 2",
+      "refuses": "checksums: accepting them against \"chg:a-change-whose-file-cannot-be-measured\" was refused, so NOTHING WAS WRITTEN",
+      "why": "every item is tried and every failure named (choice K8)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "a_design_holds_acceptance_says_why_the_code_moved::the_bulk_form_refuses_the_silent_item_and_names_it",
+      "label": "call 2",
+      "refuses": "nothing was written — 1 of the items failed and a bulk write is all or nothing",
+      "why": "every item is tried and every failure named (choice K8)",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "parts_and_interfaces",
+      "label": "words a little apart",
+      "says": [
+        [
+          "  cmp:old-pump (Component) — Feed pump\n  cmp:new-pump (Component) — Feed pump\n",
+          "  cmp:new-pump (Component) — Feed pump\n  cmp:old-pump (Component) — Feed pump\n"
+        ],
+        [
+          "[\"cmp:old-pump\", \"cmp:new-pump\", \"cmp:spare-pump\"]",
+          "[\"cmp:new-pump\", \"cmp:old-pump\", \"cmp:spare-pump\"]"
+        ]
+      ],
+      "why": "among records of equal score the order is of their ids",
+      "where": "interface 15, section 5"
+    },
+    {
+      "capture": "parts_and_interfaces",
+      "design": "parts close to one another",
+      "label": "words a little apart, judged distinct",
+      "answers": [
+        {
+          "at": "/search_first/near_matches",
+          "is": [
+            {
+              "name": "Feed pump",
+              "node_id": "cmp:new-pump",
+              "node_type": "Component"
+            },
+            {
+              "name": "Feed pump",
+              "node_id": "cmp:old-pump",
+              "node_type": "Component"
+            },
+            {
+              "name": "Feed pump",
+              "node_id": "cmp:spare-pump",
+              "node_type": "Component"
+            }
+          ]
+        },
+        {
+          "at": "/cues/items/0/args/id",
+          "is": "cmp:new-pump"
+        }
+      ],
+      "why": "among records of equal score the order is of their ids",
+      "where": "interface 15, section 5"
+    },
+    {
+      "capture": "parts_and_interfaces",
+      "design": "interface names that read alike",
+      "label": "a long name with its sides, like another",
+      "answers": [
+        {
+          "at": "/search_first/near_matches",
+          "is": [
+            {
+              "name": "Tank level reading sent once a minute from the gauge to the barn controller over the wire",
+              "node_id": "ifc:long",
+              "node_type": "Interface"
+            },
+            {
+              "name": "Tank level reading sent once a minute from the gauge to the barn controller over the wire",
+              "node_id": "ifc:long-2",
+              "node_type": "Interface"
+            }
+          ]
+        },
+        {
+          "at": "/cues/items/0/args/id",
+          "is": "ifc:long"
+        }
+      ],
+      "why": "among records of equal score the order is of their ids",
+      "where": "interface 15, section 5"
+    },
+    {
+      "capture": "next_and_questions",
+      "design": "withdrawn",
+      "label": "what_next",
+      "whole": {
+        "marked": [],
+        "not_shown": 2,
+        "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+        "open_total": 4,
+        "ranked": [
+          {
+            "because": [
+              "1 node(s) are governed by it"
+            ],
+            "decision_id": "dec:p3",
+            "name": "Chose dec:p3",
+            "score": 1
+          }
+        ],
+        "rotation": 2,
+        "shaping": [
+          {
+            "decision_id": "dec:a1",
+            "governs_live": 1,
+            "governs_retired": 0,
+            "name": "Chose dec:a1",
+            "shapes": [
+              "Capability"
+            ]
+          }
+        ],
+        "unexplored": {
+          "because": [],
+          "decision_id": "dec:p4",
+          "name": "Chose dec:p4",
+          "score": 0
+        },
+        "unranked_pool": 3
+      },
+      "why": "a decision another has withdrawn is in no band, so the answer is the one reflow2 gives on the design without them",
+      "where": "section 8: `what_next` reads every decision, those"
+    },
+    {
+      "capture": "next_and_questions",
+      "design": "withdrawn",
+      "label": "what_next, limit 0",
+      "whole": {
+        "marked": [],
+        "not_shown": 3,
+        "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+        "open_total": 4,
+        "ranked": [],
+        "rotation": 2,
+        "shaping": [],
+        "unexplored": {
+          "because": [],
+          "decision_id": "dec:p4",
+          "name": "Chose dec:p4",
+          "score": 0
+        },
+        "unranked_pool": 3
+      },
+      "why": "a decision another has withdrawn is in no band, so the answer is the one reflow2 gives on the design without them",
+      "where": "section 8: `what_next` reads every decision, those"
+    },
+    {
+      "capture": "next_and_questions",
+      "design": "withdrawn",
+      "label": "what_next, limit 1",
+      "whole": {
+        "marked": [],
+        "not_shown": 2,
+        "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+        "open_total": 4,
+        "ranked": [
+          {
+            "because": [
+              "1 node(s) are governed by it"
+            ],
+            "decision_id": "dec:p3",
+            "name": "Chose dec:p3",
+            "score": 1
+          }
+        ],
+        "rotation": 2,
+        "shaping": [
+          {
+            "decision_id": "dec:a1",
+            "governs_live": 1,
+            "governs_retired": 0,
+            "name": "Chose dec:a1",
+            "shapes": [
+              "Capability"
+            ]
+          }
+        ],
+        "unexplored": {
+          "because": [],
+          "decision_id": "dec:p4",
+          "name": "Chose dec:p4",
+          "score": 0
+        },
+        "unranked_pool": 3
+      },
+      "why": "a decision another has withdrawn is in no band, so the answer is the one reflow2 gives on the design without them",
+      "where": "section 8: `what_next` reads every decision, those"
+    },
+    {
+      "capture": "next_and_questions",
+      "design": "withdrawn",
+      "label": "what_next, limit 2",
+      "whole": {
+        "marked": [],
+        "not_shown": 2,
+        "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+        "open_total": 4,
+        "ranked": [
+          {
+            "because": [
+              "1 node(s) are governed by it"
+            ],
+            "decision_id": "dec:p3",
+            "name": "Chose dec:p3",
+            "score": 1
+          }
+        ],
+        "rotation": 2,
+        "shaping": [
+          {
+            "decision_id": "dec:a1",
+            "governs_live": 1,
+            "governs_retired": 0,
+            "name": "Chose dec:a1",
+            "shapes": [
+              "Capability"
+            ]
+          }
+        ],
+        "unexplored": {
+          "because": [],
+          "decision_id": "dec:p4",
+          "name": "Chose dec:p4",
+          "score": 0
+        },
+        "unranked_pool": 3
+      },
+      "why": "a decision another has withdrawn is in no band, so the answer is the one reflow2 gives on the design without them",
+      "where": "section 8: `what_next` reads every decision, those"
+    },
+    {
+      "capture": "next_and_questions",
+      "design": "withdrawn",
+      "label": "what_next, limit 10",
+      "whole": {
+        "marked": [],
+        "not_shown": 2,
+        "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+        "open_total": 4,
+        "ranked": [
+          {
+            "because": [
+              "1 node(s) are governed by it"
+            ],
+            "decision_id": "dec:p3",
+            "name": "Chose dec:p3",
+            "score": 1
+          }
+        ],
+        "rotation": 2,
+        "shaping": [
+          {
+            "decision_id": "dec:a1",
+            "governs_live": 1,
+            "governs_retired": 0,
+            "name": "Chose dec:a1",
+            "shapes": [
+              "Capability"
+            ]
+          }
+        ],
+        "unexplored": {
+          "because": [],
+          "decision_id": "dec:p4",
+          "name": "Chose dec:p4",
+          "score": 0
+        },
+        "unranked_pool": 3
+      },
+      "why": "a decision another has withdrawn is in no band, so the answer is the one reflow2 gives on the design without them",
+      "where": "section 8: `what_next` reads every decision, those"
+    },
+    {
+      "capture": "loop_status",
+      "design": "reasoning",
+      "label": "questions",
+      "says": [
+        [
+          "1 gap(s) never asked, ",
+          ""
+        ]
+      ],
+      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read",
+      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
+    },
+    {
+      "capture": "loop_status",
+      "design": "reasoning",
+      "label": "questions for who:owner",
+      "says": [
+        [
+          "1 gap(s) never asked, ",
+          ""
+        ]
+      ],
+      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read",
+      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
+    },
+    {
+      "capture": "loop_status",
+      "design": "reasoning",
+      "label": "for who:owner",
+      "not_held": true,
+      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read; held by reflow2_loop_status.rs",
+      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
+    },
+    {
+      "capture": "loop_status",
+      "design": "reasoning",
+      "label": "no time, for the owner",
+      "not_held": true,
+      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read; held by reflow2_loop_status.rs",
+      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
+    },
+    {
+      "capture": "loop_status",
+      "design": "reasoning",
+      "label": "smaller",
+      "not_held": true,
+      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read; held by reflow2_loop_status.rs",
+      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
+    },
+    {
+      "capture": "loop_status",
+      "design": "reasoning",
+      "label": "nobody",
+      "not_held": true,
+      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read; held by reflow2_loop_status.rs",
+      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "a_proof_counts_what_it_should_on_the_wire::describe_schema_keeps_to_its_budget",
+      "label": "call 1",
+      "not_held": true,
+      "why": "reflow2's reply holds a list of what is going away, which takes room from the others; held by describe_schema.rs",
+      "where": "interface 10, section 9"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "a_proof_counts_what_it_should_on_the_wire::describe_schema_keeps_to_its_budget",
+      "label": "call 2",
+      "not_held": true,
+      "why": "reflow2's reply holds a list of what is going away, which takes room from the others; held by describe_schema.rs",
+      "where": "interface 10, section 9"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "a_scoped_loop_status_fits_its_budget::an_unscoped_loop_status_withholds_breach_rows_before_prose_and_counts_them",
+      "label": "call 27",
+      "not_held": true,
+      "why": "the design's id is 16 characters here and 7 in reflow2's design held in memory, and the words said otherwise are of another length, so the reply is cut elsewhere; held by reflow2_loop_status.rs",
+      "where": "its size"
+    },
+    {
+      "capture": "thin_tools",
+      "label": "add_epoch: status is null",
+      "refuses": "`status` on DesignEpoch cannot be unset: a null never resets a status to its default. To change it, re-send this call with the status you mean; omit the field to keep it. Nothing was written.",
+      "why": "a null never resets a status; the words name no tool that is not kept",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "thin_tools",
+      "label": "plan_epoch: status is null",
+      "refuses": "`status` on DesignEpoch cannot be unset: a null never resets a status to its default. To change it, re-send this call with the status you mean; omit the field to keep it. Nothing was written.",
+      "why": "a null never resets a status; the words name no tool that is not kept",
+      "where": "detailed design 6"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "a_proof_counts_what_it_should_on_the_wire::describe_schema_keeps_to_its_budget",
+      "label": "call 4",
+      "not_held": true,
+      "why": "the reply holds no list of what is going away; held by describe_schema.rs",
+      "where": "interface 10, section 9"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "started for reading only",
+      "label": "a file written out",
+      "found": true,
+      "refuses": "this flo2-core server is READ-ONLY, and `export_graph` would write out.json. Read-only changes nothing",
+      "why": "the words are reflow2's, and the protocol's code beside them is -32602 (the arguments are wrong) where reflow2 gives -32600 (the request is)",
+      "where": "no document names it"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "the_near_match_report_is_not_cut_at_three::a_crowded_near_match_band_is_not_cut_at_three",
+      "label": "call 10",
+      "found": true,
+      "not_held": true,
+      "why": "reflow2 gives no note of the four and five records these words are near to, and flo2-core gives it. Nearness is judged by a share of a search score, and reflow2's scores move once its index holds earlier copies of records: asked on a fresh copy of the same design, it gives the note as flo2-core does (measured 2026-12-22)",
+      "where": "interface 15, section 8, says reflow2's scores move so; no document says a note can go missing by it"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "the_near_match_report_is_not_cut_at_three::a_crowded_near_match_band_is_not_cut_at_three",
+      "label": "call 11",
+      "found": true,
+      "not_held": true,
+      "why": "reflow2 gives no note of the four and five records these words are near to, and flo2-core gives it. Nearness is judged by a share of a search score, and reflow2's scores move once its index holds earlier copies of records: asked on a fresh copy of the same design, it gives the note as flo2-core does (measured 2026-12-22)",
+      "where": "interface 15, section 8, says reflow2's scores move so; no document says a note can go missing by it"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a tool there is not",
+      "label": "asked for 'update_node'",
+      "found": true,
+      "refuses": "tool not found: no tool named `update_node` is served. find_tools finds a tool",
+      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
+      "where": "no document names it"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a tool there is not",
+      "label": "asked for 'update'",
+      "found": true,
+      "refuses": "tool not found: no tool named `update` is served. find_tools finds a tool",
+      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
+      "where": "no document names it"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a tool there is not",
+      "label": "asked for 'set_node'",
+      "found": true,
+      "refuses": "tool not found: no tool named `set_node` is served. find_tools finds a tool",
+      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
+      "where": "no document names it"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a tool there is not",
+      "label": "asked for 'update_requirement'",
+      "found": true,
+      "refuses": "tool not found: no tool named `update_requirement` is served. find_tools finds a tool",
+      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
+      "where": "no document names it"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a tool there is not",
+      "label": "asked for 'add_temporal_fact'",
+      "found": true,
+      "refuses": "tool not found: no tool named `add_temporal_fact` is served. find_tools finds a tool",
+      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
+      "where": "no document names it"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a tool there is not",
+      "label": "asked for 'record_fact'",
+      "found": true,
+      "refuses": "tool not found: no tool named `record_fact` is served. find_tools finds a tool",
+      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
+      "where": "no document names it"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a tool there is not",
+      "label": "asked for 'add_fact'",
+      "found": true,
+      "refuses": "tool not found: no tool named `add_fact` is served. find_tools finds a tool",
+      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
+      "where": "no document names it"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a tool there is not",
+      "label": "asked for ''",
+      "found": true,
+      "refuses": "tool not found: no tool named `` is served. find_tools finds a tool",
+      "why": "reflow2 also says what a guessed name was near: that no tool is named for updating and which ones do it, the tool that makes a record type the name holds, and the nearest names it serves",
+      "where": "no document names it"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "one_search_reaches_every_design_a_hub_tracks::a_design_that_tracks_nothing_says_so",
+      "label": "call 1",
+      "hosted": true,
+      "answers": [
+        {
+          "at": "/tracked_note",
+          "is": "This design pins no other design (no external_dependency here names a graph_id), so `tracked_designs` had nothing to add: the search covered this design alone."
+        }
+      ],
+      "why": "the note of a design that pins none is the one reflow2 gives on a person's own machine; reflow2 hosted points to a list the reply does not hold",
+      "where": "section 8: `search_design` with `tracked_designs`, hosted, says"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "a_hub_member_states_its_relation_through_the_tools::a_re_declare_that_leaves_the_relation_out_keeps_it",
+      "label": "call 2",
+      "hosted": true,
+      "says": [
+        [
+          " For a design still kept beside its repository, `design_export` pointing at its committed export also works.",
+          ""
+        ]
+      ],
+      "why": "flo2-core, hosted, reads no export a pin names, so it does not offer one",
+      "where": "section 8: `upstream_status`'s finding `not_watched` ends"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a design brought in",
+      "label": "a value outside its list",
+      "hosted": true,
+      "found": true,
+      "refuses": "Validation error on GraphExport.nodes/edges: 1 item(s) in this document are invalid, and NOTHING was written",
+      "why": "both refuse the import. The status of the record is no value of the list and the call names nobody to sign: flo2-core says the first, and reflow2 the second, that the call would settle intent",
+      "where": "no document names it"
+    }
+  ]
+}

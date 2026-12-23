@@ -23,7 +23,7 @@ fn refused(tool: &str, args: Value) -> String {
 fn an_unknown_argument_is_refused_with_every_name_the_tool_takes() {
     let expected = "`add_requirement` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u{2014} every one is listed, so the call can be fixed in one round trip:\n  \u{b7} `colour` is not a parameter of this tool; it takes `acted_at`, `approver`, `claimed_by`, `concern`, `confidence`, `distinct_from`, `echo`, `fails_at`, `fails_at_step`, `fails_because`, `fixes`, `id`, `information_credibility`, `kind`, `name`, `priority`, `provenance`, `replaces`, `reported_at`, `route_rests_on`, `route_to`, `same_formula_as`, `silent_on`, `source`, `source_reliability`, `statement`, `statement_kind`, `status`, `taken_as_given`, `variables`, `would_hold_if`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n"
         .replace("(0.105.0)", &format!("({})", env!("CARGO_PKG_VERSION")));
-    let expected = replay::with_what_every_write_takes(&expected);
+    let expected = replay::said_as_here(&expected);
     assert!(expected.contains("`variables`, `working_on`, `would_hold_if`."));
     assert!(expected.contains("`same_formula_as`, `scheduled_for`, `silent_on`"));
     let got = refused(

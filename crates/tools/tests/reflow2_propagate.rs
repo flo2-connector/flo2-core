@@ -27,6 +27,11 @@ use tools::served::{Files, Given, Handler, find};
 mod added;
 use added::{added_fields, without_added};
 
+#[path = "shared/replay.rs"]
+#[allow(dead_code)]
+mod replay;
+use replay::as_given_here;
+
 const CAPTURED: &str = include_str!("captured/propagate_from.json");
 
 /// The id the design is put together with, before the import takes the export's own.
@@ -44,13 +49,6 @@ const NOT_CARRIED: [&str; 7] = [
     "rulings_lost",
     "equivalents_reached",
 ];
-
-/// What flo2-core says otherwise, as reflow2 said it and as it is said here: an arrival's reason names
-/// `require_resource`, which flo2-core runs only as a `draw_edges` item (interface 10, rule 7 and section 8).
-const SAID_OTHERWISE: &[(&str, &str)] = &[(
-    "records what requires it (require_resource), so",
-    "records what requires it (a `draw_edges` item `require_resource`), so",
-)];
 
 fn imported(stamp: &Value, export: &Value) -> Assembled {
     let mut doc = export.clone();
@@ -126,33 +124,6 @@ fn masked(v: Value, id: &str) -> Value {
     }
 }
 
-/// reflow2's words as flo2-core says them.
-fn as_said_here(v: Value) -> Value {
-    match v {
-        Value::String(mut t) => {
-            for (theirs, ours) in SAID_OTHERWISE {
-                t = t.replace(theirs, ours);
-            }
-            Value::String(t)
-        }
-        Value::Array(a) => Value::Array(a.into_iter().map(as_said_here).collect()),
-        Value::Object(o) => {
-            Value::Object(o.into_iter().map(|(k, x)| (k, as_said_here(x))).collect())
-        }
-        other => other,
-    }
-}
-
-/// reflow2's reply without what flo2-core does not carry.
-fn as_carried(mut reply: Value) -> Value {
-    if let Some(o) = reply.as_object_mut() {
-        for k in NOT_CARRIED {
-            o.remove(k);
-        }
-    }
-    reply
-}
-
 fn differences(path: &str, ours: &Value, theirs: &Value, out: &mut Vec<String>) {
     match (ours, theirs) {
         (Value::Object(a), Value::Object(b)) => {
@@ -210,7 +181,7 @@ fn each_walk_answers_as_reflow2_answered_it() {
                     }) {
                         held_an_added_field += 1;
                     }
-                    let theirs = masked(as_said_here(as_carried(theirs.clone())), &theirs_id);
+                    let theirs = masked(as_given_here("propagate_from", theirs), &theirs_id);
                     let ours = masked(without_added("propagate_from", ours), &here);
                     differences("", &ours, &theirs, &mut out);
                 }

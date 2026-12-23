@@ -1,0 +1,256 @@
+# Where flo2-core differs from reflow2 0.105.0
+
+**For the owner, to accept from (build 8 of 8, step 7, 2026-12-22).** The first two parts are what to read. The full
+list is under them: every difference, why, and where it was decided. A test holds that every row of [interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, is on it
+(`crates/host/tests/the_differences_are_listed.rs`).
+
+## What a person or an agent would notice
+
+**There are 74 tools, and all of them are in view.** reflow2 has about 200 and shows 44. Whatever of reflow2's asks
+for one of the others does not work here: the list, the hints, the skills and every reply were reworded so that
+nothing points to a tool that is not there. That is where most of the differences are. What a reply says to do next
+is the same act in other words, such as "draw the link with `draw_edges`" where reflow2 names a tool for that one
+link, or "`create_node`" where reflow2 has a tool that sets one property.
+
+**A reply often says a little more.** On a design with an open increment, every write says which increment is
+current and whether the write touched it, and accepting something asks where it goes. A write that changes the words
+of a requirement says which files and checks behind it have not answered since. A reply that shows who wrote
+something says "unknown agent" where no agent was named. These are the owner's own additions. Every one is a field
+beside reflow2's, or an argument that may be left out, so nothing reflow2 answers is changed by them, and most are
+not there when there is nothing to say.
+
+**Arguments and proofs are kept, and not judged.** A design may hold them, and an import or an export loses nothing.
+But no reply says that a claim is refuted, contested or proved, and no report counts what the reasoning still owes.
+A record that takes part in one says so.
+
+**Some faults of reflow2 were not copied.** `delete_node` with the wrong type loses nothing here; reflow2 deletes
+the record's links and says it deleted nothing. A type that does not exist is refused; reflow2 answers with an empty
+list. A list of checksums or of records names every item that is wrong, not the first. `what_next` does not offer a
+decision that was withdrawn. A report that could not finish says what it did not check.
+
+**`loop_status` looks at the design alone.** It does not measure files on disk, nor say whether a saved copy is
+behind, and no copy is kept beside the store. `reconcile_artifacts` is told what was seen; reflow2, holding the
+folder, looks itself.
+
+**On a person's own machine, sessions share a design through a program of their own account**, for as long as one is
+open, and not through a port anyone on the machine can reach. The plugin lists every tool in a folder with no
+design, and the first write makes one.
+
+**Hosted, only the gateway says who is calling.** A design another one pins is read where the same server holds it,
+and nothing is fetched over the network or opened by a path. A read over a hub ends at its 25 seconds and says which
+designs it did not come to; reflow2 waits for the one it is on.
+
+**16 skills are served of reflow2's 36**, each with the text the owner read, and no text, description or reply names
+one of the others.
+
+## What was compared, and what was found
+
+reflow2 0.105.0's answers to 7,675 calls are kept in the repository: every one of the 74 tools, on made-up designs,
+and among them the calls reflow2's own server tests make. On every change they are made again on the program, over
+its input and output, and hosted over HTTP behind a stand-in for the gateway, where reflow2 was asked again hosted
+too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.
+
+Of reflow2's 1,600 server tests, 1,062 call a tool that is kept. Each is
+[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 668 are held here, 392 ask
+something this list or another document names as different, and two assert nothing a client sees.
+
+**Four differences were found that no document had named. They are the owner's to say:**
+
+| What | reflow2 0.105.0 | flo2-core |
+|---|---|---|
+| The note that new words read like a record already there, when the caller has named four or five such records as distinct (met once, in reflow2's own test of a crowded list) | `add_decision` says nothing of them on two of the records of that test, and does on others like them. Its search index holds earlier copies of records, which moves its scores: on a fresh copy of the same design it names them | it names all four, and all five |
+| A tool asked for by a name that is not served, such as `update_requirement` | refused, and it says what the guess was near: that no tool is named for updating and which ones do it, that `add_requirement` makes a requirement, and the five nearest names | refused in the same words, without that; it points to `find_tools` |
+| `import_graph` behind the gateway, by a call that names nobody, of a requirement whose status is no status there is, such as `wished` | refused, since the call would settle intent and nobody is named to sign | refused, since `wished` is not one of the statuses, which it lists |
+| `export_graph` with a path, on a program started for reading only | refused, with the protocol's code for a bad request (-32600) | refused in the same words, with the code for bad arguments (-32602) |
+
+## The full list
+
+The words in quotation marks are how the row of interface 10, section 8, opens, where more is said.
+
+### Which tools there are
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| 74 tools, every one listed. reflow2 serves about 200, lists 44 and reaches the rest through one tool that calls another by name. | The 74 are the ones that are used. The tools left out were chosen by the owner. | "About 200 tools are" |
+| The tool list is the same for every design. reflow2 adds a design's recorded lessons to the descriptions in the list; here `get_skill`, and `describe_schema` asked about one tool, give them. | A list made once is not made again, from the design, each time a client asks. | "The tool list is" |
+| `describe_schema` asked about one tool says the lessons are given there, and does not say they are in the tool list. | They are not in the list (the line above). | "`describe_schema` asked about one" |
+| `find_tools` searches the 74, so its count is 74 and for 29 of the 297 questions reflow2's own tests ask, another tool comes first than reflow2 put first among the 74. | A word is rarer or commoner among 74 descriptions than among 200. | "`find_tools` weighs a question's" |
+| A list of the tools that write a record type or draw a link names only tools that are served. | A pointer to a tool that is not there sends an agent to a call that fails. | "Every tool reflow2 serves" |
+
+### What a reply holds beside reflow2's fields
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| Every tool that writes takes `working_on`, and its reply holds `increment`: which open increment is current and whether the write touched it. | The owner's accepted requirement. Absent when no increment is open. | "No tool takes an" |
+| `add_change_event` also names each open increment the change touches, or says it is in none. | The same. | "`add_change_event`'s reply says what" |
+| A write that leaves a function built with no requirement behind it says so. | The owner's choice of 2026-12-16. The write is never refused. | "`set_capability_status`, `add_capability` and the" |
+| A write that leaves a function no module delivers says so, in `with_no_module`. | The same. | "`add_capability` and the generic" |
+| `plan_epoch` takes `steps`, the records an increment is to deliver, and its reply holds `plan`. | So an increment cannot be planned as a list in prose. | "`plan_epoch` takes an epoch's" |
+| `propagate_from` names the open increments a change reaches, in `increments_reached`. | The owner's accepted requirement. | "`propagate_from`'s reply says what" |
+| `what_next` lists first what is next in the current increment, in `current_increment`. | The owner's accepted requirement. The ranking of decisions below it is reflow2's. | "`what_next` ranks the open" |
+| The four tools that accept a requirement or a decision take `scheduled_for`, and a write that accepts one scheduled for nothing asks where it goes. | The owner's accepted requirement. | "`set_requirement_status`, `add_requirement`, `set_decision_status` and" |
+| `loop_status` and `graph_report` count what is accepted and scheduled for nothing. | The net behind that question. | "`loop_status` lists the open" |
+| A write that changes the words of a requirement, an accepted decision or an interface names the files and checks behind it that have not answered since, in `left_unanswered`. | The owner's increment "a change leaves something owed". | "A write's reply says" |
+| `detect_gaps` and `loop_status` count what stands unanswered over the whole design, and `export_graph` says when a file leaves that out. | The same. | "`detect_gaps`, `loop_status` and `export_graph`" |
+| `acknowledge_gaps` given one of those ids records the answer in words and says so, in `recorded_answers`. | The same. | "`acknowledge_gaps` records each acknowledgement" |
+| `loop_status` says when the files or the test results have not been fed back for more than ten changes, in `carriers_overdue`. | The same. | "`loop_status` says nothing of" |
+| Two times more are kept beside each record: when its words last changed and when it last answered. | They are what the four lines above are read from. | "A record keeps two" |
+| `export_graph` takes `words_and_answer_stamps`, which carries those two times in the file. | Off unless asked, since reflow2 does not know the two names. | "`export_graph` with `stamps` writes" |
+| A write of a property under one of those two names is refused. | A caller could otherwise mark its own work as answered. | "A write that sets" |
+| Where a reply shows who wrote something and no agent was named, it says "unknown agent", in `who_acted`. | A blank is not to be read as a person. | "A reply that shows" |
+
+### Lines of reasoning are kept and not judged
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| No reply says how a record reads from the arguments for and against it. A record in a line of reasoning says that the line is stored and not evaluated. | The part of reflow2 that judges an argument is not carried, to start (decided 2026-12-03). | "A read says how" |
+| `add_verification` does not take `hypothesis_block`. | Only that part reads it. | "`add_verification` takes a `hypothesis_block`" |
+| `record_finding` refuses a round of a proof search. | A round recorded without its reading would be wrong if the map were added later. | "`record_finding` takes a round" |
+| `loop_status` says how many steps of reasoning there are, and nothing of what they owe. | The same as the first line of this group. | "`loop_status`' `reasoning` says what" |
+| `closure_report` counts a requirement as delivered from its records alone, not from a step that concludes it. | The same. | "On a design that holds steps of reasoning, `closure_report`'s" |
+| `loop_status` for one owner does not list a requirement that only a step of reasoning delivers. | The same. | "On a design that holds steps of reasoning, `loop_status`" |
+| `propagate_from` follows a line of reasoning and does not list what breaks along it. | The same. | "`propagate_from`'s reply carries the" |
+| A change is carried into a hub's other designs from what was reached, and not along a line of reasoning to its end. | The same. | "On a design that holds steps of reasoning, `propagate_from`" |
+
+### Where reflow2 loses or misstates something, and flo2-core does not
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| `record_finding` with a cause that is not there says nothing was written. reflow2 says the finding was written, and it was not. | A refusal must say what is true of the design. | "`record_finding` with a cause" |
+| A null sent to `create_nodes` unsets the property, as it does in `create_node`. reflow2 stores the null. | One meaning for one thing. | "`create_node` reads a null" |
+| The refusal of a list of records names what was wrong when an approver is not there. | reflow2's heading gives another reason. | "`create_nodes`' refusal of items" |
+| `delete_node` given the wrong type deletes nothing. reflow2 answers `deleted: false` and has deleted the record's links. | A silent loss. | "`delete_node` given a type" |
+| `delete_edge` and `delete_node` given a type that does not exist refuse it. reflow2 answers `deleted: false`. | "No such link" and "no such type" are different facts. | "`delete_edge` given a link" |
+| `scan_nodes` given a type that does not exist refuses it. reflow2 answers an empty list. | The same; and reflow2's own description says it is refused. | "`scan_nodes` asked for a" |
+| `what_next` never ranks a decision that another has withdrawn. | Every other report already leaves them out. | "`what_next` reads every decision" |
+| `graph_report` answers what it could work out and names each check that did not run. reflow2 fails the whole call. | A shorter list must never read as a quieter design. | "`graph_report` fails the whole" |
+| `detect_gaps` does the same. | The same. | "`detect_gaps` fails the whole" |
+| `graph_report`'s measure of how parts are grouped is the same on every call. reflow2's moves in its last digit. | The parts are added in one fixed order. | "`graph_report`'s `allocation.modularity` differs in" |
+
+### What a reply says to do next, where reflow2 names a tool or a skill that is not here
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| No description, hint or skill text names a tool that is not served. This is the rule; the lines below are where it shows in a reply. | A hint to call a tool that does not exist is a fault. | "Descriptions, hints and skill" |
+| A hint for a tool or skill that is not here is left out, and a hint to a skill gives the size of the text served here. | The same. | "A reply's hints, ranked" |
+| The sentence beside a reply does not name `list_skills`, nor the setting that shapes replies by client. | Neither is here. | "The sentence beside every" |
+| `ask_question` and `answer_question`: withdraw the old question, with no tool named; draw `answers` with `draw_edges`. | `withdraw_question` is not here. | "`ask_question` asked again under" |
+| `ask_question` names `open_questions` and `loop_status` as reflow2 does. No difference is left. | It held only until the two were served. | "`ask_question`'s `loop` says `open_questions`" |
+| `genesis` says to draw its links with `draw_edges` and to record a standard with `create_node`. | The tools reflow2 names are not here. | "`genesis`'s checklist says to" |
+| `genesis` ends with `detect_gaps` as reflow2 does. No difference is left. | It held only until the tool was served. | "`genesis`'s checklist ends by" |
+| A function with no part and no file: one `draw_edges` item `allocate` clears both findings. | The link is drawn as an item of `draw_edges` here, as are all those named below. | "A capability with both" |
+| A list of findings cut to size does not name `design_regions`. | Not here. | "A finding list cut" |
+| Parts that hold no function: the sentence on two tools that propose where functions go is left out. | Not here. | "The finding on parts that" |
+| A code or a standard to meet, and numbers with no unit: draw the link with `draw_edges`. | An item of `draw_edges`. | "The findings on a code" |
+| No standard recorded for drawings and models: record it with `create_node`. | `add_environment_rule` is not here. | "The finding on a design that has not said what standard" |
+| A violation nobody triaged: draw the link again with `create_edge`, its status set. | `set_violation_status` is not here. | "The finding on a violation" |
+| Numbers with no source, an agent's instructions, a recorded divergence: draw the link with `draw_edges`. | An item of `draw_edges`. | "The findings on numbers" |
+| No statement of what done means: reflow2's words. No difference is left. | It held only until `closure_report` was served. | "The finding on a design that has not said what DONE" |
+| An instruction file the design does not know: reflow2's words. No difference is left. | It held only until `reconcile_artifacts` was served. | "The finding on an" |
+| Published boundaries with no published requirement: mark one with `create_node`. | The two tools reflow2 names are not here. | "The finding on published" |
+| A kind of record written two ways: no pointer to the establish-taxonomy skill. | Not here. | "The finding on a kind" |
+| Conventions delivered at no step: they are carried by `get_skill` and `describe_schema`, and set with `create_node`. | That is where they are given here. | "The finding on conventions" |
+| A divergence in a deployment: the advice ends at the fix. | `reconcile_deployment` is not here. | "The finding on a recorded" |
+| A release that records shipping nothing: `release_report` is not named. | Not here. | "The finding on a deployed" |
+| Parts built and still planned: reflow2's words. No difference is left. | It held only until `add_component` was served. | "The finding on components" |
+| Parts coupled with no contract: draw `provides` and `consumes` with `draw_edges`. | Items of `draw_edges`. | "The finding on parts coupled" |
+| `add_component` offers no hint. | reflow2's points to `detect_defects`, which is not here; `loop_status` counts the defects. | "`add_component`'s reply ends with" |
+| `add_interface`'s hint ends before the same pointer. | The same. | "`add_interface`'s hint says the" |
+| `add_interface` refusing a side that is not there says to draw it later with `draw_edges`. | An item of `draw_edges`. | "`add_interface`'s refusal of a" |
+| `close_increment` on a closed increment says to reopen it with `add_epoch`. | `set_epoch_status` is not here; `add_epoch` does it. | "`close_increment`'s refusal of an increment that is" |
+| `close_increment` on one that arrived says to move an item with `draw_edges`. | An item of `draw_edges`. | "`close_increment`'s refusal of an increment that arrived" |
+| `close_increment` with an unknown approver says to record them as a Contributor. | `add_contributor` is not here; `create_node` records one. | "`close_increment`'s refusal of an approver" |
+| A part outside the tree: contain it with `draw_edges`. | An item of `draw_edges`. | "The findings on a part" |
+| A decision with alternatives: settle it with `set_decision_status` and draw which one won with `review_relations`. | The two tools reflow2 names are not here. | "The finding on a decision" |
+| Ideas linked to nothing: work them with `review_relations`. | The skill reflow2 names is not here. | "The finding on intent" |
+| A breached parameter gives what its budget reads, and does not name `budget_report`. | Not here. | "The finding on a breached" |
+| Fixes and defects not joined: draw INVALIDATES with `draw_edges`. | An item of `draw_edges`. | "The findings on a fix" |
+| A violation to be fixed: write its link again with `create_edge`, with every property it has. | `set_violation_status` is not here. | "The finding on a rule" |
+| Settled decisions still named as questions: reflow2's words. No difference is left. | It held only until `what_next` was served. | "The finding on settled" |
+| `arrival_delta` on a check that passes with no file: say it is a model with `create_node`. | `set_capability_delivery` is not here. | "`arrival_delta`'s note on outstanding" |
+| `closure_report` on a budget with no chain: draw `depends_on` with `draw_edges`. | An item of `draw_edges`. | "`closure_report`'s reason a budget" |
+| Prohibitions written only in prose: join a Constraint to what it binds with `draw_edges`. | An item of `draw_edges`. | "The finding on prohibitions" |
+| Needs met only inside, and contracts nobody checks or publishes: set the property with `create_node`. | The two tools reflow2 names are not here. | "The findings on a need" |
+| How to park a finding: the record is then no longer listed as open. Since the words are part of what a question's id is made from, such a question's id is not reflow2's. | reflow2 names a field of a tool that is not here. | "The sentence on how" |
+| `acknowledge_gaps` with an unknown approver says to record them as a Contributor. | `add_contributor` is not here. | "`acknowledge_gaps`' refusal of an" |
+| `propagate_from` on a part nobody asked for: draw `require_resource` with `draw_edges`. | An item of `draw_edges`. | "`propagate_from` carried on from" |
+| The note that no near-match check ran does not end by naming `relation_candidates`. | Not here. | "The note on the" |
+| `draw_edges` refusing an item says to send the item again, not to call the tool. | Most of its links are not tools of their own here. | "`draw_edges` runs 30 typed" |
+| `mint_seat` does not name `claim_report`. | Not here. | "`mint_seat` says a minted" |
+| `claim_region` with an unknown contributor says to record them first. | `add_contributor` is not here. | "`claim_region`'s refusal of a" |
+| What a reply says of a replaced record, and of a type that cannot say what it replaces, names no skill; the second says what to draw instead. | The skill it named is not served. | "`replaces`, saying what still" |
+| Four of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's" |
+
+### Skills and the text a session opens with
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| `get_skill` serves 16 skills of reflow2's 36, with texts edited to match the 74 tools. The refusal of another name lists the 16. | Each text was read by the owner before it was served. | "`get_skill` serves 36 skills" |
+| A finding's `steps` may name only those skills and the 74 tools. | A lesson is given where its step is read. | "A finding's `steps` must" |
+| `get_instructions` has no section on reaching reflow2 through a terminal command. | That way in is reflow2's own. | "`get_instructions` lists a section" |
+| The text a new connection is given does not speak of a reminder at the end of a session, and lists the skills served here. | flo2-core installs no such reminder. | "The text a new" |
+| A reply has one shape for every client. reflow2 shapes it by the client's name. | Fewer ways for one answer to look. | "The reply's text is" |
+
+### What the reports read outside the design
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| `loop_status` does not measure files on disk, nor say whether a saved copy is current, nor read other designs' files. `upstream_status` does the last. | Its checks read the design and nothing else. | "`loop_status` adds blocks that" |
+| `loop_status` names flo2-core's version and says to restart the server when the program was replaced. | There is no shared server to stop. | "`loop_status`' `served_by` gives `reflow2_version`" |
+| `loop_status` gives the seat the host sent, or none. reflow2 makes one up. | flo2-core names no seat of its own there. | "`loop_status`' `session.seat` is the" |
+| The time `loop_status` may take is set by the call only, not by a setting of the server. | No other report reads such a setting. | "`loop_status`' time is 20" |
+| Its lines on what to do next name only tools that are here. | As in the group above. | "`loop_status`' lines in `next`" |
+| `reconcile_artifacts` with nothing observed is refused. reflow2, holding the folder, measures the files itself. | A checksum comes from the caller, to start. | "`reconcile_artifacts` called with no" |
+| `graph_report` does not say whether a saved copy is current. | No saved copy is kept. | "`graph_report` adds, beside the" |
+| Two of its sentences that name reports not here are left out. | As in the group above. | "`graph_report`'s trajectory says, on" |
+| `design_identity` gives the id and the name, and not where the id came from. | The store is the one place the id is kept. | "`design_identity` answers `graph_id`, `label`" |
+
+### On a person's own machine
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| In a folder with no design every tool is listed, a read says there is no design yet, and the first write makes one. reflow2 lists two tools of its own. | No tool is needed to start one. | "In a folder with" |
+| Started in its own plugin's folder, the program keeps the design in the client's project folder. | Otherwise every project would share one design. | "Started with no place" |
+| Two sessions share a design through a socket only that account can open, for as long as one is open. reflow2 opens a port on the machine for two hours. | Any account on the machine could write through that port. | "Several sessions on one" |
+| The text index is checked at each search, and a rebuild is reported beside the answer. | reflow2 looks only when it opens. | "The text index is" |
+
+### Hubs, and designs that pin others
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| Hosted, `upstream_status` and `external_dependency` read a pinned design held by the same server. reflow2 answers `refused`. | Saying nothing is known would be less than is known. | "**Hosted, a pinned design" |
+| Hosted, a pinned design the caller may not read is `not_observed`, with why. | Nothing is read from a path or fetched there. | "Hosted, a pinned design" |
+| `external_dependency` says when it took no baseline, and why, wherever the design is watched. | A watch with no baseline is said, and not left to be found. | "`external_dependency`'s `address_baseline`, when none" |
+| `upstream_status` does not offer a file as another way to watch a design in that sentence, and names no tool or skill that is not here. | As in the group on what to do next. | "`upstream_status`'s finding `not_watched` ends" |
+| Hosted, a search over pinned designs says it covered this design only, and to search through a hub. | No path a pin names is opened there. | "`search_design` with `tracked_designs`, hosted" |
+| On a person's own machine a pinned design's export is read, one file or a folder of files, up to 128 MiB, 500,000 files and eight folders deep, and a folder only once nothing in it has just changed. Anything past that, or a pipe or a device, is named as unreadable, with why. | A read that never ends would hold every other call, and a folder half written is some of two designs. | "On a person's own" |
+| A search over pinned designs with wrong arguments is refused once. | Arguments are checked once for a call. | "`search_design` with `tracked_designs: true`" |
+| A link into a pinned design is checked before the write begins, so of two faults another may be named first. | No other writer waits while a file is read. | "A link that names" |
+| A pinned design's `loop_status` counts the connection's own calls. | A call is counted where it was made. | "A pinned design's `loop_status`" |
+| A design pinned at a server is not asked for over the network: `not_observed`. | flo2-core makes no network call. | "A pinned design at" |
+| A read through a hub has 25 seconds, and no setting of the server changes it. | As for `loop_status`. | "A read through a" |
+| At the end of that time the design being read is stopped and named. reflow2 lets it finish, however long it takes. | One slow member would lose the whole answer. | "When the time of" |
+| `loop_status` on a member counts the connection's calls. | One connection is one caller. | "`loop_status`' `session` on a" |
+| A hint given once at the end of a batch is not repeated on each member when the caller names no seat. | The same. | "The end-of-batch hints are" |
+| Carrying a change into a hub's other designs has the same 25 seconds, and names those not reached. | reflow2 sets no limit when one design is named. | "A change's spread carried" |
+| A design that cannot be opened is asked for once in such a walk. | reflow2 asks again each time it is reached. | "A design that cannot" |
+
+### Decided in the other documents
+
+| About | Here | Why, or what reflow2 does | Where |
+|---|---|---|---|
+| What is written | `link_artifact` given a new checksum for a file already linked writes it and names the one it replaced; the link keeps its completeness and conformance unless new ones are given. | reflow2 loses both. | [detailed design 6](detailed-design/06-kinds.md), section 7, 2026-12-08 |
+| What is written | Accepting a checksum leaves a change recorded as `added` as it was. | reflow2 writes `modified` over it. | the same |
+| What is written | A list of checksums is tried whole and every failure is named, by `set_artifact_checksums` and by `add_change_event`. | reflow2 stops at the first. | [detailed design 6](detailed-design/06-kinds.md), choice K8 |
+| What is written | `add_epoch` refuses a null status, and `plan_epoch` refuses a status it would not leave on the epoch. | reflow2 ignores it. | [detailed design 6](detailed-design/06-kinds.md), section 7, 2026-12-09 |
+| What is written | A snapshot past the 64 one record may have in one epoch is refused. | The number is a limit reflow2 has not. | the same |
+| Search | Hits with equal scores come in the order of their ids, so a limit keeps the same ones each time. | reflow2 leaves the order to its index. | [interface 15](interfaces/15-text-search.md), section 5 |
+| Files | `export_graph` writes one file. Writing the folder form, the coordinate of the working tree and a file kept current after each write are not carried; hosted, a path is refused. | To start. | [interface 11](interfaces/11-the-import-and-export-file.md), sections 3, 7 and 8 |
+| Files | An export carries no seal of the store that wrote it. | No kept tool reads it. | the same, section 7 |
+| Files | An old design is brought up to date as it is imported, and not each time it is opened. | So opening does not read every record. | the same |
+| Hosted | Only a trusted gateway says who is calling. flo2-core checks no signed token itself, lists no design to a caller who asks at a wrong address, and gives the one tool list whatever is asked. | Fewer ways to start, and nothing told to whoever asks. | [interface 12](interfaces/12-what-the-gateway-sends.md), section 8 |
+| Hosted | Closing a design ends no session on it. | A session belongs to its address. | the same |
+| Who acted | The acting agent is the one the call or the gateway names. reflow2 also guesses it from the client's name. | A guess is not a record. | [interface 9](interfaces/09-a-session.md), section 6 |
+| A call | A write that waits longer than its time for another is answered "busy". reflow2 waits with no limit. | A caller should not hang. | [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 3 |
+| The machine | No line about each call is written to a file beside the store, and the notice that a tool is going away is not built until one is. | Their readers are not here. | [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 9 |

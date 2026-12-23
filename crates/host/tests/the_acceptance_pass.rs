@@ -1,0 +1,443 @@
+//! The acceptance pass (build 8 of 8, step 7; docs/checks.md, section 6): every call the captures hold reflow2 0.105.0's
+//! answer to is made on the program itself, as a client makes it, and the two answers are set side by side. It is made
+//! twice: over the program's input and output, as a coding agent on a person's own machine reaches it, and over HTTP,
+//! hosted behind a stand-in for the trusted gateway, as flo2.io reaches it.
+//!
+//! Each design is set up as reflow2's was: by importing the document reflow2 answered on, or started empty, with the
+//! calls that came before the first captured one (`captured/setups.json`). The calls are then made in the order they
+//! were captured, on one connection. What flo2-core answers otherwise is read from the one place it is kept,
+//! `crates/tools/tests/shared/as_here.rs`; a difference it does not name fails the pass, and so does a rule or a row that
+//! is met nowhere.
+//!
+//! Served for others, reflow2 itself answers some calls otherwise: a signature must be the caller's, and what a call
+//! writes is credited to them. Those answers were captured from reflow2 0.105.0 served over HTTP behind the same
+//! stand-in (`captured/served_for_others.json`), and are the ones compared there. Every call carries what the gateway
+//! sends: the design the caller may read, a seat, and the caller, who is the person the call signs for
+//! ([`who_it_signs_for`]).
+//!
+//! What is not made here, with why, is in [`NOT_MADE`], counted.
+//!
+//! Every wait has an end (`shared/a_client.rs`), so a program that does not answer fails the pass and is ended.
+
+#![cfg(feature = "rocksdb")]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
+
+use callpath::Program;
+use callpath::session::{Allows, CallFacts, Connection, Counts, WayOfRunning};
+use serde_json::{Value, json};
+use store::{OpenMode, Place, Store};
+
+#[path = "shared/a_client.rs"]
+#[allow(dead_code)]
+mod a_client;
+use a_client::{Folder, GATEWAY, Hosted, Session};
+
+#[path = "../../tools/tests/shared/as_here.rs"]
+#[allow(dead_code)]
+mod as_here;
+use as_here::{Answer, AsHere, RULES, SoFar};
+
+#[path = "../../tools/tests/shared/captures.rs"]
+#[allow(dead_code)]
+mod captures;
+use captures::{Captured, all};
+
+/// The captures this pass does not make, the calls each holds, and why.
+const NOT_MADE: &[(&str, usize, &str)] = &[(
+    "pins",
+    99,
+    "the designs a design pins come and go between its calls, as files and as a second server; the calls on them are \
+     made over input and output by reflow2_local_pins.rs, and hosted by over_http.rs and tools' reflow2_pins.rs",
+)];
+
+/// What a pass goes through, held so that a capture left out is seen: the designs and the calls, and how many of the
+/// single calls of `answered_otherwise.json` it meets.
+struct Whole {
+    designs: usize,
+    calls: usize,
+    rows: usize,
+    /// The rules it does not meet, and why not.
+    not_met: &'static [(&'static str, &'static str)],
+}
+
+const OVER_INPUT_AND_OUTPUT: Whole = Whole {
+    designs: 1332,
+    calls: 6841,
+    rows: 57,
+    not_met: &[],
+};
+
+/// Without the design asked of a program started for reading only: one program serves every design here, for writing.
+const HOSTED: Whole = Whole {
+    designs: 1331,
+    calls: 6826,
+    rows: 58,
+    not_met: &[(
+        "a step of the batch is said once",
+        "the gateway's seat is another on each call here, and a step is said once to a seat",
+    )],
+};
+
+/// Which way the program is reached.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Way {
+    InputAndOutput,
+    Hosted,
+}
+
+/// What one worker found.
+#[derive(Default)]
+struct Found {
+    designs: usize,
+    calls: usize,
+    differences: Vec<String>,
+    met: BTreeMap<&'static str, usize>,
+    rows: BTreeSet<usize>,
+}
+
+/// The person a call signs for, whom the gateway names as the caller on it: the one who approves, answers, sends or
+/// claims, wherever the arguments name them. Nobody, when the call signs nothing.
+fn who_it_signs_for(args: &Value) -> Option<String> {
+    match args {
+        Value::Object(map) => {
+            for name in ["approver", "answered_by", "sender"] {
+                if let Some(who) = map.get(name).and_then(Value::as_str)
+                    && who.starts_with("who:")
+                {
+                    return Some(who.into());
+                }
+            }
+            if let Some(who) = map.get("contributor_id").and_then(Value::as_str) {
+                return Some(who.into());
+            }
+            map.values().find_map(who_it_signs_for)
+        }
+        Value::Array(items) => items.iter().find_map(who_it_signs_for),
+        _ => None,
+    }
+}
+
+/// The id a design is served by, hosted: its place in the list.
+fn id(n: usize) -> String {
+    format!("{:016x}", 0x1000 + n)
+}
+
+/// How a call is sent, either way: the tool, the arguments and the metadata; the answer, as a capture keeps one.
+type Send<'a> = Box<dyn FnMut(&str, &Value, Option<&Value>) -> Value + 'a>;
+
+/// The captured design `n`, started as reflow2's was and sent its calls.
+fn played(
+    way: Way,
+    n: usize,
+    design: &Captured,
+    hosted: Option<&Hosted>,
+    folder: &Path,
+    here: &mut AsHere,
+) -> Found {
+    let mut found = Found::default();
+    let mut so_far = SoFar::default();
+    let place = folder.join(n.to_string());
+    let mut own = None;
+    let mut session: Send = match hosted {
+        Some(hosted) => {
+            let mut session = hosted.open(&id(n));
+            Box::new(move |tool, args, meta| session.call(tool, args, meta))
+        }
+        None => {
+            std::fs::create_dir_all(&place).unwrap();
+            let mut session = Session::start(&place, &["--graph-path", ".flo2/graph"]);
+            if design.read_only {
+                // Made first: a program started for reading only makes no design.
+                session.stop();
+                session = Session::start(&place, &["--graph-path", ".flo2/graph", "--read-only"]);
+            }
+            if let Some(export) = &design.export {
+                std::fs::write(place.join("in.json"), export.to_string()).unwrap();
+                let taken = session.call("import_graph", &json!({"path": "in.json"}), None);
+                assert_ne!(
+                    taken["result"]["isError"],
+                    json!(true),
+                    "{}: {taken}",
+                    design.name
+                );
+            }
+            own = Some(place.clone());
+            Box::new(move |tool, args, meta| session.call(tool, args, meta))
+        }
+    };
+    let mut seat = 0;
+    let mut sent = |tool: &str, args: &Value, meta: Option<&Value>| {
+        seat += 1;
+        let mut meta = meta.cloned();
+        if way == Way::Hosted {
+            let mut sends = json!({"reflow2/seat": format!("seat-{seat}"), "reflow2/readable_graph_ids": [id(n)]});
+            if let Some(who) = who_it_signs_for(args) {
+                sends["reflow2/writes_for"] = json!(who);
+            }
+            for (name, value) in meta.iter().flat_map(|m| m.as_object().unwrap()) {
+                sends[name] = value.clone();
+            }
+            meta = Some(sends);
+        }
+        session(tool, args, meta.as_ref())
+    };
+    let mut this = None;
+    for (i, call) in design.calls.iter().enumerate() {
+        for (tool, args) in &call.before {
+            let made = sent(tool, args, None);
+            so_far.heard(&Answer::of_the_protocol(&made));
+            assert!(
+                made.get("error").is_none() && made["result"]["isError"] != json!(true),
+                "{}, before {}: {tool} was refused: {made}",
+                design.name,
+                call.label
+            );
+        }
+        let tool = call.call["tool"].as_str().unwrap();
+        // What a call says of the design it is on, and of a prompt it was given, is this design's and this prompt's.
+        let mut text = so_far.here(&call.call["args"].to_string());
+        if text.contains("<this design>") {
+            let this = this.get_or_insert_with(|| {
+                let who = sent("design_identity", &json!({}), None);
+                let this = who["result"]["structuredContent"]["graph_id"]
+                    .as_str()
+                    .unwrap();
+                so_far.prompts.insert("<this design>".into(), this.into());
+                this.to_string()
+            });
+            text = text.replace("<this design>", this);
+        }
+        let args: Value = serde_json::from_str(&text).unwrap();
+        // The one tool not kept that a capture calls: `add_epoch` moves an epoch's status here.
+        let made = if tool == "set_epoch_status" {
+            sent(
+                "add_epoch",
+                &json!({"id": args["epoch_id"], "status": args["status"]}),
+                None,
+            )
+        } else {
+            sent(tool, &args, call.call.get("meta"))
+        };
+        let ours = Answer::of_the_protocol(&made);
+        let theirs = match (way, &call.served_for_others) {
+            (Way::Hosted, Some(hosted)) => Answer::of_the_protocol(hosted),
+            _ => Answer::captured(&call.call),
+        };
+        found.calls += 1;
+        let at = (
+            design.capture.as_str(),
+            design.name.as_str(),
+            call.label.as_str(),
+        );
+        let differ = here.differences(at, &call.call, &theirs, &ours, &mut so_far);
+        if !differ.is_empty() {
+            found.differences.push(format!(
+                "{way:?}: {} / {} / {} (call {i}), {tool} {}\n  {}",
+                design.capture,
+                design.name,
+                call.label,
+                text.chars().take(200).collect::<String>(),
+                differ.join("\n  ")
+            ));
+        }
+    }
+    drop(session);
+    if let Some(place) = own {
+        let _ = std::fs::remove_dir_all(place);
+    }
+    found
+}
+
+/// A design for the hosted program to serve, made in `folder` by the import a client calls. It is made here and not by a
+/// program started for each, as `a_client::make` does: over a thousand starts are most of the pass's time.
+fn make(program: &Program, folder: &Path, id: &str, export: Option<&Value>) {
+    let folder = folder.join(".reflow2");
+    std::fs::create_dir_all(&folder).unwrap();
+    let place = Place::Folder(folder.join("graph"));
+    let store = Store::open(&place, &callpath::key_spaces(), OpenMode::MakeNew).expect("a store");
+    let design =
+        callpath::put_together(&place, store, Some((id.into(), id.into()))).expect("a design");
+    let identity = json!({"graph_id": id, "label": id, "origin": "adopted", "minted_by": "the acceptance pass"});
+    std::fs::write(folder.join("graph.id.json"), identity.to_string()).unwrap();
+    if let Some(export) = export {
+        let mut document = export.clone();
+        document["graph_id"] = json!(id);
+        let connection = Connection {
+            way: WayOfRunning::OwnMachine,
+            allows: Allows {
+                open_files: false,
+                reach_out: false,
+                read_only: false,
+            },
+            protocol_version: None,
+            client: None,
+            program_version: callpath::VERSION,
+            program_stale: Some(false),
+            through_shell: false,
+            working_folder: None,
+            serves_many: false,
+            machine: "box-a".into(),
+        };
+        let args = json!({"document": document}).as_object().cloned();
+        let facts = CallFacts::nobody_named();
+        let taken = program.run_call(
+            &design,
+            "import_graph",
+            args,
+            &connection,
+            &facts,
+            &Counts::default(),
+        );
+        let taken = taken.expect("the import ran");
+        assert_ne!(taken.is_error, Some(true), "{:?}", taken.content);
+    }
+    design.take_apart().unwrap().close().unwrap();
+}
+
+/// Every captured design played one way, by as many workers as the machine has processors, at most eight.
+fn pass(way: Way) -> Found {
+    let started = Instant::now();
+    let only = std::env::var("ONLY").unwrap_or_default();
+    let designs: Vec<Captured> = all()
+        .into_iter()
+        .filter(|d| !NOT_MADE.iter().any(|(capture, _, _)| *capture == d.capture))
+        .filter(|d| format!("{}/{}", d.capture, d.name).contains(&only))
+        // Hosted, one program serves every design, for writing.
+        .filter(|d| way == Way::InputAndOutput || !d.read_only)
+        .collect();
+    let folder = Folder::new(if way == Way::Hosted { "h" } else { "o" });
+    let workers = std::thread::available_parallelism().map_or(2, |n| n.get().clamp(2, 8));
+    let in_turn = |work: &(dyn Fn(usize, &Captured, &mut AsHere) + Sync)| {
+        let next = AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for _ in 0..workers {
+                scope.spawn(|| {
+                    let mut here = AsHere::new();
+                    here.hosted = way == Way::Hosted;
+                    loop {
+                        let n = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(design) = designs.get(n) else { return };
+                        work(n, design, &mut here);
+                    }
+                });
+            }
+        });
+    };
+    let hosted = (way == Way::Hosted).then(|| {
+        let program = Program::new(callpath::VERSION).expect("the call path");
+        in_turn(&|n, design, _| {
+            make(
+                &program,
+                &folder.0.join(n.to_string()),
+                &id(n),
+                design.export.as_ref(),
+            )
+        });
+        println!("made in {:.1} s", started.elapsed().as_secs_f64());
+        Hosted::start(&folder.0, Some(GATEWAY))
+    });
+    let whole = Mutex::new(Found::default());
+    in_turn(&|n, design, here| {
+        here.met.clear();
+        here.calls_met.clear();
+        let one = played(way, n, design, hosted.as_ref(), &folder.0, here);
+        let mut whole = whole.lock().unwrap();
+        whole.calls += one.calls;
+        whole.differences.extend(one.differences);
+        for (rule, times) in &here.met {
+            *whole.met.entry(rule).or_default() += times;
+        }
+        whole.rows.extend(&here.calls_met);
+    });
+    let mut whole = whole.into_inner().unwrap();
+    whole.designs = designs.len();
+    println!(
+        "TIME {way:?}: {} designs, {} calls, {} differ, {workers} workers, {:.1} s",
+        designs.len(),
+        whole.calls,
+        whole.differences.len(),
+        started.elapsed().as_secs_f64()
+    );
+    whole
+}
+
+fn held(way: Way, whole: &Whole) {
+    let mut found = pass(way);
+    found.differences.sort();
+    if let Ok(path) = std::env::var("SAID") {
+        std::fs::write(
+            PathBuf::from(path).join(format!("{way:?}.txt")),
+            found.differences.join("\n\n"),
+        )
+        .unwrap();
+    }
+    assert!(
+        found.differences.is_empty(),
+        "{} of {} calls are answered otherwise than reflow2 0.105.0 answers them, and nothing names it:\n{}",
+        found.differences.len(),
+        found.calls,
+        found
+            .differences
+            .iter()
+            .take(12)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    if std::env::var("ONLY").is_ok_and(|only| !only.is_empty()) {
+        return;
+    }
+    // A difference no call meets any more is taken out of the list, not left there.
+    let not_met: Vec<&str> = whole.not_met.iter().map(|(rule, _)| *rule).collect();
+    let rules = RULES.iter().map(|(rule, _)| *rule);
+    let missed: Vec<&str> = rules.filter(|rule| !found.met.contains_key(rule)).collect();
+    assert_eq!(missed, not_met, "the rules no call meets");
+    let here = AsHere::new();
+    let missed = here.calls().iter().enumerate().filter(|(n, row)| {
+        let of_this_way = match way {
+            Way::InputAndOutput => row["hosted"] != json!(true),
+            Way::Hosted => row["hosted"] == json!(true),
+        };
+        of_this_way && !found.rows.contains(n)
+    });
+    let missed: Vec<&Value> = missed.map(|(_, row)| row).collect();
+    assert!(
+        missed.is_empty(),
+        "rows of answered_otherwise.json no call meets: {missed:#?}"
+    );
+    let counted = (found.designs, found.calls, found.rows.len());
+    assert_eq!(
+        counted,
+        (whole.designs, whole.calls, whole.rows),
+        "the designs, the calls and the rows met"
+    );
+}
+
+#[test]
+fn every_captured_call_is_answered_as_reflow2_answers_it_over_input_and_output() {
+    held(Way::InputAndOutput, &OVER_INPUT_AND_OUTPUT);
+}
+
+#[test]
+fn every_captured_call_is_answered_as_reflow2_answers_it_hosted_behind_the_gateway() {
+    held(Way::Hosted, &HOSTED);
+}
+
+#[test]
+fn what_is_not_made_here_is_counted_and_said_with_why() {
+    for (capture, calls, why) in NOT_MADE {
+        let designs = all()
+            .into_iter()
+            .filter(|design| design.capture == *capture);
+        assert_eq!(
+            designs.map(|design| design.calls.len()).sum::<usize>(),
+            *calls,
+            "{capture}: {why}"
+        );
+    }
+}
