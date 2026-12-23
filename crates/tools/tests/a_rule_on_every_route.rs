@@ -174,6 +174,7 @@ fn carries(answer: &Answer, words: &str) -> bool {
         Answer::Refusal(s)
         | Answer::BadArguments(s)
         | Answer::BadArgumentsWithData(s, _)
+        | Answer::NotAllowed(s)
         | Answer::Failure(s) => s.contains(words),
         Answer::Reply(Reply::Data(map)) => map.values().any(|v| within(v, words)),
         Answer::Reply(_) => false,

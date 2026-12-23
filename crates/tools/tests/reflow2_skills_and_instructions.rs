@@ -106,6 +106,7 @@ fn ask(open: &Assembled, tool: &str, args: &Value, files: Files) -> Asked {
         Answer::Refusal(w)
         | Answer::BadArguments(w)
         | Answer::BadArgumentsWithData(w, _)
+        | Answer::NotAllowed(w)
         | Answer::Failure(w) => Err(w),
     };
     Asked {
@@ -587,7 +588,12 @@ fn the_opening_text_is_reflow2s_less_what_is_not_carried() {
     assert!(in_memory.starts_with("🛑 THIS DESIGN IS EPHEMERAL."));
     assert!(in_memory.ends_with(on_a_place));
     let (head, list) = on_a_place.split_once("\n\nSKILLS ARE SERVED").unwrap();
-    let head = head.replace(NUDGE, "");
+    let head = head.replace(NUDGE, "").replace(
+        "TO LEARN WHERE THIS DESIGN STANDS",
+        // flo2-core's own sentence, agreed by the owner on 2026-12-23 (interface 10, section 8).
+        "Never write what a licensed professional must sign, such as a stamped drawing, a permit or a safety \
+         certificate: record what it must meet, and who signs it. TO LEARN WHERE THIS DESIGN STANDS",
+    );
     let mut lines = list.lines();
     let heading = lines.next().unwrap().replace(
         " (`list_skills` has full triggers; `find_skills` finds one by its job)",

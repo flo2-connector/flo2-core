@@ -52,14 +52,10 @@ const PRINCIPLES: [&str; 12] = [
 ];
 
 /// The principles whose check is not a test of this repository, and the words that say what it is instead.
-const NO_TEST: [(&str, &str); 3] = [
+const NO_TEST: [(&str, &str); 2] = [
     (
         "req:a-default-must-not-assert-what-nobody-chose",
         "Set aside until flo2-core is accepted",
-    ),
-    (
-        "req:the-agent-never-authors-what-requires-accountable-sign-off",
-        "Waits for the owner's word on one sentence",
     ),
     (
         "req:the-user-never-needs-systems-engineering",
@@ -496,6 +492,36 @@ fn a_requirement_says_whether_it_was_stated_split_from_another_or_brought_in_by_
             );
         }
     }
+}
+
+/// Split with the names a person would use, the child is the piece and the parent the whole (the owner's word of
+/// 2026-12-23): reflow2 0.105.0 records the two the other way round, and marks the whole as split from its piece.
+#[test]
+fn a_requirement_split_by_the_names_child_and_parent_is_split_that_way_round() {
+    let mill = Mill::new();
+    for (id, name) in [
+        ("req:flour", "The mill grinds flour"),
+        ("req:fine", "The flour is fine"),
+    ] {
+        mill.call(
+            "add_requirement",
+            json!({"id": id, "name": name, "statement": format!("{name}, every day.")}),
+        );
+    }
+    mill.call(
+        "draw_edges",
+        json!({"edges": [{"tool": "decomposes", "arguments": {"child_id": "req:fine", "parent_id": "req:flour"}}]}),
+    );
+    let (piece, links) = mill.read("req:fine");
+    assert_eq!(piece["lineage"], "decomposed");
+    let up = ("DECOMPOSES", "req:flour");
+    assert!(
+        links
+            .iter()
+            .any(|(kind, other, _)| (kind.as_str(), other.as_str()) == up),
+        "{links:?}"
+    );
+    assert_eq!(mill.read("req:flour").0["lineage"], "original");
 }
 
 /// A hidden character, which a person does not see and a machine reads.

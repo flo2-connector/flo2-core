@@ -21,6 +21,10 @@ const STANDING_RULES: &str = "reflow2 is the persistent, coherent design brain. 
      exact error first; the moment you are about to write down WHY, call `get_skill root-cause` and follow it before \
      the cause is written. ";
 
+/// What an agent does not write, agreed by the owner on 2026-12-23. flo2-core's own (interface 10, section 8).
+const NOT_THE_AGENTS: &str = "Never write what a licensed professional must sign, such as a stamped drawing, a \
+     permit or a safety certificate: record what it must meet, and who signs it. ";
+
 /// Where to learn where the design stands, before the first call (reflow2's `FIRST_READ_CUE`).
 const FIRST_READ_CUE: &str = "TO LEARN WHERE THIS DESIGN STANDS, `search_design` \"current state\" (or \"status \
      as of\") first: about 2 KB for ten hits, and the newest is the one in force. Then, if your reading allows, \
@@ -35,7 +39,7 @@ const SKILLS_HEAD: &str = "SKILLS ARE SERVED, NOT INSTALLED, and NOT auto-loaded
 pub fn fixed_text() -> &'static str {
     static TEXT: OnceLock<String> = OnceLock::new();
     TEXT.get_or_init(|| {
-        let mut out = format!("{STANDING_RULES}{FIRST_READ_CUE}\n\n{SKILLS_HEAD}");
+        let mut out = format!("{STANDING_RULES}{NOT_THE_AGENTS}{FIRST_READ_CUE}\n\n{SKILLS_HEAD}");
         for skill in crate::on_the_rest::skill_texts::served_skills() {
             out.push_str("\n- ");
             out.push_str(skill.name);

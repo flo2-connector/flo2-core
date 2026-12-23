@@ -28,6 +28,7 @@ pub(crate) fn from_answer(answer: Answer) -> Result<CallToolResult, ErrorData> {
         Answer::BadArgumentsWithData(words, data) => {
             Err(ErrorData::invalid_params(words, Some(data)))
         }
+        Answer::NotAllowed(words) => Err(ErrorData::invalid_request(words, None)),
         Answer::Failure(words) => Err(ErrorData::internal_error(words, None)),
     }
 }
@@ -39,16 +40,19 @@ pub fn refused_before_running(words: String) -> CallToolResult {
 }
 
 /// A tool name the list does not hold, in reflow2's words, as a protocol error. reflow2 points to
-/// `find_tools`; while that tool was not served (it came with build 6 of 8), the served tools were named
-/// instead, so the refusal never pointed to a tool that is not there.
+/// what the name was near and then to `find_tools`; while that tool was not served (it came with build 6 of 8), the
+/// served tools were named instead, so the refusal never pointed to a tool that is not there.
 pub(crate) fn unknown_tool(name: &str) -> ErrorData {
     ErrorData::invalid_params(
-        format!(
-            "tool not found: no tool named `{name}` is served.{}",
-            where_to_look()
-        ),
+        format!("tool not found: {}{}", not_served(name), where_to_look()),
         None,
     )
+}
+
+/// That no tool has this name, and what the name was near, in reflow2's words (interface 10, section 8). `host` says the
+/// same of a name asked for from the shell.
+pub fn not_served(name: &str) -> String {
+    tools::unknown_tool::refused(name)
 }
 
 /// What a refusal of an unknown tool says to do next.
