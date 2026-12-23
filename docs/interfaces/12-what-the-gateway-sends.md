@@ -245,6 +245,11 @@ For step 4.
   and one it does not is not (`crates/host/tests/over_http.rs`). Since step 3 a call aimed at such a member is
   refused in the same words, and a read of every design names it and does not ask it (the same file,
   `a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read`).
+- Nothing of a design the caller may not read comes back from any tool, a hub's reads included: no record, no count,
+  no hint, and not whether it is there (added 2026-12-23). Built the same day (build 8, step 8):
+  `crates/host/tests/a_marked_record.rs`, where every tool the list names is called with arguments made from what the
+  list says it takes, so a tool added later is called too, and each answer is held to the one given where no such
+  design is served.
 - With no gateway named at start, a settling call is refused and a read is answered. Built on 2026-12-21 (build 7,
   step 4): `crates/host/tests/over_http.rs`, `with_no_gateway_a_call_reads_and_proposes_and_cannot_sign_or_settle`.
 - Nothing the gateway sends with one call is seen by the next (section 3; added 2026-12-21). Built the same day:
