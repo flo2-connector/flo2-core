@@ -32,7 +32,7 @@
 //! it, and that list only gets shorter too.
 //!
 //! What this file cannot see: a method called on a value whose type is never named, and what a plain type's own
-//! method does. A function counts as asked when one of its name is called in those tests: which type it was called on
+//! method does, but for the ones that read a design, which are listed by name ([`READS_A_DESIGN`]) and are real. A function counts as asked when one of its name is called in those tests: which type it was called on
 //! is not read. `store`'s stand-in holds the real in-memory store inside, with failures put in, and the stand-ins for
 //! the results of `views` build and read with the functions of `views` itself: a module tested on them is tested with
 //! no name of the real thing, not with none of its lines run.
@@ -99,6 +99,7 @@ const ALONE: &[Alone] = &[
             "tests/list_of_changes.rs",
             "tests/read_view_and_write_batch.rs",
             "tests/the_smaller_asks.rs",
+            "tests/the_stand_in_batch.rs",
             "tests/the_stand_in_design.rs",
             "tests/words_and_answers.rs",
             "src/clean.rs",
@@ -149,6 +150,58 @@ const ALONE: &[Alone] = &[
         ],
         not_asked: &[],
     },
+    // On the stand-in design, whose batch it writes through, the stand-in results of `views` and the stand-in for the one
+    // ask it makes of the text index. No function of it opens anything. `tests/the_real_design.rs` runs the checks of
+    // `tests/common/mod.rs` on the real three too and holds what they leave to be the same.
+    Alone {
+        module: "kinds",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[
+            "tests/common/mod.rs",
+            "tests/alone.rs",
+            "tests/built_reading.rs",
+            "src/artifact/checksums.rs",
+            "src/artifact/drift.rs",
+            "src/artifact/register.rs",
+            "src/capability.rs",
+            "src/change_event.rs",
+            "src/claims.rs",
+            "src/common/bulk.rs",
+            "src/common/credit.rs",
+            "src/common/definitions.rs",
+            "src/common/fields.rs",
+            "src/common/keep_prior.rs",
+            "src/common/owners_word.rs",
+            "src/common/pin.rs",
+            "src/common/prose.rs",
+            "src/common/resolve.rs",
+            "src/common/who_acted.rs",
+            "src/component.rs",
+            "src/constraint.rs",
+            "src/decision.rs",
+            "src/decision/acknowledge.rs",
+            "src/epoch.rs",
+            "src/epoch/close.rs",
+            "src/epoch/includes_all.rs",
+            "src/epoch/plan.rs",
+            "src/finding.rs",
+            "src/interface.rs",
+            "src/project_start.rs",
+            "src/question.rs",
+            "src/requirement.rs",
+            "src/requirement/handoff.rs",
+            "src/testing.rs",
+            "src/typed_links.rs",
+            "src/typed_links/draw.rs",
+            "src/typed_links/flow_step.rs",
+            "src/typed_links/schedule.rs",
+            "src/typed_links/spine.rs",
+            "src/verification.rs",
+            "src/verification/reconciled.rs",
+        ],
+        not_asked: &[],
+    },
     // On a view of two lists and a stand-in for what the kinds say, both written in its own tests.
     Alone {
         module: "reconcile",
@@ -178,20 +231,15 @@ struct NotYet {
 
 /// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
 /// written so that it is tested alone from its first change.
-const ALLOWED_NOT_YET: usize = 7;
+const ALLOWED_NOT_YET: usize = 6;
 
 const NOT_YET: &[NotYet] = &[
-    NotYet {
-        module: "kinds",
-        needs: &["graph", "search", "views"],
-        why: "its constructors and rules write through a real batch, over a view, the kept results and the text \
-              index of a real open design",
-    },
     NotYet {
         module: "checks",
         needs: &["kinds", "views"],
         why: "it reads the design and the kept results through stand-ins; but it asks functions of `kinds` \
-              directly, listed below, and one of `views` that says whether a record is withdrawn",
+              directly, listed below, and two of `views`: whether a record is withdrawn, and a network built on \
+              the ask",
     },
     NotYet {
         module: "exchange",
@@ -286,9 +334,12 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::CommitView",
             "graph::InStepConsumer",
             "graph::Reader",
+            "graph::RunsRules",
             "graph::TellsFollowers",
             "graph::TellsInStep",
-            // Values. A bell is a function the module below is handed, and a read counter a count a test begins at zero.
+            "graph::Writer",
+            // Values. A bell is a function the module below is handed, a read counter a count a test begins at zero, and a
+            // rule a name, a type and a function, which does nothing until a batch runs it.
             "graph::Bell",
             "graph::ById",
             "graph::Change",
@@ -298,19 +349,31 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::ConsumerFailure",
             "graph::ConsumerId",
             "graph::DerivedState",
+            "graph::Established",
+            "graph::Expect",
+            "graph::Fields",
             "graph::FollowerId",
             "graph::GraphError",
             "graph::Link",
+            "graph::LinkPut",
             "graph::ListsAfter",
             "graph::Place",
             "graph::Properties",
             "graph::ReadCounter",
             "graph::ReadKind",
             "graph::Record",
+            "graph::RecordPut",
+            "graph::Rule",
+            "graph::Scope",
             "graph::StopSignal",
             "graph::Stream",
             "graph::Value",
-            // Functions of their arguments alone. `props` writes properties out: it is `schema`'s, handed on.
+            "graph::WriterFacts",
+            "graph::Written",
+            // Functions of their arguments alone. `props` writes properties out, and `dates` is the reckoning of days: both
+            // are `schema`'s, handed on.
+            "graph::content_hash",
+            "graph::dates",
             "graph::fnv1a",
             "graph::props",
         ],
@@ -323,14 +386,29 @@ const PLAIN: &[(&str, &[&str])] = &[
             "views::Results",
             "views::keep",
             "views::kept",
-            // Values.
+            // Values. The definitions are the tables `kinds` writes out for `views`.
+            "views::Chains",
             "views::Count",
+            "views::Definitions",
             "views::Derived",
             "views::Direction",
             "views::Neighbour",
             "views::Network",
             "views::NetworkDefinition",
             "views::ViewsError",
+            "views::Withdrawn",
+        ],
+    ),
+    (
+        "search",
+        &[
+            // The trait a stand-in answers.
+            "search::ReadsAlike",
+            // Values: the table `kinds` writes out for `search`, a record handed in to be scored, and what is said of a
+            // rebuild.
+            "search::BatchRecord",
+            "search::Definitions",
+            "search::Rebuilt",
         ],
     ),
     (
@@ -347,8 +425,23 @@ const PLAIN: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// The functions of a plain value that are not plain themselves: each reads a design, so whoever calls one runs the
+/// real code of that module. The second word says whether it is called on a value, `definition.is_withdrawn_in(`, where
+/// the type is not written: then the call alone names it.
+const READS_A_DESIGN: &[(&str, bool)] = &[
+    ("views::Network::build", false),
+    ("views::Withdrawn::is_withdrawn_in", true),
+];
+
+fn reads_a_design(name: &str) -> bool {
+    READS_A_DESIGN.iter().any(|(of, _)| *of == name)
+}
+
 /// Whether a name of another module, written whole, is plain.
 fn is_plain(name: &str) -> bool {
+    if reads_a_design(name) {
+        return false;
+    }
     let last = name.rsplit("::").next().unwrap_or(name);
     let a_constant = last.len() > 1
         && last.starts_with(|c: char| c.is_ascii_uppercase())
@@ -650,6 +743,13 @@ impl Reader<'_> {
             if after_a_dot || steps.len() > 1 {
                 self.found.called_on.insert(last.clone());
             }
+            let on_a_value = READS_A_DESIGN.iter().filter(|(_, by_a_dot)| *by_a_dot);
+            for (whole, _) in on_a_value.filter(|_| after_a_dot) {
+                let module = whole.split("::").next().unwrap_or("");
+                if whole.ends_with(&format!("::{last}")) && self.below.contains(module) {
+                    self.use_in((*whole).to_string(), function);
+                }
+            }
             self.found.calls.insert(last);
         }
         if steps.iter().any(|step| step == "stand_in") {
@@ -718,7 +818,12 @@ fn real(uses: &Uses) -> Uses {
     for (name, functions) in uses {
         let a_stand_in = name.split("::").nth(1) == Some("stand_in");
         if !is_plain(name) && !a_stand_in {
-            out.entry(cut_to_a_type(name))
+            let said = if reads_a_design(name) {
+                name.clone()
+            } else {
+                cut_to_a_type(name)
+            };
+            out.entry(said)
                 .or_default()
                 .extend(functions.iter().cloned());
         }
@@ -1381,6 +1486,21 @@ fn a_real_name_in_the_source_of_a_module_listed_as_alone_fails_wherever_it_stand
     // Code built for tests, and a module's own name that reads the same, are not it.
     let own = "#[cfg(test)] mod tests { use graph::View; fn f(x: View) {} } fn g() { crate::graph::View; }";
     assert_eq!(judged(own), Vec::<String>::new());
+}
+
+#[test]
+fn a_function_of_a_plain_value_that_reads_a_design_is_real() {
+    let judged = |lib: &str| {
+        let files = [("src/lib.rs", lib)];
+        source_of(&made_up(&files, &["views"], &[])).real
+    };
+    let named = |lib: &str| judged(lib).into_keys().collect::<Vec<_>>();
+    let table = "use views::Withdrawn; fn table() -> Withdrawn { Withdrawn { by_type: t() } }";
+    assert_eq!(named(table), Vec::<String>::new());
+    let asked = "fn f(d: &views::Withdrawn) { d.is_withdrawn_in(view, id); }";
+    assert_eq!(named(asked), ["views::Withdrawn::is_withdrawn_in"]);
+    let built = "use views::Network; fn f(n: &Network) { Network::build(view, def); }";
+    assert_eq!(named(built), ["views::Network::build"]);
 }
 
 #[test]
