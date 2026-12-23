@@ -78,13 +78,26 @@ const AS_AN_ITEM: &str = "links flo2-core draws only as `draw_edges` items, not 
      10, section 8)";
 const SOME_AS_ITEMS: &str = "tools flo2-core does not keep, some of them links it draws only as `draw_edges` items \
      (interface 10, section 8)";
+const SKILL_NOT_KEPT: &str = "a skill of reflow2's flo2-core does not serve (interface 10, rule 7 and section 8; \
+     since 2026-12-22)";
+const TOOL_AND_SKILL: &str =
+    "a tool and a skill of reflow2's flo2-core does not keep (interface 10, section 8)";
+/// The skills of reflow2's that a row of [`REWORDED`] names. `names_only_served.rs` holds that no text names one.
+const SKILLS: [&str; 5] = [
+    "establish-taxonomy",
+    "impact-check",
+    "kpp-proposal",
+    "retire-from-design",
+    "why",
+];
 const NOT_EVALUATED: &str = "a report reading a line of reasoning, which flo2-core stores and does not evaluate \
      (interface 10, section 8)";
 
 /// Each place where flo2-core's words differ from reflow2's in a tool's entry: the tool; the place (its
-/// `description`, an `argument`, one of `$defs`, or the shape of its reply, `outputSchema`); the tools of reflow2's the words leave out; and why: they are
-/// tools flo2-core does not keep, links it draws only as `draw_edges` items, some of each, or the words say a report
-/// reads a line of reasoning. Each difference is made by one or more rows of `tools::list::EDITS`.
+/// `description`, an `argument`, one of `$defs`, or the shape of its reply, `outputSchema`); the tools and skills of
+/// reflow2's the words leave out; and why: they are skills it does not serve, tools it does not keep, links it draws
+/// only as `draw_edges` items, some of each, or the words say a report reads a line of reasoning. Each
+/// difference is made by one or more rows of `tools::list::EDITS`.
 const REWORDED: &[(&str, &str, &[&str], &str)] = &[
     (
         "acknowledge_gaps",
@@ -101,14 +114,20 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
     (
         "add_change_event",
         "argument rationale_basis",
-        &["confirmation_ledger"],
-        NOT_KEPT,
+        &["confirmation_ledger", "why"],
+        TOOL_AND_SKILL,
     ),
     (
         "add_component",
         "description",
         &["contain_component", "hierarchy_issues"],
         SOME_AS_ITEMS,
+    ),
+    (
+        "add_component",
+        "argument kind",
+        &["establish-taxonomy"],
+        SKILL_NOT_KEPT,
     ),
     (
         "add_component",
@@ -119,8 +138,8 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
     (
         "add_constraint",
         "description",
-        &["budget_report"],
-        NOT_KEPT,
+        &["budget_report", "kpp-proposal"],
+        TOOL_AND_SKILL,
     ),
     (
         "add_constraint",
@@ -240,6 +259,18 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
     ),
     ("create_edges", "description", &["constrains"], AS_AN_ITEM),
     (
+        "delete_node",
+        "description",
+        &["retire-from-design"],
+        SKILL_NOT_KEPT,
+    ),
+    (
+        "delete_node",
+        "argument node_type",
+        &["retire-from-design"],
+        SKILL_NOT_KEPT,
+    ),
+    (
         "design_identity",
         "description",
         &["mirror_surface"],
@@ -348,6 +379,12 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
         "description",
         &["decomposes"],
         AS_AN_ITEM,
+    ),
+    (
+        "snapshot_before_change",
+        "description",
+        &["impact-check"],
+        SKILL_NOT_KEPT,
     ),
     (
         "unclaimed_findings",
@@ -693,19 +730,22 @@ fn each_reworded_place_leaves_out_the_tools_it_names_and_nothing_flo2_core_serve
             out.join("\n")
         };
         let (ours, theirs) = (words(&ours), words(&theirs));
-        // Why is read from the names: links `draw_edges` draws, tools not kept, or some of each.
+        // Why is read from the names: skills not served, links `draw_edges` draws, tools not kept, or some of each.
         let items = left_out.iter().filter(|n| RUNS.contains(*n)).count();
-        let expected = match (*why == NOT_EVALUATED, items) {
-            (true, _) => NOT_EVALUATED,
-            (false, 0) => NOT_KEPT,
-            (false, n) if n == left_out.len() => AS_AN_ITEM,
-            (false, _) => SOME_AS_ITEMS,
+        let skills_named = left_out.iter().filter(|n| SKILLS.contains(*n)).count();
+        let expected = match (*why == NOT_EVALUATED, skills_named, items) {
+            (true, _, _) => NOT_EVALUATED,
+            (false, 0, 0) => NOT_KEPT,
+            (false, 0, n) if n == left_out.len() => AS_AN_ITEM,
+            (false, 0, _) => SOME_AS_ITEMS,
+            (false, n, _) if n == left_out.len() => SKILL_NOT_KEPT,
+            (false, _, _) => TOOL_AND_SKILL,
         };
         assert_eq!(*why, expected, "{tool}: {place}");
         for name in *left_out {
             assert!(
-                names.contains(*name),
-                "{tool}: `{name}` is not one of reflow2's tools"
+                names.contains(*name) || SKILLS.contains(name) && skills::find(name).is_none(),
+                "{tool}: `{name}` is not one of reflow2's tools, nor one of its skills not served here"
             );
             assert!(!kept.contains(name), "{tool}: `{name}` is kept");
             assert!(

@@ -161,11 +161,11 @@ while both forms are made into the reply on a design of 1,000 records. `names_on
 so the words of `member` are read for a tool that is not kept, as the skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-22 with the 74 tools: 292,136 bytes in the plain form and 337,822 in a hub's, `member` adding 45,686
-(283,891 and 328,328 with the 72 tools of build 7, step 6; 279,307 and 322,510 with the 70 tools of build 6). The
-design states no limit on it: interface 10, section 9, asks that it be measured and brought to the owner if it is
-too large for an agent's context. The test of `host` holds both numbers, so a change to the list moves them here
-too.
+2026-12-22 with the 74 tools: 291,980 bytes in the plain form and 337,666 in a hub's, `member` adding 45,686
+(292,136 and 337,822 earlier that day, when some descriptions still named a skill that is not served; 283,891 and
+328,328 with the 72 tools of build 7, step 6; 279,307 and 322,510 with the 70 tools of build 6). The design states
+no limit on it: interface 10, section 9, asks that it be measured and brought to the owner if it is too large for an
+agent's context. The test of `host` holds both numbers, so a change to the list moves them here too.
 
 ### What flo2-core adds to a reflow2 tool
 
@@ -1080,8 +1080,9 @@ The reply keeps reflow2's fields.
   `find_tools`).
 - **The named differences of L5, measured** (`crates/tools/tests/find_tools.rs`, against reflow2 0.105.0's answers
   to the 297 questions its own tests of `find_tools` ask, captured into `tests/captured/find_tools.json`). The tool
-  reflow2 put first among the tools listed is first here for 269; the 28 others are listed in the test, each with
-  both tools (measured on 2026-12-22 with the 74 tools; 270 and 27 with the 72 tools of build 7, step 6; 269 and 28
+  reflow2 put first among the tools listed is first here for 268; the 29 others are listed in the test, each with
+  both tools (measured on 2026-12-22 with the 74 tools; 269 and 28 earlier that day, when some
+  descriptions still named a skill that is not served; 270 and 27 with the 72 tools of build 7, step 6; 269 and 28
   with the 70 tools of build 6). Reckoned again outside the build with those 70, reflow2's own words for the same
   tools moved the same 28, to the same tool in 26: the change comes from weighing the words over the tools listed
   instead of about 200, and in two the edited words move it again. The marks a field's word or a type's name puts on
@@ -1295,6 +1296,11 @@ overwrite no longer offers `compare_designs`; and the descriptions in the list a
 flo2-core does not keep (`list::EDITS`, applied as the list is read, so `list.json` stays as captured; interface 10,
 section 8). `tests/names_only_served.rs` holds it: every string in the crates' code is read for a name among
 reflow2's 200 tools that is not served, and every description for one that is not kept.
+
+Since 2026-12-22 the same is held for skills (interface 10, rule 7 and section 8): `EDITS` also says otherwise where
+a description names a skill of reflow2's 36 that `get_skill` does not serve, and `names_only_served.rs` reads every
+text for one. `skills_named` there tells a skill's name from a plain word, and `NOT_A_SKILL` lists each word that
+reads as one and is none, with why.
 
 On 2026-12-09 the owner settled how `draw_edges` comes: in two changes, the first running 25 of reflow2's 30 typed
 link tools and refusing the other five as not run yet, the second running those five (detailed design 6). An item's arguments are checked before

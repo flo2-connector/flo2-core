@@ -57,10 +57,51 @@ fn canonical(v: &J) -> String {
     }
 }
 
-/// The SHA-256 of a value's canonical JSON, as hex.
+/// The words of a description that flo2-core says otherwise, as reflow2 0.105.0 says them and as
+/// flo2-core does: each names a skill flo2-core does not serve (interface 10, rule 7 and section 8; since
+/// 2026-12-22). Read back into reflow2's words before an answer is compared, so every other word is still held.
+const SAID_OTHERWISE: [(&str, &str); 4] = [
+    (
+        "a small case where its bound fails (work-a-proof-hole). The search map",
+        "a small case where its bound fails. The search map",
+    ),
+    (
+        "The retire-from-design skill (/retire-from-design) walks it, and asks the question that decides it: was \
+         this ever true?",
+        "The question that decides it: was this ever true?",
+    ),
+    (
+        "the `why` skill's interview of a system's designer",
+        "an interview of a system's designer",
+    ),
+    (
+        "session-scoped by its own description, the parallel-work skill says release at checkout, and on a",
+        "session-scoped by its own description, and on a",
+    ),
+];
+
+/// `v` with flo2-core's words of [`SAID_OTHERWISE`] read back into reflow2's.
+fn as_reflow2_says(v: J) -> J {
+    match v {
+        J::String(mut text) => {
+            for (theirs, ours) in SAID_OTHERWISE {
+                text = text.replace(ours, theirs);
+            }
+            J::String(text)
+        }
+        J::Array(items) => items.into_iter().map(as_reflow2_says).collect(),
+        J::Object(map) => map
+            .into_iter()
+            .map(|(k, v)| (k, as_reflow2_says(v)))
+            .collect(),
+        other => other,
+    }
+}
+
+/// The SHA-256 of a value's canonical JSON, in reflow2's words, as hex.
 fn hash<T: serde::Serialize>(v: &T) -> String {
     use sha2::{Digest, Sha256};
-    let json = serde_json::to_value(v).expect("serialises");
+    let json = as_reflow2_says(serde_json::to_value(v).expect("serialises"));
     Sha256::digest(canonical(&json).as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -133,6 +174,22 @@ fn the_described_schema_equals_reflow2s() {
         }
     }
     assert!(differ.is_empty(), "differ from reflow2 0.105.0: {differ:?}");
+    // Each of flo2-core's own wordings is said once, in one type's description.
+    for (theirs, ours) in SAID_OTHERWISE {
+        let of_records = schema.record_types().map(|name| {
+            let described = schema.describe_record_type(name).expect("known");
+            serde_json::to_value(described).expect("serialises")["properties"].take()
+        });
+        let of_links = schema.link_types().map(|name| {
+            serde_json::to_value(schema.describe_link_type(name).expect("known"))
+                .expect("serialises")
+        });
+        let said: usize = of_records
+            .chain(of_links)
+            .map(|described| described.to_string().matches(ours).count())
+            .sum();
+        assert_eq!(said, 1, "{theirs:?}");
+    }
 
     // An ask about a type that is not known, in reflow2's words.
     let errors = &want["errors"];

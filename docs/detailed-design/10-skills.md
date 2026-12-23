@@ -73,7 +73,8 @@ One crate, `skills`, and the texts beside it in the repository:
   `get_instructions` from step 3, `find_tools` from step 5). What S7 asks, that a text names only the tools served,
   is held by `crates/tools/tests/names_only_served.rs`, which reads both: a backquoted tool name in a text is
   served, a `draw_edges` item, or listed there by name, a kept tool with the step that serves it or an argument's
-  name, each with how many times each text names it.
+  name, each with how many times each text names it. Since 2026-12-22 the same file holds that no text names a skill
+  of reflow2's 36 that is not among the sixteen; none of these texts did.
 - **The order of the names.** The fourteen of 2026-12-05 in the order of their names, then where-does-it-go and
   build-gate. Every text is embedded from step 2, build-gate's too; which are served, and from when, is the step
   that serves them (section 3).

@@ -8,12 +8,13 @@ use serde::Deserialize;
 
 use crate::{
     ExtractionMode, LinkType, LoadError, PairedLink, PropertyDef, RecordType, Schema, TypeCode,
-    TypeTables, ValueKind,
+    TypeTables, ValueKind, names,
 };
 
 /// The 11 schema files, as `(name, text)`, built into the program. Copied
 /// unchanged from reflow2 0.105.0; a later change to reflow2's schema is
-/// brought across on purpose.
+/// brought across on purpose. The words of a description that `describe_schema`
+/// gives otherwise are in [`SAID_OTHERWISE`].
 ///
 /// The order is not load-bearing for what is accepted: the files are joined
 /// first and checked once at the end, so a link in one file may name a record
@@ -41,6 +42,59 @@ type Version<'a> = (u32, &'a [(&'a str, &'a str)]);
 /// stay: a design says which version it is written under, and one written under a version not listed is not opened.
 /// What else the first new version needs decided is in detailed design 2, section 3, "The versions of the schema".
 pub(crate) const VERSIONS: &[Version<'static>] = &[(1, FILES)];
+
+/// Where a description names a skill of reflow2's that flo2-core does not serve, flo2-core's words: each is `(type,
+/// property, reflow2's words, flo2-core's)`, a row with no property being of the type's own words. They are put in
+/// when the files are read, so the files stay as copied (interface 10, rule 7 and section 8; since 2026-12-22). Each
+/// of reflow2's words is found exactly once in its description, which this module's tests hold.
+const SAID_OTHERWISE: &[(&str, Option<&str>, &str, &str)] = &[
+    (
+        names::record::ARTIFACT,
+        Some("refuter"),
+        "a small case where its bound fails (work-a-proof-hole).",
+        "a small case where its bound fails.",
+    ),
+    (
+        names::record::CAPABILITY,
+        Some("status"),
+        "The retire-from-design skill (/retire-from-design) walks it, and asks the question that decides it: was \
+         this ever true?",
+        "The question that decides it: was this ever true?",
+    ),
+    (
+        names::record::CHANGE_EVENT,
+        Some("rationale_basis"),
+        "the `why` skill's interview of a system's designer",
+        "an interview of a system's designer",
+    ),
+    (
+        names::link::OWNED_BY,
+        None,
+        "by its own description, the parallel-work skill says release at checkout, and on a",
+        "by its own description, and on a",
+    ),
+];
+
+/// The descriptions of `schema` with [`SAID_OTHERWISE`] said as flo2-core says it. A type or a property a row names
+/// and `schema` does not declare is passed over: a test's own small files declare none.
+fn say_otherwise(schema: &mut Schema) {
+    for (name, property, reflow2s, ours) in SAID_OTHERWISE {
+        let (hint, properties) = if let Some(record) = schema.record_types.get_mut(*name) {
+            (&mut record.hint, &mut record.properties)
+        } else if let Some(link) = schema.link_types.get_mut(*name) {
+            (&mut link.hint, &mut link.properties)
+        } else {
+            continue;
+        };
+        let words = match property {
+            None => hint.as_mut(),
+            Some(p) => properties.get_mut(*p).and_then(|d| d.description.as_mut()),
+        };
+        if let Some(words) = words {
+            *words = words.replace(reflow2s, ours);
+        }
+    }
+}
 
 /// The newest of `versions`, which are oldest first, read into a schema that also names every version listed.
 pub(crate) fn newest(
@@ -70,6 +124,7 @@ pub(crate) fn newest(
         });
     }
     schema.versions_known = known;
+    say_otherwise(&mut schema);
     Ok(schema)
 }
 
@@ -482,6 +537,41 @@ schema:
             said(&[(5, &three), (4, &four)]),
             "one.yaml: the program lists the schema versions [5, 4], which are not each later than the one before"
         );
+    }
+
+    #[test]
+    fn each_description_said_otherwise_holds_reflow2s_words_once_and_nothing_else_changes() {
+        let theirs = read(FILES, TypeCode::of_name).expect("reads");
+        let ours = newest(VERSIONS, TypeCode::of_name).expect("reads");
+        // Every description and every type's own words, by its place.
+        let all = |s: &Schema| -> BTreeMap<(String, Option<String>), String> {
+            let mut out = BTreeMap::new();
+            let types = s
+                .record_types
+                .iter()
+                .map(|(n, r)| (n, &r.hint, &r.properties))
+                .chain(
+                    s.link_types
+                        .iter()
+                        .map(|(n, l)| (n, &l.hint, &l.properties)),
+                );
+            for (name, hint, properties) in types {
+                out.insert((name.clone(), None), hint.clone().unwrap_or_default());
+                for (property, def) in properties {
+                    let words = def.description.clone().unwrap_or_default();
+                    out.insert((name.clone(), Some(property.clone())), words);
+                }
+            }
+            out
+        };
+        let (theirs, ours) = (all(&theirs), all(&ours));
+        let mut expected = theirs.clone();
+        for (name, property, words, instead) in SAID_OTHERWISE {
+            let at = ((*name).to_string(), property.map(str::to_string));
+            assert_eq!(theirs[&at].matches(words).count(), 1, "{at:?}");
+            expected.insert(at.clone(), theirs[&at].replacen(words, instead, 1));
+        }
+        assert_eq!(ours, expected);
     }
 
     #[test]

@@ -36,6 +36,8 @@ flowchart LR
 - **28 record types and 71 link types, from 11 files built into the program.** The files are a copy of the ones
   reflow2 0.105.0 carries, taken unchanged. That is what keeps `describe_schema`'s reply and what an import accepts
   the same as reflow2's. A later change to reflow2's schema is brought across on purpose, as a recorded change.
+  Four descriptions name a skill flo2-core does not serve, and are said without it as the files are read
+  (2026-12-22; [interface 10](10-the-tools-as-a-client-sees-them.md), section 8).
 - **One schema for a build of the program.** It is made once when the program starts and never changes while it
   runs. Every open design shares the one copy, and no lock guards it.
 - It has a **version number**, read from the files. The program holds every version it knows as data, and a design says

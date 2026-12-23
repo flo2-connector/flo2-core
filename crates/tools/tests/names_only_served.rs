@@ -19,6 +19,12 @@
 //! `skills` holds (interface 16, rule 3). Every backquoted name among the 200 in them is a tool served, a name
 //! `draw_edges` takes as an item, or one listed by name in `IN_THE_TEXTS`: a kept tool still to be served, with the
 //! step that serves it, or an argument's name. Each is listed with how many times each text names it.
+//!
+//! A fourth, since 2026-12-22: no text flo2-core can send names a skill of reflow2's 36 that `get_skill` does not
+//! serve, nor the slash command of one. Every text is read for it: the entry of each tool and of each `draw_edges`
+//! item as served, the skill texts, the opening instructions and the pointer, the schema as `describe_schema`
+//! gives it, and every string in the crates' code. How a skill's name is told from a plain word is said at
+//! [`skills_named`]; each word that reads as a skill's name and is none is listed in `NOT_A_SKILL` with why.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -26,6 +32,9 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 const REFLOW2_TOOL_NAMES: &str = include_str!("captured/reflow2_tool_names.json");
+
+/// Calls reflow2 0.105.0 answered about its skills: its refusal of a name it does not have lists all 36.
+const REFLOW2_ON_ITS_SKILLS: &str = include_str!("captured/skills_and_instructions.json");
 
 /// Names, each with how many times it is found.
 type Counted = &'static [(&'static str, usize)];
@@ -491,6 +500,49 @@ const IN_THE_TEXTS: &[(&str, &str, Counted)] = &[(
         ("where-does-it-go", 1),
     ],
 )];
+
+/// The slash commands reflow2 serves a skill by that are not the skill's own name, for the skills flo2-core does not
+/// serve (`COMMAND_ALIASES` in reflow2 0.105.0's `skills.rs`): sending a person to one sends them to that skill.
+const COMMANDS_OF_SKILLS_NOT_SERVED: &[(&str, &str)] = &[
+    ("health", "check-health"),
+    ("kpp", "kpp-proposal"),
+    ("rules", "governance-proposal"),
+    ("taxonomy", "establish-taxonomy"),
+    ("triage", "triage-feedback"),
+    ("what-is-this", "help"),
+];
+
+/// Where a word reads as the name of a skill not served and is none: the place, why, then each name and how many
+/// times it is found there.
+const NOT_A_SKILL: &[(&str, &str, Counted)] = &[
+    (
+        "the code checks/src/defects/untriaged_report.rs",
+        "the work: \"it was never triaged (run the triage, and draw the edge as part of it)\" says to triage the \
+         report, and how",
+        &[("triage", 1)],
+    ),
+    (
+        "the code schema/src/load.rs",
+        "its `SAID_OTHERWISE` holds reflow2's words beside flo2-core's; the descriptions served from them are read \
+         at their types",
+        &[
+            ("parallel-work", 1),
+            ("retire-from-design", 2),
+            ("why", 1),
+            ("work-a-proof-hole", 1),
+        ],
+    ),
+    (
+        "the tool add_constraint",
+        "a value of its argument `category`: `kpp`, a key performance parameter",
+        &[("kpp", 3)],
+    ),
+    (
+        "the type Constraint",
+        "a value of its property `category`: `kpp`, a key performance parameter",
+        &[("kpp", 2)],
+    ),
+];
 
 fn reflow2s_names() -> BTreeSet<String> {
     let file: Value = serde_json::from_str(REFLOW2_TOOL_NAMES).unwrap();
@@ -1000,4 +1052,336 @@ fn the_texts_are_read_for_backquoted_words() {
         ["get_node", "get_skill", "root", "cause", "text"]
     );
     assert_eq!(skill_texts().len(), 18);
+}
+
+/// Every string in `v`, at any depth.
+fn strings(v: &Value, out: &mut Vec<String>) {
+    match v {
+        Value::String(text) => out.push(text.clone()),
+        Value::Array(items) => items.iter().for_each(|i| strings(i, out)),
+        Value::Object(map) => map.values().for_each(|i| strings(i, out)),
+        _ => {}
+    }
+}
+
+/// reflow2 0.105.0's 36 skills, as its own refusal lists them.
+fn reflow2s_skills() -> BTreeSet<String> {
+    let mut texts = Vec::new();
+    strings(
+        &serde_json::from_str(REFLOW2_ON_ITS_SKILLS).unwrap(),
+        &mut texts,
+    );
+    let listed = texts
+        .iter()
+        .find_map(|t| t.split_once("This server carries 36: ").map(|(_, l)| l))
+        .expect("the capture holds reflow2's refusal of a name it does not have");
+    listed.split(", ").map(str::to_string).collect()
+}
+
+/// The names of `names` that `text` says as a skill's, in order.
+///
+/// A name with a dash in it (`impact-check`) is no word of any other sentence, so it is one wherever it stands as a
+/// word of its own. A name that is also a plain word (`why`, `help`, `topic`, `feedback`, and the commands `rules`,
+/// `health`, `kpp`, `taxonomy`, `triage`) is one only where the words around it say so:
+///
+/// 1. "skill" or "skills" stands beside it (`` the `why` skill's interviews ``), or beyond other names of a list;
+/// 2. it stands in a list with another skill's name ("brainstorm, topic or genesis");
+/// 3. `get_skill` stands before it;
+/// 4. it is written as a slash command (`/why`), which a slash between two words ("queue/topic") is not;
+/// 5. it stands alone in backquotes or in bold, as the texts write a skill's name;
+/// 6. "run", "follow", "load", "open", "use" or "call" stands right before it, with or without "the".
+fn skills_named(text: &str, names: &BTreeSet<String>, all: &BTreeSet<String>) -> Vec<String> {
+    // A name broken over two lines at its dash is one word.
+    let mut whole = String::with_capacity(text.len());
+    let mut lines = text.split('\n');
+    whole.push_str(lines.next().unwrap_or_default());
+    for line in lines {
+        let broken = whole.ends_with('-')
+            && whole[..whole.len() - 1].ends_with(|c: char| c.is_ascii_alphanumeric());
+        if broken {
+            whole.push_str(line.trim_start());
+        } else {
+            whole.push('\n');
+            whole.push_str(line);
+        }
+    }
+    let text = whole.as_str();
+    let mut words: Vec<(String, usize, usize)> = Vec::new();
+    let in_a_word = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    let mut at = 0;
+    for part in text.split(|c: char| !in_a_word(c)) {
+        let start = at + (part.len() - part.trim_start_matches('-').len());
+        let word = part.trim_matches('-');
+        if !word.is_empty() {
+            words.push((word.to_ascii_lowercase(), start, start + word.len()));
+        }
+        at += part.len();
+        at += text[at..].chars().next().map_or(0, char::len_utf8);
+    }
+    let said_beside = |from: usize, forward: bool| -> bool {
+        let (mut here, mut a_list) = (from, false);
+        loop {
+            let next = if forward {
+                here + 1
+            } else {
+                here.wrapping_sub(1)
+            };
+            let Some((word, start, end)) = words.get(next) else {
+                return false;
+            };
+            let between = if forward {
+                &text[words[here].2..*start]
+            } else {
+                &text[*end..words[here].1]
+            };
+            if !between
+                .chars()
+                .all(|c| c.is_whitespace() || "`*,/\"'():&".contains(c))
+            {
+                return false;
+            }
+            if word == "skill" || word == "skills" || (!forward && word == "get_skill") {
+                return true;
+            }
+            let joins = word == "and" || word == "or";
+            a_list |= joins || between.contains([',', '/']);
+            if a_list && all.contains(word) {
+                return true;
+            }
+            if !joins {
+                return false;
+            }
+            here = next;
+        }
+    };
+    let mut found = Vec::new();
+    for (i, (word, start, end)) in words.iter().enumerate() {
+        if !names.contains(word) {
+            continue;
+        }
+        let (before, after) = (&text[..*start], &text[*end..]);
+        let a_command = before.strip_suffix('/').is_some_and(|b| {
+            b.chars()
+                .next_back()
+                .is_none_or(|c| c.is_whitespace() || "`\"'(*".contains(c))
+        });
+        let alone = (before.ends_with('`') && after.starts_with('`'))
+            || (before.ends_with("**") && after.starts_with("**"));
+        let told_to = {
+            let mut said = words[..i].iter().rev().map(|(w, _, _)| w.as_str());
+            let first = said.next();
+            let verb = if first == Some("the") {
+                said.next()
+            } else {
+                first
+            };
+            matches!(
+                verb,
+                Some("run" | "follow" | "load" | "open" | "use" | "call")
+            )
+        };
+        if word.contains('-')
+            || a_command
+            || alone
+            || told_to
+            || said_beside(i, true)
+            || said_beside(i, false)
+        {
+            found.push(word.clone());
+        }
+    }
+    found
+}
+
+/// The names of the skills reflow2 serves and flo2-core does not, with the commands that lead to them; and every name
+/// a skill has in either.
+fn skill_names() -> (BTreeSet<String>, BTreeSet<String>) {
+    let reflow2s = reflow2s_skills();
+    let mut all = reflow2s.clone();
+    all.extend(skills::NAMES.iter().map(|n| (*n).to_string()));
+    all.extend(
+        COMMANDS_OF_SKILLS_NOT_SERVED
+            .iter()
+            .map(|(command, _)| (*command).to_string()),
+    );
+    let not_served = all
+        .iter()
+        .filter(|n| skills::find(n).is_none())
+        .cloned()
+        .collect();
+    (not_served, all)
+}
+
+/// Every text flo2-core can send, with the place it is at.
+fn every_text() -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut from = |place: String, v: &Value| {
+        let mut texts = Vec::new();
+        strings(v, &mut texts);
+        out.extend(texts.into_iter().map(|t| (place.clone(), t)));
+    };
+    for entry in tools::list::captured() {
+        from(
+            format!("the tool {}", entry.name),
+            &entry.as_served_on_a_hub(),
+        );
+    }
+    for item in tools::link_tools::link_tools() {
+        from(
+            format!("the item {}", item.name),
+            &Value::Object(item.input_schema.clone()),
+        );
+    }
+    let schema = schema::the_schema();
+    for name in schema.record_types() {
+        let described = serde_json::to_value(schema.describe_record_type(name).unwrap()).unwrap();
+        // The links a type may have are read once each, below.
+        from(format!("the type {name}"), &described["properties"]);
+        for part in ["hint", "discrimination", "also_called"] {
+            from(format!("the type {name}"), &described[part]);
+        }
+    }
+    for name in schema.link_types() {
+        let described = serde_json::to_value(schema.describe_link_type(name).unwrap()).unwrap();
+        from(format!("the link type {name}"), &described);
+    }
+    for (name, text) in skill_texts() {
+        out.push((format!("the text {name}"), text.to_string()));
+    }
+    for (file, src) in sources() {
+        if !NOT_READ.iter().any(|(f, _)| *f == file) {
+            out.extend(
+                literals(&src)
+                    .into_iter()
+                    .map(|t| (format!("the code {file}"), t)),
+            );
+        }
+    }
+    out
+}
+
+#[test]
+fn no_text_names_a_skill_that_is_not_served() {
+    let (not_served, all) = skill_names();
+    // Where each is found, and the words around the first.
+    let mut found: BTreeMap<(String, String), usize> = BTreeMap::new();
+    let mut kinds_of_place: BTreeSet<&str> = BTreeSet::new();
+    for (place, text) in every_text() {
+        for kind in [
+            "the tool ",
+            "the item ",
+            "the type ",
+            "the link type ",
+            "the text ",
+            "the code ",
+        ] {
+            if place.starts_with(kind) {
+                kinds_of_place.insert(kind);
+            }
+        }
+        for name in skills_named(&text, &not_served, &all) {
+            *found.entry((place.clone(), name)).or_default() += 1;
+        }
+    }
+    assert_eq!(kinds_of_place.len(), 6, "every kind of text is read");
+    let listed: BTreeMap<(String, String), usize> = NOT_A_SKILL
+        .iter()
+        .flat_map(|(place, _, names)| {
+            names
+                .iter()
+                .map(move |(name, n)| ((place.to_string(), name.to_string()), *n))
+        })
+        .collect();
+    let mut wrong = Vec::new();
+    for ((place, name), n) in &found {
+        match listed.get(&(place.clone(), name.clone())) {
+            None => wrong.push(format!(
+                "{place} names `{name}` {n} time(s), a skill that is not served: say the kept skill or tool that does \
+                 that job, or leave the words out (interface 10, rule 7 and section 8), or, if it is no skill's name \
+                 there, list it in NOT_A_SKILL with why"
+            )),
+            Some(m) if m != n => wrong.push(format!(
+                "{place} names `{name}` {n} time(s), and NOT_A_SKILL says {m}: judge the change"
+            )),
+            Some(_) => {}
+        }
+    }
+    for ((place, name), m) in &listed {
+        if !found.contains_key(&(place.clone(), name.clone())) {
+            wrong.push(format!(
+                "NOT_A_SKILL lists `{name}` {m} time(s) in {place}, which names it no more (or it is served now): \
+                 take the entry out"
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn the_skills_not_served_are_reflow2s_36_less_the_sixteen_and_the_commands_that_lead_to_them() {
+    let reflow2s = reflow2s_skills();
+    assert_eq!(reflow2s.len(), 36, "{reflow2s:?}");
+    let served = |n: &str| skills::find(n).is_some();
+    assert_eq!(reflow2s.iter().filter(|n| served(n)).count(), 16);
+    for (command, skill) in COMMANDS_OF_SKILLS_NOT_SERVED {
+        assert!(
+            reflow2s.contains(*skill),
+            "{skill} is no skill of reflow2's"
+        );
+        assert!(
+            !served(command) && !served(skill),
+            "/{command} leads to {skill}, which is served now: take the entry out"
+        );
+    }
+    assert_eq!(
+        skill_names().0.len(),
+        20 + COMMANDS_OF_SKILLS_NOT_SERVED.len()
+    );
+}
+
+#[test]
+fn a_skills_name_is_told_from_a_plain_word() {
+    let (not_served, all) = skill_names();
+    let mut wrong = Vec::new();
+    for (text, expected) in [
+        // A name with a dash, wherever it stands.
+        (
+            "see retire-from-design before this",
+            &["retire-from-design"][..],
+        ),
+        ("LOAD THE `Impact-Check` FIRST", &["impact-check"]),
+        ("the impact-\n  check skill", &["impact-check"]),
+        ("get_skill:check-health", &["check-health"]),
+        ("dec:the-impact-check-is-kept and a triage-feedbacks", &[]),
+        ("run capture-intent, then ci-gate and onboarding", &[]),
+        // 1: "skill" beside it, or beyond other names of a list.
+        ("the `why` skill's interviews", &["why"]),
+        ("the topic skill", &["topic"]),
+        ("the skills help and jot", &["help"]),
+        ("the skill says what changed and why", &[]),
+        // 2: in a list with another skill's name.
+        ("brainstorm, topic or genesis", &["topic"]),
+        ("which is why genesis asks it", &[]),
+        ("what changed and why, the rules, the health", &[]),
+        // 3: after `get_skill`.
+        ("get_skill feedback", &["feedback"]),
+        ("`get_skill` with `reviewer` feedback", &[]),
+        // 4: a slash command.
+        ("type /health to see it", &["health"]),
+        ("the command `/rules` is", &["rules"]),
+        ("URL, queue/topic, and what/why", &[]),
+        // 5: alone in backquotes or in bold.
+        ("the **why** of it", &["why"]),
+        ("read `help` first", &["help"]),
+        ("*why* it changed; `--help`; `why it failed`", &[]),
+        // 6: told to run it.
+        ("run the triage first; use help", &["triage", "help"]),
+        ("the triage was run", &[]),
+    ] {
+        let found = skills_named(text, &not_served, &all);
+        if found != expected {
+            wrong.push(format!("{text:?}: found {found:?}, not {expected:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

@@ -28,9 +28,9 @@ use serde_json::{Map, Value, json};
 use store::{OpenMode, Place, Store};
 
 /// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-22 with the 74
-/// tools (build 8, step 2; detailed design 11, "The tool list").
-const PLAIN_BYTES: usize = 292_136;
-const ON_A_HUB_BYTES: usize = 337_822;
+/// tools (build 8, step 2), and with no skill named that is not served (detailed design 11, "The tool list").
+const PLAIN_BYTES: usize = 291_980;
+const ON_A_HUB_BYTES: usize = 337_666;
 
 /// The 74 kept tools, in reflow2's order, from the captured list.
 fn the_74() -> Vec<String> {
