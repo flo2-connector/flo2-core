@@ -94,7 +94,7 @@ fn reads(d: &StandInReader, at: &str) -> Reads {
     };
     let not_said = named(&said.not_said) || said.not_said_through_pieces.contains(REQ);
     let in_part = named(&said.in_part) || said.in_part_through_pieces.contains(REQ);
-    let arrival = arrival_delta(d, record::DESIGN_EPOCH, "epoch:one").unwrap();
+    let arrival = arrival_delta(d, &kept, record::DESIGN_EPOCH, "epoch:one").unwrap();
     let delivered = arrival.items[0].outcome == ScheduleOutcome::Delivered;
     let how = match (delivered, not_said, in_part) {
         (true, false, false) => Delivered,
@@ -112,7 +112,7 @@ fn reads(d: &StandInReader, at: &str) -> Reads {
         "{at}: a close"
     );
 
-    let open = open_increments(d).unwrap();
+    let open = open_increments(d, &kept).unwrap();
     let row = &open.increments[0];
     assert_eq!(
         (row.delivered, row.not_said, row.in_part),
@@ -261,7 +261,11 @@ fn the_question_is_one_a_requirement_and_every_silent_link_is_counted() {
 fn several_parts_are_the_whole_when_somebody_says_so_of_those_and_no_others() {
     let two: [Function; 2] = [("a", Some("partial"), true), ("b", None, true)];
     let answered = |functions: &[Function], status: &str| {
-        let asked = of_these(&design(&two), [REQ]).unwrap().not_said.remove(0);
+        let two = design(&two);
+        let asked = of_these(&two, &kept(&two), [REQ])
+            .unwrap()
+            .not_said
+            .remove(0);
         let id = asked.together_id.replace("gap:", "decision:ack:");
         design(functions).with_record(
             record::DECISION,
@@ -281,7 +285,11 @@ fn several_parts_are_the_whole_when_somebody_says_so_of_those_and_no_others() {
 
     // The answer is recognised by its id, among the records it names.
     let d = design(&two);
-    let id = of_these(&d, [REQ]).unwrap().not_said.remove(0).together_id;
+    let id = of_these(&d, &kept(&d), [REQ])
+        .unwrap()
+        .not_said
+        .remove(0)
+        .together_id;
     let affected = |ids: &[&str]| ids.iter().map(ToString::to_string).collect::<Vec<_>>();
     assert_eq!(
         together_answer(&d, &id, &affected(&["cap:a", REQ])).unwrap(),
@@ -339,7 +347,8 @@ fn a_split_stands_as_its_pieces_do_and_the_question_is_the_pieces() {
             split.title
         );
     }
-    let said = of_these(&split(full, ("b", None, true)), [REQ]).unwrap();
+    let d = split(full, ("b", None, true));
+    let said = of_these(&d, &kept(&d), [REQ]).unwrap();
     let asked: Vec<&str> = said
         .not_said
         .iter()
@@ -375,7 +384,7 @@ fn what_a_check_did_not_show_is_said_of_what_rests_on_it() {
     let full: [Function; 1] = [("a", Some("full"), true)];
     let d = less(design(&full), "ver:a", "passing");
     assert_eq!(on(&d), [("ver:a".to_string(), vec![REQ.to_string()])]);
-    let open = open_increments(&d).unwrap();
+    let open = open_increments(&d, &kept(&d)).unwrap();
     assert_eq!(open.increments[0].on_a_check_that_shows_less, 1);
     assert!(
         open.increments[0]
@@ -429,7 +438,7 @@ fn what_a_check_did_not_show_is_said_of_what_rests_on_it() {
         "ver:a",
         "passing",
     );
-    let said = of_these(&d, [REQ]).unwrap();
+    let said = of_these(&d, &kept(&d), [REQ]).unwrap();
     assert_eq!(said.shows_less.len(), 1);
     assert_eq!(said.shows_less[0].requirements, [REQ]);
     assert_eq!(
@@ -439,4 +448,206 @@ fn what_a_check_did_not_show_is_said_of_what_rests_on_it() {
             vec!["req:a-piece".to_string(), REQ.to_string()]
         )]
     );
+}
+
+/// `d` with this function withdrawn by a decision of this status.
+fn withdrawing(d: StandInReader, function: &str, status: &str) -> StandInReader {
+    let d = d.with_record(
+        record::DECISION,
+        "dec:gone",
+        props! {"name" => "It goes", "status" => status},
+    );
+    with(d, link::OBSOLETES, "dec:gone", function)
+}
+
+/// A function an accepted decision has withdrawn delivers nothing, in any report, whatever its link says; and the reports
+/// say that it was withdrawn where that is why the requirement does not read delivered (the owner's word of 2026-12-23).
+#[test]
+fn a_withdrawn_function_delivers_nothing_in_any_report_and_is_named() {
+    let full = ("a", Some("full"), true);
+    let named = |d: &StandInReader| -> Vec<(String, Vec<String>)> {
+        let said = in_the_design(d, &kept(d), Until::none()).unwrap();
+        let rows = said.withdrawn.iter();
+        rows.map(|row| (row.requirement.clone(), row.functions.clone()))
+            .collect()
+    };
+    let the_need = [(REQ.to_string(), vec!["cap:a".to_string()])];
+    let table: [(&[Function], Reads, bool); 7] = [
+        (&[full], Not, true),
+        (&[("a", None, true)], Not, true),
+        // Another stands and covers all of it: the one withdrawn is no longer needed.
+        (&[full, ("b", Some("full"), true)], Delivered, false),
+        // Another is drawn and not built: the need waits on it, and what delivered it is still said.
+        (&[full, ("b", Some("full"), false)], Not, true),
+        // The question that is open is about the functions that stand.
+        (&[full, ("b", None, true)], NotSaid, false),
+        (&[full, ("b", Some("partial"), true)], InPart, false),
+        // One that was never built delivered nothing before either.
+        (&[("a", Some("full"), false)], Not, false),
+    ];
+    for (functions, expected, said) in table {
+        let d = withdrawing(design(functions), "cap:a", "accepted");
+        let at = format!("cap:a withdrawn of {functions:?}");
+        assert_eq!(reads(&d, &at), expected, "{at}");
+        let rows = if said { &the_need[..] } else { &[] };
+        assert_eq!(named(&d), rows, "{at}");
+        let why = closure_report(&d, &kept(&d)).unwrap().legs[0].worst.clone();
+        let words = "an accepted decision withdrew cap:a";
+        assert_eq!(
+            why.is_some_and(|hole| hole.why.contains(words)),
+            said,
+            "{at}"
+        );
+    }
+    // A decision that is only proposed withdraws nothing.
+    let d = withdrawing(design(&[full]), "cap:a", "proposed");
+    assert_eq!(reads(&d, "proposed"), Delivered);
+    assert!(named(&d).is_empty());
+    // A need put off waits on purpose, and nothing is said of it.
+    let d = withdrawing(design(&[full]), "cap:a", "accepted").with_record(
+        record::REQUIREMENT,
+        REQ,
+        props! {"name" => "Later", "status" => "deferred"},
+    );
+    assert!(named(&d).is_empty());
+}
+
+/// Through a split: the piece whose function was withdrawn is not delivered, nor is the whole, in `graph_report` as in the
+/// others, and the row is the piece's, once, also where the whole alone is asked about.
+#[test]
+fn a_piece_whose_function_was_withdrawn_is_not_delivered_and_neither_is_the_whole() {
+    let mut d = design(&[]);
+    for (piece, name) in [("req:a-piece", "a"), ("req:b-piece", "b")] {
+        d = satisfied(requirement(d, piece), piece, &[(name, Some("full"), true)]);
+        d = with(d, link::DECOMPOSES, piece, REQ);
+    }
+    let delivered = |d: &StandInReader| {
+        graph_report(d, &kept(d))
+            .unwrap()
+            .delivery
+            .unwrap()
+            .delivered
+    };
+    assert_eq!((reads(&d, "before"), delivered(&d)), (Delivered, 3));
+    let d = withdrawing(d, "cap:a", "accepted");
+    assert_eq!((reads(&d, "after"), delivered(&d)), (Not, 1));
+    for said in [
+        of_these(&d, &kept(&d), [REQ]).unwrap(),
+        of_these(&d, &kept(&d), [REQ, "req:a-piece"]).unwrap(),
+    ] {
+        let rows: Vec<&str> = said
+            .withdrawn
+            .iter()
+            .map(|r| r.requirement.as_str())
+            .collect();
+        assert_eq!(rows, ["req:a-piece"]);
+    }
+    let findings = run_checks(
+        &d,
+        &kept(&d),
+        checks::gaps::ALL,
+        Until::none(),
+        "detect_gaps",
+    )
+    .unwrap();
+    let split = findings
+        .findings
+        .iter()
+        .find(|f| f.gap_source == FindingName::DecompositionCoverage)
+        .expect("nothing has checked that the pieces cover it");
+    assert!(
+        !split.title.contains("already reports delivered"),
+        "{}",
+        split.title
+    );
+}
+
+/// The checks and the measure that ask whether anything satisfies a need, or for whom: a withdrawn function answers neither.
+#[test]
+fn what_was_withdrawn_satisfies_nothing_where_a_check_asks_what_does() {
+    let full = ("a", Some("full"), true);
+    let met = |d: StandInReader| {
+        d.with_record(
+            record::REQUIREMENT,
+            REQ,
+            props! {"name" => "The need", "status" => "met"},
+        )
+        // What delivers it serves the project's own machinery.
+        .with_record(
+            record::ARTIFACT,
+            "art:a",
+            props! {"name" => "a", "audience" => "internal"},
+        )
+    };
+    let found = |d: &StandInReader, name: FindingName| {
+        let run = run_checks(d, &kept(d), checks::gaps::ALL, Until::none(), "detect_gaps").unwrap();
+        let of_it = run.findings.into_iter();
+        of_it
+            .filter(|f| f.gap_source == name && f.affected_ids.iter().any(|id| id == REQ))
+            .map(|f| f.evidence)
+            .collect::<Vec<_>>()
+    };
+    let function = |d: &StandInReader| graph_report(d, &kept(d)).unwrap().maturity.bands[1].present;
+    let before = met(design(&[full]));
+    assert!(found(&before, FindingName::StatusContradiction).is_empty());
+    assert_eq!(found(&before, FindingName::InternalOnlyDelivery).len(), 1);
+    assert_eq!(function(&before), 1);
+    let after = withdrawing(before, "cap:a", "accepted");
+    let said = found(&after, FindingName::StatusContradiction);
+    assert_eq!(said.len(), 1, "met, and nothing that stands satisfies it");
+    assert!(
+        said[0].contains(
+            "0 incoming SATISFIES that stands (1 from what an accepted decision withdrew)"
+        ),
+        "{}",
+        said[0]
+    );
+    assert!(found(&after, FindingName::InternalOnlyDelivery).is_empty());
+    assert_eq!(function(&after), 0);
+}
+
+/// The reports asked of one commit work out how a requirement stands once between them, and what was asked first changes no
+/// answer: a split deeper than one is followed reads as not delivered, also after its pieces were read.
+#[test]
+fn what_one_report_worked_out_the_next_reads_and_answers_the_same() {
+    let d = design(&[("a", Some("full"), true), ("b", None, true)]);
+    let kept_with_it = kept(&d);
+    let asks = |kept: &StandInKept| {
+        let before = d.counter().total();
+        let arrival = arrival_delta(&d, kept, record::DESIGN_EPOCH, "epoch:one").unwrap();
+        assert_eq!(arrival.items[0].outcome, ScheduleOutcome::Delivered);
+        d.counter().total() - before
+    };
+    let (first, again) = (asks(&kept_with_it), asks(&kept_with_it));
+    // What is left is the plan's own links and its record.
+    assert!(again + 5 <= first, "{first} asks, and then {again}");
+    assert_eq!(asks(&kept(&d)), first, "another view starts with nothing");
+
+    // Seventy requirements, each split into the next, the last of them delivered: more than the 64 levels one is followed.
+    let mut deep = design(&[]);
+    let id = |n: usize| {
+        if n == 0 {
+            REQ.to_string()
+        } else {
+            format!("req:level-{n:02}")
+        }
+    };
+    for n in 1..70 {
+        deep = with(
+            requirement(deep, &id(n)),
+            link::DECOMPOSES,
+            &id(n),
+            &id(n - 1),
+        );
+    }
+    let deep = satisfied(deep, &id(69), &[("a", Some("full"), true)]);
+    let outcome = |kept: &StandInKept| {
+        let arrival = arrival_delta(&deep, kept, record::DESIGN_EPOCH, "epoch:one").unwrap();
+        arrival.items[0].outcome.clone()
+    };
+    assert_eq!(outcome(&kept(&deep)), ScheduleOutcome::Outstanding);
+    let after_all = kept(&deep);
+    let line = graph_report(&deep, &after_all).unwrap().delivery.unwrap();
+    assert_eq!(line.delivered, 64, "the ones no deeper than that");
+    assert_eq!(outcome(&after_all), ScheduleOutcome::Outstanding);
 }

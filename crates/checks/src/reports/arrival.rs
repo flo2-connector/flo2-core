@@ -26,10 +26,11 @@ use kinds::epoch::close::Unfinished;
 use kinds::epoch::is_closed_status;
 use kinds::typed_links::schedule::{Plan, live_plan, snapshot_plan};
 use serde::Serialize;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{checked_somewhere, out_of, text};
-use crate::gaps::delivery::{Standing, capability_is_realized, requirement_is_delivered, standing};
+use crate::gaps::delivery::{Deliveries, Standing, capability_is_realized};
 
 /// What became of one scheduled item (reflow2's `ScheduleOutcome`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -125,9 +126,11 @@ fn failed(why: String) -> ChecksError {
 /// after its two refusals).
 pub fn arrival_delta(
     view: &dyn Reader,
+    kept: &dyn Kept,
     target_type: &str,
     target_id: &str,
 ) -> Result<ArrivalDelta, ChecksError> {
+    let deliveries = Deliveries::of(view, Some(kept));
     let mut notes: Vec<String> = Vec::new();
     let status = view
         .record(target_type, target_id)?
@@ -196,14 +199,20 @@ pub fn arrival_delta(
     let mut items = Vec::new();
     for (item_type, item_id, modality) in &baseline {
         items.push(scheduled_item(
-            view, target_id, item_type, item_id, modality,
+            &deliveries,
+            view,
+            (target_id, item_type, item_id),
+            modality,
         )?);
     }
     let mut added_after_baseline = Vec::new();
     for (item_type, item_id, modality) in &live {
         if !baselined.contains(item_id) {
             added_after_baseline.push(scheduled_item(
-                view, target_id, item_type, item_id, modality,
+                &deliveries,
+                view,
+                (target_id, item_type, item_id),
+                modality,
             )?);
         }
     }
@@ -274,12 +283,13 @@ fn question_status(view: &dyn Reader, id: &str) -> Result<String, ChecksError> {
 /// Whether the item is delivered: a requirement by the delivery line; a capability checked, and built or declared
 /// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`).
 pub(crate) fn item_is_delivered(
+    deliveries: &Deliveries<'_>,
     view: &dyn Reader,
     item_type: &str,
     item_id: &str,
 ) -> Result<bool, ChecksError> {
     Ok(match item_type {
-        names::record::REQUIREMENT => requirement_is_delivered(view, item_id)?,
+        names::record::REQUIREMENT => deliveries.is_delivered(item_id)?,
         names::record::CAPABILITY => {
             checked_somewhere(view, item_id)?
                 && (view
@@ -294,13 +304,12 @@ pub(crate) fn item_is_delivered(
 
 /// One scheduled item's outcome; delivery wins over everything (reflow2's `scheduled_item`).
 fn scheduled_item(
+    deliveries: &Deliveries<'_>,
     view: &dyn Reader,
-    target_id: &str,
-    item_type: &str,
-    item_id: &str,
+    (target_id, item_type, item_id): (&str, &str, &str),
     modality: &str,
 ) -> Result<ScheduledItem, ChecksError> {
-    let outcome = if item_is_delivered(view, item_type, item_id)? {
+    let outcome = if item_is_delivered(deliveries, view, item_type, item_id)? {
         ScheduleOutcome::Delivered
     } else if item_type == names::record::QUESTION && question_status(view, item_id)? == "withdrawn"
     {
@@ -334,14 +343,23 @@ fn scheduled_item(
 /// answer because they are delivered or are withdrawn questions. The reading `arrival_delta` and the open
 /// increments make, never a second working-out of delivery.
 pub fn unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished, ChecksError> {
+    unfinished_by(&Deliveries::of(view, None), view, epoch_id)
+}
+
+/// [`unfinished_items`], by a reading of delivery already begun.
+pub(crate) fn unfinished_by(
+    deliveries: &Deliveries<'_>,
+    view: &dyn Reader,
+    epoch_id: &str,
+) -> Result<Unfinished, ChecksError> {
     let mut unfinished = Unfinished::default();
     for (item_type, item_id, modality) in &live_plan(view, epoch_id)? {
-        match scheduled_item(view, epoch_id, item_type, item_id, modality)?.outcome {
+        match scheduled_item(deliveries, view, (epoch_id, item_type, item_id), modality)?.outcome {
             ScheduleOutcome::Delivered => unfinished.delivered += 1,
             ScheduleOutcome::Discontinued => unfinished.withdrawn += 1,
             _ => {
                 if item_type == names::record::REQUIREMENT
-                    && matches!(standing(view, item_id)?, Standing::NotSaid(_))
+                    && matches!(deliveries.standing(item_id)?, Standing::NotSaid(_))
                 {
                     unfinished.not_said.push(item_id.clone());
                 }
@@ -361,6 +379,7 @@ pub fn unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished,
 /// in the line when the current one is worked out after a write, which needs only whether there is one (detailed
 /// design 7, "The current increment, and what a write touched").
 pub(crate) fn any_unfinished(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError> {
+    let deliveries = &Deliveries::of(view, None);
     for link in view.links_in(epoch_id, Some(names::link::SCHEDULED_FOR))? {
         let item = link?.from;
         // A link from an id no record holds is passed over, as the plan passes it over.
@@ -368,7 +387,7 @@ pub(crate) fn any_unfinished(view: &dyn Reader, epoch_id: &str) -> Result<bool, 
             continue;
         };
         // The claim's modality is not part of an item's outcome.
-        match scheduled_item(view, epoch_id, &item_type, &item, "")?.outcome {
+        match scheduled_item(deliveries, view, (epoch_id, &item_type, &item), "")?.outcome {
             ScheduleOutcome::Delivered | ScheduleOutcome::Discontinued => {}
             _ => return Ok(true),
         }

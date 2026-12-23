@@ -41,12 +41,13 @@ pub(crate) fn arrival_delta(given: &Given<'_>, view: &graph::View) -> Answer {
              at a moment, so ask this of a DesignEpoch or a Release."
         ));
     }
-    match delta_of(view, &target_type, target_id) {
+    let kept = given.views.of(view);
+    match delta_of(view, &kept, &target_type, target_id) {
         Ok(d) => {
             // What is not said of how much of it is delivered (interface 10, section 11): flo2-core's own field,
             // absent when there is nothing to say.
             let ids = d.items.iter().chain(&d.added_after_baseline);
-            let standing = match of_a_schedule(view, ids.map(|i| i.item_id.as_str())) {
+            let standing = match of_a_schedule(view, &kept, ids.map(|i| i.item_id.as_str())) {
                 Ok(field) => field,
                 Err(e) => return Answer::Failure(e.to_string()),
             };

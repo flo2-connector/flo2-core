@@ -6,7 +6,7 @@
 //! detailed design 7, choice C1, a named difference).
 
 use super::common::name_of;
-use super::delivery::{decomposed_children, requirement_is_delivered};
+use super::delivery::{Deliveries, decomposed_children};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -32,6 +32,7 @@ impl Check for DecompositionCoverage {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let deliveries = Deliveries::of(view, Some(views));
         let mut found = Vec::new();
         for parent in live_records(view, views, names::record::REQUIREMENT)? {
             let children = decomposed_children(view, &parent.id)?;
@@ -43,7 +44,7 @@ impl Check for DecompositionCoverage {
             affected.sort();
             let n = children.len();
             let label = name_of(&parent);
-            let delivered = requirement_is_delivered(view, &parent.id)?;
+            let delivered = deliveries.is_delivered(&parent.id)?;
             found.push(Finding::new(
                 FindingName::DecompositionCoverage,
                 Scope::Capability,

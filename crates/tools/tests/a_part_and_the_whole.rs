@@ -654,3 +654,52 @@ fn a_delivery_line_read_otherwise_adds_up_to_reflow2s() {
     println!("reports with a requirement delivered: {met}");
     assert!(met >= 3, "{met}");
 }
+
+/// A decision withdraws the function that delivered the need: every report stops reading it delivered and says why, and
+/// taking the decision back brings it back. Reported through the served tools, before and after.
+#[test]
+fn a_withdrawn_function_is_said_to_be_why_the_need_is_not_delivered() {
+    let open = three_pumps();
+    draw(
+        &open,
+        "satisfies",
+        json!({"from_id": "cap:one", "to_id": "req:any-pump", "coverage": "full"}),
+    );
+    assert!(delivered(&open));
+    ask(
+        &open,
+        "add_decision",
+        json!({"id": "dec:gone", "name": "The trial is withdrawn", "decision": "Pump one is not taken out this way.",
+               "rationale": "The valve leaks.", "status": "accepted", "approver": "who:ann", "kind": "choice"}),
+    );
+    ask(
+        &open,
+        "create_edge",
+        json!({"edge_type": "OBSOLETES", "from_id": "dec:gone", "to_id": "cap:one"}),
+    );
+    assert!(!delivered(&open));
+    for tool in REPORTS {
+        let said = report(&open, tool)["delivery_standing"]["withdrawn"].clone();
+        assert_eq!(said["count"], 1, "{tool}: {said}");
+        assert_eq!(
+            said["items"],
+            json!([{"requirement_id": "req:any-pump", "name": "Any one pump can be taken out",
+                    "withdrawn_functions": ["cap:one"]}]),
+            "{tool}"
+        );
+        assert!(
+            said["say"].as_str().unwrap().contains("withdrew it"),
+            "{tool}"
+        );
+    }
+    ask(
+        &open,
+        "set_decision_status",
+        json!({"decision_id": "dec:gone", "status": "superseded", "approver": "who:ann"}),
+    );
+    assert!(delivered(&open));
+    assert_eq!(
+        report(&open, "arrival_delta").get("delivery_standing"),
+        None
+    );
+}

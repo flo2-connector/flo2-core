@@ -20,10 +20,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use graph::{Reader, Record, Value};
 use serde::{Serialize, Serializer};
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, record_by_id, text};
-use crate::gaps::delivery::{Standing, rests_on, standing};
+use crate::gaps::delivery::{Deliveries, Standing};
 use crate::reports::arrival::item_is_delivered;
 
 /// How many open increments `loop_status` lists.
@@ -336,7 +337,8 @@ fn created_stamps(
 }
 
 /// Every open increment (reflow2's `open_increments`).
-pub fn open_increments(view: &dyn Reader) -> Result<OpenIncrements, ChecksError> {
+pub fn open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncrements, ChecksError> {
+    let deliveries = Deliveries::of(view, Some(kept));
     let epochs: Vec<Record> = view
         .records_of_type(names::record::DESIGN_EPOCH)?
         .collect::<Result<_, _>>()?;
@@ -392,7 +394,7 @@ pub fn open_increments(view: &dyn Reader) -> Result<OpenIncrements, ChecksError>
             in_part,
             on_a_check_that_shows_less,
             items,
-        } = scheduled_now(view, id)?;
+        } = scheduled_now(&deliveries, view, id)?;
         let scheduled = items.len();
         let still_intended = scheduled - withdrawn;
         let mut signals = Vec::new();
@@ -479,7 +481,11 @@ struct Plan {
     items: Vec<(String, String)>,
 }
 
-fn scheduled_now(view: &dyn Reader, epoch_id: &str) -> Result<Plan, ChecksError> {
+fn scheduled_now(
+    deliveries: &Deliveries<'_>,
+    view: &dyn Reader,
+    epoch_id: &str,
+) -> Result<Plan, ChecksError> {
     let mut plan = Plan::default();
     for l in into(view, epoch_id, names::link::SCHEDULED_FOR)? {
         let Some(item) = record_by_id(view, &l.from)? else {
@@ -495,10 +501,10 @@ fn scheduled_now(view: &dyn Reader, epoch_id: &str) -> Result<Plan, ChecksError>
         // still pointed here (outstanding). Read through the link into this epoch, every such item is still pointed
         // here, so only a withdrawn question is discontinued.
         match item.record_type.as_str() {
-            names::record::REQUIREMENT => match standing(view, &l.from)? {
+            names::record::REQUIREMENT => match deliveries.standing(&l.from)? {
                 Standing::Delivered(by) => {
                     plan.delivered += 1;
-                    if !rests_on(view, &by)?.is_empty() {
+                    if !deliveries.rests_on(&by)?.is_empty() {
                         plan.on_a_check_that_shows_less += 1;
                     }
                 }
@@ -511,7 +517,7 @@ fn scheduled_now(view: &dyn Reader, epoch_id: &str) -> Result<Plan, ChecksError>
                 "withdrawn" => plan.withdrawn += 1,
                 _ => {}
             },
-            other if item_is_delivered(view, other, &l.from)? => plan.delivered += 1,
+            other if item_is_delivered(deliveries, view, other, &l.from)? => plan.delivered += 1,
             _ => {}
         }
         plan.items.push((item.record_type, l.from));

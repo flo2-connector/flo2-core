@@ -7,7 +7,7 @@
 //! decomposing links only (`delivery`; detailed design 7, choice C1, a named difference).
 
 use super::common::{into, is_parked, name_of, out_of, text};
-use super::delivery::requirement_is_delivered;
+use super::delivery::Deliveries;
 use super::fix_sweep::{asserts_a_link, finding_is_closed, type_of};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
@@ -58,7 +58,12 @@ fn finding_arrived(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError
 }
 
 /// Whether the record of type `ty` has arrived on its own type's terms (reflow2's `arrival`, as a yes or no).
-fn has_arrived(view: &dyn Reader, ty: &str, n: &Record) -> Result<bool, ChecksError> {
+fn has_arrived(
+    deliveries: &Deliveries<'_>,
+    view: &dyn Reader,
+    ty: &str,
+    n: &Record,
+) -> Result<bool, ChecksError> {
     let status = text(&n.properties, "status");
     Ok(match ty {
         names::record::DECISION => status == Some("accepted"),
@@ -68,7 +73,7 @@ fn has_arrived(view: &dyn Reader, ty: &str, n: &Record) -> Result<bool, ChecksEr
         names::record::REQUIREMENT => match status {
             Some("met") => true,
             Some("dropped") => false,
-            _ => requirement_is_delivered(view, &n.id)?,
+            _ => deliveries.is_delivered(&n.id)?,
         },
         names::record::DESIGN_EPOCH => status == Some("arrived"),
         names::record::CHANGE_EVENT | names::record::DESIGN_RULE => true,
@@ -80,11 +85,12 @@ fn has_arrived(view: &dyn Reader, ty: &str, n: &Record) -> Result<bool, ChecksEr
 /// Whether what an idea became has landed: it has arrived, or it is a requirement accepted (reflow2's
 /// `promotion_has_landed`).
 pub(crate) fn promotion_has_landed(
+    deliveries: &Deliveries<'_>,
     view: &dyn Reader,
     ty: &str,
     n: &Record,
 ) -> Result<bool, ChecksError> {
-    if has_arrived(view, ty, n)? {
+    if has_arrived(deliveries, view, ty, n)? {
         return Ok(true);
     }
     Ok(ty == names::record::REQUIREMENT && text(&n.properties, "status") == Some("accepted"))
@@ -97,6 +103,7 @@ pub(crate) fn ideas_whose_promotion_landed(
     view: &dyn Reader,
     views: &dyn views::Kept,
 ) -> Result<(usize, Vec<(Record, Vec<(String, String)>)>), ChecksError> {
+    let deliveries = Deliveries::of(view, Some(views));
     let mut proposed = 0usize;
     let mut open: Vec<(Record, Vec<(String, String)>)> = Vec::new();
     for dec in live_records(view, views, names::record::DECISION)? {
@@ -118,7 +125,7 @@ pub(crate) fn ideas_whose_promotion_landed(
             let Some(target) = view.record(&ty, &l.to)? else {
                 continue;
             };
-            if promotion_has_landed(view, &ty, &target)? {
+            if promotion_has_landed(&deliveries, view, &ty, &target)? {
                 taken_up.push((l.to.clone(), name_of(&target)));
             }
         }

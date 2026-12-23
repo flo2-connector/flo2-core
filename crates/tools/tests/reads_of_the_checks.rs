@@ -184,7 +184,7 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("gap: unreleased_components", 2, 0, 584),
     ("gap: releases_without_epoch", 2, 0, 52),
     ("gap: releases_without_manifest", 1, 0, 64),
-    ("gap: status_contradictions", 2, 0, 316),
+    ("gap: status_contradictions", 2, 0, 317),
     ("gap: understated_statuses", 3, 0, 1185),
     ("gap: interface_pairing", 1, 0, 119),
     ("gap: undeclared_seams", 2, 0, 341),
@@ -205,7 +205,9 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("gap: decision_overtaken_by_promotion", 1, 0, 259),
     ("gap: settled_decision_named_open", 1, 0, 96),
     ("gap: prohibitions_in_prose", 5, 0, 573),
-    ("gap: internal_only_delivery", 2, 0, 422),
+    // It asks of each function that satisfies a requirement whether a decision withdrew it (2026-12-23), as the check on
+    // statuses does for a requirement marked `met`.
+    ("gap: internal_only_delivery", 2, 0, 448),
     ("gap: unverified_published_contracts", 1, 0, 58),
     ("gap: incomplete_published_contracts", 1, 0, 42),
     ("defect: dangling_reference", 60, 4, 0),
@@ -214,13 +216,13 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("defect: orphan_node", 51, 0, 1746),
     ("defect: contradiction", 29, 1, 96),
     ("defect: duplicate", 30, 2, 75),
-    ("defect: unresolved_setup", 29, 1, 35),
+    ("defect: unresolved_setup", 29, 1, 36),
     ("defect: unthreaded_cluster", 29, 0, 851),
     ("defect: single_point_of_failure", 26, 21, 36),
     ("defect: circular_dependency", 29, 1, 89),
     ("defect: dead_end", 0, 0, 72),
     // A whole run asks twice more than its checks do: whether a finding set is kept with the view, and to keep its own.
-    ("run: every gap check", 81, 2, 17725),
+    ("run: every gap check", 81, 2, 17751),
     ("run: every defect check", 215, 101, 3080),
 ];
 

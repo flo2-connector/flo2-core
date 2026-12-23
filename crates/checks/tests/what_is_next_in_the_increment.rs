@@ -17,6 +17,7 @@ use checks::reports::increment::{
 use graph::stand_in::StandInReader;
 use graph::{Properties, ReadKind, StampOrigin, Stamps, props};
 use schema::names::{link, record};
+use views::stand_in::StandInKept;
 
 /// How many unfinished items `what_next` names unless asked.
 const USUAL: usize = 4;
@@ -93,7 +94,7 @@ fn needs(design: StandInReader, item: &str, needed: &str) -> StandInReader {
 }
 
 fn next(design: &StandInReader, held: Option<&str>, show: usize) -> Option<NextInCurrent> {
-    next_in_current(design, held, show).unwrap()
+    next_in_current(design, &StandInKept::over(design), held, show).unwrap()
 }
 
 /// What is scheduled for the current increment, which there is.
@@ -627,7 +628,8 @@ fn a_read_that_fails_fails_the_reading() {
         (ReadKind::Record, Some(record::CAPABILITY)),
     ] {
         let design = build().failing(read, of, "the disk is gone");
-        let failed = next_in_current(&design, None, USUAL).expect_err("a failed read");
+        let failed = next_in_current(&design, &StandInKept::over(&design), None, USUAL)
+            .expect_err("a failed read");
         assert!(
             failed.to_string().contains("the disk is gone"),
             "{read:?}: {failed}"
@@ -828,7 +830,13 @@ fn the_unfinished_items_are_exactly_the_ones_arrival_delta_reads_outstanding() {
                 continue;
             };
             increments_read += 1;
-            let delta = arrival_delta(&design, record::DESIGN_EPOCH, id).unwrap();
+            let delta = arrival_delta(
+                &design,
+                &StandInKept::over(&design),
+                record::DESIGN_EPOCH,
+                id,
+            )
+            .unwrap();
             let every = || delta.items.iter().chain(&delta.added_after_baseline);
             let outstanding: BTreeSet<(&str, &str)> = every()
                 .filter(|i| i.outcome == ScheduleOutcome::Outstanding)

@@ -14,7 +14,7 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::common::{record_by_id, text};
 use crate::gaps::decision_overtaken_by_promotion::ideas_whose_promotion_landed;
-use crate::gaps::delivery::{requirement_delivered_by, rests_on};
+use crate::gaps::delivery::Deliveries;
 use crate::shared::live_records;
 
 /// Which kind of item awaits.
@@ -61,13 +61,14 @@ pub fn awaiting_word(
     view: &dyn Reader,
     views: &dyn Kept,
 ) -> Result<Vec<AwaitingWord>, ChecksError> {
+    let deliveries = Deliveries::of(view, Some(views));
     let mut requirements = Vec::new();
     for req in live_records(view, views, names::record::REQUIREMENT)? {
         let status = text(&req.properties, "status").unwrap_or("proposed");
         if status != "proposed" || req.properties.contains_key("statement_kind") {
             continue;
         }
-        let Some(by) = requirement_delivered_by(view, &req.id)? else {
+        let Some(by) = deliveries.delivered_by(&req.id)? else {
             continue;
         };
         let mut through_children = true;
@@ -91,7 +92,7 @@ pub fn awaiting_word(
             )
         };
         // What those checks did not show, beside the word it is asked for (flo2-core's own; interface 10, section 11).
-        for less in rests_on(view, &by)? {
+        for less in deliveries.rests_on(&by)? {
             evidence.push_str(&format!(
                 "; {} did not show: {}",
                 less.verification, less.does_not_show
