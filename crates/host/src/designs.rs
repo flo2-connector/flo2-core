@@ -576,6 +576,13 @@ impl Designs {
         (held, oldest)
     }
 
+    /// The designs with a place in the table now, opened, being opened or closing, and how many may have one at once,
+    /// for the readiness address.
+    pub async fn places(&self) -> (usize, usize) {
+        let held = self.inner.table.lock().await.len();
+        (held, self.inner.settings.max_open)
+    }
+
     /// The place of `id` in the table, made when it has none, and a hold counted on it, not yet holding the design.
     /// A design that needs room takes it from the least recently used with no hold, which is added to `leaving`.
     fn place(

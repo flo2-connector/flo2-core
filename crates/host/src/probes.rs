@@ -13,9 +13,10 @@
 //! - they are answered first, in front of the host gate: an orchestrator probes by an address no allowlist names,
 //!   and neither answer says anything of a design.
 //!
-//! One line is added, the third of `/readyz`: the views held on every open design and how long the oldest has been
-//! held (interface 1, section 7; detailed design 13, section 3), so the limit on how long a view may be held can be
-//! set from what is seen.
+//! Two lines are added to `/readyz` (interface 1, section 7; detailed design 13, section 3), so that the limits can be
+//! set, and watched, from what is seen: the third, the views held on every open design and how long the oldest has
+//! been held; and the fourth, the designs open, the calls being answered and the requests waiting for room, each
+//! against its limit, and the memory the stores share against its own.
 
 use std::convert::Infallible;
 use std::time::Duration;
@@ -44,23 +45,52 @@ pub fn is_a_probe(method: &Method, path: &str) -> bool {
     matches!(*method, Method::GET | Method::HEAD) && (path == READY_PATH || path == LIVE_PATH)
 }
 
-/// The answer to a probe at `path`, which [`is_a_probe`] said is one.
-pub async fn answer(path: &str, designs: &Designs) -> Answer {
+/// What the fourth line of `/readyz` says of the limits a hosted program is started with: each count now, and its
+/// limit.
+#[derive(Debug, Clone, Copy)]
+pub struct Limits {
+    /// The designs with a place in the table.
+    pub designs: (usize, usize),
+    /// The requests given room and not yet answered.
+    pub calls: (usize, usize),
+    /// The requests waiting for room.
+    pub waiting: usize,
+    /// The bytes every open store shares.
+    pub stores: (usize, usize),
+}
+
+/// The answer to a probe at `path`, which [`is_a_probe`] said is one. `calls` is the requests given room now, how many
+/// may be, and how many wait for it.
+pub async fn answer(path: &str, designs: &Designs, calls: (usize, usize, usize)) -> Answer {
     if path == LIVE_PATH {
         return plain(StatusCode::OK, "alive\n".to_string());
     }
     let (open, limit) = crate::files::headroom();
     let (views, oldest) = designs.views().await;
-    ready(open, limit, views, oldest)
+    let memory = store::memory_in_use();
+    let limits = Limits {
+        designs: designs.places().await,
+        calls: (calls.0, calls.1),
+        waiting: calls.2,
+        stores: (memory.in_use, memory.limit),
+    };
+    ready(open, limit, views, oldest, limits)
 }
 
 /// What `/readyz` answers: its first line as reflow2 says it, the open-file headroom as a second line and as two
-/// headers, and the views held as a third.
-fn ready(open: Option<u64>, limit: Option<u64>, views: usize, oldest: Option<Duration>) -> Answer {
+/// headers, the views held as a third, and what is used of each limit as a fourth.
+fn ready(
+    open: Option<u64>,
+    limit: Option<u64>,
+    views: usize,
+    oldest: Option<Duration>,
+    limits: Limits,
+) -> Answer {
     let body = format!(
-        "ready: the design is served\n{}\n{}\n",
+        "ready: the design is served\n{}\n{}\n{}\n",
         crate::files::headroom_line(open, limit),
-        views_line(views, oldest)
+        views_line(views, oldest),
+        limits_line(limits)
     );
     let number = |n: Option<u64>| match n {
         Some(u64::MAX) => "unlimited".to_string(),
@@ -111,9 +141,34 @@ fn views_line(views: usize, oldest: Option<Duration>) -> String {
     }
 }
 
+/// The second line flo2-core adds: what is used now of each limit the program was started with.
+fn limits_line(limits: Limits) -> String {
+    const MIB: usize = 1024 * 1024;
+    format!(
+        "designs open: {} of {}; calls being answered: {} of {}, {} waiting for room; memory the stores share: {} of \
+         {} MiB",
+        limits.designs.0,
+        limits.designs.1,
+        limits.calls.0,
+        limits.calls.1,
+        limits.waiting,
+        limits.stores.0.div_ceil(MIB),
+        limits.stores.1 / MIB
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const LIMITS: Limits = Limits {
+        designs: (3, 64),
+        calls: (12, 128),
+        waiting: 1,
+        stores: (5 * 1024 * 1024 + 1, 128 * 1024 * 1024),
+    };
+    const LIMITS_LINE: &str = "designs open: 3 of 64; calls being answered: 12 of 128, 1 waiting for room; memory the \
+                               stores share: 6 of 128 MiB\n";
 
     fn body_of(answer: Answer) -> String {
         let bytes = tokio::runtime::Builder::new_current_thread()
@@ -135,9 +190,9 @@ mod tests {
     }
 
     #[test]
-    fn readyz_says_ready_then_the_open_file_headroom_in_reflow2s_words_and_headers_then_the_views()
-    {
-        let answer = ready(Some(1013), Some(1024), 0, None);
+    fn readyz_says_ready_then_the_open_file_headroom_in_reflow2s_words_and_headers_then_what_is_held()
+     {
+        let answer = ready(Some(1013), Some(1024), 0, None, LIMITS);
         assert_eq!(answer.status(), StatusCode::OK);
         assert_eq!(answer.headers()[OPEN_FILES_HEADER], "1013");
         assert_eq!(answer.headers()[OPEN_FILE_LIMIT_HEADER], "1024");
@@ -145,15 +200,24 @@ mod tests {
         assert_eq!(answer.headers()["x-content-type-options"], "nosniff");
         assert_eq!(
             body_of(answer),
-            "ready: the design is served\nopen files: 1013 of 1024 allowed (11 left)\nviews held: 0\n"
+            "ready: the design is served\nopen files: 1013 of 1024 allowed (11 left)\nviews held: 0\n".to_string()
+                + LIMITS_LINE
         );
-        let answer = ready(None, Some(u64::MAX), 3, Some(Duration::from_millis(1500)));
+        let answer = ready(
+            None,
+            Some(u64::MAX),
+            3,
+            Some(Duration::from_millis(1500)),
+            LIMITS,
+        );
         assert_eq!(answer.headers()[OPEN_FILES_HEADER], "unknown");
         assert_eq!(answer.headers()[OPEN_FILE_LIMIT_HEADER], "unlimited");
         assert_eq!(
             body_of(answer),
             "ready: the design is served\nopen files: unknown on this platform (the open-file limit is \
              unlimited)\nviews held: 3, the oldest for 1.5 s\n"
+                .to_string()
+                + LIMITS_LINE
         );
     }
 }

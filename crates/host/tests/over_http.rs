@@ -1130,10 +1130,15 @@ fn the_probes_answer_first_as_reflow2_answers_them_whatever_host_is_named() {
     );
     assert_eq!(ready.status, 200, "{ready:#?}");
     let lines: Vec<&str> = ready.body.lines().collect();
-    assert_eq!(lines.len(), 3, "{ready:#?}");
+    assert_eq!(lines.len(), 4, "{ready:#?}");
     assert_eq!(lines[0], "ready: the design is served");
     assert!(lines[1].starts_with("open files: "), "{ready:#?}");
     assert_eq!(lines[2], "views held: 0");
+    assert_eq!(
+        lines[3],
+        "designs open: 0 of 64; calls being answered: 0 of 128, 0 waiting for room; memory the stores share: 0 of 128 \
+         MiB"
+    );
     assert!(ready.header("x-reflow2-open-files").is_some(), "{ready:#?}");
     assert!(
         ready.header("x-reflow2-open-file-limit").is_some(),
