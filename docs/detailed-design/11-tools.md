@@ -1300,7 +1300,8 @@ reflow2's 200 tools that is not served, and every description for one that is no
 Since 2026-12-22 the same is held for skills (interface 10, rule 7 and section 8): `EDITS` also says otherwise where
 a description names a skill of reflow2's 36 that `get_skill` does not serve, and `names_only_served.rs` reads every
 text for one. `skills_named` there tells a skill's name from a plain word, and `NOT_A_SKILL` lists each word that
-reads as one and is none, with why.
+reads as one and is none, with why. The schema's descriptions, which `describe_schema` sends, are held to the tools
+served the same way, their edits being `schema`'s (detailed design 2, `said_otherwise.rs`).
 
 On 2026-12-09 the owner settled how `draw_edges` comes: in two changes, the first running 25 of reflow2's 30 typed
 link tools and refusing the other five as not run yet, the second running those five (detailed design 6). An item's arguments are checked before

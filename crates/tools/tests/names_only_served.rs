@@ -25,6 +25,10 @@
 //! item as served, the skill texts, the opening instructions and the pointer, the schema as `describe_schema`
 //! gives it, and every string in the crates' code. How a skill's name is told from a plain word is said at
 //! [`skills_named`]; each word that reads as a skill's name and is none is listed in `NOT_A_SKILL` with why.
+//!
+//! A fifth, since the same day: every description of the schema's as `describe_schema` can send it (a type's own
+//! words, each property's, a link's) names no tool among the 200 that is not served. A name that is a word there, or
+//! a `draw_edges` item, is listed in `WORDS_IN_THE_SCHEMA` with why.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -417,6 +421,11 @@ const NOT_READ: &[(&str, &str)] = &[
         "its `EDITS` hold reflow2's words beside flo2-core's; the descriptions a `draw_edges` item is checked \
          against are read below",
     ),
+    (
+        "schema/src/said_otherwise.rs",
+        "its `SAID_OTHERWISE` holds reflow2's words beside flo2-core's; the schema's descriptions said from them are \
+         read below",
+    ),
 ];
 
 /// Where reflow2's words name a kept tool that flo2-core leaves out until the tool is served (interface 10, rule 7).
@@ -482,6 +491,107 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
     ),
 ];
 
+/// The names among the 200 that are not served and that a description of the schema's uses as a word, or as a
+/// `draw_edges` item: why, then each place and how many times. A place is a type and the property described, or the
+/// part of the type's own words.
+const WORDS_IN_THE_SCHEMA: &[(&str, &str, Counted)] = &[
+    (
+        "answers",
+        "the word; and in `ChangeEvent`, `add_change_event`'s argument",
+        &[
+            ("the link type ANSWERS, its own `hint`", 1),
+            ("the link type ANSWERS, note", 1),
+            ("the link type OWNED_BY, its own `hint`", 1),
+            ("the type Artifact, last_confirmed_at", 1),
+            ("the type Capability, distinct_from", 1),
+            ("the type ChangeEvent, answered_none", 3),
+            ("the type ChangeEvent, subject", 1),
+            ("the type Component, distinct_from", 1),
+            ("the type Constraint, distinct_from", 1),
+            ("the type Constraint, statement_kind", 1),
+            ("the type Decision, distinct_from", 1),
+            ("the type DesignRule, distinct_from", 1),
+            ("the type Requirement, distinct_from", 1),
+            ("the type Requirement, statement_kind", 1),
+            ("the type Resource, version", 1),
+        ],
+    ),
+    (
+        "complies_with",
+        "the `draw_edges` item that records a standard checked",
+        &[("the type EnvironmentRule, checker", 1)],
+    ),
+    (
+        "constrains",
+        "the `draw_edges` item that points a constraint at what spends it",
+        &[("the link type CONSTRAINS, basis", 1)],
+    ),
+    (
+        "consumes",
+        "the word; and in `Interface`, the `draw_edges` item for the side that uses a boundary",
+        &[
+            ("the link type CONSUMES, its own `hint`", 1),
+            ("the link type REQUIRES_RESOURCE, its own `hint`", 1),
+            ("the type Capability, inputs", 1),
+            ("the type Interface, its own `discrimination`", 1),
+            ("the type Release, its own `hint`", 1),
+            ("the type Resource, its own `hint`", 1),
+        ],
+    ),
+    (
+        "depends_on",
+        "the `draw_edges` item that takes `argued_by`",
+        &[
+            ("the link type DEPENDS_ON, argued_by", 1),
+            ("the link type SATISFIES, argued_by", 1),
+        ],
+    ),
+    (
+        "documents",
+        "the word",
+        &[
+            ("the type Artifact, information_credibility", 1),
+            ("the type Artifact, source_reliability", 2),
+            ("the type ChangeEvent, change_type", 1),
+        ],
+    ),
+    (
+        "imposes",
+        "the word",
+        &[("the link type IMPOSES, its own `hint`", 1)],
+    ),
+    (
+        "invalidates",
+        "the word",
+        &[("the link type INVALIDATES, note", 1)],
+    ),
+    (
+        "mirrors",
+        "the word",
+        &[("the link type CONSTRAINS, basis", 1)],
+    ),
+    (
+        "provides",
+        "the word; and in `Interface`, the `draw_edges` item for the side that offers a boundary",
+        &[
+            ("the link type PROVIDES, its own `hint`", 1),
+            ("the type Component, its own `discrimination`", 1),
+            ("the type Interface, its own `discrimination`", 1),
+        ],
+    ),
+    (
+        "satisfies",
+        "the word; and in `argued_by`, the `draw_edges` item that takes it",
+        &[
+            ("the link type COMPLIES_WITH, its own `hint`", 1),
+            ("the link type DECOMPOSES, its own `hint`", 1),
+            ("the link type DEPENDS_ON, argued_by", 2),
+            ("the link type SATISFIES, argued_by", 2),
+            ("the type Requirement, lineage", 1),
+        ],
+    ),
+];
+
 /// The names among the 200 the skill texts name in backquotes that are neither served nor a `draw_edges` item: the
 /// name; why, which for a kept tool is the step that serves it; and each text that names it, with how many times. A
 /// kept tool comes out once it is served: `get_skill` and `get_instructions` came out with build 6, step 3, and
@@ -520,17 +630,6 @@ const NOT_A_SKILL: &[(&str, &str, Counted)] = &[
         "the work: \"it was never triaged (run the triage, and draw the edge as part of it)\" says to triage the \
          report, and how",
         &[("triage", 1)],
-    ),
-    (
-        "the code schema/src/load.rs",
-        "its `SAID_OTHERWISE` holds reflow2's words beside flo2-core's; the descriptions served from them are read \
-         at their types",
-        &[
-            ("parallel-work", 1),
-            ("retire-from-design", 2),
-            ("why", 1),
-            ("work-a-proof-hole", 1),
-        ],
     ),
     (
         "the tool add_constraint",
@@ -1212,6 +1311,125 @@ fn skill_names() -> (BTreeSet<String>, BTreeSet<String>) {
     (not_served, all)
 }
 
+/// A text `describe_schema` can send: the type it stands at (`the type X` or `the link type X`), and the property it
+/// describes, or the part of the type's own words it is.
+struct SchemaText {
+    at_type: String,
+    part: String,
+    text: String,
+}
+
+/// The part of a [`SchemaText`] that is a name or a value of the schema's own and no description of anything.
+const A_NAME: &str = "a name or a value";
+
+/// Every text of the schema as `describe_schema` can send it. A type's links are given with each type they may join,
+/// and are read once each here, at their own.
+fn schema_texts() -> Vec<SchemaText> {
+    let mut out = Vec::new();
+    let mut from = |at_type: &str, described: Value| {
+        for (key, v) in described
+            .as_object()
+            .expect("a type is described as an object")
+        {
+            let mut parts: Vec<(String, &Value)> = Vec::new();
+            match key.as_str() {
+                "outgoing" | "incoming" => {}
+                "properties" => {
+                    for property in v.as_array().expect("a list of properties") {
+                        for (field, said) in property.as_object().expect("a property") {
+                            let part = if field == "description" {
+                                property["name"].as_str().expect("a name").to_string()
+                            } else {
+                                A_NAME.to_string()
+                            };
+                            parts.push((part, said));
+                        }
+                    }
+                }
+                "node_type" | "edge_type" | "from" | "to" => parts.push((A_NAME.to_string(), v)),
+                own => parts.push((format!("its own `{own}`"), v)),
+            }
+            for (part, said) in parts {
+                let mut texts = Vec::new();
+                strings(said, &mut texts);
+                out.extend(texts.into_iter().map(|text| SchemaText {
+                    at_type: at_type.to_string(),
+                    part: part.clone(),
+                    text,
+                }));
+            }
+        }
+    };
+    let schema = schema::the_schema();
+    for name in schema.record_types() {
+        let described = serde_json::to_value(schema.describe_record_type(name).unwrap()).unwrap();
+        from(&format!("the type {name}"), described);
+    }
+    for name in schema.link_types() {
+        let described = serde_json::to_value(schema.describe_link_type(name).unwrap()).unwrap();
+        from(&format!("the link type {name}"), described);
+    }
+    out
+}
+
+#[test]
+fn no_description_of_the_schemas_names_a_tool_that_is_not_served() {
+    let names: Vec<String> = reflow2s_names()
+        .into_iter()
+        .filter(|n| !served(n))
+        .collect();
+    let mut found: BTreeMap<(String, String), usize> = BTreeMap::new();
+    let mut of_a_property = 0;
+    let texts = schema_texts();
+    for t in texts.iter().filter(|t| t.part != A_NAME) {
+        of_a_property += usize::from(!t.part.starts_with("its own "));
+        for name in &names {
+            let n = times(&t.text, name);
+            if n > 0 {
+                let place = format!("{}, {}", t.at_type, t.part);
+                *found.entry((place, name.clone())).or_default() += n;
+            }
+        }
+    }
+    assert!(
+        of_a_property > 0 && of_a_property < texts.len(),
+        "the properties' descriptions and the types' own words are read"
+    );
+    let listed: BTreeMap<(String, String), usize> = WORDS_IN_THE_SCHEMA
+        .iter()
+        .flat_map(|(name, _, places)| {
+            places
+                .iter()
+                .map(move |(place, n)| ((place.to_string(), name.to_string()), *n))
+        })
+        .collect();
+    let mut wrong = Vec::new();
+    for ((place, name), n) in &found {
+        if listed.get(&(place.clone(), name.clone())) != Some(n) {
+            wrong.push(format!(
+                "{place}: names `{name}` {n} time(s), a tool that is not served: say the kept tool or the \
+                 `draw_edges` item that does that job, or leave the words out, in schema/src/said_otherwise.rs \
+                 (interface 10, rule 7 and section 8), or, if it is a word or an item, list it in \
+                 WORDS_IN_THE_SCHEMA with why"
+            ));
+        }
+    }
+    for ((place, name), n) in &listed {
+        if !found.contains_key(&(place.clone(), name.clone())) {
+            wrong.push(format!(
+                "WORDS_IN_THE_SCHEMA lists `{name}` {n} time(s) at {place}, which names it no more (or it is served \
+                 now): take it out"
+            ));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} places:\n  {}",
+        wrong.len(),
+        wrong.join("\n  ")
+    );
+}
+
 /// Every text flo2-core can send, with the place it is at.
 fn every_text() -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
@@ -1232,18 +1450,8 @@ fn every_text() -> Vec<(String, String)> {
             &Value::Object(item.input_schema.clone()),
         );
     }
-    let schema = schema::the_schema();
-    for name in schema.record_types() {
-        let described = serde_json::to_value(schema.describe_record_type(name).unwrap()).unwrap();
-        // The links a type may have are read once each, below.
-        from(format!("the type {name}"), &described["properties"]);
-        for part in ["hint", "discrimination", "also_called"] {
-            from(format!("the type {name}"), &described[part]);
-        }
-    }
-    for name in schema.link_types() {
-        let described = serde_json::to_value(schema.describe_link_type(name).unwrap()).unwrap();
-        from(format!("the link type {name}"), &described);
+    for t in schema_texts() {
+        out.push((t.at_type, t.text));
     }
     for (name, text) in skill_texts() {
         out.push((format!("the text {name}"), text.to_string()));

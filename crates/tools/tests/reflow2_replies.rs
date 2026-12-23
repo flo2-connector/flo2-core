@@ -68,7 +68,7 @@ const SEND_AND_RECEIVE_SETUP: &str = include_str!("captured/send_and_receive_set
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
 /// `add_inference`, `reasoning_report`, `satisfies` and `relation_candidates`, and to any tool a description the
-/// argument check quotes names, edited as `tools::list::EDITS` edits it.
+/// argument check quotes names, edited as `tools::list::EDITS` edits it; and a refused link quotes the schema's words.
 fn kept_tools_only(captured: &str) -> String {
     let mut s = captured
         .replace(
@@ -98,6 +98,15 @@ fn kept_tools_only(captured: &str) -> String {
     // The argument check quotes a description with its line breaks as spaces.
     for (_, reflow2s, ours) in tools::list::EDITS {
         s = s.replace(&reflow2s.replace('\n', " "), &ours.replace('\n', " "));
+    }
+    // A refused link's refusal quotes the first line of each link type's own words, as the schema says them here
+    // (`schema::reflow2s_words`).
+    let first_line = |words: &str| {
+        let line = json!(words.lines().next().unwrap_or_default()).to_string();
+        line[1..line.len() - 1].to_string()
+    };
+    for (ours, reflow2s) in schema::reflow2s_words().expect("the files make a schema") {
+        s = s.replace(&first_line(&reflow2s), &first_line(&ours));
     }
     // A kept tool not served yet is left out where reflow2 names it, until it is served (rule 7).
     if find("replace_text").is_none() {

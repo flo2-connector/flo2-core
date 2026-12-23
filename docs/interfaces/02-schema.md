@@ -36,8 +36,9 @@ flowchart LR
 - **28 record types and 71 link types, from 11 files built into the program.** The files are a copy of the ones
   reflow2 0.105.0 carries, taken unchanged. That is what keeps `describe_schema`'s reply and what an import accepts
   the same as reflow2's. A later change to reflow2's schema is brought across on purpose, as a recorded change.
-  Four descriptions name a skill flo2-core does not serve, and are said without it as the files are read
-  (2026-12-22; [interface 10](10-the-tools-as-a-client-sees-them.md), section 8).
+  105 descriptions name a tool or a skill flo2-core does not keep, or promise what it does not work out, and are
+  said otherwise as the files are read (2026-12-22; [interface 10](10-the-tools-as-a-client-sees-them.md),
+  section 8). No type, property, value or rule differs.
 - **One schema for a build of the program.** It is made once when the program starts and never changes while it
   runs. Every open design shares the one copy, and no lock guards it.
 - It has a **version number**, read from the files. The program holds every version it knows as data, and a design says
@@ -205,6 +206,7 @@ others reach a value, a property map, the date arithmetic and the hash through `
 | The paired links | `schema::Schema::paired_links`, `schema::PairedLink` |
 | The code of a type, and the type of a code | `schema::TypeCode`, `schema::TypeCode::LEN`, `schema::TypeCode::bytes`, `schema::Schema::type_code`, `schema::Schema::record_type_coded`, `schema::Schema::link_type_coded`, `schema::TypeKind` |
 | The schema, described, for `describe_schema`: the whole vocabulary, one record type, one link type, what may link two types, and where a field's word lives | `schema::Schema::describe`, `schema::Vocabulary`, `schema::RecordTypeSpec`, `schema::LinkTypeSpec`, `schema::PropertySpec`, `schema::Schema::describe_record_type`, `schema::Schema::describe_record_type_required`, `schema::RecordTypeDetail`, `schema::Schema::describe_link_type`, `schema::Schema::link_types_between`, `schema::LinkQuery`, `schema::LinkTypeMatch`, `schema::LinkTypeMatch::is_exact`, `schema::EndMatch`, `schema::NotKnown`, `schema::Schema::field_terms`, `schema::Schema::types_called`, `schema::TermHome` |
+| Each description flo2-core says otherwise, whole, with reflow2's own words for it (section 2): what a comparison with reflow2's replies reads them back with (only tests ask) | `schema::reflow2s_words` |
 | Check a record, a link and one value, and what a check answers (section 3) | `schema::Schema::check_record`, `schema::Schema::check_link`, `schema::End`, `schema::Schema::check_value`, `schema::CheckReport`, `schema::CheckReport::is_accepted`, `schema::CheckReport::first_refusal`, `schema::Refusal`, `schema::RefusalKind` |
 | What a refused write should have been, in reflow2's words, for the refusals `kinds` and `tools` word (kept from reflow2) | `schema::Schema::modelled_fits`, `schema::Schema::link_types_naming_records`, `schema::hints::REALIZES_TARGETS`, `schema::hints::realizes_target_hint`, `schema::hints::named_replacement`, `schema::hints::declared_refs`, `schema::hints::widen_whole_numbers` |
 | The value of a property, and a property map (`props!` writes one out) | `schema::Value`, `schema::Value::as_str`, `schema::Value::as_i64`, `schema::Value::as_f64`, `schema::Value::as_bool`, `schema::Value::is_null`, `schema::Value::type_name`, `schema::Properties`, `schema::props!` |
@@ -277,6 +279,7 @@ schema::hints::declared_refs(defs: &BTreeMap<String, PropertyDef>, props: &Prope
 schema::hints::named_replacement(schema: &Schema, link_type: &str, _from_type: &str, to_type: &str) -> Option<String>
 schema::hints::realizes_target_hint(target_type: &str) -> Option<String>
 schema::hints::widen_whole_numbers(defs: &BTreeMap<String, PropertyDef>, props: &mut Properties)
+schema::reflow2s_words() -> Result<BTreeMap<String, String>, LoadError>
 schema::the_schema() -> &'static Schema
 schema::try_the_schema() -> Result<&'static Schema, &'static LoadError>
 ```
