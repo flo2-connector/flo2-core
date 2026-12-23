@@ -33,6 +33,11 @@ use std::time::Duration;
 #[cfg(feature = "rocksdb")]
 use serde_json::{Value, json};
 
+#[cfg(feature = "rocksdb")]
+#[path = "../../tools/tests/shared/as_here.rs"]
+#[allow(dead_code)]
+mod as_here;
+
 /// The environment settings reflow2 reads, removed from every program a test starts unless the test sets them.
 const SETTINGS: [&str; 3] = [
     "REFLOW2_TRUSTED_GATEWAY",
@@ -2850,6 +2855,15 @@ fn a_folder_for_the_copies_inside_the_folder_of_designs_is_refused_at_start() {
 const ACKNOWLEDGEMENTS_CAPTURED: &str =
     include_str!("captured/acknowledgements_served_for_others.json");
 
+/// reflow2's answer as flo2-core gives it: its words where they point to what flo2-core does not keep, and the program's
+/// own name (interface 10, section 8).
+#[cfg(feature = "rocksdb")]
+fn as_answered_here(theirs: &Value) -> Value {
+    let mut answer = as_said_here(theirs);
+    as_here::AsHere::new().named_as_here(&mut answer);
+    answer
+}
+
 /// reflow2's words as flo2-core says them where reflow2 points to what flo2-core does not keep (interface 10, rule 7
 /// and section 8): `add_contributor`, `check_intent_authority`, and the session's own `writes_for`.
 #[cfg(feature = "rocksdb")]
@@ -2978,9 +2992,9 @@ fn an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does(
                 (false, Some(theirs), None) => {
                     let tool = call["tool"].as_str().unwrap();
                     let ours = without_who_acted(tool, data(&answer));
-                    (design_masked(&ours), as_said_here(theirs))
+                    (design_masked(&ours), as_answered_here(theirs))
                 }
-                (true, None, Some(theirs)) => (json!(refusal(&answer)), as_said_here(theirs)),
+                (true, None, Some(theirs)) => (json!(refusal(&answer)), as_answered_here(theirs)),
                 _ => {
                     differences.push(format!("{name} / {label}: ours {answer}, theirs {call}"));
                     continue;

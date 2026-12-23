@@ -113,8 +113,8 @@ impl Check for RepoKnowHow {
             Scope::Project,
             0.3,
             "The design does not know where the agent's instructions live",
-            "Every agent that works this repository reads an instruction file before it knows reflow2 exists — \
-             AGENTS.md, CLAUDE.md, a project-local skill — and that file is the thin adapter holding what reflow2 \
+            "Every agent that works this repository reads an instruction file before it knows flo2-core exists — \
+             AGENTS.md, CLAUDE.md, a project-local skill — and that file is the thin adapter holding what flo2-core \
              cannot: how to navigate the repo, how imports resolve, how tests run. Register it: add_artifact \
              (artifact_type `document`) and a `draw_edges` item `documents` to the Project with doc_kind \
              `agent_instructions`. From then on the design can say the adapter exists and reconcile_artifacts \

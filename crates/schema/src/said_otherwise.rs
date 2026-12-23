@@ -738,6 +738,95 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
 ];
 
+/// Where a description calls the program reflow2, meaning the program the reader is talking to, flo2-core's own name,
+/// each edit made after [`SAID_OTHERWISE`] and read as one there. The two sides differ in the name and in nothing else.
+/// A sentence about reflow2 itself keeps the name: what was measured on its own design, and what it works out that
+/// flo2-core does not (the owner's word of 2026-12-22, done on 2026-12-23; interface 10, section 8).
+const OWN_NAME: &[Edit] = &[
+    (
+        &[
+            "Requirement.aliases",
+            "Capability.aliases",
+            "Flow.aliases",
+            "Component.aliases",
+            "Interface.aliases",
+        ],
+        "the domain nouns that mean this node. reflow2's vocabulary",
+        "the domain nouns that mean this node. flo2-core's vocabulary",
+    ),
+    (
+        &["Project.decomposition_levels"],
+        "is not answered here and reflow2 does not judge it",
+        "is not answered here and flo2-core does not judge it",
+    ),
+    (
+        &[
+            "Requirement.source_reliability",
+            "Constraint.source_reliability",
+        ],
+        "A grade the owner gives; reflow2 reads it back",
+        "A grade the owner gives; flo2-core reads it back",
+    ),
+    (
+        &["TemporalFact.confidence"],
+        "NEVER COMPUTED BY REFLOW2",
+        "NEVER COMPUTED BY FLO2-CORE",
+    ),
+    (
+        &["Inference.warrant"],
+        "a person can challenge. reflow2 records it",
+        "a person can challenge. flo2-core records it",
+    ),
+    (
+        &["Inference.cases_exhaustive"],
+        "reflow2 never judges exhaustiveness",
+        "flo2-core never judges exhaustiveness",
+    ),
+    (
+        &[
+            "Inference, called inference rule",
+            "Inference, called rule of inference",
+        ],
+        "a label reflow2 never checks",
+        "a label flo2-core never checks",
+    ),
+    (
+        &["EnvironmentRule.checker"],
+        "can re-run. reflow2 opens no file",
+        "can re-run. flo2-core opens no file",
+    ),
+    (
+        &["Verification.findings"],
+        "NOT VALIDATED AND NOT PARSED — reflow2 records",
+        "NOT VALIDATED AND NOT PARSED — flo2-core records",
+    ),
+    (
+        &["GOVERNED_BY.ruling"],
+        "(dec:report-dont-judge): reflow2 reads a ruling",
+        "(dec:report-dont-judge): flo2-core reads a ruling",
+    ),
+    (
+        &["ReadinessAssessment.assessed_at"],
+        "this level was observed. reflow2 takes no clock",
+        "this level was observed. flo2-core takes no clock",
+    ),
+    (
+        &["Artifact, called reference"],
+        "Not reflow2's cross-design reference",
+        "Not flo2-core's cross-design reference",
+    ),
+    (
+        &["REALIZES.conformance"],
+        "REFLOW2 NEVER COMPUTES THIS",
+        "FLO2-CORE NEVER COMPUTES THIS",
+    ),
+    (
+        &["ANNOTATES, its own words"],
+        "The reflow2 analog of",
+        "The flo2-core analog of",
+    ),
+];
+
 /// Every text of `schema` an edit may change, by its place.
 fn texts(schema: &mut Schema) -> BTreeMap<String, &mut String> {
     fn called<'a>(
@@ -781,11 +870,11 @@ fn texts(schema: &mut Schema) -> BTreeMap<String, &mut String> {
     out
 }
 
-/// The descriptions of `schema` with [`SAID_OTHERWISE`] said as flo2-core says it. A place `schema` does not hold is
-/// passed over: a test's own small files declare none.
+/// The descriptions of `schema` with [`SAID_OTHERWISE`] and then [`OWN_NAME`] said as flo2-core says them. A place
+/// `schema` does not hold is passed over: a test's own small files declare none.
 pub(crate) fn say_otherwise(schema: &mut Schema) {
     let mut texts = texts(schema);
-    for (places, reflow2s, ours) in SAID_OTHERWISE {
+    for (places, reflow2s, ours) in SAID_OTHERWISE.iter().chain(OWN_NAME) {
         for place in *places {
             if let Some(words) = texts.get_mut(*place) {
                 **words = words.replace(reflow2s, ours);
@@ -838,13 +927,12 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn each_edit_finds_reflow2s_words_once_in_each_place_it_names_and_in_no_other() {
-        let (mut theirs, _) = read_twice();
-        let theirs = owned(&mut theirs);
+    /// What is wrong with the places of `edits`: each edit's words of reflow2's stand once in each place it names in
+    /// `said`, and in no other.
+    fn not_where_named(edits: &[Edit], said: &BTreeMap<String, String>) -> Vec<String> {
         let mut wrong = Vec::new();
-        for (places, reflow2s, ours) in SAID_OTHERWISE {
-            let found: BTreeMap<&str, usize> = theirs
+        for (places, reflow2s, ours) in edits {
+            let found: BTreeMap<&str, usize> = said
                 .iter()
                 .map(|(place, words)| (place.as_str(), words.matches(reflow2s).count()))
                 .filter(|(_, times)| *times > 0)
@@ -857,17 +945,13 @@ mod tests {
                 wrong.push(format!("{reflow2s:?}: an edit that changes nothing"));
             }
         }
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        wrong
     }
 
-    #[test]
-    fn every_edit_is_made_and_nothing_else_of_the_schema_changes() {
-        let (mut theirs, mut ours) = read_twice();
-        // The two counts interface 10, section 8, gives.
-        let places: BTreeSet<&str> = SAID_OTHERWISE.iter().flat_map(|e| e.0).copied().collect();
-        assert_eq!((places.len(), SAID_OTHERWISE.len()), (105, 123));
-        for (places, reflow2s, instead) in SAID_OTHERWISE {
-            let mut texts = texts(&mut theirs);
+    /// Make each of `edits` in the texts of `schema`, each once in each place.
+    fn made(schema: &mut Schema, edits: &[Edit]) {
+        for (places, reflow2s, instead) in edits {
+            let mut texts = texts(schema);
             for place in *places {
                 let words = texts.get_mut(*place).expect("a place of the schema's");
                 assert_eq!(
@@ -878,6 +962,39 @@ mod tests {
                 **words = words.replacen(reflow2s, instead, 1);
             }
         }
+    }
+
+    #[test]
+    fn each_edit_finds_reflow2s_words_once_in_each_place_it_names_and_in_no_other() {
+        let (mut theirs, _) = read_twice();
+        let mut wrong = not_where_named(SAID_OTHERWISE, &owned(&mut theirs));
+        made(&mut theirs, SAID_OTHERWISE);
+        wrong.extend(not_where_named(OWN_NAME, &owned(&mut theirs)));
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    #[test]
+    fn the_programs_own_name_is_all_that_its_edits_change() {
+        for (_, reflow2s, ours) in OWN_NAME {
+            let named = reflow2s
+                .replace("reflow2", "flo2-core")
+                .replace("REFLOW2", "FLO2-CORE");
+            assert_eq!(*ours, named);
+        }
+    }
+
+    #[test]
+    fn every_edit_is_made_and_nothing_else_of_the_schema_changes() {
+        let (mut theirs, mut ours) = read_twice();
+        // The counts interface 10, section 8, gives: of the words said otherwise, and of the program's own name.
+        let counts = |edits: &[Edit]| {
+            let places: BTreeSet<&str> = edits.iter().flat_map(|e| e.0).copied().collect();
+            (places.len(), edits.len())
+        };
+        assert_eq!(counts(SAID_OTHERWISE), (105, 123));
+        assert_eq!(counts(OWN_NAME), (20, 14));
+        made(&mut theirs, SAID_OTHERWISE);
+        made(&mut theirs, OWN_NAME);
         assert_eq!(owned(&mut ours), owned(&mut theirs));
         // Beside the texts: every type, property, value and rule.
         let whole = |s: &Schema| format!("{:?} {:?}", s.record_types, s.link_types);

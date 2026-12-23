@@ -239,7 +239,7 @@ pub fn maturity(view: &dyn Reader) -> Result<MaturityProfile, ChecksError> {
     match frontier {
         Some(f) => notes.push(format!(
             "The frontier is `{f}` — the lowest-scoring band. It is a RELATIVE reading: there is no threshold here \
-             to default, because where this design SHOULD be is not reflow2's to say."
+             to default, because where this design SHOULD be is not flo2-core's to say."
         )),
         None => notes.push(
             "Nothing could be measured: this design records none of the populations the bands count. That is an \
@@ -262,7 +262,7 @@ pub fn maturity(view: &dyn Reader) -> Result<MaturityProfile, ChecksError> {
         ahead_of_frontier,
         not_observed_about: vec![
             "Where this design SHOULD be. A demonstrator may sit at function-first forever and be exactly right; a \
-             fielded increment may not. That is a judgement about what the design is for, and reflow2 refuses to \
+             fielded increment may not. That is a judgement about what the design is for, and flo2-core refuses to \
              default it — the same rule `dec:readiness-is-an-observation-the-threshold-is-the-judgement` holds for \
              TRL."
                 .to_string(),

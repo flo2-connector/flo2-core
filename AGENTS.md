@@ -47,6 +47,9 @@ address, takes the caller and the agent the trusted gateway names, serves `claim
 tools), stops with a grace, and is packaged as a container and as release files. It was marked arrived on
 2026-12-22, after an unchanged copy of flo2.io's gateway served made-up designs through flo2-core.
 
+The owner accepted flo2-core on 2026-12-23, at main 83473cb, from docs/differences-from-reflow2.md, and since that
+day every text it serves calls the program flo2-core.
+
 **The build under way is build 8 of 8.** Each
 interface document and detailed design says, in the line under its status, whether its module holds code and which
 builds still bring more of what it describes. A test reads those lines against the code and against the sentence

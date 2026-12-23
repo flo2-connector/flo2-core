@@ -168,7 +168,7 @@ impl Check for ArtifactStandard {
                      \u{201c}{standard_names}\u{201d}, and these do not say whether they do: {}. For each, either a \
                      `draw_edges` item `complies_with` to the standard \u{2014} `verified: true` with the checker's \
                      output as `evidence` only when the checker actually ran \u{2014} or a `draw_edges` item \
-                     `violates_rule` saying what format it is in instead and why. reflow2 judges by what is \
+                     `violates_rule` saying what format it is in instead and why. flo2-core judges by what is \
                      declared and opens no file; a drawing nobody has run the checker on is a claim, not a check.",
                     unsaid.join(", ")
                 ),

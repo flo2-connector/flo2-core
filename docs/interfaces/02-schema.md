@@ -38,7 +38,8 @@ flowchart LR
   the same as reflow2's. A later change to reflow2's schema is brought across on purpose, as a recorded change.
   105 descriptions name a tool or a skill flo2-core does not keep, or promise what it does not work out, and are
   said otherwise as the files are read (2026-12-22; [interface 10](10-the-tools-as-a-client-sees-them.md),
-  section 8). No type, property, value or rule differs.
+  section 8). Where a description calls the program reflow2 it says flo2-core, in 20 places (2026-12-23; the same
+  section). No type, property, value or rule differs.
 - **One schema for a build of the program.** It is made once when the program starts and never changes while it
   runs. Every open design shares the one copy, and no lock guards it.
 - It has a **version number**, read from the files. The program holds every version it knows as data, and a design says

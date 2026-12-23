@@ -21,6 +21,10 @@
 //! every write"). It is made once, the first time it is asked, from the list, which is fixed when the program is
 //! built, and every design shares it.
 //!
+//! **The program's name** is one word of the index, whichever of its two it is said by: flo2-core's own descriptions say
+//! flo2-core where reflow2's say reflow2, and a question may say either. So the order is the one the same sentences
+//! had, and an agent that asks in reflow2's name finds what one that asks in flo2-core's does ([`one_name`]).
+//!
 //! **Said otherwise**: `searched` counts the tools listed. A tool reflow2 serves and flo2-core does not keep is not
 //! named, so a relation's typed tools are those served, as `describe_schema`'s `drawn_by` names them. The reply's
 //! `describe` names the shell door under this program's name and leaves out reflow2's `--describe`, which flo2-core
@@ -130,6 +134,13 @@ fn bulk_route(name: &str) -> String {
     )
 }
 
+/// `lowered` with the program's name said one way, reflow2's: as one word, for `flo2-core` would be two.
+fn one_name(lowered: &str) -> String {
+    lowered
+        .replace("flo2-core or reflow2", "reflow2")
+        .replace("flo2-core", "reflow2")
+}
+
 fn made() -> Index {
     let added_on_every_write: Vec<&str> = ADDED_ON_EVERY_WRITE.iter().map(|(a, _)| *a).collect();
     let tools: Vec<Listed> = crate::served::served()
@@ -158,7 +169,7 @@ fn made() -> Index {
                 .unwrap_or_default();
             Listed {
                 name: entry.name.as_str(),
-                description_lc: description.to_lowercase(),
+                description_lc: one_name(&description.to_lowercase()),
                 summary: trim_summary(description),
                 parameters,
                 input_schema,
@@ -219,7 +230,7 @@ pub(crate) fn find_tools(given: &Given<'_>, _view: &graph::View) -> Answer {
 /// What `find_tools` answers for `query`, at most `limit` tools.
 fn found(query: &str, limit: usize) -> Value {
     let index = index();
-    let lowered = query.to_lowercase();
+    let lowered = one_name(&query.to_lowercase());
     let terms: Vec<&str> = lowered
         .split(|c: char| !c.is_alphanumeric() && c != '_')
         .filter(|t| !t.is_empty())
@@ -508,7 +519,7 @@ fn prose(spec: &schema::LinkTypeSpec) -> String {
         text.push(' ');
         text.push_str(&term.term);
     }
-    text.to_lowercase()
+    one_name(&text.to_lowercase())
 }
 
 fn score_relation(relation: &Relation, weighted: &[(&str, f64)]) -> f64 {
@@ -640,6 +651,27 @@ mod tests {
         let w = term_weights(&["the", "one"], &corpus);
         assert_eq!(w[0].1, 0.0);
         assert!(w[1].1 > 0.0);
+    }
+
+    #[test]
+    fn a_question_that_names_the_program_either_way_finds_the_same() {
+        for (theirs, ours) in [
+            (
+                "how has this project been using reflow2",
+                "how has this project been using flo2-core",
+            ),
+            (
+                "which Reflow2 wrote this file",
+                "which Flo2-Core wrote this file",
+            ),
+        ] {
+            let (mut a, mut b) = (found(theirs, 74), found(ours, 74));
+            assert!(a["count"].as_u64().unwrap() > 0);
+            for reply in [&mut a, &mut b] {
+                reply["query"] = Value::Null;
+            }
+            assert_eq!(a, b);
+        }
     }
 
     #[test]

@@ -5,7 +5,8 @@
 //! way) and identical to reflow2's own snapshots in `tools/toolsnaps/`. A client is shown what reflow2 showed: name, title, description, marks,
 //! arguments and the settling declaration, with one change: where a description names a tool
 //! flo2-core does not keep, it is edited to name only the 74, or the sentence is removed (interface
-//! 10, section 8; `EDITS`). A tool is listed only once its handler is built.
+//! 10, section 8; `EDITS`). Since 2026-12-23, where one calls the program reflow2 it says flo2-core (`OWN_NAME`). A
+//! tool is listed only once its handler is built.
 //!
 //! Since 2026-12-16 a tool may also be shown with an argument reflow2 does not take (`ADDED`; interface 10,
 //! rule 8 and section 11): optional, marked in its words as flo2-core's own, and taking nothing of reflow2's away.
@@ -41,6 +42,9 @@ use serde_json::{Map, Value};
 /// Since 2026-12-22 the table also holds where reflow2's words name a skill of its 36 that `get_skill` does not
 /// serve: the kept skill that does the job is named (`revise-design`, whose first step runs `propagate_from`, for
 /// impact-check), or the pointer is left out.
+///
+/// Since 2026-12-23 it also holds two sentences that say what reflow2 does and flo2-core does not (interface 10,
+/// section 8): `external_dependency` asks no server over the network, and `reconcile_artifacts` measures no file.
 pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "acknowledge_gaps",
@@ -236,6 +240,16 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "as a mirrored Interface (`mirror_surface`) so",
         "as a mirrored Interface so",
     ),
+    (
+        "external_dependency",
+        "organisation's own reflow2, or a local one. reflow2 asks that server for\nthe design NOW and records its \
+         fingerprint; later `upstream_status`\nreads ask again and report whether it has moved, and a server that\n\
+         cannot be reached or refuses is reported as exactly that, never as\nunchanged. The key sent is the one \
+         `reflow2-mcp setup` stored for that\nserver; never put a key here.",
+        "organisation's own server, or a local one. flo2-core asks no server over\nthe network: the design is read \
+         when the server this call reaches holds\nit itself, and is `not_observed` otherwise, never unchanged. Never \
+         put a\nkey here.",
+    ),
     ("get_skill", "by name (see list_skills) or", "by name or"),
     (
         "get_skill",
@@ -288,6 +302,20 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "realizes",
         "rather than implements, use `documents`.",
         "rather than implements, draw DOCUMENTS with `create_edge`.",
+    ),
+    (
+        "reconcile_artifacts",
+        "Called with NOTHING, reflow2 MEASURES every registered artifact that has a location under the project root \
+         itself — presence and sha256, never content — and reports the divergences: files that vanished, files whose \
+         content changed since they were registered, and files it could not reach, each named with why. The reply's \
+         `measurement` block says the basis (measured or asserted), the root, and what was unmeasurable. Pass \
+         `observed` only for a tree this server does not hold; a server holding no tree refuses an empty call by name \
+         rather than reporting zero.",
+        "flo2-core measures no file itself: called with NOTHING, it refuses the call by name rather than reporting \
+         zero. Pass `observed`, what you saw for every registered artifact that has a location under the project root — \
+         presence and sha256, never content — and it reports the divergences: files that vanished, and files whose \
+         content changed since they were registered, each named with why. The reply's `measurement` block says the \
+         basis (asserted, never measured: this server does not hold the tree).",
     ),
     (
         "reconcile_verification",
@@ -356,6 +384,140 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "upstream_status",
         "and the half never built — reconcile_dependencies answers the other one, against the BUILD.",
         "and the half never built.",
+    ),
+];
+
+/// Where a description calls the program reflow2, meaning the program the reader is talking to, flo2-core's own name:
+/// each is `(tool, reflow2's words, flo2-core's)`, made after [`EDITS`]. The two differ in the name and in nothing
+/// else, which this module's tests hold; where the words are of a design or a file of either program's, both are
+/// named. A sentence about reflow2 itself keeps the name: what was measured on its own design, the version that wrote
+/// a file, what it does and flo2-core does not (the owner's word of 2026-12-22, done on 2026-12-23; interface 10,
+/// section 8). `tests/names_only_served.rs` reads every text served for the name.
+pub const OWN_NAME: &[(&str, &str, &str)] = &[
+    (
+        "add_artifact",
+        "reflow2 never reads the file.",
+        "flo2-core never reads the file.",
+    ),
+    (
+        "add_capability",
+        "from this one, when reflow2",
+        "from this one, when flo2-core",
+    ),
+    (
+        "add_component",
+        "from this one, when reflow2",
+        "from this one, when flo2-core",
+    ),
+    (
+        "add_decision",
+        "Where reflow2 is served for",
+        "Where flo2-core is served for",
+    ),
+    (
+        "choices_in_doubt",
+        "harness text and reflow2 never",
+        "harness text and flo2-core never",
+    ),
+    (
+        "coverage_report",
+        "(reflow2 does no file I/O)",
+        "(flo2-core does no file I/O)",
+    ),
+    (
+        "coverage_report",
+        "(reflow2 takes no clock)",
+        "(flo2-core takes no clock)",
+    ),
+    (
+        "create_node",
+        "can record what reflow2 never anticipated",
+        "can record what flo2-core never anticipated",
+    ),
+    (
+        "detect_gaps",
+        "harness text and reflow2 never",
+        "harness text and flo2-core never",
+    ),
+    (
+        "export_graph",
+        "migrate it across a reflow2 upgrade",
+        "migrate it across a flo2-core upgrade",
+    ),
+    (
+        "export_graph",
+        "a stamp saying which reflow2 wrote it",
+        "a stamp saying which flo2-core or reflow2 wrote it",
+    ),
+    (
+        "external_dependency",
+        "is ITSELF a reflow2 design",
+        "is ITSELF a flo2-core or reflow2 design",
+    ),
+    (
+        "external_dependency",
+        "depends on moves. reflow2 reads",
+        "depends on moves. flo2-core reads",
+    ),
+    (
+        "external_dependency",
+        "never searched for — reflow2 does no",
+        "never searched for — flo2-core does no",
+    ),
+    (
+        "external_dependency",
+        "for the record. reflow2 takes no clock",
+        "for the record. flo2-core takes no clock",
+    ),
+    (
+        "external_dependency",
+        "the dependency's OWN reflow2 design",
+        "the dependency's OWN flo2-core or reflow2 design",
+    ),
+    (
+        "external_dependency",
+        "really is a reflow2 design",
+        "really is a flo2-core or reflow2 design",
+    ),
+    (
+        "find_tools",
+        "Find the reflow2 tool for",
+        "Find the flo2-core tool for",
+    ),
+    (
+        "get_instructions",
+        "work THIS project with reflow2:",
+        "work THIS project with flo2-core:",
+    ),
+    (
+        "get_instructions",
+        "always matches the reflow2 you are talking to",
+        "always matches the flo2-core you are talking to",
+    ),
+    (
+        "get_skill",
+        "Read one reflow2 skill in full",
+        "Read one flo2-core skill in full",
+    ),
+    (
+        "reconcile_artifacts",
+        "(reflow2 takes no clock)",
+        "(flo2-core takes no clock)",
+    ),
+    (
+        "set_verification_status",
+        "NOT VALIDATED: reflow2 records what you say a run found and never",
+        "NOT VALIDATED: flo2-core records what you say a run found and never",
+    ),
+    (
+        "set_verification_status",
+        "NOT VALIDATED: reflow2 records what you say a run found and\nnever",
+        "NOT VALIDATED: flo2-core records what you say a run found and\nnever",
+    ),
+    (
+        "upstream_status",
+        "naming another reflow2 design AND",
+        "naming another flo2-core or reflow2 design AND",
     ),
 ];
 
@@ -546,7 +708,7 @@ pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec
     }
 }
 
-/// An entry with `NOT_TAKEN` left out, `EDITS` made, `ADDED` put in and, on a tool that writes,
+/// An entry with `NOT_TAKEN` left out, `EDITS` and then `OWN_NAME` made, `ADDED` put in and, on a tool that writes,
 /// `ADDED_ON_EVERY_WRITE` put in, in that order.
 fn edited(mut entry: Entry) -> Entry {
     for (_, argument) in NOT_TAKEN.iter().filter(|(t, _)| *t == entry.name) {
@@ -554,8 +716,11 @@ fn edited(mut entry: Entry) -> Entry {
             properties.remove(*argument);
         }
     }
-    let edits: Vec<&(&str, &str, &str)> =
-        EDITS.iter().filter(|(t, _, _)| *t == entry.name).collect();
+    let edits: Vec<&(&str, &str, &str)> = EDITS
+        .iter()
+        .chain(OWN_NAME)
+        .filter(|(t, _, _)| *t == entry.name)
+        .collect();
     if !edits.is_empty() {
         let mut texts = vec![&mut entry.description];
         descriptions_in(&mut entry.input_schema, &mut texts);
@@ -759,7 +924,7 @@ struct ListFile {
 }
 
 /// Every one of the 74 entries captured from reflow2 0.105.0, in the order it served them, with `NOT_TAKEN` left
-/// out, `EDITS` made, `ADDED` put in and, on each tool that writes, `ADDED_ON_EVERY_WRITE` put in.
+/// out, `EDITS` and `OWN_NAME` made, `ADDED` put in and, on each tool that writes, `ADDED_ON_EVERY_WRITE` put in.
 pub fn captured() -> &'static [Entry] {
     static LIST: OnceLock<Vec<Entry>> = OnceLock::new();
     LIST.get_or_init(|| as_captured().into_iter().map(edited).collect())
@@ -799,6 +964,22 @@ mod tests {
             assert_eq!(found, 1, "{tool}: {words:?} is found {found} times");
             assert_ne!(words, ours, "{tool}: an edit that changes nothing");
         }
+        // Its own name is put in after those, and is all that changes then.
+        for (tool, words, ours) in OWN_NAME {
+            let entry = reflow2s.iter().find(|e| e.name == *tool);
+            let mut entry = entry
+                .unwrap_or_else(|| panic!("{tool} is not one of the 74"))
+                .clone();
+            let mut texts = vec![&mut entry.description];
+            descriptions_in(&mut entry.input_schema, &mut texts);
+            let found: usize = texts.iter().map(|t| t.matches(words).count()).sum();
+            assert_eq!(found, 1, "{tool}: {words:?} is found {found} times");
+            let back = ours
+                .replace("flo2-core or reflow2", "reflow2")
+                .replace("flo2-core", "reflow2");
+            assert_eq!(back, *words, "{tool}: more than the name is changed");
+            assert_ne!(words, ours, "{tool}: an edit that changes nothing");
+        }
         // With the three tables laid over it, an entry's name, title, marks and settling declaration are reflow2's;
         // so is everything about its arguments but the arguments themselves, the required ones included; its
         // arguments are reflow2's without those not taken and with exactly those added; and where no edit is made,
@@ -818,7 +999,7 @@ mod tests {
                 }
                 schema
             };
-            let edited = EDITS.iter().any(|(t, _, _)| *t == tool);
+            let edited = EDITS.iter().chain(OWN_NAME).any(|(t, _, _)| *t == tool);
             assert_eq!(around(before, !edited), around(after, !edited), "{tool}");
             // Two of the 74 take no argument and hold no list of them.
             let arguments = |e: &Entry| -> Map<String, Value> {

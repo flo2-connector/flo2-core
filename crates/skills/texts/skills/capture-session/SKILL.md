@@ -205,10 +205,10 @@ confident sentence that turns out to be reconstructed is worse than nothing.
   recorded no ChangeEvent, and it never judges: it hands you a shortlist and the closing is yours.
   **Do not read a quiet answer as "nothing went stale"** — read `subjects_examined` first.
 
-## Say what you did BY HAND that reflow2 already serves
+## Say what you did BY HAND that flo2-core already serves
 
 **Ask yourself this before you finish, and record the answer with `record_finding` (`fact_type` `manual_work`).**
-Did you write a script, run a query, or work something out by hand that a reflow2 tool
+Did you write a script, run a query, or work something out by hand that a flo2-core tool
 does — or should do?
 
 ⭐ **THIS IS THE ONE SIGNAL THAT TELLS AN UNFINDABLE TOOL FROM AN UNWANTED ONE.** Every other
@@ -227,7 +227,7 @@ the real coupling?"*.
 
 | | what it means | what it asks for |
 | --- | --- | --- |
-| `tool_missing` | nothing reflow2 serves does this | somebody should build it |
+| `tool_missing` | nothing flo2-core serves does this | somebody should build it |
 | `tool_not_found` | something DOES and you did not find it | somebody should surface it |
 | `tool_refused` | you reached for one and it would not | somebody should look at why |
 | `unknown` | you cannot say which | nothing yet, and that is fine |

@@ -29,6 +29,12 @@
 //! A fifth, since the same day: every description of the schema's as `describe_schema` can send it (a type's own
 //! words, each property's, a link's) names no tool among the 200 that is not served. A name that is a word there, or
 //! a `draw_edges` item, is listed in `WORDS_IN_THE_SCHEMA` with why.
+//!
+//! A sixth, since 2026-12-23: flo2-core calls itself flo2-core (the owner's word of 2026-12-22). No text it can send
+//! calls the program reflow2: the texts of the fourth, and the sections of the opening instructions, the help of the
+//! command line, the two plugins, the container's entry, the installer and build-gate's script. The name may stand in a
+//! sentence about reflow2 itself, listed in `ABOUT_REFLOW2` with why, or in a name another program reads, listed in
+//! `READ_BY_PROGRAMS`; an entry no text holds any more fails.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -1592,4 +1598,436 @@ fn a_skills_name_is_told_from_a_plain_word() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Names with reflow2's in them that another program reads, or that are of a thing of reflow2's: what each is.
+const READ_BY_PROGRAMS: &[(&str, &str)] = &[
+    // Metadata, headers and fields.
+    (
+        "reflow2/writes_for",
+        "a key of a request's metadata, which the gateway sends",
+    ),
+    ("reflow2/acting_agent", "the same"),
+    ("reflow2/readable_graph_ids", "the same"),
+    ("reflow2/view_graph_ids", "the same"),
+    ("reflow2/design_owners", "the same"),
+    ("reflow2/seat", "the same"),
+    (
+        "reflow2/settles",
+        "a key of a tool's metadata, which a client reads",
+    ),
+    (
+        "reflow2/cues",
+        "a key of a reply's metadata, which a client reads",
+    ),
+    (
+        "x-reflow2-open-files",
+        "a header of `/readyz`, which an operator's check reads",
+    ),
+    ("x-reflow2-open-file-limit", "the same"),
+    (
+        "x-reflow2-aliases",
+        "a mark in reflow2's captured list, taken out before it is served",
+    ),
+    (
+        "x-reflow2-not-a-field",
+        "the same, named in one description",
+    ),
+    ("reflow2_version", "a field of a file's stamp"),
+    // Settings.
+    (
+        "REFLOW2_TRUSTED_GATEWAY",
+        "a setting flo2.io starts the program with",
+    ),
+    ("REFLOW2_HTTP_MAX_REQUEST_BYTES", "the same"),
+    ("REFLOW2_CHECKPOINT_DIR", "the same"),
+    ("REFLOW2_REGISTRY_ROOT", "a setting of the container"),
+    ("REFLOW2_GRAPH_PATH", "the same"),
+    ("REFLOW2_BIND", "the same"),
+    ("REFLOW2_ALLOW_HOST", "the same"),
+    (
+        "REFLOW2_LOOP_STATUS_BUDGET_MS",
+        "a setting of reflow2's server, named in one description",
+    ),
+    ("REFLOW2_LOOP_NUDGE_THRESHOLD", "a setting of reflow2's kit"),
+    // Files, marks and records.
+    (".reflow2", "the folder a hosted design is kept in"),
+    (
+        "REFLOW2.md",
+        "the file a pointer is written to beside an `AGENTS.md`",
+    ),
+    (
+        "<!-- reflow2:local -->",
+        "a mark in a skill's text, taken out before it is served",
+    ),
+    ("<!-- reflow2:hosted -->", "the same"),
+    ("<!-- reflow2:end -->", "the same"),
+    (
+        "reflow2_check",
+        "a file of reflow2's kit, or the place it is installed at",
+    ),
+    (
+        "/share/reflow2/kit/",
+        "a file of reflow2's kit, or the place it is installed at",
+    ),
+    (
+        "mcp__reflow2__",
+        "the name a client gives reflow2's own tools",
+    ),
+    (
+        "reflow2_core::intent::SETTLING",
+        "a place in reflow2's source",
+    ),
+    (
+        "speak-the-readers-domain-never-reflow2s",
+        "reflow2's name for a section of the instructions, still taken",
+    ),
+    ("if-reflow2-gets-in-your-way-say-so", "the same"),
+    ("tools-the-reflow2-mcp-server", "the same"),
+    ("reflow2:fact:", "the id of a record of reflow2's design"),
+    ("proj:reflow2", "the same"),
+    ("dec:non-goal-reflow2-does-not-judge", "the same"),
+];
+
+/// Words that name reflow2 because they are about reflow2, each in the sentence it stands in, with a line break read as a
+/// space: the words, and why the name stays.
+const ABOUT_REFLOW2: &[(&str, &str)] = &[
+    // Either program's.
+    (
+        "flo2-core or reflow2",
+        "a design or a file of either program's",
+    ),
+    // Measured on reflow2.
+    (
+        "on reflow2's own design",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "On reflow2's own design",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "on reflow2's own graph",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "On reflow2's own graph",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "in reflow2's own graph",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "On reflow2's own repo",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "of reflow2's own design",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "and reflow2's own design",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "On 2026-08-21 reflow2's own graph",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "reflow2's own design held 44 of 266",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "is open in reflow2's own design",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "reflow2's own 400 registered files",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "the generated design of reflow2's size",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "reflow2's recorded usage",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "316 of reflow2's 502 defect findings",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "71% of reflow2's own strongest",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "measurement of reflow2's own adoption",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "built four things reflow2 already served, concluding \"reflow2 should add X\"",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "Re-run on reflow2 itself",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "Measured twice on reflow2:",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "yet reflow2 itself is ~34k LOC",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "the way the trials tested reflow2:",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "not a hypothetical. reflow2's own sweep",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "recorded \"should reflow2 serve a design in operations?\"",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "the third hit in reflow2's design",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    (
+        "never runs reflow2's init",
+        "what was measured on reflow2's own design, or in its use",
+    ),
+    // reflow2's design, and its reading.
+    (
+        "which belongs to reflow2, so I'm recording it in reflow2",
+        "an example of a fact of reflow2's, recorded in reflow2's design",
+    ),
+    (
+        "`clean` is reflow2's reading",
+        "what reflow2 reads as clean, beside flo2-core's own additions",
+    ),
+    // Versions and files.
+    (
+        "written by reflow2 {written_by}",
+        "the version of reflow2 that wrote a file, or that this program reads and writes as",
+    ),
+    (
+        "the newer reflow2 left",
+        "the version of reflow2 that wrote a file, or that this program reads and writes as",
+    ),
+    (
+        "from a NEWER reflow2 is",
+        "the version of reflow2 that wrote a file, or that this program reads and writes as",
+    ),
+    (
+        "by a NEWER reflow2 than this server",
+        "the version of reflow2 that wrote a file, or that this program reads and writes as",
+    ),
+    (
+        "the reflow2 that wrote this document",
+        "the version of reflow2 that wrote a file, or that this program reads and writes as",
+    ),
+    (
+        "reflow2 0.105.0's schema defaults",
+        "the version of reflow2 that wrote a file, or that this program reads and writes as",
+    ),
+    (
+        "reflow2's import puts it back on the record, and the reflow2 kit's tools/design_io.py",
+        "the note reflow2 writes in a file it exports, which is part of the file's format",
+    ),
+    // What reflow2 does.
+    (
+        "beside the two stamps reflow2 records",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "not by reflow2",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    ("as reflow2 binds it", "what flo2-core does as reflow2 does"),
+    (
+        "when a round of a proof search ends, reflow2 writes",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "On a `search_round` finding reflow2 writes it",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "reflow2 checks the step by its `rule`",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "by a rule reflow2 can check",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "reflow2 0.105.0 does not take it",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "THE TWO STAMPS reflow2 DOES NOT KEEP",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "is the file reflow2 0.105.0 writes; reflow2 reading a file made with this",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "and reflow2 reads it to say when a capability is proven ONLY in simulation",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "reflow2's core takes no clock, so this lock is the one ordering reflow2 can vouch for",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "reflow2 MEASURES it when the location is a file",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    (
+        "reflow2 measures a registered file",
+        "what reflow2 does, and flo2-core does not",
+    ),
+    // reflow2's kit.
+    (
+        "in reflow2, reflow2's kit ships one",
+        "of reflow2's kit, which is for a design kept in reflow2",
+    ),
+    (
+        "it counts reflow2 graph writes",
+        "of reflow2's kit, which is for a design kept in reflow2",
+    ),
+    (
+        "a design kept in reflow2, wire all three",
+        "of reflow2's kit, which is for a design kept in reflow2",
+    ),
+];
+
+/// The one place in the code where the name stands alone and is sent to nobody: `find_tools` reads it in a question as
+/// flo2-core's own.
+const READ_IN_A_QUESTION: (&str, &str) = ("the code tools/src/find_tools.rs", "reflow2");
+
+/// The help of the command line: the doc comments of the flags, which the program prints for `--help`.
+fn help() -> String {
+    let source = sources().remove("host/src/command.rs").unwrap();
+    let from = source.find("/// flo2-core: a design server").unwrap();
+    let flags = &source[from..from + source[from..].find("\n}\n").unwrap()];
+    let lines = flags
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("///"))
+        .map(str::trim);
+    lines.collect::<Vec<_>>().join(" ")
+}
+
+/// Every text flo2-core gives a reader: those it can send, and those it is installed and started with. A line of a script
+/// that is a comment is given to nobody.
+fn every_text_given() -> Vec<(String, String)> {
+    let mut out = every_text();
+    let all = out.len();
+    out.retain(|(place, text)| (place.as_str(), text.as_str()) != READ_IN_A_QUESTION);
+    assert!(out.len() < all, "find_tools no longer reads the name");
+    out.push((
+        "the opening text".into(),
+        tools::opening::fixed_text().into(),
+    ));
+    for section in skills::sections()
+        .into_iter()
+        .chain([skills::pointer_section()])
+    {
+        out.push((
+            "a section of the instructions".into(),
+            format!("{} {}", section.slug, section.title),
+        ));
+    }
+    out.push(("the help of the command line".into(), help()));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for file in [
+        "plugin.json",
+        "mcp.json",
+        ".claude-plugin/plugin.json",
+        "docker/entry.sh",
+        "tools/install.sh",
+        "crates/skills/texts/skills/build-gate/build_gate.py",
+    ] {
+        let text = std::fs::read_to_string(root.join(file)).unwrap();
+        let lines = text.lines().filter(|l| !l.trim_start().starts_with('#'));
+        out.push((
+            format!("the file {file}"),
+            lines.collect::<Vec<_>>().join("\n"),
+        ));
+    }
+    out
+}
+
+/// What of `text` calls the program reflow2: the words around the name wherever it stands in none of the listed names and
+/// sentences. `met` takes the listed ones that stand in it.
+fn calls_it_reflow2(text: &str, met: &mut BTreeSet<&'static str>) -> Vec<String> {
+    let mut text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for (words, _) in ABOUT_REFLOW2.iter().chain(READ_BY_PROGRAMS) {
+        if text.contains(words) {
+            text = text.replace(words, "…");
+            met.insert(words);
+        }
+    }
+    let lower = text.to_ascii_lowercase();
+    let around = |at: usize| -> String {
+        let before: String = text[..at].chars().rev().take(70).collect();
+        let before: String = before.chars().rev().collect();
+        before + &text[at..].chars().take(70).collect::<String>()
+    };
+    lower
+        .match_indices("reflow2")
+        .map(|(at, _)| around(at))
+        .collect()
+}
+
+#[test]
+fn no_text_calls_the_program_reflow2() {
+    let mut met = BTreeSet::new();
+    let mut wrong = BTreeSet::new();
+    let texts = every_text_given();
+    assert!(texts.len() > 5000, "{} texts read", texts.len());
+    for (place, text) in &texts {
+        for words in calls_it_reflow2(text, &mut met) {
+            wrong.insert(format!("{place}: {words}"));
+        }
+    }
+    for (words, why) in ABOUT_REFLOW2.iter().chain(READ_BY_PROGRAMS) {
+        assert!(!why.is_empty());
+        if !met.contains(words) {
+            wrong.insert(format!("listed, and in no text any more: {words}"));
+        }
+    }
+    let wrong: Vec<String> = wrong.into_iter().collect();
+    if let Ok(path) = std::env::var("SAID") {
+        std::fs::write(path, wrong.join("\n")).unwrap();
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} places call the program reflow2: say flo2-core, or, where the sentence is about reflow2 itself, list it in \
+         ABOUT_REFLOW2 with why:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+/// The reader tells the two apart: the same sentence with either name, a name another program reads, and a sentence that
+/// is listed.
+#[test]
+fn a_text_that_calls_the_program_reflow2_is_found() {
+    let found = |text: &str| calls_it_reflow2(text, &mut BTreeSet::new()).len();
+    assert_eq!(found("reflow2 stores the nodes."), 1);
+    assert_eq!(found("REFLOW2 NEVER COMPUTES THIS, and reflow2's core"), 2);
+    assert_eq!(found("flo2-core stores the nodes."), 0);
+    assert_eq!(found("set by REFLOW2_TRUSTED_GATEWAY"), 0);
+    assert_eq!(
+        found("a flo2-core or\n   reflow2 export, which reflow2 reads"),
+        1
+    );
 }

@@ -227,7 +227,7 @@ impl Check for UnitSweep {
             format!(
                 "The design's unit system ({}) declares {}; these do not use it: {}. Either the number is in the \
                  wrong unit — convert it, and say so in its `basis` — or the system is incomplete and the kind \
-                 belongs in the rule's `units`. Both are the person's call; reflow2 converts nothing, because a tool \
+                 belongs in the rule's `units`. Both are the person's call; flo2-core converts nothing, because a tool \
                  that converted units would be the thing that hid the mismatch. Units compare by exact spelling: \
                  two spellings of one unit are two answers until somebody says they are one.",
                 rule_ids.join(", "),

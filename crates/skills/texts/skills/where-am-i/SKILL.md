@@ -98,7 +98,7 @@ the false completeness this skill exists to avoid.
 ## Who you are talking to
 
 **Know whose words to use before you read the design back.** The same design gets read by the
-person who built it, by someone they brought in, and by people who have never heard of reflow2 —
+person who built it, by someone they brought in, and by people who have never heard of flo2-core —
 and the right way to explain it to each is not the same.
 
 **The design does not hold the reader's lens, and you never put it there.** A design keeps who
@@ -175,7 +175,7 @@ you cannot look up. Do not let the first rule silence the second.
 
 ## Tell them
 
-Write it as prose **in the reader's own language** — theirs, not reflow2's — and not as a data
+Write it as prose **in the reader's own language** — theirs, not flo2-core's — and not as a data
 dump. Aim for something they could read in under a minute:
 
 1. **What they're building** — one line, from the Project and its objective.
@@ -304,8 +304,8 @@ dump. Aim for something they could read in under a minute:
 
 ## Keep it honest
 
-- **Speak their vocabulary, not reflow2's — and do it unasked.** "Gap", "loop", "detector",
-  "the loop owes": that is how reflow2 talks to itself. Say what it MEANS for their design, and
+- **Speak their vocabulary, not flo2-core's — and do it unasked.** "Gap", "loop", "detector",
+  "the loop owes": that is how flo2-core talks to itself. Say what it MEANS for their design, and
   name the mechanism only when it earns its place. **This is not the same as simplifying.** A
   systems engineer wants *requirement*, *interface* and *verification* kept, and softening them is
   condescension; someone who knows baseball and not software wants the whole thing in terms they

@@ -328,11 +328,15 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     // tools is edited (`list::EDITS`), each to name no tool flo2-core does not serve on its own: `list_skills` for
     // `get_skill`, `documents` for `realizes`, `reconcile_deployment` for `reconcile_verification`, `claim_report`
     // for `release_claim`, `decomposes` for `set_requirement_lineage` and `reconcile_dependencies` for
-    // `upstream_status`.
+    // `upstream_status`. The program's own name (`list::OWN_NAME`) is in the first sentence of four: `coverage_report`,
+    // `find_tools`, `get_instructions` and `get_skill`.
     ("add_decision", "argument scheduled_for added"),
     ("add_requirement", "argument scheduled_for added"),
     ("add_verification", "argument hypothesis_block not taken"),
+    ("coverage_report", "summary"),
     ("export_graph", "argument words_and_answer_stamps added"),
+    ("find_tools", "summary"),
+    ("get_instructions", "summary"),
     ("get_skill", "summary"),
     ("plan_epoch", "argument steps added"),
     ("realizes", "summary"),

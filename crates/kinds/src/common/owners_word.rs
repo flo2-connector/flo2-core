@@ -318,7 +318,7 @@ pub fn require_contributor<R: Reader + ?Sized>(
     } else {
         format!(
             "no Contributor '{id}' exists yet, so there is nobody to {verb}. RECORD the Contributor '{id}' FIRST, \
-             then call `{tool}` again. (reflow2 will not invent the person: authorship nobody declared is \
+             then call `{tool}` again. (flo2-core will not invent the person: authorship nobody declared is \
              a name no colleague can ask about.)"
         )
     };

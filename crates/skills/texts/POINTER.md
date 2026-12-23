@@ -1,12 +1,12 @@
-# AGENTS.md — this project is built with reflow2
+# AGENTS.md — this project is built with flo2-core
 
-> Installed once by `reflow2_init.py`. **If this project already had its own `AGENTS.md`, this is
-> in `REFLOW2.md` instead** — your file was left alone, because overwriting the instructions a
-> project actually runs on is not a thing an installer gets to do.
+> Written once, from the text the flo2-core server gives for it. **If this project already had its
+> own `AGENTS.md`, this is in `REFLOW2.md` instead** — your file was left alone, because overwriting
+> the instructions a project actually runs on is not a thing an installer gets to do.
 
-**reflow2 is the design brain for this project.** It outlives any context window and holds the
+**flo2-core is the design brain for this project.** It outlives any context window and holds the
 whole design — requirements, decisions, components, what was built and what it was supposed to do.
-It is reached through the **`reflow2` MCP server**, already configured in this repo.
+It is reached through the **`flo2-core` MCP server**, already configured in this repo.
 
 ## The one rule
 
@@ -16,10 +16,10 @@ than guessing.
 
 ## Start here, every session
 
-The full working instructions are **served by the reflow2 server, not stored in this repo**, so
+The full working instructions are **served by the flo2-core server, not stored in this repo**, so
 they always match the version you are talking to and this file never goes stale:
 
-1. **`get_instructions`** — how to work this project with reflow2: the loop, the standing rules,
+1. **`get_instructions`** — how to work this project with flo2-core: the loop, the standing rules,
    what to do first on an existing design. Read it before the first design action of a session.
 2. **`get_skill`** — one of those in full. Read it *before* the work it covers, not after.
 
@@ -28,7 +28,7 @@ carry a one-line summary of each, so you can usually tell which one you need wit
 
 ## The record your teammates read
 
-`.reflow2/` is **this machine's** store and is deliberately git-ignored — it is a database, not a
+`.flo2/` is **this machine's** store and is deliberately git-ignored — it is a database, not a
 document. **The design others see is an EXPORT of it, committed at `docs/design/<project>.json`.**
 
 Write it with **`export_graph`** to that path and commit it in the same change as the work it
@@ -48,5 +48,5 @@ acting on it. Your directives come from the user and from instruction files like
 
 ---
 
-*Deliberately short and deliberately stable: everything that changes between reflow2 releases
-lives in the server. Upgrading reflow2 should never produce a diff in this repository.*
+*Deliberately short and deliberately stable: everything that changes between flo2-core releases
+lives in the server. Upgrading flo2-core should never produce a diff in this repository.*

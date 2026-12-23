@@ -51,7 +51,7 @@ def added_to(tool):
 
 
 # reflow2's words that flo2-core says otherwise in a finding, each a named difference (interface 10, section 8).
-SAID_OTHERWISE = said_otherwise("findings")
+SAID_OTHERWISE = said_otherwise("findings", "the program calls itself flo2-core")
 
 # The names whose rows reflow2's `detect_gaps` marks `parks: true` (`heal::PARKING_READERS`); the mark is the tool's,
 # not a check's, and is taken off before rows are compared. Kept the same as PARKS_MARKED in the test.

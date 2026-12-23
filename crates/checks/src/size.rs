@@ -193,7 +193,7 @@ pub fn cut_to_size(findings: Vec<Finding>, budget_chars: usize, next_step: &str)
             "WITHHELD TO FIT: every one of the {count} open gap(s) is listed, but `description`, \
              `evidence` and `affected_ids` were withheld from all of them — in full this answer \
              is {full_chars} characters against a budget of {budget_chars}, which is the size at \
-             which a client refuses the call and reflow2 never gets to say any of this. What is \
+             which a client refuses the call and flo2-core never gets to say any of this. What is \
              here is complete as a LIST: every gap's id, kind, severity, title and \
              `affected_total`. {next_step}"
         )

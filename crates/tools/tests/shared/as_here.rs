@@ -6,7 +6,10 @@
 //! A difference is held in one of four ways, each beside this file:
 //!
 //! - words, in `said_otherwise.json`: reflow2's, and flo2-core's; those of the tools' descriptions and of the schema's
-//!   are read from the tables that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`);
+//!   are read from the tables that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`).
+//!   Among them, and said last, the program's own name: where reflow2's sentence calls the program reflow2, meaning the
+//!   one the reader is talking to, flo2-core's says flo2-core. Each such sentence is held by its words, so a sentence
+//!   about reflow2 itself is compared as reflow2 gave it (`its_own_name.rs` holds that this fails where it must);
 //! - what flo2-core adds, in `added.json`: a reply's field, a member beside a writer, a tool's argument;
 //! - one call, in `answered_otherwise.json`: the capture and its label, and what is answered in its place;
 //! - a rule, here: a part of a reply reflow2 gives and flo2-core does not, wherever it is met. Each is named in
@@ -18,6 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Map, Value, json};
 
@@ -124,7 +128,11 @@ pub const RULES: &[(&str, &str)] = &[
         "section 8: `external_dependency`'s `address_baseline`",
     ),
     ("one call answered otherwise", "answered_otherwise.json"),
+    (ITS_OWN_NAME, "section 8: Where a text calls the program"),
 ];
+
+/// The rule of the program's own name, and the list of `said_otherwise.json` that holds the replies' sentences.
+const ITS_OWN_NAME: &str = "the program calls itself flo2-core";
 
 /// The end-of-batch steps a hint names once in a batch (detailed design 11, "Hints").
 const BATCH: [&str; 4] = [
@@ -263,6 +271,12 @@ pub struct AsHere {
     schemas: Vec<(String, String)>,
     /// Which of them were met: reflow2's words stood in an answer of its own.
     schemas_met: Mutex<BTreeSet<usize>>,
+    /// Each sentence that calls the program by its name: reflow2's words and flo2-core's, which differ in the name alone.
+    names: Vec<(String, String)>,
+    /// Which of them were met.
+    names_met: Mutex<BTreeSet<usize>>,
+    /// How many times one was.
+    named: AtomicUsize,
     served: BTreeSet<String>,
     /// Each argument flo2-core adds, by tool.
     adds: BTreeMap<String, Vec<String>>,
@@ -326,10 +340,10 @@ fn rows_of(path: &str, name: &str) -> Vec<Vec<String>> {
     rows
 }
 
-/// The edits of the tools' descriptions, `EDITS` in a source file, each row a tool, reflow2's words and flo2-core's. A
+/// The edits of the tools' descriptions, a table of a source file, each row a tool, reflow2's words and flo2-core's. A
 /// line break in a description is a space where a refusal quotes it.
-fn edits(path: &str) -> Vec<(String, String)> {
-    let rows = rows_of(path, "EDITS");
+fn edits(path: &str, table: &str) -> Vec<(String, String)> {
+    let rows = rows_of(path, table);
     assert!(rows.len() >= 10, "{path}: {} rows", rows.len());
     let on_one_line = |text: &str| text.replace('\n', " ");
     let row = |row: Vec<String>| match &row[..] {
@@ -339,11 +353,11 @@ fn edits(path: &str) -> Vec<(String, String)> {
     rows.into_iter().map(row).collect()
 }
 
-/// The edits of the schema's descriptions (`crates/schema/src/said_otherwise.rs`), reflow2's words and flo2-core's: each
-/// row there is the places it is made, then these two.
-fn schemas_edits() -> Vec<(String, String)> {
-    let rows = rows_of("schema/src/said_otherwise.rs", "SAID_OTHERWISE");
-    assert!(rows.len() > 100, "{} rows", rows.len());
+/// The edits of the schema's descriptions, a table of `crates/schema/src/said_otherwise.rs`, reflow2's words and
+/// flo2-core's: each row there is the places it is made, then these two.
+fn schemas_edits(table: &str) -> Vec<(String, String)> {
+    let rows = rows_of("schema/src/said_otherwise.rs", table);
+    assert!(rows.len() > 10, "{} rows", rows.len());
     let row = |mut row: Vec<String>| {
         assert!(row.len() >= 3, "a row of {} texts", row.len());
         let ours = row.pop().unwrap();
@@ -424,13 +438,26 @@ impl AsHere {
     pub fn new() -> Self {
         let said = read_json("tools/tests/shared/said_otherwise.json");
         let mut pairs: Vec<(String, String)> = Vec::new();
-        for list in said["lists"].as_object().unwrap().values() {
-            for pair in list["pairs"].as_array().unwrap() {
+        let mut names: Vec<(String, String)> = Vec::new();
+        for (list, held) in said["lists"].as_object().unwrap() {
+            for pair in held["pairs"].as_array().unwrap() {
                 let text = |side: &str| pair[side].as_str().unwrap().to_string();
-                pairs.push((text("theirs"), text("ours")));
+                let into = if list == ITS_OWN_NAME {
+                    &mut names
+                } else {
+                    &mut pairs
+                };
+                into.push((text("theirs"), text("ours")));
             }
         }
-        pairs.extend(edits("tools/src/list.rs"));
+        pairs.extend(edits("tools/src/list.rs", "EDITS"));
+        names.extend(edits("tools/src/list.rs", "OWN_NAME"));
+        names.extend(schemas_edits("OWN_NAME"));
+        for (theirs, ours) in &names {
+            assert!(differ_in_the_name_alone(theirs, ours), "{theirs:?}");
+        }
+        names.sort();
+        names.dedup();
         let list = read_json("tools/list.json");
         let tools = list["tools"].as_array().unwrap();
         let added = read_json("tools/tests/shared/added.json");
@@ -456,9 +483,12 @@ impl AsHere {
         let otherwise = read_json("tools/tests/shared/answered_otherwise.json");
         Self {
             pairs,
-            link_edits: edits("tools/src/link_tools.rs"),
-            schemas: schemas_edits(),
+            link_edits: edits("tools/src/link_tools.rs", "EDITS"),
+            schemas: schemas_edits("SAID_OTHERWISE"),
             schemas_met: Mutex::default(),
+            names,
+            names_met: Mutex::default(),
+            named: AtomicUsize::new(0),
             served: tools
                 .iter()
                 .map(|t| t["name"].as_str().unwrap().into())
@@ -482,6 +512,13 @@ impl AsHere {
     pub fn schemas_met(&self) -> (usize, BTreeSet<usize>) {
         let met = std::mem::take(&mut *self.schemas_met.lock().unwrap());
         (self.schemas.len(), met)
+    }
+
+    /// The sentences that call the program by its name, reflow2's words and flo2-core's, and the ones met since this was
+    /// last asked.
+    pub fn names_met(&self) -> (&[(String, String)], BTreeSet<usize>) {
+        let met = std::mem::take(&mut *self.names_met.lock().unwrap());
+        (&self.names, met)
     }
 
     /// reflow2's words for an edit of the schema's descriptions, to name one.
@@ -557,7 +594,32 @@ impl AsHere {
                 kept.collect::<Vec<_>>().join(", ")
             )
         });
-        self.what_a_tool_takes(&self.what_draws_it(&said))
+        self.its_own_name(&self.what_a_tool_takes(&self.what_draws_it(&said)))
+    }
+
+    /// `answer` with flo2-core's name in each sentence that calls the program reflow2, and in how many of its texts one
+    /// was: for the comparisons that name their own differences beside this one (`crates/host/tests/`).
+    pub fn named_as_here(&self, answer: &mut Value) -> usize {
+        let before = self.named.load(Ordering::Relaxed);
+        each_text(answer, &|text| self.its_own_name(text));
+        self.named.load(Ordering::Relaxed) - before
+    }
+
+    /// Each sentence that calls the program reflow2, with flo2-core's name in it.
+    fn its_own_name(&self, words: &str) -> String {
+        let mut said = words.to_string();
+        // Most texts do not name it at all.
+        if !said.contains("reflow2") && !said.contains("REFLOW2") {
+            return said;
+        }
+        for (n, (theirs, ours)) in self.names.iter().enumerate() {
+            if said.contains(theirs.as_str()) {
+                said = said.replace(theirs.as_str(), ours);
+                self.names_met.lock().unwrap().insert(n);
+                self.named.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+        said
     }
 
     /// The tools a link is said to be drawn with, but for those not kept: `create_edge` when none is left.
@@ -939,6 +1001,22 @@ impl AsHere {
         ours: &Answer,
         so_far: &mut SoFar,
     ) -> Vec<String> {
+        let named = *self.named.get_mut();
+        let found = self.found(at, call, theirs, ours, so_far);
+        if *self.named.get_mut() > named {
+            self.met(ITS_OWN_NAME);
+        }
+        found
+    }
+
+    fn found(
+        &mut self,
+        at: (&str, &str, &str),
+        call: &Value,
+        theirs: &Answer,
+        ours: &Answer,
+        so_far: &mut SoFar,
+    ) -> Vec<String> {
         let tool = call["tool"].as_str().unwrap();
         let args = &call["args"];
         let row = self.calls.iter().position(|row| {
@@ -1227,7 +1305,7 @@ impl AsHere {
                 let (x, y) = (x.trim_end_matches('…'), y.trim_end_matches('…'));
                 let alike = |x: &str, y: &str| x.starts_with(y) || y.starts_with(x);
                 let through_an_edit = || {
-                    let mut edits = self.schemas.iter().chain(&self.pairs);
+                    let mut edits = self.schemas.iter().chain(&self.pairs).chain(&self.names);
                     edits.any(|(theirs, ours)| {
                         let starts = y.char_indices().map(|(n, _)| n);
                         starts.into_iter().any(|n| {
@@ -1370,6 +1448,16 @@ impl AsHere {
         }
         Some(found)
     }
+}
+
+/// Whether flo2-core's words are reflow2's with the program's name in place of reflow2's, or with both names where the
+/// words are of a design or a file of either program's, and with nothing else changed.
+fn differ_in_the_name_alone(theirs: &str, ours: &str) -> bool {
+    let back = ours
+        .replace("flo2-core or reflow2", "reflow2")
+        .replace("flo2-core", "reflow2")
+        .replace("FLO2-CORE", "REFLOW2");
+    theirs != ours && back == theirs
 }
 
 /// The lessons of a tool a reply gives, in their order, taken off with what is said of them.

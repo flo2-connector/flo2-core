@@ -66,7 +66,7 @@ the part receives is `proposed` until its owner accepts it; `loop_status` there 
    recorded: each member shows `reviewed_revision` (the source revision the hub last reviewed it
    at, its pin's `version`) beside `record_state` (whether its design record moved). "Nothing
    moved" is worth saying too.
-   **To catch up with a member's source**, reflow2 fetches nothing: the hub's own tooling reads
+   **To catch up with a member's source**, flo2-core fetches nothing: the hub's own tooling reads
    what changed in the member, then re-declares the pin, `external_dependency` with the same `id`
    and the new `version`, which also re-takes the baseline of the member's record.
 3. **Read a child design only when a request needs it.** Every child you read costs the

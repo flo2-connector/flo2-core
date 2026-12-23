@@ -52,7 +52,7 @@ def said_otherwise(*lists):
     return [(pair["theirs"], pair["ours"]) for name in lists for pair in held[name]["pairs"]]
 
 
-SAID_OTHERWISE = said_otherwise("findings", "parks_held", "graph_report")
+SAID_OTHERWISE = said_otherwise("findings", "parks_held", "graph_report", "the program calls itself flo2-core")
 
 OWN_BLOCKS = ["served_by", "behind_record", "export_standing"]
 
