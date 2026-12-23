@@ -37,6 +37,10 @@ use std::process::Command;
 
 use serde_json::{Value, json};
 
+#[path = "../../tools/tests/shared/as_here.rs"]
+#[allow(dead_code)]
+mod as_here;
+
 #[path = "shared/on_a_hub.rs"]
 #[allow(dead_code)]
 mod on_a_hub;
@@ -75,6 +79,8 @@ impl Folder {
 struct Differences {
     /// A refusal of arguments names the running program's version.
     version: usize,
+    /// A sentence that calls the program by its name says flo2-core (`crates/tools/tests/shared/as_here.rs`).
+    calls_itself: usize,
     /// A design pinned at a server is not looked at, where reflow2 asks the server: a declaration, and a finding.
     not_fetched: usize,
     /// A baseline not taken of a pinned file is said, where reflow2 says nothing.
@@ -113,6 +119,7 @@ fn as_answered_here(theirs: &Value, ours: &Value, met: &mut Differences) -> Valu
             answer[name] = part.clone();
         }
     }
+    met.calls_itself += as_here::AsHere::new().named_as_here(&mut answer);
     let tool = theirs["tool"].as_str().unwrap();
     let args = &theirs["args"];
     if let Some(text) = answer.pointer_mut("/result/content/0/text") {
@@ -377,6 +384,7 @@ fn every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it() {
     let named = Differences {
         version: 2,
         not_fetched: 6,
+        calls_itself: 26,
         said: 28,
         refused_whole: 1,
         no_such_type: 1,
@@ -392,6 +400,7 @@ fn a_design_pinned_by_a_folder_of_one_file_for_each_record_is_answered_as_reflow
     let Compared { calls, met } = compared(CAPTURED_FOLDERS);
     assert_eq!(calls, 282);
     let named = Differences {
+        calls_itself: 61,
         said: 31,
         ..Differences::default()
     };

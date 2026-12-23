@@ -328,7 +328,7 @@ fn chain_and_write(
                 wrote = "changed";
                 chained_from = "nothing";
                 chain_note = Some(
-                    "the file being replaced was not a reflow2 export — no lineage \
+                    "the file being replaced was not a flo2-core or reflow2 export — no lineage \
                      recorded",
                 );
             }
@@ -425,7 +425,7 @@ pub(crate) fn read_document(path: &str, at: &Path) -> Result<ExportDocument, Str
     let raw = std::fs::read_to_string(at)
         .map_err(|e| format!("failed to read the design from {path}: {e}"))?;
     ExportDocument::from_text(&raw)
-        .map_err(|e| format!("{path} is not a reflow2 export document: {e}"))
+        .map_err(|e| format!("{path} is not a flo2-core or reflow2 export document: {e}"))
 }
 
 /// The handler. The design is handed over open: only `exchange` opens an import batch (interface 7, rule 4), and
@@ -455,7 +455,11 @@ pub(crate) fn import_graph(
     let doc = match (document, &path) {
         (Some(document), None) => match ExportDocument::from_object(document) {
             Ok(doc) => doc,
-            Err(e) => return Ok(Answer::BadArguments(format!("invalid reflow2 export: {e}"))),
+            Err(e) => {
+                return Ok(Answer::BadArguments(format!(
+                    "invalid flo2-core or reflow2 export: {e}"
+                )));
+            }
         },
         (None, Some(path)) => match read_document(path, &on_disk(given, path)) {
             Ok(doc) => doc,

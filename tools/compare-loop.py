@@ -66,7 +66,7 @@ def said_otherwise(*lists):
     return [(pair["theirs"], pair["ours"]) for name in lists for pair in held[name]["pairs"]]
 
 
-SAID_OTHERWISE = said_otherwise("loop_status")
+SAID_OTHERWISE = said_otherwise("loop_status", "the program calls itself flo2-core")
 
 
 def added_to(tool):

@@ -122,9 +122,9 @@ impl Unread {
             Unread::CouldNot(why) => {
                 could_not(format!("failed to read the design from {path}: {why}"))
             }
-            Unread::NotAnExport(why) => {
-                could_not(format!("{path} is not a reflow2 export document: {why}"))
-            }
+            Unread::NotAnExport(why) => could_not(format!(
+                "{path} is not a flo2-core or reflow2 export document: {why}"
+            )),
             Unread::NamesNoDesign => {
                 format!("the file at {path} names no design (it carries no graph_id)")
             }
@@ -204,17 +204,21 @@ impl NotALayout {
         };
         Some(match self {
             NotALayout::NoStamp => format!(
-                "{path} is not a reflow2 design: there is no design.json in it (an item layout always has one)"
+                "{path} is not a flo2-core or reflow2 design: there is no design.json in it (an item layout always \
+                 has one)"
             ),
             NotALayout::NotAStamp(why) => {
-                format!("{} is not a reflow2 design stamp: {why}", at("design.json"))
+                format!(
+                    "{} is not a flo2-core or reflow2 design stamp: {why}",
+                    at("design.json")
+                )
             }
             NotALayout::CouldNot { act, place, why } => {
                 format!("cannot {act} {}: {why}", at(place))
             }
             NotALayout::NotAnItemFile(place) => format!(
-                "{path} holds {place}, which is not an item file — a reflow2 item layout holds only .json items under \
-                 nodes/ and edges/"
+                "{path} holds {place}, which is not an item file — a flo2-core or reflow2 item layout holds only .json \
+                 items under nodes/ and edges/"
             ),
             NotALayout::NotAnItem(why) => why.clone(),
             NotALayout::NotOneDesign(why) => {
@@ -360,7 +364,7 @@ mod tests {
             (
                 Unread::NotAnExport("EOF".into()),
                 "unreadable",
-                "b.json is not a reflow2 export document: EOF",
+                "b.json is not a flo2-core or reflow2 export document: EOF",
                 false,
             ),
             (
@@ -398,12 +402,12 @@ mod tests {
         for (why, says, own) in [
             (
                 NotALayout::NoStamp,
-                "b/ is not a reflow2 design: there is no design.json in it (an item layout always has one)",
+                "b/ is not a flo2-core or reflow2 design: there is no design.json in it (an item layout always has one)",
                 false,
             ),
             (
                 NotALayout::NotAStamp("EOF".into()),
-                "b/design.json is not a reflow2 design stamp: EOF",
+                "b/design.json is not a flo2-core or reflow2 design stamp: EOF",
                 false,
             ),
             (
@@ -417,8 +421,8 @@ mod tests {
             ),
             (
                 NotALayout::NotAnItemFile("nodes/a.md".into()),
-                "b/ holds nodes/a.md, which is not an item file — a reflow2 item layout holds only .json items under \
-                 nodes/ and edges/",
+                "b/ holds nodes/a.md, which is not an item file — a flo2-core or reflow2 item layout holds only .json items \
+                 under nodes/ and edges/",
                 false,
             ),
             (

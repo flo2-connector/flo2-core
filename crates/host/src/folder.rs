@@ -329,7 +329,7 @@ pub fn startup_lines(root: &Path) -> Vec<String> {
         format!(
             "flo2-core: WARNING — no designs found under {root}. Serving anyway: the root is re-read on every \
              request, so a design created there later is reachable without a restart. A design is a directory \
-             containing a reflow2 store."
+             containing a flo2-core store."
         )
     } else if ids.is_empty() {
         format!(

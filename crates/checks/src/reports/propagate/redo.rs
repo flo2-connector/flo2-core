@@ -75,7 +75,7 @@ pub(crate) const REDO_NOTE: &str = "Read from the links the design records, each
      as an input; `models` and `drawings`, an Artifact of that kind that REALIZES or DOCUMENTS a \
      reached part (the link drawn from the file to the part), or that took a reached record as \
      an input. A drawing or model is redrawn, not a reason to redo the other parts it shows. It \
-     is only as right as those links: a dependency nobody drew is not on it. reflow2 re-runs and \
+     is only as right as those links: a dependency nobody drew is not on it. flo2-core re-runs and \
      redraws nothing; it says what must be.";
 
 /// Whether a link is a kept output's input.

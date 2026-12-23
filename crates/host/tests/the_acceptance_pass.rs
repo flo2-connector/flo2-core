@@ -63,6 +63,8 @@ struct Whole {
     rows: usize,
     /// The rules it does not meet, and why not.
     not_met: &'static [(&'static str, &'static str)],
+    /// The sentences on the program's name it alone does not meet, and why not.
+    not_named: &'static [(&'static str, &'static str)],
 }
 
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
@@ -70,6 +72,7 @@ const OVER_INPUT_AND_OUTPUT: Whole = Whole {
     calls: 6998,
     rows: 53,
     not_met: &[],
+    not_named: &[],
 };
 
 /// Without the design asked of a program started for reading only: one program serves every design here, for writing.
@@ -81,6 +84,10 @@ const HOSTED: Whole = Whole {
         "a step of the batch is said once",
         "the gateway's seat is another on each call here, and a step is said once to a seat",
     )],
+    not_named: &[(
+        "names a person; reflow2 will not",
+        "a claim by somebody the design does not hold is refused before, since the gateway names them as the caller",
+    )],
 };
 
 /// The edits of the schema's descriptions (`crates/schema/src/said_otherwise.rs`) that no answer meets, by reflow2's words,
@@ -89,6 +96,41 @@ const IN_NO_ANSWER: &[(&str, &str)] = &[(
     "flow_report reads it as who performs a step of an assembly flow",
     "the note on what a value makes of a link, which neither program gives in any answer",
 )];
+
+const OF_A_TOOL: &str = "a tool's description, which no recorded answer quotes so far: held by tools' the_served_list.rs";
+const OF_THE_SCHEMA: &str = "a description of the schema's, which no recorded answer quotes so far: held by schema's \
+                             interface_check.rs";
+const OF_A_PIN: &str = "said of a file a design pins: met by reflow2_local_pins.rs";
+const OF_A_REAL_DESIGN: &str =
+    "met on real designs only, by the scripts that compare the two (tools/compare-*.py)";
+
+/// The sentences that call the program by its name, by reflow2's words, that no answer meets either way, and why. Every
+/// other one is met on the way.
+const NAMED_IN_NO_ANSWER: &[(&str, &str)] = &[
+    ("NEVER COMPUTED BY REFLOW2", OF_THE_SCHEMA),
+    (
+        "NOT VALIDATED: reflow2 records what you say a run found and never",
+        OF_A_TOOL,
+    ),
+    ("a reflow2 item layout holds", OF_A_PIN),
+    ("a stamp saying which reflow2 wrote it", OF_A_TOOL),
+    ("always matches the reflow2 you are talking to", OF_A_TOOL),
+    ("an older reflow2. Nothing reads", OF_A_REAL_DESIGN),
+    ("can re-run. reflow2 opens no file", OF_THE_SCHEMA),
+    ("can record what reflow2 never anticipated", OF_A_TOOL),
+    ("harness text and reflow2 never", OF_A_TOOL),
+    ("is ITSELF a reflow2 design", OF_A_TOOL),
+    ("is not a readable reflow2 export,", OF_A_PIN),
+    ("is not a reflow2 design stamp:", OF_A_PIN),
+    ("is not a reflow2 design:", OF_A_PIN),
+    ("is not a reflow2 export document:", OF_A_PIN),
+    ("is not a reflow2 item file:", OF_A_PIN),
+    ("migrate it across a reflow2 upgrade", OF_A_TOOL),
+    ("naming another reflow2 design AND", OF_A_TOOL),
+    ("never searched for — reflow2 does no", OF_A_TOOL),
+    ("reflow2 never reads the file.", OF_A_TOOL),
+    ("the call and reflow2 never gets to say", OF_A_REAL_DESIGN),
+];
 
 /// Which way the program is reached.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -107,6 +149,8 @@ struct Found {
     rows: BTreeSet<usize>,
     /// The edits of the schema's descriptions met, by their place in the table.
     schemas: BTreeSet<usize>,
+    /// The sentences met that call the program by its name, by their place among them.
+    names: BTreeSet<usize>,
 }
 
 /// The person a call signs for, whom the gateway names as the caller on it: the one who approves, answers, sends or
@@ -373,6 +417,7 @@ fn pass(way: Way) -> Found {
         }
         whole.rows.extend(&here.calls_met);
         whole.schemas.extend(here.schemas_met().1);
+        whole.names.extend(here.names_met().1);
     });
     let mut whole = whole.into_inner().unwrap();
     whole.designs = designs.len();
@@ -437,6 +482,20 @@ fn held(way: Way, whole: &Whole) {
     assert_eq!(
         missed, in_no_answer,
         "the edits of the schema's descriptions no answer meets, of {edits}"
+    );
+    let (names, _) = here.names_met();
+    let missed = names
+        .iter()
+        .enumerate()
+        .filter(|(n, _)| !found.names.contains(n));
+    let missed: BTreeSet<&str> = missed.map(|(_, (theirs, _))| theirs.as_str()).collect();
+    let in_no_answer = NAMED_IN_NO_ANSWER.iter().chain(whole.not_named);
+    let in_no_answer: BTreeSet<&str> = in_no_answer.map(|(words, _)| *words).collect();
+    assert_eq!(
+        missed,
+        in_no_answer,
+        "the sentences on the program's own name no answer meets, of {}",
+        names.len()
     );
     let counted = (found.designs, found.calls, found.rows.len());
     assert_eq!(

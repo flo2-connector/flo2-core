@@ -248,6 +248,7 @@ fn each_skill_is_served_under_its_names_as_reflow2_serves_it() {
             assert_eq!(ours["body"], json!(served_locally(skill.body)), "{at}");
             // Then every other field is reflow2's, said as flo2-core says it.
             let mut expected = theirs.clone();
+            replay::AsHere::new().named_as_here(&mut expected);
             let e = expected.as_object_mut().unwrap();
             e.remove("body_bytes");
             for field in ["summary", "description", "audience", "body"] {
@@ -406,7 +407,8 @@ fn hosted_and_local_each_skill_reads_its_own_side() {
 }
 
 /// reflow2's reply to `get_instructions` as flo2-core gives it: its text and its sizes are flo2-core's, the terminal
-/// section is not listed, and the note names `get_skill` alone.
+/// section is not listed, the note names `get_skill` alone, and a section whose heading names the program is named with
+/// flo2-core's name.
 fn instructions_here(theirs: &Value) -> Value {
     let sections = skills::sections();
     let pointer = skills::pointer_section();
@@ -425,6 +427,9 @@ fn instructions_here(theirs: &Value) -> Value {
             .map(|s| s.body.clone())
             .unwrap()
     };
+    let mut named = theirs.clone();
+    replay::AsHere::new().named_as_here(&mut named);
+    let theirs = &named;
     let total = skills::INSTRUCTIONS.len();
     let reflow2s_total = theirs["total_bytes"].as_u64().unwrap().to_string();
     let mut v = theirs.clone();
@@ -485,8 +490,8 @@ fn the_instructions_are_served_as_reflow2_serves_them() {
         let ours = ask(&open, "get_instructions", &c["args"], Files::Served);
         assert_eq!(ours.reads, 0, "{at}: nothing of the design is read");
         if let Some(Value::String(words)) = c.get("refused") {
-            // The sections are the same, so the refusal is reflow2's word for word.
-            assert_eq!(ours.answer, Err(words.clone()), "{at}");
+            // The sections are the same, so the refusal is reflow2's word for word, but for the program's name.
+            assert_eq!(ours.answer, Err(replay::said_as_here(words)), "{at}");
         } else {
             let theirs = &c["reply"];
             assert_eq!(theirs["total_bytes"], json!(reflow2s.len()), "{at}");
@@ -588,7 +593,13 @@ fn the_opening_text_is_reflow2s_less_what_is_not_carried() {
     assert!(in_memory.starts_with("🛑 THIS DESIGN IS EPHEMERAL."));
     assert!(in_memory.ends_with(on_a_place));
     let (head, list) = on_a_place.split_once("\n\nSKILLS ARE SERVED").unwrap();
-    let head = head.replace(NUDGE, "").replace(
+    // The program's own name (interface 10, section 8).
+    let named = head.replace(
+        "reflow2 is the persistent, coherent design brain",
+        "flo2-core is the persistent, coherent design brain",
+    );
+    assert_ne!(named, head);
+    let head = named.replace(NUDGE, "").replace(
         "TO LEARN WHERE THIS DESIGN STANDS",
         // flo2-core's own sentence, agreed by the owner on 2026-12-23 (interface 10, section 8).
         "Never write what a licensed professional must sign, such as a stamped drawing, a permit or a safety \

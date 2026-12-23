@@ -461,6 +461,159 @@
           "ours": "A relation is revised the same way, by drawing it again with draw_edges for the same pair."
         }
       ]
+    },
+    "the program calls itself flo2-core": {
+      "about": "The sentences of a reply or a refusal that call the program reflow2, meaning the program the reader is talking to: flo2-core calls itself flo2-core (the owner's word of 2026-12-22, done on 2026-12-23; interface 10, section 8). ONE NAMED DIFFERENCE: the two sides differ in the name and in nothing else, which the reader of this list holds; where the words are of a design or a file of either program's, both are named. Said after every other list. A sentence that is not here is compared as reflow2 gave it, so one about reflow2 itself that said flo2-core would be a difference. Those of the tools' and of the schema's descriptions are the tables OWN_NAME of crates/tools/src/list.rs and crates/schema/src/said_otherwise.rs.",
+      "pairs": [
+        {
+          "theirs": "why. reflow2 judges by what is declared",
+          "ours": "why. flo2-core judges by what is declared"
+        },
+        {
+          "theirs": "internal, and reflow2 does not judge which",
+          "ours": "internal, and flo2-core does not judge which"
+        },
+        {
+          "theirs": "before it knows reflow2 exists",
+          "ours": "before it knows flo2-core exists"
+        },
+        {
+          "theirs": "holding what reflow2 cannot",
+          "ours": "holding what flo2-core cannot"
+        },
+        {
+          "theirs": "call; reflow2 converts nothing",
+          "ours": "call; flo2-core converts nothing"
+        },
+        {
+          "theirs": "SHOULD be is not reflow2's to say",
+          "ours": "SHOULD be is not flo2-core's to say"
+        },
+        {
+          "theirs": "is for, and reflow2 refuses to default it",
+          "ours": "is for, and flo2-core refuses to default it"
+        },
+        {
+          "theirs": "written in reflow2's nouns",
+          "ours": "written in flo2-core's nouns"
+        },
+        {
+          "theirs": "not on it. reflow2 re-runs",
+          "ours": "not on it. flo2-core re-runs"
+        },
+        {
+          "theirs": "the call and reflow2 never gets to say",
+          "ours": "the call and flo2-core never gets to say"
+        },
+        {
+          "theirs": "an older reflow2. Nothing reads",
+          "ours": "an older flo2-core or reflow2. Nothing reads"
+        },
+        {
+          "theirs": "Update reflow2 before writing",
+          "ours": "Update flo2-core before writing"
+        },
+        {
+          "theirs": "Update reflow2 and import",
+          "ours": "Update flo2-core and import"
+        },
+        {
+          "theirs": "not one reflow2 exported",
+          "ours": "not one flo2-core or reflow2 exported"
+        },
+        {
+          "theirs": "is not a reflow2 item file:",
+          "ours": "is not a flo2-core or reflow2 item file:"
+        },
+        {
+          "theirs": "is not a reflow2 export document:",
+          "ours": "is not a flo2-core or reflow2 export document:"
+        },
+        {
+          "theirs": "is not a reflow2 design:",
+          "ours": "is not a flo2-core or reflow2 design:"
+        },
+        {
+          "theirs": "is not a reflow2 design stamp:",
+          "ours": "is not a flo2-core or reflow2 design stamp:"
+        },
+        {
+          "theirs": "a reflow2 item layout holds",
+          "ours": "a flo2-core or reflow2 item layout holds"
+        },
+        {
+          "theirs": "names the reflow2 design ",
+          "ours": "names the flo2-core or reflow2 design "
+        },
+        {
+          "theirs": "is not a readable reflow2 export,",
+          "ours": "is not a readable flo2-core or reflow2 export,"
+        },
+        {
+          "theirs": "name another reflow2 design and NONE",
+          "ours": "name another flo2-core or reflow2 design and NONE"
+        },
+        {
+          "theirs": "names a person; reflow2 will not",
+          "ours": "names a person; flo2-core will not"
+        },
+        {
+          "theirs": "NOT ORDERED — reflow2 serialises",
+          "ours": "NOT ORDERED — flo2-core serialises"
+        },
+        {
+          "theirs": "(reflow2 will not invent the person",
+          "ours": "(flo2-core will not invent the person"
+        },
+        {
+          "theirs": "Drop only reflow2's own internal",
+          "ours": "Drop only flo2-core's own internal"
+        },
+        {
+          "theirs": "invalid reflow2 export:",
+          "ours": "invalid flo2-core or reflow2 export:"
+        },
+        {
+          "theirs": "is not one of reflow2's type names",
+          "ours": "is not one of flo2-core's type names"
+        },
+        {
+          "theirs": "it names what reflow2 calls",
+          "ours": "it names what flo2-core calls"
+        },
+        {
+          "theirs": "it names what reflow2 draws",
+          "ours": "it names what flo2-core draws"
+        },
+        {
+          "theirs": "Served from the reflow2 binary (req:thin-install), so upgrading reflow2 changes",
+          "ours": "Served from the flo2-core binary (req:thin-install), so upgrading flo2-core changes"
+        },
+        {
+          "theirs": "speak-the-readers-domain-never-reflow2s",
+          "ours": "speak-the-readers-domain-never-flo2-cores"
+        },
+        {
+          "theirs": "Speak the reader's domain, never reflow2's",
+          "ours": "Speak the reader's domain, never flo2-core's"
+        },
+        {
+          "theirs": "if-reflow2-gets-in-your-way-say-so",
+          "ours": "if-flo2-core-gets-in-your-way-say-so"
+        },
+        {
+          "theirs": "If reflow2 gets in your way, say so",
+          "ours": "If flo2-core gets in your way, say so"
+        },
+        {
+          "theirs": "tools-the-reflow2-mcp-server",
+          "ours": "tools-the-flo2-core-mcp-server"
+        },
+        {
+          "theirs": "Tools (the `reflow2` MCP server)",
+          "ours": "Tools (the `flo2-core` MCP server)"
+        }
+      ]
     }
   }
 }

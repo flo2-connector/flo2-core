@@ -337,7 +337,7 @@ impl fmt::Display for GraphError {
             ),
             GraphError::StampNamed { type_name, property } => write!(
                 f,
-                "Validation error on {type_name}.{property}: REFUSED: `{property}` is a stamp reflow2 \
+                "Validation error on {type_name}.{property}: REFUSED: `{property}` is a stamp flo2-core \
                  records from its own clock when a node is created or its content changes, and a write \
                  cannot set or move it. Leave it out; date what you observed in the node's own fields \
                  (reported_at, valid_from, acted_at) instead."

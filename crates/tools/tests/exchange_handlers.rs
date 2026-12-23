@@ -311,7 +311,7 @@ fn an_existing_file_is_replaced_only_with_overwrite() {
     assert_eq!(wrote["chained_from"], "nothing");
     assert_eq!(
         wrote["chain_note"],
-        "the file being replaced was not a reflow2 export — no lineage recorded"
+        "the file being replaced was not a flo2-core or reflow2 export — no lineage recorded"
     );
     let text = std::fs::read_to_string(&target).unwrap();
     assert_eq!(wrote["bytes"], text.len());

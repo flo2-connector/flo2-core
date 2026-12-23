@@ -42,8 +42,8 @@ use tools::served::{Files, Session};
 #[allow(dead_code)]
 mod replay;
 use replay::{
-    Called, call_across, captured, design_named, difference, imported, masked, said_as_here,
-    with_the_hints,
+    AsHere, Called, call_across, captured, design_named, difference, imported, masked,
+    said_as_here, with_the_hints,
 };
 
 const CAPTURED: &str = include_str!("captured/pins.json");
@@ -272,6 +272,7 @@ fn as_answered_here(tool: &str, theirs: &Value, met: &RefCell<Differences>) -> V
         }
         _ => {}
     }
+    AsHere::new().named_as_here(&mut reply);
     reply
 }
 

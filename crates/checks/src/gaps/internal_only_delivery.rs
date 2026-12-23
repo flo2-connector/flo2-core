@@ -72,7 +72,7 @@ impl Check for InternalOnlyDelivery {
                 format!(
                     "Everything delivering this need is declared as serving the project's own machinery rather than \
                      its users: {n} internal deliverable(s) and nothing marked `consumer`. That may be exactly right \
-                     — plenty of needs are internal, and reflow2 does not judge which. It is worth one look because \
+                     — plenty of needs are internal, and flo2-core does not judge which. It is worth one look because \
                      the opposite case is a specific and expensive mistake: closing a user-facing need with a fix \
                      that only reaches your own tooling looks like completion, and the gap it leaves belongs to \
                      everybody downstream. Either mark the deliverable that a user actually reaches with \

@@ -1,6 +1,6 @@
 ---
 name: adopt
-description: Use when reflow2 is pointed at a system that ALREADY EXISTS — a codebase, a product, a device — with little or no requirements documentation. The sibling of genesis, it brings the existing system under design control by the accepted reverse-engineering lifecycle - gather, scan, analyze (static and dynamic), recover intent, validate - producing a graph that says honestly what exists, what it is for, and what nobody can know from the artifact alone.
+description: Use when flo2-core is pointed at a system that ALREADY EXISTS — a codebase, a product, a device — with little or no requirements documentation. The sibling of genesis, it brings the existing system under design control by the accepted reverse-engineering lifecycle - gather, scan, analyze (static and dynamic), recover intent, validate - producing a graph that says honestly what exists, what it is for, and what nobody can know from the artifact alone.
 metadata: {composes: "STANDING WRITES MINTS MEASURES REPORTS", audience: operator, summary: "Bring a system that already exists under design control, one region at a time.", use_when: "a system exists with no design yet"}
 ---
 
@@ -8,7 +8,7 @@ metadata: {composes: "STANDING WRITES MINTS MEASURES REPORTS", audience: operato
 
 The sibling of genesis, pointed backwards. Genesis turns a brief into a graph and builds toward
 it; adopt starts from what was built and recovers the design. It follows the accepted
-reverse-engineering lifecycle, whose two stages land on one line reflow2 already draws:
+reverse-engineering lifecycle, whose two stages land on one line flo2-core already draws:
 **redocumentation** (the as-built layer — automatable) and **design recovery** (the intent layer
 — question-generation, never invention). *You only get what you see* is not a limitation to
 paper over: the graph marks what was inferred, confesses what it cannot know, and asks the user
@@ -44,7 +44,7 @@ Before reading code, list what else exists, because intent lives outside the imp
   the provenance ledger the user will later use to judge every recovered claim.
 - **Record the repository's own conventions where they will be delivered, and register the
   file the agent reads first.** How imports resolve, how tests run, what a commit must carry —
-  the per-repo procedural know-how reflow2 cannot hold because it does no file I/O — goes in as
+  the per-repo procedural know-how flo2-core cannot hold because it does no file I/O — goes in as
   `create_node` with type `DesignRule` and props `category` `convention` and `steps` naming the served skills it bears
   on (adopt, link-artifacts, root-cause, build-gate); `get_skill` then hands the convention over
   beside the skill, at the moment it matters, and a convention with no steps comes back as
@@ -54,12 +54,11 @@ Before reading code, list what else exists, because intent lives outside the imp
   adapter exists and `reconcile_artifacts` notices when it goes stale; a design with a real
   number of artifacts and no registered adapter comes back as `agent_instructions_unregistered`.
   A field user measured the residue after served skills (2026-09-17): "thin project adapters, not
-  competing playbooks" — and nothing in reflow2 knew they were there. **And when there is no
-  instruction file at all**, leave one: `reflow2 init .` when the kit is installed on this machine
-  (pointer, hooks and MCP config), otherwise `get_instructions` with `section: pointer` and write
+  competing playbooks" — and nothing in flo2-core knew they were there. **And when there is no
+  instruction file at all**, leave one: `get_instructions` with `section: pointer` and write
   the text as `AGENTS.md` (`REFLOW2.md` beside an existing one), then register it as above.
   Measured 2026-09-19: three of the maintainer's own projects carried none, because the
-  user-scope route never runs the init.
+  user-scope route never runs reflow2's init.
 
 ## Phase 1 · Scan — breadth first, deliberately coarse, the whole system
 
@@ -231,7 +230,7 @@ The recovered design is a claim about the system; test it the way the trials tes
    reason where the system is genuinely like that; and what remains open is real work the
    system's owners now know about.
 3. **Measure what you did not model.** Sweep the tree yourself and hand the paths to
-   `coverage_report` — reflow2 does no file I/O, so its answer is only as wide as your sweep.
+   `coverage_report` — flo2-core does no file I/O, so its answer is only as wide as your sweep.
    Name your exclusions (build output, vendored trees, generated code); they come back listed,
    because *"we ignored it"* and *"it is covered"* must never look alike.
 
@@ -250,8 +249,8 @@ The recovered design is a claim about the system; test it the way the trials tes
 
    | Project | Under version control |
    |---|---|
-   | **Non-code** | the reflow2 design graph · the design artifacts |
-   | **Code** | the reflow2 design graph · the design artifacts · **the implemented code** |
+   | **Non-code** | the flo2-core design graph · the design artifacts |
+   | **Code** | the flo2-core design graph · the design artifacts · **the implemented code** |
 
    The first two are the constant; the implemented system is the only term that varies. A
    satellite, a building or a fleet cannot live in a repository — its drawings, specs, models

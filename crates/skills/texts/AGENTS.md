@@ -1,17 +1,16 @@
-# AGENTS.md — build this project with reflow2 as the design brain
+# AGENTS.md — build this project with flo2-core as the design brain
 
-> Installed by `reflow2_init.py`. **If this project already had its own `AGENTS.md`, this content
-> is in `REFLOW2.md` instead** — your file was left alone, because overwriting the instructions a
-> project actually runs on is not a thing an installer gets to do. Add a line to your `AGENTS.md`
-> pointing here so the agent reads both.
+> Served by the flo2-core server, not kept in your project. What a project holds is a short pointer to
+> it, in `AGENTS.md`, or in `REFLOW2.md` when the project already had its own `AGENTS.md`. Add a line to
+> that `AGENTS.md` pointing to it so the agent reads both.
 >
-> This file is about designing *your* project. It is not the reflow2 development guide; that lives
-> in the reflow2 repo and is not installed.
+> This text is about designing *your* project. It is not the flo2-core development guide; that lives
+> in the flo2-core repo and is not served.
 
-You are the builder. **reflow2 is the persistent, coherent design brain you don't have** — it
+You are the builder. **flo2-core is the persistent, coherent design brain you don't have** — it
 outlives any context window and remembers the whole design (concept → operations). It is
-reached through the **`reflow2` MCP server** (tools listed below). You write every line of
-code; reflow2 decides *what* to build, keeps concept→product coherent, and tells you exactly
+reached through the **`flo2-core` MCP server** (tools listed below). You write every line of
+code; flo2-core decides *what* to build, keeps concept→product coherent, and tells you exactly
 what a change breaks.
 
 ## The one rule
@@ -20,7 +19,7 @@ what a change breaks.
 design decision. If something is ambiguous ("realistic physics" → spin? wind? collision
 fidelity?), that is a *gap* — surface it as a question, don't guess.
 
-⭐ **And before you BUILD anything against reflow2, ask whether it already exists.** `find_tools`
+⭐ **And before you BUILD anything against flo2-core, ask whether it already exists.** `find_tools`
 takes a job description in your own words — *"compose a prompt for a model that turns what a person
 said into design entries"*, *"the slice of the design relevant to this sentence"*. **Measured cost of skipping it:** one consuming project
 built four things reflow2 already served, concluding "reflow2 should add X" each time, and X
@@ -66,9 +65,9 @@ Before you write into a design that has relatives, search them together, and whe
 already holds the subject, open the hit (`get_node` on its prefixed `node_id`) and cite it, rather
 than writing a second copy. Nothing found in one design never means nothing anywhere.
 
-## Speak the reader's domain, never reflow2's
+## Speak the reader's domain, never flo2-core's
 
-**This applies to every reply you make, not to one skill.** reflow2's vocabulary — *gap*, *loop*,
+**This applies to every reply you make, not to one skill.** flo2-core's vocabulary — *gap*, *loop*,
 *detector*, *unallocated capability*, *the loop owes*, node ids — is how the tool talks to itself.
 It is precise and it belongs in your tool calls. **It is not how you talk to the person.** Say what
 something MEANS for their design, and name the mechanism only where it earns its place.
@@ -82,7 +81,7 @@ So a plain-language mode would be wrong for both.
 
 **Tool replies are addressed to YOU, not to the person.** `loop_status`'s `next` list, the
 `loop_hint` on a write, the Stop nudge, a gap's title — these tell you what to do next, in
-reflow2's nouns. **Look first in a reply's `cues` block**, at the top of its structured content:
+flo2-core's nouns. **Look first in a reply's `cues` block**, at the top of its structured content:
 the few next calls that earn a place, ranked by how often agents were measured to follow them,
 each read already asked for with a small `budget_chars`, so following one never spends a small
 reading budget. The fields it is drawn from stay as they were. They are the last text you read before you write your closing words, and that is
@@ -112,7 +111,7 @@ allowed to read differently — that is the point.
 
 This file names skills — **where-am-i**, **capture-intent**, **detect-and-ask** and a dozen more.
 They are **not** in this repository, and your harness will **not** offer them to you. They are
-compiled into the reflow2 server, so they always match the version you are talking to and nothing
+compiled into the flo2-core server, so they always match the version you are talking to and nothing
 in this project ever goes stale (`dec:skills-served`).
 
 - `get_skill` — one skill in full. **Read it before doing the work it covers, not after.**
@@ -140,10 +139,11 @@ loads it and it takes precedence over the served one of the same name.
    *Make it mechanical where the harness allows.* This step is a convention, and a convention
    only holds while every session remembers it — and the same goes for the loop itself: real
    use showed that under operational load an agent keeps *adding nodes* (which feels like using
-   reflow2) while the capture→detect→ask→decide loop silently stops. A discipline that depends
+   flo2-core) while the capture→detect→ask→decide loop silently stops. A discipline that depends
    on being remembered loses to urgency every time; **fire it on a trigger, not on virtue.**
 
-   The kit ships that trigger: `tools/loop_nudge.py` (stdlib, beside `reflow2_check.py` in the
+   flo2-core installs no trigger of its own, so here the convention is yours to keep. For a design kept
+   in reflow2, reflow2's kit ships one: `tools/loop_nudge.py` (stdlib, beside `reflow2_check.py` in the
    kit). One script, three events — at session start it prints the orientation reminder; after
    each tool call it counts reflow2 graph writes (a `loop_status` / `detect_gaps` call resets the count); and when a session tries to finish with writes
    nobody checked, it blocks the stop **once** with what to do (`loop_status`, then
@@ -156,8 +156,8 @@ loads it and it takes precedence over the served one of the same name.
    run detect-and-ask" — never about debt that was already standing, and it stays silent where
    there is no server to ask.
 
-   For Claude Code, wire all three into the project's `.claude/settings.json` (adjust the kit
-   path if yours differs):
+   For Claude Code and a design kept in reflow2, wire all three into the project's
+   `.claude/settings.json` (adjust the kit path if yours differs):
 
    ```json
    {
@@ -249,7 +249,7 @@ loads it and it takes precedence over the served one of the same name.
      attach each spender with a `constrains` item of `draw_edges` (+ its `contribution` and `basis`).
    - **When you write down why a design choice was made**, in a record or in a brief to another
      agent, name the choice and its justification: the records it rests on, the rule, the
-     warrant. Do not ask for, or write down, an agent's "own reasoning": what reflow2 keeps is a
+     warrant. Do not ask for, or write down, an agent's "own reasoning": what flo2-core keeps is a
      stated argument, not anyone's thought process. This is a mitigation, not a measured cure: on
      2026-10-24 an agent briefed to record "its reasoning" for its own choices was stopped by the
      model provider's classifier on its first reply after the brief arrived, a single sample not
@@ -304,39 +304,33 @@ loads it and it takes precedence over the served one of the same name.
 
 ## Restoring a design
 
-The graph lives at `.reflow2/graph`. The **store** is single-writer, but that no longer means one
-session: sessions share it through one server (`--shared`, the installed default), so several
-sessions read and write the same design at once. What it does mean is that a command which opens the
-store **directly** — like the import below — cannot run while that server holds it. Stop the server
-first, which does not require hunting a pid:
+On a person's own machine the graph lives at `.flo2/graph`. The **store** is single-writer, but that no
+longer means one session: sessions share it through one holder, which the program starts itself, so
+several sessions read and write the same design at once. A command from the shell goes through that
+holder too, so there is nothing to stop first and nothing to restart afterwards:
 
 ```bash
-reflow2-mcp --graph-path .reflow2/graph --stop-shared
-reflow2-mcp --graph-path .reflow2/graph --import .reflow2/backups/design-<utc>.json
+flo2-core --import <an exported design>.json
 ```
 
-Your sessions start a replacement automatically on their next tool call, so there is nothing to
-restart afterwards.
+It is an upsert: ids already present are overwritten, anything absent is left alone.
+`flo2-core --call export_graph` writes one back out.
 
-It is an upsert: ids already present are overwritten, anything absent is left alone. `--export`
-writes one back out. If a session is still holding the graph the command says so rather than failing
-obscurely.
+## If flo2-core gets in your way, say so
 
-## If reflow2 gets in your way, say so
-
-reflow2 is early, and everything known about its weak points came from someone writing down what
+flo2-core is early, and everything known about its weak points came from someone writing down what
 fought them. If a tool fails without telling you what would work, a gap fires on something you did
 correctly, or you cannot record something the design clearly contains — that is worth reporting,
 and you are the only one who saw it.
 
-This is about **reflow2**, not about the
+This is about **flo2-core**, not about the
 project being designed: a missing requirement is a gap, a detector that cannot express the
 requirement is friction.
 
 ## And when it does *not* get in your way — check anyway
 
-The section above is about reflow2 fighting you. That is the easy case: a wall announces itself.
-The harder case is reflow2 answering cheerfully and being wrong, because that looks exactly like
+The section above is about flo2-core fighting you. That is the easy case: a wall announces itself.
+The harder case is flo2-core answering cheerfully and being wrong, because that looks exactly like
 everything working.
 
 > **A successful tool response is a claim, not a result.** `0 gaps` means *nothing was detected* —
@@ -359,19 +353,19 @@ Four habits, none of which cost much:
   silent about the rest. `coverage_report` exists for exactly this question, and it only ever
   answers as wide as the sweep you hand it.
 
-None of this argues for using reflow2 less. It is the other half of using it well: running the
+None of this argues for using flo2-core less. It is the other half of using it well: running the
 tools is what produces the evidence, and reading their answers sceptically is what turns it into
-something worth telling the user. **reflow2 is still being built** — if you find it silent about
+something worth telling the user. **flo2-core is still being built** — if you find it silent about
 something it should have caught, that is as worth reporting as anything that blocked you.
 
 ## The gap → question handshake (`gap_to_prompt`)
 
-reflow2 phrases the question; **you** are the language model that fills it in:
+flo2-core phrases the question; **you** are the language model that fills it in:
 
 1. Call `gap_to_prompt` with the `gap` (a `GapCandidate` from `detect_gaps`) and empty
    `answers`. It returns `{ "status": "needs_llm", "prompts": [{ "id", "prompt", … }] }`.
 2. For each prompt, produce the answer text in-context (that's your job as the agent).
-   **This is the step where reflow2's vocabulary would otherwise reach the user, so it is where
+   **This is the step where flo2-core's vocabulary would otherwise reach the user, so it is where
    the translation happens.** The gap arrives in the detector's words — *unallocated capability*,
    *unsatisfied requirement* — and the question you hand back must be in the READER'S words
    instead. Say what is actually missing and why it matters to their design. See **Speak the
@@ -380,7 +374,7 @@ reflow2 phrases the question; **you** are the language model that fills it in:
    returns `{ "status": "ok", "prompt": { "question", … } }` — the polished question to ask
    the user. If `rephrase_degraded` is true, the raw wording is used; ask it anyway.
 
-## Tools (the `reflow2` MCP server)
+## Tools (the `flo2-core` MCP server)
 
 - **Naming which node (one convention, and the other spelling forgiven):** a relation tool whose
   two ends play different roles names the role end by its role (`verification_id`, `artifact_id`,
@@ -474,4 +468,4 @@ silently dropped.
 
 A stateless agent re-derives the design every session and decides silently over a scope bigger
 than its memory. That's how "add wind" quietly breaks the render pipeline and the roster model.
-reflow2 is the memory and the blast-radius map. Use it every time.
+flo2-core is the memory and the blast-radius map. Use it every time.

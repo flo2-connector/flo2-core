@@ -101,6 +101,7 @@ section 3). Decided on 2026-12-04.
 | In reflow2 | Here | Where it is said |
 |---|---|---|
 | The skill texts name tools from all 200 | each is edited to name only the 74 | interface 10, section 8 |
+| The texts call the program reflow2 | each says flo2-core where it means the program the reader is talking to (2026-12-23); a section whose heading names the program is still given by reflow2's name for it | interface 10, section 8; [the skill text changes](../skill-text-changes.md), section 7 |
 | More skills are served | sixteen are kept: fourteen on 2026-12-05, and where-does-it-go and build-gate on 2026-12-18; the three proof and argument skills are among those left out | the module list; [the reasoning rules](../reasoning-rules.md), section 1; section 6 below |
 | onboarding is served as `onboarding`, and answered as `/where-does-it-go` | served as where-does-it-go and answered as `onboarding` too; the five tools its text names that are not kept are replaced by kept ones, and a walk of a new function from its requirement to its check is added | [the skill text changes](../skill-text-changes.md), section 6 |
 | ci-gate sets up `reflow2_check.py`, which starts reflow2 and reads its export, its lineage and its store | build-gate sets up a small script that starts flo2-core and calls its tools on the committed export; three of reflow2's ten reasons to fail rest on what flo2-core does not have and leave | [the skill text changes](../skill-text-changes.md), section 6 |

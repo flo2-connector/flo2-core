@@ -31,6 +31,23 @@ const SERVED_IN_REFLOW2_AS: &[(&str, &str)] = &[
     ("build-gate", "ci-gate"),
 ];
 
+/// The names reflow2 0.105.0 gives the sections of the opening instructions whose heading names the program, each with
+/// the section's own here: a caller that asks for one by reflow2's name is given it.
+const SECTIONS_IN_REFLOW2: &[(&str, &str)] = &[
+    (
+        "speak-the-readers-domain-never-reflow2s",
+        "speak-the-readers-domain-never-flo2-cores",
+    ),
+    (
+        "if-reflow2-gets-in-your-way-say-so",
+        "if-flo2-core-gets-in-your-way-say-so",
+    ),
+    (
+        "tools-the-reflow2-mcp-server",
+        "tools-the-flo2-core-mcp-server",
+    ),
+];
+
 /// The skills served, in the order `skills` lists them: every kept skill, since step 9 of build 6 served build-gate
 /// with its script (interface 16, section 2; detailed design 10, choice S6).
 pub(crate) fn served_skills() -> impl Iterator<Item = &'static skills::Skill> {
@@ -176,7 +193,11 @@ fn instructions(
         None => (whole.to_string(), None),
         Some(want) if want == pointer.slug => (pointer.body.clone(), Some(pointer.slug.clone())),
         Some(want) => {
-            let Some(hit) = sections.iter().find(|s| s.slug == want) else {
+            let here = SECTIONS_IN_REFLOW2
+                .iter()
+                .find(|(theirs, _)| *theirs == want)
+                .map_or(want, |(_, ours)| *ours);
+            let Some(hit) = sections.iter().find(|s| s.slug == here) else {
                 let legal: Vec<&str> = sections.iter().map(|s| s.slug.as_str()).collect();
                 return Err(format!(
                     "get_instructions: no section {want:?}. The sections are: {}. Call with no `section` for the \
@@ -247,7 +268,7 @@ fn instructions(
         "sections": manifest,
         "total_bytes": whole.len(),
         "returned_bytes": body.len(),
-        "note": "Served from the reflow2 binary (req:thin-install), so upgrading reflow2 changes these \
+        "note": "Served from the flo2-core binary (req:thin-install), so upgrading flo2-core changes these \
                  instructions without changing anything in your repository. The skills they refer to come from \
                  get_skill. ⚠️ IF `instructions` IS SHORTER THAN `returned_bytes`, YOUR CLIENT CAPPED IT — this \
                  reply states its own length so a short read is detectable instead of silent. Fetch the parts you \
@@ -295,6 +316,19 @@ mod tests {
         assert_eq!(reply["budget"]["detail"], "first_section_only");
         assert_eq!(reply["instructions"], json!(sections[0].body));
         assert_eq!(reply["next_section"], json!(sections[1].slug));
+        // reflow2's name for a section whose heading names the program finds it too, and is answered with its own.
+        for (asked, slug) in SECTIONS_IN_REFLOW2 {
+            let by = |name| instructions(whole, &sections, &pointer, Some(name), None).unwrap();
+            assert_eq!(by(asked)["section"], *slug);
+            assert_eq!(by(asked), by(slug));
+        }
+        assert_eq!(
+            sections
+                .iter()
+                .filter(|s| s.slug.contains("flo2-core"))
+                .count(),
+            SECTIONS_IN_REFLOW2.len()
+        );
         // A section asked for is never held to a size.
         let reply = instructions(whole, &sections, &pointer, Some("pointer"), Some(1)).unwrap();
         assert_eq!(reply["instructions"], json!(pointer.body));

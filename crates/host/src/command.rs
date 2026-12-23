@@ -144,7 +144,7 @@ pub struct Command {
     pub call_time: Duration,
 
     /// How long an answer is kept once it has been sent, so that a client whose connection broke can ask for it
-    /// again (default 60s, as in reflow2; `0` keeps none). A number with `s`, `m` or `h`; a bare number is seconds. An
+    /// again (default 60s; `0` keeps none). A number with `s`, `m` or `h`; a bare number is seconds. An
     /// answer kept takes about three times its length in memory, so many exports of a large design in one minute can
     /// take more than a small container has. Behind a gateway that asks for no answer again, `0` is right.
     #[arg(long = "replies-kept", value_name = "DURATION", default_value = "60s", value_parser = parse_replies_kept)]

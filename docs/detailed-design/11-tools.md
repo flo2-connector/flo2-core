@@ -147,8 +147,10 @@ Three tests hold it. `crates/tools/tests/the_served_list.rs` compares each of th
 own published entry, the file reflow2 keeps for each tool in `tools/toolsnaps/`, copied byte for byte from its tag
 into `crates/tools/tests/reflow2-0.105.0/toolsnaps/`. Every difference is named there with its reason, tool by tool
 and place by place: the one argument not taken, the six added to one tool, `working_on` on every tool that writes,
-and the 54 places (descriptions, arguments, `$defs` and one reply shape) whose words are said otherwise because they name a tool
-flo2-core does not keep, a link it draws only as a `draw_edges` item, or a reading of a line of reasoning. The
+and the 56 places (descriptions, arguments, `$defs` and one reply shape) whose words are said otherwise because they
+name a tool flo2-core does not keep, a link it draws only as a `draw_edges` item, or a reading of a line of
+reasoning, or say what flo2-core does not do; and, since 2026-12-23, the places where the program's own name is all
+that differs, read from `OWN_NAME`. The
 entry made again from reflow2's file with exactly those differences laid over it is the entry served, whole. The
 comparison found one difference no document named: reflow2 publishes the shape of `search_design`'s reply
 (`outputSchema`, about 4,750 bytes), which `list.json` holds and the list had dropped since build 3. It is served
@@ -161,11 +163,12 @@ while both forms are made into the reply on a design of 1,000 records. `names_on
 so the words of `member` are read for a tool that is not kept, as the skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-22 with the 74 tools: 291,980 bytes in the plain form and 337,666 in a hub's, `member` adding 45,686
-(292,136 and 337,822 earlier that day, when some descriptions still named a skill that is not served; 283,891 and
-328,328 with the 72 tools of build 7, step 6; 279,307 and 322,510 with the 70 tools of build 6). The design states
-no limit on it: interface 10, section 9, asks that it be measured and brought to the owner if it is too large for an
-agent's context. The test of `host` holds both numbers, so a change to the list moves them here too.
+2026-12-23 with the 74 tools: 291,874 bytes in the plain form and 337,560 in a hub's, `member` adding 45,686
+(291,980 and 337,666 the day before, when the descriptions still called the program reflow2; 292,136 and 337,822
+earlier on 2026-12-22, when some descriptions still named a skill that is not served; 283,891 and 328,328 with the
+72 tools of build 7, step 6; 279,307 and 322,510 with the 70 tools of build 6). The design states no limit on it:
+interface 10, section 9, asks that it be measured and brought to the owner if it is too large for an agent's
+context. The test of `host` holds both numbers, so a change to the list moves them here too.
 
 ### What flo2-core adds to a reflow2 tool
 
@@ -174,14 +177,15 @@ an argument reflow2 does not take and a field that is on every reply of a tool. 
 addition set out whole, is [interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), rule 8 and
 section 11. This part says how an addition is held, so that the next ones are each one row in one place.
 
-**An added argument is a row of one table.** `list.json` stays as captured from reflow2 (choice L1). `list.rs`
-holds three tables beside it: the arguments flo2-core does not take (`NOT_TAKEN`), reflow2's words said otherwise
-(`EDITS`), and the arguments flo2-core adds (`ADDED`). A row of `ADDED` is a tool, the argument's name, and the
-argument's published description as JSON text: its type, its items, its allowed values and its words. When the
-list is read, each entry is made in that order: what is not taken is left out, the edits are made, and then the
-additions are put among the entry's arguments. The additions go in last, so no edit of reflow2's words can touch
-an added description. The entry's list of required arguments is never touched: an addition is optional. The
-sentence that ends an added argument's words is kept once, beside the table (`ADDED_MARK`).
+**An added argument is a row of one table.** `list.json` stays as captured from reflow2 (choice L1). `list.rs` holds
+four tables beside it: the arguments flo2-core does not take (`NOT_TAKEN`), reflow2's words said otherwise
+(`EDITS`), the sentences that call the program by its name (`OWN_NAME`, since 2026-12-23, made with the edits and
+after them), and the arguments flo2-core adds (`ADDED`). A row of `ADDED` is a tool, the argument's name, and the
+argument's published description as JSON text: its type, its items, its allowed values and its words. When the list
+is read, each entry is made in that order: what is not taken is left out, the edits are made, and then the additions
+are put among the entry's arguments. The additions go in last, so no edit of reflow2's words can touch an added
+description. The entry's list of required arguments is never touched: an addition is optional. The sentence that
+ends an added argument's words is kept once, beside the table (`ADDED_MARK`).
 
 Everything that reads a tool's arguments reads that entry, and nothing reads `list.json` past it: the check of a
 call's arguments, the list a client is served in both forms, `describe_schema` asked about one tool, and the
@@ -1068,6 +1072,9 @@ The reply keeps reflow2's fields.
   with those flo2-core adds to one tool (`plan_epoch`'s `steps`, `scheduled_for` on four tools, `export_graph`'s
   `words_and_answer_stamps`). As reflow2 weighs them, it leaves out the sentence the list adds to three link tools
   naming their bulk form, and `echo`; it also leaves out `working_on`, the argument flo2-core adds to every write.
+- **The program's name is one word** (2026-12-23). The descriptions say flo2-core where reflow2's say reflow2, and a
+  question may say either: both are read as one word, in the index and in the question, so the change of name moves
+  no tool in any answer, and an agent that asks in reflow2's name finds what one that asks in flo2-core's does.
 - **When it is made** (settled on 2026-12-18). The first time `find_tools` is asked, not when the program starts as
   L5 first said: from the list, which is fixed when the program is built, so it is the same index either way, and
   every design shares it. Made at start, it would cost every start, `--call` from the shell included, for a tool a
@@ -1187,7 +1194,10 @@ store. Its own tests:
   checks](../checks.md), section 6). What may differ is read from one place, `tests/shared/as_here.rs`: the words of
   `said_otherwise.json`, the edits of the tools' and of the schema's descriptions (from the tables that make them),
   the additions of `added.json`, the single calls of `answered_otherwise.json`, and the rules written there, each
-  with the row or document that decided it. `tests/shared/captures.rs` reads the recorded calls, and
+  with the row or document that decided it. The program's own name is one named difference there: each sentence that
+  calls the program by it is held by its words, reflow2's and flo2-core's, which differ in the name alone, and
+  `tests/its_own_name.rs` shows on the recorded answers that a name on the wrong side fails, and any other character
+  too. `tests/shared/captures.rs` reads the recorded calls, and
   `tests/captured/setups.json` holds the calls that come before the first recorded one of a design;
 - `list.json` and each arguments type agree, every list of allowed values equals `schema`'s, and the served form
   is the checked form with the aliases taken out (L1);
@@ -1309,6 +1319,11 @@ a description names a skill of reflow2's 36 that `get_skill` does not serve, and
 text for one. `skills_named` there tells a skill's name from a plain word, and `NOT_A_SKILL` lists each word that
 reads as one and is none, with why. The schema's descriptions, which `describe_schema` sends, are held to the tools
 served the same way, their edits being `schema`'s (detailed design 2, `said_otherwise.rs`).
+
+Since 2026-12-23 flo2-core calls itself flo2-core (interface 10, section 8). `names_only_served.rs` reads every text
+for the name reflow2 too, with the help of the command line, the plugins, the container's entry, the installer and
+build-gate's script. Each place it stands is in a sentence about reflow2 itself, listed in `ABOUT_REFLOW2` with why,
+or in a name another program reads, listed in `READ_BY_PROGRAMS`; an entry met nowhere fails.
 
 On 2026-12-09 the owner settled how `draw_edges` comes: in two changes, the first running 25 of reflow2's 30 typed
 link tools and refusing the other five as not run yet, the second running those five (detailed design 6). An item's arguments are checked before

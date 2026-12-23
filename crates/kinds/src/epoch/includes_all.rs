@@ -357,7 +357,7 @@ fn parse_payload(snapshot: &Record) -> Result<Payload, String> {
     }
     if payload.format != STATUS_SNAPSHOT_FORMAT {
         return Err(format!(
-            "status snapshot '{}' is format {}, and this reflow2 reads format {}",
+            "status snapshot '{}' is format {}, and this flo2-core reads format {}",
             snapshot.id, payload.format, STATUS_SNAPSHOT_FORMAT
         ));
     }

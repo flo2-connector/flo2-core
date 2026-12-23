@@ -32,7 +32,7 @@ ordering is the user's thinking, and confirming it is cheap.
 
 ## 2. The four conventions nobody guesses
 
-These are reflow2-specific and a capable agent reconstructs none of them. Read them before
+These are flo2-core-specific and a capable agent reconstructs none of them. Read them before
 touching the temporal tools.
 
 **`plan_epoch` is for a point that has NOT happened; `add_epoch` is for one that HAS.** Two verbs
@@ -163,7 +163,7 @@ as always smaller. The close writes one dated change with every fate and reason.
 
 ## 5. Honest limits
 
-- **Do not invent dates.** reflow2's core takes no clock, and a date the user did not give is a
+- **Do not invent dates.** flo2-core's core takes no clock, and a date the user did not give is a
   commitment they did not make. Sequence and ordering are usually what they actually want.
 - **A plan is not intent.** Scheduling something does not make it agreed — capture it first
   (**capture-intent**), then schedule it. An item scheduled but never captured is a promise with

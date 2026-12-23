@@ -65,7 +65,7 @@ would have found them.
   (a proposition) saying the objection, drawn CONTRADICTS to the Decision with its reason in
   `evidence`, and naming where it was first made in `source`. A reply is a CONTRADICTS from the
   reply to that statement. Never make a ChangeEvent the objection: a ChangeEvent is history, and
-  reflow2 never reads history as answered or false.
+  flo2-core never reads history as answered or false.
 
 ## 3. Record it as an open question, not as an answer
 

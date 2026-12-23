@@ -568,8 +568,8 @@ fn of_the_watch(
             pin,
             "not_watched",
             format!(
-                "'{name}' names the reflow2 design '{design}' but gives nowhere to watch it, so nothing here can tell \
-                 you when it moves. Declare `design_address`: the server that holds that design.{}",
+                "'{name}' names the flo2-core or reflow2 design '{design}' but gives nowhere to watch it, so nothing here \
+                 can tell you when it moves. Declare `design_address`: the server that holds that design.{}",
                 if reads_exports {
                     " For a design still kept beside its repository, `design_export` pointing at its committed export \
                      also works."
@@ -599,7 +599,8 @@ fn of_the_watch(
                      moved its record or the pointer is wrong."
                 ),
                 _ => format!(
-                    "What is at {place} is not a readable reflow2 export, so '{name}' cannot be watched from there."
+                    "What is at {place} is not a readable flo2-core or reflow2 export, so '{name}' cannot be watched \
+                     from there."
                 ),
             };
             let detail = if why.is_empty() {
@@ -667,8 +668,8 @@ fn the_note(declared: &[Pin], watched: usize, findings: &[UpstreamFinding]) -> S
             .to_string()
     } else if watched == 0 {
         format!(
-            "{} dependency(ies) name another reflow2 design and NONE names anywhere to watch it (an address or an \
-             export), so this report is silent for want of a target rather than because nothing moved.",
+            "{} dependency(ies) name another flo2-core or reflow2 design and NONE names anywhere to watch it (an address \
+             or an export), so this report is silent for want of a target rather than because nothing moved.",
             declared
                 .iter()
                 .filter(|p| stated(&p.graph_id).is_some())

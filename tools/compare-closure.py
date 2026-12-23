@@ -58,7 +58,7 @@ def lists_of(name):
 
 GRAPH = lists_of("compare-graph")
 
-SAID_OTHERWISE = GRAPH.said_otherwise("findings", "parks_held", "closure_report")
+SAID_OTHERWISE = GRAPH.said_otherwise("findings", "parks_held", "closure_report", "the program calls itself flo2-core")
 
 LEGS = ["traceability", "budgets", "seams", "decisions", "provenance"]
 THRESHOLD = 60.0

@@ -75,7 +75,7 @@ At a boundary — a capture-session, an increment close, any `loop_status` read 
 - **Any of them** can turn out to be nothing, because it lapsed or was mistaken: `record_finding`
   again with the same id and a `valid_to`, and one sentence saying why.
 
-A note nobody settles is a to-do list by another name, which is the objection that keeps reflow2
+A note nobody settles is a to-do list by another name, which is the objection that keeps flo2-core
 from growing a Task node type. The listing at the boundary is what keeps this honest; settling is
 the person's judgement, never the capture's.
 

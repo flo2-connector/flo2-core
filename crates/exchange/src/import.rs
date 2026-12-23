@@ -153,7 +153,7 @@ const HOLDS_A_DESIGN: [&str; 8] = [
 pub(crate) const BEHIND_HAZARD: &str = "Everything in it still reads, but every write THIS binary makes \
      materialises its own schema defaults onto records the newer reflow2 left implicit — measured \
      2026-09-14: an 0.59.0 server wrote `role: author` onto 853 AUTHORED_BY edges of a 0.60.2 \
-     record, and nothing said so. Update reflow2 before writing.";
+     record, and nothing said so. Update flo2-core before writing.";
 
 // ---- which stored values settle intent (reflow2's `intent::SETTLING`) ----------------------------------------
 
@@ -329,7 +329,7 @@ fn integrity_note(doc: &ExportDocument) -> Option<String> {
     match doc.verify_content_hash() {
         Some(false) => Some(
             "the document's content_hash does not match its content — it was edited outside \
-             reflow2 or corrupted since it was exported"
+             flo2-core or reflow2 or corrupted since it was exported"
                 .to_string(),
         ),
         _ => None,
@@ -345,7 +345,7 @@ fn provenance_note(doc: &ExportDocument, check_only: bool) -> Option<String> {
     doc.is_unstamped().then(|| {
         format!(
             "the document had no stamp — {imported} (a hand-authored or third-party document, \
-             not one reflow2 exported); provenance and the upgrade-direction check cannot be \
+             not one flo2-core or reflow2 exported); provenance and the upgrade-direction check cannot be \
              run on it"
         )
     })
@@ -450,7 +450,7 @@ impl Before<'_> {
 fn later_version_refusal(written_by: &str) -> String {
     format!(
         "REFUSED: this document was written by reflow2 {written_by}, and you are running {READS_AND_WRITES_AS}, \
-         which is BEHIND it. Nothing was written. {BEHIND_HAZARD} Update reflow2 and import \
+         which is BEHIND it. Nothing was written. {BEHIND_HAZARD} Update flo2-core and import \
          again — or pass accept_newer: true if you mean to read it with this \
          binary, and read the report's `materialized` field for exactly what it \
          wrote that the document did not state."
