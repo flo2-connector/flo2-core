@@ -241,8 +241,9 @@ impl Hosted {
             path: format!("/g/{design}/"),
             id: None,
             next: 1,
+            opened: Value::Null,
         };
-        session.ask("initialize", opening());
+        session.opened = session.ask("initialize", opening());
         session.post(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
         session
     }
@@ -254,6 +255,8 @@ pub struct AtAddress {
     path: String,
     id: Option<String>,
     next: u64,
+    /// The answer to the opening.
+    pub opened: Value,
 }
 
 impl AtAddress {
@@ -320,6 +323,11 @@ impl AtAddress {
 
     pub fn call(&mut self, tool: &str, args: &Value, meta: Option<&Value>) -> Value {
         as_captured(&self.ask("tools/call", call(tool, args, meta)))
+    }
+
+    /// The tools as listed to a caller of whom the gateway says `meta`.
+    pub fn list(&mut self, meta: &Value) -> Value {
+        self.ask("tools/list", json!({ "_meta": meta }))["result"].clone()
     }
 }
 
