@@ -1,8 +1,11 @@
 //! Helpers shared by the checks of `graph`'s interfaces.
 //!
-//! `design()` makes a design in memory (`store`'s `Place::Memory`). A check of interface 3 or 5 runs on both store
-//! backends: it is written once as `fn the_check(backend: Backend)`, and `on_both_backends!(the_check)` makes the
-//! tests `the_check::in_memory` and, with `graph`'s `rocksdb` feature, `the_check::on_rocksdb`.
+//! Every design in memory is opened on `store`'s stand-in (`store::stand_in::StandInStore`, with no failure asked
+//! for), so `graph`'s checks run with nothing real below it (`crates/host/tests/tested_alone.rs` reads that from
+//! these files; since 2026-12-23). What only the real store does with a design is in `the_real_store.rs`. A check of
+//! interface 3 or 5 runs on both store backends: it is written once as `fn the_check(backend: Backend)`, and
+//! `on_both_backends!(the_check)` makes the tests `the_check::in_memory`, on the stand-in, and, with `graph`'s
+//! `rocksdb` feature, `the_check::on_rocksdb`, on the real store.
 #![allow(dead_code, unused_imports, unused_macros)]
 
 use std::ops::Deref;
@@ -13,8 +16,11 @@ use std::time::Duration;
 
 use graph::{
     Batch, ChangeList, Design, GraphError, Identity, Link, Properties, Record, Stream, WriterFacts,
-    props,
+    key_spaces, props,
 };
+use store::OpenStore as _;
+use store::stand_in::StandInStore;
+#[cfg(feature = "rocksdb")]
 use store::{OpenMode, Place};
 
 /// The clock every test design reads: one microsecond more a call, from a fixed time.
@@ -26,18 +32,32 @@ fn set_test_clock(design: &Design, tick: &Arc<AtomicU64>) {
     }));
 }
 
-/// A new in-memory design, its clock counting up one microsecond a call from a fixed time.
-pub fn design() -> Design {
-    let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test-design")
-        .expect("a new design");
+/// A new design of this id and name on a stand-in store, and the handle that says what fails: cloned, it is the
+/// same store, so the design can be opened on it again.
+pub fn design_named(id: &str, name: &str) -> (Design, StandInStore) {
+    let store = StandInStore::new(&key_spaces()).expect("a stand-in store");
+    let new = Some(Identity::new(id, name));
+    let design = Design::from_store(schema::the_schema(), store.clone(), new)
+        .expect("a design on the stand-in store");
+    (design, store)
+}
+
+/// A new design in memory, its clock counting up one microsecond a call from a fixed time, and its store.
+pub fn design_and_store() -> (Design, StandInStore) {
+    let (design, store) = design_named("0123456789abcdef", "test-design");
     set_test_clock(&design, &Arc::new(AtomicU64::new(0)));
-    design
+    (design, store)
+}
+
+/// The design of [`design_and_store`], for a check that asks nothing of the store.
+pub fn design() -> Design {
+    design_and_store().0
 }
 
 /// Which store a check runs on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Backend {
-    /// The in-memory store.
+    /// The in-memory store, inside `store`'s stand-in.
     Memory,
     /// RocksDB, in a folder of its own under cargo's place for integration tests' files.
     #[cfg(feature = "rocksdb")]
@@ -48,8 +68,17 @@ pub enum Backend {
 /// removed when it is let go.
 pub struct TestDesign {
     design: Option<Design>,
-    folder: Option<PathBuf>,
+    kept: Kept,
     tick: Arc<AtomicU64>,
+}
+
+/// Where a test design's store is kept while the design is closed.
+enum Kept {
+    /// In the stand-in store.
+    Memory(StandInStore),
+    /// In this folder, on RocksDB.
+    #[cfg(feature = "rocksdb")]
+    Folder(PathBuf),
 }
 
 impl Deref for TestDesign {
@@ -63,7 +92,8 @@ impl Deref for TestDesign {
 impl Drop for TestDesign {
     fn drop(&mut self) {
         drop(self.design.take());
-        if let Some(folder) = &self.folder {
+        #[cfg(feature = "rocksdb")]
+        if let Kept::Folder(folder) = &self.kept {
             let _ = std::fs::remove_dir_all(folder);
         }
     }
@@ -87,26 +117,29 @@ fn new_folder() -> PathBuf {
 impl Backend {
     /// A new design on this backend, named `test-design`, with the test clock.
     pub fn design(self) -> TestDesign {
-        let (place, folder) = match self {
-            Backend::Memory => (Place::Memory, None),
+        let (design, kept) = match self {
+            Backend::Memory => {
+                let (design, store) = design_named("0123456789abcdef", "test-design");
+                (design, Kept::Memory(store))
+            }
             #[cfg(feature = "rocksdb")]
             Backend::RocksDb => {
                 let folder = new_folder();
-                (Place::Folder(folder.clone()), Some(folder))
+                let design = Design::open(
+                    schema::the_schema(),
+                    &Place::Folder(folder.clone()),
+                    OpenMode::MakeNew,
+                    Some(Identity::new("0123456789abcdef", "test-design")),
+                )
+                .expect("a new design");
+                (design, Kept::Folder(folder))
             }
         };
-        let design = Design::open(
-            schema::the_schema(),
-            &place,
-            OpenMode::MakeNew,
-            Some(Identity::new("0123456789abcdef", "test-design")),
-        )
-        .expect("a new design");
         let tick = Arc::new(AtomicU64::new(0));
         set_test_clock(&design, &tick);
         TestDesign {
             design: Some(design),
-            folder,
+            kept,
             tick,
         }
     }
@@ -114,23 +147,26 @@ impl Backend {
 
 impl TestDesign {
     /// Close the design and open it again from where it is kept, as the next run of the program would: a RocksDB
-    /// store is closed and opened again from its folder; an in-memory store, which cannot outlive its program, is
-    /// handed back and the design opened on it again. Answers the design and what its opening read at the store:
-    /// the values it copied out and the keys a scan or a count passed over. Every other handle on the design (a view, a clone) must be let go first.
+    /// store is closed and opened again from its folder; the stand-in, which cannot outlive its program, is kept by
+    /// the test and the design opened on it again. Answers the design and what its opening read at the store: the
+    /// values it copied out and the keys a scan or a count passed over. Every other handle on the design (a view, a
+    /// clone) must be let go first, and on RocksDB it is an error when one is not.
     pub fn reopen(mut self) -> (TestDesign, u64) {
         let design = self.design.take().expect("the design is held");
-        let store = design
-            .into_store()
-            .unwrap_or_else(|_| panic!("another handle still holds the design"));
-        let (reopened, read) = match &self.folder {
-            None => {
+        let (reopened, read) = match &self.kept {
+            Kept::Memory(store) => {
+                drop(design);
                 let before = read_at_the_store(store.stats());
-                let reopened =
-                    Design::from_store(schema::the_schema(), store, None).expect("opened again");
+                let reopened = Design::from_store(schema::the_schema(), store.clone(), None)
+                    .expect("opened again");
                 let read = read_at_the_store(reopened.store_stats()) - before;
                 (reopened, read)
             }
-            Some(folder) => {
+            #[cfg(feature = "rocksdb")]
+            Kept::Folder(folder) => {
+                let store = design
+                    .into_store()
+                    .unwrap_or_else(|_| panic!("another handle still holds the design"));
                 store.close().expect("closed");
                 let reopened = Design::open(
                     schema::the_schema(),
@@ -144,12 +180,8 @@ impl TestDesign {
             }
         };
         set_test_clock(&reopened, &self.tick);
-        let again = TestDesign {
-            design: Some(reopened),
-            folder: self.folder.take(),
-            tick: Arc::clone(&self.tick),
-        };
-        (again, read)
+        self.design = Some(reopened);
+        (self, read)
     }
 }
 

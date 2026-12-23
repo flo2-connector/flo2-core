@@ -82,6 +82,26 @@ and draw a `documents` item with `draw_edges` from it to the decision; if none i
 *(Measured 2026-10-05: three chats did such sums in their heads and kept nothing; the one sent to
 a calculator exposed a seat assumed at 7.5 mm that is really 7.6 mm.)*
 
+⭐ **A NEED THAT SOUNDS AS IF IT MUST HOLD NO MATTER WHAT: ASK, ONCE.** The signs: a number with a unit
+said as a limit, "no matter what", "without that there is no point", a need they come back to again
+and again. Look first whether they have answered already (`search_design`). Then ask for the
+consequence, never for a term: *"If this were missed and everything else were perfect, would that
+sink the project, or would you take it?"* The signs are a reason to ask and never to decide: what a
+miss would cost is not in the design, and only the person knows it.
+- **They say it would sink it.** Ask what the limit is, and never make one up; where it has no number,
+  ask how they would know it was missed, and count that. Keep it with `add_constraint`,
+  `category: kpp`, its `limit`, `unit` and `direction`, and in `limit_source` the person whose word it is.
+  Ask what better than the limit would look like, and give `objective` only if they say. The
+  requirement stays as it is: this is the line under it. Then tie it to the parts that count toward
+  it, a `constrains` item of `draw_edges` for each with its `contribution` and `unit`; while there is
+  no part yet, leave it untied and say so. `detect_gaps` names it above ordinary gaps while nothing
+  is tied to it, and when its limit is passed.
+- **They would take it.** Keep that too: `add_decision` in their words, with `status: accepted` and
+  `approver`, and a `governed_by` item from the need to it, so that nobody asks again.
+
+Ask of one need at a time and take the first answer. Where you are about to ask of a fourth in one
+session, stop: where everything must hold no matter what, nothing stands out.
+
 1. Read the user's message and identify:
    - **Requirements** — what must be true (a constraint, a must-have). → `add_requirement`
    - **Capabilities** — what the system does. → `add_capability`. On a design that holds a
