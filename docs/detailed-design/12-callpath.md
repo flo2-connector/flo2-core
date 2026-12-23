@@ -723,6 +723,11 @@ Interface 7, section 6, and interface 9, section 5, with the shapes of interface
 The planned checks of interface 9 (section 8), and those of interfaces 7 and 10 that are about the stages, run
 with `tools` over designs in the in-memory store. Its own tests:
 
+- every recorded call is answered as reflow2 0.105.0 answered it with the whole path between the client and the
+  handler, over the program's input and output and hosted behind a stand-in for the gateway (built 2026-12-22, build
+  8, step 7, `crates/host/tests/the_acceptance_pass.rs`); a call that is refused changes nothing in the design,
+  whichever stage or handler refuses it; and behind the gateway no call signs in the name of anyone but its caller
+  (`crates/host/tests/as_reflow2s_tests_ask.rs`);
 - with any one stage marked "step 4" in interface 7 left out, every other stage's tests still pass (interface 7,
   rule 9);
 - a counter of the passes over a call's arguments reads one for each stage that reads them, on a plain design and

@@ -1182,6 +1182,12 @@ Interface 7, section 6, as written, with reflow2's words, and these of `tools`' 
 The planned checks of interfaces 7 and 10 run against `tools` with `callpath`, over designs in the in-memory
 store. Its own tests:
 
+- every kept tool answers as reflow2 0.105.0 answered it: `tests/reflow2_*.rs` make the recorded calls on the
+  handlers, and `host`'s acceptance pass makes all of them on the program (built 2026-12-22, build 8, step 7; [the
+  checks](../checks.md), section 6). What may differ is read from one place, `tests/shared/as_here.rs`: the words of
+  `said_otherwise.json`, the additions of `added.json`, the single calls of `answered_otherwise.json`, and the rules
+  written there, each with the row or document that decided it. `tests/shared/captures.rs` reads the recorded calls,
+  and `tests/captured/setups.json` holds the calls that come before the first recorded one of a design;
 - `list.json` and each arguments type agree, every list of allowed values equals `schema`'s, and the served form
   is the checked form with the aliases taken out (L1);
 - the hub's form is the plain form with `member` on every tool, and nothing else differs (L2; built with build 6,

@@ -27,6 +27,10 @@ use callpath::{OpenDesign, Program};
 use serde_json::{Map, Value, json};
 use store::{OpenMode, Place, Store};
 
+#[path = "../../tools/tests/shared/captures.rs"]
+#[allow(dead_code)]
+mod captures;
+
 /// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-22 with the 74
 /// tools (build 8, step 2), and with no skill named that is not served (detailed design 11, "The tool list").
 const PLAIN_BYTES: usize = 291_980;
@@ -345,83 +349,41 @@ impl Offered {
     }
 }
 
-/// Every call of the captures, made through the call path on the design it was captured on, as one connection's
-/// calls; what each reply offered is read as a client is sent it.
+/// Every call of the captures made for a tool, made through the call path on the design it was captured on, as one
+/// connection's calls; what each reply offered is read as a client is sent it. The calls of reflow2's own tests are left
+/// to the acceptance pass (`the_acceptance_pass.rs`), which sets every hint beside reflow2's.
 fn every_captured_call(program: &Program) -> Offered {
     let mut offered = Offered::default();
-    let mut files: Vec<_> = std::fs::read_dir(captured_folder())
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|e| e == "json"))
-        .collect();
-    files.sort();
-    let mut run = |design: &OpenDesign, calls: &[&Value], facts: &CallFacts, counts: &Counts| {
-        for call in calls {
-            let (Some(tool), Some(args)) = (call["tool"].as_str(), call["args"].as_object()) else {
-                continue;
-            };
+    let designs = captures::all().into_iter();
+    let designs = designs.filter(|d| d.capture != "reflow2s_own_tests");
+    for (n, captured) in designs.enumerate() {
+        let design = empty_design(&format!("{:016x}", 0xa000 + n));
+        let (facts, counts) = (nobody(), Counts::default());
+        let sent = |tool: &str, args: &Value| {
+            let args = args.as_object().cloned();
+            program.run_call(&design, tool, args, &connection(), &facts, &counts)
+        };
+        if let Some(document) = &captured.export {
+            let imported =
+                sent("import_graph", &json!({"document": document})).expect("the import ran");
+            assert_ne!(
+                imported.is_error,
+                Some(true),
+                "{}: {:?}",
+                captured.name,
+                imported.content
+            );
+        }
+        for call in &captured.calls {
+            for (tool, args) in &call.before {
+                let _ = sent(tool, args);
+            }
+            let tool = call.call["tool"].as_str().unwrap();
             if program.writes(tool).is_none() {
                 continue;
             }
-            if let Ok(result) = program.run_call(
-                design,
-                tool,
-                Some(args.clone()),
-                &connection(),
-                facts,
-                counts,
-            ) {
+            if let Ok(result) = sent(tool, &call.call["args"]) {
                 offered.read(tool, &serde_json::to_value(result).unwrap());
-            }
-        }
-    };
-    for file in files {
-        let captured: Value =
-            serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
-        if let Some(designs) = captured["designs"].as_array() {
-            for (n, d) in designs.iter().enumerate() {
-                let Some(calls) = d["calls"].as_array() else {
-                    continue;
-                };
-                let design = empty_design(&format!("{n:016x}"));
-                let mut document = d["export"].clone();
-                document["stamp"] = captured["stamp"].clone();
-                let mut args = Map::new();
-                args.insert("document".into(), document);
-                let (facts, counts) = (nobody(), Counts::default());
-                let imported = program
-                    .run_call(
-                        &design,
-                        "import_graph",
-                        Some(args),
-                        &connection(),
-                        &facts,
-                        &counts,
-                    )
-                    .expect("the import ran");
-                assert_ne!(
-                    imported.is_error,
-                    Some(true),
-                    "{}: {:?}",
-                    file.display(),
-                    imported.content
-                );
-                let calls: Vec<&Value> = calls.iter().collect();
-                run(&design, &calls, &facts, &counts);
-            }
-        } else if let Some(calls) = captured.as_array() {
-            // A list of calls, each on the design its `design` names, started empty.
-            let mut by_design: Vec<(String, Vec<&Value>)> = Vec::new();
-            for call in calls {
-                let name = call["design"].as_str().unwrap_or_default().to_string();
-                match by_design.iter_mut().find(|(d, _)| *d == name) {
-                    Some((_, list)) => list.push(call),
-                    None => by_design.push((name, vec![call])),
-                }
-            }
-            for (n, (_, calls)) in by_design.iter().enumerate() {
-                let design = empty_design(&format!("{:016x}", 0xa000 + n));
-                run(&design, calls, &nobody(), &Counts::default());
             }
         }
     }

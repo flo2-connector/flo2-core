@@ -49,11 +49,6 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, Session, find};
 
-#[path = "shared/said_otherwise.rs"]
-#[allow(dead_code)]
-mod said_otherwise;
-use said_otherwise::said_otherwise;
-
 #[path = "shared/added.rs"]
 #[allow(dead_code)]
 mod added;
@@ -62,48 +57,9 @@ mod added;
 #[allow(dead_code)]
 mod replay;
 use added::{added_fields, without_added};
-use replay::{hints_as_given_here, with_the_hints};
+use replay::{as_given_here, hints_as_given_here, said_as_here, with_the_hints};
 
 const CAPTURED: &str = include_str!("captured/loop_status.json");
-
-/// A section's own call, where reflow2 names a tool that is not kept.
-const SECTION_CALLS: &[(&str, &str)] = &[
-    (
-        "confirmation_ledger",
-        "loop_status with a larger `time_budget_ms` (no other call computes it)",
-    ),
-    (
-        "reasoning_report",
-        "loop_status with a larger `time_budget_ms` (no other call computes it)",
-    ),
-    (
-        "detect_defects",
-        "loop_status with a larger `time_budget_ms` (no other call computes it)",
-    ),
-];
-
-/// The blocks of reflow2's reply that flo2-core does not carry (interface 10, section 8).
-const NOT_CARRIED: &[&str] = &[
-    "behind_record",
-    "repaired_on_open",
-    "identity_on_open",
-    "search_index_rebuilt_on_open",
-    "auto_export",
-    "artifacts",
-    "nudge",
-    "nudge_advisory",
-    "since_export",
-    "received_waiting",
-    "cross_design_links",
-    "members_unlinked",
-    "upstream_moved",
-    "sync",
-    "record_moved",
-    "unexported",
-    "unexported_unavailable",
-    "export_standing",
-    "ahead_of_export",
-];
 
 fn imported(stamp: &Value, export: &Value) -> Assembled {
     let mut doc = export.clone();
@@ -181,32 +137,17 @@ fn call(open: &Assembled, tool: &str, args: &Value, session: Session) -> Result<
     }
 }
 
-fn said_as_here(text: &str) -> String {
-    let mut s = text.to_string();
-    for (theirs, ours) in said_otherwise("loop_status") {
-        s = s.replace(theirs, ours);
-    }
-    s
-}
-
-/// reflow2's `loop_status` reply as flo2-core gives it.
-fn as_flo2_core_says(mut theirs: Value, reasoning: Option<Value>) -> Value {
+/// reflow2's `loop_status` reply as flo2-core gives it (`shared/as_here.rs`), with what is read from the call here: the
+/// seat, of which none is sent, the time spent, and the fixed reading of the reasoning. The block of hints is made from
+/// the reply's hint fields, so it is made again from the reply as flo2-core says it (the comparison below).
+fn as_flo2_core_says(theirs: Value, reasoning: Option<Value>) -> Value {
+    let mut theirs = as_given_here("loop_status", &theirs);
+    theirs["session"]["seat"] = json!("");
     let o = theirs.as_object_mut().unwrap();
-    for k in NOT_CARRIED {
-        o.remove(*k);
-    }
-    // The block of hints is made from the reply's hint fields, so it is set beside ours once they are said as
-    // flo2-core says them (the comparison below).
     o.remove("cues");
-    o.insert(
-        "served_by".into(),
-        json!({"flo2_core_version": env!("CARGO_PKG_VERSION"), "stale": false}),
-    );
-    o["session"]["seat"] = json!("");
-    o["time_budget"]
-        .as_object_mut()
-        .unwrap()
-        .remove("elapsed_ms");
+    if let Some(time) = o.get_mut("time_budget").and_then(Value::as_object_mut) {
+        time.remove("elapsed_ms");
+    }
     match reasoning {
         Some(r) if o.contains_key("reasoning") => {
             o.insert("reasoning".into(), r);
@@ -214,31 +155,6 @@ fn as_flo2_core_says(mut theirs: Value, reasoning: Option<Value>) -> Value {
         _ => {
             o.remove("reasoning");
         }
-    }
-    let next: Vec<Value> = o["next"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|l| !l.as_str().unwrap().starts_with("THE REASONING OWES"))
-        .map(|l| json!(said_as_here(l.as_str().unwrap())))
-        .collect();
-    o.insert("next".into(), Value::Array(next));
-    for nc in o["not_computed"].as_array_mut().unwrap() {
-        for (theirs, ours) in SECTION_CALLS {
-            if nc["call"] == *theirs {
-                nc["call"] = json!(ours);
-            }
-        }
-    }
-    for line in o["next"].as_array_mut().unwrap() {
-        let mut l = line.as_str().unwrap().to_string();
-        for (theirs, ours) in SECTION_CALLS {
-            l = l.replace(
-                &format!("Call {theirs} on its own"),
-                &format!("Call {ours} on its own"),
-            );
-        }
-        *line = json!(l);
     }
     theirs
 }

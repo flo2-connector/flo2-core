@@ -18,7 +18,7 @@
 //! they are this process's number and this session's own seat, which the call path makes once for each connection.
 //!
 //! Every reply, every refusal and every link must be reflow2's, but for the differences named in interface 10,
-//! section 8, which [`refusal_here`] applies to reflow2's side: a Contributor that is not there is said to be
+//! section 8, which `shared/as_here.rs` applies to reflow2's side: a Contributor that is not there is said to be
 //! recorded first, where reflow2 says to call `add_contributor`, which flo2-core does not keep. `mint_seat`'s reply
 //! is reflow2's, its block of hints included, its seat aside, which is new at each call.
 
@@ -66,22 +66,6 @@ fn here(v: &Value) -> Value {
     }
 }
 
-/// reflow2's refusal as flo2-core says it (interface 10, section 8): its version, what every write takes, and a
-/// Contributor to record first, where reflow2 says to call `add_contributor`.
-fn refusal_here(words: &str) -> String {
-    const CALL: &str = "CALL `add_contributor` FIRST with id '";
-    let said = said_as_here(words);
-    let Some(at) = said.find(CALL) else {
-        return said;
-    };
-    let rest = &said[at + CALL.len()..];
-    let id = &rest[..rest.find('\'').expect("the id is quoted")];
-    said.replace(
-        &format!("{CALL}{id}', then claim again."),
-        &format!("RECORD the Contributor '{id}' FIRST, then claim again."),
-    )
-}
-
 /// A link as reflow2's export gives it.
 fn link_as_exported(link: graph::Link) -> Value {
     json!({
@@ -121,7 +105,7 @@ fn claim_region_and_release_claim_answer_as_reflow2_does() {
                     }
                 }
                 (Err(ours), None, Some(theirs)) => {
-                    let theirs = refusal_here(theirs.as_str().unwrap());
+                    let theirs = said_as_here(theirs.as_str().unwrap());
                     if *ours != theirs {
                         differences
                             .push(format!("{place}:\n  ours   {ours:?}\n  theirs {theirs:?}"));

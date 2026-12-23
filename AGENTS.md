@@ -74,8 +74,9 @@ No module is written before its interfaces, and the checks of the requirements i
   per call; a change that breaks a budget is a failure.
 - **The tool set starts from reflow2's 45-tool profile.** A tool is added only by naming the kept skill that cannot
   run without it. A tool belongs only if it serves one of the few jobs the design names.
-- **Each kept tool keeps its name, arguments and behaviour**, so skills and agents work unchanged. reflow2's tests
-  for those tools are the acceptance checks.
+- **Each kept tool keeps its name, arguments and behaviour**, so skills and agents work unchanged. It is
+  accepted on reflow2 0.105.0's recorded replies (docs/checks.md, section 6), and every difference is on
+  docs/differences-from-reflow2.md.
 - **Rust. New structure first**, then reflow2's code and tests are brought over piece by piece, each into a module
   that already has a place for it.
 - **Every design on flo2.io can be brought across by import without losing anything.** How flo2-core stores a
