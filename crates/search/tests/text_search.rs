@@ -1,6 +1,7 @@
 //! The checks of interface 15 (`docs/interfaces/15-text-search.md`), section 8, that are `search`'s own, and the
-//! ask "records that read like this text" (detailed design 5, choice T5). Each runs on both store backends
-//! (`<check>::in_memory`, and `<check>::on_rocksdb` with `search`'s `rocksdb` feature).
+//! ask "records that read like this text" (detailed design 5, choice T5). Each runs on the
+//! stand-ins `graph` and `views` ship (`<check>::in_memory`), and on `graph`'s open design over RocksDB
+//! (`<check>::on_rocksdb`) with `search`'s `rocksdb` feature.
 
 mod common;
 
@@ -12,8 +13,10 @@ use std::time::Duration;
 use common::{
     Backend, Fixture, LONG, OpenGate, batch, ids, on_both_backends, req, wait_until, write_req,
 };
-use graph::{Expect, Properties, ReadCounter, ReadKind, Reader};
+use graph::{ReadCounter, ReadKind};
 use search::BatchRecord;
+use views::Results as _;
+use views::stand_in::StandInResults;
 
 /// Interface 15, section 8: "A search reads a hit's linked records without a link scan of its own (read counter)".
 /// Every link read a search makes is one `views`' neighbours makes for its hits, along the link types handed in;
@@ -22,71 +25,39 @@ fn a_hit_reads_its_linked_records_from_views_with_no_link_read_of_its_own(backen
     let fixture = Fixture::new(backend, "linked");
     let open = fixture.make();
     let mut b = batch(&open.design);
-    b.put_record(
-        "Requirement",
-        "req:pump",
-        req("Pump", "The pump starts."),
-        Expect::New,
-    )
-    .unwrap();
+    b.put_record("Requirement", "req:pump", req("Pump", "The pump starts."));
     b.put_record(
         "Requirement",
         "req:pipe",
         req("Pipe", "The pipe holds water."),
-        Expect::New,
-    )
-    .unwrap();
+    );
     for i in 0..10 {
         let id = format!("req:part-{i}");
-        b.put_record("Requirement", &id, req("Part", "A part."), Expect::New)
-            .unwrap();
-        b.put_link(
-            "DEPENDS_ON",
-            "Requirement",
-            "req:pump",
-            "Requirement",
-            &id,
-            Properties::new(),
-        )
-        .unwrap();
+        b.put_record("Requirement", &id, req("Part", "A part."));
+        b.put_link("DEPENDS_ON", "req:pump", &id);
     }
-    b.put_link(
-        "CONTRADICTS",
-        "Requirement",
-        "req:pipe",
-        "Requirement",
-        "req:pump",
-        Properties::new(),
-    )
-    .unwrap();
-    b.put_link(
-        "SATISFIES",
-        "Requirement",
-        "req:pipe",
-        "Requirement",
-        "req:pump",
-        Properties::new(),
-    )
-    .unwrap();
-    b.commit().unwrap();
+    b.put_link("CONTRADICTS", "req:pipe", "req:pump");
+    b.put_link("SATISFIES", "req:pipe", "req:pump");
+    b.commit();
     open.search
-        .search(&open.design.view(), "pump", None, 10, None)
+        .search(&*open.design.view(), "pump", None, 10, None)
         .unwrap();
 
     let counter = ReadCounter::new();
-    let view = open.design.view().with_counter(counter.clone());
+    let view = open.design.counted(counter.clone());
     let found = open
         .search
-        .search(&view, "pump pipe", None, 10, None)
+        .search(&*view, "pump pipe", None, 10, None)
         .unwrap();
     assert_eq!(ids(&found), ["req:pump", "req:pipe"]);
 
     let theirs = ReadCounter::new();
-    let counted = open.design.view().with_counter(theirs.clone());
-    let definitions = common::definitions();
+    let counted = open.design.counted(theirs.clone());
+    let (definitions, results) = (common::definitions(), StandInResults::new());
     for hit in &found.hits {
-        let mut expected =
-            views::neighbours(&counted, &hit.id, Some(&definitions.linked_types)).unwrap();
+        let mut expected = results
+            .neighbours(&*counted, &hit.id, Some(&definitions.linked_types))
+            .unwrap();
         expected.truncate(8);
         assert_eq!(hit.linked, expected);
     }
@@ -129,7 +100,7 @@ fn a_write_does_not_wait_for_a_stopped_index_and_the_next_search_finds_it(backen
     let open = fixture.make();
     write_req(&open.design, "req:warm", "Warm", "Warm up.");
     open.search
-        .search(&open.design.view(), "warm", None, 10, None)
+        .search(&*open.design.view(), "warm", None, 10, None)
         .unwrap();
     open.search.wait_confirmed().unwrap();
 
@@ -168,7 +139,7 @@ fn a_write_does_not_wait_for_a_stopped_index_and_the_next_search_finds_it(backen
         let (answered, answer) = mpsc::channel();
         scope.spawn(move || {
             let found = search
-                .search(&design.view(), "stopped4", None, 10, None)
+                .search(&*design.view(), "stopped4", None, 10, None)
                 .unwrap();
             let _ = answered.send(ids(&found));
         });
@@ -212,15 +183,13 @@ fn a_search_answers_hits_by_score_each_with_its_record_and_says_how_many_it_sear
             ("decision", "Solar is used."),
             ("status", "proposed"),
         ]),
-        Expect::New,
-    )
-    .unwrap();
-    b.commit().unwrap();
+    );
+    b.commit();
     let before = open.design.view();
 
     let found = open
         .search
-        .search(&before, "solar panel", None, 10, None)
+        .search(&*before, "solar panel", None, 10, None)
         .unwrap();
     assert_eq!(
         ids(&found)[0],
@@ -237,12 +206,12 @@ fn a_search_answers_hits_by_score_each_with_its_record_and_says_how_many_it_sear
     assert_eq!((found.limit, found.searched), (10, 3));
     let narrowed = open
         .search
-        .search(&before, "solar panel", Some("Decision"), 10, None)
+        .search(&*before, "solar panel", Some("Decision"), 10, None)
         .unwrap();
     assert_eq!(ids(&narrowed), ["dec:one"]);
     let limited = open
         .search
-        .search(&before, "solar panel", None, 1, None)
+        .search(&*before, "solar panel", None, 1, None)
         .unwrap();
     assert_eq!(
         (ids(&limited), limited.limit),
@@ -250,21 +219,21 @@ fn a_search_answers_hits_by_score_each_with_its_record_and_says_how_many_it_sear
     );
     assert!(
         open.search
-            .search(&before, "?!", None, 10, None)
+            .search(&*before, "?!", None, 10, None)
             .unwrap()
             .hits
             .is_empty()
     );
 
     let mut b = batch(&open.design);
-    b.delete_record("Requirement", "req:two").unwrap();
-    b.commit().unwrap();
+    b.delete_record("Requirement", "req:two");
+    b.commit();
     open.search
-        .search(&open.design.view(), "panel", None, 10, None)
+        .search(&*open.design.view(), "panel", None, 10, None)
         .unwrap();
     let on_the_older_view = open
         .search
-        .search(&before, "mounted", None, 10, None)
+        .search(&*before, "mounted", None, 10, None)
         .unwrap();
     assert!(on_the_older_view.hits.is_empty());
     let after = open.design.view();
@@ -272,7 +241,7 @@ fn a_search_answers_hits_by_score_each_with_its_record_and_says_how_many_it_sear
     open.search.wait_confirmed().unwrap();
     let ahead = open
         .search
-        .search(&after, "mounted", None, 10, None)
+        .search(&*after, "mounted", None, 10, None)
         .unwrap();
     assert_eq!(
         (ahead.hits.len(), ahead.stale.clone()),
@@ -319,23 +288,21 @@ fn a_batchs_own_records_score_as_they_would_once_committed(backend: Backend) {
     let theirs = fixture.make();
     let mut b = batch(&theirs.design);
     for (id, name, statement) in committed {
-        b.put_record("Requirement", id, req(name, statement), Expect::Either)
-            .unwrap();
+        b.put_record("Requirement", id, req(name, statement));
     }
-    b.commit().unwrap();
+    b.commit();
     theirs
         .search
-        .search(&theirs.design.view(), "water", None, 10, None)
+        .search(&*theirs.design.view(), "water", None, 10, None)
         .unwrap();
     let mut b = batch(&theirs.design);
     for (id, name, statement) in in_the_batch {
-        b.put_record("Requirement", id, req(name, statement), Expect::Either)
-            .unwrap();
+        b.put_record("Requirement", id, req(name, statement));
     }
-    b.commit().unwrap();
+    b.commit();
     let expected = theirs
         .search
-        .read_alike(&theirs.design.view(), text, 12, &[])
+        .read_alike(&*theirs.design.view(), text, 12, &[])
         .unwrap()
         .alike;
 
@@ -344,18 +311,16 @@ fn a_batchs_own_records_score_as_they_would_once_committed(backend: Backend) {
     let ours = fixture.make();
     let mut b = batch(&ours.design);
     for (id, name, statement) in committed {
-        b.put_record("Requirement", id, req(name, statement), Expect::Either)
-            .unwrap();
+        b.put_record("Requirement", id, req(name, statement));
     }
-    b.commit().unwrap();
+    b.commit();
     ours.search
-        .search(&ours.design.view(), "water", None, 10, None)
+        .search(&*ours.design.view(), "water", None, 10, None)
         .unwrap();
     let mut b = batch(&ours.design);
     let mut records = Vec::new();
     for (id, name, statement) in in_the_batch {
-        b.put_record("Requirement", id, req(name, statement), Expect::Either)
-            .unwrap();
+        b.put_record("Requirement", id, req(name, statement));
         records.push(BatchRecord {
             record_type: "Requirement".into(),
             id: id.into(),
@@ -364,7 +329,7 @@ fn a_batchs_own_records_score_as_they_would_once_committed(backend: Backend) {
     }
     let got = ours
         .search
-        .read_alike(&b, text, 12, &records)
+        .read_alike(b.reader(), text, 12, &records)
         .unwrap()
         .alike;
     drop(b);

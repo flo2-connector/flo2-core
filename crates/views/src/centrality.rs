@@ -16,7 +16,7 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
-use graph::View;
+use graph::CommitView;
 
 use crate::network::Network;
 use crate::{Derived, Views, ViewsError};
@@ -67,7 +67,7 @@ impl Views {
     /// The centrality measure as of `view`'s commit (interface 14, section 2): built from the design network on the
     /// first ask on a view, read on every later one. Another caller asking at the same time waits for the one build
     /// (choice V4); a build that is stopped or fails fills nothing, and fails the ask by name.
-    pub fn centrality(&self, view: &View) -> Result<Arc<Centrality>, ViewsError> {
+    pub fn centrality(&self, view: &dyn CommitView) -> Result<Arc<Centrality>, ViewsError> {
         self.state(view)
             .centrality(view, &self.definitions.network, &self.builds)
             .map_err(|e| match e {

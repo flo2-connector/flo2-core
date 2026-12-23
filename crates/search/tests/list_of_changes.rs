@@ -1,11 +1,11 @@
 //! The checks of interface 5 (`docs/interfaces/05-list-of-changes.md`), section 9, that are about the text index,
 //! and the checks of detailed design 5, section 8, about taking lists in, replaying and rebuilding. Each runs on
-//! both store backends (`<check>::in_memory`, and `<check>::on_rocksdb` with `search`'s `rocksdb` feature).
+//! the stand-ins `graph` and `views` ship (`<check>::in_memory`), and on `graph`'s open design over RocksDB
+//! (`<check>::on_rocksdb`) with `search`'s `rocksdb` feature.
 
 mod common;
 
-use common::{Backend, Closed, Fixture, ids, on_both_backends, read_at_the_store, req, write_req};
-use graph::{Expect, Reader};
+use common::{Backend, Closed, Fixture, ids, on_both_backends, req, write_req};
 use search::Why;
 
 /// Interface 5, section 9: "A search asked on a view at commit N finds a record written in commit N", whether the
@@ -26,7 +26,7 @@ fn a_search_on_a_view_at_commit_n_finds_a_record_written_in_commit_n(backend: Ba
         let view = open.design.view();
         let found = open
             .search
-            .search(&view, &format!("word{n}"), None, 10, None)
+            .search(&*view, &format!("word{n}"), None, 10, None)
             .unwrap();
         assert_eq!(
             ids(&found),
@@ -54,7 +54,7 @@ fn stopped_between_the_commit_and_the_index_the_next_search_replays_the_list_and
     many_records(&open.design, 300);
     let first = open
         .search
-        .search(&open.design.view(), "filler", None, 5, None)
+        .search(&*open.design.view(), "filler", None, 5, None)
         .unwrap();
     assert_eq!(first.rebuilt.len(), 1, "the new index is built once");
     let closed = fixture.close(open);
@@ -73,15 +73,16 @@ fn stopped_between_the_commit_and_the_index_the_next_search_replays_the_list_and
 }
 
 /// What the next life of a stopped design finds: the record written last, from the list replayed, with nothing
-/// rebuilt, and fewer than 50 values and keys read at the store in a design of 300 records.
+/// rebuilt, and fewer than 50 values and keys read of a design of 300 records (counted at the store, or on the
+/// stand-in by the asks made of it).
 fn the_next_search_replays_and_scans_nothing(fixture: &Fixture, closed: Closed) {
     let open = fixture.reopen(closed);
-    let before = read_at_the_store(&open.design);
+    let before = open.design.read();
     let found = open
         .search
-        .search(&open.design.view(), "heliostat", None, 10, None)
+        .search(&*open.design.view(), "heliostat", None, 10, None)
         .unwrap();
-    let read = read_at_the_store(&open.design) - before;
+    let read = open.design.read() - before;
     assert_eq!(ids(&found), ["req:late"]);
     assert!(
         found.rebuilt.is_empty(),
@@ -95,13 +96,13 @@ fn the_next_search_replays_and_scans_nothing(fixture: &Fixture, closed: Closed) 
     );
     assert!(
         read < 50,
-        "{read} values and keys read at the store: a scan"
+        "{read} values and keys read of the design: a scan"
     );
     assert_eq!(found.searched, 301);
 }
 
 /// `count` requirements in one batch.
-fn many_records(design: &graph::Design, count: usize) {
+fn many_records(design: &common::TestDesign, count: usize) {
     let mut b = common::batch(design);
     for i in 0..count {
         b.put_record(
@@ -111,11 +112,9 @@ fn many_records(design: &graph::Design, count: usize) {
                 &format!("Filler {i}"),
                 "A filler record that holds a word or two.",
             ),
-            Expect::New,
-        )
-        .unwrap();
+        );
     }
-    b.commit().unwrap();
+    b.commit();
 }
 
 /// Detailed design 5, section 8: "with an index from an older backup it rebuilds, and says so". The lists after
@@ -125,7 +124,7 @@ fn an_index_from_an_older_backup_is_rebuilt_and_says_so(backend: Backend) {
     let open = fixture.make();
     write_req(&open.design, "req:a", "A", "The anemometer reads the wind.");
     open.search
-        .search(&open.design.view(), "wind", None, 10, None)
+        .search(&*open.design.view(), "wind", None, 10, None)
         .unwrap();
     let closed = fixture.close(open);
     let backup = fixture.folder.join("index-backup");
@@ -147,7 +146,7 @@ fn an_index_from_an_older_backup_is_rebuilt_and_says_so(backend: Backend) {
     let open = fixture.reopen(closed);
     let found = open
         .search
-        .search(&open.design.view(), "compass", None, 10, None)
+        .search(&*open.design.view(), "compass", None, 10, None)
         .unwrap();
     assert_eq!(ids(&found), ["req:c"]);
     let why: Vec<(Why, u64)> = found
@@ -182,7 +181,7 @@ fn a_store_that_does_not_know_the_indexs_commit_has_its_index_rebuilt_and_says_s
     assert!(store_at < index_at);
     let found = open
         .search
-        .search(&open.design.view(), "bellows anvil", None, 10, None)
+        .search(&*open.design.view(), "bellows anvil", None, 10, None)
         .unwrap();
     assert_eq!(
         ids(&found),
@@ -205,7 +204,7 @@ fn lists_ready_together_are_taken_in_with_one_index_commit(backend: Backend) {
     let open = fixture.make();
     write_req(&open.design, "req:first", "First", "The first one.");
     open.search
-        .search(&open.design.view(), "first", None, 10, None)
+        .search(&*open.design.view(), "first", None, 10, None)
         .unwrap();
     // Held first, then counted: once `hold` returns, no take-in by the worker is under way.
     open.search.hold(true);
@@ -221,7 +220,7 @@ fn lists_ready_together_are_taken_in_with_one_index_commit(backend: Backend) {
     for i in 0..12 {
         let found = open
             .search
-            .search(&open.design.view(), &format!("word{i}"), None, 10, None)
+            .search(&*open.design.view(), &format!("word{i}"), None, 10, None)
             .unwrap();
         assert_eq!(ids(&found), [format!("req:{i}")]);
     }
@@ -243,7 +242,7 @@ fn an_empty_search_on_an_index_short_of_the_store_rebuilds_and_finds_the_record(
     write_req(&open.design, "req:b", "Bravo", "The bravo record.");
     write_req(&open.design, "req:c", "Charlie", "The charlie record.");
     open.search
-        .search(&open.design.view(), "alpha", None, 10, None)
+        .search(&*open.design.view(), "alpha", None, 10, None)
         .unwrap();
     let closed = fixture.close(open);
     take_a_document_out(&fixture.index_folder(), "Requirement", "req:b");
@@ -251,7 +250,7 @@ fn an_empty_search_on_an_index_short_of_the_store_rebuilds_and_finds_the_record(
     let open = fixture.reopen(closed);
     let alpha = open
         .search
-        .search(&open.design.view(), "alpha", None, 10, None)
+        .search(&*open.design.view(), "alpha", None, 10, None)
         .unwrap();
     assert_eq!(
         (ids(&alpha), alpha.rebuilt.len()),
@@ -260,7 +259,7 @@ fn an_empty_search_on_an_index_short_of_the_store_rebuilds_and_finds_the_record(
     );
     let bravo = open
         .search
-        .search(&open.design.view(), "bravo", None, 10, None)
+        .search(&*open.design.view(), "bravo", None, 10, None)
         .unwrap();
     assert_eq!(ids(&bravo), ["req:b"]);
     let why: Vec<Why> = bravo.rebuilt.iter().map(|r| r.why.clone()).collect();
@@ -273,7 +272,7 @@ fn an_empty_search_on_an_index_short_of_the_store_rebuilds_and_finds_the_record(
     );
     let nothing = open
         .search
-        .search(&open.design.view(), "zulu", None, 10, None)
+        .search(&*open.design.view(), "zulu", None, 10, None)
         .unwrap();
     assert!(
         nothing.hits.is_empty() && nothing.rebuilt.is_empty(),
@@ -333,7 +332,7 @@ fn the_program_killed_after_its_commit_loses_nothing_and_the_next_open_scans_not
     let open = fixture.make();
     many_records(&open.design, 300);
     open.search
-        .search(&open.design.view(), "filler", None, 5, None)
+        .search(&*open.design.view(), "filler", None, 5, None)
         .unwrap();
     drop(fixture.close(open));
 

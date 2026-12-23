@@ -21,7 +21,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use graph::{Change, ChangeList, GraphError, Reader, View};
+use graph::{Change, ChangeList, CommitView, GraphError, Reader};
 
 use crate::{Views, ViewsError};
 
@@ -348,7 +348,7 @@ impl Views {
     /// every later one, and kept across a commit that leaves it as it was. Another caller asking at the same time
     /// waits for the one build (choice V4); a build that is stopped or fails fills nothing, and fails the ask by
     /// name.
-    pub fn network(&self, view: &View) -> Result<Arc<Network>, ViewsError> {
+    pub fn network(&self, view: &dyn CommitView) -> Result<Arc<Network>, ViewsError> {
         self.state(view)
             .network(view, &self.definitions.network, &self.builds)
     }

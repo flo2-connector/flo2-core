@@ -13,8 +13,10 @@
 //! What only reads is apart from what follows the design: [`touched`] reads the lists, [`replace`] reads each
 //! record they name through the read asks of `graph` and writes it to an open writer, and [`check`] compares what
 //! the index's last commit carried with the design's id and the reader's full-text mark. None names a view or a
-//! design, so each is tested against a stand-in reader. [`Follower::take_in`] names both: the lists after a commit
-//! number are asked of the newest view, and the commit confirmed is told to the design.
+//! design, so each is tested against a stand-in reader. [`Follower::take_in`] follows the design: the lists after a
+//! commit number are asked of the newest view, and the commit confirmed is told to the design. Both are reached
+//! through the traits `graph` states for a follower ([`TellsFollowers`], [`CommitView`]; 2026-12-23), so following, replaying,
+//! rebuilding and failing are tested on the stand-in design `graph` ships, with no open design.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -24,7 +26,8 @@ use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 
 use graph::{
-    Change, Changes, CommitNumber, Design, FollowerId, ListsAfter, Reader, Record, StopSignal, View,
+    Change, Changes, CommitNumber, CommitView, FollowerId, ListsAfter, Reader, Record, StopSignal,
+    TellsFollowers,
 };
 
 use crate::index::{FORMAT, Stamp, TextIndex, Writing};
@@ -36,7 +39,7 @@ pub(crate) const NAME: &str = "search";
 /// What is guarded by one design's lock: the index and where it stands.
 pub(crate) struct State {
     /// The design, until it is let go.
-    pub(crate) design: Option<Design>,
+    pub(crate) design: Option<Arc<dyn TellsFollowers>>,
     pub(crate) index: TextIndex,
     /// The commit number the index's last commit carried.
     pub(crate) at: CommitNumber,
@@ -53,8 +56,9 @@ pub(crate) struct State {
 /// One design's index, following behind.
 pub(crate) struct Follower {
     pub(crate) definitions: Definitions,
-    /// The derived results, for the record counts an empty search compares with the index (choice T7).
-    pub(crate) views: views::Views,
+    /// The derived results: the record counts an empty search compares with the index (choice T7), and a hit's linked
+    /// records.
+    pub(crate) views: Box<dyn views::Results>,
     id: OnceLock<FollowerId>,
     state: Mutex<State>,
     /// On the worker's queue and not yet taken off it.
@@ -86,7 +90,7 @@ impl State {
     pub(crate) fn design_id(&self) -> Result<String, SearchError> {
         self.design
             .as_ref()
-            .map(|design| design.identity().id)
+            .map(|design| design.design_id())
             .ok_or(SearchError::Closed)
     }
 }
@@ -94,10 +98,10 @@ impl State {
 impl Follower {
     /// Open the index at `place` and register with `design` (detailed design 5, section 3, "Attaching, once").
     pub(crate) fn attach(
-        design: &Design,
+        design: Arc<dyn TellsFollowers>,
         mut definitions: Definitions,
         place: &IndexPlace,
-        views: views::Views,
+        views: Box<dyn views::Results>,
     ) -> Result<Arc<Follower>, SearchError> {
         definitions.record_types.sort();
         definitions.record_types.dedup();
@@ -111,7 +115,7 @@ impl Follower {
             views,
             id: OnceLock::new(),
             state: Mutex::new(State {
-                design: Some(design.clone()),
+                design: Some(Arc::clone(&design)),
                 index,
                 at,
                 kept,
@@ -160,11 +164,11 @@ impl Follower {
         &self,
         state: &mut State,
         stop: Option<&StopSignal>,
-    ) -> Result<View, SearchError> {
+    ) -> Result<Arc<dyn CommitView>, SearchError> {
         let design = state.design.clone().ok_or(SearchError::Closed)?;
-        let newest = design.view();
+        let newest = design.newest();
         if !state.checked {
-            if let Some(why) = check(state.kept.as_ref(), &design.identity().id, &newest) {
+            if let Some(why) = check(state.kept.as_ref(), &design.design_id(), &*newest) {
                 state.untrusted = Some(why);
             }
             state.checked = true;
@@ -182,7 +186,7 @@ impl Follower {
                     // The index failing to take a list in marks it untrusted, and it is rebuilt here, on whichever
                     // thread found it (detailed design 5, sections 5 and 6). A read of the design that failed or
                     // was stopped left the index as it was, and is passed on unchanged.
-                    match self.apply(state, &newest, &lists) {
+                    match self.apply(state, &*newest, &lists) {
                         Ok(()) => {}
                         Err(e @ SearchError::Index(_)) => {
                             state.untrusted = Some(Why::FailedToTakeIn(e.to_string()));
@@ -194,7 +198,7 @@ impl Follower {
             }
         }
         if let Some(why) = state.untrusted.clone() {
-            self.rebuild(state, &newest, why, stop)?;
+            self.rebuild(state, &*newest, why, stop)?;
         }
         Ok(newest)
     }
@@ -225,7 +229,7 @@ impl Follower {
         let design = state.design.as_ref().ok_or(SearchError::Closed)?;
         Ok(Stamp {
             format: FORMAT,
-            design: design.identity().id,
+            design: design.design_id(),
             fulltext_mark: newest.fulltext_mark().to_string(),
             commit: newest.commit_number().get(),
         })
@@ -268,7 +272,7 @@ impl Follower {
         let mut state = self.lock();
         loop {
             let design = state.design.clone().ok_or(SearchError::Closed)?;
-            let last = design.view().commit_number();
+            let last = design.newest().commit_number();
             if state.checked && state.untrusted.is_none() && state.at == last {
                 return Ok(last);
             }

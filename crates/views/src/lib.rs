@@ -13,11 +13,14 @@
 //! and the commit it is current at.
 //!
 //! A module that reads the kept results takes them as `&dyn` [`Kept`]: [`Views::of`] answers one for a view, and
-//! with the `stand-in` feature `stand_in::StandInKept` answers one over any reader, for that module's tests.
+//! with the `stand-in` feature `stand_in::StandInKept` answers one over any reader, for that module's tests. A module
+//! that is handed no one view, and asks about the view of the moment, holds a [`Results`] (`search` does), and
+//! `stand_in::StandInResults` answers it in that module's tests.
 //!
-//! Building a result and moving one forward read through `graph`'s `Reader` and name no view, so they are tested
-//! against `graph`'s stand-in reader. A [`View`] is named where the state is attached to it (the asks of
-//! [`Views`]) and where `graph` calls at each commit, in a call whose shape is `graph`'s.
+//! `views` names no open design and no read view of `graph` (2026-12-23). Building a result and moving one forward
+//! read through `graph`'s `Reader`; the state is attached to a [`CommitView`], which only a view of one commit is; and
+//! `views` is registered with whatever tells it of each commit, a [`TellsInStep`]. `graph`'s open design answers them in
+//! the program, and the stand-ins `graph` ships answer them in the tests.
 
 mod centrality;
 mod chains;
@@ -25,8 +28,8 @@ mod counts;
 mod discontinued;
 mod neighbours;
 mod network;
-/// A stand-in for the kept results, for the tests of a module that reads through [`Kept`]. Built only with the
-/// `stand-in` feature.
+/// Stand-ins for the kept results and for what answers them, for the tests of a module that reads through [`Kept`] or
+/// holds a [`Results`]. Built only with the `stand-in` feature.
 #[cfg(feature = "stand-in")]
 pub mod stand_in;
 mod state;
@@ -34,7 +37,7 @@ mod state;
 use std::any::Any;
 use std::sync::Arc;
 
-use graph::{ConsumerId, Design, GraphError, View};
+use graph::{CommitView, ConsumerId, GraphError, Reader, TellsInStep};
 
 pub use centrality::Centrality;
 pub use chains::{ChainedTo, Chains, MadeBy};
@@ -114,7 +117,10 @@ struct Consumer {
 
 impl Views {
     /// Register with `design` as its in-step consumer (interface 5, section 3). Before the design is sealed.
-    pub fn register(design: &Design, definitions: Definitions) -> Result<Self, GraphError> {
+    pub fn register(
+        design: &dyn TellsInStep,
+        definitions: Definitions,
+    ) -> Result<Self, GraphError> {
         let consumer = Arc::new(Consumer {
             definitions: definitions.clone(),
         });
@@ -130,7 +136,11 @@ impl Views {
     /// a result it worked out from this view and would otherwise work out again on every ask. Every copy of the
     /// view sees it, and so does every later view of the same commit. It is not moved forward: after any commit
     /// nothing is kept, and the user works its result out again from the new view.
-    pub fn kept<T: Any + Send + Sync>(&self, view: &View, name: &'static str) -> Option<Arc<T>> {
+    pub fn kept<T: Any + Send + Sync>(
+        &self,
+        view: &dyn CommitView,
+        name: &'static str,
+    ) -> Option<Arc<T>> {
         self.state(view).kept(name)
     }
 
@@ -138,7 +148,7 @@ impl Views {
     /// same time, the first to keep it wins; both are answered with the one kept.
     pub fn keep<T: Any + Send + Sync>(
         &self,
-        view: &View,
+        view: &dyn CommitView,
         name: &'static str,
         result: Arc<T>,
     ) -> Arc<T> {
@@ -146,7 +156,7 @@ impl Views {
     }
 
     /// Whether an accepted decision has withdrawn the record `id`, as of `view`'s commit.
-    pub fn is_withdrawn(&self, view: &View, id: &str) -> Result<bool, ViewsError> {
+    pub fn is_withdrawn(&self, view: &dyn CommitView, id: &str) -> Result<bool, ViewsError> {
         Ok(self
             .state(view)
             .withdrawn(view, &self.definitions.withdrawn, &self.builds)?
@@ -156,14 +166,14 @@ impl Views {
     /// The ids chained to the record `end`, as of `view`'s commit: every id from which a chain of the table `kinds`
     /// handed in leads to it, and its own id. Built on the first ask for that record, and from then on changed in
     /// place at each commit, until the record no longer holds the value the table names.
-    pub fn chained_to(&self, view: &View, end: &str) -> Result<ChainedTo, ViewsError> {
+    pub fn chained_to(&self, view: &dyn CommitView, end: &str) -> Result<ChainedTo, ViewsError> {
         self.state(view)
             .chained_to(view, &self.definitions.chains, end, &self.builds)
     }
 
     /// The state attached to `view`: the one there, or a new one with every slot empty.
-    fn state(&self, view: &View) -> Arc<ViewsState> {
-        let attached = match graph::Reader::derived(view, self.id) {
+    fn state(&self, view: &dyn CommitView) -> Arc<ViewsState> {
+        let attached = match view.derived(self.id) {
             Some(state) => state,
             None => view.attach_derived(self.id, Arc::new(ViewsState::default())),
         };
@@ -224,13 +234,13 @@ pub fn keep<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str, result: Arc
 #[derive(Debug, Clone, Copy)]
 pub struct KeptOf<'a> {
     views: &'a Views,
-    view: &'a View,
+    view: &'a dyn CommitView,
 }
 
 impl Views {
     /// The kept results of `view`, as a [`Kept`]: what a module that takes `&dyn Kept` is handed
     /// (`&views.of(&view)`).
-    pub fn of<'a>(&'a self, view: &'a View) -> KeptOf<'a> {
+    pub fn of<'a>(&'a self, view: &'a dyn CommitView) -> KeptOf<'a> {
         KeptOf { views: self, view }
     }
 }
@@ -269,6 +279,37 @@ impl Kept for KeptOf<'_> {
     }
 }
 
+/// The derived results of a design, for a module that holds them and asks about whichever view it reads (`search`:
+/// the counts of its newest view, and a hit's neighbours in the view it was asked on). [`Views`] answers it, and a
+/// test hands in a stand-in instead (`stand_in::StandInResults`, with the `stand-in` feature).
+pub trait Results: Send + Sync {
+    /// The kept results of `view`: [`Views::of`].
+    fn kept_of<'a>(&'a self, view: &'a dyn CommitView) -> Box<dyn Kept + 'a>;
+
+    /// The records linked to `id` as `reader` holds them, along `link_types` when they are given: [`neighbours`].
+    fn neighbours(
+        &self,
+        reader: &dyn Reader,
+        id: &str,
+        link_types: Option<&[String]>,
+    ) -> Result<Vec<Neighbour>, ViewsError>;
+}
+
+impl Results for Views {
+    fn kept_of<'a>(&'a self, view: &'a dyn CommitView) -> Box<dyn Kept + 'a> {
+        Box::new(self.of(view))
+    }
+
+    fn neighbours(
+        &self,
+        reader: &dyn Reader,
+        id: &str,
+        link_types: Option<&[String]>,
+    ) -> Result<Vec<Neighbour>, ViewsError> {
+        neighbours(reader, id, link_types)
+    }
+}
+
 impl graph::InStepConsumer for Consumer {
     fn name(&self) -> &str {
         "views"
@@ -277,8 +318,8 @@ impl graph::InStepConsumer for Consumer {
     fn move_forward(
         &self,
         changes: &graph::Changes,
-        _before: &View,
-        after: &View,
+        _before: &dyn Reader,
+        after: &dyn Reader,
         state: &graph::DerivedState,
     ) -> Result<graph::DerivedState, String> {
         let Some(before) = state.downcast_ref::<ViewsState>() else {

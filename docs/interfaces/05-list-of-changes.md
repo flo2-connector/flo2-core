@@ -123,6 +123,36 @@ sequenceDiagram
 |---|---|
 | The lists after commit number N | each stored list in order, or "everything may have changed" if one is no longer kept |
 
+**What each consumer asks, as three traits (added 2026-12-23).** A consumer names neither the open design nor a read
+view of `graph`. What it asks of them is written as three traits, each holding what one side of this boundary asks and
+nothing else:
+
+| Trait | Asked by | Its asks |
+|---|---|---|
+| `TellsInStep` | `views`, once | register as an in-step consumer |
+| `TellsFollowers` | `search` | the design's id; register as a follow-behind consumer; the view of the last commit; "caught up to commit number N" |
+| `CommitView` | both | every read ask of interface 3; a consumer's state attached to this view; the lists after commit number N |
+
+`graph`'s open design answers the first two and its read view the third, each by the function of the same name. A
+batch answers none, so a consumer cannot be handed one: a derived result and the text index hold committed records
+only (rule 8). An in-step consumer is handed the view before and the view after as the read asks alone, since it only
+reads them (rule 4). The traits stand in `graph`, beside the read asks, and not in the modules that ask: a stand-in
+ships with the module that offers what it stands for, and Rust lets a type answer a trait only where one of the two is
+written.
+
+**A stand-in for the open design, for tests only (added 2026-12-23).** `graph` ships one more thing that answers
+`TellsInStep` and `TellsFollowers`: a design held in memory that commits, with no store, no schema and no batch, built
+only when the build switch `stand-in` is on. Each commit is handed the whole design as it is to stand and works the
+list of changes out from what differs; it then does what section 4 says: the in-step consumers with a state are
+called with the list, both views and that state, a failure drops the state and is in the receipt, the new view is
+handed out, and each follower's bell is rung. Its view is the stand-in reader of interface 3. A test can have a kind
+of read fail, or the ask for the lists; have a list no longer kept; have a commit hand on "everything may have
+changed" whatever the length of its list; and open the design again as the next run of the program would. What it
+does not do: it refuses no write; the entries of a list come in one fixed order and not in the order of the writes;
+it keeps every list until it is told to forget it; and it does not catch a consumer that panics. The same writes
+committed to it and to the real design are held to tell both consumers the same (section 9). A commit that changes only
+a record's times, as a wording changed and changed back does, is a commit with no entry on both.
+
 ## 6. Rules that hold
 
 1. **Lists arrive in commit order with none left out.** A consumer never sees commit 12's list before commit 11's.
@@ -199,6 +229,11 @@ For step 4.
 - With the program killed between the store's commit and the index taking the list in, the next search is correct
   and no scan was made (counted at the store).
 - A search asked on a view at commit N finds a record written in commit N.
+- The stand-in design and the open design, given the same writes, tell their consumers the same: the same list at each
+  commit (its order aside), the same views before and after, the same state attached, the same bells, the same lists
+  after every commit number, a failing consumer reported and dropped alike, a list over the limit handed on alike, and
+  a consumer that comes too late refused in the same words (added 2026-12-23;
+  `crates/graph/tests/the_stand_in_design.rs`, on both stores).
 - A write's time does not grow with the size of the design for a fixed-size batch (measured at 1,000 and at 10,000
   records), on the RocksDB store. The in-memory store, for tests and scratch, copies each changed key space at a
   commit and is not held to it (owner's word, 2026-12-06; detailed design 1).
@@ -215,6 +250,8 @@ how the test reads these sections (`crates/host/tests/public_names.rs`; `graph` 
 | What a consumer is handed for one commit: the list, or "everything may have changed"; and the size over which a list is handed on that way | `graph::Changes`, `graph::Changes::after`, `graph::LIST_LIMIT` |
 | An in-step consumer: registering it, the state it keeps with a view, and its failure at a commit (sections 3 to 5) | `graph::InStepConsumer`, `graph::Design::register_in_step`, `graph::ConsumerId`, `graph::DerivedState`, `graph::View::attach_derived`, `graph::ConsumerFailure` |
 | A follow-behind consumer: registering it with its bell, and "caught up to commit number N" | `graph::Design::register_follower`, `graph::FollowerId`, `graph::Bell`, `graph::Design::confirm` |
+| What a consumer asks of the open design and of a view of it, as traits (section 5; added 2026-12-23) | `graph::TellsInStep`, `graph::TellsFollowers`, `graph::CommitView` |
+| A stand-in for the open design, for tests only, behind the build switch `stand-in` (section 5; added 2026-12-23) | `graph::stand_in::StandInDesign`, `graph::stand_in::StandInDesign::new`, `graph::stand_in::StandInDesign::view`, `graph::stand_in::StandInDesign::commit`, `graph::stand_in::StandInDesign::commit_with_no_list`, `graph::stand_in::StandInDesign::fail`, `graph::stand_in::StandInDesign::fail_lists`, `graph::stand_in::StandInDesign::mend`, `graph::stand_in::StandInDesign::forget_lists_through`, `graph::stand_in::StandInDesign::confirmed`, `graph::stand_in::StandInDesign::counter`, `graph::stand_in::StandInDesign::reopened` |
 | The lists after commit number N, and how many unconfirmed lists are kept | `graph::Design::lists_after`, `graph::View::lists_after`, `graph::ListsAfter`, `graph::LISTS_KEPT` |
 
 ## 11. How each function is called
@@ -227,12 +264,30 @@ line here in the same pull request.
 ```text
 graph::ChangeList::is_empty(&self) -> bool
 graph::Changes::after(&self) -> CommitNumber
+graph::CommitView::attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState
+graph::CommitView::lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError>
 graph::Design::confirm(&self, follower: FollowerId, through: CommitNumber)
 graph::Design::lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError>
 graph::Design::register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError>
 graph::Design::register_in_step(&self, consumer: Arc<dyn InStepConsumer>) -> Result<ConsumerId, GraphError>
-graph::InStepConsumer::move_forward(&self, changes: &Changes, before: &View, after: &View, state: &DerivedState) -> Result<DerivedState, String>
+graph::InStepConsumer::move_forward(&self, changes: &Changes, before: &dyn Reader, after: &dyn Reader, state: &DerivedState) -> Result<DerivedState, String>
 graph::InStepConsumer::name(&self) -> &str
+graph::TellsFollowers::confirm(&self, follower: FollowerId, through: CommitNumber)
+graph::TellsFollowers::design_id(&self) -> String
+graph::TellsFollowers::newest(&self) -> Arc<dyn CommitView>
+graph::TellsFollowers::register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError>
+graph::TellsInStep::register_in_step(&self, consumer: Arc<dyn InStepConsumer>) -> Result<ConsumerId, GraphError>
 graph::View::attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState
 graph::View::lists_after(&self, after: CommitNumber) -> Result<crate::ListsAfter, GraphError>
+graph::stand_in::StandInDesign::commit(&self, write: impl FnOnce(StandInReader) -> StandInReader) -> Receipt
+graph::stand_in::StandInDesign::commit_with_no_list(&self, write: impl FnOnce(StandInReader) -> StandInReader) -> Receipt
+graph::stand_in::StandInDesign::confirmed(&self, name: &str) -> Option<CommitNumber>
+graph::stand_in::StandInDesign::counter(&self) -> ReadCounter
+graph::stand_in::StandInDesign::fail(&self, read: ReadKind, type_name: Option<&str>, message: &str)
+graph::stand_in::StandInDesign::fail_lists(&self, message: &str)
+graph::stand_in::StandInDesign::forget_lists_through(&self, through: CommitNumber)
+graph::stand_in::StandInDesign::mend(&self)
+graph::stand_in::StandInDesign::new(id: &str, holding: StandInReader) -> Self
+graph::stand_in::StandInDesign::reopened(&self) -> Self
+graph::stand_in::StandInDesign::view(&self) -> Arc<StandInReader>
 ```

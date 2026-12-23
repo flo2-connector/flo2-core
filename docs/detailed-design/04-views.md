@@ -23,8 +23,8 @@ It provides interface 14. It uses `graph` (interfaces 3 and 5).
 
 ## 2. Its parts
 
-One crate, `views`, with one optional part, built for tests only: the stand-in for the kept results
-(`stand_in.rs`, behind the `stand-in` feature; added 2026-12-16).
+One crate, `views`, with one optional part, built for tests only: the stand-ins for the kept results and, since
+2026-12-23, for the results a module holds (`stand_in.rs`, behind the `stand-in` feature; added 2026-12-16).
 
 | File | Holds |
 |---|---|
@@ -36,7 +36,7 @@ One crate, `views`, with one optional part, built for tests only: the stand-in f
 | `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16). Since 2026-12-17 also whether a commit's list leaves the kept network as it was, and the count of links between two neighbours that tells it (`KeptNetwork`, private) |
 | `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11) |
 | `chains.rs` | the ids chained to a record, by the table of chains `kinds` hands in: built whole on the first ask for a record, and changed in place by each list of changes (section 3, "The ids chained to a record"; added 2026-12-17) |
-| `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16) |
+| `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16); and one that answers `Results`, for the tests of `search` (added 2026-12-23) |
 
 The public types:
 
@@ -49,6 +49,7 @@ The public types:
 | `ViewsError` | the failures of section 5 |
 | `Kept` | the kept results of one view, asked with no view: a trait, which a reading module takes (added 2026-12-16) |
 | `KeptOf` | `Views` with one view: what `Views::of` answers, and what answers `Kept` in the program (added 2026-12-16) |
+| `Results` | the derived results as a module that holds them asks about whichever view it reads: a trait, which `search` takes and `Views` answers (added 2026-12-23) |
 | `Chains` | the table of chains `kinds` hands in, as data: the rule's name and version, the record type a result is held for with the property and value that say so, and the rows (added 2026-12-17) |
 | `ChainedTo` | the ids chained to one record as of one commit, with what made it (added 2026-12-17) |
 | `MadeBy` | what made a result: the rule's name, the rule's version, and the commit the result is current at (added 2026-12-17) |
@@ -218,17 +219,25 @@ the read asks of `graph` as a trait (`&dyn graph::Reader`) and no view: the four
 set, a count, the network, the centrality measure, which asks the reader whether it is stopped), the state moved
 forward by a list, and the withdrawn set's own building and moving forward. The network and the counts already read
 this way. So each is tested alone against the stand-in reader `graph` ships, with a read made to fail or the reader
-stopped, and with a list of changes written by hand. Two places still name the real view, and each needs it:
+stopped, and with a list of changes written by hand.
 
-- **The asks of `Views`** (`is_withdrawn`, `count`, `network`, `centrality`, `chained_to`, `kept`, `keep`) take a
-  view, because
-  the state is attached to it: only a view of `graph` can have a state attached, and every copy of that view, and
-  the next commit, then sees it.
-- **The consumer `graph` calls at each commit** is handed the view before and the view after, in a call whose
-  shape is `graph`'s (interface 5, section 5). It hands the view after on to the moving forward as a reader.
+**What `views` is attached to (2026-12-23).** Until this day two places named `graph`'s own types: `Views::register` an
+open design, and the asks of `Views` a read view, so no ask could be made without a real design. Each now takes a trait
+`graph` states for its consumers (interface 5, section 5): `register` a `TellsInStep`, and `is_withdrawn`, `count`,
+`network`, `centrality`, `chained_to`, `kept`, `keep` and `of` a `CommitView`, the read asks with a place for the state.
+Only a view of one commit is a `CommitView`: every copy of it, and the next commit, sees the state attached, and a
+batch cannot be handed in. The consumer `graph` calls at each commit is handed the view before and the view after as
+readers. No caller changed: `graph`'s open design and its view answer the traits. On the stand-in design `graph` ships,
+every ask is made with nothing real below.
 
-Nothing a caller sees changed: no public name took another argument, and each result is built by the same reads in
-the same order.
+**What a module that holds `Views` asks (2026-12-23).** `search` holds the results and asks about whichever view it
+reads. What it asks is the trait `Results`: the kept results of a view (`kept_of`, answered by `Views::of`), and a
+record's neighbours in any reader (`neighbours`). `StandInResults`, in `stand_in.rs`, answers it with a `StandInKept`
+made over the view at each ask, so it attaches nothing and holds nothing from one ask to the next, and with the
+function `neighbours` itself; told how many records of a type there are, it answers that of every view.
+
+Nothing a caller sees changed: each ask is called as it was, and each result is built by the same reads in the same
+order.
 
 **Whether one record is withdrawn, with no set** (2026-12-17, with step 7 of the increment "increments have teeth").
 The definition of what withdraws a record (`Withdrawn`) offers the reading it moves the set forward with: handed any
@@ -395,7 +404,14 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 ## 8. Tests
 
-The planned checks of interfaces 5 and 14 run against `views` on `graph` with the in-memory store. Its own tests:
+The planned checks of interfaces 5 and 14 run against `views` on `graph`'s stand-in design, with nothing real below it
+(since 2026-12-23; on `graph` with the in-memory store until then), and on `graph` over RocksDB
+(`crates/host/tests/tested_alone.rs` reads which files name nothing real). `tests/the_real_design.rs` holds the
+stand-in and the real design in memory to one behaviour: after each of 60 commits of the same random writes, on six
+seeds, `views` gives the same answers on both and has built each result as often. `tests/a_design_that_fails.rs` holds
+what no real design in memory can be asked for: a read that fails at a commit or an ask, for each result; a commit with
+no list; a view with no place for the state; a design already put together; and what a user keeps with a view. Its own
+tests:
 
 - after any random sequence of batches, each held result equals the same result built fresh from the view (the
   check interface 5 asks for), for counts, the withdrawn set and the network;
@@ -458,7 +474,7 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
   batches the ids held for each open increment equal those read by the test's own reading of every link, say the
   commit of the view, and are answered with no read and no build when the commit named nothing of their record
   (1,171 results compared on each store, 1,036 of them held from the commit before and 138 of those changed, 112
-  built on the ask). With the `stand-in` feature: over a view of a real design, after three commits, the stand-in
+  built on the ask). With the `stand-in` feature: over a view of a design, after three commits, the stand-in
   given the table answers the result `Views` built before them and changed in place since, the same in
   everything it holds and in what made it; and given no table, or a stopped reader, the ask fails by name;
 - the crate's sources name no module but `graph`. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema). Its tests also turn on `graph`'s `stand-in` feature (added 2026-12-16), which is the same module and names no other.

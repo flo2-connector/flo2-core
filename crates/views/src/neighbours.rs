@@ -112,64 +112,22 @@ fn read_both<R: Reader + ?Sized>(
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
-    use graph::{Design, Expect, ReadCounter, ReadKind, WriterFacts, props};
+    use graph::stand_in::StandInReader;
+    use graph::{GraphError, ReadKind, props};
 
     use super::*;
 
-    fn design() -> Design {
-        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
-        let mut b = design
-            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
-            .unwrap();
-        for id in ["req:a", "req:b", "req:c", "req:d"] {
-            b.put_record(
-                "Requirement",
-                id,
-                props! {"name" => id, "statement" => "It holds."},
-                Expect::New,
+    fn design() -> StandInReader {
+        StandInReader::new()
+            .with_link(
+                "DEPENDS_ON",
+                "req:a",
+                "req:c",
+                props! {"input" => "c first"},
             )
-            .unwrap();
-        }
-        b.put_link(
-            "DEPENDS_ON",
-            "Requirement",
-            "req:a",
-            "Requirement",
-            "req:c",
-            props! {"input" => "c first"},
-        )
-        .unwrap();
-        b.put_link(
-            "DEPENDS_ON",
-            "Requirement",
-            "req:a",
-            "Requirement",
-            "req:b",
-            props! {},
-        )
-        .unwrap();
-        b.put_link(
-            "CONTRADICTS",
-            "Requirement",
-            "req:a",
-            "Requirement",
-            "req:d",
-            props! {},
-        )
-        .unwrap();
-        b.put_link(
-            "DEPENDS_ON",
-            "Requirement",
-            "req:d",
-            "Requirement",
-            "req:a",
-            props! {},
-        )
-        .unwrap();
-        b.commit().unwrap();
-        design
+            .with_link("DEPENDS_ON", "req:a", "req:b", props! {})
+            .with_link("CONTRADICTS", "req:a", "req:d", props! {})
+            .with_link("DEPENDS_ON", "req:d", "req:a", props! {})
     }
 
     fn lines(found: &[Neighbour]) -> Vec<String> {
@@ -181,8 +139,7 @@ mod tests {
 
     #[test]
     fn a_records_neighbours_come_out_first_then_by_link_type_then_by_the_other_id() {
-        let design = design();
-        let found = neighbours(&design.view(), "req:a", None).unwrap();
+        let found = neighbours(&design(), "req:a", None).unwrap();
         assert_eq!(
             lines(&found),
             [
@@ -203,9 +160,8 @@ mod tests {
     #[test]
     fn neighbours_along_chosen_link_types_are_narrowed_by_the_key() {
         let design = design();
-        let counter = ReadCounter::new();
-        let view = design.view().with_counter(counter.clone());
-        let found = neighbours(&view, "req:a", Some(&["DEPENDS_ON".to_string()])).unwrap();
+        let counter = design.counter();
+        let found = neighbours(&design, "req:a", Some(&["DEPENDS_ON".to_string()])).unwrap();
         assert_eq!(
             lines(&found),
             [
@@ -224,31 +180,28 @@ mod tests {
         );
         assert_eq!(counter.total(), 2);
         assert!(
-            neighbours(&view, "req:b", Some(&["CONTRADICTS".to_string()]))
+            neighbours(&design, "req:b", Some(&["CONTRADICTS".to_string()]))
                 .unwrap()
                 .is_empty()
         );
     }
 
     #[test]
-    fn a_batch_is_asked_as_a_view_is_and_sees_its_own_links() {
-        let design = design();
-        let mut b = design
-            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
-            .unwrap();
-        b.put_link(
-            "CONTRADICTS",
-            "Requirement",
-            "req:b",
-            "Requirement",
-            "req:a",
-            props! {},
-        )
-        .unwrap();
-        let found = neighbours(&b, "req:a", Some(&["CONTRADICTS".to_string()])).unwrap();
+    fn a_read_that_fails_or_is_stopped_fails_the_ask_with_that_failure_unchanged() {
+        let words = "the disk failed under a link";
+        for read in [ReadKind::LinksOut, ReadKind::LinksIn] {
+            let failing = design().failing(read, Some("DEPENDS_ON"), words);
+            assert_eq!(
+                neighbours(&failing, "req:a", Some(&["DEPENDS_ON".to_string()])),
+                Err(ViewsError::Read(GraphError::Storage(words.to_string())))
+            );
+            assert!(neighbours(&failing, "req:a", Some(&["CONTRADICTS".to_string()])).is_ok());
+        }
+        let stopped = design();
+        stopped.stop();
         assert_eq!(
-            lines(&found),
-            ["out CONTRADICTS req:d", "in CONTRADICTS req:b"]
+            neighbours(&stopped, "req:a", None),
+            Err(ViewsError::Read(GraphError::Stopped))
         );
     }
 }
