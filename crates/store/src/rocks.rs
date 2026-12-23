@@ -11,13 +11,14 @@
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use rocksdb::checkpoint::Checkpoint;
+use rocksdb::properties::{CUR_SIZE_ACTIVE_MEM_TABLE, CUR_SIZE_ALL_MEM_TABLES};
 use rocksdb::{
     BlockBasedOptions, Cache, ColumnFamily, ColumnFamilyDescriptor, DB,
-    DBRawIteratorWithThreadMode, Options, ReadOptions, SliceTransform, SnapshotWithThreadMode,
-    WriteBatch, WriteBufferManager, WriteOptions,
+    DBRawIteratorWithThreadMode, FlushOptions, LruCacheOptions, Options, ReadOptions,
+    SliceTransform, SnapshotWithThreadMode, WriteBatch, WriteBufferManager, WriteOptions,
 };
 
 use crate::{
@@ -29,6 +30,17 @@ use crate::{
 /// Each key space's write buffer (choice C6). RocksDB's default is 64 MiB; a design's key spaces are small and
 /// many stores share one budget, so a buffer that size would let one busy design take the whole budget.
 const WRITE_BUFFER_PER_KEY_SPACE: usize = 4 * 1024 * 1024;
+
+/// What a write buffer takes from the budget at a time (choice C6). RocksDB takes an eighth of the buffer's full size
+/// unless told, here 512 KiB, as soon as a key space holds one small write, and keeps it until that key space is
+/// written out. A design has nine key spaces, so 25 designs with a little written in each held 112 MiB of a budget of
+/// 128 MiB, nearly all of it empty, and left the blocks read next to nothing: with 100 callers at once every reading of
+/// a whole design read its blocks from the disk's files again, and `loop_status` took up to 15 seconds (docs/checks.md,
+/// section 5).
+const WRITE_BUFFER_STEP: usize = 64 * 1024;
+
+/// The least one shard of the cache holds.
+const SHARD: usize = 8 * 1024 * 1024;
 
 /// RocksDB's default column family: the store's reserved key space.
 const RESERVED: &str = "default";
@@ -54,7 +66,14 @@ struct Budget {
 
 impl Budget {
     fn new(bytes: usize) -> Self {
-        let cache = Cache::new_lru_cache(bytes);
+        // RocksDB cuts the cache into shards by its size, to 512 KiB each for a small one, and holds each shard to its
+        // part of the limit. The write buffers are charged in pieces of 256 KiB that fall where they fall, so a shard
+        // could be given more of them than its part while the others filled up: twelve stores read back under 32 MiB
+        // came to 32.5. In shards of 8 MiB or more the pieces even out.
+        let mut shards = LruCacheOptions::default();
+        shards.set_capacity(bytes);
+        shards.set_num_shard_bits((bytes / SHARD).max(1).ilog2().min(6) as i32);
+        let cache = Cache::new_lru_cache_opts(&shards);
         // Write buffers may use up to half the budget before flushes are forced; their memory is charged to the
         // cache, so the whole stays one number.
         let write_buffers = WriteBufferManager::new_write_buffer_manager_with_cache(
@@ -105,12 +124,103 @@ pub(crate) fn memory_in_use() -> MemoryUse {
     }
 }
 
+/// The stores open for writing in this process: whose write buffers can be written out to make room.
+static OPEN_FOR_WRITING: Mutex<Vec<OpenForWriting>> = Mutex::new(Vec::new());
+
+struct OpenForWriting {
+    number: u64,
+    db: Weak<DB>,
+    column_families: Arc<[String]>,
+}
+
+/// A store's place among those open for writing, given up when the store is closed or dropped. Giving it up waits for
+/// whoever is making room, which holds a store open while it writes it out: so a store closed is let go, and its folder
+/// can be opened again at once.
+struct Listed(u64);
+
+impl Listed {
+    fn new(db: &Arc<DB>, column_families: &Arc<[String]>) -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let number = NEXT.fetch_add(1, Ordering::Relaxed);
+        lock(&OPEN_FOR_WRITING).push(OpenForWriting {
+            number,
+            db: Arc::downgrade(db),
+            column_families: Arc::clone(column_families),
+        });
+        Self(number)
+    }
+}
+
+impl Drop for Listed {
+    fn drop(&mut self) {
+        lock(&OPEN_FOR_WRITING).retain(|open| open.number != self.0);
+    }
+}
+
+/// Keep the write buffers of every open store within their share of the budget, asked before each commit.
+///
+/// RocksDB asks for a flush when they pass seven eighths of it, but only of one key space of the store that is being
+/// written to. What the others hold stays, so with many designs open the one being written to was written out again
+/// and again, a few kilobytes at a time, and the whole went over its share all the same (33.7 MB of 16, twelve stores
+/// written in turn). So here the stores that hold the most are written out, whichever they are: from three quarters
+/// of the share in the background, and over it while the commit waits. What cannot be written out now, as when a view
+/// still reads it, is left: a commit waits for each store once and no longer.
+fn make_room() {
+    let buffers = &budget().write_buffers;
+    let share = buffers.get_buffer_size();
+    let early = share / 4 * 3;
+    if buffers.get_usage() <= early {
+        return;
+    }
+    // One at a time: a second commit finds the room the first has made.
+    let open = lock(&OPEN_FOR_WRITING);
+    let of = |db: &DB, names: &[String], what: &rocksdb::properties::PropName| -> usize {
+        std::iter::once(RESERVED)
+            .chain(names.iter().map(String::as_str))
+            .filter_map(|name| {
+                let cf = db.cf_handle(name)?;
+                db.property_int_value_cf(cf, what).ok()?
+            })
+            .sum::<u64>() as usize
+    };
+    let mut stores: Vec<_> = open
+        .iter()
+        .filter_map(|store| {
+            let db = store.db.upgrade()?;
+            let names = &store.column_families;
+            let all = of(&db, names, CUR_SIZE_ALL_MEM_TABLES);
+            let still_filling = of(&db, names, CUR_SIZE_ACTIVE_MEM_TABLE);
+            Some((all, all.saturating_sub(still_filling), db, names))
+        })
+        .collect();
+    stores.sort_by_key(|(all, ..)| std::cmp::Reverse(*all));
+    // What is being written out already will be let go without being asked for again.
+    let mut leaving: usize = stores.iter().map(|(_, leaving, ..)| leaving).sum();
+    for (all, already, db, names) in &stores {
+        let used = buffers.get_usage();
+        let wait = used > share;
+        if !wait && used.saturating_sub(leaving) <= early {
+            return;
+        }
+        let mut how = FlushOptions::default();
+        how.set_wait(wait);
+        for name in std::iter::once(RESERVED).chain(names.iter().map(String::as_str)) {
+            if let Some(cf) = db.cf_handle(name) {
+                // A disk that fails here fails the commit that follows, which says so.
+                let _ = db.flush_cf_opt(cf, &how);
+            }
+        }
+        leaving += all - already;
+    }
+}
+
 /// A key space's options, all drawing on the one budget, tuned by how it is read (choice C5). `None` is the
 /// reserved key space, read by whole key.
 fn options_for(read_by: Option<ReadBy>) -> Options {
     let budget = budget();
     let mut options = Options::default();
     options.set_write_buffer_size(WRITE_BUFFER_PER_KEY_SPACE);
+    options.set_arena_block_size(WRITE_BUFFER_STEP);
     let mut table = BlockBasedOptions::default();
     table.set_block_cache(&budget.cache);
     table.set_cache_index_and_filter_blocks(true);
@@ -182,6 +292,8 @@ fn known_format(db: &DB) -> Result<Option<u64>, StoreError> {
 // ---------------------------------------------------------------------------------------------------------------
 
 pub(crate) struct RocksStore {
+    // Declared first, so it is given up before the database is let go.
+    _listed: Option<Listed>,
     db: Arc<DB>,
     read_only: bool,
     /// Each key space's column family, by the key space's index.
@@ -311,10 +423,12 @@ impl RocksStore {
             }
         };
 
+        let (db, column_families) = (Arc::new(db), Arc::from(wanted));
         Ok(RocksStore {
-            db: Arc::new(db),
+            _listed: (mode != OpenMode::ReadOnly).then(|| Listed::new(&db, &column_families)),
+            db,
             read_only: mode == OpenMode::ReadOnly,
-            column_families: wanted.into(),
+            column_families,
             last: AtomicU64::new(last),
             commit_lock: Mutex::new(()),
         })
@@ -369,6 +483,7 @@ impl RocksStore {
         batch: &Batch,
         spaces: &[usize],
     ) -> Result<CommitNumber, StoreError> {
+        make_room();
         let _one_at_a_time = lock(&self.commit_lock);
         let next = self.last_commit_number().next();
         let mut write = WriteBatch::default();

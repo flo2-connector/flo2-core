@@ -38,9 +38,8 @@ fn a_scan_of_far_more_keys_than_fit_the_memory_limit_completes_in_bounded_memory
     let spaces = [KeySpace::new("big", ReadBy::FixedPrefix(4))];
 
     let store = Store::open(&place, &spaces, OpenMode::MakeNew).unwrap();
-    // Writing is not what this check is about, and the budget does not hold while writing under a limit this
-    // small: RocksDB's write buffers, charged to the cache, outgrow it (the budget's use measured 9.3 MiB under
-    // this 4 MiB limit, nearly all of it write buffers). `tests/shared_budget.rs` is the check of the budget itself. The peak is reported here.
+    // Writing is not what this check is about: `tests/shared_budget.rs` is the check of the budget itself. The peak is
+    // reported here.
     let mut peak_writing = 0;
     for chunk in 0..(KEYS / 2048) {
         let mut batch = Batch::new();
