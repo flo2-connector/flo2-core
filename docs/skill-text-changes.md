@@ -216,6 +216,10 @@ by 249 changes: the 180 above and these 69.
 revise-design, set out in section 8. Build-gate's are counted apart (section 6), so the texts counted here differ from
 reflow2 0.105.0's by 251 changes: the 249 above and the two in adopt and revise-design.
 
+**Since 2026-12-23, for the question whether a need must hold no matter what.** Two changes, one each in genesis and
+capture-intent, set out in section 9 and counted apart from the 169. So the texts counted here differ from reflow2
+0.105.0's by 253 changes: the 251 above and these two.
+
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
@@ -3956,3 +3960,63 @@ never why. Three changes, each on top of those above; the line is the text's as 
 > `snapshot_before_change` takes `rationale`, an argument of flo2-core's own (interface 10, section 11). Nothing is
 > written for one that is left out. When the call's `name` swallowed it, the reply says so in `absorbed_markup`, whose
 > note tells the reader what to do, so no sentence here does.
+
+## 9. Whether a need must hold no matter what, on 2026-12-23
+
+reflow2 has a skill that notices a need which may have to hold no matter what (a key performance parameter) and asks the
+person; it is not among the kept ones, and no kept text asked. The owner's word of 2026-12-23: the question goes into
+the skills that start a design and capture a need, with no new tool and no new skill. Two changes, each on top of those
+above. The record, its links and the findings on it were kept from the start: `add_constraint` with the category `kpp`,
+a `constrains` item, and `detect_gaps`' findings on one that is tied to nothing, passed or contradicted.
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 83** · the question, and how each answer is kept
+
+```diff
+- a calculator exposed a seat assumed at 7.5 mm that is really 7.6 mm.)*
++ a calculator exposed a seat assumed at 7.5 mm that is really 7.6 mm.)*
++
++ ⭐ **A NEED THAT SOUNDS AS IF IT MUST HOLD NO MATTER WHAT: ASK, ONCE.** The signs: a number with a unit
++ said as a limit, "no matter what", "without that there is no point", a need they come back to again
++ and again. Look first whether they have answered already (`search_design`). Then ask for the
++ consequence, never for a term: *"If this were missed and everything else were perfect, would that
++ sink the project, or would you take it?"* The signs are a reason to ask and never to decide: what a
++ miss would cost is not in the design, and only the person knows it.
++ - **They say it would sink it.** Ask what the limit is, and never make one up; where it has no number,
++   ask how they would know it was missed, and count that. Keep it with `add_constraint`,
++   `category: kpp`, its `limit`, `unit` and `direction`, and in `limit_source` the person whose word it is.
++   Ask what better than the limit would look like, and give `objective` only if they say. The
++   requirement stays as it is: this is the line under it. Then tie it to the parts that count toward
++   it, a `constrains` item of `draw_edges` for each with its `contribution` and `unit`; while there is
++   no part yet, leave it untied and say so. `detect_gaps` names it above ordinary gaps while nothing
++   is tied to it, and when its limit is passed.
++ - **They would take it.** Keep that too: `add_decision` in their words, with `status: accepted` and
++   `approver`, and a `governed_by` item from the need to it, so that nobody asks again.
++
++ Ask of one need at a time and take the first answer. Where you are about to ask of a fourth in one
++ session, stop: where everything must hold no matter what, nothing stands out.
+```
+
+> From reflow2's kpp-proposal, in short: the signs, the question of consequence, the limit that is never made up, the
+> parts that count toward it, and a no that is kept. Added to it: a need with no number of its own, and a need the person
+> keeps coming back to. flo2-core's own design had one of both, that every module can be tested alone, and nobody asked
+> until the owner did.
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 30** · the question, once what must be true is known
+
+```diff
+- back through what they told you for a danger nobody has asked about.
++ back through what they told you for a danger nobody has asked about.
++
++ **And ask of what must hold, once they have said what must be true.** Take the needs that sound as if
++ they hold no matter what, and any need they come back to more than once, and ask of each: *"If this
++ were missed and everything else were perfect, would that sink the project, or would you take it?"*
++ Few needs are like that, and only the person knows which. **capture-intent** says how a yes is kept,
++ so that `detect_gaps` puts it above everything else while it is missed, and how a no is kept, so that
++ it is not asked again.
+```
+
+> The question belongs where a design starts; how each answer is kept is written once, in capture-intent.

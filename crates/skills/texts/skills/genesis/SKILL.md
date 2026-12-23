@@ -29,6 +29,13 @@ call it one: a blade in a yard where children play, water above somebody's ceili
 say as a need of its own, in their words (`add_requirement`), and before those rounds are over look
 back through what they told you for a danger nobody has asked about.
 
+**And ask of what must hold, once they have said what must be true.** Take the needs that sound as if
+they hold no matter what, and any need they come back to more than once, and ask of each: *"If this
+were missed and everything else were perfect, would that sink the project, or would you take it?"*
+Few needs are like that, and only the person knows which. **capture-intent** says how a yes is kept,
+so that `detect_gaps` puts it above everything else while it is missed, and how a no is kept, so that
+it is not asked again.
+
 **Then ask what STANDARD those artifacts must be in** — the recognized form the domain exchanges
 and checks them in (IFC for a building model, STEP for a machined part, Gerber for a board, SysML
 for a systems model), who issues it, and what tool checks a file against it. Record the answer as
