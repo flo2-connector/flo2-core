@@ -536,6 +536,8 @@ fn a_store_and_a_view_answer_through_the_two_traits_as_they_do_directly() {
         let name = backend.name;
         let store: Box<dyn OpenStore> = Box::new(backend.make());
         assert_eq!(store.key_spaces(), key_spaces(), "{name}");
+        let held = &store.key_spaces()[0];
+        assert_eq!(*held, KeySpace::new(held.name(), held.read_by()), "{name}");
         assert!(!store.is_read_only(), "{name}");
         assert_eq!(store.last_commit_number(), CommitNumber::ZERO, "{name}");
         let empty = store.view().unwrap();

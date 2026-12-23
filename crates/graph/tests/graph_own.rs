@@ -5,40 +5,41 @@ mod common;
 
 use std::time::Duration;
 
-use common::{all, batch, design, req};
+use common::{all, batch, design, design_and_store, design_named, req};
 use graph::{
     Design, Expect, GraphError, Identity, Properties, ReadCounter, ReadKind, Reader, StopSignal,
     Value, WriterFacts, content_hash, key_spaces, props,
 };
-use store::{Direction, KeyRange, OpenMode, Place, Store};
+use store::stand_in::StandInStore;
+use store::{Direction, KeyRange, OpenStore as _};
 
 // ---- identity ----------------------------------------------------------------------------------------------
 
 #[test]
 fn a_design_keeps_its_identity_across_opens_and_refuses_another() {
-    let design = Design::in_memory(schema::the_schema(), "00000000000000aa", "first name").unwrap();
+    let (design, store) = design_named("00000000000000aa", "first name");
     let mut b = design
         .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
         .unwrap();
     b.set_name("second name");
     b.commit().unwrap();
-    let store = design.into_store().unwrap();
-    let reopened = Design::from_store(schema::the_schema(), store, None).unwrap();
+    drop(design);
+    let reopened = Design::from_store(schema::the_schema(), store.clone(), None).unwrap();
     assert_eq!(
         reopened.identity(),
         Identity::new("00000000000000aa", "second name")
     );
     // The same id given again opens it, and keeps the stored name.
-    let store = reopened.into_store().unwrap();
+    drop(reopened);
     let again = Design::from_store(
         schema::the_schema(),
-        store,
+        store.clone(),
         Some(Identity::new("00000000000000aa", "other")),
     )
     .unwrap();
     assert_eq!(again.identity().name, "second name");
     // Another id is refused.
-    let store = again.into_store().unwrap();
+    drop(again);
     let refused = Design::from_store(
         schema::the_schema(),
         store,
@@ -53,12 +54,12 @@ fn a_design_keeps_its_identity_across_opens_and_refuses_another() {
 
 #[test]
 fn a_store_with_no_identity_is_given_one_in_its_first_commit_or_refused() {
-    let empty = Store::open(&Place::Memory, &key_spaces(), OpenMode::MakeNew).unwrap();
+    let empty = StandInStore::new(&key_spaces()).unwrap();
     assert!(matches!(
         Design::from_store(schema::the_schema(), empty, None),
         Err(GraphError::NoIdentity)
     ));
-    let empty = Store::open(&Place::Memory, &key_spaces(), OpenMode::MakeNew).unwrap();
+    let empty = StandInStore::new(&key_spaces()).unwrap();
     assert_eq!(empty.last_commit_number().get(), 0);
     let design = Design::from_store(
         schema::the_schema(),
@@ -69,7 +70,7 @@ fn a_store_with_no_identity_is_given_one_in_its_first_commit_or_refused() {
     assert_eq!(design.view().commit_number().get(), 1);
     assert_eq!(design.identity(), Identity::new("00000000000000cc", "new"));
     // A store opened without the design's key spaces is refused.
-    let wrong = Store::open(&Place::Memory, &[], OpenMode::MakeNew).unwrap();
+    let wrong = StandInStore::new(&[]).unwrap();
     assert!(matches!(
         Design::from_store(
             schema::the_schema(),
@@ -120,8 +121,7 @@ fn a_write_that_changes_nothing_makes_no_entry_keeps_the_stamps_and_still_names_
 }
 
 /// Every key and value of every key space, as a store view reads them.
-fn everything(design: Design) -> Vec<(String, Vec<u8>, Vec<u8>)> {
-    let store = design.into_store().unwrap();
+fn everything(store: StandInStore) -> Vec<(String, Vec<u8>, Vec<u8>)> {
     let view = store.view().unwrap();
     let mut all = Vec::new();
     for space in key_spaces() {
@@ -139,14 +139,14 @@ fn everything(design: Design) -> Vec<(String, Vec<u8>, Vec<u8>)> {
 #[test]
 fn the_same_record_written_two_ways_stores_the_same_bytes() {
     let write = |assessment: Properties| {
-        let design = design();
+        let (design, store) = design_and_store();
         let mut b = batch(&design);
         b.put_record("Requirement", "req:a", req("A"), Expect::New)
             .unwrap();
         b.put_record("DimensionAssessment", "dim:1", assessment, Expect::New)
             .unwrap();
         b.commit().unwrap();
-        design
+        (design, store)
     };
     let mut one = Properties::new();
     one.insert("target_id".into(), "req:a".into());
@@ -156,8 +156,8 @@ fn the_same_record_written_two_ways_stores_the_same_bytes() {
     two.insert("score".into(), Value::Float(1.0));
     two.insert("dimension".into(), "reliability".into());
     two.insert("target_id".into(), "req:a".into());
-    let one = write(one);
-    let two = write(two);
+    let (one, stored_one) = write(one);
+    let (_, stored_two) = write(two);
     // The whole number was widened to a decimal number, and the paired link drawn.
     let record = one
         .view()
@@ -169,7 +169,7 @@ fn the_same_record_written_two_ways_stores_the_same_bytes() {
         all(one.view().links_out("dim:1", Some("ASSESSED_ON"))).len(),
         1
     );
-    assert_eq!(everything(one), everything(two));
+    assert_eq!(everything(stored_one), everything(stored_two));
 }
 
 #[test]

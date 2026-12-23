@@ -5,14 +5,14 @@
 //! opened here on `store`'s stand-in (`store::stand_in::StandInStore`, built for tests only): the in-memory store
 //! with a read or a commit made to fail in words the test chooses. No real store can be made to fail on demand, so
 //! none of this could be shown before the traits (2026-12-16). What the stand-in does not do is in its own
-//! documentation. Every design here is made up.
+//! documentation, and `the_real_store.rs` holds the two together. Every design here is made up.
 
 mod common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use common::{batch, cap, req};
+use common::{batch, cap, design_named, req};
 use graph::{Design, Expect, GraphError, Identity, Reader, key_spaces, props};
 use store::OpenStore;
 use store::stand_in::{StandInStore, StoreRead};
@@ -26,10 +26,7 @@ fn identity() -> Identity {
 
 /// A design opened on a stand-in store, and the handle the test keeps to say what fails.
 fn design_on_a_stand_in() -> (Design, StandInStore) {
-    let store = StandInStore::new(&key_spaces()).expect("a stand-in store");
-    let design = Design::from_store(schema::the_schema(), store.clone(), Some(identity()))
-        .expect("a design on the stand-in store");
-    (design, store)
+    design_named("0123456789abcdef", "a made-up design")
 }
 
 /// Four requirements, `req:a` to `req:d`, and one capability that satisfies the first three, in one commit.
@@ -257,44 +254,4 @@ fn a_design_is_not_opened_on_a_store_whose_first_read_or_first_commit_fails() {
     let design = Design::from_store(schema::the_schema(), store.clone(), Some(identity())).unwrap();
     assert_eq!(design.identity(), identity());
     assert_eq!(design.commit_number().get(), 1);
-}
-
-#[test]
-fn a_design_on_a_stand_in_store_works_as_on_the_real_one_and_has_no_store_to_hand_back() {
-    let (design, store) = design_on_a_stand_in();
-    fill(&design);
-    let real = Design::in_memory(schema::the_schema(), "0123456789abcdef", "a made-up design")
-        .expect("a design on the real store");
-    fill(&real);
-    for d in [&design, &real] {
-        let view = d.view();
-        assert_eq!(view.commit_number().get(), 2);
-        assert_eq!(view.count_records(None).unwrap(), 5);
-        assert_eq!(view.links_out("cap:x", None).unwrap().count(), 3);
-    }
-    // What the store reports of itself is read through the trait, and is the same for the same work.
-    let (on_stand_in, on_real) = (design.store_stats(), real.store_stats());
-    assert!(on_real.values_copied_out > 0);
-    assert_eq!(on_stand_in.values_copied_out, on_real.values_copied_out);
-    assert_eq!(on_stand_in.keys_passed_over, on_real.keys_passed_over);
-    assert_eq!(
-        store.stats().values_copied_out,
-        on_stand_in.values_copied_out
-    );
-
-    // The real store is handed back, to close or to open again. A stand-in is not `store::Store`: the design is
-    // handed back, whole.
-    let handed_back = real.into_store().expect("the real store");
-    assert_eq!(handed_back.last_commit_number().get(), 2);
-    let design = design
-        .into_store()
-        .expect_err("no `store::Store` to hand back");
-    assert_eq!(design.commit_number().get(), 2);
-    assert!(
-        design
-            .view()
-            .record("Requirement", "req:a")
-            .unwrap()
-            .is_some()
-    );
 }
