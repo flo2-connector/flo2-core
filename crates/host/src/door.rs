@@ -109,6 +109,8 @@ pub struct Hosted<'a> {
     pub calls_at_once: usize,
     /// How long one call may run (`--call-time`).
     pub call_time: Duration,
+    /// How long an answer is kept once it has been sent (`--replies-kept`).
+    pub replies_kept: Duration,
     /// How long a stop lets requests finish (`--shutdown-grace`).
     pub grace: Duration,
     /// Where SIGUSR1 puts a copy of every design (`--checkpoint-dir`).
@@ -844,7 +846,11 @@ fn protocol_service(
         .with_max_request_body_bytes(hosted.max_request_bytes);
     let streams = config.cancellation_token.clone();
     let end_streams: EndStreams = Arc::new(move || streams.cancel());
-    let sessions = Arc::new(ByAddress::default());
+    // rmcp keeps every finished answer for a client that lost its connection before it had read it, 60 seconds unless
+    // told, and holds it as the message it was made as.
+    let mut table = ByAddress::default();
+    table.sessions.session_config.completed_cache_ttl = hosted.replies_kept;
+    let sessions = Arc::new(table);
     let caller = Arc::new(hosted.caller.clone());
     let (read_only, call_time) = (hosted.read_only, hosted.call_time);
     let service = StreamableHttpService::new(
@@ -1373,6 +1379,7 @@ mod tests {
             idle: Duration::from_secs(900),
             calls_at_once: 128,
             call_time: Duration::from_secs(300),
+            replies_kept: Duration::from_secs(60),
             grace: Duration::from_secs(5),
             checkpoint_dir: None,
         }

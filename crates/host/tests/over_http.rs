@@ -1404,6 +1404,52 @@ fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// An answer already sent is given again to a client that lost it, asked by the last event it read, for as long as
+/// `--replies-kept` says: a minute unless set, as rmcp and reflow2 have it, and not at all with 0, which is an empty
+/// stream. The calls themselves are answered alike.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn an_answer_already_sent_is_given_again_for_as_long_as_it_is_kept() {
+    for (told, kept) in [(&[][..], true), (&["--replies-kept", "0"][..], false)] {
+        let (dir, root, run_dir) = root_and_run("answerskept");
+        let id = make(&root, "first", &run_dir);
+        let args = [&["--http", "127.0.0.1:0"], told].concat();
+        let hosted = Hosted::start(&root, &args, &[]);
+        let port = hosted.port();
+        let (session, _) = Session::open(port, &format!("/g/{id}/"));
+        let call = json!({"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+                          "params": {"name": "design_identity", "arguments": {}}});
+        let answered = session.send(&call);
+        assert_eq!(data(&answered.answer(7))["graph_id"], id);
+        // The stream's first event holds nothing but its id: a client that read that far lost the answer.
+        let first = answered
+            .body
+            .lines()
+            .find_map(|line| line.strip_prefix("id:"))
+            .expect("the first event has an id")
+            .trim();
+        let again = send(
+            port,
+            "GET",
+            &session.path,
+            &[
+                ("Mcp-Session-Id", &session.id),
+                ("MCP-Protocol-Version", VERSION),
+                ("Last-Event-ID", first),
+            ],
+            "",
+        );
+        assert_eq!(again.status, 200, "{again:#?}");
+        if kept {
+            assert_eq!(again.answer(7), answered.answer(7));
+        } else {
+            assert!(again.messages().is_empty(), "{again:#?}");
+        }
+        drop(hosted);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
 /// What rmcp 3.17.0 refuses and 3.12.1 took (2026-12-22), each by the protocol's own words: a tool's arguments sent
 /// as null, which its schema of `tools/call` does not allow, and a session's or a version's header sent twice, which
 /// two readers of one request could read two ways. A call that leaves its arguments out is answered as before, in a
