@@ -197,6 +197,11 @@ plan-increments and root-cause; `acknowledge_gaps` in adopt (line 224), genesis 
 reply holds the field whichever sentence led to the call. The two skills kept on 2026-12-18 are not counted here:
 each is a text of its own, set out whole in section 6, with its own count there.
 
+**Since 2026-12-22, for a sentence that pointed to a step these changes had removed** (build 8, step 12). One change, in
+hub at line 48: it named "the composed check (section 2, step 5)", and that step went with `compose_and_analyse`. It is
+counted apart from the 169 too, so the texts as they are served differ from reflow2 0.105.0's by 176 changes: the 175
+above and this one.
+
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
@@ -1909,6 +1914,18 @@ are written as decided; a change a question covers says so.
 + that design to the pin.
 ```
 
+**Line 48** · the composed check · reworded (2026-12-22, build 8, step 12)
+
+```diff
+- A pin nothing in the hub is wired to threads only itself to the member, so
+- the composed check (section 2, step 5) reads that member as a cut-off cluster, and that finding is
+- true.
++ A pin nothing in the hub is wired to threads only itself to the member, so
++ that member is a cut-off cluster of the whole.
+```
+
+> The step the sentence pointed to is removed (the change at line 94), and no tool here makes that check. What it would have found is so whoever looks, and is the reason to connect the pin.
+
 **Line 94** · `compose_and_analyse` · removed
 
 ```diff
@@ -1928,7 +1945,7 @@ are written as decided; a change a question covers says so.
 
 *Removed.*
 
-> compose_and_analyse was left out of the 66 by the owner on 2026-12-02 (flo2-core docs/detailed-design/10-skills.md, S1 row). The whole step goes: every sentence after its first describes that tool's reply (by_design, by_pair, not_composed, link_status). Line 48 ('the composed check (section 2, step 5) reads that member as a cut-off cluster') refers to this step and names no tool; not listed.
+> compose_and_analyse was left out of the 66 by the owner on 2026-12-02 (flo2-core docs/detailed-design/10-skills.md, S1 row). The whole step goes: every sentence after its first describes that tool's reply (by_design, by_pair, not_composed, link_status). Line 48 ('the composed check (section 2, step 5) reads that member as a cut-off cluster') refers to this step and names no tool; it was not listed until 2026-12-22, and is changed above.
 
 ### jot (`texts/skills/jot/SKILL.md`)
 
@@ -2964,7 +2981,7 @@ proposed here, and agreed by the owner on 2026-12-18.
 +   flo2-core, corrupted, or a merge kept both sides. Re-export from the graph.
 ```
 
-> "A path its content does not belong at" is a fault of reflow2's item layout, one file per record, which flo2-core does not carry (interface 11, section 3).
+> "A path its content does not belong at" is a fault of reflow2's item layout, one file per record, which flo2-core does not export to (interface 11, section 3).
 
 **Line 41** · ROUND TRIP · reworded
 
@@ -3096,7 +3113,7 @@ proposed here, and agreed by the owner on 2026-12-18.
 +   base branch, export **once** on top of that, and commit.
 ```
 
-> flo2-core writes a single file and chains `prev_content_hash` from the file it replaces; the item layout is not carried (interface 11, section 3). "Never hand-edit a hash", which follows, stays.
+> flo2-core writes a single file and chains `prev_content_hash` from the file it replaces; it does not export to the item layout (interface 11, section 3). "Never hand-edit a hash", which follows, stays.
 
 **Line 111** · DRIFT on the item layout · removed
 
@@ -3109,7 +3126,7 @@ proposed here, and agreed by the owner on 2026-12-18.
 
 *Removed.*
 
-> The item layout is not carried. DRIFT on an artifact (line 130) is reflow2's and stays.
+> flo2-core does not export to the item layout. DRIFT on an artifact (line 130) is reflow2's and stays.
 
 **Line 120** · ROUND TRIP · whose defect
 

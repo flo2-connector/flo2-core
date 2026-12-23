@@ -166,8 +166,9 @@ is found by the id the pin names. A pin that names a design and nowhere to watch
 reflow2: it holds no fingerprint, so reading the design would settle nothing.
 
 **On a person's own machine** (built on 2026-12-22, build 8, step 12) both tools look at the export file the pin names,
-by its path and not by an id, through the finder's `exports`. The fingerprint is the hash `exchange` works out from the
-document. `missing`, `unreadable` and `graph_id_mismatch` are given there, in reflow2's words; the first two are counted
+by its path and not by an id, through the finder's `exports`; the export may be a folder of one file for each record and
+link, which is `host`'s to read, and why one was not read is said here (`NotALayout`), in reflow2's words. The
+fingerprint is the hash `exchange` works out from the document. `missing`, `unreadable` and `graph_id_mismatch` are given there, in reflow2's words; the first two are counted
 with `not_observed` in the note, as reflow2 counts them. A pin at a server is `not_observed`. A baseline not taken of a
 file is said in `export_baseline`, with its state. The declaration reads the file inside its batch, as it finds a design
 there; another writer waits for that read, which is of one file and no import.

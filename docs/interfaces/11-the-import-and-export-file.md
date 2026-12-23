@@ -45,6 +45,14 @@ is imported into an empty design in memory, by the rules of any import: one a la
 faults, is refused there and still watched, as in reflow2. `schema_version` is compared with nothing; `reflow2_version`
 is compared by an import alone.
 
+**Such an export may be a folder** (built the same day): reflow2's layout of one file for each record and one for each
+link, which its `export_graph` writes at a path that is a folder. `host` hands the files over one at a time, each with its
+place, and `exchange` makes of them the document of section 2: the id from `design.json`, the records and links from their
+files, in an export's order whatever order the files came in. So its content hash is the one the same design has in one
+file, and a baseline reflow2 took of either holds. A file's own `content_hash` and `prev_item_hash` are read past: they are
+no part of the design's content. What a folder may hold, and what is said of one that is no design, is in interface 8,
+section 3. No tool imports a folder or exports to one (section 3, below).
+
 ```mermaid
 flowchart LR
   reflow2["a design held by reflow2 or flo2.io"]
@@ -110,8 +118,8 @@ this says to call `export_graph` without `path` (settled 2026-12-15); on the std
 `tools` writes one file,
 refuses an existing file without `overwrite`, chains `prev_content_hash` from the file it replaces, and refuses
 without `accept_divergence` when the file there holds records or links this design does not. reflow2's layout of
-one file per record, its reading of git and its record of the last export are not carried, to start; a path
-for that layout is refused, saying so. With no record of the last export, a design's own deletions since then
+one file per record, as something to write or to import, its reading of git and its record of the last export are not
+carried, to start; a path for that layout is refused, saying so. With no record of the last export, a design's own deletions since then
 also count as the file holding more, so `accept_divergence` is asked for a little more often than in reflow2.
 
 ## 4. What an import does
@@ -327,6 +335,7 @@ changing this table in the same pull request.
 | The file's `taken_at` and `stamp` fields, and the program a stamp names | `exchange::TakenAt`, `exchange::Stamp`, `exchange::WrittenBy` |
 | The format version flo2-core reads and writes (section 2, `stamp`) | `exchange::READS_AND_WRITES_AS` |
 | Reading a file's text or a sent document, and writing one out | `exchange::ExportDocument::from_text`, `exchange::ExportDocument::from_object`, `exchange::ExportDocument::to_file_text`, `exchange::ExportDocument::to_value` |
+| The files of a design laid out as one for each record and link, taken in one at a time and made into the document (section 1; added 2026-12-22, build 8, step 12) | `exchange::ItemLayout`, `exchange::ItemLayout::name`, `exchange::ItemLayout::add`, `exchange::ItemLayout::document` |
 | The content hash: worked out, read, and checked against the file's own (sections 2 and 3) | `exchange::ExportDocument::compute_content_hash`, `exchange::ExportDocument::effective_content_hash`, `exchange::ExportDocument::verify_content_hash` |
 | A file with no stamp, and chaining `prev_content_hash` from the file it replaces (section 3) | `exchange::ExportDocument::is_unstamped`, `exchange::ExportDocument::chain_after` |
 | An export (section 3), and the export with `stamps` that also carries the two times reflow2 0.105.0 does not know (rule 4; added 2026-12-17) | `exchange::export`, `exchange::export_with_words_and_answers` |
@@ -355,6 +364,9 @@ exchange::ExportDocument::is_unstamped(&self) -> bool
 exchange::ExportDocument::to_file_text(&self) -> Result<String, serde_json::Error>
 exchange::ExportDocument::to_value(&self) -> Result<serde_json::Value, serde_json::Error>
 exchange::ExportDocument::verify_content_hash(&self) -> Option<bool>
+exchange::ItemLayout::add(&mut self, place: &str, content: &[u8]) -> Result<(), String>
+exchange::ItemLayout::document(self) -> Result<ExportDocument, String>
+exchange::ItemLayout::name(&mut self, stamp: &[u8]) -> Result<(), serde_json::Error>
 exchange::TwinRepairs::is_empty(&self) -> bool
 exchange::TwinRepairs::summary(&self) -> Option<String>
 exchange::TwinRepairs::total(&self) -> usize

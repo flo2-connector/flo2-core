@@ -60,6 +60,7 @@ One crate, `host`, which builds the one program, `flo2-core`.
 | `holder.rs` | the background holder of one design for every session of one account on one machine: where it is met, who holds it, each connection a session, a call from the shell (R7) | `shared.rs` |
 | `shell.rs` | one tool, an import or an export from the shell, through `callpath` (R8); the exit codes | `main.rs` `--call`, `--import`, `--export` |
 | `exports.rs` | on a person's own machine, the designs a design pins, read from their export files: the finder of a call there, and what is kept of the files it read (added 2026-12-22, build 8, step 12) | `service/tracked.rs` `read`; `upstream.rs` `observe_one` |
+| `export_files.rs` | what is at the path of such an export, one file or a folder of one file for each record and link: a look at it, by which a change is noticed, and the reading of it (added 2026-12-22, build 8, step 12) | `saved_design.rs` `read_items`, `walk` |
 | `making.rs` | a new store made: the id minted, the identity file written (R1, R2) | `identity.rs` (library), the minting and the file |
 | `folder.rs` | a design found in the folder by its identity file (R1) | `registry.rs` `discover` |
 | `designs.rs` | hosted, the designs open at once: one open per design, the limit, the least recently used closed, the idle sweep, the holds (R4, R5) | `registry_http.rs`, the router and its slots |
@@ -490,8 +491,8 @@ Built on 2026-12-22 (build 8, step 12), in `exports.rs`, for a person's own mach
   its text index, all of it taken in before it is handed over. The first needs no import, and `upstream_status`, a
   declaration and a link ask no more.
 - **Where a path is.** Against the working folder of the program the session started, which the holder is told, so two
-  sessions in two folders each read their own; what is kept is by the whole path. Links are followed. A folder, a pipe or
-  a device is not opened, and a file over 128 MiB is not read.
+  sessions in two folders each read their own; what is kept is by the whole path. Links are followed. A pipe or a device
+  is not opened, and a file over 128 MiB is not read. An export may be a folder (below).
 - **How long what was read is kept.** By the program that has the design open, for all its sessions, until the file
   changes or goes, or the design is closed. On every ask the system is asked about the file: its length, when it was
   last written, and, on Unix, when its record last changed and which file it is. Any of them moved, it is read again.
@@ -506,6 +507,37 @@ Built on 2026-12-22 (build 8, step 12), in `exports.rs`, for a person's own mach
 - **One file at a time is read**, by whichever call asks; a second call that asks for the same one waits and finds it
   kept. A call that is stopped reads no more, and the import of a file ends with it.
 - **Nothing is written**: no lock, no mark and no index beside the file.
+
+**An export that is a folder** of one file for each record and each link (built the same day; `export_files.rs`) is kept
+and let go by the same rules, with these of its own:
+
+- **How it is read.** `design.json`, then every file under `nodes` and `edges`, folders walked down, in the order of
+  their names, which is reflow2's order: the first thing wrong is the one it names. Each file is opened, read, handed to
+  `exchange` through `callpath`, and closed, so beside the document one file is in memory at a time. Links are followed;
+  a name that begins with a dot is passed over.
+- **Its bounds.** 128 MiB in its files together, known from the look before any is opened, and held to again as they are
+  read; 500,000 files and folders, about as many as so many bytes hold, since a short link's file is some 240 bytes;
+  folders eight deep, where reflow2 writes them one deep, so a link back to a folder it is in ends there; and a pipe, a
+  socket or a device among the files is not opened. The call's stop signal is asked before each entry and each file.
+- **How a change is seen.** The time of a folder moves when a file in it is added, taken away or replaced, and not when
+  one is written in place, as an editor may do it. So on every ask the folder is listed and the system is asked about each
+  file, and nothing is opened: each file's place, length, two times and which file it is go into one 64-bit sum, kept
+  with the folder's whole length and its latest time. Any file changed, added, taken away or put in another's place
+  moves the sum. Watching the folder through the system instead would cost less at rest, and misses changes: its queue
+  overflows, and a folder on another machine tells nothing. reflow2's own cheap look, at the times of the folders alone,
+  cannot see a file written in place, as it says itself.
+- **What that costs.** Measured on 2026-12-22 on the test machine, in a release build, on a made-up design of 10,000
+  records and 9,999 links, 6.4 MB in 20,000 files: a look takes 32 ms, which is what an ask costs while nothing in the
+  folder changes, and it grows with the number of files (1.6 microseconds each); reading it all takes 176 ms, where the
+  same design in one file takes 52 ms and a look at that file takes no time to speak of. A call looks at an export it has
+  kept once: `find` takes what the file says and the design from one look.
+- **It is read at rest.** reflow2 writes such a folder file by file, each put in its place whole, so in the middle it
+  holds some of one design and some of another with nothing wrong in any file: the hash each carries is its own, and
+  shows a hand edit and not a mix. So a folder in which something changed less than 250 ms ago is waited for and looked at
+  again; it is looked at once more when it has been read; and when two looks differ it is all done again. One still
+  changing after five seconds is not read, and the call is told so. What is left is a writer that stops for more than
+  250 ms between two files, or for good: that folder is at rest as far as anyone can see, and is read as it is found, as
+  reflow2 reads it. A writer still at work is seen on the next ask.
 
 **As built** (build 7 of 8, step 5, on 2026-12-21; `crates/kinds/src/decision/acknowledge.rs`, with the rules of
 step 4 in `typed_links/signature.rs` and `common/owners_word.rs`, and the writer's facts
@@ -1446,6 +1478,13 @@ Not carried, each a way of running or a flag that the three ways do not need:
   `the_exports_read_are_kept_with_the_design_and_let_go_when_it_is_closed`); a pipe is not opened and the ask ends
   (`what_is_no_file_or_too_large_is_not_opened_and_the_ask_ends`); a stopped call reads none
   (`a_stopped_call_reads_no_file`); and what the finder finds (`a_call_finds_what_its_design_pins_and_nothing_else`).
+  Of a folder: read once at rest, and again when any file in it is written in place, replaced, added or taken away
+  (`a_folder_is_read_again_when_any_file_in_it_has_changed_and_not_before`); never read as some of two designs, while one
+  is written over the other (`a_folder_being_written_is_never_read_as_some_of_two_designs`,
+  `a_folder_changed_while_it_was_read_is_read_again`, `a_folder_that_keeps_changing_is_not_read_and_the_ask_ends`); its
+  bounds (`a_folder_over_a_bound_is_not_read_and_the_ask_ends`); and the stop signal
+  (`a_stopped_call_reads_no_more_of_a_folder`). What a look and a read cost is measured by hand
+  (`what_a_folder_of_ten_thousand_records_costs`).
   Over the program itself, the comparison with reflow2 0.105.0 and that nothing is written
   (`crates/host/tests/reflow2_local_pins.rs`), and hosted that no path is opened (`crates/host/tests/over_http.rs`,
   `hosted_no_path_a_pin_names_is_ever_opened`).

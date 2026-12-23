@@ -52,7 +52,7 @@ handler file uses one module below it.
 | `on_exchange.rs` | `import_graph` and `export_graph`, with the file side of both on a person's own machine (choice X3). The only file in `tools` that touches a file | `tools/exchange.rs` |
 | `on_the_rest.rs` | `search_design`, `describe_schema`, and in `on_the_rest/skill_texts.rs` (since build 6, step 3) `get_skill` and `get_instructions` | `tools/query.rs`, `skills_tools.rs`; `describe_tool.rs` |
 | `opening.rs` | the fixed part of the text a new connection is given, which `callpath` puts the lines that vary in front of (since build 6, step 3) | `service.rs` `handshake_instructions` and `STANDING_RULES`; `cues.rs` `FIRST_READ_CUE`; `skills.rs` `catalogue` |
-| `exported.rs` | the document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12). It opens no file: `host` hands it the text, through `callpath` | `service/tracked.rs` `read`; `upstream.rs` `observe_one` |
+| `exported.rs` | the document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12). It opens no file: `host` hands it the text, or the files of an export that is a folder one at a time, through `callpath` | `service/tracked.rs` `read`; `upstream.rs` `observe_one` |
 | `find_tools.rs` | `find_tools`, the one tool whose work is `tools`' own (choice L5) | `tools/query.rs`, `find_relations.rs`, `field_terms.rs` |
 | `lessons.rs` | a design's lessons for one tool or skill (choice L4) | `lessons.rs` |
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |

@@ -41,7 +41,7 @@ use crate::aim::To;
 pub(crate) use passes::Arguments;
 
 pub use tools::assemble::{Assembled as OpenDesign, key_spaces, look_first, put_together};
-pub use tools::exported::Export;
+pub use tools::exported::{Export, ExportFiles};
 
 /// The program's version, as the shell and a connection name it.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -5,15 +5,36 @@
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/tracked.rs` (`read`) and `upstream.rs` (`observe_one`).
 
-use exchange::{ExportDocument, ImportOptions};
+use exchange::{ExportDocument, ImportOptions, ItemLayout};
 use hub::finder::Exported;
 
 use crate::assemble::Assembled;
 use crate::on_exchange::settling;
 
-/// The document of an export file, whichever program wrote it.
+/// The document of an export, a file or a folder of them, whichever program wrote it.
 #[derive(Debug)]
 pub struct Export(ExportDocument);
+
+/// The files of an export that is a folder, one for each record and link, taken in as `host` reads them.
+#[derive(Debug, Default)]
+pub struct ExportFiles(ItemLayout);
+
+impl ExportFiles {
+    /// Take the id of the design from `stamp`, what the file that names it holds. Fails with where it stops being one.
+    pub fn name(&mut self, stamp: &[u8]) -> Result<(), String> {
+        self.0.name(stamp).map_err(|e| e.to_string())
+    }
+
+    /// Take in what the file at `place` in the folder holds. Fails, naming the place, when it is no record and no link.
+    pub fn add(&mut self, place: &str, content: &[u8]) -> Result<(), String> {
+        self.0.add(place, content)
+    }
+
+    /// The export they make. Fails when two of them hold the same record or link.
+    pub fn together(self) -> Result<Export, String> {
+        self.0.document().map(Export)
+    }
+}
 
 impl Export {
     /// Read the text of a file. Fails with where it stops being an export.

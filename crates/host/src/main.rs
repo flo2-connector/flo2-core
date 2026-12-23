@@ -7,6 +7,7 @@ mod backup;
 mod command;
 mod designs;
 mod door;
+mod export_files;
 mod exports;
 mod files;
 mod folder;

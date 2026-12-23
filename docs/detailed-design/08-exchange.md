@@ -31,6 +31,7 @@ One crate, `exchange`.
 | `export.rs` | writing the document from one view; leaving out an artifact's checksum when it equals its current acceptance, and saying so; and a design's content fingerprint, worked out through the same function (added 2026-12-22, for `hub`) | `export.rs` `export_graph_carrying`, `current_acceptances` |
 | `import.rs` | reading a document into one import batch: every fault collected; `merge`, `add_only`, `proposals_only`, `check_only`, `accept_newer`; links with a missing end skipped and named; the report. The table of which stored values settle intent, which `proposals_only` and the report's count of records arriving settled without a signature need, is handed in by `tools` from `kinds`' definitions and never copied here (decided 2026-12-08) | `export.rs` `import_document`; `intent.rs` `SETTLING`, `newly_settles` |
 | `conversions.rs` | the one-time conversions: the older author link, the older link from an artifact to a verification, a whole number in a property declared as a fraction, an artifact's left-out checksum put back, and the paired property and link brought into step | `narrowing.rs` `EDGE_REWRITES`, `graph.rs` `normalize_authored_by_props`, `widen_ints_for_float_props`, `export.rs` `fill_accepted_checksum`, `twins.rs` `repair_stored_twins` |
+| `layout.rs` | the document of a design laid out as one file for each record and link, made of the files as they are handed in; each fault in reflow2's words (added 2026-12-22, build 8, step 12, for a design pinned on a person's own machine). It opens no file, and nothing is imported from a folder or written to one (X3) | `item_layout.rs` `parse_item`, `assemble` |
 
 The public types: `ExportDocument`, `ImportOptions` (reflow2's arguments, and since 2026-12-20 the call's stop
 signal beside them), `ImportReport` (what was written,
@@ -45,6 +46,7 @@ flowchart LR
     out["export.rs"]
     inn["import.rs"]
     conv["conversions.rs"]
+    lay["layout.rs: a folder of files"]
   end
   view["graph: one read view"]
   batch["graph: one import batch"]
@@ -54,6 +56,7 @@ flowchart LR
   shell --> inn
   out --> doc
   inn --> doc
+  lay --> doc
   inn --> conv
   out --> view
   inn --> batch
@@ -160,7 +163,9 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | `narrowing.rs`: the hints for retired types in a refusal | kept, in the fault's wording |
 | the checks at `graph.rs`'s one record write and one link write | the rules of X2, registered to run on an import too |
 | `identity::adopt_on_import` (an empty design takes the document's id, written before the batch) | kept, inside the batch |
-| `item_layout.rs`, `saved_design.rs`, `git.rs`, `sync.rs`, `export_write.rs`, `auto_export.rs` | not carried, to start (X3; decided 2026-12-03 for the saved copy) |
+| `item_layout.rs`: reading one item file, and the document made of them | kept since 2026-12-22 (build 8, step 12), for a design pinned on a person's own machine alone. Whether a file matches its own hash and sits where its content belongs is not worked out: reflow2 says it on an import and in its gate, and not of a pinned design |
+| the rest of `item_layout.rs` (where an item's file belongs, writing a layout, its lineage), `git.rs`, `sync.rs`, `export_write.rs`, `auto_export.rs` | not carried, to start (X3; decided 2026-12-03 for the saved copy) |
+| `saved_design.rs`: finding the files of a layout | `host`'s since 2026-12-22 (build 8, step 12), for a pinned design; writing one is not carried |
 | the stamp's seal | not carried (decided 2026-12-02) |
 | `record_sync` after an import from a path | not carried (no file beside the store) |
 | the stale-program refusal before an export | `host`'s, if kept; not `exchange`'s |
@@ -213,5 +218,6 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 2. **X2:** an import runs the four rules reflow2 runs on it (signatures, intent with nobody established, the
    reasoning-link guards, the acting agent), and no other.
 3. **X3:** hosted, no path; on the stdio way of running, a single file only, written by the handler; no item
-   layout, git or record of the last export, to start.
+   layout, git or record of the last export, to start. A pinned design's export may be such a layout since 2026-12-22,
+   and is read (build 8, step 12); `import_graph` and `export_graph` still take a single file only.
 4. **Section 9:** the three changes to interfaces 11, 3 and 4, made.
