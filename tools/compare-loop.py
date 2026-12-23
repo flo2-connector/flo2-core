@@ -33,6 +33,9 @@ section 11). The fields it adds to a tool's reply are read from the one place th
 crates/tools/tests/shared/added.json, and taken off the top of each answer of flo2-core's before it is compared;
 reflow2 gives none of them. The example asks the tool itself, so on such a design the field is there to take off.
 
+A design with a file that only its author is linked to differs in how many defects it has, since flo2-core finds that
+such a file serves nothing (the owner's word of 2026-12-23): `compare-defects.py` counts those files, as explained.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12 hex
 digits of its SHA-256 and, for each answer, whether it matched or differed, with the names of the fields that differ
 (reflow2's field names, never the design's). It exits 1 when any answer differs on a design with no reasoning.

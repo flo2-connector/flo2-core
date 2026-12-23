@@ -147,7 +147,8 @@ pub fn without_added(tool: &str, mut reply: Value) -> Value {
 }
 
 /// The captures that keep each answer whole, as the protocol carried it (build 8, step 7): `captures.rs` reads them, and
-/// `added_one_place.rs` holds them to the same rule.
+/// `added_one_place.rs` holds them to the same rule. [`reflow2_replies`] reads of them only the replies of a tool no other
+/// file holds one of.
 #[allow(dead_code)]
 pub const WHOLE_ANSWERS: [&str; 3] = [
     "reflow2s_own_tests.json",
@@ -207,7 +208,37 @@ pub fn reflow2_replies() -> Vec<(String, Value, String)> {
             walk(&doc, &name, of, &mut out);
         }
     }
+    // A tool none of those files holds a reply of, `import_graph` alone: its replies in the captures kept whole.
+    let held: BTreeSet<String> = out.iter().map(|(tool, _, _)| tool.clone()).collect();
+    for name in WHOLE_ANSWERS {
+        let text = std::fs::read_to_string(folder.join(name)).unwrap();
+        let doc: Value = serde_json::from_str(&text).unwrap();
+        let mut whole = Vec::new();
+        whole_replies(&doc, name, &mut whole);
+        out.extend(
+            whole
+                .into_iter()
+                .filter(|(tool, _, _)| !held.contains(tool)),
+        );
+    }
     out
+}
+
+/// The replies a capture kept whole holds, each with its tool: what the protocol's result carried as data.
+fn whole_replies(v: &Value, file: &str, out: &mut Vec<(String, Value, String)>) {
+    if let (Some(tool), Some(reply)) = (
+        v.get("tool").and_then(Value::as_str),
+        v.pointer("/result/structuredContent"),
+    ) {
+        out.push((tool.to_string(), reply.clone(), file.to_string()));
+    }
+    match v {
+        Value::Object(o) => o.values().for_each(|inner| whole_replies(inner, file, out)),
+        Value::Array(items) => items
+            .iter()
+            .for_each(|inner| whole_replies(inner, file, out)),
+        _ => {}
+    }
 }
 
 /// The top fields reflow2 0.105.0's replies of each tool hold, over every reply of it the files under `captured/`

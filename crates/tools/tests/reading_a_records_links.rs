@@ -567,6 +567,7 @@ fn a_link_from_a_record_to_itself_is_one_link() {
         &doc,
         exchange::ImportOptions::default(),
         &tools::on_exchange::settling(),
+        &mut tools::on_exchange::keeping_earlier(),
         WriterFacts::nobody("a test"),
         Duration::from_secs(10),
     )

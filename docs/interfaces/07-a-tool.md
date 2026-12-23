@@ -107,7 +107,7 @@ and whether flo2-core does is settled from the acceptance checks, as the module 
 |---|---|---|
 | 1 | Find the tool. Ask `hub` where the call is aimed. Stages 2 and 3 run once; stages 4 to 9 run for each design it names; stage 10 runs once, on what `hub` puts together (decided 2026-12-05, [detailed design 12](../detailed-design/12-callpath.md), choice P5) | needed: interface 8 |
 | 2 | Check the arguments; take out the general arguments that are `callpath`'s own | needed: this interface |
-| 3 | Clean hidden characters out of a write's text; refuse an id that holds one | step 4 |
+| 3 | Clean hidden characters out of a write's text; refuse an id that holds one. The document of an import is cleaned by `exchange` as it is read (interface 11, section 4, rule 7) | step 4 |
 | 4 | Read who is calling from the session; for a write, check that the writer is a contributor of this design, that the acting agent is one, and that the design is not served for reading only | needed: interfaces 4 and 9 |
 | 5 | Take a view, or open a batch with the writer's facts | needed: interface 3 |
 | 6 | Run the handler | needed |
@@ -347,6 +347,7 @@ each find it by the tool's name. Each name has one path.
 | What a write's reply says it left unanswered (section 9; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `left_unanswered`"): the one function `callpath`'s stage 12 asks after the field `increment`, handed a view of the commit and what the write changed, which answers the field or nothing and what the reading took of its allowance; the allowance of 96 stored items, the owner's number; and the name of the field | `tools::left_unanswered::after_a_write`, `tools::left_unanswered::ALLOWANCE`, `tools::left_unanswered::FIELD` |
 | What a write's reply says of a function no module delivers ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `with_no_module`"): the one function `callpath`'s stage 12 asks after the field `left_unanswered`, handed a view of the commit and what the write changed, which answers the field or nothing; and the name of the field. Built on 2026-12-18 with step 7 of the increment "a change leaves something owed" | `tools::with_no_module::after_a_write`, `tools::with_no_module::FIELD` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
+| `kinds`' keeping of what an import replaces, as an import is handed it (added 2026-12-23) | `tools::on_exchange::keeping_earlier` |
 | The fixed part of the text a new connection is given, which `callpath` puts the lines that vary in front of (since build 6, step 3; [interface 16](16-the-skill-texts.md), section 2) | `tools::opening::fixed_text` |
 | The hints a reply offers, which `callpath`'s stage 9 asks for (since build 6, step 4; [detailed design 11](../detailed-design/11-tools.md), "Hints"; [detailed design 12](../detailed-design/12-callpath.md), row 9): the hints read off a handler's reply, and their names; the block of at most three put on a reply in what is left of its size; the name the notes beside the content carry them under; what one caller was offered on one design, which `callpath`'s table keeps for each caller and design and does not look inside, with the end-of-batch hints it holds back from that caller, the record of a call and the count of calls refused before a design was named for them; how long an entry holds a hint back; and the end-of-batch hints held back on one call, handed to a handler in the session (section 3) | `tools::hints::offers`, `tools::hints::Offer`, `tools::hints::ids`, `tools::hints::put_block`, `tools::hints::NOTES_KEY`, `tools::hints::Memory`, `tools::hints::Memory::held_back`, `tools::hints::Memory::record`, `tools::hints::Memory::pass`, `tools::hints::BATCH_TIME`, `tools::hints::HeldBack` |
 
@@ -425,6 +426,7 @@ tools::on_checks::findings(view: &View, views: &Views) -> Result<Findings, check
 tools::on_checks::names_raised() -> Vec<checks::FindingName>
 tools::on_checks::propagate::set_out<'a>(design: &Assembled, view: &graph::View, arg: impl Fn(&str) -> Option<&'a Value>) -> Result<Option<Carried>, String>
 tools::on_checks::propagate::size_held(reply: &Value) -> usize
+tools::on_exchange::keeping_earlier() -> impl FnMut(&mut Batch, &Record, &Properties) -> Result<EarlierContent, GraphError>
 tools::on_exchange::settling() -> Vec<SettleRule>
 tools::opening::fixed_text() -> &'static str
 tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String

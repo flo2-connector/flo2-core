@@ -1,6 +1,7 @@
 //! The change event and snapshot unit's tools: `snapshot_before_change` and `add_change_event` (detailed design 6 and
 //! 11), answering as reflow2 0.105.0's `crates/reflow2-mcp/src/tools/temporal_tools.rs` does.
-//! `snapshot_before_change` answers `{prior_snapshot, current}`, each a record or null; `add_change_event` answers
+//! `snapshot_before_change` answers `{prior_snapshot, current}`, each a record or null, and `absorbed_markup` when its
+//! `name` swallowed the reason (`rationale`, an argument of flo2-core's own; interface 10, section 11); `add_change_event` answers
 //! the event, what it changed and answered, and the notes reflow2 adds, with the checksums it accepted when it
 //! named files (asked of `kinds`, not of `set_artifact_checksums`' handler, which shares only the reply's shape).
 
@@ -33,6 +34,9 @@ pub(crate) fn snapshot_before_change(given: &Given<'_>, batch: &mut graph::Batch
                 "current".into(),
                 Value::Object(crate::record::shape(given.design, &recorded.current)),
             );
+            if let Some(markup) = &recorded.absorbed_markup {
+                reply.insert("absorbed_markup".into(), json!(markup));
+            }
             Answer::data(Value::Object(reply))
         }
         Err(r) => refused(r),

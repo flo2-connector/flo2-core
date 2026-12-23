@@ -70,6 +70,7 @@ fn imported(stamp: &Value, export: &Value) -> Assembled {
         &doc,
         ImportOptions::default(),
         &tools::on_exchange::settling(),
+        &mut tools::on_exchange::keeping_earlier(),
         WriterFacts::nobody("graph"),
         Duration::from_secs(10),
     )

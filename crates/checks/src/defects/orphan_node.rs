@@ -1,5 +1,5 @@
-//! A record attached to nothing. A file is an orphan when nothing says what it is for: a release, change, provenance
-//! or epoch link does not count, nor the link that parks it. Any other record of a type that is not left alone is an
+//! A record attached to nothing. A file is an orphan when nothing says what it is for: a release, change, provenance,
+//! author or epoch link does not count, nor the link that parks it. Any other record of a type that is not left alone is an
 //! orphan when it has no link at all and no property names another record, with words and a severity for its type.
 //! A requirement, capability or interface with no links is asked about by the gap checks instead; a project or a
 //! design rule unattached is at rest. A parked record, a review record and a record with a broken reference (the
@@ -7,7 +7,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `heal.rs` (`all_defects`, its orphan rules; `ARTIFACT_BOOKKEEPING`,
 //! `DETECT_ASKS_INSTEAD`, `UNATTACHED_IS_A_RESTING_STATE`, `zero_degree_finding`, `orphan_at`, `ORPHAN_REPAIR`),
-//! with its words. The repair names the parking route in the words `detect_gaps` gives it.
+//! with its words. One change, on the owner's word of 2026-12-23: reflow2 counts a file's link to its author as one that
+//! says what the file is for, so a file written for a person who is named was never found; here it does not count
+//! (interface 10, section 8). The repair names the parking route in the words `detect_gaps` gives it.
 
 use graph::Value;
 use schema::names;
@@ -22,12 +24,13 @@ use crate::reports::gaps::parks_route;
 #[derive(Debug)]
 pub(crate) struct OrphanNode;
 
-/// The links that record a file's history, not what it is for.
+/// The links that record a file's history and who wrote it, not what it is for.
 const ARTIFACT_BOOKKEEPING: &[&str] = &[
     names::link::INCLUDES,
     names::link::CHANGED,
     names::link::YIELDED,
     names::link::AT_EPOCH,
+    names::link::AUTHORED_BY,
 ];
 
 /// The types the gap checks ask about when unlinked, instead.
@@ -78,7 +81,7 @@ impl DefectCheck for OrphanNode {
                     names::record::ARTIFACT,
                     "is attached to nothing — no edge says what it is for \
                      (REALIZES / DOCUMENTS / SPECIFIES / PRODUCES / SATISFIES); \
-                     release, change, provenance and epoch links do not count",
+                     release, change, provenance, author and epoch links do not count",
                     Severity::Warning,
                 ));
             }

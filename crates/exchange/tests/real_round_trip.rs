@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use exchange::{ExportDocument, ImportOptions};
+use exchange::{EarlierContent, ExportDocument, ImportOptions};
 use graph::{Design, WriterFacts};
 
 fn peak_resident_kib() -> Option<u64> {
@@ -37,6 +37,8 @@ fn import_then_export(path: &Path) -> (String, usize, usize, Duration, Duration,
         ImportOptions::default(),
         // No settle table: this round trip reads no settle (the table is `kinds`', handed in by `tools`).
         &[],
+        // Nor does it keep what it replaces, which is `kinds`' too: the design is empty.
+        &mut |_, _, _| Ok(EarlierContent::NothingReplaced),
         WriterFacts::nobody("the round trip"),
         Duration::from_secs(10),
     )

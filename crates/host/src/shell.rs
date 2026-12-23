@@ -278,6 +278,29 @@ fn say_what_landed(report: &Value, place: &Path) {
             eprintln!("  {n}x {key} removed");
         }
     }
+    // Two lines of flo2-core's own (the owner's word of 2026-12-23; interface 10, section 8).
+    if let Some(note) = report["hidden_characters"]["note"].as_str() {
+        eprintln!("{name}: {note} They were in:");
+        for field in strings(&report["hidden_characters"], "fields") {
+            eprintln!("  {field}");
+        }
+        if let Some(more) = report["hidden_characters"]["fields_not_shown"].as_u64() {
+            eprintln!("  … and {more} more");
+        }
+    }
+    if let Some(note) = report["prior_state_preserved"]["note"].as_str() {
+        eprintln!("{name}: {note}");
+        for kept in ["nodes", "not_preserved_nodes"] {
+            let rows = report["prior_state_preserved"][kept].as_array();
+            for row in rows.into_iter().flatten() {
+                let id = row["node_id"].as_str().unwrap_or_default();
+                let where_or_why = row["why"]
+                    .as_str()
+                    .map_or_else(|| strings(row, "preserved_in").join(", "), str::to_string);
+                eprintln!("  {id}: {where_or_why}");
+            }
+        }
+    }
     let changed = counts(report, "properties_changed");
     if !changed.is_empty() {
         eprintln!("{name}: values that changed on nodes the store already held, by Type.property:");

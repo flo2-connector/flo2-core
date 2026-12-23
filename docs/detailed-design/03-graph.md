@@ -287,7 +287,9 @@ every schema fault listed instead of the first one returned (interface 3, rule 6
 [detailed design 8](08-exchange.md), choice X2, the owner agreed that steps 6 and 9 and the link rules run, in an import
 batch, only the rules registered to run on an import too: the four reflow2 runs on its import.) Only `exchange` asks for
 one: the function that opens it is marked for `exchange` alone, and the step-4 check reads the crates' sources for
-any other caller (interface 3, section 8).
+any other caller (interface 3, section 8). An import puts records of its own beside the file's since 2026-12-23, the
+snapshots of what it replaced and the epoch they are pinned to: a new record put by the ordinary put is stamped as any
+write stamps one, and is marked written, not imported.
 
 **The records a batch named.** Every put, change or delete of a record adds its type and id to a list kept with
 the batch, whether or not anything changed (choice G3). `callpath` asks for it to credit the writer before the
@@ -417,7 +419,8 @@ or "everything may have changed" when one was dropped. The limits are choice G7.
 **Cleaning:** reflow2's `sanitize.rs`, kept: three kinds of hidden character are removed (Unicode tag characters,
 bidirectional overrides, hidden formatting), and what was removed is reported by kind. It is offered beside the
 batch as a plain function; `graph` does not call it on a write. `exchange` and `callpath` call it (decided
-2026-12-03).
+2026-12-03). `callpath` cleaned what a write sends with it from the start; `exchange` only counted what a document held,
+as reflow2 does, until 2026-12-23, and cleans it since (interface 11, section 4, rule 7).
 
 **A record's content hash:** reflow2's function, unchanged: SHA-256 over the properties as JSON in name order,
 stamps left out, written `sha256:` and hex (choice G8).

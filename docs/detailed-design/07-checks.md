@@ -106,9 +106,11 @@ unrealized finding on one capability runs, and the set is sorted.
 
 A finding with an accepted acknowledgement (the decision `decision:ack:` and the finding's id without `gap:`) is
 taken out of the set, as reflow2 does. Parking is read by the checks that honour it, from the record's governing
-link. reflow2 lists eleven names as readers of parking, ten gap checks' and the defect check `orphan_node`'s;
-`detect_gaps` marks their rows `parks: true` and gives the parking sentence once, and `gap_to_prompt` phrases such
-a finding from its description with the sentence after it.
+link. (A file is found by `orphan_node` when nothing says what it is for; since 2026-12-23, on the owner's word, a
+link to its author does not say it, where reflow2 counts it as one that does.) reflow2 lists eleven names as readers
+of parking, ten gap checks' and the defect check `orphan_node`'s; `detect_gaps` marks their rows `parks: true` and
+gives the parking sentence once, and `gap_to_prompt` phrases such a finding from its description with the sentence
+after it.
 
 ### The shared results of one run
 

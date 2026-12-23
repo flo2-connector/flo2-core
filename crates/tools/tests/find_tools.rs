@@ -345,6 +345,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("set_decision_status", "argument scheduled_for added"),
     ("set_requirement_lineage", "summary"),
     ("set_requirement_status", "argument scheduled_for added"),
+    ("snapshot_before_change", "argument rationale added"),
     ("upstream_status", "summary"),
 ];
 

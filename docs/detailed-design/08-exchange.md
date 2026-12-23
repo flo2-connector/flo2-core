@@ -30,12 +30,15 @@ One crate, `exchange`.
 | `document.rs` | the export document: its fields, reading it, writing it in reflow2's order (types by name, records by id, links by type and ends, every name sorted), pretty-printed with a closing newline, and its content hash (SHA-256 of the compact sorted JSON of the design's id, records and links) | `export.rs` types, `content_hash` |
 | `export.rs` | writing the document from one view; leaving out an artifact's checksum when it equals its current acceptance, and saying so; and a design's content fingerprint, worked out through the same function (added 2026-12-22, for `hub`) | `export.rs` `export_graph_carrying`, `current_acceptances` |
 | `import.rs` | reading a document into one import batch: every fault collected; `merge`, `add_only`, `proposals_only`, `check_only`, `accept_newer`; links with a missing end skipped and named; the report. The table of which stored values settle intent, which `proposals_only` and the report's count of records arriving settled without a signature need, is handed in by `tools` from `kinds`' definitions and never copied here (decided 2026-12-08) | `export.rs` `import_document`; `intent.rs` `SETTLING`, `newly_settles` |
+| `clean.rs` | the hidden characters taken out of each text a record's or a link's properties hold, with `graph`'s function, and what was taken out and from where; the fault for an id that holds one (added 2026-12-23) | `write_sanitize.rs` `scan_export`, which only reports |
+| `kept.rs` | what an import says of the content it replaced, and the shape of the function that keeps it, handed in by `tools` from `kinds` (added 2026-12-23) | none |
 | `conversions.rs` | the one-time conversions: the older author link, the older link from an artifact to a verification, a whole number in a property declared as a fraction, an artifact's left-out checksum put back, and the paired property and link brought into step | `narrowing.rs` `EDGE_REWRITES`, `graph.rs` `normalize_authored_by_props`, `widen_ints_for_float_props`, `export.rs` `fill_accepted_checksum`, `twins.rs` `repair_stored_twins` |
 | `layout.rs` | the document of a design laid out as one file for each record and link, made of the files as they are handed in; each fault in reflow2's words (added 2026-12-22, build 8, step 12, for a design pinned on a person's own machine). It opens no file, and nothing is imported from a folder or written to one (X3) | `item_layout.rs` `parse_item`, `assemble` |
 
 The public types: `ExportDocument`, `ImportOptions` (reflow2's arguments, and since 2026-12-20 the call's stop
 signal beside them), `ImportReport` (what was written,
-converted, filled in, skipped, and for a check what would have been written and refused), and `ExchangeError`.
+converted, filled in, skipped, taken out and kept, and for a check what would have been written and refused), and
+`ExchangeError`.
 
 ```mermaid
 flowchart LR
@@ -94,7 +97,8 @@ reflow2's order of steps, in one import batch:
    document written by a later version unless `accept_newer`.
 2. If the design is empty, take the document's id. In reflow2 this is written to a file before the batch and is
    not undone if the import then fails; here the id is written in the same batch, so it is.
-3. Each record in the document's order: the fault for `add_only` if the design holds it; the left-out checksum put
+3. Each record in the document's order: the fault for `add_only` if the design holds it; the fault for an id that holds
+   a hidden character, and the hidden characters taken out of its texts (since 2026-12-23); the left-out checksum put
    back; with `merge`, the stored properties the document leaves out kept; the document's stamps kept, and none
    made up when it states none (since 2026-12-17 the two newer times among them, handed to `graph` in
    `ImportedTimes`; `graph` believes each only when it reads as a time, raises the design's newest to it, and
@@ -107,13 +111,30 @@ reflow2's order of steps, in one import batch:
 5. Each link: each end's type taken from the document's own record with that id (the last, in the document's
    order), else from the design (the first type by name holding it), as reflow2's import takes them, and handed
    to `graph` with the link (decided 2026-12-08); skipped and named if an end is in neither the document nor the
-   design; the older author link and
+   design; its texts cleaned as a record's are, and an end that holds a hidden character a fault; the older author link and
    the older artifact link converted; the fault for `add_only`; checked against the schema; the registered rules
    of choice X2. A link from a record to itself that its type does not allow is kept, as the document holds it,
    and named.
 6. The paired properties and links brought into step, inside the batch.
-7. Any fault: a check reports, an import is refused, and nothing is written. Otherwise the batch commits; with
-   `check_only` it is always let go of.
+7. Any fault: a check reports, an import is refused, and nothing is written.
+8. What each record of the design that lost something held before is kept, by the function handed in (since 2026-12-23;
+   interface 11, section 4, rule 11). It is last, so that a snapshot the document brings counts and is not written over;
+   the record as it was is read from the view the batch writes over. Then the batch commits; with `check_only` it is
+   always let go of.
+
+Steps 3, 5 and 8 on an import that replaces much: a made-up design of 10,018 records and 87,575 links, in release on the
+test machine, 2026-12-23, in seconds, before the two changes of that day and after.
+
+| The import | In memory, before | after | On disk, before | after |
+|---|---|---|---|---|
+| into an empty design | 1.19 | 1.23 | 1.31 | 1.35 |
+| again, unchanged | 0.70 | 0.83 | 1.08 | 1.13 |
+| one name in ten replaced (984 records kept) | 0.78 | 1.15 | 1.11 | 1.32 |
+| every name replaced (9,827 records kept) | 0.98 | 2.20 | 1.58 | 3.70 |
+
+The text is read for hidden characters inside the import now, where the handler read it afterwards, so a part of each
+"after" is not new to a caller. The last row writes a snapshot, with its links, for almost every record of the design:
+as many records again as the file holds (`crates/tools/tests/import_timing.rs`, run by hand).
 
 The call's stop signal (interface 9, rule 7), handed in `ImportOptions::stop`, is put around the import batch
 and the view it writes over, and is looked at before the walk begins and before each record and link of steps 3
@@ -183,6 +204,10 @@ Its own tests:
 - a failed import leaves the design's id as it was (section 3, step 2);
 - an imported record carries no author link the document did not hold (X1);
 - an export to an existing file without `overwrite` writes nothing (X3);
+- hidden characters are taken out and named, an id that holds one is a fault, and the same document again changes
+  nothing; what an import replaced is asked to be kept, all counted and ten named; and into an empty design nothing is
+  asked, and what is stored is the document (2026-12-23, `interface_11.rs`; with `kinds`' own keeping,
+  `crates/tools/tests/exchange_handlers.rs`);
 - the two newer times (2026-12-17, two tests of `interface_11.rs`): `export`, of records that hold them, names
   neither and has the content hash main gave the same records before they were kept, without `stamps` and with
   `stamps` (on a design written with the clock standing still, so main's times are known), and each is byte for

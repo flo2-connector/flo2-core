@@ -1,13 +1,14 @@
 //! Stage 3: a write's text cleaned of hidden characters; an id holding one refused (detailed design
 //! 12, file `clean.rs`). Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/write_sanitize.rs`
-//! (`clean_arguments`), with `graph`'s cleaning function. reflow2's scan of an export is `exchange`'s.
+//! (`clean_arguments`), with `graph`'s cleaning function. The document of an import is `exchange`'s to clean.
 
 use graph::{SanitizeReport, sanitize_text};
 use serde_json::{Value, json};
 
 /// Write tools whose arguments are NOT cleaned here, each with its reason.
-/// `import_graph` carries a whole export, which is stored as given and
-/// reported on by [`scan_export`].
+/// `import_graph` carries a whole export, or the path of one, whose texts
+/// `exchange` cleans as it reads them, by the same function, and reports
+/// on in the import's own reply; reflow2 stores it as given.
 pub(crate) const NOT_CLEANED: &[&str] = &["import_graph"];
 
 /// At most this many field paths are named in a reply; the rest are counted.

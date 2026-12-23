@@ -133,6 +133,7 @@ fn imported(doc: &ExportDocument, folder: &std::path::Path) -> Assembled {
         doc,
         ImportOptions::default(),
         &tools::on_exchange::settling(),
+        &mut tools::on_exchange::keeping_earlier(),
         WriterFacts::nobody("timing"),
         Duration::from_secs(60),
     )

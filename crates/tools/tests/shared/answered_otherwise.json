@@ -705,6 +705,19 @@
       "refuses": "Validation error on GraphExport.nodes/edges: 1 item(s) in this document are invalid, and NOTHING was written",
       "why": "both refuse the import. The status of the record is no value of the list and the call names nobody to sign: flo2-core says the first, and reflow2 the second, that the call would settle intent",
       "where": "section 8: A hosted import that names"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "a_write_is_cleaned_of_hidden_characters::an_import_stores_its_document_as_given_and_reports_what_it_holds",
+      "label": "call 1",
+      "answers": [
+        {
+          "at": "/node/properties/statement",
+          "is": "pump must hold pressure"
+        }
+      ],
+      "why": "the import before it took the hidden characters out of the statement, where reflow2 stored them",
+      "where": "section 8: An import stores its"
     }
   ]
 }

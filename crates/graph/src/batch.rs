@@ -770,7 +770,14 @@ impl Batch {
             facts: &self.facts,
         })?;
         // 7. The write: the value with its stamps, `id_types` on the first write, the index entries that moved.
-        self.write_record(code, name, id, &record.properties, old.as_ref(), times)?;
+        self.write_record(
+            code,
+            name,
+            id,
+            &record.properties,
+            old.as_ref(),
+            (times, list_faults),
+        )?;
         // 8. The paired links follow their properties.
         self.keep_pairs(name, id, &record.properties, old.as_ref().map(|(_, p)| p))?;
         // 9. The "after a write" rules.
@@ -782,7 +789,9 @@ impl Batch {
         Ok(Some(WriteOutcome { undeclared, fields }))
     }
 
-    /// Write a record's keys. A write that changes no property keeps its stamps and writes nothing.
+    /// Write a record's keys. A write that changes no property keeps its stamps and writes nothing. `brought` is the
+    /// times a file brings and whether the record is a file's: one an import batch makes that no file states, such as
+    /// the snapshot of what the import replaced, is written here and now, and stamped so.
     fn write_record(
         &mut self,
         code: [u8; CODE_LEN],
@@ -790,7 +799,7 @@ impl Batch {
         id: &str,
         properties: &Properties,
         old: Option<&(Stamps, Properties)>,
-        times: Option<&ImportedTimes>,
+        (times, from_a_file): (Option<&ImportedTimes>, bool),
     ) -> Result<(), GraphError> {
         let changed = old.is_none_or(|(_, before)| before != properties);
         let old_stamps = old.map(|(stamps, _)| stamps);
@@ -805,7 +814,7 @@ impl Batch {
                     .iter()
                     .any(|property| before.get(property) != properties.get(property))
             });
-        let stamps = if self.is_import() {
+        let stamps = if self.is_import() && (from_a_file || old.is_some()) {
             let stamps =
                 stamps::stamps_for_import(old_stamps, changed, times, words_changed, &mut || {
                     self.a_later_time()

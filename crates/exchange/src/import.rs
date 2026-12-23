@@ -9,6 +9,10 @@
 //! reflow2's order of steps: the later-version refusal; the id an empty design takes; each record in the file's
 //! order; the names that name nothing; each link; the paired properties and links brought into step; then, on any
 //! fault, a check reports and an import is refused with nothing written. Every fault is collected.
+//!
+//! Two steps are not reflow2's (the owner's word of 2026-12-23; interface 10, section 8). Hidden characters are taken
+//! out of each record's and link's texts as they are read, and an id that holds one is a fault (`clean.rs`). And once
+//! the whole document is in the batch, what each record it changed held before is kept (`kept.rs`).
 
 use schema::names;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -22,12 +26,16 @@ use graph::{
 use serde::Serialize;
 
 use crate::ExchangeError;
+use crate::clean::{HiddenCharacters, Taken, hidden_in_a_named_id, hidden_in_an_id};
 use crate::conversions::{
     self, LinkKey, TakenAway, TwinRepairs, authored_roles, declared_refs, edge_rewrite_for,
     fill_accepted_checksum, named_replacement, normalize_authored_by, retired_node_type_hint,
     widen_whole_numbers,
 };
-use crate::document::{ExportDocument, READS_AND_WRITES_AS, current_acceptances, is_newer};
+use crate::document::{
+    ExportDocument, ExportedEdge, READS_AND_WRITES_AS, current_acceptances, is_newer,
+};
+use crate::kept::{KeepEarlier, PriorStatePreserved};
 
 /// reflow2's import arguments (interface 11, section 4), and the call's stop signal beside them.
 #[derive(Debug, Clone, Default)]
@@ -125,6 +133,12 @@ pub struct ImportReport {
     /// What the removals mean.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub removed_note: Option<String>,
+    /// The records the design held whose content the import replaced, and where what they held is kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prior_state_preserved: Option<PriorStatePreserved>,
+    /// The hidden characters taken out of the document's texts, and from which fields.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hidden_characters: Option<HiddenCharacters>,
     /// The steps of a line of reasoning the file holds, stored and not evaluated.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reasoning_steps: Option<ReasoningSteps>,
@@ -377,9 +391,9 @@ fn removed_note(
          held. A document states each node whole, so what it leaves out is removed: that is how \
          an export→import round trip reproduces a design and how a document drops a property. \
          `properties_removed` counts them by Type.property and `removed_from` names a few. If \
-         the document was meant to EDIT those nodes, restore them from your last export, then \
-         import with `merge: true` (or write the edits with create_nodes), which keeps what a \
-         call leaves out."
+         the document was meant to EDIT those nodes, put back what they held from the snapshots \
+         `prior_state_preserved` tells of, then import with `merge: true` (or write the edits \
+         with create_nodes), which keeps what a call leaves out."
     ))
 }
 
@@ -459,14 +473,16 @@ fn later_version_refusal(written_by: &str) -> String {
 
 /// Import `doc` into `design`, in one import batch opened here, waiting up to `wait` for the design. Faults are
 /// collected; on any, nothing is written: a check reports them and an import is refused with all of them. A check
-/// always lets its batch go. `settling` is the table of which stored values settle intent, handed in from `kinds`
-/// (see [`SettleRule`]). An import whose stop signal is raised before its commit lets the batch go and ends with
+/// always lets its batch go. `settling` is the table of which stored values settle intent, and `keep` keeps what a
+/// record held once the document replaced some of it: both are handed in from `kinds` (see [`SettleRule`] and
+/// [`KeepEarlier`]). An import whose stop signal is raised before its commit lets the batch go and ends with
 /// [`GraphError::Stopped`], having written nothing.
 pub fn import(
     design: &Design,
     doc: &ExportDocument,
     options: ImportOptions,
     settling: &[SettleRule],
+    keep: &mut KeepEarlier<'_>,
     facts: WriterFacts,
     wait: Duration,
 ) -> Result<ImportReport, ExchangeError> {
@@ -492,7 +508,7 @@ pub fn import(
     batch.set_stop(options.stop.clone());
     // The writer is held, so the last commit is the batch's own base: the design before the import.
     let base = design.view().with_stop(options.stop.clone());
-    let outcome = walk(design, &base, &mut batch, doc, &options, settling);
+    let outcome = walk(design, &base, &mut batch, doc, &options, settling, keep);
     match outcome {
         // Stopped before its commit: whatever the walk found, nothing is written.
         _ if options.stop.is_raised() => {
@@ -510,6 +526,15 @@ pub fn import(
     }
 }
 
+/// The checksum each file's current acceptance recorded, cleaned as the link that carries it is.
+fn clean_acceptances(edges: &[ExportedEdge]) -> BTreeMap<String, (String, Option<String>)> {
+    let clean = |text: String| graph::sanitize_text(&text).0.into_owned();
+    current_acceptances(edges)
+        .into_iter()
+        .map(|(id, (checksum, basis))| (id, (clean(checksum), basis.map(clean))))
+        .collect()
+}
+
 #[allow(clippy::too_many_lines)]
 fn walk(
     design: &Design,
@@ -518,10 +543,14 @@ fn walk(
     doc: &ExportDocument,
     options: &ImportOptions,
     settling: &[SettleRule],
+    keep: &mut KeepEarlier<'_>,
 ) -> Result<ImportReport, ExchangeError> {
     let schema = schema::the_schema();
     // Stopped before the walk begins: nothing is read, not even whether the design holds one.
     still_going(options)?;
+
+    let mut faults: Vec<String> = Vec::new();
+    let mut hidden = Taken::default();
 
     // An empty design takes the file's id, inside the batch.
     let mut adopted_identity = None;
@@ -530,6 +559,9 @@ fn walk(
         .iter()
         .any(|t| base.count_records(Some(t)).unwrap_or(0) > 0);
     if !holds_a_design && !doc.graph_id.is_empty() && design.identity().id != doc.graph_id {
+        if let Some(fault) = hidden_in_an_id("the design's id", &doc.graph_id) {
+            faults.push(format!("graph_id {}: {fault}", doc.graph_id));
+        }
         if options.check_only {
             would_adopt_identity = Some(doc.graph_id.clone());
         } else {
@@ -581,14 +613,15 @@ fn walk(
         }
     }
 
-    let mut faults: Vec<String> = Vec::new();
     let mut materialized: BTreeMap<String, usize> = BTreeMap::new();
     let mut pending_refs: Vec<(&str, String, String)> = Vec::new();
-    let accepted = current_acceptances(&doc.edges);
+    let accepted = clean_acceptances(&doc.edges);
     let mut properties_removed: BTreeMap<String, usize> = BTreeMap::new();
     let mut properties_changed: BTreeMap<String, usize> = BTreeMap::new();
     let mut removed_from: Vec<String> = Vec::new();
     let mut nodes_losing = 0usize;
+    // The records of the design whose content the document replaced, as `(type, id)`, in its order.
+    let mut replaced: Vec<(&str, &str)> = Vec::new();
     let mut taken: Vec<TakenAway> = Vec::new();
 
     for (index, n) in doc.nodes.iter().enumerate() {
@@ -605,7 +638,17 @@ fn walk(
             types.insert(n.node_id.as_str(), held_as);
             continue;
         }
+        if let Some(fault) = hidden_in_an_id("its id", &n.node_id) {
+            faults.push(format!("nodes[{index}] {}: {fault}", n.node_id));
+        }
         let mut stated = n.properties.clone();
+        let def = schema.record_type(&n.node_type);
+        if let Some(def) = def {
+            for fault in hidden_in_a_named_id(&def.properties, &stated) {
+                faults.push(format!("nodes[{index}] {}: {fault}", n.node_id));
+            }
+        }
+        hidden.clean(&format!("node {}", n.node_id), &mut stated);
         fill_accepted_checksum(&n.node_type, &n.node_id, &mut stated, &accepted);
         let before: Option<Properties> = if held_as.as_deref() == Some(n.node_type.as_str()) {
             batch
@@ -614,6 +657,12 @@ fn walk(
         } else {
             None
         };
+        // An id records of two types hold is reported as the first type's alone, as reflow2 does; what the other's
+        // held is kept all the same.
+        let held_by_another_type_too = held_as.is_some()
+            && before.is_none()
+            && def.is_some()
+            && base.record(&n.node_type, &n.node_id)?.is_some();
         let mut props = stated.clone();
         if options.merge
             && let Some(before) = &before
@@ -622,7 +671,6 @@ fn walk(
                 props.entry(k.clone()).or_insert_with(|| v.clone());
             }
         }
-        let def = schema.record_type(&n.node_type);
         if let Some(def) = def {
             for (prop, target) in declared_refs(&def.properties, &props) {
                 pending_refs.push((n.node_id.as_str(), prop, target));
@@ -683,7 +731,13 @@ fn walk(
                             .or_insert(0) += 1;
                     }
                 }
+                if held_by_another_type_too {
+                    replaced.push((n.node_type.as_str(), n.node_id.as_str()));
+                }
                 if let Some(before) = &before {
+                    if before.iter().any(|(key, was)| stored.get(key) != Some(was)) {
+                        replaced.push((n.node_type.as_str(), n.node_id.as_str()));
+                    }
                     let mut lost: Vec<&str> = Vec::new();
                     for (key, was) in before {
                         match stored.get(key) {
@@ -741,6 +795,14 @@ fn walk(
     let mut from_file: HashSet<LinkKey> = HashSet::new();
     for (index, e) in doc.edges.iter().enumerate() {
         still_going(options)?;
+        for (end, id) in [("from_id", &e.from_id), ("to_id", &e.to_id)] {
+            if let Some(fault) = hidden_in_an_id(&format!("its `{end}`"), id) {
+                faults.push(format!(
+                    "edges[{index}] {} {} -> {}: {fault}",
+                    e.edge_type, e.from_id, e.to_id
+                ));
+            }
+        }
         let from = match types.get(e.from_id.as_str()) {
             Some(t) => Some(t.clone()),
             None => existing.type_of(&e.from_id)?,
@@ -757,6 +819,18 @@ fn walk(
             continue;
         };
         let mut props = e.properties.clone();
+        if let Some(def) = schema.link_type(&e.edge_type) {
+            for fault in hidden_in_a_named_id(&def.properties, &props) {
+                faults.push(format!(
+                    "edges[{index}] {} {} -> {}: {fault}",
+                    e.edge_type, e.from_id, e.to_id
+                ));
+            }
+        }
+        hidden.clean(
+            &format!("edge {} {} {}", e.from_id, e.edge_type, e.to_id),
+            &mut props,
+        );
         if e.edge_type == names::link::AUTHORED_BY {
             normalize_authored_by(&mut props);
         }
@@ -891,6 +965,7 @@ fn walk(
             migrated_edges,
             dangling_node_refs,
             self_loops_kept,
+            hidden_characters: hidden.said(true),
             reasoning_steps: reasoning_steps(doc, true),
             ..ImportReport::default()
         });
@@ -912,6 +987,21 @@ fn walk(
         {
             settled_without_approver.push(settle);
         }
+    }
+
+    // With the whole document in, so that a snapshot it brings is neither written over nor taken twice.
+    let mut kept = PriorStatePreserved::default();
+    let mut seen: HashSet<(&str, &str)> = HashSet::new();
+    for (node_type, id) in replaced {
+        still_going(options)?;
+        if !seen.insert((node_type, id)) {
+            continue;
+        }
+        let (Some(prior), Some(now)) = (base.record(node_type, id)?, batch.record(node_type, id)?)
+        else {
+            continue;
+        };
+        kept.add(id, keep(batch, &prior, &now.properties)?);
     }
 
     let written = WouldWrite {
@@ -944,93 +1034,9 @@ fn walk(
         properties_removed,
         properties_changed,
         removed_from,
+        prior_state_preserved: kept.said(options.check_only),
+        hidden_characters: hidden.said(options.check_only),
         reasoning_steps: reasoning_steps(doc, options.check_only),
         settled_without_approver,
     })
-}
-
-// ---- hidden characters ----------------------------------------------------------------------------------------
-
-/// At most this many fields are named; the rest are counted.
-const FIELDS_SHOWN: usize = 20;
-
-fn child(path: &str, key: &str) -> String {
-    if path.is_empty() {
-        key.to_string()
-    } else {
-        format!("{path}.{key}")
-    }
-}
-
-fn scan_value(
-    value: &Value,
-    path: &str,
-    report: &mut graph::SanitizeReport,
-    fields: &mut Vec<String>,
-) {
-    match value {
-        Value::String(s) => {
-            let (_, found) = graph::sanitize_text(s);
-            if !found.is_clean() {
-                report.merge(&found);
-                fields.push(path.to_string());
-            }
-        }
-        Value::List(items) => {
-            for (i, item) in items.iter().enumerate() {
-                scan_value(item, &format!("{path}[{i}]"), report, fields);
-            }
-        }
-        Value::Map(map) => {
-            for (key, item) in map {
-                scan_value(item, &child(path, key), report, fields);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// What a document holds in hidden characters, by record and link field, without changing it; `None` when it
-/// holds none (reflow2's `write_sanitize::scan_export`). An import stores a document as given, because an export's
-/// content is its identity, and its reply says what it found.
-pub fn scan_hidden_characters(doc: &ExportDocument) -> Option<serde_json::Value> {
-    let mut report = graph::SanitizeReport::default();
-    let mut fields = Vec::new();
-    for n in &doc.nodes {
-        scan_value(
-            &Value::String(n.node_id.clone()),
-            &format!("node {}.node_id", n.node_id),
-            &mut report,
-            &mut fields,
-        );
-        let path = format!("node {}", n.node_id);
-        for (key, item) in &n.properties {
-            scan_value(item, &child(&path, key), &mut report, &mut fields);
-        }
-    }
-    for e in &doc.edges {
-        let path = format!("edge {} {} {}", e.from_id, e.edge_type, e.to_id);
-        for (key, item) in &e.properties {
-            scan_value(item, &child(&path, key), &mut report, &mut fields);
-        }
-    }
-    if report.is_clean() {
-        return None;
-    }
-    let shown: Vec<&String> = fields.iter().take(FIELDS_SHOWN).collect();
-    let mut out = serde_json::json!({
-        "fields": shown,
-        "note": format!(
-            "This document holds hidden characters: {}. They make text read differently to a \
-             person than to a machine. The import stored the document exactly as given, \
-             because an export's content is its identity; clean them in the source and import \
-             it again if they should not be there.",
-            report.describe()
-        ),
-    });
-    out["found"] = serde_json::json!(report);
-    if fields.len() > FIELDS_SHOWN {
-        out["fields_not_shown"] = serde_json::json!(fields.len() - FIELDS_SHOWN);
-    }
-    Some(out)
 }

@@ -9,7 +9,7 @@ use exchange::{ExportDocument, ImportOptions, ItemLayout};
 use hub::finder::Exported;
 
 use crate::assemble::Assembled;
-use crate::on_exchange::settling;
+use crate::on_exchange::{keeping_earlier, settling};
 
 /// The document of an export, a file or a folder of them, whichever program wrote it.
 #[derive(Debug)]
@@ -65,8 +65,16 @@ impl Export {
         let nobody = graph::WriterFacts::nobody("a pinned design is read, not written");
         // The design is this call's own: no other writer is waited for.
         let wait = std::time::Duration::ZERO;
-        exchange::import(design.design(), &self.0, options, &settling(), nobody, wait)
-            .map_err(|e| e.to_string())?;
+        exchange::import(
+            design.design(),
+            &self.0,
+            options,
+            &settling(),
+            &mut keeping_earlier(),
+            nobody,
+            wait,
+        )
+        .map_err(|e| e.to_string())?;
         let index = design.search();
         index.wait_confirmed().map_err(|e| e.to_string())?;
         // The index of a design just read is always new, which is no news to who asks: the report of it, which the

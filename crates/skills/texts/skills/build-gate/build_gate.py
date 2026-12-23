@@ -300,6 +300,13 @@ def main() -> int:
             lossy = check_round_trip(doc, back, whole=not integrity)
         except CallFailed as e:
             lossy = f"ROUND TRIP  the design could not be exported again after import: {e}"
+        hidden = find_key(imported, "hidden_characters")
+        if lossy and isinstance(hidden, dict):
+            more = hidden.get("fields_not_shown")
+            lossy += (" The import takes hidden characters out of a design's words, and took some out of: "
+                      + ", ".join(hidden.get("fields", [])) + (f" (+{more} more)" if more else "")
+                      + ". Read those fields; import the export into the design and export it once more, and the two "
+                        "agree.")
         if lossy:
             failures.append(lossy)
 

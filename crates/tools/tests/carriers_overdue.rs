@@ -334,6 +334,7 @@ fn an_import_clears_the_marks() {
             ..ImportOptions::default()
         },
         &tools::on_exchange::settling(),
+        &mut tools::on_exchange::keeping_earlier(),
         WriterFacts::nobody("a test"),
         Duration::from_secs(10),
     )

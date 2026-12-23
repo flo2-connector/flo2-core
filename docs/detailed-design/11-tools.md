@@ -147,7 +147,7 @@ Three tests hold it. `crates/tools/tests/the_served_list.rs` compares each of th
 own published entry, the file reflow2 keeps for each tool in `tools/toolsnaps/`, copied byte for byte from its tag
 into `crates/tools/tests/reflow2-0.105.0/toolsnaps/`. Every difference is named there with its reason, tool by tool
 and place by place: the one argument not taken, the six added to one tool, `working_on` on every tool that writes,
-and the 56 places (descriptions, arguments, `$defs` and one reply shape) whose words are said otherwise because they
+and the 68 places (descriptions, arguments, `$defs` and one reply shape) whose words are said otherwise because they
 name a tool flo2-core does not keep, a link it draws only as a `draw_edges` item, or a reading of a line of
 reasoning, or say what flo2-core does not do; and, since 2026-12-23, the places where the program's own name is all
 that differs, read from `OWN_NAME`. The
@@ -163,8 +163,9 @@ while both forms are made into the reply on a design of 1,000 records. `names_on
 so the words of `member` are read for a tool that is not kept, as the skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-23 with the 74 tools: 291,874 bytes in the plain form and 337,560 in a hub's, `member` adding 45,686
-(291,980 and 337,666 the day before, when the descriptions still called the program reflow2; 292,136 and 337,822
+2026-12-23 with the 74 tools: 292,219 bytes in the plain form and 337,905 in a hub's, `member` adding 45,686
+(291,874 and 337,560 earlier that day, before the descriptions said what flo2-core does with a checksum and an import and
+`snapshot_before_change` took its `rationale`; 291,980 and 337,666 the day before, when the descriptions still called the program reflow2; 292,136 and 337,822
 earlier on 2026-12-22, when some descriptions still named a skill that is not served; 283,891 and 328,328 with the
 72 tools of build 7, step 6; 279,307 and 322,510 with the 70 tools of build 6). The design states no limit on it:
 interface 10, section 9, asks that it be measured and brought to the owner if it is too large for an agent's

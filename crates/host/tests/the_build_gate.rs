@@ -207,6 +207,23 @@ fn the_gate_passes_a_design_that_describes_its_build_and_fails_each_way_it_does_
         said(&edited)
     );
     assert!(!said(&edited).contains("ROUND TRIP"), "{}", said(&edited));
+
+    // An export whose words hold a hidden character does not come back as it is, and the gate says why and from where.
+    std::fs::write(
+        &file,
+        kept.replace("The build checks", "The build\u{200B} checks"),
+    )
+    .unwrap();
+    let hidden = gate(&repo, &run, &["--gap-threshold", "1.1"]);
+    assert_eq!(hidden.status.code(), Some(1), "{}", said(&hidden));
+    let round_trip = said(&hidden);
+    let round_trip = round_trip.lines().find(|line| line.contains("ROUND TRIP"));
+    let round_trip = round_trip.unwrap_or_else(|| panic!("{}", said(&hidden)));
+    assert!(
+        round_trip.contains("The import takes hidden characters out"),
+        "{round_trip}"
+    );
+    assert!(round_trip.contains(".statement"), "{round_trip}");
     std::fs::write(&file, &kept).unwrap();
 
     // A branch that writes its export once passes; twice, the second does not link to the one the branch replaced.

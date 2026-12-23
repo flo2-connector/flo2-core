@@ -15,7 +15,11 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use exchange::{ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen};
+use exchange::{
+    EarlierContent, ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen,
+};
+use graph::{Batch, GraphError, Properties, Record};
+use kinds::common::keep_prior::{BeforeAnImport, Kept};
 use kinds::common::owners_word;
 use serde_json::{Map, Value, json};
 
@@ -39,6 +43,21 @@ pub fn settling() -> Vec<SettleRule> {
             },
         })
         .collect()
+}
+
+/// `kinds`' keeping of a record's earlier content, as `exchange` is handed it for each import: the one every revise
+/// keeps by, so an import keeps what it replaces as any write does (the owner's word of 2026-12-23; interface 11,
+/// section 4, rule 11).
+pub fn keeping_earlier()
+-> impl FnMut(&mut Batch, &Record, &Properties) -> Result<EarlierContent, GraphError> {
+    let mut before = BeforeAnImport::default();
+    move |batch, prior, now| {
+        Ok(match before.keep(batch, prior, now)? {
+            Kept::NothingReplaced => EarlierContent::NothingReplaced,
+            Kept::In(snapshots) => EarlierContent::KeptIn(snapshots),
+            Kept::Not(why) => EarlierContent::NotKept(why),
+        })
+    }
 }
 
 /// How long an import waits for the design before it answers "busy" (`callpath`'s choice P1).
@@ -488,13 +507,21 @@ pub(crate) fn import_graph(
         stop,
     };
     let check_only = options.check_only;
-    let report = match exchange::import(design, &doc, options, &settling(), facts, IMPORT_WAIT) {
+    let imported = exchange::import(
+        design,
+        &doc,
+        options,
+        &settling(),
+        &mut keeping_earlier(),
+        facts,
+        IMPORT_WAIT,
+    );
+    let report = match imported {
         Ok(report) => report,
         Err(exchange::ExchangeError::Graph(e)) => return Err(e),
         Err(e) => return Ok(Answer::BadArguments(e.to_string())),
     };
-    let hidden = exchange::scan_hidden_characters(&doc);
-    let mut reply = if check_only {
+    let reply = if check_only {
         match checked_reply(report) {
             Ok(reply) => reply,
             Err(words) => return Ok(Answer::Failure(words)),
@@ -509,8 +536,5 @@ pub(crate) fn import_graph(
         report_unsigned(&mut reply, &unsigned);
         reply
     };
-    if let Some(found) = hidden {
-        reply.insert("hidden_characters".into(), found);
-    }
     Ok(Answer::data(Value::Object(reply)))
 }

@@ -1056,8 +1056,9 @@ for a test. A release build has no such seam.
   11). flo2.io's script that times `loop_status` runs `--read-only --graph-path … --call` and judges 0, 1 and 2
   (read from its source); that is kept.
 - **`--import FILE`** (or `-`): the `import_graph` tool through `callpath`, with the path. So the write's batch,
-  the writer's checks and the cleaning all apply. reflow2's shell import calls the library directly and skips
-  them (`main.rs` 2374-2387).
+  the writer's checks and the cleaning all apply. What was taken out of the document, and which records' earlier
+  content was kept and where, are said on the error stream beside reflow2's lines (2026-12-23). reflow2's shell
+  import calls the library directly and skips them (`main.rs` 2374-2387).
 - **`--export`**: the `export_graph` tool through `callpath`, with the document printed.
 
 ### The plugin files (R9)

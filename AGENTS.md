@@ -48,7 +48,10 @@ tools), stops with a grace, and is packaged as a container and as release files.
 2026-12-22, after an unchanged copy of flo2.io's gateway served made-up designs through flo2-core.
 
 The owner accepted flo2-core on 2026-12-23, at main 83473cb, from docs/differences-from-reflow2.md, and since that
-day every text it serves calls the program flo2-core.
+day every text it serves calls the program flo2-core. The same day four faults copied from reflow2 were fixed (a file
+only its author is linked to, what an import replaces and the hidden characters it brings, a reason for a change), each a
+named difference on that page. A design whose stored words hold hidden characters no longer comes back byte for byte
+from an export and an import.
 
 **The build under way is build 8 of 8.** Each
 interface document and detailed design says, in the line under its status, whether its module holds code and which

@@ -119,7 +119,10 @@ not run (no export, no flo2-core program) — also loud, never a silent pass.
 - **ROUND TRIP** — the committed export does not survive being imported and written back out:
   nodes, edges or properties come back different. **This is the one finding here whose cause may
   not be yours**, so diagnose before you touch anything. If it names *properties* on nodes you
-  never edited, the importer is materialising schema defaults your document never carried — a
+  never edited, and says the import took hidden characters out of them, nothing is wrong with the
+  importer: flo2-core stores no character a person does not see and a machine reads. Look at those
+  fields, import the export into the design, export it once and commit that. If it says nothing of
+  hidden characters, the importer is materialising schema defaults your document never carried — a
   flo2-core defect, not a design problem, and there is no honest fix on your side: say so and
   report it rather than re-exporting, because re-exporting bakes the invented values into the
   record permanently and nothing afterwards can tell them from values somebody chose. If it names

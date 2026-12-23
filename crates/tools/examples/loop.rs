@@ -52,6 +52,7 @@ fn main() {
         &doc,
         ImportOptions::default(),
         &tools::on_exchange::settling(),
+        &mut tools::on_exchange::keeping_earlier(),
         WriterFacts::nobody("loop"),
         Duration::from_secs(600),
     )

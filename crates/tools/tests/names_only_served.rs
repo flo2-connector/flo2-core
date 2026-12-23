@@ -1645,10 +1645,6 @@ const READ_BY_PROGRAMS: &[(&str, &str)] = &[
     ("REFLOW2_GRAPH_PATH", "the same"),
     ("REFLOW2_BIND", "the same"),
     ("REFLOW2_ALLOW_HOST", "the same"),
-    (
-        "REFLOW2_LOOP_STATUS_BUDGET_MS",
-        "a setting of reflow2's server, named in one description",
-    ),
     ("REFLOW2_LOOP_NUDGE_THRESHOLD", "a setting of reflow2's kit"),
     // Files, marks and records.
     (".reflow2", "the folder a hosted design is kept in"),

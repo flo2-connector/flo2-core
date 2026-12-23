@@ -50,6 +50,16 @@
       "tool": "loop_status",
       "field": "carriers_overdue",
       "why": "Whether a carrier back from the build is overdue: for `reconcile_artifacts` and `reconcile_verification`, how many change records were made since each last ran on this design (every change record the design holds when it never ran here), and overdue when more than ten; with `reads_clean` false and a sentence saying the design does not read clean while `clean` stays reflow2's until build 8. Absent when neither is overdue. Added on 2026-12-18 (increment \"a change leaves something owed\", step 6)."
+    },
+    {
+      "tool": "import_graph",
+      "field": "prior_state_preserved",
+      "why": "What the import replaced on records the design held, and where what they held is kept: how many records, the first ten with the snapshots that hold each, any that could not be kept with why, and a paragraph. On the reply of an import and of a check; absent when nothing was replaced. Added on 2026-12-23 (the owner's word: an import keeps what it replaces, as every other write does). Where it must be and where it may not, by reflow2's own reply, is held by the rule of the same name in as_here.rs."
+    },
+    {
+      "tool": "snapshot_before_change",
+      "field": "absorbed_markup",
+      "why": "The call's `name` swallowed the reason, which did not arrive: `add_change_event`'s own field, in reflow2's words, for the argument `rationale` this tool takes here. Added on 2026-12-23 with that argument. Absent on any other call."
     }
   ],
   "on_every_write": [
@@ -120,6 +130,11 @@
     {
       "tool": "export_graph",
       "argument": "words_and_answer_stamps",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "snapshot_before_change",
+      "argument": "rationale",
       "why": "Interface 10, section 11."
     }
   ]

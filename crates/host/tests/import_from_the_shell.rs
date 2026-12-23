@@ -101,6 +101,36 @@ fn a_file_is_imported_from_the_shell_and_exported_back() {
     let _ = std::fs::remove_dir_all(&g);
 }
 
+/// What the import took out of the file's words, and what it kept of the ones it replaced, are said on the error stream
+/// with where, as reflow2's lines on the rest are.
+#[test]
+fn an_import_from_the_shell_says_what_it_took_out_and_where_the_words_it_replaced_are_kept() {
+    let f = folder("kept");
+    for (statement, says) in [
+        (
+            "The\u{200B} lid shuts.",
+            "flo2-core: Hidden characters were removed before this was stored: 1 hidden formatting character(s).",
+        ),
+        (
+            "The lid is oak.",
+            "flo2-core: This import REPLACED content on 1 node(s) the design already held",
+        ),
+    ] {
+        let document = json!({"nodes": [{"node_type": "Requirement", "node_id": "req:a",
+            "properties": {"name": "A", "statement": statement}}]});
+        std::fs::write(f.join("d.json"), document.to_string()).unwrap();
+        let out = program(&f, &["--import", "d.json"], None);
+        let said = text(&out.stderr);
+        assert!(out.status.success() && said.contains(says), "{said}");
+        let place = match statement.contains('\u{200B}') {
+            true => "\n  node req:a.statement\n",
+            false => "\n  req:a: snap:epoch:preserved-on-write:req:a\n",
+        };
+        assert!(said.contains(place), "{said}");
+    }
+    let _ = std::fs::remove_dir_all(&f);
+}
+
 #[test]
 fn a_refused_import_from_the_shell_writes_nothing_and_says_why() {
     let f = folder("refused");

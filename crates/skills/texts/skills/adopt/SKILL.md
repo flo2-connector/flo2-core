@@ -160,7 +160,8 @@ recorded.
   ⚠️ **`import_graph` is the bulk route for NEW records. To edit records already in the design in
   bulk, use `create_nodes`**, which reaches the whole schema too and keeps every property a call
   leaves out. `import_graph` states each node WHOLE: a node it names loses what the document omits
-  (the reply counts it in `properties_removed`) unless the call passes `merge: true`. Recording ONE
+  (the reply counts it in `properties_removed`) unless the call passes `merge: true`; what it
+  replaced or lost is kept in a snapshot, and the reply's `prior_state_preserved` names it. Recording ONE
   verification mid-session is still a typed call that cannot reach those fields, so the constructor
   is not redundant — it is the wrong door for bulk and the only door for everything else.
 - **Model the whole repo, not a region.** A partial graph emits gaps indistinguishable from

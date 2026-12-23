@@ -5,16 +5,19 @@
 //! only this module opens. It uses `graph` and `schema`, and touches no file: the handlers in `tools` and the shell
 //! read and write the file (choice X3).
 
+mod clean;
 mod conversions;
 mod document;
 mod export;
 mod import;
+mod kept;
 mod layout;
 
 use std::fmt;
 
-// Every name the module offers is offered here, once: the five files below are private, so no name has a second
+// Every name the module offers is offered here, once: the files below are private, so no name has a second
 // path (interface 11, section 10).
+pub use clean::HiddenCharacters;
 pub use conversions::TwinRepairs;
 pub use document::{
     ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS, Stamp, TakenAt, WrittenBy,
@@ -22,8 +25,8 @@ pub use document::{
 pub use export::{Fingerprint, export, export_with_words_and_answers, fingerprint};
 pub use import::{
     ImportOptions, ImportReport, ReasoningSteps, SettleRule, SettleWhen, WouldWrite, import,
-    scan_hidden_characters,
 };
+pub use kept::{EarlierContent, KeepEarlier, KeptRecord, LostRecord, PriorStatePreserved};
 pub use layout::ItemLayout;
 
 /// Why an import or an export did not happen (detailed design 8, section 5). Each says it in reflow2's words.

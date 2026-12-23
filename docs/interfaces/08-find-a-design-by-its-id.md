@@ -213,7 +213,7 @@ flo2-core, in reflow2's words but where [interface 10](10-the-tools-as-a-client-
 | `state` | The pinned design was not read because |
 |---|---|
 | `missing` | nothing is at the path |
-| `unreadable` | the file could not be read as a design; or it holds another design than the pin says; or an import refuses it |
+| `unreadable` | the file could not be read as a design; or it holds another design than the pin says; or an import refuses it, as it does an id that holds a hidden character since 2026-12-23 |
 | `not_reached` | its pin names a server and no file |
 | `nowhere` | its pin names neither |
 | `not_read` | 16 were read already |
@@ -225,7 +225,8 @@ most 128 MiB, over twice the largest export measured ([interface 11](11-the-impo
 a folder; what is neither is not opened, since a read of it might never end. Whichever program wrote it is read, and its
 schema version is compared with nothing. One a later reflow2 wrote is watched, and refused as an import when it is to be
 searched or read, as in reflow2; a folder does not say which reflow2 wrote it. What a file holds is data, as any design's
-text is.
+text is. Read or searched, it shows no hidden character, for an import takes them out; it is watched by the file as it
+stands ([interface 11](11-the-import-and-export-file.md), section 4, rule 7; 2026-12-23).
 
 **An export that is a folder** (built the same day) is the form in which reflow2 0.105.0 saves a design so that git
 merges it: `design.json` with the design's id, a file under `nodes` for each record, and one under `edges` for each link,

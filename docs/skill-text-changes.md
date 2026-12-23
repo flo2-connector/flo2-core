@@ -212,6 +212,10 @@ above and these four.
 apart from the rest: flo2-core calls itself flo2-core. So the texts as they are served differ from reflow2 0.105.0's
 by 249 changes: the 180 above and these 69.
 
+**Since 2026-12-23, for the four faults no longer copied.** Three changes, one each in adopt, build-gate and
+revise-design, set out in section 8. Build-gate's are counted apart (section 6), so the texts counted here differ from
+reflow2 0.105.0's by 251 changes: the 249 above and the two in adopt and revise-design.
+
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
@@ -3895,3 +3899,60 @@ optimize, root-cause, where-does-it-go or build-gate.
 + - **Speak their vocabulary, not flo2-core's — and do it unasked.** "Gap", "loop", "detector",
 +   "the loop owes": that is how flo2-core talks to itself. Say what it MEANS for their design, and
 ```
+
+## 8. An import and a reason given before a change, on 2026-12-23
+
+The owner settled four faults copied from reflow2 on 2026-12-23, after flo2-core was accepted
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8). Three sentences of the texts said what a
+tool did before, or told the reader how to call it without what it takes since: an import kept nothing of what it
+replaced, an import changed no word of its document, and `snapshot_before_change` was told what kind of change and
+never why. Three changes, each on top of those above; the line is the text's as it was served before them.
+
+### adopt (`texts/skills/adopt/SKILL.md`)
+
+**Line 162** · what an import replaces is kept
+
+```diff
+-   leaves out. `import_graph` states each node WHOLE: a node it names loses what the document omits
+-   (the reply counts it in `properties_removed`) unless the call passes `merge: true`. Recording ONE
++   leaves out. `import_graph` states each node WHOLE: a node it names loses what the document omits
++   (the reply counts it in `properties_removed`) unless the call passes `merge: true`; what it
++   replaced or lost is kept in a snapshot, and the reply's `prior_state_preserved` names it. Recording ONE
+```
+
+> An import keeps what it replaces in a snapshot and names the record in `prior_state_preserved` (interface 11,
+> section 4, rule 11).
+
+### build-gate (`texts/skills/build-gate/SKILL.md`), from reflow2's ci-gate
+
+**Line 122** · ROUND TRIP · hidden characters
+
+```diff
+-   never edited, the importer is materialising schema defaults your document never carried — a
+-   flo2-core defect,
++   never edited, and says the import took hidden characters out of them, nothing is wrong with the
++   importer: flo2-core stores no character a person does not see and a machine reads. Look at those
++   fields, import the export into the design, export it once and commit that. If it says nothing of
++   hidden characters, the importer is materialising schema defaults your document never carried — a
++   flo2-core defect,
+```
+
+> An import takes hidden characters out of a document's texts (interface 11, section 4, rule 7), so an export that
+> holds some does not come back with its own content hash. The text sent every such difference to be reported as a
+> defect of flo2-core. The script says which fields they were in.
+
+### revise-design (`texts/skills/revise-design/SKILL.md`)
+
+**Line 34** · the change's reason
+
+```diff
+-      `scope_change`, `constraint_change`, `refactor`…), the target node, and
+-      `action: modified`. This
++      `scope_change`, `constraint_change`, `refactor`…), the target node, and
++      `action: modified`. Give the reason in words as `rationale`, the person's own where they said
++      it; leave it out when nobody did, and the record says nobody did. This
+```
+
+> `snapshot_before_change` takes `rationale`, an argument of flo2-core's own (interface 10, section 11). Nothing is
+> written for one that is left out. When the call's `name` swallowed it, the reply says so in `absorbed_markup`, whose
+> note tells the reader what to do, so no sentence here does.
