@@ -13,7 +13,8 @@
 //! It cannot be moved forward cheaply, so it is dropped whenever the design network is, and built again from the
 //! network on the next ask (choice V5).
 
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use graph::View;
 
@@ -83,6 +84,13 @@ impl Views {
 /// A record no shortest path from the source has reached.
 const UNREACHED: u32 = u32::MAX;
 
+/// The most threads one measure is worked out on: the caller's and three more. flo2.io's server has four processors,
+/// and what a fifth would add is little beside what it would take from the calls answered at the same time.
+const MOST_THREADS: usize = 4;
+
+/// Fewer sources than this are walked on the caller's thread alone: a network this small takes a few milliseconds.
+const SOURCES_FOR_ONE_THREAD: usize = 512;
+
 /// Betweenness centrality of every record of an undirected network given as each record's neighbours (reflow2's
 /// `betweenness_centrality` with `weighted` false, over its `bfs`). An empty network gives an empty list. `stopped`
 /// is asked before each source; when it answers true, the work ends and gives `None`.
@@ -95,7 +103,28 @@ const UNREACHED: u32 = u32::MAX;
 /// one run of numbers, the working lists are made once and only what the last source reached is cleared, and the
 /// records one step before a record are found again from the distances: a neighbour is one step before a record
 /// exactly when its distance is one less.
+///
+/// The sources are walked on several threads (build 8, step 10): each walk needs nothing of another, and each thread
+/// adds what its walk gave when the walks of every source before it have been added, so the sums are added to in the
+/// sources' order whatever the threads do.
 pub(crate) fn betweenness_until(
+    adjacency: &[Vec<usize>],
+    normalized: bool,
+    stopped: &dyn Fn() -> bool,
+) -> Option<Vec<f64>> {
+    let threads = if adjacency.len() < SOURCES_FOR_ONE_THREAD {
+        1
+    } else {
+        std::thread::available_parallelism()
+            .map_or(1, std::num::NonZero::get)
+            .min(MOST_THREADS)
+    };
+    betweenness_on(threads, adjacency, normalized, stopped)
+}
+
+/// [`betweenness_until`] on this many threads, the caller's one of them.
+fn betweenness_on(
+    threads: usize,
     adjacency: &[Vec<usize>],
     normalized: bool,
     stopped: &dyn Fn() -> bool,
@@ -109,31 +138,181 @@ pub(crate) fn betweenness_until(
     if n >= UNREACHED as usize {
         return plain::betweenness_until(adjacency, normalized, stopped);
     }
-
-    // Every record's neighbours, one after another, and where each record's begin.
-    let mut begins: Vec<usize> = Vec::with_capacity(n + 1);
-    let mut neighbours: Vec<u32> = Vec::with_capacity(adjacency.iter().map(Vec::len).sum());
-    for each in adjacency {
-        begins.push(neighbours.len());
-        neighbours.extend(each.iter().map(|&w| w as u32));
+    if stopped() {
+        return None;
     }
-    begins.push(neighbours.len());
-    let of = |v: u32| &neighbours[begins[v as usize]..begins[v as usize + 1]];
+    let laid_out = LaidOut::of(adjacency);
+    let sums = Sums::new(n);
+    std::thread::scope(|scope| {
+        for _ in 1..threads {
+            scope.spawn(|| sums.add_every_walk(&laid_out, &|| false));
+        }
+        // The stop signal is the caller's to read; the other threads learn of it from the sums.
+        sums.add_every_walk(&laid_out, stopped);
+    });
+    let mut cb = sums.whole()?;
+    rescale(&mut cb, n, normalized);
+    Some(cb)
+}
 
-    let mut cb = vec![0.0; n];
-    let mut dist: Vec<u32> = vec![UNREACHED; n];
-    // The number of shortest paths from the source to each record.
-    let mut sigma: Vec<f64> = vec![0.0; n];
-    let mut delta: Vec<f64> = vec![0.0; n];
-    // The records the source reaches, in the order they were reached: the queue of the search, and then, read
-    // backwards, the order the shares are gathered in.
-    let mut order: Vec<u32> = Vec::with_capacity(n);
+/// Every record's neighbours, one after another, and where each record's begin.
+struct LaidOut {
+    begins: Vec<usize>,
+    neighbours: Vec<u32>,
+}
 
-    for s in 0..n as u32 {
-        if stopped() {
+impl LaidOut {
+    fn of(adjacency: &[Vec<usize>]) -> Self {
+        let mut begins: Vec<usize> = Vec::with_capacity(adjacency.len() + 1);
+        let mut neighbours: Vec<u32> = Vec::with_capacity(adjacency.iter().map(Vec::len).sum());
+        for each in adjacency {
+            begins.push(neighbours.len());
+            neighbours.extend(each.iter().map(|&w| w as u32));
+        }
+        begins.push(neighbours.len());
+        Self { begins, neighbours }
+    }
+
+    fn of_record(&self, v: u32) -> &[u32] {
+        &self.neighbours[self.begins[v as usize]..self.begins[v as usize + 1]]
+    }
+
+    fn records(&self) -> usize {
+        self.begins.len() - 1
+    }
+}
+
+/// The sums the walks add to, each walk in its source's turn.
+struct Sums {
+    /// The next source no thread has taken.
+    next: AtomicUsize,
+    /// Set when the work is to end with nothing: the caller's stop signal, or a thread that failed.
+    ended: AtomicBool,
+    added: Mutex<Added>,
+    turn: Condvar,
+}
+
+/// The sums as they stand, and how many sources' walks are in them.
+struct Added {
+    sums: Vec<f64>,
+    sources: usize,
+}
+
+impl Sums {
+    fn new(n: usize) -> Self {
+        Self {
+            next: AtomicUsize::new(0),
+            ended: AtomicBool::new(false),
+            added: Mutex::new(Added {
+                sums: vec![0.0; n],
+                sources: 0,
+            }),
+            turn: Condvar::new(),
+        }
+    }
+
+    /// Take a source, walk from it, and add what the walk gave in the source's turn, until none is left. `stopped` is
+    /// asked before each source.
+    fn add_every_walk(&self, network: &LaidOut, stopped: &dyn Fn() -> bool) {
+        // Whatever ends this thread before its work is done, no other waits for a turn that never comes.
+        let mut ends = EndsTheRest {
+            sums: self,
+            done: false,
+        };
+        let mut walk = Walk::new(network.records());
+        loop {
+            if self.ended.load(Ordering::Relaxed) || stopped() {
+                return;
+            }
+            let source = self.next.fetch_add(1, Ordering::Relaxed);
+            if source >= network.records() {
+                ends.done = true;
+                return;
+            }
+            walk.from(network, source as u32);
+            let mut added = self.added.lock().unwrap_or_else(PoisonError::into_inner);
+            while added.sources != source {
+                if self.ended.load(Ordering::Relaxed) {
+                    return;
+                }
+                added = self
+                    .turn
+                    .wait(added)
+                    .unwrap_or_else(PoisonError::into_inner);
+            }
+            for &w in &walk.order[1..] {
+                added.sums[w as usize] += walk.delta[w as usize];
+            }
+            added.sources += 1;
+            drop(added);
+            self.turn.notify_all();
+        }
+    }
+
+    /// The sums, when every source's walk is in them and nothing ended the work.
+    fn whole(self) -> Option<Vec<f64>> {
+        if self.ended.into_inner() {
             return None;
         }
-        for &v in &order {
+        let added = self
+            .added
+            .into_inner()
+            .unwrap_or_else(PoisonError::into_inner);
+        (added.sources == added.sums.len()).then_some(added.sums)
+    }
+}
+
+/// Ends the other threads' work when the one that holds it ends before its own is done.
+struct EndsTheRest<'a> {
+    sums: &'a Sums,
+    done: bool,
+}
+
+impl Drop for EndsTheRest<'_> {
+    fn drop(&mut self) {
+        if !self.done {
+            // Under the lock, so that no thread is between reading the flag and waiting.
+            let _held = self
+                .sums
+                .added
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            self.sums.ended.store(true, Ordering::Relaxed);
+            self.sums.turn.notify_all();
+        }
+    }
+}
+
+/// One source's walk: the working lists of a thread, made once and cleared of what the last source reached.
+struct Walk {
+    dist: Vec<u32>,
+    /// The number of shortest paths from the source to each record.
+    sigma: Vec<f64>,
+    delta: Vec<f64>,
+    /// The records the source reaches, in the order they were reached, itself first: the queue of the search, and then,
+    /// read backwards, the order the shares are gathered in.
+    order: Vec<u32>,
+}
+
+impl Walk {
+    fn new(n: usize) -> Self {
+        Self {
+            dist: vec![UNREACHED; n],
+            sigma: vec![0.0; n],
+            delta: vec![0.0; n],
+            order: Vec::with_capacity(n),
+        }
+    }
+
+    /// Walk from the source `s`: `delta` then holds what it adds to the sum of each record in `order` but itself.
+    fn from(&mut self, network: &LaidOut, s: u32) {
+        let Self {
+            dist,
+            sigma,
+            delta,
+            order,
+        } = self;
+        for &v in order.iter() {
             dist[v as usize] = UNREACHED;
             sigma[v as usize] = 0.0;
             delta[v as usize] = 0.0;
@@ -150,7 +329,7 @@ pub(crate) fn betweenness_until(
             next += 1;
             let beyond = dist[v as usize] + 1;
             let paths = sigma[v as usize];
-            for &w in of(v) {
+            for &w in network.of_record(v) {
                 // First discovery of w: set its distance and put it in the queue.
                 if dist[w as usize] == UNREACHED {
                     dist[w as usize] = beyond;
@@ -171,20 +350,14 @@ pub(crate) fn betweenness_until(
                 let before = at - 1;
                 let through = 1.0 + delta[w as usize];
                 let paths = sigma[w as usize];
-                for &v in of(w) {
+                for &v in network.of_record(w) {
                     if dist[v as usize] == before {
                         delta[v as usize] += (sigma[v as usize] / paths) * through;
                     }
                 }
             }
-            if w != s {
-                cb[w as usize] += delta[w as usize];
-            }
         }
     }
-
-    rescale(&mut cb, n, normalized);
-    Some(cb)
 }
 
 /// reflow2's own way of working the measure out, list for list: what [`betweenness_until`] is held equal to, bit
@@ -360,18 +533,46 @@ mod tests {
         for (i, (records, links)) in shapes.into_iter().enumerate() {
             let adjacency = made_up(records, links, 17 + i as u64);
             for normalized in [true, false] {
-                let ours =
-                    betweenness_until(&adjacency, normalized, &|| false).expect("never stopped");
                 let plain = plain::betweenness_until(&adjacency, normalized, &|| false)
                     .expect("never stopped");
                 let bits = |scores: &[f64]| scores.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                // On as many threads as this machine gives, and on numbers of them of the test's own.
+                let ours =
+                    betweenness_until(&adjacency, normalized, &|| false).expect("never stopped");
                 assert_eq!(
                     bits(&ours),
                     bits(&plain),
-                    "{records} records, {links} links, normalized {normalized}"
+                    "{records} records, {links} links"
                 );
+                for threads in [1, 2, 3, 7] {
+                    let ours = betweenness_on(threads, &adjacency, normalized, &|| false)
+                        .expect("never stopped");
+                    assert_eq!(
+                        bits(&ours),
+                        bits(&plain),
+                        "{records} records, {links} links, normalized {normalized}, {threads} threads"
+                    );
+                }
             }
-            assert!(betweenness_until(&adjacency, true, &|| true).is_none());
+            for threads in [1, 3] {
+                assert!(betweenness_on(threads, &adjacency, true, &|| true).is_none());
+            }
+        }
+    }
+
+    /// Stopped part of the way, the work ends and gives nothing, however many threads it is on; and it ends soon: no
+    /// thread waits for a turn that never comes.
+    #[test]
+    fn a_stop_part_of_the_way_ends_every_thread() {
+        let adjacency = made_up(600, 3_000, 3);
+        for threads in [1, 2, 4] {
+            let asked = std::cell::Cell::new(0);
+            let stopped = || {
+                asked.set(asked.get() + 1);
+                asked.get() > 20
+            };
+            assert!(betweenness_on(threads, &adjacency, true, &stopped).is_none());
+            assert_eq!(asked.get(), 21, "not asked again once it has said to stop");
         }
     }
 
