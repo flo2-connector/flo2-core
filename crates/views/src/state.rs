@@ -85,15 +85,60 @@ pub(crate) fn lock<T>(slot: &Mutex<T>) -> MutexGuard<'_, T> {
     slot.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// One kept result: what is held, and the lock of the one caller that builds it. What is held is locked only to read it
+/// or to put it there, so a commit, which reads every slot, never waits for a build (build 8, step 10: with one lock
+/// for both, every write to a design waited for the measure a `propagate_from` was working out, up to 4 seconds).
+#[derive(Debug, Default)]
+struct Slot<T> {
+    held: Mutex<T>,
+    building: Mutex<()>,
+}
+
+impl<T: Clone> Slot<T> {
+    fn of(held: T) -> Self {
+        Self {
+            held: Mutex::new(held),
+            building: Mutex::default(),
+        }
+    }
+
+    /// What is held now.
+    fn now(&self) -> T {
+        lock(&self.held).clone()
+    }
+
+    /// What `held` finds in the slot, or else `build`, put there by `put`. The first caller builds and the others wait
+    /// for it (choice V4); a build that fails puts nothing there, and the next builds again.
+    fn or_built<A>(
+        &self,
+        held: impl Fn(&T) -> Option<A>,
+        build: impl FnOnce() -> Result<A, ViewsError>,
+        put: impl FnOnce(&mut T, &A),
+    ) -> Result<A, ViewsError> {
+        if let Some(answer) = held(&lock(&self.held)) {
+            return Ok(answer);
+        }
+        let _the_one_that_builds = lock(&self.building);
+        if let Some(answer) = held(&lock(&self.held)) {
+            return Ok(answer);
+        }
+        let built = build()?;
+        put(&mut lock(&self.held), &built);
+        Ok(built)
+    }
+}
+
 /// One slot per kept result.
 #[derive(Debug, Default)]
 pub(crate) struct ViewsState {
-    counts: Mutex<Counts>,
-    withdrawn: Mutex<Option<Arc<BTreeSet<String>>>>,
-    network: Mutex<Option<KeptNetwork>>,
-    centrality: Mutex<Option<Arc<Centrality>>>,
+    counts: Slot<Counts>,
+    withdrawn: Slot<Option<Arc<BTreeSet<String>>>>,
+    network: Slot<Option<KeptNetwork>>,
+    /// Shared with the state of the next commit when that keeps the network, so that a measure being worked out as the
+    /// commit is made serves both.
+    centrality: Arc<Slot<Option<Arc<Centrality>>>>,
     /// The ids chained to each record asked about so far, by the record's id.
-    chained: Mutex<BTreeMap<String, ChainedTo>>,
+    chained: Slot<BTreeMap<String, ChainedTo>>,
     /// What a user of `views` keeps with this view, by the name it keeps it under (interface 14, section 2). Never
     /// moved forward: the state of the next commit starts with none.
     kept: Mutex<BTreeMap<&'static str, Arc<dyn Any + Send + Sync>>>,
@@ -138,17 +183,18 @@ impl ViewsState {
         def: &Withdrawn,
         builds: &Builds,
     ) -> Result<Arc<BTreeSet<String>>, ViewsError> {
-        let mut slot = lock(&self.withdrawn);
-        if let Some(set) = slot.as_ref() {
-            return Ok(Arc::clone(set));
-        }
-        let built = Arc::new(def.build(view).map_err(|failure| ViewsError::NotBuilt {
-            result: Derived::Withdrawn,
-            failure,
-        })?);
-        builds.counted(Derived::Withdrawn);
-        *slot = Some(Arc::clone(&built));
-        Ok(built)
+        self.withdrawn.or_built(
+            Option::clone,
+            || {
+                let built = def.build(view).map_err(|failure| ViewsError::NotBuilt {
+                    result: Derived::Withdrawn,
+                    failure,
+                })?;
+                builds.counted(Derived::Withdrawn);
+                Ok(Arc::new(built))
+            },
+            |slot, built| *slot = Some(Arc::clone(built)),
+        )
     }
 
     /// One count as of `view`'s commit, counted on the first ask for its type.
@@ -158,18 +204,18 @@ impl ViewsState {
         which: Count<'_>,
         builds: &Builds,
     ) -> Result<u64, ViewsError> {
-        let mut slot = lock(&self.counts);
-        if let Some(n) = slot.held(which) {
-            return Ok(n);
-        }
-        let n = slot
-            .build(view, which)
-            .map_err(|failure| ViewsError::NotBuilt {
-                result: Derived::Counts,
-                failure,
-            })?;
-        builds.counted(Derived::Counts);
-        Ok(n)
+        self.counts.or_built(
+            |counts| counts.held(which),
+            || {
+                let n = Counts::counted(view, which).map_err(|failure| ViewsError::NotBuilt {
+                    result: Derived::Counts,
+                    failure,
+                })?;
+                builds.counted(Derived::Counts);
+                Ok(n)
+            },
+            |counts, n| counts.hold(which, *n),
+        )
     }
 
     /// The design network as of `view`'s commit, built on the first ask.
@@ -179,43 +225,45 @@ impl ViewsState {
         def: &NetworkDefinition,
         builds: &Builds,
     ) -> Result<Arc<Network>, ViewsError> {
-        let mut slot = lock(&self.network);
-        if let Some(kept) = slot.as_ref() {
-            return Ok(Arc::clone(&kept.network));
-        }
-        let built = KeptNetwork::build(view, def).map_err(|failure| ViewsError::NotBuilt {
-            result: Derived::Network,
-            failure,
-        })?;
-        builds.counted(Derived::Network);
-        let network = Arc::clone(&built.network);
-        *slot = Some(built);
-        Ok(network)
+        let kept = self.network.or_built(
+            Option::clone,
+            || {
+                let built =
+                    KeptNetwork::build(view, def).map_err(|failure| ViewsError::NotBuilt {
+                        result: Derived::Network,
+                        failure,
+                    })?;
+                builds.counted(Derived::Network);
+                Ok(built)
+            },
+            |slot, built| *slot = Some(built.clone()),
+        )?;
+        Ok(kept.network)
     }
 
     /// The centrality measure as of `view`'s commit, built from the design network on the first ask. The
-    /// measure's slot is held while the network is asked for, never the other way round.
+    /// one that builds the measure asks for the network, never the other way round.
     pub(crate) fn centrality(
         &self,
         view: &dyn Reader,
         def: &NetworkDefinition,
         builds: &Builds,
     ) -> Result<Arc<Centrality>, ViewsError> {
-        let mut slot = lock(&self.centrality);
-        if let Some(measure) = slot.as_ref() {
-            return Ok(Arc::clone(measure));
-        }
-        let network = self.network(view, def, builds)?;
-        let Some(measure) = Centrality::over(network, &|| view.is_stopped()) else {
-            return Err(ViewsError::NotBuilt {
-                result: Derived::Centrality,
-                failure: GraphError::Stopped,
-            });
-        };
-        let built = Arc::new(measure);
-        builds.counted(Derived::Centrality);
-        *slot = Some(Arc::clone(&built));
-        Ok(built)
+        self.centrality.or_built(
+            Option::clone,
+            || {
+                let network = self.network(view, def, builds)?;
+                let Some(measure) = Centrality::over(network, &|| view.is_stopped()) else {
+                    return Err(ViewsError::NotBuilt {
+                        result: Derived::Centrality,
+                        failure: GraphError::Stopped,
+                    });
+                };
+                builds.counted(Derived::Centrality);
+                Ok(Arc::new(measure))
+            },
+            |slot, built| *slot = Some(Arc::clone(built)),
+        )
     }
 
     /// The ids chained to the record `end` as of `view`'s commit, built on the first ask for that record. A second
@@ -227,19 +275,22 @@ impl ViewsState {
         end: &str,
         builds: &Builds,
     ) -> Result<ChainedTo, ViewsError> {
-        let mut slot = lock(&self.chained);
-        if let Some(held) = slot.get(end) {
-            return Ok(held.clone());
-        }
-        let built = def
-            .build(view, end)
-            .map_err(|failure| ViewsError::NotBuilt {
-                result: Derived::ChainedTo,
-                failure,
-            })?;
-        builds.counted(Derived::ChainedTo);
-        slot.insert(end.to_string(), built.clone());
-        Ok(built)
+        self.chained.or_built(
+            |chained| chained.get(end).cloned(),
+            || {
+                let built = def
+                    .build(view, end)
+                    .map_err(|failure| ViewsError::NotBuilt {
+                        result: Derived::ChainedTo,
+                        failure,
+                    })?;
+                builds.counted(Derived::ChainedTo);
+                Ok(built)
+            },
+            |chained, built| {
+                chained.insert(end.to_string(), built.clone());
+            },
+        )
     }
 
     /// This state moved forward by one commit: each held slot moved or kept, or every slot emptied when everything
@@ -260,14 +311,15 @@ impl ViewsState {
         };
 
         let counts =
-            lock(&self.counts)
+            self.counts
+                .now()
                 .forward(list)
                 .map_err(|failure| ViewsError::NotMovedForward {
                     result: Derived::Counts,
                     failure,
                 })?;
 
-        let held = lock(&self.withdrawn).clone();
+        let held = self.withdrawn.now();
         let withdrawn = match held {
             None => None,
             Some(set) => Some(Arc::new(
@@ -283,18 +335,19 @@ impl ViewsState {
         // The network is kept or dropped whole, and the centrality with it (choices V3 and V5): kept when the list
         // leaves the network as it was, which the kept network tells from the list with no read. The measure is
         // worked out over the network and nothing else, so it stands exactly while the network it was worked out
-        // over is the one kept.
-        let held = lock(&self.network).clone();
-        let network = held.and_then(|kept| kept.forward(&defs.network, list));
-        let centrality = lock(&self.centrality).clone().filter(|measure| {
-            network
-                .as_ref()
-                .is_some_and(|kept| Arc::ptr_eq(&kept.network, measure.network()))
-        });
+        // over is the one kept, and one being worked out now stands with it when it is done.
+        let network = self
+            .network
+            .now()
+            .and_then(|kept| kept.forward(&defs.network, list));
+        let centrality = match &network {
+            Some(_) => Arc::clone(&self.centrality),
+            None => Arc::default(),
+        };
 
         // The ids chained to each record held are changed in place by the entries that change them; a list that
         // changes none of them reads nothing and copies nothing.
-        let held = lock(&self.chained).clone();
+        let held = self.chained.now();
         let chained =
             defs.chains
                 .forward(&held, list, after)
@@ -304,11 +357,11 @@ impl ViewsState {
                 })?;
 
         Ok(ViewsState {
-            counts: Mutex::new(counts),
-            withdrawn: Mutex::new(withdrawn),
-            network: Mutex::new(network),
-            centrality: Mutex::new(centrality),
-            chained: Mutex::new(chained),
+            counts: Slot::of(counts),
+            withdrawn: Slot::of(withdrawn),
+            network: Slot::of(network),
+            centrality,
+            chained: Slot::of(chained),
             // A kept result is worked out from one view and is not known to hold for the next.
             kept: Mutex::default(),
         })
@@ -485,6 +538,66 @@ mod tests {
         assert_eq!(counts, [3, 1, 3, 1]);
         assert_eq!(network.len(), 4);
         assert_eq!(builds.get(Derived::Centrality), 1);
+    }
+
+    /// A commit made while the measure is being worked out does not wait for it, and when the commit leaves the network
+    /// as it was, the one measure serves both states: nobody works it out a second time.
+    #[test]
+    fn a_commit_does_not_wait_for_a_measure_being_worked_out_and_shares_it_while_the_network_is_kept()
+     {
+        use std::sync::mpsc::channel;
+        use std::time::Duration;
+        const LIMIT: Duration = Duration::from_secs(30);
+
+        let defs = definitions();
+        let (state, builds) = (ViewsState::default(), Builds::default());
+        let reader = design("accepted");
+        let network = state.network(&reader, &defs.network, &builds).unwrap();
+        let (begun, begins) = channel();
+        let (go, goes) = channel::<()>();
+        let (moved, moves) = channel();
+        std::thread::scope(|scope| {
+            let (building, over) = (&state, &network);
+            scope.spawn(move || {
+                let measure = building.centrality.or_built(
+                    Option::clone,
+                    || {
+                        begun.send(()).unwrap();
+                        goes.recv_timeout(LIMIT).unwrap();
+                        Ok(Arc::new(
+                            Centrality::over(Arc::clone(over), &|| false).unwrap(),
+                        ))
+                    },
+                    |slot, built| *slot = Some(Arc::clone(built)),
+                );
+                measure.unwrap();
+            });
+            begins.recv_timeout(LIMIT).unwrap();
+            scope.spawn(|| {
+                // A record of a type the network does not hold, and then one it does.
+                for record_type in ["Decision", "Requirement"] {
+                    let made = list(vec![Change::RecordCreated {
+                        record_type: record_type.into(),
+                        id: "new".into(),
+                    }]);
+                    moved
+                        .send(state.moved_forward(&made, &reader, &defs).unwrap())
+                        .unwrap();
+                }
+            });
+            let while_it_is_built = moves.recv_timeout(LIMIT);
+            let after_a_new_record = moves.recv_timeout(LIMIT);
+            // Let the build end whatever came, so that a failure here is said and not waited on.
+            go.send(()).unwrap();
+            let same_network = while_it_is_built.expect("the commit does not wait");
+            assert!(Arc::ptr_eq(&same_network.centrality, &state.centrality));
+            let measure = same_network.centrality(&reader, &defs.network, &builds);
+            assert!(Arc::ptr_eq(measure.unwrap().network(), &network));
+            assert_eq!(builds.get(Derived::Centrality), 0, "not built again");
+            let other_network = after_a_new_record.expect("nor does the next");
+            assert!(other_network.network.now().is_none());
+            assert!(other_network.centrality.now().is_none());
+        });
     }
 
     #[test]
@@ -957,7 +1070,7 @@ mod tests {
                 let before = model.reader();
                 let network = state.network(&before, &defs.network, &builds).unwrap();
                 let measure = state.centrality(&before, &defs.network, &builds).unwrap();
-                let counts_before = lock(&state.network).clone().expect("held");
+                let counts_before = state.network.now().expect("held");
                 two_types += usize::from(
                     model
                         .records
@@ -981,8 +1094,8 @@ mod tests {
                     _ => false,
                 });
                 let same = *fresh.network == *network;
-                let now = lock(&moved.network).clone();
-                let measure_now = lock(&moved.centrality).clone();
+                let now = moved.network.now();
+                let measure_now = moved.centrality.now();
                 let Some(now) = now else {
                     assert!(
                         record_of_it || !same,

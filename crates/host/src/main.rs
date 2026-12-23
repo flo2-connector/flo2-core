@@ -128,6 +128,7 @@ fn hosted(command: &command::Command) -> ExitCode {
             idle: command.registry_idle,
             calls_at_once: command.calls_at_once,
             call_time: command.call_time,
+            replies_kept: command.replies_kept,
             grace: command.shutdown_grace,
             checkpoint_dir: command.checkpoint_dir.as_deref(),
         },

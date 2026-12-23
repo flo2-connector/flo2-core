@@ -16,6 +16,7 @@ use std::time::Instant;
 use store::{Direction, KeyRange, StoreView};
 
 use crate::changes::{ConsumerId, DerivedState};
+use crate::held::HeldLinks;
 use crate::layout::{CODE_LEN, Kind, Layout, META_KEY, Space};
 use crate::rules::{Fields, RuleSet};
 use crate::runs::Runs;
@@ -286,6 +287,12 @@ pub trait Reader: fmt::Debug {
     fn is_stopped(&self) -> bool {
         false
     }
+
+    /// Say that nearly every link of the design is about to be asked for, and many of them again and again, as the gap
+    /// checks do. A view then reads them once and answers from memory for as long as it lasts, the same links in the
+    /// same order; what a reader answers changes in nothing, and one that keeps nothing, which is what a reader does
+    /// unless it says otherwise, does nothing. A reading that asks for each link once has no use for it.
+    fn hold_links(&self) {}
 }
 
 // =================================================================================================================
@@ -396,6 +403,8 @@ pub(crate) struct Based {
     /// Held while a key space is looked at for the first time, so that a second reader waits for what the first
     /// finds. A read of a space already looked at does not take it.
     looking: Arc<Mutex<()>>,
+    /// The links, when a reading of the whole design has said it will ask for them (`held.rs`).
+    links: Arc<HeldLinks>,
 }
 
 impl Based {
@@ -404,6 +413,7 @@ impl Based {
             view,
             empty: Arc::new(Default::default()),
             looking: Arc::new(Mutex::new(())),
+            links: Arc::new(HeldLinks::new()),
         }
     }
 
@@ -438,6 +448,9 @@ impl Source for Based {
         if self.holds_nothing_in(space)? {
             return Ok(None);
         }
+        if let Some(held) = self.links.of(space, self.view.as_ref()) {
+            return Ok(held.get(key));
+        }
         self.view.fetch(space, key)
     }
 
@@ -448,6 +461,9 @@ impl Source for Based {
     ) -> Result<Vec<Option<Vec<u8>>>, GraphError> {
         if keys.is_empty() || self.holds_nothing_in(space)? {
             return Ok(vec![None; keys.len()]);
+        }
+        if let Some(held) = self.links.of(space, self.view.as_ref()) {
+            return Ok(keys.iter().map(|key| held.get(key)).collect());
         }
         self.view.fetch_many(space, keys)
     }
@@ -460,6 +476,9 @@ impl Source for Based {
     ) -> Result<KvStream<'_>, GraphError> {
         if self.holds_nothing_in(space)? {
             return Ok(Box::new(std::iter::empty()));
+        }
+        if let Some(held) = self.links.of(space, self.view.as_ref()) {
+            return Ok(held.under(prefix, values));
         }
         self.view.scan_under(space, prefix, values)
     }
@@ -1433,6 +1452,10 @@ impl Reader for View {
     fn is_stopped(&self) -> bool {
         View::is_stopped(self)
     }
+
+    fn hold_links(&self) {
+        self.inner.store.links.hold();
+    }
 }
 
 #[cfg(test)]
@@ -1681,6 +1704,104 @@ mod tests {
                 "one key passed over for each key space found to hold something"
             );
         }
+    }
+
+    /// A view told that nearly every link will be asked for reads them once and answers from memory: the same links, with the same
+    /// properties, in the same order, and nothing more read from the store; and where they take more than a view may
+    /// hold, from the store as before.
+    fn links_held_in_memory_are_the_stores_own(design: &Design) {
+        hub(design);
+        let view = design.view();
+        let read = |store: &Based| -> Vec<Vec<Link>> {
+            let ctx = Ctx {
+                src: store,
+                layout: view.inner.layout,
+                counter: None,
+                stop: None,
+                rules: None,
+            };
+            let all = |links: Stream<'_, Link>| links.collect::<Result<Vec<_>, _>>().unwrap();
+            let mut read = Vec::new();
+            for id in [
+                "req:hub",
+                "req:dep000",
+                "req:dep199",
+                "cap:sat1",
+                "req:none",
+            ] {
+                for t in [None, Some("DEPENDS_ON"), Some("SATISFIES"), Some("BLOCKS")] {
+                    for outgoing in [true, false] {
+                        read.push(all(ctx.links_at(id, t, outgoing).unwrap()));
+                    }
+                }
+            }
+            for t in ["DEPENDS_ON", "SATISFIES", "BLOCKS"] {
+                read.push(all(ctx.links_of_type(t).unwrap()));
+                read.push(
+                    ctx.link(t, "req:hub", "cap:sat1")
+                        .unwrap()
+                        .into_iter()
+                        .collect(),
+                );
+            }
+            read
+        };
+        let holding = |most: usize| {
+            let store = Based {
+                links: Arc::new(HeldLinks::at_most(most)),
+                ..view.inner.store.clone()
+            };
+            store.links.hold();
+            store
+        };
+        let copied = || design.store_stats().values_copied_out;
+        let from_the_store = read(&view.inner.store);
+        let before = copied();
+        assert_eq!(read(&view.inner.store), from_the_store);
+        assert!(
+            copied() > before,
+            "not told, a view goes to the store each time"
+        );
+        // The first read of them all, and then nothing more.
+        let held = holding(usize::MAX);
+        assert_eq!(read(&held), from_the_store);
+        let before = design.store_stats();
+        assert_eq!(read(&held), from_the_store);
+        let after = design.store_stats();
+        assert_eq!(after.values_copied_out, before.values_copied_out);
+        assert_eq!(after.keys_passed_over, before.keys_passed_over);
+        // With no room for them, from the store as before.
+        assert_eq!(read(&holding(4096)), from_the_store);
+        // Asked of the view itself, and of a copy of it.
+        view.hold_links();
+        let copy = view.with_counter(ReadCounter::new());
+        assert_eq!(read(&copy.inner.store), from_the_store);
+        let before = copied();
+        assert_eq!(read(&view.inner.store), from_the_store);
+        assert_eq!(copied(), before);
+    }
+
+    #[test]
+    fn links_held_in_memory_are_the_stores_own_in_memory() {
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        links_held_in_memory_are_the_stores_own(&design);
+    }
+
+    #[cfg(feature = "rocksdb")]
+    #[test]
+    fn links_held_in_memory_are_the_stores_own_on_rocksdb() {
+        let folder = std::env::temp_dir().join(format!("graph-unit-held-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let design = Design::open(
+            schema::the_schema(),
+            &store::Place::Folder(folder.clone()),
+            store::OpenMode::MakeNew,
+            Some(crate::Identity::new("0123456789abcdef", "test")),
+        )
+        .unwrap();
+        links_held_in_memory_are_the_stores_own(&design);
+        drop(design);
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

@@ -13,7 +13,8 @@
 //! It cannot be moved forward cheaply, so it is dropped whenever the design network is, and built again from the
 //! network on the next ask (choice V5).
 
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use graph::View;
 
@@ -80,8 +81,46 @@ impl Views {
     }
 }
 
-/// A record no shortest path from the source has reached.
-const UNREACHED: u32 = u32::MAX;
+/// A record's place in the network, and a count of links from a source, in as few bytes as the network allows: a walk
+/// reads both for every link, and the less there is of them the more of them stay near the processor. On four threads
+/// that share it with other work, the measure takes an eighth less time in 16 bits than in 32 (build 8, step 10).
+trait Place: Copy + Eq + Send + Sync {
+    /// The distance of a record no shortest path from the source has reached: more than any other.
+    const UNREACHED: Self;
+    fn of(place: usize) -> Self;
+    fn at(self) -> usize;
+}
+
+impl Place for u16 {
+    const UNREACHED: Self = Self::MAX;
+    fn of(place: usize) -> Self {
+        place as Self
+    }
+    fn at(self) -> usize {
+        self as usize
+    }
+}
+
+impl Place for u32 {
+    const UNREACHED: Self = Self::MAX;
+    fn of(place: usize) -> Self {
+        place as Self
+    }
+    fn at(self) -> usize {
+        self as usize
+    }
+}
+
+/// The most threads one measure is worked out on: the caller's and three more. flo2.io's server has four processors,
+/// and what a fifth would add is little beside what it would take from the calls answered at the same time.
+const MOST_THREADS: usize = 4;
+
+/// Fewer sources than this are walked on the caller's thread alone: a network this small takes a few milliseconds.
+const SOURCES_FOR_ONE_THREAD: usize = 512;
+
+/// What one thread keeps of its walks before it adds them. Added walk by walk, the threads went in step and mostly waited
+/// for each other: on processors with other work the measure was no faster on four than on two.
+const KEPT_FOR_ONE_THREAD: usize = 2 * 1024 * 1024;
 
 /// Betweenness centrality of every record of an undirected network given as each record's neighbours (reflow2's
 /// `betweenness_centrality` with `weighted` false, over its `bfs`). An empty network gives an empty list. `stopped`
@@ -95,7 +134,30 @@ const UNREACHED: u32 = u32::MAX;
 /// one run of numbers, the working lists are made once and only what the last source reached is cleared, and the
 /// records one step before a record are found again from the distances: a neighbour is one step before a record
 /// exactly when its distance is one less.
+///
+/// The sources are walked on several threads (build 8, step 10): each walk needs nothing of another. A thread takes a run
+/// of sources, keeps what each walk gave, and adds them when the walks of every source before the run have been added,
+/// so the sums are added to in the sources' order whatever the threads do.
 pub(crate) fn betweenness_until(
+    adjacency: &[Vec<usize>],
+    normalized: bool,
+    stopped: &dyn Fn() -> bool,
+) -> Option<Vec<f64>> {
+    let threads = if adjacency.len() < SOURCES_FOR_ONE_THREAD {
+        1
+    } else {
+        std::thread::available_parallelism()
+            .map_or(1, std::num::NonZero::get)
+            .min(MOST_THREADS)
+    };
+    let run = (KEPT_FOR_ONE_THREAD / size_of::<f64>() / adjacency.len().max(1)).clamp(1, 32);
+    betweenness_on(threads, run, adjacency, normalized, stopped)
+}
+
+/// [`betweenness_until`] on this many threads, the caller's one of them, each taking `run` sources at a time.
+fn betweenness_on(
+    threads: usize,
+    run: usize,
     adjacency: &[Vec<usize>],
     normalized: bool,
     stopped: &dyn Fn() -> bool,
@@ -104,61 +166,239 @@ pub(crate) fn betweenness_until(
     if n == 0 {
         return Some(Vec::new());
     }
-    // A record's place is held in 32 bits: half the memory to walk for every link. A design with more records than
-    // that holds is far past what one process can read, so it is worked out the plain way and not refused.
-    if n >= UNREACHED as usize {
+    if stopped() {
+        return None;
+    }
+    // A design with more records than 32 bits hold is far past what one process can read, so it is worked out the plain
+    // way and not refused.
+    let mut cb = if n < u16::MAX as usize {
+        sums_on(threads, run, &LaidOut::<u16>::of(adjacency), stopped)?
+    } else if n < u32::MAX as usize {
+        sums_on(threads, run, &LaidOut::<u32>::of(adjacency), stopped)?
+    } else {
         return plain::betweenness_until(adjacency, normalized, stopped);
-    }
+    };
+    rescale(&mut cb, n, normalized);
+    Some(cb)
+}
 
-    // Every record's neighbours, one after another, and where each record's begin.
-    let mut begins: Vec<usize> = Vec::with_capacity(n + 1);
-    let mut neighbours: Vec<u32> = Vec::with_capacity(adjacency.iter().map(Vec::len).sum());
-    for each in adjacency {
+/// What every walk gave each record, added up.
+fn sums_on<P: Place>(
+    threads: usize,
+    run: usize,
+    network: &LaidOut<P>,
+    stopped: &dyn Fn() -> bool,
+) -> Option<Vec<f64>> {
+    let sums = Sums::new(network.records());
+    std::thread::scope(|scope| {
+        for _ in 1..threads {
+            scope.spawn(|| sums.add_every_walk(network, run, &|| false));
+        }
+        // The stop signal is the caller's to read; the other threads learn of it from the sums.
+        sums.add_every_walk(network, run, stopped);
+    });
+    sums.whole()
+}
+
+/// Every record's neighbours, one after another, and where each record's begin.
+struct LaidOut<P> {
+    begins: Vec<usize>,
+    neighbours: Vec<P>,
+}
+
+impl<P: Place> LaidOut<P> {
+    fn of(adjacency: &[Vec<usize>]) -> Self {
+        let mut begins: Vec<usize> = Vec::with_capacity(adjacency.len() + 1);
+        let mut neighbours: Vec<P> = Vec::with_capacity(adjacency.iter().map(Vec::len).sum());
+        for each in adjacency {
+            begins.push(neighbours.len());
+            neighbours.extend(each.iter().map(|&w| P::of(w)));
+        }
         begins.push(neighbours.len());
-        neighbours.extend(each.iter().map(|&w| w as u32));
+        Self { begins, neighbours }
     }
-    begins.push(neighbours.len());
-    let of = |v: u32| &neighbours[begins[v as usize]..begins[v as usize + 1]];
 
-    let mut cb = vec![0.0; n];
-    let mut dist: Vec<u32> = vec![UNREACHED; n];
-    // The number of shortest paths from the source to each record.
-    let mut sigma: Vec<f64> = vec![0.0; n];
-    let mut delta: Vec<f64> = vec![0.0; n];
-    // The records the source reaches, in the order they were reached: the queue of the search, and then, read
-    // backwards, the order the shares are gathered in.
-    let mut order: Vec<u32> = Vec::with_capacity(n);
+    fn of_record(&self, v: P) -> &[P] {
+        &self.neighbours[self.begins[v.at()]..self.begins[v.at() + 1]]
+    }
 
-    for s in 0..n as u32 {
-        if stopped() {
+    fn records(&self) -> usize {
+        self.begins.len() - 1
+    }
+}
+
+/// The sums the walks add to, each walk in its source's turn.
+struct Sums {
+    /// The next source no thread has taken.
+    next: AtomicUsize,
+    /// Set when the work is to end with nothing: the caller's stop signal, or a thread that failed.
+    ended: AtomicBool,
+    added: Mutex<Added>,
+    turn: Condvar,
+}
+
+/// The sums as they stand, and how many sources' walks are in them.
+struct Added {
+    sums: Vec<f64>,
+    sources: usize,
+}
+
+impl Sums {
+    fn new(n: usize) -> Self {
+        Self {
+            next: AtomicUsize::new(0),
+            ended: AtomicBool::new(false),
+            added: Mutex::new(Added {
+                sums: vec![0.0; n],
+                sources: 0,
+            }),
+            turn: Condvar::new(),
+        }
+    }
+
+    /// Take the next `run` sources, walk from each, and add what the walks gave in the run's turn, until none is left.
+    /// `stopped` is asked before each source.
+    fn add_every_walk<P: Place>(
+        &self,
+        network: &LaidOut<P>,
+        run: usize,
+        stopped: &dyn Fn() -> bool,
+    ) {
+        // Whatever ends this thread before its work is done, no other waits for a turn that never comes.
+        let mut ends = EndsTheRest {
+            sums: self,
+            done: false,
+        };
+        let n = network.records();
+        let mut walk = Walk::new(n);
+        let mut gave = vec![0.0; run * n];
+        loop {
+            let first = self.next.fetch_add(run, Ordering::Relaxed);
+            if first >= n {
+                ends.done = true;
+                return;
+            }
+            let sources = first..(first + run).min(n);
+            for (source, gave) in sources.clone().zip(gave.chunks_exact_mut(n)) {
+                if self.ended.load(Ordering::Relaxed) || stopped() {
+                    return;
+                }
+                walk.from(network, P::of(source));
+                gave.copy_from_slice(&walk.delta);
+                // What a source is given of its own walk is not counted.
+                gave[source] = 0.0;
+            }
+            let mut added = self.added.lock().unwrap_or_else(PoisonError::into_inner);
+            while added.sources != first {
+                if self.ended.load(Ordering::Relaxed) {
+                    return;
+                }
+                added = self
+                    .turn
+                    .wait(added)
+                    .unwrap_or_else(PoisonError::into_inner);
+            }
+            // A record a walk did not reach was given nothing, and adding nothing changes no bit of a sum.
+            for (_, gave) in sources.clone().zip(gave.chunks_exact(n)) {
+                for (sum, gave) in added.sums.iter_mut().zip(gave) {
+                    *sum += gave;
+                }
+            }
+            added.sources = sources.end;
+            drop(added);
+            self.turn.notify_all();
+        }
+    }
+
+    /// The sums, when every source's walk is in them and nothing ended the work.
+    fn whole(self) -> Option<Vec<f64>> {
+        if self.ended.into_inner() {
             return None;
         }
-        for &v in &order {
-            dist[v as usize] = UNREACHED;
-            sigma[v as usize] = 0.0;
-            delta[v as usize] = 0.0;
+        let added = self
+            .added
+            .into_inner()
+            .unwrap_or_else(PoisonError::into_inner);
+        (added.sources == added.sums.len()).then_some(added.sums)
+    }
+}
+
+/// Ends the other threads' work when the one that holds it ends before its own is done.
+struct EndsTheRest<'a> {
+    sums: &'a Sums,
+    done: bool,
+}
+
+impl Drop for EndsTheRest<'_> {
+    fn drop(&mut self) {
+        if !self.done {
+            // Under the lock, so that no thread is between reading the flag and waiting.
+            let _held = self
+                .sums
+                .added
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            self.sums.ended.store(true, Ordering::Relaxed);
+            self.sums.turn.notify_all();
+        }
+    }
+}
+
+/// One source's walk: the working lists of a thread, made once and cleared of what the last source reached.
+struct Walk<P> {
+    dist: Vec<P>,
+    /// The number of shortest paths from the source to each record.
+    sigma: Vec<f64>,
+    delta: Vec<f64>,
+    /// The records the source reaches, in the order they were reached, itself first: the queue of the search, and then,
+    /// read backwards, the order the shares are gathered in.
+    order: Vec<P>,
+}
+
+impl<P: Place> Walk<P> {
+    fn new(n: usize) -> Self {
+        Self {
+            dist: vec![P::UNREACHED; n],
+            sigma: vec![0.0; n],
+            delta: vec![0.0; n],
+            order: Vec::with_capacity(n),
+        }
+    }
+
+    /// Walk from the source `s`: `delta` then holds what it adds to the sum of each record in `order` but itself.
+    fn from(&mut self, network: &LaidOut<P>, s: P) {
+        let Self {
+            dist,
+            sigma,
+            delta,
+            order,
+        } = self;
+        for &v in order.iter() {
+            dist[v.at()] = P::UNREACHED;
+            sigma[v.at()] = 0.0;
+            delta[v.at()] = 0.0;
         }
         order.clear();
 
         // Breadth-first from the source; every link costs one.
-        dist[s as usize] = 0;
-        sigma[s as usize] = 1.0;
+        dist[s.at()] = P::of(0);
+        sigma[s.at()] = 1.0;
         order.push(s);
         let mut next = 0;
         while next < order.len() {
             let v = order[next];
             next += 1;
-            let beyond = dist[v as usize] + 1;
-            let paths = sigma[v as usize];
-            for &w in of(v) {
+            let beyond = P::of(dist[v.at()].at() + 1);
+            let paths = sigma[v.at()];
+            for &w in network.of_record(v) {
                 // First discovery of w: set its distance and put it in the queue.
-                if dist[w as usize] == UNREACHED {
-                    dist[w as usize] = beyond;
+                if dist[w.at()] == P::UNREACHED {
+                    dist[w.at()] = beyond;
                     order.push(w);
                 }
                 // w found on (another) shortest path through v.
-                if dist[w as usize] == beyond {
-                    sigma[w as usize] += paths;
+                if dist[w.at()] == beyond {
+                    sigma[w.at()] += paths;
                 }
             }
         }
@@ -166,25 +406,19 @@ pub(crate) fn betweenness_until(
         // Brandes dependency accumulation, walking records in reverse order of reaching them (non-increasing
         // distance). A neighbour one step nearer the source is one step before w on a shortest path.
         for &w in order.iter().rev() {
-            let at = dist[w as usize];
+            let at = dist[w.at()].at();
             if at > 0 {
-                let before = at - 1;
-                let through = 1.0 + delta[w as usize];
-                let paths = sigma[w as usize];
-                for &v in of(w) {
-                    if dist[v as usize] == before {
-                        delta[v as usize] += (sigma[v as usize] / paths) * through;
+                let before = P::of(at - 1);
+                let through = 1.0 + delta[w.at()];
+                let paths = sigma[w.at()];
+                for &v in network.of_record(w) {
+                    if dist[v.at()] == before {
+                        delta[v.at()] += (sigma[v.at()] / paths) * through;
                     }
                 }
             }
-            if w != s {
-                cb[w as usize] += delta[w as usize];
-            }
         }
     }
-
-    rescale(&mut cb, n, normalized);
-    Some(cb)
 }
 
 /// reflow2's own way of working the measure out, list for list: what [`betweenness_until`] is held equal to, bit
@@ -360,18 +594,47 @@ mod tests {
         for (i, (records, links)) in shapes.into_iter().enumerate() {
             let adjacency = made_up(records, links, 17 + i as u64);
             for normalized in [true, false] {
-                let ours =
-                    betweenness_until(&adjacency, normalized, &|| false).expect("never stopped");
                 let plain = plain::betweenness_until(&adjacency, normalized, &|| false)
                     .expect("never stopped");
                 let bits = |scores: &[f64]| scores.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                // On as many threads as this machine gives, and on numbers of them of the test's own.
+                let ours =
+                    betweenness_until(&adjacency, normalized, &|| false).expect("never stopped");
                 assert_eq!(
                     bits(&ours),
                     bits(&plain),
-                    "{records} records, {links} links, normalized {normalized}"
+                    "{records} records, {links} links"
                 );
+                for (threads, run) in [(1, 1), (1, 5), (2, 1), (3, 4), (7, 32)] {
+                    let ours = betweenness_on(threads, run, &adjacency, normalized, &|| false)
+                        .expect("never stopped");
+                    assert_eq!(
+                        bits(&ours),
+                        bits(&plain),
+                        "{records} records, {links} links, normalized {normalized}, {threads} threads of {run}"
+                    );
+                }
             }
-            assert!(betweenness_until(&adjacency, true, &|| true).is_none());
+            for threads in [1, 3] {
+                assert!(betweenness_on(threads, 4, &adjacency, true, &|| true).is_none());
+            }
+        }
+    }
+
+    /// Stopped part of the way, the work ends and gives nothing, however many threads it is on; and it ends soon: no
+    /// thread waits for a turn that never comes.
+    #[test]
+    fn a_stop_part_of_the_way_ends_every_thread() {
+        let adjacency = made_up(600, 3_000, 3);
+        // Said within the caller's first run of sources, whatever share of them the other threads have taken by then.
+        for threads in [1, 2, 4] {
+            let asked = std::cell::Cell::new(0);
+            let stopped = || {
+                asked.set(asked.get() + 1);
+                asked.get() > 4
+            };
+            assert!(betweenness_on(threads, 8, &adjacency, true, &stopped).is_none());
+            assert_eq!(asked.get(), 5, "not asked again once it has said to stop");
         }
     }
 
@@ -416,6 +679,34 @@ mod tests {
             ours * 3 <= plain * 2,
             "the measure took {ours:?}; reflow2's own way took {plain:?}, which is less than one and a half times as long"
         );
+    }
+
+    /// The time on one thread and on several, for a network the size of the everyday design's (9,500 records, a hundred
+    /// and twenty of them linked to hundreds), run by hand as the timing above is.
+    #[test]
+    #[ignore = "a timing: run by hand in a release build, with the timing of the tools (docs/checks.md, section 5)"]
+    fn the_measure_on_one_thread_and_on_several() {
+        let (records, hubs, each) = (9_500, 120, 640);
+        let mut adjacency = made_up(records, 12_000, 7);
+        for hub in 0..hubs {
+            for i in 0..each {
+                let shipped = hubs + (hub * 11 + i) % 1_300;
+                adjacency[hub].push(shipped);
+                adjacency[shipped].push(hub);
+            }
+        }
+        for each in &mut adjacency {
+            each.sort_unstable();
+            each.dedup();
+        }
+        for (threads, run) in [(1, 1), (1, 27), (2, 27), (4, 1), (4, 8), (4, 27)] {
+            let started = std::time::Instant::now();
+            std::hint::black_box(betweenness_on(threads, run, &adjacency, true, &|| false));
+            println!(
+                "TIME the measure on {records} records, {threads} thread(s), {run} source(s) at a time: {:.2} s",
+                started.elapsed().as_secs_f64()
+            );
+        }
     }
 
     #[test]

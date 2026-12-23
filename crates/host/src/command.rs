@@ -143,6 +143,13 @@ pub struct Command {
     #[arg(long = "call-time", value_name = "DURATION", default_value = "300s", value_parser = parse_call_time)]
     pub call_time: Duration,
 
+    /// How long an answer is kept once it has been sent, so that a client whose connection broke can ask for it
+    /// again (default 60s; `0` keeps none). A number with `s`, `m` or `h`; a bare number is seconds. An
+    /// answer kept takes about three times its length in memory, so many exports of a large design in one minute can
+    /// take more than a small container has. Behind a gateway that asks for no answer again, `0` is right.
+    #[arg(long = "replies-kept", value_name = "DURATION", default_value = "60s", value_parser = parse_replies_kept)]
+    pub replies_kept: Duration,
+
     /// The flags the command line gave, by their names in clap: what the caller asked of this run.
     #[arg(skip)]
     given: BTreeSet<String>,
@@ -195,6 +202,7 @@ impl Way {
                 "store_memory",
                 "calls_at_once",
                 "call_time",
+                "replies_kept",
                 "read_only",
             ],
         }
@@ -225,6 +233,7 @@ const HOSTED_ONLY: &[&str] = &[
     "store_memory",
     "calls_at_once",
     "call_time",
+    "replies_kept",
 ];
 
 impl Command {
@@ -440,6 +449,16 @@ fn parse_call_time(raw: &str) -> Result<Duration, String> {
     }
 }
 
+/// `--replies-kept`: a number with `s`, `m` or `h` (a bare number is seconds); 0 keeps none.
+fn parse_replies_kept(raw: &str) -> Result<Duration, String> {
+    seconds_unless_said(raw).map_err(|_| {
+        format!(
+            "'{}' is not a time to keep an answer for: use a number with s, m or h, e.g. 60s (0 keeps none)",
+            raw.trim()
+        )
+    })
+}
+
 /// `--calls-at-once`: a whole number of at least 1.
 fn parse_calls_at_once(raw: &str) -> Result<usize, String> {
     match raw.trim().parse::<usize>() {
@@ -580,6 +599,7 @@ mod tests {
         assert_eq!(hosted.registry_max_open, 64);
         assert_eq!(hosted.calls_at_once, 128);
         assert_eq!(hosted.call_time, Duration::from_secs(300));
+        assert_eq!(hosted.replies_kept, Duration::from_secs(60));
 
         let set = read(&[
             "--registry-root",
@@ -608,6 +628,8 @@ mod tests {
             "1",
             "--call-time",
             "2m",
+            "--replies-kept",
+            "0",
             "--read-only",
         ]);
         assert_eq!(set.refused(), None);
@@ -622,6 +644,7 @@ mod tests {
         assert_eq!(set.store_memory, 256);
         assert_eq!(set.calls_at_once, 1);
         assert_eq!(set.call_time, Duration::from_secs(120));
+        assert_eq!(set.replies_kept, Duration::ZERO);
         assert!(set.read_only);
     }
 
@@ -727,6 +750,10 @@ mod tests {
             (&["--store-memory", "many"], "--store-memory <MB>"),
             (&["--calls-at-once", "0"], "'0' is not a number of calls"),
             (&["--call-time", "0"], "'0' is not a call's time"),
+            (
+                &["--replies-kept", "soon"],
+                "'soon' is not a time to keep an answer for",
+            ),
         ] {
             let said = not_read(line);
             assert!(said.contains(words), "{line:?}: {said}");

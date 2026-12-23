@@ -1135,10 +1135,15 @@ fn the_probes_answer_first_as_reflow2_answers_them_whatever_host_is_named() {
     );
     assert_eq!(ready.status, 200, "{ready:#?}");
     let lines: Vec<&str> = ready.body.lines().collect();
-    assert_eq!(lines.len(), 3, "{ready:#?}");
+    assert_eq!(lines.len(), 4, "{ready:#?}");
     assert_eq!(lines[0], "ready: the design is served");
     assert!(lines[1].starts_with("open files: "), "{ready:#?}");
     assert_eq!(lines[2], "views held: 0");
+    assert_eq!(
+        lines[3],
+        "designs open: 0 of 64; calls being answered: 0 of 128, 0 waiting for room; memory the stores share: 0 of 128 \
+         MiB"
+    );
     assert!(ready.header("x-reflow2-open-files").is_some(), "{ready:#?}");
     assert!(
         ready.header("x-reflow2-open-file-limit").is_some(),
@@ -1407,6 +1412,52 @@ fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
     assert_eq!(closed_again.status, 404, "{closed_again:#?}");
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// An answer already sent is given again to a client that lost it, asked by the last event it read, for as long as
+/// `--replies-kept` says: a minute unless set, as rmcp and reflow2 have it, and not at all with 0, which is an empty
+/// stream. The calls themselves are answered alike.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn an_answer_already_sent_is_given_again_for_as_long_as_it_is_kept() {
+    for (told, kept) in [(&[][..], true), (&["--replies-kept", "0"][..], false)] {
+        let (dir, root, run_dir) = root_and_run("answerskept");
+        let id = make(&root, "first", &run_dir);
+        let args = [&["--http", "127.0.0.1:0"], told].concat();
+        let hosted = Hosted::start(&root, &args, &[]);
+        let port = hosted.port();
+        let (session, _) = Session::open(port, &format!("/g/{id}/"));
+        let call = json!({"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+                          "params": {"name": "design_identity", "arguments": {}}});
+        let answered = session.send(&call);
+        assert_eq!(data(&answered.answer(7))["graph_id"], id);
+        // The stream's first event holds nothing but its id: a client that read that far lost the answer.
+        let first = answered
+            .body
+            .lines()
+            .find_map(|line| line.strip_prefix("id:"))
+            .expect("the first event has an id")
+            .trim();
+        let again = send(
+            port,
+            "GET",
+            &session.path,
+            &[
+                ("Mcp-Session-Id", &session.id),
+                ("MCP-Protocol-Version", VERSION),
+                ("Last-Event-ID", first),
+            ],
+            "",
+        );
+        assert_eq!(again.status, 200, "{again:#?}");
+        if kept {
+            assert_eq!(again.answer(7), answered.answer(7));
+        } else {
+            assert!(again.messages().is_empty(), "{again:#?}");
+        }
+        drop(hosted);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
 
 /// What rmcp 3.17.0 refuses and 3.12.1 took (2026-12-22), each by the protocol's own words: a tool's arguments sent

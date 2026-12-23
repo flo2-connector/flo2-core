@@ -350,6 +350,8 @@ pub fn loop_status_for(
     {
         return Err(LoopStatusError::NoSuchContributor(id.to_string()));
     }
+    // The floor, the gaps and the defects between them ask for the links of nearly every record, many times over.
+    view.hold_links();
     // ---- The floor ----
     let asked = open_questions_among(view, views, &BTreeSet::new(), None)?;
     let unanswered_questions = asked.len();
