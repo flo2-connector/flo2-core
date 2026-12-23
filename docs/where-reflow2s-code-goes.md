@@ -383,7 +383,7 @@ not be caught by it, so others may exist.
 | File | Reached, of lines in functions | Parts also go to | Basis | The measure | What it is |
 |---|---:|---|---|---|---|
 | `export.rs` | 665 of 1,170 |  | read | `exchange` 70% | The whole design as one document, and back again. |
-| `item_layout.rs` | 322 of 328 |  | read | shared 62% | The saved design laid out as one file per record and one per link. |
+| `item_layout.rs` | 322 of 328 |  | read | shared 62% | The saved design laid out as one file per record and one per link. Its reading is in `exchange` since 2026-12-22 (build 8, step 12), for a design pinned on a person's own machine; its writing is not carried. |
 | `narrowing.rs` | 207 of 640 |  | named | `checks` 71% | What a schema change took away, and the conversion each one shipped. The module list puts one-time conversions in `exchange`. |
 | `sync.rs` | 46 of 90 |  | measured | `exchange` 100% | Local. Writing over a saved design that moved in the meantime. |
 
@@ -391,7 +391,7 @@ not be caught by it, so others may exist.
 
 | File | Reached, of lines in functions | Parts also go to | Basis | The measure | What it is |
 |---|---:|---|---|---|---|
-| `saved_design.rs` | 408 of 408 | `hub` | read | `exchange` 65% | Local. Reads the saved copy of a design from this machine. |
+| `saved_design.rs` | 408 of 408 | `hub` | read | `exchange` 65% | Local. Reads the saved copy of a design from this machine. For a pinned design that is `host`'s since 2026-12-22 (build 8, step 12). |
 | `git.rs` | 281 of 473 |  | measured | `exchange` 100% | Local. Reads git for `export_graph`. |
 | `export_write.rs` | 103 of 108 |  | measured | `exchange` 100% | Writes the export. |
 

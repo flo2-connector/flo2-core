@@ -53,8 +53,8 @@ pub trait Finder<D>: Debug + Send + Sync {
     }
 }
 
-/// The export files pins name, read on a person's own machine and never written (interface 8, section 5). `host`
-/// supplies it: where a path is, how large a file may be, and how long what was read is kept are `host`'s.
+/// The exports pins name, each a file or a folder of them, read on a person's own machine and never written (interface
+/// 8, section 5). `host` supplies it: where a path is, how large an export may be, and how long what was read is kept are `host`'s.
 pub trait Exports: Debug + Send + Sync {
     /// What the file at `path`, as a pin writes it, holds.
     fn read(&self, path: &str) -> Result<Arc<Exported>, Unread>;
@@ -83,8 +83,11 @@ pub enum Unread {
     NotAnExport(String),
     /// It names no design.
     NamesNoDesign,
-    /// It is a folder. reflow2 reads one that holds a design as one file for each record; that form is not carried.
-    AFolder,
+    /// It is a folder, and holds no design as one file for each record and each link.
+    NotALayout(NotALayout),
+    /// It is a folder that was being written for as long as it was looked at: what was read would be some of the design
+    /// it held and some of the one it will hold.
+    BeingWritten,
     /// It is neither a file nor a folder.
     NotAFile,
     /// It is larger than is read.
@@ -125,6 +128,11 @@ impl Unread {
             Unread::NamesNoDesign => {
                 format!("the file at {path} names no design (it carries no graph_id)")
             }
+            Unread::NotALayout(why) => could_not(
+                why.words(path)
+                    .or_else(|| why.own_words())
+                    .unwrap_or_default(),
+            ),
             _ => could_not(self.own_words().unwrap_or_default()),
         }
     }
@@ -133,9 +141,10 @@ impl Unread {
     /// either.
     pub(crate) fn own_words(&self) -> Option<String> {
         Some(match self {
-            Unread::AFolder => {
-                "it is a folder, and this program reads a design as one .json file only (export that design to a \
-                 .json path, and pin that)"
+            Unread::NotALayout(why) => return why.own_words(),
+            Unread::BeingWritten => {
+                "it is a folder that was being written all the while it was looked at, so it was not read as a design; \
+                 ask again when that is done"
                     .to_string()
             }
             Unread::NotAFile => "it is not a file".to_string(),
@@ -143,6 +152,91 @@ impl Unread {
                 format!("it is {bytes} bytes, and at most {most} are read")
             }
             Unread::Stopped => "the call was stopped before it was read".to_string(),
+            _ => return None,
+        })
+    }
+}
+
+/// Why a folder holds no design. A place in it is said from the folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NotALayout {
+    /// No file names the design.
+    NoStamp,
+    /// The file that names it is no stamp, with where it stops being one.
+    NotAStamp(String),
+    /// Something in it could not be read, or listed.
+    CouldNot {
+        /// `read` or `list`.
+        act: &'static str,
+        /// What.
+        place: String,
+        /// Why.
+        why: String,
+    },
+    /// What is at this place is not named as the file of a record or a link.
+    NotAnItemFile(String),
+    /// A file holds no record and no link, with which and why.
+    NotAnItem(String),
+    /// Two files hold one record or one link, with which.
+    NotOneDesign(String),
+    /// What is at this place is neither a file nor a folder.
+    NotAFile(String),
+    /// It holds more files and folders than are looked at.
+    TooMany {
+        /// The most that are looked at.
+        most: usize,
+    },
+    /// It holds folders in folders, deeper than is looked at.
+    TooDeep {
+        /// How deep is looked at.
+        most: usize,
+        /// The first that is deeper.
+        place: String,
+    },
+}
+
+impl NotALayout {
+    /// Why, in reflow2's words for a pin at `path`; `None` where they are this program's own.
+    fn words(&self, path: &str) -> Option<String> {
+        let at = |place: &str| match path.ends_with('/') {
+            true => format!("{path}{place}"),
+            false => format!("{path}/{place}"),
+        };
+        Some(match self {
+            NotALayout::NoStamp => format!(
+                "{path} is not a reflow2 design: there is no design.json in it (an item layout always has one)"
+            ),
+            NotALayout::NotAStamp(why) => {
+                format!("{} is not a reflow2 design stamp: {why}", at("design.json"))
+            }
+            NotALayout::CouldNot { act, place, why } => {
+                format!("cannot {act} {}: {why}", at(place))
+            }
+            NotALayout::NotAnItemFile(place) => format!(
+                "{path} holds {place}, which is not an item file — a reflow2 item layout holds only .json items under \
+                 nodes/ and edges/"
+            ),
+            NotALayout::NotAnItem(why) => why.clone(),
+            NotALayout::NotOneDesign(why) => {
+                format!("{path} cannot be read as one design: {why}")
+            }
+            NotALayout::NotAFile(_) | NotALayout::TooMany { .. } | NotALayout::TooDeep { .. } => {
+                return None;
+            }
+        })
+    }
+
+    /// Why this program does not read what reflow2 would, or would wait on.
+    fn own_words(&self) -> Option<String> {
+        Some(match self {
+            NotALayout::NotAFile(place) => format!("it holds {place}, which is not a file"),
+            NotALayout::TooMany { most } => format!(
+                "it is a folder that holds more than {most} files and folders, and no more are looked at"
+            ),
+            NotALayout::TooDeep { most, place } => format!(
+                "it holds the folder {place}, and none more than {most} deep is looked at (a link to a folder it is in \
+                 has no end)"
+            ),
             _ => return None,
         })
     }
@@ -275,7 +369,12 @@ mod tests {
                 "names no design (it carries no graph_id)",
                 false,
             ),
-            (Unread::AFolder, "unreadable", "it is a folder", true),
+            (
+                Unread::BeingWritten,
+                "unreadable",
+                "being written all the while",
+                true,
+            ),
             (Unread::NotAFile, "unreadable", "it is not a file", true),
             (
                 Unread::TooLarge { bytes: 9, most: 8 },
@@ -288,6 +387,75 @@ mod tests {
             assert_eq!(unread.state(), state);
             let words = unread.words("b.json");
             assert!(words.contains(says) && words.contains("b.json"), "{words}");
+            assert_eq!(unread.own_words().is_some(), own, "{unread:?}");
+        }
+    }
+
+    /// Of a folder too, with each place in it said from where the pin's path is read, as reflow2 says it.
+    #[test]
+    fn why_a_folder_was_not_read_is_reflow2s_words_and_names_the_place() {
+        let could_not = |why: &str| format!("the file at b/ could not be read as a design: {why}");
+        for (why, says, own) in [
+            (
+                NotALayout::NoStamp,
+                "b/ is not a reflow2 design: there is no design.json in it (an item layout always has one)",
+                false,
+            ),
+            (
+                NotALayout::NotAStamp("EOF".into()),
+                "b/design.json is not a reflow2 design stamp: EOF",
+                false,
+            ),
+            (
+                NotALayout::CouldNot {
+                    act: "list",
+                    place: "nodes/T".into(),
+                    why: "denied".into(),
+                },
+                "cannot list b/nodes/T: denied",
+                false,
+            ),
+            (
+                NotALayout::NotAnItemFile("nodes/a.md".into()),
+                "b/ holds nodes/a.md, which is not an item file — a reflow2 item layout holds only .json items under \
+                 nodes/ and edges/",
+                false,
+            ),
+            (
+                NotALayout::NotAnItem("nodes/a.json is neither".into()),
+                "nodes/a.json is neither",
+                false,
+            ),
+            (
+                NotALayout::NotOneDesign("1 item(s)".into()),
+                "b/ cannot be read as one design: 1 item(s)",
+                false,
+            ),
+            (
+                NotALayout::NotAFile("nodes/a.json".into()),
+                "it holds nodes/a.json, which is not a file",
+                true,
+            ),
+            (
+                NotALayout::TooMany { most: 8 },
+                "it is a folder that holds more than 8 files and folders, and no more are looked at",
+                true,
+            ),
+            (
+                NotALayout::TooDeep {
+                    most: 8,
+                    place: "nodes/a".into(),
+                },
+                "it holds the folder nodes/a, and none more than 8 deep is looked at (a link to a folder it is in has \
+                 no end)",
+                true,
+            ),
+        ] {
+            let unread = Unread::NotALayout(why);
+            assert_eq!(unread.state(), "unreadable");
+            assert_eq!(unread.words("b/"), could_not(says));
+            let without = could_not(says).replace("b/ ", "b ");
+            assert_eq!(unread.words("b"), without);
             assert_eq!(unread.own_words().is_some(), own, "{unread:?}");
         }
     }

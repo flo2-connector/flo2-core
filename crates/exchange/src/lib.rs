@@ -9,10 +9,11 @@ mod conversions;
 mod document;
 mod export;
 mod import;
+mod layout;
 
 use std::fmt;
 
-// Every name the module offers is offered here, once: the four files below are private, so no name has a second
+// Every name the module offers is offered here, once: the five files below are private, so no name has a second
 // path (interface 11, section 10).
 pub use conversions::TwinRepairs;
 pub use document::{
@@ -23,6 +24,7 @@ pub use import::{
     ImportOptions, ImportReport, ReasoningSteps, SettleRule, SettleWhen, WouldWrite, import,
     scan_hidden_characters,
 };
+pub use layout::ItemLayout;
 
 /// Why an import or an export did not happen (detailed design 8, section 5). Each says it in reflow2's words.
 #[derive(Debug, Clone, PartialEq)]

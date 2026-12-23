@@ -1,26 +1,32 @@
-//! The designs a design pins, read from their export files on a person's own machine (interface 8, sections 2 and 5;
-//! detailed design 13, file `exports.rs`; build 8, step 12): the finder of a call there, and what is kept of the files
-//! it read, so a file that has not changed is not read again on the next call.
+//! The designs a design pins, read from their exports on a person's own machine (interface 8, sections 2 and 5;
+//! detailed design 13, file `exports.rs`; build 8, step 12): the finder of a call there, and what is kept of the
+//! exports it read, so one that has not changed is not read again on the next call. An export is a file, or a folder
+//! that holds the design as one file for each record and link; `export_files.rs` looks at either and reads it.
 //!
 //! **Reading only.** A file is opened to be read, and nothing of a pinned design is ever written: the design made of
 //! one is in memory, `callpath` runs only reads on it, and nobody closes it to a disk. A path is read against the
 //! session's working folder, as reflow2 reads it against its own, and a link is followed. Hosted, none of this is
 //! made: `session.rs` supplies the finder there, and it opens no path.
 //!
-//! **What is kept, and for how long.** Of each file read: what a watch needs of it (its design's id, its fingerprint
-//! and the ids of its records), and, once a call was aimed at it or searched it, the design itself, open in memory. A
-//! file is looked at on every ask, and read again when anything the system says of it has moved: its size, its two
-//! times, or which file it is. A file changed within [`SETTLES`] of being read is read again whatever they say, since
-//! a second change inside one tick of a clock shows in none of them. At most [`MOST_FILES`] files are remembered, and
-//! designs are kept open for at most [`MOST_KEPT`] bytes of files: past that a design is read for its call and let
-//! go. One not asked for in [`UNUSED`] gives up its room, and all are let go with the design that pins them.
+//! **What is kept, and for how long.** Of each export read: what a watch needs of it (its design's id, its fingerprint
+//! and the ids of its records), and, once a call was aimed at it or searched it, the design itself, open in memory. An
+//! export is looked at on every ask, and read again when anything the system says of it has moved: its size, its two
+//! times, or which file it is; of a folder, that of any file in it, or which files they are. One changed within
+//! [`SETTLES`] of being read is read again whatever they say, since a second change inside one tick of a clock shows in
+//! none of them. At most [`MOST_FILES`] exports are remembered, and designs are kept open for at most [`MOST_KEPT`]
+//! bytes of files: past that a design is read for its call and let go. One not asked for in [`UNUSED`] gives up its
+//! room, and all are let go with the design that pins them.
 //!
-//! reflow2 0.105.0 (`crates/reflow2-mcp/src/service/tracked.rs`, `upstream.rs`) keeps nothing between calls and reads
-//! a file of any size.
+//! **A folder is read at rest.** A program that writes one replaces its files one by one, so a read in the middle finds
+//! some of the design it held and some of the one it will hold, and each file of either is whole and true to its own
+//! hash. So a folder is looked at before it is read and after, and read again when the two looks differ; and it is not
+//! read until nothing in it has changed for [`QUIET`]. One still changing after [`WAITS`] is not read, and the call says
+//! so. A folder whose writer stopped half way and stays so is at rest: nothing in it says that it is half of two.
+//!
+//! reflow2 0.105.0 (`crates/reflow2-mcp/src/service/tracked.rs`, `upstream.rs`) keeps nothing between calls, reads an
+//! export of any size, and reads a folder as it finds it.
 
 use std::collections::BTreeMap;
-use std::fs::{File, Metadata};
-use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -32,16 +38,22 @@ use hub::finder::{Exported, Held, Members, NotFound, Unread};
 use hub::pins::Pins;
 use store::{OpenMode, Place, Store};
 
-/// The largest export file that is read, in bytes: over twice the largest design export measured (51 MB, interface 11,
-/// section 8).
-pub const LARGEST: u64 = 128 * 1024 * 1024;
+use crate::export_files::{Mark, Most, Seen, look};
+
+/// The most that is read of one export. In bytes, over twice the largest design export measured (51 MB, interface 11,
+/// section 8). In files, about as many as so many bytes hold: a short link's file, with its hash, is some 240 bytes.
+pub const MOST: Most = Most {
+    bytes: 128 * 1024 * 1024,
+    files: 500_000,
+    deep: 8,
+};
 
 /// How many bytes of files the designs kept open between calls may come from. An open design takes about six bytes of
 /// memory for each of its file's (measured 2026-12-22 on four made-up designs of 10,000 records and 9,999 links, 6.9 MB
 /// each), so at this bound they take some 400 MB.
 pub const MOST_KEPT: u64 = 64 * 1024 * 1024;
 
-/// How many files are remembered.
+/// How many exports are remembered.
 pub const MOST_FILES: usize = 64;
 
 /// How long a design kept open goes unasked for before another may take its room, as an unused design of a hosted folder
@@ -52,46 +64,15 @@ pub const UNUSED: Duration = Duration::from_secs(15 * 60);
 /// (two seconds).
 pub const SETTLES: Duration = Duration::from_secs(2);
 
-/// What the system says of a file, by which a change of it is noticed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Mark {
-    bytes: u64,
-    changed: Option<SystemTime>,
-    /// On Unix, when its content or its record last changed, and which file it is: a file put in another's place has the
-    /// times it came with.
-    record: (i64, i64, u64, u64),
-}
+/// How long nothing in a folder has changed before it is read: many times what a program takes from one file to the
+/// next as it writes one.
+pub const QUIET: Duration = Duration::from_millis(250);
 
-impl Mark {
-    fn of(meta: &Metadata) -> Self {
-        #[cfg(unix)]
-        let record = {
-            use std::os::unix::fs::MetadataExt as _;
-            (meta.ctime(), meta.ctime_nsec(), meta.dev(), meta.ino())
-        };
-        #[cfg(not(unix))]
-        let record = (0, 0, 0, 0);
-        Self {
-            bytes: meta.len(),
-            changed: meta.modified().ok(),
-            record,
-        }
-    }
+/// How long a folder that keeps changing is waited for: as long as a declaration, which keeps other writers of its design
+/// waiting, waits for a design another machine holds.
+pub const WAITS: Duration = Duration::from_secs(5);
 
-    /// Whether the file had been still for `settles` when it was read at `read`: any later change shows.
-    fn still(&self, read: SystemTime, settles: Duration) -> bool {
-        let since = |then: SystemTime| read.duration_since(then).is_ok_and(|d| d >= settles);
-        let (seconds, nanos, ..) = self.record;
-        let recorded = SystemTime::UNIX_EPOCH
-            + Duration::new(
-                u64::try_from(seconds).unwrap_or_default(),
-                u32::try_from(nanos).unwrap_or_default(),
-            );
-        self.changed.is_some_and(since) && (cfg!(not(unix)) || since(recorded))
-    }
-}
-
-/// What was read of a file.
+/// What was read of an export.
 #[derive(Debug, Clone)]
 struct Kept {
     mark: Mark,
@@ -121,31 +102,51 @@ pub struct Exports {
     /// Held while a file is read and its design made, so one file at a time is in memory beside what is kept, and two
     /// calls that ask for the same one read it once.
     reading: Mutex<()>,
-    settles: Duration,
-    largest: u64,
-    most_kept: u64,
-    /// How many times a file was read, and a design made of one: for a check that neither happens again for nothing.
+    bounds: Bounds,
+    /// How many times an export was read, and a design made of one: for a check that neither happens again for nothing.
     reads: AtomicU64,
     opens: AtomicU64,
+    /// How many times what is at a path was looked at, which of a folder asks after every file in it.
+    looks: AtomicU64,
+}
+
+/// What an [`Exports`] holds itself to: the program's bounds, unless a test gives its own.
+#[derive(Debug, Clone, Copy)]
+struct Bounds {
+    most: Most,
+    most_kept: u64,
+    settles: Duration,
+    quiet: Duration,
+    waits: Duration,
+}
+
+impl Default for Bounds {
+    fn default() -> Self {
+        Self {
+            most: MOST,
+            most_kept: MOST_KEPT,
+            settles: SETTLES,
+            quiet: QUIET,
+            waits: WAITS,
+        }
+    }
 }
 
 impl Default for Exports {
     fn default() -> Self {
-        Self::within(SETTLES, LARGEST, MOST_KEPT)
+        Self::within(Bounds::default())
     }
 }
 
 impl Exports {
-    /// With other bounds than the program's.
-    fn within(settles: Duration, largest: u64, most_kept: u64) -> Self {
+    fn within(bounds: Bounds) -> Self {
         Self {
             kept: Mutex::default(),
             reading: Mutex::default(),
-            settles,
-            largest,
-            most_kept,
+            bounds,
             reads: AtomicU64::new(0),
             opens: AtomicU64::new(0),
+            looks: AtomicU64::new(0),
         }
     }
 
@@ -188,17 +189,11 @@ impl Exports {
             .unwrap_or_else(|| Err("no design was made of it".into())))
     }
 
-    /// The file at `at`: as it is kept when it has not changed, and read otherwise; with its design made when it is
-    /// `wanted` and the file holds one.
+    /// The export at `at`: as it is kept when it has not changed, and read otherwise; with its design made when it is
+    /// `wanted` and the export holds one.
     fn look(&self, at: &Path, stop: &Stop, wanted: bool) -> Result<Kept, Unread> {
         let enough = |kept: &Kept| !wanted || kept.design.is_some() || kept.says.is_err();
-        // A file that is gone gives up what was kept of it.
-        let mark_now = || {
-            mark_of(at).inspect_err(|_| {
-                self.lock().remove(at);
-            })
-        };
-        if let Some(kept) = self.as_kept(at, &mark_now()?).filter(enough) {
+        if let Some(kept) = self.as_kept(at, &self.seen(at, stop)?.mark).filter(enough) {
             return Ok(kept);
         }
         let _one_at_a_time = self.reading.lock().unwrap_or_else(PoisonError::into_inner);
@@ -206,14 +201,11 @@ impl Exports {
             return Err(Unread::Stopped);
         }
         // Another call may have read it meanwhile.
-        let mark = mark_now()?;
-        if let Some(kept) = self.as_kept(at, &mark).filter(enough) {
+        let seen = self.seen(at, stop)?;
+        if let Some(kept) = self.as_kept(at, &seen.mark).filter(enough) {
             return Ok(kept);
         }
-        let read = SystemTime::now();
-        self.reads.fetch_add(1, Ordering::Relaxed);
-        let export = self.read(at, mark.bytes);
-        let still = mark.still(read, self.settles) && mark_of(at).as_ref() == Ok(&mark);
+        let (export, mark, still) = self.at_rest(at, seen, stop)?;
         let says = export.as_ref().map_err(Clone::clone).and_then(|export| {
             let says = export.says();
             if says.graph_id.is_empty() {
@@ -243,25 +235,62 @@ impl Exports {
         Ok(kept)
     }
 
-    /// The document at `at`, a file of so many `bytes`.
-    fn read(&self, at: &Path, bytes: u64) -> Result<Export, Unread> {
-        let could_not = |e: std::io::Error| Unread::CouldNot(e.to_string());
-        let most = self.largest;
-        if bytes > most {
-            return Err(Unread::TooLarge { bytes, most });
+    /// What is at `at` now. An export that is gone, or that is not read, gives up what was kept of it.
+    fn seen(&self, at: &Path, stop: &Stop) -> Result<Seen, Unread> {
+        self.looks.fetch_add(1, Ordering::Relaxed);
+        look(at, self.bounds.most, stop).inspect_err(|why| {
+            if *why != Unread::Stopped {
+                self.lock().remove(at);
+            }
+        })
+    }
+
+    /// Read what was `seen` at `at`: the document or why there is none, the mark it had, and whether that can be trusted
+    /// to show the next change. A folder is read when it has been quiet, and again when it was changed meanwhile.
+    fn at_rest(
+        &self,
+        at: &Path,
+        mut seen: Seen,
+        stop: &Stop,
+    ) -> Result<(Result<Export, Unread>, Mark, bool), Unread> {
+        let Bounds {
+            most,
+            settles,
+            quiet,
+            waits,
+            ..
+        } = self.bounds;
+        let until = Instant::now() + waits;
+        loop {
+            let read = SystemTime::now();
+            let folder = seen.is_a_folder();
+            let mut newer = None;
+            if folder && !seen.mark.still(read, quiet) {
+                wait(quiet, stop)?;
+                newer = Some(self.seen(at, stop)?).filter(|now| now.mark != seen.mark);
+            }
+            let newer = match newer {
+                Some(newer) => newer,
+                None => {
+                    self.reads.fetch_add(1, Ordering::Relaxed);
+                    let export = seen.read(at, most.bytes, stop);
+                    if matches!(export, Err(Unread::Stopped)) {
+                        return Err(Unread::Stopped);
+                    }
+                    let after = self.seen(at, stop);
+                    let same = after.as_ref().is_ok_and(|after| after.mark == seen.mark);
+                    if same || !folder {
+                        let still = same && seen.mark.still(read, settles);
+                        return Ok((export, seen.mark, still));
+                    }
+                    after?
+                }
+            };
+            if Instant::now() >= until {
+                return Err(Unread::BeingWritten);
+            }
+            seen = newer;
         }
-        let mut text = String::new();
-        // One byte more than may be read is asked for, so a file that has grown since is known to be too large.
-        File::open(at)
-            .map_err(could_not)?
-            .take(most.saturating_add(1))
-            .read_to_string(&mut text)
-            .map_err(could_not)?;
-        let bytes = text.len() as u64;
-        if bytes > most {
-            return Err(Unread::TooLarge { bytes, most });
-        }
-        Export::read(&text).map_err(Unread::NotAnExport)
     }
 
     /// Keep what was read in place of what was kept of the same file, within the bounds. A design there is no room for
@@ -275,7 +304,7 @@ impl Exports {
         }
         let mut one = read.clone();
         let taken: u64 = kept.values().map(Kept::weighs).sum();
-        if taken.saturating_add(one.weighs()) > self.most_kept {
+        if taken.saturating_add(one.weighs()) > self.bounds.most_kept {
             one.design = None;
         }
         if kept.len() >= MOST_FILES {
@@ -291,15 +320,18 @@ impl Exports {
     }
 }
 
-/// What the system says of the file at `at` now. Nothing there, or a link to nothing, is a file missing; a folder, a
-/// pipe or a device is not read, since a read of one may not end.
-fn mark_of(at: &Path) -> Result<Mark, Unread> {
-    match std::fs::metadata(at) {
-        Ok(meta) if meta.is_file() => Ok(Mark::of(&meta)),
-        Ok(meta) if meta.is_dir() => Err(Unread::AFolder),
-        Ok(_) => Err(Unread::NotAFile),
-        // reflow2 asks whether the path exists, and any failure to say so is a no.
-        Err(_) => Err(Unread::Missing),
+/// Wait for so long, or until the call is stopped.
+fn wait(long: Duration, stop: &Stop) -> Result<(), Unread> {
+    let until = Instant::now() + long;
+    loop {
+        if stop.is_raised() {
+            return Err(Unread::Stopped);
+        }
+        let left = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Ok(());
+        }
+        std::thread::sleep(left.min(Duration::from_millis(20)));
     }
 }
 
@@ -334,6 +366,19 @@ impl ForACall {
 impl hub::finder::Exports for ForACall {
     fn read(&self, path: &str) -> Result<Arc<Exported>, Unread> {
         self.exports.says(&self.at(path), &self.stop)
+    }
+}
+
+/// An export as a call has just looked at it, for who asks what it holds.
+#[derive(Debug)]
+struct Looked<'a>(&'a Result<Kept, Unread>);
+
+impl hub::finder::Exports for Looked<'_> {
+    fn read(&self, _path: &str) -> Result<Arc<Exported>, Unread> {
+        match self.0 {
+            Ok(kept) => kept.says.clone(),
+            Err(unread) => Err(unread.clone()),
+        }
     }
 }
 
@@ -393,9 +438,18 @@ impl hub::finder::Finder<OpenDesign> for Finder {
                  besides it only the ones it pins by their exports."
             )));
         };
-        let path = pin.readable(&self.exports)?;
         let ForACall { exports, stop, .. } = &self.exports;
-        match exports.open(&self.exports.at(path), stop) {
+        // It is looked at once: a look at a folder asks after every file in it.
+        let looked = match pin.read_at.export.as_deref() {
+            Some(path) => exports.look(&self.exports.at(path), stop, false),
+            None => Err(Unread::Missing),
+        };
+        let path = pin.readable(&Looked(&looked))?;
+        let made = match looked.map(|kept| kept.design) {
+            Ok(Some(made)) => Ok(made),
+            _ => exports.open(&self.exports.at(path), stop),
+        };
+        match made {
             // Another design's file was put there since the pin was looked at.
             Ok(Ok(design)) if design.id() != id => Err(NotFound::NotNow(format!(
                 "design {id} could not be read right now: the export at {path} changed while it was read"
@@ -428,8 +482,9 @@ impl hub::finder::Finder<OpenDesign> for Finder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hub::finder::Finder as _;
+    use hub::finder::{Finder as _, NotALayout};
     use serde_json::json;
+    use std::fs::File;
 
     const ONE: &str = "bbbbbbbbbbbbbbbb";
 
@@ -457,6 +512,33 @@ mod tests {
         }
     }
 
+    /// An export that is a folder, at `name` in this one, of the design [`ONE`] with `records` requirements that say
+    /// `says`, each in a file as reflow2 writes it.
+    fn lay(folder: &Folder, name: &str, records: usize, says: &str) -> PathBuf {
+        let at = folder.0.join(name);
+        std::fs::create_dir_all(at.join("nodes/Requirement")).unwrap();
+        let stamp = json!({"graph_id": ONE, "schema_version": 1});
+        std::fs::write(at.join("design.json"), stamp.to_string()).unwrap();
+        for n in 0..records {
+            put_item(&at, n, says);
+        }
+        at
+    }
+
+    /// Where the file of record `n` is.
+    fn item(at: &Path, n: usize) -> PathBuf {
+        at.join(format!("nodes/Requirement/{n}.json"))
+    }
+
+    /// The file of record `n`, put in place whole, as reflow2 does it.
+    fn put_item(at: &Path, n: usize, says: &str) {
+        let properties = json!({"name": format!("Need {n}"), "statement": says});
+        let node = json!({"node_type": "Requirement", "node_id": format!("req:{n}"), "properties": properties});
+        let written = at.join("nodes/Requirement/.one.tmp");
+        std::fs::write(&written, node.to_string()).unwrap();
+        std::fs::rename(written, item(at, n)).unwrap();
+    }
+
     impl Drop for Folder {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
@@ -465,7 +547,12 @@ mod tests {
 
     /// Files taken at their word at once, with room for `kept` bytes of them.
     fn trusting(kept: u64) -> Exports {
-        Exports::within(Duration::ZERO, LARGEST, kept)
+        Exports::within(Bounds {
+            settles: Duration::ZERO,
+            quiet: Duration::ZERO,
+            most_kept: kept,
+            ..Bounds::default()
+        })
     }
 
     fn counts(exports: &Exports) -> (u64, u64) {
@@ -581,12 +668,17 @@ mod tests {
         let bytes = std::fs::metadata(&at).unwrap().len();
         // Its whole length is said, which is known before any of it is read.
         let most = bytes - 5;
-        let exports = Exports::within(Duration::ZERO, most, MOST_KEPT);
+        let exports = Exports::within(Bounds {
+            most: Most {
+                bytes: most,
+                ..MOST
+            },
+            ..Bounds::default()
+        });
         assert_eq!(
             says(&exports, &at).unwrap_err(),
             Unread::TooLarge { bytes, most }
         );
-        assert_eq!(says(&exports, &folder.0).unwrap_err(), Unread::AFolder);
         let nothing = folder.0.join("nothing.json");
         assert_eq!(says(&exports, &nothing).unwrap_err(), Unread::Missing);
         #[cfg(unix)]
@@ -615,6 +707,304 @@ mod tests {
         assert_eq!(exports.says(&at, &stop).unwrap_err(), Unread::Stopped);
         assert_eq!(counts(&exports), (0, 0));
         assert!(exports.lock().is_empty());
+    }
+
+    /// A folder is read once while nothing in it changes, and again when any file in it is written in place, replaced,
+    /// added or taken away, though it is as long as it was and has the time it had; and not for what is no part of the
+    /// design.
+    #[test]
+    fn a_folder_is_read_again_when_any_file_in_it_has_changed_and_not_before() {
+        let folder = Folder::new("folder-again");
+        let at = lay(&folder, "b", 3, "It opens in 1 second.");
+        let exports = trusting(MOST_KEPT);
+        let mut last = says(&exports, &at).unwrap();
+        assert_eq!((last.graph_id.as_str(), last.ids.len()), (ONE, 3));
+        let mut reads = 1;
+        let mut asked = |changes: bool, what: &str| {
+            let now = says(&exports, &at).unwrap();
+            reads += u64::from(changes);
+            assert_eq!(counts(&exports).0, reads, "{what}");
+            assert_eq!(now.content_hash != last.content_hash, changes, "{what}");
+            last = now;
+        };
+        asked(false, "nothing changed");
+        std::fs::write(at.join("README.md"), "x").unwrap();
+        std::fs::write(at.join("nodes/Requirement/.0.json.tmp"), "{").unwrap();
+        asked(false, "beside the design, and a hidden name in it");
+
+        let held = std::fs::read_to_string(item(&at, 1)).unwrap();
+        let time = std::fs::metadata(item(&at, 1)).unwrap().modified().unwrap();
+        let folder_time = |at: &Path| {
+            std::fs::metadata(at.join("nodes/Requirement"))
+                .unwrap()
+                .modified()
+        };
+        let before = folder_time(&at).unwrap();
+        std::fs::write(item(&at, 1), held.replace("1 second", "2 second")).unwrap();
+        let file = File::options().write(true).open(item(&at, 1)).unwrap();
+        file.set_modified(time).unwrap();
+        assert_eq!(folder_time(&at).unwrap(), before, "its folder says nothing");
+        asked(true, "written in place, as long and with its time");
+        put_item(&at, 1, "It opens in 3 second.");
+        asked(true, "replaced");
+        put_item(&at, 9, "It opens.");
+        asked(true, "added");
+        std::fs::remove_file(item(&at, 0)).unwrap();
+        asked(true, "taken away");
+        std::fs::rename(item(&at, 9), at.join("nodes/9.json")).unwrap();
+        let _ = says(&exports, &at).unwrap();
+        assert_eq!(counts(&exports).0, 6, "at another place");
+        #[cfg(unix)]
+        {
+            let one = folder.put("one.json", ONE, "It opens.");
+            std::fs::write(&one, held.replace("1 second", "4 second")).unwrap();
+            std::fs::remove_file(item(&at, 1)).unwrap();
+            std::os::unix::fs::symlink(&one, item(&at, 1)).unwrap();
+            let linked = says(&exports, &at).unwrap();
+            std::fs::write(&one, held.replace("1 second", "5 second")).unwrap();
+            assert_ne!(
+                says(&exports, &at).unwrap().content_hash,
+                linked.content_hash
+            );
+        }
+
+        let design = open(&exports, &at);
+        assert!(Arc::ptr_eq(&open(&exports, &at), &design));
+        std::fs::remove_dir_all(&at).unwrap();
+        assert_eq!(says(&exports, &at).unwrap_err(), Unread::Missing);
+        assert!(exports.lock().is_empty());
+    }
+
+    /// While a program writes one design over another, file by file, every ask is answered with the one or the other, or
+    /// that it is being written; never with some of each.
+    #[test]
+    fn a_folder_being_written_is_never_read_as_some_of_two_designs() {
+        const RECORDS: usize = 60;
+        let folder = Folder::new("being-written");
+        let at = lay(&folder, "b", RECORDS, "It opens.");
+        let exports = Exports::default();
+        let first = says(&exports, &at).unwrap().content_hash.clone();
+        let second = lay(&folder, "after", RECORDS, "It shuts.");
+        let second = says(&exports, &second).unwrap().content_hash.clone();
+        let (begun, begins) = std::sync::mpsc::channel();
+        let writes = {
+            let at = at.clone();
+            std::thread::spawn(move || {
+                for n in 0..RECORDS {
+                    put_item(&at, n, "It shuts.");
+                    let _ = begun.send(());
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+            })
+        };
+        begins.recv_timeout(Duration::from_secs(20)).unwrap();
+        let until = Instant::now() + Duration::from_secs(60);
+        loop {
+            let now = says(&exports, &at).unwrap().content_hash.clone();
+            assert!(now == first || now == second, "some of each");
+            if now == second {
+                break;
+            }
+            assert!(Instant::now() < until, "the second is read in time");
+        }
+        writes.join().unwrap();
+    }
+
+    /// One that changes for as long as it is waited for is not read, and the ask ends; nothing of it is kept.
+    #[test]
+    fn a_folder_that_keeps_changing_is_not_read_and_the_ask_ends() {
+        let folder = Folder::new("keeps-changing");
+        let at = lay(&folder, "b", 3, "It opens.");
+        let exports = Exports::within(Bounds {
+            waits: Duration::from_millis(400),
+            ..Bounds::default()
+        });
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let writes = {
+            let (at, done) = (at.clone(), done.clone());
+            std::thread::spawn(move || {
+                while !done.load(Ordering::Relaxed) {
+                    put_item(&at, 1, "It shuts.");
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            })
+        };
+        let (send, answered) = std::sync::mpsc::channel();
+        let asks = {
+            let at = at.clone();
+            std::thread::spawn(move || send.send((says(&exports, &at), exports.lock().is_empty())))
+        };
+        let answer = answered.recv_timeout(Duration::from_secs(20));
+        done.store(true, Ordering::Relaxed);
+        writes.join().unwrap();
+        let (said, nothing_kept) = answer.expect("the ask ends");
+        asks.join().unwrap().unwrap();
+        assert_eq!(said.unwrap_err(), Unread::BeingWritten);
+        assert!(nothing_kept);
+    }
+
+    /// A folder that changed after it was looked at, and before its files were read, is read again.
+    #[test]
+    fn a_folder_changed_while_it_was_read_is_read_again() {
+        let folder = Folder::new("changed-meanwhile");
+        let at = lay(&folder, "b", 3, "It opens.");
+        let exports = trusting(MOST_KEPT);
+        let stop = Stop::default();
+        let seen = exports.seen(&at, &stop).unwrap();
+        put_item(&at, 1, "It shuts.");
+        let (export, mark, _) = exports.at_rest(&at, seen, &stop).unwrap();
+        assert_eq!(counts(&exports).0, 2);
+        assert_eq!(mark, exports.seen(&at, &stop).unwrap().mark);
+        let now = says(&exports, &at).unwrap();
+        assert_eq!(export.unwrap().says(), *now);
+    }
+
+    /// The bounds on a folder: how large its files are together, how many there are, how deep, and what is no file.
+    /// Each ask ends, and says which.
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_over_a_bound_is_not_read_and_the_ask_ends() {
+        let folder = Folder::new("folder-bounds");
+        let at = lay(&folder, "b", 3, "It opens.");
+        let within = |most: Most| {
+            Exports::within(Bounds {
+                most,
+                quiet: Duration::ZERO,
+                ..Bounds::default()
+            })
+        };
+        let not = |why| Unread::NotALayout(why);
+        // `nodes`' one folder and the three files in it.
+        assert!(says(&within(Most { files: 4, ..MOST }), &at).is_ok());
+        let few = says(&within(Most { files: 3, ..MOST }), &at);
+        assert_eq!(few.unwrap_err(), not(NotALayout::TooMany { most: 3 }));
+        let bytes = bytes_of(&at);
+        assert!(says(&within(Most { bytes, ..MOST }), &at).is_ok());
+        let most = bytes - 1;
+        let heavy = within(Most {
+            bytes: most,
+            ..MOST
+        });
+        let too_large = Unread::TooLarge { bytes, most };
+        assert_eq!(says(&heavy, &at).unwrap_err(), too_large);
+        assert_eq!(counts(&heavy).0, 0, "known before any file is opened");
+        // Files that have grown since they were looked at are held to it as they are read.
+        let seen = look(&at, MOST, &Stop::default()).unwrap();
+        let grown = seen.read(&at, most, &Stop::default());
+        assert_eq!(grown.unwrap_err(), too_large);
+
+        std::os::unix::fs::symlink(".", at.join("nodes/round")).unwrap();
+        let round = says(&within(MOST), &at).unwrap_err();
+        let Unread::NotALayout(NotALayout::TooDeep { most: 8, place }) = &round else {
+            panic!("{round:?}")
+        };
+        assert_eq!(*place, format!("nodes{}/Requirement", "/round".repeat(8)));
+        std::fs::remove_file(at.join("nodes/round")).unwrap();
+
+        for place in ["nodes/Requirement/7.json", "design.json"] {
+            let _ = std::fs::remove_file(at.join(place));
+            let made = std::process::Command::new("mkfifo")
+                .arg(at.join(place))
+                .status();
+            assert!(made.unwrap().success());
+            let (send, answered) = std::sync::mpsc::channel();
+            let (asks, of) = (within(MOST), at.clone());
+            std::thread::spawn(move || send.send(says(&asks, &of)));
+            let answer = answered.recv_timeout(Duration::from_secs(20));
+            let why = answer.expect("the ask ends").unwrap_err();
+            assert_eq!(why, not(NotALayout::NotAFile(place.into())));
+        }
+    }
+
+    /// The bytes of a folder's files together.
+    fn bytes_of(at: &Path) -> u64 {
+        look(at, MOST, &Stop::default()).unwrap().mark.bytes
+    }
+
+    /// A stopped call looks at no more of a folder, reads no more of its files and waits no longer; and what was kept
+    /// stays kept.
+    #[test]
+    fn a_stopped_call_reads_no_more_of_a_folder() {
+        let folder = Folder::new("folder-stopped");
+        let at = lay(&folder, "b", 3, "It opens.");
+        let exports = trusting(MOST_KEPT);
+        let stop = Stop::default();
+        let seen = exports.seen(&at, &stop).unwrap();
+        says(&exports, &at).unwrap();
+        stop.raise();
+        assert_eq!(
+            seen.read(&at, MOST.bytes, &stop).unwrap_err(),
+            Unread::Stopped
+        );
+        assert_eq!(look(&at, MOST, &stop).unwrap_err(), Unread::Stopped);
+        assert_eq!(exports.says(&at, &stop).unwrap_err(), Unread::Stopped);
+        assert_eq!(exports.lock().len(), 1);
+        let begun = Instant::now();
+        let long = Duration::from_secs(20);
+        assert_eq!(wait(long, &stop).unwrap_err(), Unread::Stopped);
+        assert!(begun.elapsed() < long);
+    }
+
+    /// What a folder of 10,000 records and 9,999 links costs, beside the same design in one file: to look at it, which
+    /// is all an ask costs while nothing in it changes, and to read it. Run by hand, in a release build.
+    #[test]
+    #[ignore = "a measurement, run by hand"]
+    fn what_a_folder_of_ten_thousand_records_costs() {
+        let folder = Folder::new("costs");
+        let says_this =
+            "The pump opens the valve when the tank is full, and shuts it when it is not. "
+                .repeat(6);
+        let at = lay(&folder, "b", 10_000, &says_this);
+        let mut nodes = Vec::new();
+        let mut edges = Vec::new();
+        for n in 0..10_000 {
+            let text = std::fs::read_to_string(item(&at, n)).unwrap();
+            nodes.push(serde_json::from_str::<serde_json::Value>(&text).unwrap());
+            if n > 0 {
+                let edge = json!({"edge_type": "DEPENDS_ON", "from_id": format!("req:{n}"), "to_id": "req:0",
+                    "properties": {}});
+                let place = at.join(format!("edges/{:02x}/{n}.json", n % 256));
+                std::fs::create_dir_all(place.parent().unwrap()).unwrap();
+                std::fs::write(place, edge.to_string()).unwrap();
+                edges.push(edge);
+            }
+        }
+        let by = |v: &serde_json::Value, name: &str| v[name].as_str().unwrap().to_string();
+        nodes.sort_by_key(|n| by(n, "node_id"));
+        edges.sort_by_key(|e| by(e, "from_id"));
+        let file = folder.0.join("b.json");
+        let document = json!({"graph_id": ONE, "nodes": nodes, "edges": edges});
+        std::fs::write(&file, serde_json::to_string_pretty(&document).unwrap()).unwrap();
+        let exports = trusting(MOST_KEPT);
+        let timed = |what: &str, act: &dyn Fn()| {
+            for _ in 0..5 {
+                let begun = Instant::now();
+                act();
+                println!(
+                    "TIME {what}: {:.1} ms",
+                    begun.elapsed().as_secs_f64() * 1000.0
+                );
+            }
+        };
+        let stop = Stop::default();
+        for (what, at) in [("folder", &at), ("file", &file)] {
+            println!(
+                "TIME {what}: {} bytes",
+                look(at, MOST, &stop).unwrap().mark.bytes
+            );
+            timed(&format!("{what}, looked at"), &|| {
+                look(at, MOST, &stop).unwrap();
+            });
+            timed(&format!("{what}, read"), &|| {
+                let seen = look(at, MOST, &stop).unwrap();
+                seen.read(at, MOST.bytes, &stop).unwrap().says();
+            });
+            says(&exports, at).unwrap();
+            timed(&format!("{what}, asked again"), &|| {
+                says(&exports, at).unwrap();
+            });
+        }
+        assert_eq!(says(&exports, &at).unwrap(), says(&exports, &file).unwrap());
     }
 
     /// The finder finds the design that pins others' designs, each by the first pin that names it, against the
@@ -649,6 +1039,10 @@ mod tests {
         let pins = finder.pins().unwrap().unwrap();
         assert_eq!(pins.pinned.len(), 2, "each design once");
         assert_eq!(finder.find(ONE, None).unwrap().design().id(), ONE);
+        let looks = |finder: &Finder| finder.exports.exports.looks.load(Ordering::Relaxed);
+        let before = looks(&finder);
+        assert_eq!(finder.find(ONE, None).unwrap().design().id(), ONE);
+        assert_eq!(looks(&finder), before + 1, "kept, it is looked at once");
         for (id, state, says) in [
             (
                 "dddddddddddddddd",

@@ -89,9 +89,8 @@ pub(crate) fn on_disk(given: &Given<'_>, path: &str) -> PathBuf {
 
 fn item_layout_refused(path: &str) -> String {
     format!(
-        "REFUSED: {path} is an item layout (a folder: one file per node and per edge), and this flo2-core writes \
-         and reads a design as one .json file only; the item layout is not carried. Nothing was written. Name a \
-         .json file."
+        "REFUSED: {path} is an item layout (a folder: one file per node and per edge), and this flo2-core exports \
+         and imports a design as one .json file only. Nothing was written. Name a .json file."
     )
 }
 

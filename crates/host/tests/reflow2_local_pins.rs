@@ -13,6 +13,16 @@
 //! - links: into a pinned design, looked for in its export as they are drawn, and as they stand;
 //! - seventeen: more pins than are read.
 //!
+//! `captured/pins_to_a_folder.json` holds 282 calls more, made the same day, on designs that reflow2's own export saved
+//! both ways, as one file and as a folder with one file for each record and each link:
+//!
+//! - the same 37 calls with each design pinned by its file and by its folder: aimed, searched, linked into, moved by a
+//!   second export over the first, gone and back;
+//! - a design that holds the baselines reflow2 took of the folders;
+//! - each state of a folder: edited by hand, at places not its own, with an item twice, cut short, in conflict after a
+//!   merge, with files that are no item, hidden or beside it, named by nothing or by what is no name, with links, and
+//!   changed, added to and taken from between two calls.
+//!
 //! Each call is made here on the program itself, started in a folder of its own as a client starts it, so the path a pin
 //! names is read as it is read in use: by the holder, against the folder the session was started in. What another
 //! comparison holds (a skill's text, the published arguments) is in the capture as what stands round it. Every
@@ -36,6 +46,7 @@ mod on_a_hub;
 use on_a_hub::{difference, without_added};
 
 const CAPTURED: &str = include_str!("captured/pins_on_your_own_machine.json");
+const CAPTURED_FOLDERS: &str = include_str!("captured/pins_to_a_folder.json");
 
 /// How long a program may take over one answer, or over its end.
 const LIMIT: Duration = Duration::from_secs(60);
@@ -194,15 +205,7 @@ struct Differences {
     refused_whole: usize,
     /// A type there is not is refused by `scan_nodes`, and not answered as an empty list.
     no_such_type: usize,
-    /// A folder is not read, whatever is in it: reflow2 looks in it for a design of one file for each record.
-    a_folder: usize,
 }
-
-/// Why a folder is not read here, and what reflow2 says of the one in the capture, which holds nothing.
-const A_FOLDER: &str = "it is a folder, and this program reads a design as one .json file only (export that design to a \
-                        .json path, and pin that)";
-const NO_LAYOUT: &str =
-    "empty is not a reflow2 design: there is no design.json in it (an item layout always has one)";
 
 /// Where reflow2 was sent to ask a server, which answers nobody.
 const SERVER: &str = "http://127.0.0.1:9/mcp";
@@ -310,26 +313,9 @@ fn as_answered_here(theirs: &Value, ours: &Value, met: &mut Differences) -> Valu
                 finding["name"].as_str().unwrap()
             ));
         }
-        if finding["kind"] == "unreadable" && finding["design_export"] == "empty" {
-            met.a_folder += 1;
-            let detail = finding["detail"].as_str().unwrap();
-            finding["detail"] = json!(format!("{detail} Why: {A_FOLDER}."));
-        }
         if finding["kind"] == "link_far_end_unreachable" {
             let detail = finding["detail"].as_str().unwrap();
             finding["detail"] = json!(detail.replace("(unreachable)", "(not_observed)"));
-        }
-    }
-    for pin in data
-        .get_mut("not_searched")
-        .and_then(Value::as_array_mut)
-        .into_iter()
-        .flatten()
-    {
-        let why = pin["why"].as_str().unwrap();
-        if why.contains(NO_LAYOUT) {
-            met.a_folder += 1;
-            pin["why"] = json!(why.replace(NO_LAYOUT, A_FOLDER));
         }
     }
     for member in data
@@ -357,9 +343,9 @@ const HELD_ELSEWHERE: [&str; 7] = [
     "loop_status",
 ];
 
-/// The run whose one pin is declared again and again: the scores of its design's own hits move with the records each
+/// The runs whose one pin is declared again and again: the scores of its design's own hits move with the records each
 /// revise replaced in each program's index, so there the hits are compared without them (as in `reflow2_pins.rs`).
-const REVISED: &str = "each state of a file";
+const REVISED: [&str; 2] = ["each state of a file", "each state of a folder"];
 
 /// An answer as it is compared: without what neither program is held to, the stamp of an export, which says by what it
 /// was written, the size of a skill's text, and what flo2-core says of an index built for the search; and with several
@@ -403,11 +389,16 @@ fn held_to(run: &str, tool: &str, mut answer: Value) -> Value {
     all.remove("stamp");
     all.remove("index_rebuilt");
     if let Some(hits) = all.get_mut("hits").and_then(Value::as_array_mut) {
-        if run == REVISED {
+        if REVISED.contains(&run) {
             for hit in hits.iter_mut() {
                 hit.as_object_mut().unwrap().remove("score");
             }
             hits.sort_by_key(|hit| hit["design"].to_string());
+        }
+        // One design's score of one record differs in its last bit between two indexes, in reflow2 too: the capture holds
+        // both, of a design searched in its file and in its folder.
+        for score in hits.iter_mut().filter_map(|hit| hit.get_mut("score")) {
+            *score = json!((score.as_f64().unwrap() * 1e5).round());
         }
         let alike = |a: &Value, b: &Value| ["score", "design"].iter().all(|n| a.get(n) == b.get(n));
         for group in hits.chunk_by_mut(alike) {
@@ -430,24 +421,43 @@ fn only_its_note(mut answer: Value) -> Value {
     answer
 }
 
-#[test]
-fn every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it() {
-    let file: Value = serde_json::from_str(CAPTURED).unwrap();
-    let mut hub = file["hub"].clone();
-    hub["stamp"] = file["stamp"].clone();
+/// What was found of one capture's calls, made again here: how many, which differ, and the named differences met.
+struct Compared {
+    calls: usize,
+    met: Differences,
+}
+
+/// Make every call of a capture again on the program, with each change of the folder it was started in between them,
+/// and hold each answer to reflow2's.
+fn compared(captured: &str) -> Compared {
+    let file: Value = serde_json::from_str(captured).unwrap();
     let mut met = Differences::default();
-    let (mut compared, mut differ) = (0, Vec::new());
+    let (mut calls, mut differ) = (0, Vec::new());
     for run in file["runs"].as_array().unwrap() {
         let name = run["run"].as_str().unwrap();
         let folder = Folder::new(name);
+        let mut hub = match run["hub"].as_str() {
+            Some(hub) => file["hubs"][hub].clone(),
+            None => file["hub"].clone(),
+        };
+        hub["stamp"] = file["stamp"].clone();
         let mut session = folder.holding(&hub);
         for step in run["steps"].as_array().unwrap() {
             let at = |key: &str| step[key].as_str().map(|path| folder.0.join(path));
             if let Some(path) = at("put") {
                 let state = step["holds"].as_str().unwrap();
                 std::fs::write(path, file["files"][state].as_str().unwrap()).unwrap();
+            } else if let Some(path) = at("lay") {
+                let state = step["holds"].as_str().unwrap();
+                for (place, holds) in file["folders"][state].as_object().unwrap() {
+                    write_at(&path.join(place), holds.as_str().unwrap());
+                }
+            } else if let Some(path) = at("write") {
+                write_at(&path, step["text"].as_str().unwrap());
             } else if let Some(path) = at("gone") {
                 std::fs::remove_file(path).unwrap();
+            } else if let Some(path) = at("all_gone") {
+                std::fs::remove_dir_all(path).unwrap();
             } else if let Some(path) = at("folder") {
                 std::fs::create_dir(path).unwrap();
             } else if let Some(path) = at("link") {
@@ -457,7 +467,7 @@ fn every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it() {
                 let tool = step["tool"].as_str().unwrap();
                 let ours = session.call(tool, &step["args"], step.get("meta"));
                 let theirs = as_answered_here(step, &ours, &mut met);
-                compared += 1;
+                calls += 1;
                 let [ours, theirs] = [ours, theirs].map(|a| only_its_note(held_to(name, tool, a)));
                 if let Some(d) = difference(&ours, &theirs, "") {
                     differ.push(format!("{name}: {}: {d}", step["label"]));
@@ -468,18 +478,43 @@ fn every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it() {
     }
     assert!(
         differ.is_empty(),
-        "{} of {compared} differ:\n{}",
+        "{} of {calls} differ:\n{}",
         differ.len(),
         differ.join("\n")
     );
-    assert_eq!(compared, 214);
+    Compared { calls, met }
+}
+
+/// Write a file in the folders of its path, which are made.
+fn write_at(path: &Path, text: &str) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+#[test]
+fn every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it() {
+    let Compared { calls, met } = compared(CAPTURED);
+    assert_eq!(calls, 214);
     let named = Differences {
         version: 2,
         not_fetched: 6,
         said: 28,
         refused_whole: 1,
         no_such_type: 1,
-        a_folder: 2,
+    };
+    assert_eq!(met, named);
+}
+
+/// The same designs saved both ways by reflow2 answer the same calls alike, and a folder in each state it may be in is
+/// read, or is not, as reflow2 does: nothing differs but that a baseline not taken is said.
+#[cfg(unix)]
+#[test]
+fn a_design_pinned_by_a_folder_of_one_file_for_each_record_is_answered_as_reflow2_answers_it() {
+    let Compared { calls, met } = compared(CAPTURED_FOLDERS);
+    assert_eq!(calls, 282);
+    let named = Differences {
+        said: 31,
+        ..Differences::default()
     };
     assert_eq!(met, named);
 }
@@ -506,8 +541,8 @@ fn data(answer: &Value) -> &Value {
     data
 }
 
-/// What this program does not read, and reflow2 would read or wait on: a folder that holds a design as one file for
-/// each record, a pipe nobody writes to, and a file over the size that is read. Each is `unreadable`, with why, in all
+/// What this program does not read, and reflow2 would read or wait on: a pipe nobody writes to, at the path or in a
+/// folder that holds a design, and an export over the size that is read, a file or a folder's files together. Each is `unreadable`, with why, in all
 /// that read a pin, and the call goes on; the file is found again once it is one that reads, whatever schema version
 /// it was written under.
 #[cfg(unix)]
@@ -516,18 +551,26 @@ fn a_file_reflow2_would_read_or_wait_on_is_named_with_why_and_the_call_goes_on()
     let (hub, valve) = hub_and("valve");
     let folder = Folder::new("not read");
     let mut session = folder.holding(&hub);
-    std::fs::create_dir(folder.0.join("layout")).unwrap();
-    folder.put("layout/design.json", "{}");
-    let made = Command::new("mkfifo").arg(folder.0.join("pipe")).status();
-    assert!(made.unwrap().success());
+    for at in ["waits/nodes/b.json", "heavy/nodes/a.json"] {
+        write_at(&folder.0.join(at), "{}");
+    }
+    for at in ["pipe", "waits/nodes/a.json"] {
+        let made = Command::new("mkfifo").arg(folder.0.join(at)).status();
+        assert!(made.unwrap().success());
+    }
     // A file of that length and nothing in it takes no room on the disk.
-    let large = std::fs::File::create(folder.0.join("large.json")).unwrap();
-    large.set_len(128 * 1024 * 1024 + 1).unwrap();
-    drop(large);
+    for (at, bytes) in [
+        ("large.json", 128 * 1024 * 1024 + 1),
+        ("heavy/nodes/b.json", 128 * 1024 * 1024),
+    ] {
+        let large = std::fs::File::create(folder.0.join(at)).unwrap();
+        large.set_len(bytes).unwrap();
+    }
     for (path, why) in [
+        ("waits", "it holds nodes/a.json, which is not a file"),
         (
-            "layout",
-            "it is a folder, and this program reads a design as one .json file only",
+            "heavy",
+            "it is 134217730 bytes, and at most 134217728 are read",
         ),
         ("pipe", "it is not a file"),
         (
@@ -596,70 +639,76 @@ fn a_file_reflow2_would_read_or_wait_on_is_named_with_why_and_the_call_goes_on()
     session.stop();
 }
 
-/// Everything in `folder` but the design's own store, by name, with what each file holds.
+/// Every file in `folder` and the folders in it but the design's own store, with what each holds.
 fn listed(folder: &Path) -> Vec<(PathBuf, Vec<u8>)> {
-    let mut found: Vec<(PathBuf, Vec<u8>)> = std::fs::read_dir(folder)
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.is_file())
-        .map(|path| (path.clone(), std::fs::read(&path).unwrap()))
-        .collect();
+    let mut found = Vec::new();
+    let mut folders = vec![folder.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_file() {
+                found.push((path.clone(), std::fs::read(&path).unwrap()));
+            } else if !path.ends_with(".flo2") {
+                folders.push(path);
+            }
+        }
+    }
     found.sort();
     found
 }
 
-/// A pinned design is another's record: whatever is asked of it, read, searched or refused, its file and the folder it
-/// is in are as they were. And two sessions on one design read it alike.
+/// A pinned design is another's record: whatever is asked of it, read, searched or refused, its files and the folder
+/// they are in are as they were. And two sessions on one design read it alike.
 #[test]
 fn nothing_is_written_to_a_pinned_design_or_beside_it() {
     let (hub, valve) = hub_and("valve");
     let folder = Folder::new("not written");
     let mut session = folder.holding(&hub);
     folder.put("valve.json", &valve);
-    session.call(
-        "external_dependency",
-        &pin("dep:v", VALVE, "valve.json"),
-        None,
-    );
-    let before = listed(&folder.0);
-    let mut other = Session::start(&folder.0);
-    for session in [&mut session, &mut other] {
-        for (tool, args) in [
-            (
-                "search_design",
-                json!({"query": "pump", "tracked_designs": true}),
-            ),
-            ("get_node", json!({"id": format!("{VALVE}:req:b1")})),
-            ("loop_status", json!({"member": VALVE})),
-            ("upstream_status", json!({})),
-            ("export_graph", json!({"member": VALVE})),
-        ] {
-            let answer = session.call(tool, &args, None);
-            assert_ne!(answer["result"]["isError"], true, "{answer}");
-            let read_only = &data(&answer)["session"]["read_only"];
-            assert_eq!(*read_only == true, tool == "loop_status", "{answer}");
-        }
-        for (tool, args) in [
-            (
-                "add_requirement",
-                json!({"id": "req:x", "name": "x", "statement": "x.", "member": VALVE}),
-            ),
-            (
-                "import_graph",
-                json!({"path": "valve.json", "member": VALVE}),
-            ),
-            ("export_graph", json!({"path": "out.json", "member": VALVE})),
-            (
-                "export_graph",
-                json!({"path": "valve.json", "overwrite": true, "member": VALVE}),
-            ),
-        ] {
-            let refused = session.call(tool, &args, None);
-            let words = refused["error"]["message"].as_str().unwrap();
-            assert!(words.contains("reads and never writes"), "{refused}");
-        }
+    let file: Value = serde_json::from_str(CAPTURED_FOLDERS).unwrap();
+    for (place, holds) in file["folders"]["valve"].as_object().unwrap() {
+        write_at(&folder.0.join("valve").join(place), holds.as_str().unwrap());
     }
-    assert_eq!(listed(&folder.0), before);
+    let mut other = Session::start(&folder.0);
+    let before = listed(&folder.0);
+    assert!(before.len() > 20, "the folder's files are among them");
+    for path in ["valve.json", "valve"] {
+        session.call("external_dependency", &pin("dep:v", VALVE, path), None);
+        for session in [&mut session, &mut other] {
+            for (tool, args) in [
+                (
+                    "search_design",
+                    json!({"query": "pump", "tracked_designs": true}),
+                ),
+                ("get_node", json!({"id": format!("{VALVE}:req:b1")})),
+                ("loop_status", json!({"member": VALVE})),
+                ("upstream_status", json!({})),
+                ("export_graph", json!({"member": VALVE})),
+            ] {
+                let answer = session.call(tool, &args, None);
+                assert_ne!(answer["result"]["isError"], true, "{answer}");
+                let read_only = &data(&answer)["session"]["read_only"];
+                assert_eq!(*read_only == true, tool == "loop_status", "{answer}");
+            }
+            for (tool, args) in [
+                (
+                    "add_requirement",
+                    json!({"id": "req:x", "name": "x", "statement": "x.", "member": VALVE}),
+                ),
+                ("import_graph", json!({"path": path, "member": VALVE})),
+                ("export_graph", json!({"path": "out.json", "member": VALVE})),
+                (
+                    "export_graph",
+                    json!({"path": path, "overwrite": true, "member": VALVE}),
+                ),
+            ] {
+                let refused = session.call(tool, &args, None);
+                let words = refused["error"]["message"].as_str().unwrap();
+                assert!(words.contains("reads and never writes"), "{refused}");
+            }
+        }
+        assert_eq!(listed(&folder.0), before);
+    }
     // What the design holds is its own still: the pin, and nothing of the design it names.
     let own = session.call("export_graph", &json!({}), None);
     assert_eq!(data(&own)["graph_id"], HUB);

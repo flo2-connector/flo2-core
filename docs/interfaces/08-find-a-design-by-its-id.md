@@ -102,7 +102,7 @@ the empty finder.
 | Find a design | its id; and when the call's clock ends, for a call that has one (rule 5) | an open design (interface 3), which stays open while it is held; "not here"; "cannot be opened now"; or "not in time". Each refusal carries its words |
 | Is this the design the call came to | an id | yes or no |
 | The designs this one pins | nothing | on a person's own machine, the id of the design the call came to and the designs it pins by their ids, each once, by the first pin that names it, with where each could be read; or why they could not be read. Nothing hosted, where a pin is no way to another design. Added 2026-12-22 (build 8, step 12) |
-| The export files pins name | nothing; then a path, as a pin writes it | on a person's own machine, what the file there holds: its design's id, its content hash as worked out from it, and the ids of its records; or why it was not read. Nothing hosted: no path is ever opened there, whatever a pin says. Added 2026-12-22 (build 8, step 12) |
+| The export files pins name | nothing; then a path, as a pin writes it | on a person's own machine, what the file there holds, or the folder of one file for each record and link: its design's id, its content hash as worked out from it, and the ids of its records; or why it was not read. Nothing hosted: no path is ever opened there, whatever a pin says. Added 2026-12-22 (build 8, step 12) |
 
 The asker waits for the answer. `host` opens a design on tasks of its own, and a call runs on a thread it may block,
 so the waiting is `host`'s, behind a plain function. It ends when the design is open, when the call's clock ends
@@ -221,10 +221,37 @@ flo2-core, in reflow2's words but where [interface 10](10-the-tools-as-a-client-
 
 **What a file may be.** Its path is read against the folder of the program the session started ([interface
 9](09-a-session.md), section 2), as reflow2 reads it against its own, and links are followed. It is one .json file of at
-most 128 MiB, over twice the largest export measured ([interface 11](11-the-import-and-export-file.md), section 8);
-what is no plain file is not opened, since a read of it might never end. Whichever program wrote it is read, and its
+most 128 MiB, over twice the largest export measured ([interface 11](11-the-import-and-export-file.md), section 8), or
+a folder; what is neither is not opened, since a read of it might never end. Whichever program wrote it is read, and its
 schema version is compared with nothing. One a later reflow2 wrote is watched, and refused as an import when it is to be
-searched or read, as in reflow2. What a file holds is data, as any design's text is.
+searched or read, as in reflow2; a folder does not say which reflow2 wrote it. What a file holds is data, as any design's
+text is.
+
+**An export that is a folder** (built the same day) is the form in which reflow2 0.105.0 saves a design so that git
+merges it: `design.json` with the design's id, a file under `nodes` for each record, and one under `edges` for each link,
+each with a hash of its own content. It is read as reflow2 reads it for a pin ([interface
+11](11-the-import-and-export-file.md), section 1), so its fingerprint is the one of the same design in one file, and
+the answers are the same but for the path they name.
+
+| What is found in the folder | What becomes of it, as in reflow2 |
+|---|---|
+| a file whose content does not match its own hash, or that sits at another place than its content's | it is read as it is, and nothing is said: a pin watches what is there, and a hand edit reads as a move, as in one file. reflow2 says both when it imports a folder, and in its build gate |
+| a file that does not parse, cut short or left in conflict by a merge; one with a name nobody knows in it; one that is no record and no link; one not named `.json` | the folder is `unreadable`, with the first such file named and why |
+| one record or one link in two files | `unreadable`, with both named: to take either would drop the other |
+| no `design.json`, or one that is no such file | `unreadable` |
+| a name that begins with a dot, and anything beside `design.json`, `nodes` and `edges` | not looked at |
+| a link | followed, to a file or to a folder |
+
+Its bounds are this program's own, for reflow2 has none, and each is said in the words after the state `unreadable`: 128
+MiB in all its files; 500,000 files and folders; folders eight deep under `nodes` and `edges`, which is where a link back
+to a folder it is in is stopped; and no pipe, socket or device among them.
+
+**A folder is not read while it is being written.** reflow2 writes one file by file, so in the middle it holds some of
+one design and some of another, each file whole. It is read once nothing in it has changed for a quarter of a second,
+and again if it changed while it was read; one still changing after five seconds is `unreadable`, and the words say that
+it was being written. reflow2 reads what it finds. A folder whose writer stopped half way is at rest, and is read as it
+is, by both: no file of it says what the others should be, and the next export by the program that wrote it puts it
+right.
 
 **The size of a reply.** A reply from the hub alone with a note, or from one member, is held to the size the call
 named, or to the one every reply is held to, with what `hub` adds counted: over it, the design is asked again at
@@ -292,7 +319,8 @@ up from its end.
     never dropped. Built on 2026-12-22 (build 8, step 4).
 12. **An export file is read again when it has changed, and not before.** What was read is kept between calls, by the
     program that serves the design, within a bound of its own ([detailed design 13](../detailed-design/13-host.md),
-    section 3, "The designs a design pins"), and the file is looked at on every ask: a change is seen on the next call.
+    section 3, "The designs a design pins"), and the file is looked at on every ask, or every file of a folder: a change
+    is seen on the next call.
     Nothing is written to it or beside it. Built on 2026-12-22 (build 8, step 12).
 
 ## 5. The four tools of `hub`
@@ -338,7 +366,7 @@ its other end is unknown.
 | Out of time | a call to every member; a change's spread carried on | the members not reached, and the time allowed |
 | A design a change's spread may go on into cannot be read | it is not served here, or cannot be opened now, or reading it fails | a row that says why, in place of its radius; the walk goes on elsewhere |
 | The walk a change's spread sets out on fails | reading the design the call is aimed at | the failure, as for any read |
-| An export file was not read | it is missing, unreadable or too large, or holds another design | the state and why (section 3); the call goes on wherever it can: a search over the other designs, a declaration recorded, a link drawn |
+| An export was not read | it is missing, unreadable or too large, a folder that was being written, or it holds another design | the state and why (section 3); the call goes on wherever it can: a search over the other designs, a declaration recorded, a link drawn |
 | Will not reach out | a tool is asked to read a design at a network address, where the way of running does not allow it | which design, and where it could be read |
 
 ## 7. Different from reflow2 0.105.0
@@ -493,6 +521,10 @@ Built with the pins of a design on a person's own machine on 2026-12-22 (build 8
   `every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it`): every way of naming a pinned design,
   every kind of read of one, searches over all of them, writes refused; each state of a file, in all four tools that
   read one; links looked for as they are drawn; a file that changes, goes and comes back; and more pins than are read;
+- 282 calls more on designs reflow2's own export saved both ways are answered alike, but that a baseline not
+  taken is said (in the same file, `a_design_pinned_by_a_folder_of_one_file_for_each_record_is_answered_as_reflow2_answers_it`):
+  the same calls with each design pinned by its file and by its folder, a design with the baselines reflow2 took of the
+  folders, and each state of a folder;
 - in the same file, what the program does where reflow2 has nothing to compare
   (`a_file_reflow2_would_read_or_wait_on_is_named_with_why_and_the_call_goes_on`), and that neither a file nor its folder
   is written to (`nothing_is_written_to_a_pinned_design_or_beside_it`);
@@ -525,7 +557,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | What it belongs to | Names in `hub` |
 |---|---|
 | The finder: the asks of section 3, which `host` answers | `hub::finder::Finder` |
-| The export files pins name, what one holds, and why one was not read (sections 3 and 5) | `hub::finder::Exports`, `hub::finder::Exported`, `hub::finder::Unread`, `hub::finder::Unread::state`, `hub::finder::Unread::words` |
+| The export files pins name, what one holds, and why one was not read (sections 3 and 5) | `hub::finder::Exports`, `hub::finder::Exported`, `hub::finder::Unread`, `hub::finder::NotALayout`, `hub::finder::Unread::state`, `hub::finder::Unread::words` |
 | The designs one pins, on a person's own machine (section 3) | `hub::pins::Pins`, `hub::pins::Pins::of`, `hub::pins::Pins::named`, `hub::pins::Pins::as_members`, `hub::pins::Pinned`, `hub::pins::Pinned::readable`, `hub::pins::Pinned::not_searched`, `hub::pins::MOST_READ` |
 | A found design, held open until it is let go (section 3; rule 7) | `hub::finder::Held` |
 | The hub and its members, those the caller may read and those they may not | `hub::finder::Members` |

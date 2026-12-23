@@ -44,8 +44,7 @@ nothing a ripple could follow: `relation_not_stated`, or `no_interface_to_follow
 link with no mirrored Interface. Put those to the person as one question per member. **Then
 connect the pin to what uses it**: `draw_edges` with a `depends_on` item from the hub's component or capability that uses
 that design to the pin. A pin nothing in the hub is wired to threads only itself to the member, so
-the composed check (section 2, step 5) reads that member as a cut-off cluster, and that finding is
-true.
+that member is a cut-off cluster of the whole.
 
 **When a requirement or decision of the whole belongs to a part, send it down; never copy it.** Ask
 the person, then make both writes, the part's first: `receive_from_design` in the part, then
