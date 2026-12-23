@@ -32,8 +32,9 @@
 //! it, and that list only gets shorter too.
 //!
 //! What this file cannot see: a method called on a value whose type is never named, and what a plain type's own
-//! method does, but for the ones that read a design, which are listed by name ([`READS_A_DESIGN`]) and are real. A function counts as asked when one of its name is called in those tests: which type it was called on
-//! is not read. `store`'s stand-in holds the real in-memory store inside, with failures put in, and the stand-ins for
+//! method does, but for the ones that read a design, which are listed by name ([`READS_A_DESIGN`]) and are real. A
+//! function counts as asked when one of its name is called in those tests: which type it was called on is not read.
+//! `store`'s stand-in holds the real in-memory store inside, with failures put in, and the stand-ins for
 //! the results of `views` build and read with the functions of `views` itself: a module tested on them is tested with
 //! no name of the real thing, not with none of its lines run.
 
