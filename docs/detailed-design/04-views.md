@@ -106,6 +106,14 @@ for each record asked about, and each is built on the first ask for that record 
 Two callers asking for the same empty slot on one view: the first builds, the others wait for it (choice V4). A
 build that is stopped or fails fills nothing, and the next ask builds again.
 
+**A commit does not wait for a build** (2026-12-23, build 8, step 10). What a slot holds has a lock of its own, taken
+only to read it or to put it there, and the one caller that builds holds another. Until then one lock did for both, so
+moving the state forward at a commit waited for whatever was being built: with 100 callers at once, a write to the
+largest design, 7 milliseconds in the middle, took up to 4.0 seconds while a `propagate_from` worked the centrality
+measure out, and every write behind it waited too ([checks.md](../checks.md), section 5). When a commit leaves the
+network as it was, its state shares the measure's slot, so a measure being worked out as the commit is made serves the
+asks of both.
+
 ### Moving forward at each commit
 
 `graph` calls `views` with the list of changes, the view before, the view after and the state before. For each
@@ -331,8 +339,9 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 ## 6. Threads, memory and disk
 
-- **Threads:** none of its own. A build runs on the caller's thread; moving forward runs on the writer's, inside
-  the commit (interface 5, section 4).
+- **Threads:** none that last. A build runs on the caller's thread; moving forward runs on the writer's, inside
+  the commit (interface 5, section 4). The centrality measure of a network of 512 records or more is worked out on the
+  caller's thread and up to three more that end with it (since 2026-12-23, below).
 - **Waiting:** a caller waits only for another caller's build of the same result on the same view (V4).
 - **Memory:** a filled slot is held as long as some view holding it is held. Counts are a few numbers per type;
   the withdrawn set is a set of ids; the network is the member records and coupling links of one design, and
@@ -351,7 +360,20 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   `propagate_from` after every write that changes the network; the times of the tools are in
   [checks.md](../checks.md), section 5. Working it out on several threads would divide it by the cores, and can
   be done with the same bits (the sources worked out side by side, their shares added in the sources' order);
-  that changes "threads: none of its own" above and is the owner's to decide.
+  that changes "threads: none of its own" above and is the owner's to decide. He decided on 2026-12-15 that it stays
+  on one thread unless the first `propagate_from` takes over 5 seconds on flo2.io's box.
+- **On several threads since 2026-12-23** (build 8, step 10), under that decision. In the rehearsal of the load of 100
+  callers at once, on processors held to the box's speed, one thread put `propagate_from` over its limit:
+  76% of its calls within the 5 seconds, 95% within 6.2 ([checks.md](../checks.md), section 5). A network of fewer than 512 records is worked out on the
+  caller's thread alone. A larger one is worked out on the caller's and up to three more, as many as the machine lets
+  the program use: each takes the next run of sources (32, or fewer where what their walks give would take over 2
+  MiB), walks from each with working lists of its own, and adds what the walks gave when those of every source before
+  the run have been added. So every sum is added to in the sources' order, whatever the threads do, and the numbers
+  are the same to the last bit, which the test holds on one, two, three and seven threads. The stop signal is asked by
+  the caller's thread, and ends them all. Timed by hand on a network the size of the everyday design's, on the test
+  machine: 6.6 s on one thread, 3.2 on two and 1.6 on four. Added walk by walk instead of run by run, four threads
+  went in step and took 1.9. A record's place is held in 16 bits where the network has fewer than 65,535, which took
+  an eighth off the time on four threads whose processors had other work.
 - **A result its user keeps (added with build 5, step 11):** a slot per name beside the four, holding what a
   user of `views` worked out from the view (`checks`' finding sets, interface 6, section 8). `views` neither
   reads nor moves it: the state of the next commit starts with none.
