@@ -42,6 +42,8 @@ const CAPTURED: &str = include_str!("captured/find_tools.json");
 /// together with a partner system's design" joined the list: `snapshot_before_change`'s words
 /// say "check" once less, in the name of the impact-check skill. The tool meant, `compose_and_analyse`, is not
 /// kept.
+/// Measured again on 2026-12-23, with `coverage` and `does_not_show` among the arguments: the same 29, and in two of them
+/// the tool put first is another.
 const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "record an end-to-end process made of steps",
@@ -121,7 +123,7 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "another project sent me a requirement, record it here for my owner to accept",
         "receive_from_design",
-        "set_requirement_status",
+        "set_requirement_lineage",
     ),
     (
         "do our declared third-party dependencies match what the build actually pulls in",
@@ -167,7 +169,7 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "an idea that later grew into a requirement",
         "add_requirement",
-        "set_requirement_lineage",
+        "review_relations",
     ),
     (
         "a fact about a node at a point in time",
@@ -330,8 +332,10 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     // for `release_claim`, `decomposes` for `set_requirement_lineage` and `reconcile_dependencies` for
     // `upstream_status`. The program's own name (`list::OWN_NAME`) is in the first sentence of four: `coverage_report`,
     // `find_tools`, `get_instructions` and `get_skill`.
+    ("add_capability", "argument coverage added"),
     ("add_decision", "argument scheduled_for added"),
     ("add_requirement", "argument scheduled_for added"),
+    ("add_verification", "argument does_not_show added"),
     ("add_verification", "argument hypothesis_block not taken"),
     ("coverage_report", "summary"),
     ("export_graph", "argument words_and_answer_stamps added"),
@@ -345,6 +349,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("set_decision_status", "argument scheduled_for added"),
     ("set_requirement_lineage", "summary"),
     ("set_requirement_status", "argument scheduled_for added"),
+    ("set_verification_status", "argument does_not_show added"),
     ("snapshot_before_change", "argument rationale added"),
     ("upstream_status", "summary"),
 ];

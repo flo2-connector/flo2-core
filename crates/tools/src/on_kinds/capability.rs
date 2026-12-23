@@ -36,6 +36,7 @@ pub(crate) fn add_capability(given: &Given<'_>, batch: &mut graph::Batch) -> Ans
         rebuilt: &added.rebuilt,
     }
     .put(&mut reply, &given.session.held_back);
+    crate::delivery_standing::on_a_write(&*batch, added.coverage_not_said.iter(), &mut reply);
     Answer::data(Value::Object(reply))
 }
 

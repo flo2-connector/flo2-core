@@ -236,7 +236,11 @@ session, stop: where everything must hold no matter what, nothing stands out.
    conversation puts a file location in the graph that resolves for nobody, which is worse than an
    honest absence.
 4. Link the golden thread:
-   - a `satisfies` item (`draw_edges`) — Capability → Requirement it fulfills.
+   - a `satisfies` item (`draw_edges`) — Capability → Requirement it fulfills, with `coverage`: `full` when the
+     person means this function to be all of it, `partial` when it is a part. When they have not said, leave it
+     out: the reply says so in `coverage_not_said`, and the requirement does not read delivered until they do.
+     A need that names several things ("each", "any", "every") is seldom met whole by one function: ask, or
+     split it with `decomposes` items so that each piece is delivered on its own.
    - an `allocate` item (`draw_edges`) — Capability → Component that implements it.
    - a `contains` item (`draw_edges`) — Project → each child (`create_node` with type `Project` first if the project node is missing).
    - `provides` / `consumes` items (`draw_edges`) — Component → Interface, for **both** sides of every contract.

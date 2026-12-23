@@ -11,6 +11,11 @@
 //! One field of the JSON report is flo2-core's own, `accepted_unscheduled`, as on `loop_status`'s reply (interface
 //! 10, section 11; `crate::unscheduled`): put on after the reply is held to its size, on a design with an open
 //! increment, and every record of it listed when `include_open_increments` asks. The document holds none of it.
+//!
+//! A second is flo2-core's own, `delivery_standing`: the requirements the delivery line does not count because nothing says
+//! how much of them is covered, or because a part is, and the checks behind the delivered that say what they did not show
+//! (interface 10, section 11; `crate::delivery_standing`). The document gives the counts in the delivery line's own
+//! paragraph.
 
 use serde_json::{Value, json};
 
@@ -122,6 +127,21 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
             Ok(None) => {}
             Err(e) => return failed(e),
         }
+    }
+    // What is not said of how much is delivered, beside the delivery line's counts of it (interface 10, section 11):
+    // flo2-core's own field, put on last. When every link says how much it covers it is absent.
+    match crate::delivery_standing::on_a_report(
+        view,
+        &given.views.of(view),
+        None,
+        Some(budget),
+        false,
+        Until::none(),
+    ) {
+        Ok(field) => {
+            crate::unanswered::put_on(&mut reply, crate::delivery_standing::FIELD, field);
+        }
+        Err(e) => return failed(e),
     }
     Answer::data(reply)
 }

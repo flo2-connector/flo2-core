@@ -220,6 +220,10 @@ reflow2 0.105.0's by 251 changes: the 249 above and the two in adopt and revise-
 capture-intent, set out in section 9 and counted apart from the 169. So the texts counted here differ from reflow2
 0.105.0's by 253 changes: the 251 above and these two.
 
+**Since 2026-12-23, for what a link covers and what a check did not show.** 14 changes in eight texts, set out in
+section 10. Where-does-it-go's two are counted apart (section 6), so the texts counted here differ from reflow2
+0.105.0's by 265 changes: the 253 above and the other 12.
+
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
@@ -4020,3 +4024,194 @@ a `constrains` item, and `detect_gaps`' findings on one that is tied to nothing,
 ```
 
 > The question belongs where a design starts; how each answer is kept is written once, in capture-intent.
+
+## 10. What a link covers, and what a check did not show, on 2026-12-23
+
+The owner settled on 2026-12-23 that a part is never read as the whole
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), sections 8 and 11): a link that does not say how much
+of a requirement it covers is asked about, once for each requirement; an increment's closing reads a part as a part; and
+what a check did not show has a field of its own. The texts told the reader to draw the link and to record the check
+without either, and to read the delivery line as if nothing were left unsaid. 14 changes, each on top of those above; the
+line is the text's as it was served before them.
+
+### AGENTS.md (`texts/AGENTS.md`)
+
+**Line 217** · the link says how much it covers
+
+```diff
+-    - Link the golden thread with `draw_edges`, one item each: `satisfies` (Capability→Requirement), `allocate`
+-      (Capability→Component), `contains` (Project→child), and `provides`/`consumes`
++    - Link the golden thread with `draw_edges`, one item each: `satisfies` (Capability→Requirement, with
++      `coverage`, `full` or `partial`, as the person said it; left out, they are asked later), `allocate`
++      (Capability→Component), `contains` (Project→child), and `provides`/`consumes`
+```
+
+> A link that does not say is read as not said, and the requirement does not read delivered (interface 10, section 8).
+
+### adopt (`texts/skills/adopt/SKILL.md`)
+
+**Line 117** · what a suite does not show
+
+```diff
+-   passes — one call). The read side
++   passes — one call), and `does_not_show` for what the suite leaves untried, where you can see it. The read side
+```
+
+> `does_not_show` is an argument of flo2-core's own (interface 10, section 11).
+
+**Line 208** · the link says how much it covers
+
+```diff
+-   at the code that satisfies it.
++   at the code that satisfies it, and with `coverage`: `partial` where the code meets a part of it, and `full` only
++   where you can point at all of it.
+```
+
+> As in AGENTS.md. An adopted requirement is not the person's word yet, so the code is what the answer is read from.
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 239** · the link says how much it covers
+
+```diff
+-    - a `satisfies` item (`draw_edges`) — Capability → Requirement it fulfills.
++    - a `satisfies` item (`draw_edges`) — Capability → Requirement it fulfills, with `coverage`: `full` when the
++      person means this function to be all of it, `partial` when it is a part. When they have not said, leave it
++      out: the reply says so in `coverage_not_said`, and the requirement does not read delivered until they do.
++      A need that names several things ("each", "any", "every") is seldom met whole by one function: ask, or
++      split it with `decomposes` items so that each piece is delivered on its own.
+```
+
+> The case that brought it: a need of any one of several parts, met by a trial of one, read as delivered.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 62** · the question of what a link covers
+
+```diff
+-    says. With `scope` it lists only the sources in that part, or with an item in it.
++    says. With `scope` it lists only the sources in that part, or with an item in it.
++
++    **Read `delivery_standing` beside the list too.** It is not in `count` either. `not_said` lists the
++    requirements that have something built and checked behind them, and no link that says how much of
++    the need it covers: they read as not said, and not as delivered. Each is ONE question however many
++    functions it names, "is that all of it?", put in a round like any other, and `ask` says how each
++    answer is written; one `draw_edges` call takes many answers. Give the person what the function does
++    and what its check showed, and never answer it yourself. On a design that came from elsewhere there may
++    be hundreds: `count` is whole, the rows come by priority, and a few a round is enough, those of the
++    current increment first. `in_part` lists those covered in part: ask what is left.
++    `checks_that_show_less` needs no answer: say what was not shown whenever you say that its
++    requirements are delivered.
+```
+
+> `delivery_standing` is a field of flo2-core's own (interface 10, section 11). The question is asked once for each
+> requirement, in the rounds the text already sets.
+
+**Line 158** · a function drawn in answer to a gap says how much it covers
+
+```diff
+-    | `unsatisfied_requirement` / `unallocated_capability` | `add_capability` + `draw_edges` with `satisfies` and `allocate` items |
++    | `unsatisfied_requirement` / `unallocated_capability` | `add_capability` + `draw_edges` with `satisfies` (and its `coverage`: is this all of it, or a part?) and `allocate` items |
+```
+
+> As in capture-intent.
+
+**Line 176** · what the check did not show
+
+```diff
+-    | `build_without_verification`, `unverified_capability` | `add_verification` with `verifies` (its targets) and, if you have just run it, `status` / `findings` / `last_run_at` in the same call; otherwise `set_verification_status` later with the real outcome — a check left at `planned` does not count as confirmation |
++    | `build_without_verification`, `unverified_capability` | `add_verification` with `verifies` (its targets) and, if you have just run it, `status` / `findings` / `last_run_at` in the same call, and in `does_not_show` what the run did not try: nothing reads that in `findings`; otherwise `set_verification_status` later with the real outcome — a check left at `planned` does not count as confirmation |
+```
+
+> As in adopt.
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 114** · the link says how much it covers
+
+```diff
+-      requirement(s) it fulfills.
++      requirement(s) it fulfills, with `coverage` where the brief says whether it is all of the need
++      (`full`) or a part (`partial`). Leave it out where the brief does not say.
+```
+
+> As in capture-intent. A brief seldom says, and nothing is made up for it.
+
+### plan-increments (`texts/skills/plan-increments/SKILL.md`)
+
+**Line 131** · what an arrival rests on
+
+```diff
+-    the temporal axis produces — it is how a project learns its own estimating error.
++    the temporal axis produces — it is how a project learns its own estimating error. When the reply
++    holds `delivery_standing`, read it first: `not_said` names a requirement that is outstanding only
++    because no link says how much of it is covered, which is a question to ask and not a slip;
++    `in_part` one that is covered in part, so the rest is still owed; and `checks_that_show_less` what
++    was not shown behind one that reads delivered, which is said when the increment is.
+```
+
+> `arrival_delta` holds `delivery_standing` (interface 10, section 11), and an increment's closing now reads a part as
+> a part.
+
+**Line 155** · the question before a close
+
+```diff
+- **Ask about every unfinished item; default none.** For each item scheduled for it and not
++ **Ask about every unfinished item; default none.** First whether it is unfinished: where the refusal says
++ that what satisfies it is built and checked and does not say how much it covers, ask that, and if it is all
++ of it, write it on the link and leave the item out. For each other item scheduled for it and not
+```
+
+> `close_increment` names such an item in its refusal (interface 10, section 8).
+
+### where-am-i (`texts/skills/where-am-i/SKILL.md`)
+
+**Line 22** · what the delivery line counts
+
+```diff
+-   *"Delivered: N of M requirement(s)"*, computed from the thread rather than from a status field.
++   *"Delivered: N of M requirement(s)"*, computed from the thread rather than from a status field, and beside it
++   how many read as not said, how many are covered in part, and how many of the delivered rest on a check that
++   says what it did not show.
+```
+
+> The document's delivery paragraph says the three counts when they are not none (interface 10, section 11).
+
+**Line 187** · what the delivery line means
+
+```diff
+-    requirements, the capability that satisfies it is built, and its check currently passes. It is
++    requirements and is said to cover all of it, the capability that satisfies it is built, and its
++    check currently passes. Say the counts beside it in the same breath: the ones **not said** are built
++    and checked, and nobody has said whether that is all of the need, so they are neither done nor
++    undone until the person says; the ones **in part** are not done; and where a delivered one rests on
++    a check that says what it did not show, say what that was (`delivery_standing` in `graph_report` as
++    JSON names each). It is
+```
+
+> As above. A part is never read as the whole.
+
+### where-does-it-go (`texts/skills/where-does-it-go/SKILL.md`), from reflow2's onboarding
+
+**Line 155** · the function says how much of the need it covers
+
+```diff
+-    requirement, and `allocated_to` naming the part the recommendation chose, once the person
+-    agreed to it. When the reply holds `with_no_module`, no module delivers the function yet: ask
++    requirement, `coverage` saying whether it is all of the need (`full`) or a part (`partial`), as the
++    person said it, and `allocated_to` naming the part the recommendation chose, once the person
++    agreed to it. When the reply holds `with_no_module`, no module delivers the function yet: ask
+```
+
+> `add_capability` takes `coverage`, an argument of flo2-core's own (interface 10, section 11).
+
+**Line 168** · what the check did not show
+
+```diff
+-    `verifies` naming the function. It lands `planned` until a run says otherwise. A function
++    `verifies` naming the function. It lands `planned` until a run says otherwise; what the run did
++    not try goes in `does_not_show`. A function
+```
+
+> As in adopt. A later passing run that says nothing of it is answered with `still_does_not_show`, whose line says what to
+> do, so no sentence here does; nor of `coverage_not_said`, but where the link is first taught.

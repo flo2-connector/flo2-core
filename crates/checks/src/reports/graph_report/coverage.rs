@@ -7,7 +7,7 @@
 //! concludes is counted through its satisfying and decomposing links only, as every other one is: reflow2 reads the
 //! step's rule instead, which needs the evaluator (detailed design 7, choice C1).
 
-use graph::{Reader, Value};
+use graph::Reader;
 use schema::names;
 use serde::Serialize;
 use views::Kept;
@@ -15,7 +15,7 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::common::{has_passing_verification, into, out_of, text};
 use crate::gaps::delivery::{
-    capability_is_realized, decomposed_children, requirement_is_delivered,
+    Standing, capability_is_realized, decomposed_children, rests_on, standing_but_for_withdrawn,
 };
 
 /// How firmly the requirements stand, from each one's status and provenance (reflow2's `CertaintyBreakdown`).
@@ -66,14 +66,21 @@ pub struct RealizationCoverage {
     pub built_but_unmodelled: usize,
 }
 
-/// How much of the intent is delivered, worked out from its links (reflow2's `DeliveryCoverage`).
+fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+
+/// How much of the intent is delivered, worked out from its links (reflow2's `DeliveryCoverage`). The last four counts are
+/// flo2-core's own (interface 10, section 11), each absent when it is none, so a design whose links all say how much
+/// they cover reads as it does in reflow2.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct DeliveryCoverage {
     /// Every requirement not dropped.
     pub requirements: usize,
-    /// With something that satisfies it, or split into requirements.
+    /// With something said to cover all of it, or split into requirements.
     pub satisfied: usize,
-    /// Satisfied by a built and checked capability, or split into requirements all delivered.
+    /// Covered whole by a built and checked capability, by several a person has said are all of it together, or split
+    /// into requirements all delivered.
     pub delivered: usize,
     /// Delivered, but the requirement itself was recovered by inference.
     pub inferred_only: usize,
@@ -81,6 +88,18 @@ pub struct DeliveryCoverage {
     pub partially_satisfied: usize,
     /// Satisfying links from a capability an accepted decision withdrew.
     pub satisfied_only_by_discontinued: usize,
+    /// With something that satisfies it, whose link does not say how much of it is covered; not among `satisfied`.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub satisfied_not_said: usize,
+    /// It would read delivered if what does not say how much it covers were all of it; not among `delivered`.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub not_said: usize,
+    /// What is built and checked covers a part of it; not among `delivered`.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub in_part: usize,
+    /// Delivered, on a check that says what it did not show.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub on_a_check_that_shows_less: usize,
 }
 
 /// A requirement's certainty, by its status and then its provenance (reflow2's `certainty_of`).
@@ -195,12 +214,8 @@ pub(crate) fn realization_coverage(view: &dyn Reader) -> Result<RealizationCover
     Ok(c)
 }
 
-/// Whether a passing check verifies the capability or a component it is allocated to.
-fn checked(view: &dyn Reader, cap: &str) -> Result<bool, ChecksError> {
-    crate::gaps::common::checked_somewhere(view, cap)
-}
-
-/// The delivery coverage (reflow2's `delivery_coverage`).
+/// The delivery coverage (reflow2's `delivery_coverage`). How each requirement stands is the one reading of delivery
+/// (`gaps::delivery`), with the functions an accepted decision withdrew left out.
 pub(crate) fn delivery_coverage(
     view: &dyn Reader,
     views: &dyn Kept,
@@ -212,6 +227,10 @@ pub(crate) fn delivery_coverage(
         inferred_only: 0,
         partially_satisfied: 0,
         satisfied_only_by_discontinued: 0,
+        satisfied_not_said: 0,
+        not_said: 0,
+        in_part: 0,
+        on_a_check_that_shows_less: 0,
     };
     for req in view.records_of_type(names::record::REQUIREMENT)? {
         let req = req?;
@@ -219,49 +238,42 @@ pub(crate) fn delivery_coverage(
             continue;
         }
         d.requirements += 1;
-        let mut satisfiers: Vec<String> = Vec::new();
+        let (mut all, mut nothing) = (false, false);
         for l in into(view, &req.id, names::link::SATISFIES)? {
             if views.is_withdrawn(&l.from)? {
                 d.satisfied_only_by_discontinued += 1;
                 continue;
             }
-            if matches!(
-                l.properties.get("coverage").and_then(Value::as_str),
-                Some("partial" | "planned")
-            ) {
-                d.partially_satisfied += 1;
+            match text(&l.properties, "coverage") {
+                Some("partial" | "planned") => d.partially_satisfied += 1,
+                Some("full") => all = true,
+                _ => nothing = true,
+            }
+        }
+        if all || !decomposed_children(view, &req.id)?.is_empty() {
+            d.satisfied += 1;
+        } else if nothing {
+            d.satisfied_not_said += 1;
+        }
+        let by = match standing_but_for_withdrawn(view, views, &req.id)? {
+            Standing::Delivered(by) => by,
+            Standing::NotSaid(_) => {
+                d.not_said += 1;
                 continue;
             }
-            satisfiers.push(l.from);
-        }
-        let children = decomposed_children(view, &req.id)?;
-        if satisfiers.is_empty() && children.is_empty() {
-            continue;
-        }
-        d.satisfied += 1;
-        let mut complete = false;
-        for cap in &satisfiers {
-            if checked(view, cap)? && capability_is_realized(view, cap)? {
-                complete = true;
-                break;
+            Standing::InPart(_) => {
+                d.in_part += 1;
+                continue;
             }
-        }
-        if !complete && !children.is_empty() {
-            complete = true;
-            for child in &children {
-                if !requirement_is_delivered(view, child)? {
-                    complete = false;
-                    break;
-                }
-            }
-        }
-        if !complete {
-            continue;
-        }
+            Standing::Not => continue,
+        };
         if text(&req.properties, "provenance").unwrap_or("authored") == "inferred" {
             d.inferred_only += 1;
         } else {
             d.delivered += 1;
+        }
+        if !rests_on(view, &by)?.is_empty() {
+            d.on_a_check_that_shows_less += 1;
         }
     }
     Ok(d)

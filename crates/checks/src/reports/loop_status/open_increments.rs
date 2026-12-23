@@ -22,8 +22,9 @@ use graph::{Reader, Record, Value};
 use serde::{Serialize, Serializer};
 
 use crate::ChecksError;
-use crate::gaps::common::{checked_somewhere, into, out_of, record_by_id, text};
-use crate::gaps::delivery::{capability_is_realized, requirement_is_delivered};
+use crate::gaps::common::{into, out_of, record_by_id, text};
+use crate::gaps::delivery::{Standing, rests_on, standing};
+use crate::reports::arrival::item_is_delivered;
 
 /// How many open increments `loop_status` lists.
 pub const OPEN_INCREMENTS_LISTED: usize = 10;
@@ -80,6 +81,16 @@ pub struct OpenIncrement {
     /// How many of them were withdrawn.
     #[serde(skip_serializing_if = "is_zero")]
     pub withdrawn: usize,
+    /// How many of them would read delivered if what satisfies them were all of it, and nobody has said so. This and the
+    /// next two are flo2-core's own (interface 10, section 11), each absent when it is none.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub not_said: usize,
+    /// How many of them are covered in part by what is built.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub in_part: usize,
+    /// How many of the delivered rest on a check that says what it did not show.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub on_a_check_that_shows_less: usize,
     /// Its signals.
     pub signals: Vec<&'static str>,
     /// The arrived epoch that overtook it.
@@ -108,6 +119,21 @@ impl OpenIncrement {
         );
         if self.withdrawn > 0 {
             s.push_str(&format!(", {} withdrawn", self.withdrawn));
+        }
+        for (n, says) in [
+            (
+                self.not_said,
+                "not said: its link does not say how much it covers",
+            ),
+            (self.in_part, "covered in part"),
+            (
+                self.on_a_check_that_shows_less,
+                "of the delivered on a check that says what it did not show",
+            ),
+        ] {
+            if n > 0 {
+                s.push_str(&format!(", {n} {says}"));
+            }
         }
         for signal in &self.signals {
             match *signal {
@@ -359,7 +385,15 @@ pub fn open_increments(view: &dyn Reader) -> Result<OpenIncrements, ChecksError>
 
     for (_, epoch) in open {
         let id = epoch.id.as_str();
-        let (scheduled, delivered, withdrawn, items) = scheduled_now(view, id)?;
+        let Plan {
+            delivered,
+            withdrawn,
+            not_said,
+            in_part,
+            on_a_check_that_shows_less,
+            items,
+        } = scheduled_now(view, id)?;
+        let scheduled = items.len();
         let still_intended = scheduled - withdrawn;
         let mut signals = Vec::new();
         if still_intended > 0 && delivered == still_intended {
@@ -417,6 +451,9 @@ pub fn open_increments(view: &dyn Reader) -> Result<OpenIncrements, ChecksError>
             scheduled,
             delivered,
             withdrawn,
+            not_said,
+            in_part,
+            on_a_check_that_shows_less,
             signals,
             overtaken_by,
             changes_since_it_moved,
@@ -429,15 +466,21 @@ pub fn open_increments(view: &dyn Reader) -> Result<OpenIncrements, ChecksError>
     Ok(report)
 }
 
-/// What is scheduled for an epoch: how many items, how many delivered, how many withdrawn, and each item's type and
+/// What is scheduled for an epoch: how many items are delivered, how many withdrawn, how many are said in no link to
+/// be covered or are covered in part, how many of the delivered rest on a check that says less, and each item's type and
 /// id. An item the design does not hold is skipped.
-#[allow(clippy::type_complexity)]
-fn scheduled_now(
-    view: &dyn Reader,
-    epoch_id: &str,
-) -> Result<(usize, usize, usize, Vec<(String, String)>), ChecksError> {
-    let mut items = Vec::new();
-    let (mut delivered, mut withdrawn) = (0, 0);
+#[derive(Default)]
+struct Plan {
+    delivered: usize,
+    withdrawn: usize,
+    not_said: usize,
+    in_part: usize,
+    on_a_check_that_shows_less: usize,
+    items: Vec<(String, String)>,
+}
+
+fn scheduled_now(view: &dyn Reader, epoch_id: &str) -> Result<Plan, ChecksError> {
+    let mut plan = Plan::default();
     for l in into(view, epoch_id, names::link::SCHEDULED_FOR)? {
         let Some(item) = record_by_id(view, &l.from)? else {
             continue;
@@ -448,29 +491,32 @@ fn scheduled_now(
                 .and_then(|q| text(&q.properties, "status").map(str::to_string))
                 .unwrap_or_else(|| "asked".to_string()))
         };
-        let is_delivered = match item.record_type.as_str() {
-            names::record::REQUIREMENT => requirement_is_delivered(view, &l.from)?,
-            names::record::CAPABILITY => {
-                checked_somewhere(view, &l.from)?
-                    && (view
-                        .record(names::record::CAPABILITY, &l.from)?
-                        .is_some_and(|c| text(&c.properties, "delivery") == Some("model"))
-                        || capability_is_realized(view, &l.from)?)
-            }
-            names::record::QUESTION => question_status()? == "answered",
-            _ => false,
-        };
         // reflow2 tells an undelivered item pointed only elsewhere (deferred) or nowhere (discontinued) from one
         // still pointed here (outstanding). Read through the link into this epoch, every such item is still pointed
         // here, so only a withdrawn question is discontinued.
-        if is_delivered {
-            delivered += 1;
-        } else if item.record_type == names::record::QUESTION && question_status()? == "withdrawn" {
-            withdrawn += 1;
+        match item.record_type.as_str() {
+            names::record::REQUIREMENT => match standing(view, &l.from)? {
+                Standing::Delivered(by) => {
+                    plan.delivered += 1;
+                    if !rests_on(view, &by)?.is_empty() {
+                        plan.on_a_check_that_shows_less += 1;
+                    }
+                }
+                Standing::NotSaid(_) => plan.not_said += 1,
+                Standing::InPart(_) => plan.in_part += 1,
+                Standing::Not => {}
+            },
+            names::record::QUESTION => match question_status()?.as_str() {
+                "answered" => plan.delivered += 1,
+                "withdrawn" => plan.withdrawn += 1,
+                _ => {}
+            },
+            other if item_is_delivered(view, other, &l.from)? => plan.delivered += 1,
+            _ => {}
         }
-        items.push((item.record_type, l.from));
+        plan.items.push((item.record_type, l.from));
     }
-    Ok((items.len(), delivered, withdrawn, items))
+    Ok(plan)
 }
 
 fn overtaken_by(

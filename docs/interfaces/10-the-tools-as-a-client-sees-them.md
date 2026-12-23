@@ -228,7 +228,7 @@ Section 9 says which the owner has settled so far.
 | The finding on a kind of record encoded differently, or not at all, points to the establish-taxonomy skill | the pointer is left out (built 2026-12-12, build 5) | the skill is not kept (rule 7) |
 | `replaces`, saying what still withdraws a replaced requirement or part (`standing`), points to the retire-from-design skill, and so does the refusal of a type that cannot say what it replaces | the pointer is left out of the first, which says already what withdraws the record; the refusal says to draw OBSOLETES to the record from an accepted Decision with `create_edge` (2026-12-22) | the skill is not kept (rule 7) |
 | `describe_schema` gives the schema's own descriptions, of which four name a skill: Artifact's `refuter` (work-a-proof-hole), Capability's `status` (retire-from-design), ChangeEvent's `rationale_basis` (the why skill) and OWNED_BY's own (parallel-work) | the pointers are left out as the schema is read, so its files stay as copied ([detailed design 2](../detailed-design/02-schema.md), section 2; 2026-12-22) | the skills are not kept (rule 7) |
-| `describe_schema` gives the schema's own descriptions, of which 72 name a tool flo2-core does not keep (82 places, 18 tools: `add_inference`, `reasoning_report`, `budget_report`, `record_alias`, `register_alternative` and others), and others promise what those tools worked out | said otherwise as the schema is read, so its files stay as copied: with the skills of the row above, 105 descriptions in 123 edits, one table in `crates/schema/src/said_otherwise.rs`. The kept way is named where there is one (`create_node` for `record_alias`, `closure_report` and `detect_gaps` for `budget_report`, an item of `draw_edges` for a link tool), or the pointer is left out; where a description said what an evaluated line of reasoning, the proof-search map or a budget's own report would say, it says that nothing works it out here, or leaves it out. The refusal of a link that does not fit and `find_tools`, which quote these words, say the same. No type, property, value or rule differs (2026-12-22) | the tools are not kept (rule 7), nor what they worked out (the row on reasoning above) |
+| `describe_schema` gives the schema's own descriptions, of which 72 name a tool flo2-core does not keep (82 places, 18 tools: `add_inference`, `reasoning_report`, `budget_report`, `record_alias`, `register_alternative` and others), and others promise what those tools worked out | said otherwise as the schema is read, so its files stay as copied: with the skills of the row above, and the one that says what a link that states no `coverage` reads as, 106 descriptions in 124 edits, one table in `crates/schema/src/said_otherwise.rs`. The kept way is named where there is one (`create_node` for `record_alias`, `closure_report` and `detect_gaps` for `budget_report`, an item of `draw_edges` for a link tool), or the pointer is left out; where a description said what an evaluated line of reasoning, the proof-search map or a budget's own report would say, it says that nothing works it out here, or leaves it out. The refusal of a link that does not fit and `find_tools`, which quote these words, say the same. No type, property, value or rule differs (2026-12-22) | the tools are not kept (rule 7), nor what they worked out (the row on reasoning above) |
 | The finding on conventions delivered at no step says that `get_skill` and the tool list carry a rule where its `steps` name a step, to set the steps with `add_design_rule` again, and names `ci-gate` among the skills | it says `get_skill`, and `describe_schema` asked about one tool, carry it; the steps are set with `create_node` (type `DesignRule`, the same id). `ci-gate` was not named from the owner's word of 2026-12-12 until build-gate, which is also served as `ci-gate`, was served (build 6 step 9, 2026-12-20), and is named again, in reflow2's words | flo2-core carries a rule's lessons on those two (decided 2026-12-03), and `add_design_rule` is not kept (rule 7) |
 | The finding on a recorded divergence says to run `reconcile_deployment` or `reconcile_verification` again after the fix | for `reconcile_deployment` the advice ends at the fix (built 2026-12-12, build 5); for `reconcile_verification` it is reflow2's again since 2026-12-15 (build 5 step 13) | `reconcile_deployment` is not kept (rule 7). On the owner's word of 2026-12-14 `reconcile_verification` is kept again, and its part of the advice was put back when it was served |
 | The finding on a deployed release that records shipping nothing says that `release_report` answers with an empty manifest | the tool's name is left out, and the rest of the sentence stays (the owner's word of 2026-12-12) | `release_report` is not kept (rule 7) |
@@ -329,6 +329,9 @@ Section 9 says which the owner has settled so far.
 | An import stores its document as given, hidden characters included, and says in `hidden_characters` which fields hold one; every other write takes them out. An id that holds one is stored too | an import takes them out as every other write does, with the same cleaning, and `hidden_characters` says of which kinds and from which fields, the first 20 named and the rest counted. An id that holds one is a fault, never cleaned: a record's own, a link's ends, the design's where an empty design would take it, and one in a property declared to name a record. So a design whose stored words hold hidden characters does not come back from an export and an import byte for byte, and its content hash is another; the reply says so. The tool's description says it (built 2026-12-23) | the owner's word of 2026-12-23: such a character makes a text read one way to a person and another to a machine, whichever way it comes in ([interface 11](11-the-import-and-export-file.md), section 4, rule 7) |
 | `snapshot_before_change` records what changed, its kind and its axis, and takes no reason: why is left for a second call | it takes `rationale`, as `add_change_event` does, kept on the change event under that name. Left out, nothing is written for it, nothing is put in its place, and a change already recorded keeps the reason it has. When `name` swallowed it, the reply says so in `absorbed_markup`, as `add_change_event`'s does (built 2026-12-23): an addition, set out whole in section 11 | the owner's word of 2026-12-23: the reason is known when the change is recorded, and no default is put silently for what the caller did not say (rule 8) |
 | The words of `link_artifact`, `set_artifact_checksums`, `add_change_event` and `reconcile_artifacts` say a checksum or an observation left out is measured by the server, and `loop_status`' `time_budget_ms` names a setting of the server's, `REFLOW2_LOOP_STATUS_BUDGET_MS` | the first four say that flo2-core measures no file and the caller gives the checksum, and what a call without one meets; the last names no setting (built 2026-12-23) | flo2-core measures no file and reads no such setting (the rows on `reconcile_artifacts` and on `loop_status`' time), and a description that says otherwise tells the caller to leave out what nothing then records |
+| A SATISFIES link that does not say how much of the requirement it covers (`coverage`) is read as all of it, so a requirement one function touches reads delivered once that function is built and checked, in every report. The descriptions of `satisfies` and of the schema say so | it is read as not said: the requirement does not read delivered on it, in any report that says what is delivered, an increment's closing among them (`graph_report`, `arrival_delta`, `closure_report`, `loop_status`, `what_next`, `close_increment`, and the checks that read delivery). It is asked about once for each requirement, "is that all of it", in the field `delivery_standing` of five reports, and a write that draws such a link says so in one line and is never refused; `add_capability` takes `coverage` beside `satisfies`. Several functions that are each a part are all of it once a person has said so, through `acknowledge_gaps`. One function said to cover all of it, built and checked, delivers it whatever another link does not say. `graph_report`'s `delivery` counts such a requirement in `not_said`, and in `satisfied_not_said` in place of `satisfied`. Both descriptions say it (built 2026-12-23). Where every link says how much it covers, every reply is as before | the owner's word of 2026-12-23: a need of any one of several parts read as met on a trial of one, because what nobody said was read as done (section 11) |
+| `arrival_delta`, the open increments of `loop_status` and `graph_report`, `closure_report`, `close_increment` and every check that asks whether a requirement is delivered do not read `coverage` at all: a link that says `partial` or `planned` delivers the whole requirement there, and `graph_report`'s delivery line alone reads it as a part | each of them reads it as `graph_report` does, through the one function that decides delivery: a part does not deliver, so the requirement is outstanding and the increment is not done. What is built for it is named as covering it in part (`in_part`), and a close that finds an item built and not said to be covered asks that first (built 2026-12-23) | the owner's word of 2026-12-23: two reports of one design said two things of one requirement |
+| What a check did not show is kept in the prose of its `findings`, which nothing reads, so a requirement resting on a trial of one case in three reads delivered and nothing beside it says so | it has a field of its own, `does_not_show`, an argument of `add_verification` and `set_verification_status`, kept on the Verification under that name. A requirement that reads delivered on such a check says so wherever it does. A later passing run that says nothing of it leaves it standing, and the reply says that it stands (`still_does_not_show`); sent empty, it is taken off (built 2026-12-23): additions, set out whole in section 11. reflow2's schema does not declare the property, and reflow2 0.105.0 keeps it through an import and an export | the owner's word of 2026-12-23: a requirement that rests on such a check says so |
 | Where a text calls the program by its name, meaning the one the reader is talking to, it says reflow2: the opening text, the skills, the descriptions of the tools and of the schema, hints, refusals, notes and replies | it says flo2-core, in the same sentence (built 2026-12-23): 25 edits in 16 tools' descriptions (`OWN_NAME` of `crates/tools/src/list.rs`), 14 in 20 places of the schema's (`OWN_NAME` of `crates/schema/src/said_otherwise.rs`), 69 changes to the skill texts ([the skill text changes](../skill-text-changes.md), section 7), and the sentences of the replies, listed in `crates/tools/tests/shared/said_otherwise.json`. Where the words are of a design or of a file of either program's, both names are said: "a flo2-core or reflow2 export". A sentence about reflow2 itself keeps the name: the version that wrote a file, what was measured on its own design, what it does and flo2-core does not. So does every name another program reads: a folder, a file, a setting, a header, a key of the metadata, a field, an id. `get_instructions` still takes reflow2's names for the three sections whose headings name the program, and a question to `find_tools` that names the program finds the same tools by either name. Eleven changes to the skill texts and two descriptions, `external_dependency`'s `design_address` and `reconcile_artifacts`', stood in a sentence on what reflow2 does and flo2-core does not, and say what flo2-core does (the rows on `reconcile_artifacts` and on a design pinned at a server) | the owner's word of 2026-12-22, that flo2-core calls itself flo2-core once it is accepted, which it was on 2026-12-23 |
 
 ## 9. Decided by the owner, and not decided
@@ -806,13 +809,21 @@ over its input and output, and the one comparison script that starts the program
 | `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
-| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, which also says that the design does not read clean while anything stands unanswered; reflow2's `clean` is left as it is until build 8 (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, which also says the design does not read clean (`carriers_overdue`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6 |
-| `graph_report` | none | `accepted_unscheduled` | the same field; with the argument that lists every open increment set to true it lists every one | 2026-12-17, increment "increments have teeth", step 7 |
+| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `delivery_standing` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, which also says that the design does not read clean while anything stands unanswered; reflow2's `clean` is left as it is until build 8 (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, which also says the design does not read clean (`carriers_overdue`); and the same, the first five of each (`delivery_standing`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole |
+| `graph_report` | none | `accepted_unscheduled`, `delivery_standing` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`) | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole |
 | `export_graph` | `words_and_answer_stamps` | `unanswered_left_out` | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's (`words_and_answer_stamps`); and an export that does not carry the two times says how many items, behind how many sources, stand unanswered that the file cannot say (`unanswered_left_out`) | 2026-12-17, increment "a change leaves something owed", step 1; `unanswered_left_out` on 2026-12-18, step 4 |
 | `snapshot_before_change` | `rationale` | `absorbed_markup` | why the change is made, kept on the change event as `add_change_event` keeps it; nothing is written when it is left out (`rationale`). When the call's `name` swallowed it, as tool-call markup, the reply says so in reflow2's words (`absorbed_markup`) | 2026-12-23, the four faults copied from reflow2 |
 | `import_graph` | none | `prior_state_preserved` | which records the import replaced something of, how many, and the snapshots that hold what each held; absent when it replaced nothing | 2026-12-23, the four faults copied from reflow2 |
 | `acknowledge_gaps` | none | `recorded_answers` | an acknowledgement given under the id of an item that stands unanswered behind a source, or under the source's id for all of them, is one of the two answers a person gives in words; the reply names each such acknowledgement of the call, and holds the field only then | 2026-12-17, increment "a change leaves something owed", step 2 |
-| `detect_gaps` | none | `unanswered` | the reply says what stands unanswered behind the design's sources, or behind those in scope: how many sources and items, and the first five sources, each with its first five items and the ids that answer them in words | 2026-12-18, increment "a change leaves something owed", step 4 |
+| `detect_gaps` | none | `unanswered`, `delivery_standing` | the reply says what stands unanswered behind the design's sources, or behind those in scope: how many sources and items, and the first five sources, each with its first five items and the ids that answer them in words; and which requirements have something built and checked behind them and no link that says how much of them it covers, each once with the one question and how each answer is written, which are covered in part, and which passing checks say what they did not show (`delivery_standing`) | 2026-12-18, increment "a change leaves something owed", step 4; 2026-12-23, a part is never read as the whole |
+| `closure_report` | none | `delivery_standing` | the same, the first five of each | 2026-12-23, a part is never read as the whole |
+| `arrival_delta` | none | `delivery_standing` | the same, for the requirements scheduled for the moment, every one | 2026-12-23, a part is never read as the whole |
+| `add_capability` | `coverage` | `coverage_not_said` | how much of the requirement `satisfies` names the capability covers, kept on the link (`coverage`); and, when the link does not say, one line that it does not (`coverage_not_said`) | 2026-12-23, a part is never read as the whole |
+| `draw_edges` | none | `coverage_not_said` | a link the call wrote that satisfies a requirement and does not say how much of it: how many, the first five, and one line | 2026-12-23, a part is never read as the whole |
+| `create_edge` | none | `coverage_not_said` | a link the call wrote that satisfies a requirement and does not say how much of it: how many, the first five, and one line | 2026-12-23, a part is never read as the whole |
+| `create_edges` | none | `coverage_not_said` | a link the call wrote that satisfies a requirement and does not say how much of it: how many, the first five, and one line | 2026-12-23, a part is never read as the whole |
+| `add_verification` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
+| `set_verification_status` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
 
 ### The additions on every write
 
@@ -3181,6 +3192,10 @@ each; for a whole change, the source:
 }
 ```
 
+Since 2026-12-23 one more answer is kept the same way: that the functions of a requirement, each a part of it, are all
+of it together (`delivery_standing`, below). It is given under the row's `together_gap_id`, and its row in
+`recorded_answers` holds `decision_id`, `requirement_id` and `together_all_of_it`, the functions it was said of.
+
 **What is written** is what reflow2 0.105.0 writes for any acknowledgement, and nothing else: the accepted
 decision `decision:ack:` and the id's 16 digits, with reflow2's fixed words and the reason; a GOVERNED_BY link
 to it from each record named that the design holds; and the approver's signature. No time is marked on the item
@@ -3887,6 +3902,168 @@ that never ran is counted against every change record held; that the reply holds
 overdue; that `clean` is reflow2's while the field says the design does not read clean; and that an import clears
 the marks. The two sentences and the limit above are held by the tests of `tools`' `carriers.rs`, and the marks by
 the tests of `graph`'s `runs.rs`.
+
+### `add_capability`: the argument `coverage`
+
+Added on 2026-12-23, on the owner's word that a part is never read as the whole. `satisfies` draws the link in this call,
+and nothing in the call could say how much of the requirement it covers; a `satisfies` item of `draw_edges` could. Its
+published description, word for word:
+
+```json
+"coverage": {
+  "default": null,
+  "description": "HOW MUCH of the requirement `satisfies` names this capability covers: `full` (all of it), `partial`, or `planned` (a promise). Kept on the SATISFIES link, whatever else it holds kept with it. Left out, the link does not say, and the requirement reads as not said, not as delivered, once this is built and checked: say it only as the person said it. Refused without `satisfies`. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "enum": ["full", "partial", "planned", null],
+  "type": ["string", "null"]
+}
+```
+
+It is put on the link, with whatever the link already holds kept, so sending `satisfies` and `coverage` for a link that is
+there says it of that link. Sent without `satisfies` it is refused and nothing is written, since there is nothing it is
+said of; a value that is none of the three is refused as any such value is.
+
+### `add_verification`: the argument `does_not_show`
+
+Added on 2026-12-23, on the owner's word. Its published description, word for word, the same on
+`set_verification_status`:
+
+```json
+"does_not_show": {
+  "default": null,
+  "description": "WHAT THIS CHECK DID NOT SHOW, in words: the cases not tried, the parts left as they were. Put it here and not only in `findings`, which nothing reads: a requirement that reads delivered on this check then says so, in every report that says what is delivered. Left out, what stands stays, a later passing run included, and the reply says so. Send an empty string when a run has shown all of it. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["string", "null"]
+}
+```
+
+**Its rules.**
+
+1. *What it holds is the check's, as `findings` is*: one text, kept on the Verification under the argument's name. It
+   needs no `status`: what a check leaves out may be known before it runs.
+2. *A call that says nothing of it leaves it standing*, a later passing run included. Clearing it on such a run would
+   read silence as a showing, which is the fault this answers; leaving it costs one word from whoever saw it shown. The
+   reply says that it stands, in `still_does_not_show`.
+3. *Sent empty it is taken off.* On `add_verification` a null does the same, as a null does every field of that tool, and
+   the reply's `unset` names it; on `set_verification_status` a null is a field left out, as it is for `findings`.
+4. *Only a passing check on which a requirement reads delivered is spoken of.* A requirement rests on the passing checks of
+   the functions that deliver it, or, for a function with none of its own, on those of the parts it is allocated to; and,
+   split into others, on theirs. A check of the requirement itself makes nothing read delivered, so it is not among them.
+
+reflow2 0.105.0's schema, which flo2-core's is a copy of, does not declare the property. Both programs name an undeclared
+property and keep it: a file that holds one goes into reflow2 0.105.0 and comes back out with it
+([interface 11](11-the-import-and-export-file.md), section 3). `reconcile_verification` does not take it: it compares a
+run's outcomes with the design and never edits a check.
+
+### `set_verification_status`: the argument `does_not_show`
+
+The same argument, on the tool that records a run of a check that is there:
+
+```json
+"does_not_show": {
+  "default": null,
+  "description": "WHAT THIS CHECK DID NOT SHOW, in words: the cases not tried, the parts left as they were. Put it here and not only in `findings`, which nothing reads: a requirement that reads delivered on this check then says so, in every report that says what is delivered. Left out, what stands stays, a later passing run included, and the reply says so. Send an empty string when a run has shown all of it. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["string", "null"]
+}
+```
+
+### The recording of a run: the reply field `still_does_not_show`
+
+On `add_verification` and `set_verification_status`, when the call records `passing`, says nothing of `does_not_show`, and
+the check holds one: `does_not_show`, the words that stand, and `line`:
+
+```text
+This run said nothing of what the check did not show, so that still stands. If the run showed it, send `does_not_show` empty; if it did not, nothing is owed.
+```
+
+### A write that draws a link: the reply field `coverage_not_said`
+
+On `draw_edges`, `create_edge`, `create_edges` and `add_capability`, when a link the call wrote satisfies a requirement
+and does not say how much of it: `count`, whole; `links`, the first five, each as `cap:a SATISFIES req:b`; and `line`. The
+write is never refused for it. A link to a Constraint is not named: only a requirement reads delivered. A call that only
+checks holds none.
+
+```text
+These links do not say how much of the requirement is covered, so it will read as not said, and not as delivered. Say it with `coverage`: `full`, `partial` or `planned`. The write was made as sent.
+```
+
+### The reports of what is delivered: the reply field `delivery_standing`
+
+On `detect_gaps`, `loop_status`, `graph_report` (its `json` form), `closure_report` and `arrival_delta`, put on after the
+reply is made and held to its size. It is absent when there is nothing to say of any of the four:
+
+| Member | What it holds |
+|---|---|
+| `not_said` | the requirements that would read delivered if what satisfies them were all of it, and nobody has said so: something that satisfies each is built and a passing check covers it, and its link says nothing |
+| `in_part` | the requirements of which what is built and checked covers a part, by its own link, with no function said to cover all of it |
+| `checks_that_show_less` | the passing checks a delivered requirement rests on that say what they did not show |
+| `links_saying_nothing` | how many SATISFIES links into the requirements say nothing, and how many of those come from a function that is not built and checked yet. The answer changes nothing for these until then, so nothing is asked, and they are counted. Left out where the reply is about a part of the design |
+
+`not_said` and `in_part` each hold `count`, whole; `items`, one for each requirement: `requirement_id`, its `name`,
+`satisfied_by` (each function whose link says nothing or a part: its `id`, what it `says`, `nothing` or `partial`, and
+whether it is `built_and_checked`) and `together_gap_id`; `ask`, below; and, when a requirement waits only on one it was
+split into, `waiting_on_their_pieces`, how many and the first five: the question is the piece's, which is an item of its
+own. The items come with a requirement that already reads `met` last, then by priority, then by id. Each of
+`checks_that_show_less` holds `verification_id`, `does_not_show` (the first 240 characters), `requirement_count` and the
+first five `requirement_ids`.
+
+**How many items.** Five of each on `loop_status`, `graph_report` and `closure_report`; every one on `arrival_delta`, which
+is about one moment; and on `detect_gaps`, where the question is asked from, as many as fit. On the first two and on
+`detect_gaps` the field takes at most a quarter of `budget_chars`. Every count is whole, `not_shown` says how many a list
+leaves out, and with `scope` `detect_gaps` keeps what touches that part.
+
+**What is asked, and how it is answered.** One question for each requirement, however many functions it names:
+
+```text
+What satisfies each of these is built and checked, and its link does not say how much of the need it covers, so the requirement reads as not said, and not as delivered. Ask the person once for each requirement, naming its functions: is that all of it? One of them is all of it: a `satisfies` item of draw_edges with `coverage` `full`. It is a part: `partial`, and ask what is left. No one of them is, and together they are: acknowledge_gaps with the row's `together_gap_id`, the requirement and its functions as `affected_ids`, and the person's words and name. A link drawn again keeps what it holds, and one draw_edges call takes many. Never answer it from the function's own description.
+```
+
+Of one covered in part:
+
+```text
+What is built covers a part of each of these, by its own link, and nothing is said to cover all of it. Ask what is left, and either draw the function that will do it, or split the requirement with `decomposes` items of draw_edges so that each piece is delivered on its own. If the functions named are all of it together, acknowledge_gaps with the row's `together_gap_id` says so, in the person's words and name.
+```
+
+Of a check that did not show something, nothing is asked:
+
+```text
+These checks pass and say what they did not show, and the requirements named read delivered on them. Say so wherever you say that one is delivered. When a later run shows it, record the run with `does_not_show` empty.
+```
+
+When a list leaves some out:
+
+```text
+detect_gaps lists more of them with a larger `budget_chars`.
+```
+
+When the call's time was used before it was read, on `loop_status`:
+
+```text
+Whether what is built covers the whole of each requirement was not read: this call's time was used up. Ask again with a larger `time_budget_ms`.
+```
+
+**Together they are all of it.** Several functions, each a part, deliver the requirement once a person has said that
+together they are all of it. The id is made of the requirement and of those functions, the ones whose links say `partial`
+or nothing, so the answer is about them and no others: another drawn to the requirement, or one taken off, makes another
+id, and the question is open again. All of them must be built and checked. The other way, where the need can be told
+apart, is to split it with `decomposes` items, each piece with its own function: then a report says which piece is missing.
+
+**What else says it.** `graph_report`'s `delivery` holds four counts, each absent when it is none: `not_said`, `in_part`,
+`satisfied_not_said` (something satisfies it, and no link says how much) and `on_a_check_that_shows_less`; its document says
+the first two and the last in the delivery paragraph. An open increment's row holds `not_said`, `in_part` and
+`on_a_check_that_shows_less` beside `delivered`; an item of `what_next`'s `current_increment` holds `not_said: true`;
+`loop_status`' `awaiting_word` says in a requirement's `evidence` what its checks did not show; `closure_report`'s hole says
+which of the two it is; and `close_increment`, refusing for an item with no answer, says of one that is only not said that
+the question comes first. A requirement that is not said to be covered is not listed in `accepted_unscheduled`: it owes an
+answer, not a place in an increment.
+
+**It is not a finding.** It is in no `count` of `detect_gaps`, adds no line to `next`, and is not counted against `clean`:
+nothing contradicts anything, a question waits. A design moved from reflow2 may hold hundreds of such links, and each count
+says so whole.
+
+**How it is held.** The rows of `crates/tools/tests/shared/added.json`; the rule "a part is not read as the whole" of
+`crates/tools/tests/shared/as_here.rs`, which reads the other fields that change; and
+`crates/checks/tests/a_part_is_never_read_as_the_whole.rs` and `crates/tools/tests/a_part_and_the_whole.rs`, where every
+report is asked of each case. The acceptance pass asks every recorded report of reflow2's a third time with each silent
+link said to cover all, and there each must be reflow2's in every field (`crates/host/tests/the_acceptance_pass.rs`).
 
 ### Beside a writer shown: the member `who_acted`
 

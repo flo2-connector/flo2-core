@@ -14,7 +14,7 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::common::{record_by_id, text};
 use crate::gaps::decision_overtaken_by_promotion::ideas_whose_promotion_landed;
-use crate::gaps::delivery::requirement_delivered_by;
+use crate::gaps::delivery::{requirement_delivered_by, rests_on};
 use crate::shared::live_records;
 
 /// Which kind of item awaits.
@@ -79,7 +79,7 @@ pub fn awaiting_word(
                 break;
             }
         }
-        let evidence = if through_children {
+        let mut evidence = if through_children {
             format!(
                 "delivered through its parts, each delivered: {}",
                 by.join(", ")
@@ -90,6 +90,13 @@ pub fn awaiting_word(
                 by.join(", ")
             )
         };
+        // What those checks did not show, beside the word it is asked for (flo2-core's own; interface 10, section 11).
+        for less in rests_on(view, &by)? {
+            evidence.push_str(&format!(
+                "; {} did not show: {}",
+                less.verification, less.does_not_show
+            ));
+        }
         requirements.push(AwaitingWord {
             kind: AwaitingKind::DeliveredRequirement,
             node_id: req.id.clone(),

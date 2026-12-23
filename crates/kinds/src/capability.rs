@@ -7,7 +7,7 @@
 //! capability is scored by the near-match check before it is written (choice K2), so a refusal needs no undo. The
 //! near-match refusal comes before the thread's, as in reflow2.
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Batch, Link, Properties, Reader as _, Record, Value};
 use schema::names;
 use search::Search;
 use serde::Deserialize;
@@ -23,6 +23,7 @@ use crate::common::near_match::{
     refuse_unless_deliberate,
 };
 use crate::common::prose::{ProseCurrency, prior_status, prose_currency};
+use crate::typed_links::says_nothing_of_coverage;
 use crate::{Refused, checked};
 
 /// `add_capability`'s arguments, decoded after `tools` has taken out the ones sent as null (reflow2's
@@ -39,6 +40,9 @@ pub struct AddCapability {
     pub tier: Option<String>,
     pub satisfies: Option<String>,
     pub allocated_to: Option<String>,
+    /// How much of the requirement `satisfies` names the capability covers. flo2-core's own argument (interface 10,
+    /// section 11): it goes on the link, as a `satisfies` item of `draw_edges` puts it there.
+    pub coverage: Option<String>,
 }
 
 /// What `add_capability` wrote: the record as stored, read back through the batch, with the reply's named fields.
@@ -61,6 +65,8 @@ pub struct Added {
     pub unset: Vec<String>,
     /// Any rebuild of the text index the check's ask made, to be reported beside the answer.
     pub rebuilt: Vec<search::Rebuilt>,
+    /// The link to the requirement `satisfies` names, when it does not say how much of it is covered.
+    pub coverage_not_said: Option<Link>,
 }
 
 /// The hint when the thread to a requirement is drawn in the call, by `satisfies` or by a replaced capability's
@@ -162,6 +168,13 @@ pub fn add(
     // The thread: SATISFIES to a requirement, ALLOCATED_TO a component, each end checked before anything is
     // written, in reflow2's words.
     let mut thread: Vec<(&str, &str, &str)> = Vec::new();
+    if args.coverage.is_some() && args.satisfies.is_none() {
+        return Err(Refused::Refusal(
+            "`coverage` says how much of the requirement `satisfies` names is covered, and this call names none, so \
+             nothing was written. Send `satisfies` with it."
+                .into(),
+        ));
+    }
     if let Some(r) = args.satisfies.as_deref() {
         thread.push((names::link::SATISFIES, names::record::REQUIREMENT, r));
     }
@@ -179,18 +192,36 @@ pub fn add(
 
     revise_or_create(batch, names::record::CAPABILITY, &id, set)?;
     let mut drawn = Drawn::default();
+    let mut coverage_not_said = None;
     for (link_type, ty, end) in &thread {
-        if drawn.classify(&*batch, &id, link_type, end)? {
-            continue;
+        let there = drawn.classify(&*batch, &id, link_type, end)?;
+        let covers = args
+            .coverage
+            .as_ref()
+            .filter(|_| *link_type == names::link::SATISFIES);
+        // A link already there keeps what it holds, with what the call says of its coverage laid over it.
+        if !there || covers.is_some() {
+            let mut properties = batch
+                .link(link_type, &id, end)?
+                .map(|l| l.properties)
+                .unwrap_or_default();
+            if let Some(covers) = covers {
+                properties.insert("coverage".into(), Value::String(covers.clone()));
+            }
+            batch.put_link(
+                link_type,
+                names::record::CAPABILITY,
+                &id,
+                ty,
+                end,
+                properties,
+            )?;
         }
-        batch.put_link(
-            link_type,
-            names::record::CAPABILITY,
-            &id,
-            ty,
-            end,
-            Properties::new(),
-        )?;
+        if *link_type == names::link::SATISFIES {
+            coverage_not_said = batch
+                .link(link_type, &id, end)?
+                .filter(says_nothing_of_coverage);
+        }
     }
     let kept = keep_the_choice(
         batch,
@@ -235,6 +266,7 @@ pub fn add(
         revision,
         unset,
         rebuilt,
+        coverage_not_said,
     })
 }
 

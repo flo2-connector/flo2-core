@@ -69,6 +69,21 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
         "rationale",
         "why the change is made, as `add_change_event` takes it (2026-12-23, the four faults copied from reflow2)",
     ),
+    (
+        "add_capability",
+        "coverage",
+        "how much of the requirement `satisfies` names is covered (2026-12-23, a part is never read as the whole)",
+    ),
+    (
+        "add_verification",
+        "does_not_show",
+        "what the check did not show (2026-12-23, a part is never read as the whole)",
+    ),
+    (
+        "set_verification_status",
+        "does_not_show",
+        "what the check did not show (2026-12-23, a part is never read as the whole)",
+    ),
 ];
 
 /// Arguments flo2-core adds to every tool that writes, and to no tool that reads: the argument, why.
@@ -101,6 +116,9 @@ const NOT_EVALUATED: &str = "a report reading a line of reasoning, which flo2-co
 const NOT_DONE: &str = "what reflow2 does here and flo2-core does not: it measures no file, asks no server over the \
      network, reads no setting for `loop_status`' time, and stores no hidden character nor loses what a node held in an \
      import (interface 10, section 8)";
+
+const SAYS_WHERE_A_FIELD_IS: &str = "a field of flo2-core's own that the description says to read (interface 10, \
+     section 11)";
 
 /// Each place where flo2-core's words differ from reflow2's in a tool's entry: the tool; the place (its
 /// `description`, an `argument`, one of `$defs`, or the shape of its reply, `outputSchema`); the tools and skills of
@@ -236,6 +254,7 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
         &["reasoning_report"],
         NOT_EVALUATED,
     ),
+    ("arrival_delta", "description", &[], SAYS_WHERE_A_FIELD_IS),
     ("claim_region", "description", &["claim_report"], NOT_KEPT),
     (
         "close_increment",
@@ -796,6 +815,7 @@ fn each_reworded_place_leaves_out_the_tools_it_names_and_nothing_flo2_core_serve
         let expected = match (*why == NOT_EVALUATED, skills_named, items) {
             (true, _, _) => NOT_EVALUATED,
             // The ones that say what is not done name no tool: nothing is left out but the claim.
+            _ if left_out.is_empty() && *why == SAYS_WHERE_A_FIELD_IS => SAYS_WHERE_A_FIELD_IS,
             _ if left_out.is_empty() => NOT_DONE,
             (false, 0, 0) => NOT_KEPT,
             (false, 0, n) if n == left_out.len() => AS_AN_ITEM,

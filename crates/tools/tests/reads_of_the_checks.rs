@@ -195,12 +195,14 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("gap: unlinked_intent", 4, 0, 5168),
     ("gap: unvalidated_capabilities", 1, 0, 237),
     ("gap: kpp_violations", 1, 0, 141),
-    ("gap: decomposition_coverage", 1, 0, 379),
+    // This one and the next that asks whether a requirement is delivered also ask, of each function whose link says a part
+    // or nothing, whether a decision withdrew it (2026-12-23).
+    ("gap: decomposition_coverage", 1, 0, 397),
     ("gap: change_axis_unstated", 1, 0, 43),
     ("gap: fix_without_recorded_cause", 1, 0, 176),
     ("gap: defect_overtaken_by_change", 1, 0, 259),
     ("gap: open_breaches", 4, 0, 512),
-    ("gap: decision_overtaken_by_promotion", 1, 0, 256),
+    ("gap: decision_overtaken_by_promotion", 1, 0, 259),
     ("gap: settled_decision_named_open", 1, 0, 96),
     ("gap: prohibitions_in_prose", 5, 0, 573),
     ("gap: internal_only_delivery", 2, 0, 422),
@@ -218,7 +220,7 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("defect: circular_dependency", 29, 1, 89),
     ("defect: dead_end", 0, 0, 72),
     // A whole run asks twice more than its checks do: whether a finding set is kept with the view, and to keep its own.
-    ("run: every gap check", 81, 2, 17704),
+    ("run: every gap check", 81, 2, 17725),
     ("run: every defect check", 215, 101, 3080),
 ];
 

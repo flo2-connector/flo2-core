@@ -12,7 +12,7 @@ use crate::{AlsoCalled, LoadError, Schema, TypeCode, load};
 
 /// One edit: every place the words stand, reflow2's words, and flo2-core's. A place is `Type, its own words`,
 /// `Type.property` for a property's, `Type, called term` for what a field's word means, and `LINK, read as value` for
-/// the note on what a value makes of a link.
+/// the note on what a value makes of a link, `LINK, split by property` for the note on what the property's values divide.
 type Edit = (&'static [&'static str], &'static str, &'static str);
 
 /// Every edit, in the order they are made. reflow2's words stand once in each place an edit names and in no other,
@@ -736,6 +736,13 @@ const SAID_OTHERWISE: &[Edit] = &[
         "and the equivalence reads as asserted.",
         "and the equivalence is only asserted.",
     ),
+    // A link that does not say how much it covers (the owner's word of 2026-12-23: a part is never read as the whole).
+    (
+        &["SATISFIES, split by coverage"],
+        "Unset reads as `full`: the reading above, which counts toward delivery.",
+        "`full` is the reading above, which counts toward delivery. Unset says nothing of how much is met: the \
+         requirement reads as not said, not counted as delivery until somebody says.",
+    ),
 ];
 
 /// Where a description calls the program reflow2, meaning the program the reader is talking to, flo2-core's own name,
@@ -857,10 +864,14 @@ fn texts(schema: &mut Schema) -> BTreeMap<String, &mut String> {
             }
         }
         called(name, &mut link.also_called, &mut out);
-        let splits = link.reading.iter_mut().flat_map(|r| &mut r.splits);
-        for (value, reading) in splits.flat_map(|s| &mut s.values) {
-            if let Some(words) = &mut reading.note {
-                out.insert(format!("{name}, read as {value}"), words);
+        for split in link.reading.iter_mut().flat_map(|r| &mut r.splits) {
+            if let Some(words) = &mut split.note {
+                out.insert(format!("{name}, split by {}", split.property), words);
+            }
+            for (value, reading) in &mut split.values {
+                if let Some(words) = &mut reading.note {
+                    out.insert(format!("{name}, read as {value}"), words);
+                }
             }
         }
         if let Some(words) = &mut link.hint {
@@ -991,7 +1002,7 @@ mod tests {
             let places: BTreeSet<&str> = edits.iter().flat_map(|e| e.0).copied().collect();
             (places.len(), edits.len())
         };
-        assert_eq!(counts(SAID_OTHERWISE), (105, 123));
+        assert_eq!(counts(SAID_OTHERWISE), (106, 124));
         assert_eq!(counts(OWN_NAME), (20, 14));
         made(&mut theirs, SAID_OTHERWISE);
         made(&mut theirs, OWN_NAME);

@@ -128,7 +128,11 @@ retired on 2026-10-30; if this plan needs them, say so to the person you work fo
    shipped.
 2. **Run `arrival_delta` and read it before touching the plan.** It compares what was scheduled
    against what the golden thread says was delivered. That difference is the most valuable thing
-   the temporal axis produces — it is how a project learns its own estimating error.
+   the temporal axis produces — it is how a project learns its own estimating error. When the reply
+   holds `delivery_standing`, read it first: `not_said` names a requirement that is outstanding only
+   because no link says how much of it is covered, which is a question to ask and not a slip;
+   `in_part` one that is covered in part, so the rest is still owed; and `checks_that_show_less` what
+   was not shown behind one that reads delivered, which is said when the increment is.
 3. **Do not edit the plan to match what happened.** The slip IS the finding. A plan retro-fitted
    to reality teaches nobody anything and destroys the only evidence of how the estimate moved.
 
@@ -152,7 +156,9 @@ reminder, and never left `planned` for ever. `close_increment`, on the owner's w
 - **`dropped`** — no longer meant. `reason` says why, in their words.
 - **`superseded`** — another increment took its place, named in `superseded_by`.
 
-**Ask about every unfinished item; default none.** For each item scheduled for it and not
+**Ask about every unfinished item; default none.** First whether it is unfinished: where the refusal says
+that what satisfies it is built and checked and does not say how much it covers, ask that, and if it is all
+of it, write it on the link and leave the item out. For each other item scheduled for it and not
 delivered, the owner says whether it **moves** to another open increment (a recorded slip),
 is **dropped** from this one (with the reason; the requirement itself keeps its status, so
 retiring it is a separate step), or, on a deferral only, **stays** with it. The

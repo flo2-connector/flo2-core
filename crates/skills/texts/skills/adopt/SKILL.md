@@ -114,7 +114,7 @@ recorded.
   per meaningful unit, not per file; a vendored or generated mass = **one opaque Component**.
 - **Register each real suite where it actually lives — on the Component** (`add_verification`
   with `verifies` naming the component and `status: "passing"` plus `last_run_at` when it
-  passes — one call). The read side
+  passes — one call), and `does_not_show` for what the suite leaves untried, where you can see it. The read side
   understands what that means one hop away: capabilities allocated to a verified component
   read as *verified at component granularity* — a third state the coverage line reports —
   instead of raising one `unverified_capability` alarm each. What remains is one question per
@@ -205,7 +205,8 @@ Dynamic — run the thing; the graph has a typed receptor for each observation:
 
 - Requirements come **only** from Phase 0's non-code sources — marked `inferred` (or
   `imported`), each traceable to its Fragment. Draw a `satisfies` item with `draw_edges` only when you can point
-  at the code that satisfies it.
+  at the code that satisfies it, and with `coverage`: `partial` where the code meets a part of it, and `full` only
+  where you can point at all of it.
 - Let the detectors drive the asking: `design_without_intent` ("what is this for?") and
   `unmotivated_capability` ("no requirement asks for this — feature, or accident?") are the
   recovery engine. Phrase each through the `gap_to_prompt` handshake and put it to the user;

@@ -10,6 +10,10 @@
 //! section 8), so the argument is not offered. The kept-record rule (a computed check counts only through its kept
 //! record) comes with build 5's checks, which are its first readers (the owner's word of 2026-12-10); here `computed`
 //! is recorded and nothing more.
+//!
+//! flo2-core's own, on the owner's word of 2026-12-23: what a check did not show has a field of its own,
+//! [`DOES_NOT_SHOW`], taken by both tools (interface 10, section 11). reflow2 0.105.0 keeps it in the prose of
+//! `findings`, which nothing reads.
 
 pub mod reconciled;
 
@@ -29,6 +33,36 @@ use crate::common::resolve::{Unresolved, resolve};
 /// The statuses that are a run's outcome: the check ran and gave its verdict. A write that records one marks the
 /// check as having answered ([`ran`]); `planned`, `blocked`, `skipped` and `superseded` say no run gave a verdict.
 const RUN_OUTCOMES: [&str; 2] = ["passing", "failing"];
+
+/// The property of a Verification that says what its runs did not show, in the caller's words. reflow2 0.105.0 declares no
+/// such property: its schema names it as undeclared and keeps it, as ours does, so a file that holds it goes into either
+/// program and comes back out (interface 11). `checks` reads it of every passing check a delivered requirement rests on.
+pub const DOES_NOT_SHOW: &str = "does_not_show";
+
+/// Put what a call said a check did not show: the words, or, sent empty, nothing left, and the property is taken off. A
+/// call that says nothing leaves what stands, whatever its run's outcome: a run that does not speak of it has not shown
+/// it, and the reply says that it still stands ([`still_does_not_show`]).
+fn put_does_not_show(batch: &mut Batch, id: &str, said: Option<String>) -> Result<(), Refused> {
+    let Some(said) = said else { return Ok(()) };
+    let said = said.trim();
+    let (mut set, mut unset) = (Properties::new(), Vec::new());
+    if said.is_empty() {
+        unset.push(DOES_NOT_SHOW.to_string());
+    } else {
+        set.insert(DOES_NOT_SHOW.into(), Value::String(said.into()));
+    }
+    batch.change_record(names::record::VERIFICATION, id, set, &unset)?;
+    Ok(())
+}
+
+/// What the check still says it did not show after a call that recorded a passing run and said nothing of it.
+fn still_does_not_show(record: &Record, said: bool, recorded: Option<&str>) -> Option<String> {
+    (!said && recorded == Some("passing"))
+        .then(|| record.properties.get(DOES_NOT_SHOW))
+        .flatten()
+        .and_then(Value::as_str)
+        .map(str::to_string)
+}
 
 /// Mark a check as having answered when the status a call recorded is a run's outcome (interface 13, section 2,
 /// "Marked as having answered"). `graph` writes the time whether or not the call changed anything of the check,
@@ -80,6 +114,9 @@ pub struct AddVerification {
     pub variables: Option<Vec<String>>,
     #[serde(default)]
     pub fixes: Option<Vec<String>>,
+    /// What its run did not show. flo2-core's own argument (interface 10, section 11).
+    #[serde(default)]
+    pub does_not_show: Option<String>,
 }
 
 /// What `add_verification` wrote: the check as stored, read back through the batch, with the reply's named fields.
@@ -92,6 +129,8 @@ pub struct Added {
     pub verifies: Vec<String>,
     /// The fields a null unset.
     pub unset: Vec<String>,
+    /// What the check still says it did not show, when the call recorded a passing run and said nothing of it.
+    pub still_does_not_show: Option<String>,
 }
 
 /// reflow2's refusal of a run's `findings` or `last_run_at` given without the run's `status`. On a revise it names
@@ -189,7 +228,13 @@ pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Resul
         }
     }
 
+    // A null takes it off, as a null does every other field of this tool; the schema does not declare it, so
+    // `unset_nulled` would pass it over.
+    let taken_off = nulled.iter().any(|n| n == DOES_NOT_SHOW);
+    let less = args.does_not_show.or_else(|| taken_off.then(String::new));
+    let said = less.is_some();
     revise_or_create(batch, names::record::VERIFICATION, &id, set)?;
+    put_does_not_show(batch, &id, less)?;
     ran(batch, &id, recorded.as_deref())?;
     let mut drawn = Drawn::default();
     for (ty, target) in &targets {
@@ -205,13 +250,18 @@ pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Resul
             Properties::new(),
         )?;
     }
-    let unset = unset_nulled(batch, names::record::VERIFICATION, &id, nulled)?;
+    let mut unset = unset_nulled(batch, names::record::VERIFICATION, &id, nulled)?;
+    if taken_off {
+        unset.push(DOES_NOT_SHOW.to_string());
+        unset.sort();
+    }
     let record = batch
         .record(names::record::VERIFICATION, &id)?
         .ok_or_else(|| {
             Refused::Failure(format!("verification '{id}' vanished after its own create"))
         })?;
     Ok(Added {
+        still_does_not_show: still_does_not_show(&record, said, recorded.as_deref()),
         record,
         drawn,
         verifies: targets.into_iter().map(|(_, id)| id).collect(),
@@ -230,6 +280,9 @@ pub struct SetVerificationStatus {
     pub last_run_at: Option<String>,
     #[serde(default)]
     pub findings: Option<String>,
+    /// What this run did not show. flo2-core's own argument (interface 10, section 11).
+    #[serde(default)]
+    pub does_not_show: Option<String>,
 }
 
 /// A check's run recorded: the record as stored, and the prose written under the earlier status.
@@ -238,6 +291,8 @@ pub struct StatusMoved {
     pub record: Record,
     /// reflow2's `prose_currency`.
     pub prose_currency: Option<ProseCurrency>,
+    /// What the check still says it did not show, when the call recorded a passing run and said nothing of it.
+    pub still_does_not_show: Option<String>,
 }
 
 /// Record a check's run (reflow2's `set_verification_status`): the status is always set; `last_run_at` and
@@ -263,6 +318,8 @@ pub fn set_status(batch: &mut Batch, args: SetVerificationStatus) -> Result<Stat
         }
     }
     batch.change_record(names::record::VERIFICATION, &id, set, &[])?;
+    let said = args.does_not_show.is_some();
+    put_does_not_show(batch, &id, args.does_not_show)?;
     ran(batch, &id, Some(&recorded))?;
     let record = batch
         .record(names::record::VERIFICATION, &id)?
@@ -273,6 +330,7 @@ pub fn set_status(batch: &mut Batch, args: SetVerificationStatus) -> Result<Stat
         })?;
     let prose_currency = prose_currency(&record.properties, prior.as_deref());
     Ok(StatusMoved {
+        still_does_not_show: still_does_not_show(&record, said, Some(&recorded)),
         record,
         prose_currency,
     })
@@ -336,6 +394,7 @@ mod tests {
             status: "blocked".into(),
             last_run_at: None,
             findings: None,
+            does_not_show: None,
         };
         set_status(&mut b, blocked).unwrap();
         assert_eq!(answered(&b, ver, "ver:a"), None, "blocked: no verdict");
@@ -346,6 +405,7 @@ mod tests {
             status: "passing".into(),
             last_run_at: Some("2026-12-17".into()),
             findings: Some("It held.".into()),
+            does_not_show: None,
         };
         let mut b = batch(&d);
         set_status(&mut b, ran()).unwrap();
