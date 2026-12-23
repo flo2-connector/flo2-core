@@ -1,6 +1,8 @@
-//! A stand-in for a read view, for tests: a design held in memory that answers every read ask of interface 3 with
-//! no store and no schema. A module that reads through [`Reader`] is tested alone against it. It is built only
-//! with the `stand-in` feature, which a module turns on for its tests.
+//! The stand-ins of `graph`, for tests: [`StandInReader`], a design held in memory that answers every read ask of
+//! interface 3 with no store and no schema, and [`StandInDesign`] (`stand_in/design.rs`), an open design that commits
+//! and tells its consumers, whose view of each commit is a `StandInReader`. A module that reads through [`Reader`], or
+//! keeps results in step with the lists of changes, is tested alone against them. They are built only with the
+//! `stand-in` feature, which a module turns on for its tests. The rest of this page is about the reader.
 //!
 //! What it answers as a [`View`](crate::View) does:
 //!
@@ -26,21 +28,30 @@
 //! - **It knows only the full-text properties it was given** ([`StandInReader::with_fulltext`]). A type given none
 //!   answers none, whatever its records hold, and the full-text mark is empty whatever was given: it does not
 //!   change when a full-text property is added or dropped, as a view's does.
-//! - **It carries no derived state.** No consumer is attached, so the ask answers nothing, and `views` keeps no
-//!   result on it.
+//! - **It keeps derived state only as a view of a [`StandInDesign`]**, which has a place for each consumer registered.
+//!   One made by itself has none: a state attached is handed back and not kept, as a view does for a consumer it has
+//!   no place for, so `views` works every result out again at each ask.
 //! - **It does not order links as the store does across types.** The links at a record come in the order of their
 //!   link type's name and then the other end's id; a view orders the types by their stored codes. Within one link
 //!   type the order is the view's.
-//! - **It writes nothing and has one commit number**, 1, for as long as it lives.
+//! - **It writes nothing, and its commit number never changes**: 1 for one made by itself, which holds no list of
+//!   changes, and the number of its commit for a view of a [`StandInDesign`].
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 
-use crate::changes::{ConsumerId, DerivedState};
+use crate::changes::{CommitView, ConsumerId, DerivedState, ListsAfter};
+use crate::open::lock;
 use crate::rules::Fields;
 use crate::stamps::{StampOrigin, Stamps};
 use crate::view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream};
 use crate::{CommitNumber, Ends, GraphError, Link, Properties, Record, Value};
+
+mod design;
+
+use design::Lists;
+pub use design::StandInDesign;
 
 /// A read that is made to fail: its kind, the type it names when one was chosen, and the failure's words.
 #[derive(Debug, Clone)]
@@ -53,19 +64,46 @@ struct Failing {
 /// A design held in memory that answers [`Reader`]: the records and links it was given, a read counter, a stop
 /// signal, and the reads it was told to fail. The module's own documentation says what it answers as a view does
 /// and what it does not do.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct StandInReader {
+    held: Arc<Contents>,
+    commit: CommitNumber,
+    /// One place per in-step consumer of the design this is a view of; none for one made by itself.
+    slots: Arc<Vec<OnceLock<DerivedState>>>,
+    /// The lists of changes of the design this is a view of.
+    lists: Arc<Mutex<Lists>>,
+    /// Shared by every view of one design, so a read can be made to fail at any time.
+    failing: Arc<Mutex<Vec<Failing>>>,
+    counter: ReadCounter,
+    stop: StopSignal,
+    /// The ask at which the stop signal is raised, counted from 1; 0 when no ask raises it.
+    stop_from: AtomicU64,
+}
+
+/// What a stand-in reader holds of a design.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Contents {
     /// Each record's properties and stamps, by its type and id.
     records: BTreeMap<(String, String), (Properties, Stamps)>,
     /// Each link's properties, by its type and both ends.
     links: BTreeMap<(String, String, String), Properties>,
     /// The names of a type's full-text properties, for each type given some.
     fulltext: BTreeMap<String, &'static [String]>,
-    failing: Vec<Failing>,
-    counter: ReadCounter,
-    stop: StopSignal,
-    /// The ask at which the stop signal is raised, counted from 1; 0 when no ask raises it.
-    stop_from: AtomicU64,
+}
+
+impl Default for StandInReader {
+    fn default() -> Self {
+        StandInReader {
+            held: Arc::default(),
+            commit: CommitNumber::new(1),
+            slots: Arc::default(),
+            lists: Arc::default(),
+            failing: Arc::default(),
+            counter: ReadCounter::new(),
+            stop: StopSignal::new(),
+            stop_from: AtomicU64::new(0),
+        }
+    }
 }
 
 /// The stamps of a record given none: no time recorded, as written here.
@@ -87,7 +125,7 @@ impl StandInReader {
 
     /// This design with one more record. A record of the same type and id is replaced, and keeps its stamps.
     pub fn with_record(mut self, record_type: &str, id: &str, properties: Properties) -> Self {
-        let held = self
+        let held = Arc::make_mut(&mut self.held)
             .records
             .entry((record_type.to_string(), id.to_string()))
             .or_insert_with(|| (Properties::new(), no_times()));
@@ -104,16 +142,35 @@ impl StandInReader {
         to: &str,
         properties: Properties,
     ) -> Self {
-        self.links.insert(
+        Arc::make_mut(&mut self.held).links.insert(
             (link_type.to_string(), from.to_string(), to.to_string()),
             properties,
         );
         self
     }
 
+    /// This design without one record, and without every link at its id, as a delete takes a record's links with it.
+    /// Without a record it does not hold, it is as it was.
+    pub fn without_record(mut self, record_type: &str, id: &str) -> Self {
+        let key = (record_type.to_string(), id.to_string());
+        if self.held.records.contains_key(&key) {
+            let held = Arc::make_mut(&mut self.held);
+            held.records.remove(&key);
+            held.links.retain(|(_, from, to), _| from != id && to != id);
+        }
+        self
+    }
+
+    /// This design without one link.
+    pub fn without_link(mut self, link_type: &str, from: &str, to: &str) -> Self {
+        let key = (link_type.to_string(), from.to_string(), to.to_string());
+        Arc::make_mut(&mut self.held).links.remove(&key);
+        self
+    }
+
     /// This design with `stamps` as the stamps of a record it holds. A record it does not hold is left absent.
     pub fn with_stamps(mut self, record_type: &str, id: &str, stamps: Stamps) -> Self {
-        if let Some(held) = self
+        if let Some(held) = Arc::make_mut(&mut self.held)
             .records
             .get_mut(&(record_type.to_string(), id.to_string()))
         {
@@ -127,7 +184,8 @@ impl StandInReader {
     /// schema's do, so the names given here are never freed: a few bytes for each call, in a test program only.
     pub fn with_fulltext(mut self, record_type: &str, names: &[&str]) -> Self {
         let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
-        self.fulltext
+        Arc::make_mut(&mut self.held)
+            .fulltext
             .insert(record_type.to_string(), Vec::leak(names));
         self
     }
@@ -136,8 +194,8 @@ impl StandInReader {
     /// With a `type_name`, only the asks that name that record type or link type fail. The ask itself fails, for a
     /// stream too; no fulltext mark and no derived state can be made to fail, because those two asks answer no
     /// failure.
-    pub fn failing(mut self, read: ReadKind, type_name: Option<&str>, message: &str) -> Self {
-        self.failing.push(Failing {
+    pub fn failing(self, read: ReadKind, type_name: Option<&str>, message: &str) -> Self {
+        lock(&self.failing).push(Failing {
             read,
             type_name: type_name.map(str::to_string),
             message: message.to_string(),
@@ -150,6 +208,37 @@ impl StandInReader {
     pub fn stopped_from_read(self, n: u64) -> Self {
         self.stop_from.store(n, Ordering::Relaxed);
         self
+    }
+
+    /// A copy of this reader with `counter` put around it: the same design, commit and derived state, as a view with a
+    /// counter put around it is the same view. The asks made through the copy are counted there and not here.
+    pub fn with_counter(&self, counter: ReadCounter) -> Self {
+        StandInReader {
+            counter,
+            ..self.copy()
+        }
+    }
+
+    /// A copy of this reader with `stop` as its stop signal: raised, it stops the copy and not this one.
+    pub fn with_stop(&self, stop: StopSignal) -> Self {
+        StandInReader {
+            stop,
+            ..self.copy()
+        }
+    }
+
+    /// The same design, commit, derived state and counter, with a stop signal of its own that nothing raises yet.
+    fn copy(&self) -> Self {
+        StandInReader {
+            held: Arc::clone(&self.held),
+            commit: self.commit,
+            slots: Arc::clone(&self.slots),
+            lists: Arc::clone(&self.lists),
+            failing: Arc::clone(&self.failing),
+            counter: self.counter.clone(),
+            stop: StopSignal::new(),
+            stop_from: AtomicU64::new(0),
+        }
     }
 
     /// Raise the stop signal now: the reader says it is stopped before any further read.
@@ -170,7 +259,8 @@ impl StandInReader {
         if stop_from != 0 && self.counter.total() >= stop_from {
             self.stop.raise();
         }
-        let failed = self.failing.iter().find(|f| {
+        let failing = lock(&self.failing);
+        let failed = failing.iter().find(|f| {
             f.read == read && (f.type_name.is_none() || f.type_name.as_deref() == type_name)
         });
         match failed {
@@ -198,7 +288,9 @@ impl StandInReader {
     }
 
     fn held(&self, record_type: &str, id: &str) -> Option<&(Properties, Stamps)> {
-        self.records.get(&(record_type.to_string(), id.to_string()))
+        self.held
+            .records
+            .get(&(record_type.to_string(), id.to_string()))
     }
 
     fn record_of(&self, record_type: &str, id: &str) -> Option<Record> {
@@ -210,7 +302,8 @@ impl StandInReader {
     }
 
     fn records_where(&self, keep: impl Fn(&str, &Properties) -> bool) -> Vec<Record> {
-        self.records
+        self.held
+            .records
             .iter()
             .filter(|((record_type, _), (properties, _))| keep(record_type, properties))
             .map(|((record_type, id), (properties, _))| Record {
@@ -222,7 +315,8 @@ impl StandInReader {
     }
 
     fn links_where(&self, keep: impl Fn(&str, &str, &str) -> bool) -> Vec<Link> {
-        self.links
+        self.held
+            .links
             .iter()
             .filter(|((link_type, from, to), _)| keep(link_type, from, to))
             .map(|((link_type, from, to), properties)| Link {
@@ -237,7 +331,7 @@ impl StandInReader {
 
 impl Reader for StandInReader {
     fn commit_number(&self) -> CommitNumber {
-        CommitNumber::new(1)
+        self.commit
     }
 
     fn record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
@@ -248,6 +342,7 @@ impl Reader for StandInReader {
     fn record_by_id(&self, id: &str) -> Result<ById, GraphError> {
         self.ask(ReadKind::RecordById, None)?;
         let mut found: Vec<Record> = self
+            .held
             .records
             .iter()
             .filter(|((_, held), _)| held == id)
@@ -273,6 +368,7 @@ impl Reader for StandInReader {
     fn count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError> {
         self.ask(ReadKind::CountRecords, record_type)?;
         Ok(self
+            .held
             .records
             .keys()
             .filter(|(t, _)| record_type.is_none_or(|asked| t == asked))
@@ -302,6 +398,7 @@ impl Reader for StandInReader {
         }
         let mut ends = Ends::default();
         let into = self
+            .held
             .links
             .keys()
             .filter(|(t, _, to)| t == link_type && to == id);
@@ -318,6 +415,7 @@ impl Reader for StandInReader {
     fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError> {
         self.ask(ReadKind::Link, Some(link_type))?;
         Ok(self
+            .held
             .links
             .get(&(link_type.to_string(), from.to_string(), to.to_string()))
             .map(|properties| Link {
@@ -359,17 +457,17 @@ impl Reader for StandInReader {
 
     fn fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError> {
         self.ask(ReadKind::FulltextProperties, Some(record_type))?;
-        Ok(self.fulltext.get(record_type).copied().unwrap_or(&[]))
+        Ok(self.held.fulltext.get(record_type).copied().unwrap_or(&[]))
     }
 
     fn fulltext_mark(&self) -> &'static str {
         ""
     }
 
-    fn derived(&self, _consumer: ConsumerId) -> Option<DerivedState> {
+    fn derived(&self, consumer: ConsumerId) -> Option<DerivedState> {
         // Counted as a view counts it; an ask that answers no failure cannot be made to fail.
         let _ = self.ask(ReadKind::Derived, None);
-        None
+        self.slots.get(consumer.0).and_then(|s| s.get().cloned())
     }
 
     fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError> {
@@ -383,6 +481,19 @@ impl Reader for StandInReader {
 
     fn is_stopped(&self) -> bool {
         self.stop.is_raised()
+    }
+}
+
+impl CommitView for StandInReader {
+    fn attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState {
+        match self.slots.get(consumer.0) {
+            Some(slot) => Arc::clone(slot.get_or_init(|| state)),
+            None => state,
+        }
+    }
+
+    fn lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError> {
+        lock(&self.lists).between(after, self.commit)
     }
 }
 

@@ -28,7 +28,7 @@ use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use graph::{CommitNumber, Design, GraphError, Reader, StopSignal, View};
+use graph::{CommitNumber, CommitView, GraphError, Reader, StopSignal, TellsFollowers};
 
 pub use hits::{Hit, SearchResult};
 pub use near::{Alike, BatchRecord, ReadAlike};
@@ -240,15 +240,19 @@ impl Search {
     /// Open the index at `place` and register with `design` as its consumer that follows behind, from the commit
     /// number the index's last commit carried (detailed design 5, section 3, "Attaching, once"). Before the design
     /// is sealed. Reads no record; whether the index can be trusted is settled at the first list taken in or the
-    /// first ask, which rebuild it if not.
+    /// first ask, which rebuild it if not. `views` answers the counts and the linked records.
+    ///
+    /// The design is whatever tells its followers of each commit, and the results whatever answers them (2026-12-23):
+    /// `graph`'s open design and `views`' own in the program, and in a test the stand-ins those two modules ship.
     pub fn attach(
-        design: &Design,
+        design: &(impl TellsFollowers + Clone + 'static),
         definitions: Definitions,
         place: &IndexPlace,
-        views: views::Views,
+        views: impl views::Results + 'static,
     ) -> Result<Search, SearchError> {
+        let design = Arc::new(design.clone());
         Ok(Search {
-            follower: Follower::attach(design, definitions, place, views)?,
+            follower: Follower::attach(design, definitions, place, Box::new(views))?,
         })
     }
 
@@ -256,7 +260,7 @@ impl Search {
     /// section 3, "Search"). `stop` ends a rebuild the ask has to make that runs past its call's time.
     pub fn search(
         &self,
-        view: &View,
+        view: &dyn CommitView,
         words: &str,
         record_type: Option<&str>,
         limit: usize,

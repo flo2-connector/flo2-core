@@ -14,8 +14,9 @@ graph = { path = "../graph" }
 # The checks of interface 5 with `views`' own derived result run on RocksDB as well as the in-memory store:
 # `cargo test -p views --features rocksdb`. Off by default, as it is in `graph` and `store`.
 rocksdb = ["graph/rocksdb"]
-# The stand-in for the kept results (`views::stand_in`): it answers `views::Kept` over any reader, with no open
-# design, for the tests of a module that reads the kept results. Off by default: a module names it under its
+# The stand-ins for the kept results (`views::stand_in`): one answers `views::Kept` over any reader, with no open
+# design, for the tests of a module that reads the kept results, and one answers `views::Results`, for a module that
+# holds them. Off by default: a module names it under its
 # `[dev-dependencies]` and nowhere else, so no program is built with it.
 stand-in = []
 
@@ -25,7 +26,8 @@ workspace = true
 [dev-dependencies]
 # For the tests only, to open a design: `graph` is handed its schema, and reads none of its own (docs/modules.md).
 schema = { path = "../schema" }
-# For the tests only: the stand-in reader `graph` ships (its `stand-in` feature), so that building a result and
-# moving it forward are tested with no store and no open design, with a read made to fail or the reader stopped.
+# For the tests only: the stand-in reader and the stand-in design `graph` ships (its `stand-in` feature), so that
+# every ask, and each commit, is tested with no store and no open design, with a read made to fail or the reader
+# stopped.
 # `graph` is the module `views` uses already; only the feature is the tests' own, and no program is built with it.
 graph = { path = "../graph", features = ["stand-in"] }

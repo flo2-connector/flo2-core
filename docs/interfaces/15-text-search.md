@@ -67,12 +67,15 @@ index when it is rebuilt; replacing or removing the document of each record a li
 hit's record and its linked records; and comparing what the index's last commit carried with the design's id and
 the full-text mark. Counting the records that belong in the index takes the read asks and the kept results of one
 view (interface 14, section 2). So that work is tested alone against the stand-ins of interfaces 3 and 14, with a
-read made to fail or the reader stopped, and with lists written by hand. What still names a read view or the open
-design is what needs one. `search` follows a design's lists of changes: it asks the design for its newest view,
-asks that view for the lists after a commit number, and tells the design the commit number it has confirmed
-(interface 5, sections 3 and 4). A rebuild puts the call's stop signal around a copy of the view it reads. And the
-counts are asked of `views` with a view, because `views` keeps them with it. No ask of this document changed in
-what it is given or what it answers.
+read made to fail or the reader stopped, and with lists written by hand.
+
+**What `search` is attached to (2026-12-23).** `search` names no open design, no read view of `graph` and nothing of
+`views` but what it asks of it. Following a design is asked through the traits of interface 5 (section 5, "What each
+consumer asks"): its id, its newest view, the lists after a commit number, and the commit number confirmed. The counts
+and a hit's linked records are asked of the results `views` offers a module that holds them (interface 14, section 2).
+In the program they are answered by `graph`'s open design and by `views`, and in the tests by the stand-ins those two
+modules ship. Attaching and every ask are called as before; the ask "search" is given a view of one commit, so a batch
+cannot be handed in, and "records that read like this text" is given either.
 
 ## 3. Rules that hold
 
@@ -197,6 +200,12 @@ commit and the index loses nothing, are points of interface 5 and are not repeat
   full-text properties; a read that fails part-way fails the work with the storage failure's words, and the index
   keeps what its last commit held; and a hit whose record the reader does not hold is named as stale (added
   2026-12-16; unit tests of `search`).
+- Every ask of this document runs on the stand-in design of interface 5 and the stand-in results of interface 14, with
+  nothing real below `search`: following, catching up, replaying after a stop, each reason for a rebuild, a design that
+  cannot give its lists or be read, a take-in that panics, and a design let go. The checks that ran on a design in
+  memory run there, and on RocksDB as before; and the same writes committed to the stand-ins and to the real ones in
+  memory give the same hits with the same scores, the same linked and stale records and the same index commits (added
+  2026-12-23; `crates/search/tests`, the last in `the_real_design.rs`).
 
 ## 9. The names in the code
 
@@ -226,13 +235,13 @@ line here in the same pull request.
 search::IndexPlace::beside(store: &graph::Place) -> IndexPlace
 search::Search::at(&self) -> Option<CommitNumber>
 search::Search::at_the_gate(&self) -> usize
-search::Search::attach(design: &Design, definitions: Definitions, place: &IndexPlace, views: views::Views) -> Result<Search, SearchError>
+search::Search::attach(design: &(impl TellsFollowers + Clone + 'static), definitions: Definitions, place: &IndexPlace, views: impl views::Results + 'static) -> Result<Search, SearchError>
 search::Search::gate(&self, closed: bool)
 search::Search::hold(&self, held: bool)
 search::Search::index_commits(&self) -> u64
 search::Search::let_go(&self)
 search::Search::read_alike<R: Reader + ?Sized>(&self, reader: &R, text: &str, how_many: usize, batch: &[BatchRecord]) -> Result<ReadAlike, SearchError>
 search::Search::rebuilds(&self) -> u64
-search::Search::search(&self, view: &View, words: &str, record_type: Option<&str>, limit: usize, stop: Option<&StopSignal>) -> Result<SearchResult, SearchError>
+search::Search::search(&self, view: &dyn CommitView, words: &str, record_type: Option<&str>, limit: usize, stop: Option<&StopSignal>) -> Result<SearchResult, SearchError>
 search::Search::wait_confirmed(&self) -> Result<CommitNumber, SearchError>
 ```

@@ -6,7 +6,7 @@
 //! (choice T7).
 
 use graph::{Reader, Record, StopSignal};
-use views::Neighbour;
+use views::{Neighbour, Results};
 
 use crate::follow::Follower;
 use crate::index::Found;
@@ -70,19 +70,19 @@ pub(crate) fn search(
         let mut state = follower.lock();
         let newest = follower.take_in(&mut state, stop)?;
         let indexed = state.index.reading(&state.design_id()?).documents();
-        let searchable = follower.searchable(&newest)?;
+        let searchable = follower.searchable(&*newest)?;
         if indexed != searchable {
             let why = Why::CountsDiffered {
                 indexed,
                 searchable,
             };
-            follower.rebuild(&mut state, &newest, why, stop)?;
+            follower.rebuild(&mut state, &*newest, why, stop)?;
             reading = state.index.reading(&state.design_id()?);
             found = reading.search(words, record_type, limit)?;
         }
     }
     // 4 and 5. Each hit's record read through the view, and its linked records from `views`.
-    let (hits, stale) = read_hits(view, found, &follower.definitions)?;
+    let (hits, stale) = read_hits(view, &*follower.views, found, &follower.definitions)?;
     // 6. The hits, `stale`, the limit, and how many documents were searched.
     let rebuilt = std::mem::take(&mut follower.lock().reports);
     Ok(SearchResult {
@@ -97,9 +97,10 @@ pub(crate) fn search(
 /// Steps 4 and 5 of a search: each document the index found, in the order found, read through `reader` as a hit
 /// with its record and its linked records, or named in the second list, `stale`, when `reader` does not hold its
 /// record. Any reader serves, so it is tested against a stand-in; a read that fails or is stopped fails it with
-/// that failure, unchanged.
+/// that failure, unchanged. The linked records are asked of `views`.
 fn read_hits(
     reader: &dyn Reader,
+    views: &dyn Results,
     found: Vec<Found>,
     definitions: &Definitions,
 ) -> Result<(Vec<Hit>, Vec<String>), SearchError> {
@@ -109,7 +110,7 @@ fn read_hits(
         match reader.record(&one.record_type, &one.id)? {
             Some(record) => {
                 let mut linked =
-                    views::neighbours(reader, &one.id, Some(&definitions.linked_types))?;
+                    views.neighbours(reader, &one.id, Some(&definitions.linked_types))?;
                 linked.truncate(definitions.linked_at_most);
                 hits.push(Hit {
                     id: one.id,
@@ -129,6 +130,7 @@ fn read_hits(
 mod tests {
     use graph::stand_in::StandInReader;
     use graph::{GraphError, ReadKind, props};
+    use views::stand_in::StandInResults;
 
     use super::*;
 
@@ -173,7 +175,8 @@ mod tests {
     #[test]
     fn hits_are_read_from_a_stand_in_reader_and_a_hit_whose_record_is_gone_is_reported_as_stale() {
         let reader = design();
-        let (hits, stale) = read_hits(&reader, found(), &definitions()).unwrap();
+        let (hits, stale) =
+            read_hits(&reader, &StandInResults::new(), found(), &definitions()).unwrap();
         assert_eq!(stale, ["req:gone"]);
         let named: Vec<(&str, &str, f32)> = hits
             .iter()
@@ -211,7 +214,8 @@ mod tests {
 
         // Nothing found reads nothing.
         let reader = design();
-        let (hits, stale) = read_hits(&reader, Vec::new(), &definitions()).unwrap();
+        let (hits, stale) =
+            read_hits(&reader, &StandInResults::new(), Vec::new(), &definitions()).unwrap();
         assert!(hits.is_empty() && stale.is_empty());
         assert_eq!(reader.counter().total(), 0);
     }
@@ -222,12 +226,14 @@ mod tests {
         let storage = || GraphError::Storage(words.to_string());
 
         let no_record = design().failing(ReadKind::Record, Some("Decision"), words);
-        let failed = read_hits(&no_record, found(), &definitions()).unwrap_err();
+        let failed =
+            read_hits(&no_record, &StandInResults::new(), found(), &definitions()).unwrap_err();
         assert_eq!(failed, SearchError::Read(storage()));
         assert_eq!(failed.to_string(), words);
 
         let no_links = design().failing(ReadKind::LinksIn, Some("SUPERSEDES"), words);
-        let failed = read_hits(&no_links, found(), &definitions()).unwrap_err();
+        let failed =
+            read_hits(&no_links, &StandInResults::new(), found(), &definitions()).unwrap_err();
         assert_eq!(
             failed,
             SearchError::Views(views::ViewsError::Read(storage()))
@@ -238,7 +244,7 @@ mod tests {
         let stopped = design();
         stopped.stop();
         assert_eq!(
-            read_hits(&stopped, found(), &definitions()).unwrap_err(),
+            read_hits(&stopped, &StandInResults::new(), found(), &definitions()).unwrap_err(),
             SearchError::Views(views::ViewsError::Read(GraphError::Stopped))
         );
         assert_eq!(stopped.counter().get(ReadKind::Record), 1);

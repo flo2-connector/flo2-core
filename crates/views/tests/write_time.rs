@@ -1,7 +1,7 @@
 //! Interface 5 (`docs/interfaces/05-list-of-changes.md`), section 9, last point: a write's time does not grow with
-//! the size of the design, for a batch of fixed size. Measured at 1,000 and at 10,000 records, on each store
-//! backend, with `views` registered and its withdrawn set held, so the time includes moving the derived result
-//! forward as every commit does.
+//! the size of the design, for a batch of fixed size. Measured at 1,000 and at 10,000 records, on `graph`'s open
+//! design over each store backend (a stand-in says nothing about time), with `views` registered and its withdrawn
+//! set held, so the time includes moving the derived result forward as every commit does.
 //!
 //! A time, not a count, so it is left out of the ordinary run. Run it alone, in release, on a quiet machine:
 //!
@@ -20,8 +20,8 @@ mod common;
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
-use common::{Backend, as_views_answers, batch, decision, definitions, props, req};
-use graph::{Design, Expect, Properties, Reader};
+use common::{as_views_answers, decision, definitions, props, req};
+use graph::{Batch, Design, Expect, Properties, Reader, WriterFacts};
 use views::Views;
 
 const SMALL: usize = 1_000;
@@ -36,12 +36,18 @@ fn record_id(i: usize) -> String {
     format!("req:{i:05}")
 }
 
-/// A design of `size` requirements, one in a hundred withdrawn by an accepted decision, half of them depending on
-/// the next.
-fn grown(backend: Backend, size: usize) -> (common::TestDesign, Views) {
-    let design = backend.design();
-    let views = Views::register(&design, definitions()).unwrap();
-    let mut b = batch(&design);
+/// An ordinary batch, for nobody named.
+fn batch(design: &Design) -> Batch {
+    design
+        .batch(Duration::from_secs(5), WriterFacts::nobody("a test"))
+        .expect("a batch")
+}
+
+/// `design`, new, filled with `size` requirements, one in a hundred withdrawn by an accepted decision, half of them
+/// depending on the next. Answers the `views` registered with it.
+fn grown(design: &Design, size: usize) -> Views {
+    let views = Views::register(design, definitions()).unwrap();
+    let mut b = batch(design);
     for i in 0..size {
         b.put_record("Requirement", &record_id(i), req("R"), Expect::New)
             .unwrap();
@@ -75,7 +81,7 @@ fn grown(backend: Backend, size: usize) -> (common::TestDesign, Views) {
     // Asked once, so the withdrawn set is held and moved forward at every commit from here on.
     let (set, _) = as_views_answers(&views, &design.view(), &[record_id(0)]);
     assert_eq!(set, BTreeSet::from([record_id(0)]));
-    (design, views)
+    views
 }
 
 /// The fixed batch: 50 requirements made, each depending on a record spread across the design; 50 records
@@ -135,24 +141,28 @@ fn median(mut times: Vec<Duration>) -> Duration {
     times[times.len() / 2]
 }
 
-fn a_writes_time_does_not_grow_with_the_size_of_the_design(backend: Backend, held: bool) {
-    let (small, small_views) = grown(backend, SMALL);
-    let (large, large_views) = grown(backend, LARGE);
+fn a_writes_time_does_not_grow_with_the_size_of_the_design(
+    backend: &str,
+    [small, large]: [&Design; 2],
+    held: bool,
+) {
+    let small_views = grown(small, SMALL);
+    let large_views = grown(large, LARGE);
     assert_eq!(
         large.view().count_records(Some("Requirement")).unwrap(),
         LARGE as u64
     );
     let (mut on_small, mut on_large) = (Vec::new(), Vec::new());
     for run in 0..WARM_UP + TIMED {
-        let s = timed_write(&small, SMALL, run);
-        let l = timed_write(&large, LARGE, run);
+        let s = timed_write(small, SMALL, run);
+        let l = timed_write(large, LARGE, run);
         if run >= WARM_UP {
             on_small.push(s);
             on_large.push(l);
         }
     }
     // The withdrawn set was moved forward at every commit, never built again, and is right.
-    for (design, views, size) in [(&small, &small_views, SMALL), (&large, &large_views, LARGE)] {
+    for (design, views, size) in [(small, &small_views, SMALL), (large, &large_views, LARGE)] {
         let view = design.view();
         assert_eq!(
             view.count_records(Some("Requirement")).unwrap(),
@@ -173,13 +183,13 @@ fn a_writes_time_does_not_grow_with_the_size_of_the_design(backend: Backend, hel
     let (small_median, large_median) = (median(on_small), median(on_large));
     let ratio = large_median.as_secs_f64() / small_median.as_secs_f64();
     println!(
-        "{backend:?}: {SMALL} records: median {small_median:?} (from {small_low:?} to {small_high:?}); \
+        "{backend}: {SMALL} records: median {small_median:?} (from {small_low:?} to {small_high:?}); \
          {LARGE} records: median {large_median:?} (from {large_low:?} to {large_high:?}); \
          ratio {ratio:.2}, at most {MOST}"
     );
     assert!(
         !held || ratio <= MOST,
-        "{backend:?}: a write on {LARGE} records took {ratio:.2} times one on {SMALL} (median {large_median:?} \
+        "{backend}: a write on {LARGE} records took {ratio:.2} times one on {SMALL} (median {large_median:?} \
          against {small_median:?}); at most {MOST} is allowed"
     );
 }
@@ -187,12 +197,15 @@ fn a_writes_time_does_not_grow_with_the_size_of_the_design(backend: Backend, hel
 #[test]
 #[ignore = "a time: run alone, in release, on a quiet machine (see the file's head)"]
 fn a_writes_time_in_memory_is_printed_and_not_held() {
-    a_writes_time_does_not_grow_with_the_size_of_the_design(Backend::Memory, false);
+    let new = || Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    a_writes_time_does_not_grow_with_the_size_of_the_design("Memory", [&new(), &new()], false);
 }
 
 #[cfg(feature = "rocksdb")]
 #[test]
 #[ignore = "a time: run alone, in release, on a quiet machine (see the file's head)"]
 fn a_writes_time_does_not_grow_with_the_size_of_the_design_on_rocksdb() {
-    a_writes_time_does_not_grow_with_the_size_of_the_design(Backend::RocksDb, true);
+    let [small, large] = [common::OnDisk::new(), common::OnDisk::new()];
+    let designs = [small.design(), large.design()];
+    a_writes_time_does_not_grow_with_the_size_of_the_design("RocksDb", designs, true);
 }

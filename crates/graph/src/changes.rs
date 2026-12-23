@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{CommitNumber, GraphError, View};
+use crate::{CommitNumber, Design, GraphError, Reader, View};
 
 /// A list over this many entries is kept, and handed on, as "everything may have changed" (choice G7).
 pub const LIST_LIMIT: usize = 10_000;
@@ -145,14 +145,92 @@ pub trait InStepConsumer: Send + Sync {
     /// Move a state forward by one commit: handed the list (or "everything may have changed"), the view before the
     /// commit, the view after it, and the state as of the commit before. Answers the state as of this commit, or
     /// why it failed; a failure drops the state and never fails the commit (interface 5, rule 2). It reads the two
-    /// views and writes nothing (rule 4).
+    /// views and writes nothing (rule 4), so it is given them as the read asks and no more (2026-12-23): a consumer
+    /// is then tested with a stand-in on both sides of a commit.
     fn move_forward(
         &self,
         changes: &Changes,
-        before: &View,
-        after: &View,
+        before: &dyn Reader,
+        after: &dyn Reader,
         state: &DerivedState,
     ) -> Result<DerivedState, String>;
+}
+
+/// The open design as an in-step consumer asks it, once, while the design is put together (`views`). [`Design`]
+/// answers it, and so does the stand-in design of the tests.
+pub trait TellsInStep {
+    /// Register `consumer`: it is told of every commit before the new view is handed out ([`InStepConsumer`]).
+    /// Answers the id its state is attached under. Refused after the seal.
+    fn register_in_step(&self, consumer: Arc<dyn InStepConsumer>)
+    -> Result<ConsumerId, GraphError>;
+}
+
+/// The open design as a follow-behind consumer asks it (`search`): to be told after each commit, and then, on its own
+/// time, for the lists it has not taken in. [`Design`] answers it, and so does the stand-in design of the tests.
+pub trait TellsFollowers: Send + Sync {
+    /// The design's id.
+    fn design_id(&self) -> String;
+
+    /// Register the consumer called `name`, with the bell rung after each commit. The lists of changes are kept until
+    /// it confirms them. Refused after the seal.
+    fn register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError>;
+
+    /// The view of the last commit. Never waits on a writer.
+    fn newest(&self) -> Arc<dyn CommitView>;
+
+    /// The consumer has taken in every list through `through`.
+    fn confirm(&self, follower: FollowerId, through: CommitNumber);
+}
+
+/// The design as of one commit, as its consumers ask it: every read ask, and the two a view answers and a batch does
+/// not. A module that takes one cannot be handed a batch, whose own writes no derived result and no list of changes
+/// holds. [`View`] answers it, and so does the stand-in reader of the tests.
+pub trait CommitView: Reader {
+    /// Attach an in-step consumer's state to this view, when none is attached yet; answers the state now attached
+    /// ([`View::attach_derived`]).
+    fn attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState;
+
+    /// The lists of changes after commit number `after`, through this view's commit, or "everything may have changed"
+    /// ([`View::lists_after`]).
+    fn lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError>;
+}
+
+// Each is answered by the function of the same name, or the one beside it: nothing is done here.
+impl TellsInStep for Design {
+    fn register_in_step(
+        &self,
+        consumer: Arc<dyn InStepConsumer>,
+    ) -> Result<ConsumerId, GraphError> {
+        Design::register_in_step(self, consumer)
+    }
+}
+
+impl TellsFollowers for Design {
+    fn design_id(&self) -> String {
+        self.identity().id
+    }
+
+    fn register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError> {
+        Design::register_follower(self, name, bell)
+    }
+
+    fn newest(&self) -> Arc<dyn CommitView> {
+        Arc::new(self.view())
+    }
+
+    fn confirm(&self, follower: FollowerId, through: CommitNumber) {
+        Design::confirm(self, follower, through);
+    }
+}
+
+impl CommitView for View {
+    fn attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState {
+        View::attach_derived(self, consumer, state)
+    }
+
+    fn lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError> {
+        View::lists_after(self, after)
+    }
 }
 
 /// Which in-step consumer a derived state belongs to, as its registration answered it.

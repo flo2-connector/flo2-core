@@ -168,7 +168,7 @@ fn a_batch_sets_the_designs_name_with_its_commit() {
 /// A toy in-step consumer: the number of requirements, moved forward by each list.
 struct RequirementCount;
 
-fn count_of(view: &View) -> u64 {
+fn count_of(view: &dyn Reader) -> u64 {
     view.count_records(Some("Requirement")).unwrap()
 }
 
@@ -180,8 +180,8 @@ impl InStepConsumer for RequirementCount {
     fn move_forward(
         &self,
         changes: &Changes,
-        _before: &View,
-        after: &View,
+        _before: &dyn Reader,
+        after: &dyn Reader,
         state: &graph::DerivedState,
     ) -> Result<graph::DerivedState, String> {
         let mut n = *state.downcast_ref::<u64>().ok_or("not a count")? as i64;

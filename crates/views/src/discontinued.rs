@@ -101,11 +101,8 @@ impl Withdrawn {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-    use std::time::Duration;
-
-    use graph::stand_in::StandInReader;
-    use graph::{CommitNumber, Design, Expect, Properties, ReadKind, WriterFacts};
+    use graph::stand_in::{StandInDesign, StandInReader};
+    use graph::{CommitNumber, Properties, ReadKind};
 
     use crate::{Definitions, NetworkDefinition, Views};
 
@@ -204,14 +201,6 @@ mod tests {
             .collect()
     }
 
-    fn write(design: &Design, f: impl FnOnce(&mut graph::Batch)) {
-        let mut batch = design
-            .batch(Duration::from_secs(1), WriterFacts::nobody("test"))
-            .unwrap();
-        f(&mut batch);
-        batch.commit().unwrap();
-    }
-
     fn decision(status: &str) -> Properties {
         props(&[
             ("name", "Drop the old one"),
@@ -225,57 +214,32 @@ mod tests {
     #[test]
     fn a_record_is_withdrawn_only_while_an_accepted_decision_obsoletes_it_and_the_set_moves_forward()
      {
-        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
-        let views = Arc::new(Views::register(&design, definitions()).unwrap());
-        write(&design, |b| {
-            b.put_record(
-                "Requirement",
-                "req:old",
-                props(&[("name", "Old"), ("statement", "s")]),
-                Expect::New,
-            )
-            .unwrap();
-            b.put_record("Decision", "dec:drop", decision("proposed"), Expect::New)
-                .unwrap();
-            b.put_link(
-                "OBSOLETES",
-                "Decision",
-                "dec:drop",
-                "Requirement",
-                "req:old",
-                Properties::new(),
-            )
-            .unwrap();
-        });
+        let holding = StandInReader::new()
+            .with_record("Requirement", "req:old", props(&[("name", "Old")]))
+            .with_record("Decision", "dec:drop", decision("proposed"))
+            .with_link("OBSOLETES", "dec:drop", "req:old", Properties::new());
+        let design = StandInDesign::new("0123456789abcdef", holding);
+        let views = Views::register(&design, definitions()).unwrap();
         // Asked once, so the slot is held and moved forward from here on.
-        assert!(!views.is_withdrawn(&design.view(), "req:old").unwrap());
+        assert!(!views.is_withdrawn(&*design.view(), "req:old").unwrap());
 
-        write(&design, |b| {
-            b.change_record(
-                "Decision",
-                "dec:drop",
-                props(&[("status", "accepted")]),
-                &[],
-            )
-            .unwrap();
-        });
+        design.commit(|d| d.with_record("Decision", "dec:drop", decision("accepted")));
         assert!(
-            views.is_withdrawn(&design.view(), "req:old").unwrap(),
+            views.is_withdrawn(&*design.view(), "req:old").unwrap(),
             "moved forward on the status change"
         );
-        let rebuilt = definitions().withdrawn.build(&design.view()).unwrap();
+        let rebuilt = definitions().withdrawn.build(&*design.view()).unwrap();
         assert!(
             rebuilt.contains("req:old"),
             "and agrees with a build from scratch"
         );
 
-        write(&design, |b| {
-            b.delete_link("OBSOLETES", "dec:drop", "req:old").unwrap();
-        });
+        design.commit(|d| d.without_link("OBSOLETES", "dec:drop", "req:old"));
         assert!(
-            !views.is_withdrawn(&design.view(), "req:old").unwrap(),
+            !views.is_withdrawn(&*design.view(), "req:old").unwrap(),
             "moved forward on the link deleted"
         );
+        assert_eq!(views.builds(crate::Derived::Withdrawn), 1);
     }
 
     #[test]

@@ -25,8 +25,8 @@ It provides interfaces 3, 4 and 5. It uses interfaces 1 and 2.
 
 ## 2. Its parts
 
-One crate, `graph`, with one optional part, built for tests only: the stand-in reader (`stand_in.rs`, behind the
-`stand-in` feature; added 2026-12-16).
+One crate, `graph`, with one optional part, built for tests only: the stand-in reader and, since 2026-12-23, the
+stand-in design (`stand_in.rs` and `stand_in/design.rs`, behind the `stand-in` feature; added 2026-12-16).
 
 | File | Holds |
 |---|---|
@@ -40,10 +40,11 @@ One crate, `graph`, with one optional part, built for tests only: the stand-in r
 | `checks.rs` | the checks every ordinary write passes that belong to no kind: the schema check, a record-naming property, a link's ends, a link to itself, a paired link (section 3) |
 | `runs.rs` | the runs marked in `meta` and the count of records each type's commits made, as a view reads them (added 2026-12-18; interface 3, rule 14) |
 | `stamps.rs` | the times written on a record, and which kind of batch wrote them (choice G2); since 2026-12-17 the two newer times too, and the one function that gives a time later than every one before it |
-| `changes.rs` | building the list of changes, keeping it, and telling the consumers (interface 5) |
+| `changes.rs` | building the list of changes, keeping it, and telling the consumers (interface 5); and what each consumer asks of the open design and of a view, as three traits (since 2026-12-23) |
 | `clean.rs` | the cleaning of hidden instructions out of incoming text, offered with the batch |
 | `hash.rs` | a record's content hash (choice G8), and the 8-byte hash of an id (choice G1) |
 | `stand_in.rs` | with the `stand-in` feature only: a design held in memory that answers the read asks with no store and no schema, for the tests of a module that reads through the trait (section 3, "Reading"; added 2026-12-16) |
+| `stand_in/design.rs` | with the same feature only: a design held in memory that commits and tells its consumers, for the tests of `views` and `search` (section 3, "The consumers' traits, and the stand-in design"; added 2026-12-23) |
 
 The public types:
 
@@ -214,6 +215,23 @@ each type's full-text properties it was given (`with_fulltext`, added 2026-12-16
 index is filled from them). The ask answers names that live as long as the program, as the schema's do, so the
 names given are kept until the test program ends; a type given none answers none, and the full-text mark stays
 empty.
+
+**The consumers' traits, and the stand-in design (added 2026-12-23).** What a consumer of the lists of changes asks is
+written in `changes.rs` as three traits beside `InStepConsumer`, each holding one asker's asks: `TellsInStep`
+(register, asked by `views`), `TellsFollowers` (the design's id, register, the newest view, confirm, asked by `search`)
+and `CommitView`, which is `Reader` with the two asks a view answers and a batch does not (attach a consumer's state,
+the lists after a commit number). `Design` answers the first two and `View` the third, each by calling the function of
+the same name; `InStepConsumer::move_forward` is handed the two views as `&dyn Reader`. They stand in `graph` because
+their stand-in does, and Rust lets a type answer a trait only in the crate that holds the one or the other: written in
+`views` and `search`, each would have to name `graph`'s real design and its stand-in in its own source.
+
+`StandInDesign` (`stand_in/design.rs`) answers the first two. It holds its current view, a `StandInReader`, whose
+content is shared and copied only when it is changed, so a view held across a commit costs nothing. A commit is handed
+what the design is to hold; the list is what differs between the two contents, deleted links before deleted records.
+The rest is a commit's steps 3 to 7 below, with the same functions where there are any: the list handed on by
+`Changes::handed_on`, a state attached to a place made for each consumer at the seal. The lists, the failures a test
+asked for and the count of asks are shared by every view of the design. Interface 5, section 5, says what it does not
+do.
 
 A view learns, at its first read of each key space, whether its store view holds any key there (one key read at
 most, once), and answers every later read of a space that holds nothing without asking the store; a batch over the
@@ -560,6 +578,11 @@ store, and the ones that count reads at the store run against RocksDB as well. I
   kind, fails the read it was told to fail and no other, and once stopped (before any read, or from the n-th ask)
   ends every stream as "stopped" while one record still answers (added 2026-12-16). A type answers the full-text
   properties it was given, the ones given last, and a type given none answers none (added 2026-12-16);
+- with the `stand-in` feature: the stand-in design and the open design are given the same writes and held to tell
+  their consumers the same (interface 5, section 9; `crates/graph/tests/the_stand_in_design.rs`, on `store`'s stand-in
+  and on RocksDB; added 2026-12-23): 160 random commits, some that change nothing, some with no entry and some that
+  delete a record with its links, a consumer that fails, a confirmation, a list over the limit, and a consumer that
+  comes too late. A third test holds what only the stand-in does: failing, being mended, and being opened again;
 - a link ends at records, and is found from both its ends, after every commit of the generated write sequences
   (designed 2026-12-16, built 2026-12-17). The rule is interface 3's rule 7, and until then it was held case by
   case: a link to a missing end refused, an imported one skipped, a record's links deleted with it. The

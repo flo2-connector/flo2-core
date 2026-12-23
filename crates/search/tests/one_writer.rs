@@ -25,7 +25,7 @@ fn an_open_design_with_nothing_to_take_in_holds_no_writer_and_a_writer_runs_one_
     let open = fixture.make();
     write_req(&open.design, "req:a", "A", "The first one.");
     open.search
-        .search(&open.design.view(), "first", None, 10, None)
+        .search(&*open.design.view(), "first", None, 10, None)
         .unwrap();
     open.search.wait_confirmed().unwrap();
     assert_eq!(
@@ -74,7 +74,7 @@ fn an_open_design_with_nothing_to_take_in_holds_no_writer_and_a_writer_runs_one_
     );
     let found = open
         .search
-        .search(&open.design.view(), "word4", None, 10, None)
+        .search(&*open.design.view(), "word4", None, 10, None)
         .unwrap();
     assert_eq!(ids(&found), ["req:later-4"]);
     assert_eq!(indexing_threads(), 0, "taken in: no indexing thread left");

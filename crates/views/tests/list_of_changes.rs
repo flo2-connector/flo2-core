@@ -1,8 +1,9 @@
 //! The check of interface 5 (`docs/interfaces/05-list-of-changes.md`), section 9, with `views`' own derived results:
 //! the withdrawn set, which build 1 carries, and the counts, the design network and the centrality measure, which
 //! build 3 adds, kept in step through `graph`'s in-step consumer mechanism.
-//! Each check runs on both store backends (`<check>::in_memory`, and `<check>::on_rocksdb` with `views`' `rocksdb`
-//! feature). `graph`'s own checks of the same points, with a toy consumer, are in `crates/graph/tests`.
+//! Each check runs on `graph`'s stand-in design (`<check>::in_memory`), and on its open design over RocksDB
+//! (`<check>::on_rocksdb`) with `views`' `rocksdb` feature. `graph`'s own checks of the same points, with a toy
+//! consumer, are in `crates/graph/tests`.
 
 mod common;
 
@@ -11,13 +12,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use common::{
-    Backend, COUPLING, LEFT_OUT, as_network, as_views_answers, batch, chains_definition, decision,
-    definitions, fresh_centrality, fresh_count, fresh_network, fresh_withdrawn, on_both_backends,
-    props, req,
+    Backend, COUPLING, Expect, LEFT_OUT, TestBatch, as_network, as_views_answers, batch,
+    chains_definition, decision, definitions, fresh_centrality, fresh_count, fresh_network,
+    fresh_withdrawn, on_both_backends, props, req,
 };
 use graph::{
-    Change, Changes, DerivedState, Expect, InStepConsumer, Properties, ReadCounter, ReadKind,
-    Reader, Value, View,
+    Change, Changes, DerivedState, InStepConsumer, Properties, ReadCounter, ReadKind, Reader,
+    TellsInStep as _, Value,
 };
 use views::{ChainedTo, Chains, Count, Definitions, Derived, MadeBy, Views, Withdrawn};
 
@@ -60,7 +61,7 @@ const STATUSES: [&str; 4] = ["proposed", "accepted", "rejected", "superseded"];
 /// One random write that may move the withdrawn set, or may not: a requirement or a decision put, changed or
 /// deleted; an OBSOLETES link put or deleted, from a decision or from a requirement (which withdraws nothing); a
 /// link of another type. A write the design refuses leaves the batch as it was.
-fn random_write(b: &mut graph::Batch, n: &mut Numbers) {
+fn random_write(b: &mut TestBatch, n: &mut Numbers) {
     let r = |n: &mut Numbers| format!("req:{}", n.below(10));
     let d = |n: &mut Numbers| format!("dec:{}", n.below(5));
     let status = |n: &mut Numbers| STATUSES[n.below(4) as usize];
@@ -78,7 +79,7 @@ fn random_write(b: &mut graph::Batch, n: &mut Numbers) {
         }
         4 | 5 => {
             let (id, s) = (d(n), status(n));
-            b.change_record("Decision", &id, props(&[("status", s)]), &[])
+            b.change_record("Decision", &id, props(&[("status", s)]))
                 .map(|_| ())
         }
         6 => b.delete_record("Decision", &d(n)).map(|_| ()),
@@ -138,7 +139,7 @@ fn after_any_sequence_of_batches_the_withdrawn_set_equals_the_one_built_fresh_fr
         let design = backend.design();
         let views = Views::register(&design, definitions()).unwrap();
         // Asked once, so the set is held from here on and moved forward at each commit.
-        let (set, built) = as_views_answers(&views, &design.view(), &universe);
+        let (set, built) = as_views_answers(&views, &*design.view(), &universe);
         assert!(set.is_empty() && built);
         let mut numbers = Numbers(seed);
         let (mut committed, mut ever_withdrawn) = (0, BTreeSet::new());
@@ -149,7 +150,7 @@ fn after_any_sequence_of_batches_the_withdrawn_set_equals_the_one_built_fresh_fr
                 random_write(&mut b, &mut numbers);
             }
             if let Some(mark) = mark {
-                b.go_back(&mark);
+                b.go_back(mark);
                 if numbers.below(2) == 0 {
                     random_write(&mut b, &mut numbers);
                 }
@@ -162,12 +163,12 @@ fn after_any_sequence_of_batches_the_withdrawn_set_equals_the_one_built_fresh_fr
             assert!(receipt.consumer_failures.is_empty(), "seed {seed}");
             committed += u64::from(receipt.committed);
             let now = design.view();
-            let (set, built) = as_views_answers(&views, &now, &universe);
+            let (set, built) = as_views_answers(&views, &*now, &universe);
             assert!(
                 !built,
                 "seed {seed}: the set was moved forward at the commit, not built again"
             );
-            assert_eq!(set, fresh_withdrawn(&now), "seed {seed}");
+            assert_eq!(set, fresh_withdrawn(&*now), "seed {seed}");
             ever_withdrawn.extend(set);
         }
         assert!(committed > 50, "seed {seed}: {committed} commits");
@@ -199,19 +200,19 @@ fn a_view_taken_before_a_commit_reads_the_withdrawn_set_as_it_was(backend: Backe
     b.commit().unwrap();
     let held = design.view();
     assert_eq!(
-        as_views_answers(&views, &held, &universe),
+        as_views_answers(&views, &*held, &universe),
         (BTreeSet::new(), true)
     );
 
     // Accepted: the record is withdrawn from this commit on.
     let mut b = batch(&design);
-    b.change_record("Decision", "dec:1", props(&[("status", "accepted")]), &[])
+    b.change_record("Decision", "dec:1", props(&[("status", "accepted")]))
         .unwrap();
     b.commit().unwrap();
     let accepted = design.view();
     let withdrawn: BTreeSet<String> = ["req:1".to_string()].into();
     assert_eq!(
-        as_views_answers(&views, &accepted, &universe),
+        as_views_answers(&views, &*accepted, &universe),
         (withdrawn.clone(), false)
     );
     // The link deleted: withdrawn no more.
@@ -219,20 +220,20 @@ fn a_view_taken_before_a_commit_reads_the_withdrawn_set_as_it_was(backend: Backe
     b.delete_link("OBSOLETES", "dec:1", "req:1").unwrap();
     b.commit().unwrap();
     assert_eq!(
-        as_views_answers(&views, &design.view(), &universe),
+        as_views_answers(&views, &*design.view(), &universe),
         (BTreeSet::new(), false)
     );
 
     // Each view held across those commits reads the set as it was at its own commit, without building it again.
     assert_eq!(
-        as_views_answers(&views, &held, &universe),
+        as_views_answers(&views, &*held, &universe),
         (BTreeSet::new(), false)
     );
     assert_eq!(
-        as_views_answers(&views, &accepted, &universe),
+        as_views_answers(&views, &*accepted, &universe),
         (withdrawn, false)
     );
-    assert_eq!(fresh_withdrawn(&held), BTreeSet::new());
+    assert_eq!(fresh_withdrawn(&*held), BTreeSet::new());
 }
 
 /// A toy in-step consumer beside `views`: the number of decisions, made to fail once.
@@ -241,7 +242,7 @@ struct DecisionCount {
     fail_next: AtomicBool,
 }
 
-fn decisions(view: &View) -> u64 {
+fn decisions(view: &dyn Reader) -> u64 {
     view.count_records(Some("Decision")).unwrap()
 }
 
@@ -253,8 +254,8 @@ impl InStepConsumer for DecisionCount {
     fn move_forward(
         &self,
         changes: &Changes,
-        _before: &View,
-        after: &View,
+        _before: &dyn Reader,
+        after: &dyn Reader,
         state: &DerivedState,
     ) -> Result<DerivedState, String> {
         if self.fail_next.swap(false, Ordering::Relaxed) {
@@ -299,14 +300,14 @@ fn a_consumer_that_fails_does_not_fail_the_write_and_its_result_built_again_equa
     .unwrap();
     b.commit().unwrap();
     let view = design.view();
-    view.attach_derived(toy_id, Arc::new(decisions(&view)));
-    as_views_answers(&views, &view, &universe);
+    view.attach_derived(toy_id, Arc::new(decisions(&*view)));
+    as_views_answers(&views, &*view, &universe);
     drop(view);
 
     // The toy fails at a commit that withdraws a record and adds a decision.
     toy.fail_next.store(true, Ordering::Relaxed);
     let mut b = batch(&design);
-    b.change_record("Decision", "dec:1", props(&[("status", "accepted")]), &[])
+    b.change_record("Decision", "dec:1", props(&[("status", "accepted")]))
         .unwrap();
     b.put_record("Decision", "dec:2", decision("proposed"), Expect::New)
         .unwrap();
@@ -324,11 +325,11 @@ fn a_consumer_that_fails_does_not_fail_the_write_and_its_result_built_again_equa
         "accepted".into()
     );
     assert!(now.derived(toy_id).is_none());
-    let rebuilt = now.attach_derived(toy_id, Arc::new(decisions(&now)));
+    let rebuilt = now.attach_derived(toy_id, Arc::new(decisions(&*now)));
     assert_eq!(rebuilt.downcast_ref::<u64>(), Some(&2));
-    let (set, built) = as_views_answers(&views, &now, &universe);
+    let (set, built) = as_views_answers(&views, &*now, &universe);
     assert!(!built);
-    assert_eq!(set, fresh_withdrawn(&now));
+    assert_eq!(set, fresh_withdrawn(&*now));
     assert_eq!(set, ["req:1".to_string()].into());
 }
 
@@ -346,10 +347,15 @@ fn when_views_itself_fails_to_move_its_set_forward_the_write_stands_and_the_set_
         },
         ..definitions()
     };
+    design.does_not_know(
+        ReadKind::LinksOut,
+        "NO_SUCH_LINK",
+        "Unknown edge type: NO_SUCH_LINK",
+    );
     let views = Views::register(&design, broken).unwrap();
     let universe = universe();
     assert_eq!(
-        as_views_answers(&views, &design.view(), &universe),
+        as_views_answers(&views, &*design.view(), &universe),
         (BTreeSet::new(), true)
     );
     let mut b = batch(&design);
@@ -367,7 +373,7 @@ fn when_views_itself_fails_to_move_its_set_forward_the_write_stands_and_the_set_
     assert!(now.record("Decision", "dec:1").unwrap().is_some());
     // Its state was dropped: the next ask builds the set again from the view.
     assert_eq!(
-        as_views_answers(&views, &now, &universe),
+        as_views_answers(&views, &*now, &universe),
         (BTreeSet::new(), true)
     );
     // And a commit that names no decision moves it forward again.
@@ -376,7 +382,7 @@ fn when_views_itself_fails_to_move_its_set_forward_the_write_stands_and_the_set_
         .unwrap();
     assert!(b.commit().unwrap().consumer_failures.is_empty());
     assert_eq!(
-        as_views_answers(&views, &design.view(), &universe),
+        as_views_answers(&views, &*design.view(), &universe),
         (BTreeSet::new(), false)
     );
 }
@@ -397,7 +403,7 @@ const COUNTS: [Count<'static>; 8] = [
 /// One random write over records the design network holds and records it leaves out, and links that couple and
 /// links that do not: a record put (made or changed), changed or deleted; a link put (made or changed) or deleted.
 /// A write the design refuses leaves the batch as it was.
-fn random_structural_write(b: &mut graph::Batch, n: &mut Numbers) {
+fn random_structural_write(b: &mut TestBatch, n: &mut Numbers) {
     let r = |n: &mut Numbers| format!("req:{}", n.below(8));
     let c = |n: &mut Numbers| format!("cap:{}", n.below(4));
     // A decision, or now and then the review record an acknowledgement writes, which the network leaves out.
@@ -501,12 +507,7 @@ fn random_structural_write(b: &mut graph::Batch, n: &mut Numbers) {
             .map(|_| ())
         }
         19 => b
-            .change_record(
-                "Requirement",
-                &r(n),
-                props(&[("statement", "Changed.")]),
-                &[],
-            )
+            .change_record("Requirement", &r(n), props(&[("statement", "Changed.")]))
             .map(|_| ()),
         20 => b.delete_link("SATISFIES", &c(n), &r(n)).map(|_| ()),
         21 => b.delete_link("DEPENDS_ON", &r(n), &r(n)).map(|_| ()),
@@ -518,23 +519,18 @@ fn random_structural_write(b: &mut graph::Batch, n: &mut Numbers) {
 /// One random write that leaves the design network as it was, most of the time: a record's properties changed, a
 /// record of a type left out put or deleted (whose coupling links, deleted with it, do touch it), a link that does
 /// not couple put or deleted, or a coupling link's properties changed.
-fn random_quiet_write(b: &mut graph::Batch, n: &mut Numbers) {
+fn random_quiet_write(b: &mut TestBatch, n: &mut Numbers) {
     let r = |n: &mut Numbers| format!("req:{}", n.below(8));
     let _ = match n.below(7) {
         0 => {
             let statement = ["Changed.", "Changed again."][n.below(2) as usize];
-            b.change_record(
-                "Requirement",
-                &r(n),
-                props(&[("statement", statement)]),
-                &[],
-            )
-            .map(|_| ())
+            b.change_record("Requirement", &r(n), props(&[("statement", statement)]))
+                .map(|_| ())
         }
         1 => {
             let id = format!("dec:{}", 1 + n.below(3));
             let status = STATUSES[n.below(4) as usize];
-            b.change_record("Decision", &id, props(&[("status", status)]), &[])
+            b.change_record("Decision", &id, props(&[("status", status)]))
                 .map(|_| ())
         }
         2 => b
@@ -641,23 +637,23 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
         // centrality kept or dropped.
         for which in COUNTS {
             assert_eq!(
-                views.count(&first, which).unwrap(),
-                fresh_count(&first, which)
+                views.count(&*first, which).unwrap(),
+                fresh_count(&*first, which)
             );
         }
-        assert_eq!(views.network(&first).unwrap().len(), 15);
-        assert_eq!(views.centrality(&first).unwrap().scores(), [0.0; 15]);
+        assert_eq!(views.network(&*first).unwrap().len(), 15);
+        assert_eq!(views.centrality(&*first).unwrap().scores(), [0.0; 15]);
         assert_eq!(views.builds(Derived::Counts), COUNTS.len() as u64);
         let mut numbers = Numbers(seed);
         let (mut committed, mut kept, mut rebuilt, mut deletes) = (0, 0, 0, 0);
         let (mut largest, mut highest) = (0, 0.0f64);
         // How many commits kept the network though their list made or deleted a coupling link.
         let mut kept_over_a_link = 0;
-        let mut last = fresh_network(&first);
+        let mut last = fresh_network(&*first);
         for _ in 0..150 {
             let mut b = batch(&design);
             let quiet = numbers.below(3) == 0;
-            let write = |b: &mut graph::Batch, n: &mut Numbers| {
+            let write = |b: &mut TestBatch, n: &mut Numbers| {
                 if quiet {
                     random_quiet_write(b, n)
                 } else {
@@ -669,7 +665,7 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
                 write(&mut b, &mut numbers);
             }
             if let Some(mark) = mark {
-                b.go_back(&mark);
+                b.go_back(mark);
                 if numbers.below(2) == 0 {
                     write(&mut b, &mut numbers);
                 }
@@ -692,8 +688,8 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
             // The counts: moved forward, never counted again, and equal to a fresh count.
             for which in COUNTS {
                 assert_eq!(
-                    views.count(&now, which).unwrap(),
-                    fresh_count(&now, which),
+                    views.count(&*now, which).unwrap(),
+                    fresh_count(&*now, which),
                     "seed {seed}: {which:?}"
                 );
             }
@@ -705,8 +701,8 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
                 views.builds(Derived::Network),
                 views.builds(Derived::Centrality),
             );
-            let network = views.network(&now).unwrap();
-            let fresh = fresh_network(&now);
+            let network = views.network(&*now).unwrap();
+            let fresh = fresh_network(&*now);
             assert_eq!(as_network(&network), fresh, "seed {seed}");
             let again = views.builds(Derived::Network) - built_before;
             assert_eq!(
@@ -725,7 +721,7 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
             largest = largest.max(network.link_count());
 
             // The centrality: kept and dropped with the network, and equal to one worked out fresh.
-            let measure = views.centrality(&now).unwrap();
+            let measure = views.centrality(&*now).unwrap();
             assert_eq!(views.builds(Derived::Centrality) - measured_before, again);
             assert!(Arc::ptr_eq(measure.network(), &network));
             let expected = fresh_centrality(&fresh.0, &fresh.1);
@@ -742,7 +738,7 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
             #[cfg(feature = "stand-in")]
             {
                 use views::Kept as _;
-                let anew = views::stand_in::StandInKept::over(&now)
+                let anew = views::stand_in::StandInKept::over(&*now)
                     .with_network(common::network_definition())
                     .centrality()
                     .unwrap();
@@ -778,10 +774,10 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
 /// deleted between a function and a requirement, of the type that says the function satisfies it, of another type,
 /// and of that type the other way; between two requirements; and to a requirement from a review record and from a
 /// record of a type the network leaves out. A write the design refuses leaves the batch as it was.
-fn random_joining_write(b: &mut graph::Batch, n: &mut Numbers) {
+fn random_joining_write(b: &mut TestBatch, n: &mut Numbers) {
     let r = |n: &mut Numbers| format!("req:{}", n.below(4));
     let c = |n: &mut Numbers| format!("cap:{}", n.below(3));
-    let put = |b: &mut graph::Batch, link_type: &str, from: &str, to: &str| {
+    let put = |b: &mut TestBatch, link_type: &str, from: &str, to: &str| {
         let properties = if link_type == "SATISFIES" {
             props(&[("coverage", "full")])
         } else {
@@ -806,7 +802,7 @@ fn random_joining_write(b: &mut graph::Batch, n: &mut Numbers) {
 
 /// For each two records of the network that a coupling link joins, how many join them and whether one goes each
 /// way, in the test's own words: read from every coupling link of the view.
-fn joined(view: &View, ids: &[String]) -> BTreeMap<(String, String), (u32, bool)> {
+fn joined(view: &dyn Reader, ids: &[String]) -> BTreeMap<(String, String), (u32, bool)> {
     let mut joined: BTreeMap<(String, String), (u32, BTreeSet<bool>)> = BTreeMap::new();
     for t in COUPLING {
         for link in view.links_of_type(t).expect("links") {
@@ -874,8 +870,8 @@ fn after_any_sequence_of_batches_two_records_are_neighbours_while_any_coupling_l
         .unwrap();
         b.commit().unwrap();
         let first = design.view();
-        assert_eq!(views.centrality(&first).unwrap().scores(), [0.0; 7]);
-        let mut last = fresh_network(&first);
+        assert_eq!(views.centrality(&*first).unwrap().scores(), [0.0; 7]);
+        let mut last = fresh_network(&*first);
         let mut numbers = Numbers(0x00a0 + seed);
         for _ in 0..160 {
             let mut b = batch(&design);
@@ -898,8 +894,8 @@ fn after_any_sequence_of_batches_two_records_are_neighbours_while_any_coupling_l
                 views.builds(Derived::Network),
                 views.builds(Derived::Centrality),
             );
-            let network = views.network(&now).unwrap();
-            let fresh = fresh_network(&now);
+            let network = views.network(&*now).unwrap();
+            let fresh = fresh_network(&*now);
             assert_eq!(as_network(&network), fresh, "seed {seed}");
             let again = views.builds(Derived::Network) - built_before;
             assert_eq!(
@@ -907,7 +903,7 @@ fn after_any_sequence_of_batches_two_records_are_neighbours_while_any_coupling_l
                 fresh != last,
                 "seed {seed}: built again exactly when two records became neighbours or stopped being: {entries:?}"
             );
-            let measure = views.centrality(&now).unwrap();
+            let measure = views.centrality(&*now).unwrap();
             assert_eq!(views.builds(Derived::Centrality) - measured_before, again);
             assert!(Arc::ptr_eq(measure.network(), &network));
             let expected = fresh_centrality(&fresh.0, &fresh.1);
@@ -917,7 +913,7 @@ fn after_any_sequence_of_batches_two_records_are_neighbours_while_any_coupling_l
             #[cfg(feature = "stand-in")]
             {
                 use views::Kept as _;
-                let anew = views::stand_in::StandInKept::over(&now)
+                let anew = views::stand_in::StandInKept::over(&*now)
                     .with_network(common::network_definition())
                     .centrality()
                     .unwrap();
@@ -931,7 +927,7 @@ fn after_any_sequence_of_batches_two_records_are_neighbours_while_any_coupling_l
                 kept += 1;
                 kept_over_a_link += usize::from(makes_or_deletes_a_coupling_link(entries));
             }
-            let joined = joined(&now, &fresh.0);
+            let joined = joined(&*now, &fresh.0);
             assert_eq!(joined.len(), fresh.1.len());
             joined_by_several += usize::from(joined.values().any(|(links, _)| *links > 1));
             joined_both_ways += usize::from(joined.values().any(|(_, both)| *both));
@@ -954,7 +950,7 @@ fn after_any_sequence_of_batches_two_records_are_neighbours_while_any_coupling_l
 /// The ids chained to `end` built fresh from a view, in the test's own words: for each row of the table, the ids
 /// its steps lead back to from the end, one step at a time, over every link of the step's types; and the end
 /// itself. The one path that reads every link.
-fn fresh_chained(view: &View, table: &Chains, end: &str) -> BTreeSet<String> {
+fn fresh_chained(view: &dyn Reader, table: &Chains, end: &str) -> BTreeSet<String> {
     let mut all = BTreeSet::from([end.to_string()]);
     for row in &table.rows {
         let mut at = BTreeSet::from([end.to_string()]);
@@ -978,7 +974,7 @@ fn fresh_chained(view: &View, table: &Chains, end: &str) -> BTreeSet<String> {
 /// One random write over what an increment's plan is made of: an increment put, opened, closed or deleted; a
 /// requirement, a capability, a file or a check put or deleted; a link of each of the table's four types put or
 /// deleted; a link of another type. A write the design refuses leaves the batch as it was.
-fn random_plan_write(b: &mut graph::Batch, n: &mut Numbers) {
+fn random_plan_write(b: &mut TestBatch, n: &mut Numbers) {
     let r = |n: &mut Numbers| format!("req:{}", n.below(6));
     let c = |n: &mut Numbers| format!("cap:{}", n.below(4));
     let a = |n: &mut Numbers| format!("art:{}", n.below(4));
@@ -992,7 +988,7 @@ fn random_plan_write(b: &mut graph::Batch, n: &mut Numbers) {
             format!("cap:{}", n.below(4))
         }
     };
-    let link = |b: &mut graph::Batch, link_type: &str, from: &str, to: &str, p: Properties| {
+    let link = |b: &mut TestBatch, link_type: &str, from: &str, to: &str, p: Properties| {
         b.put_link(link_type, type_of(from), from, type_of(to), to, p)
             .map(|_| ())
     };
@@ -1041,11 +1037,11 @@ fn random_plan_write(b: &mut graph::Batch, n: &mut Numbers) {
         }
         14 | 15 => {
             let status = ["planned", "arrived", "deferred"][n.below(3) as usize];
-            b.change_record("DesignEpoch", &e(n), props(&[("status", status)]), &[])
+            b.change_record("DesignEpoch", &e(n), props(&[("status", status)]))
                 .map(|_| ())
         }
         16 => b
-            .change_record("DesignEpoch", &e(n), props(&[("name", "Renamed")]), &[])
+            .change_record("DesignEpoch", &e(n), props(&[("name", "Renamed")]))
             .map(|_| ()),
         17 => b.delete_record("DesignEpoch", &e(n)).map(|_| ()),
         18..=22 => link(b, "SCHEDULED_FOR", &item(n), &e(n), Properties::new()),
@@ -1090,7 +1086,7 @@ fn after_any_sequence_of_batches_the_ids_chained_to_each_open_increment_equal_th
                 random_plan_write(&mut b, &mut numbers);
             }
             if let Some(mark) = mark {
-                b.go_back(&mark);
+                b.go_back(mark);
                 random_plan_write(&mut b, &mut numbers);
             }
             if numbers.below(10) == 0 {
@@ -1116,12 +1112,16 @@ fn after_any_sequence_of_batches_the_ids_chained_to_each_open_increment_equal_th
                 let counter = ReadCounter::new();
                 let builds = views.builds(Derived::ChainedTo);
                 let result = views
-                    .chained_to(&now.with_counter(counter.clone()), &end)
+                    .chained_to(&*design.counted(counter.clone()), &end)
                     .unwrap();
                 let ids = ids_of(&result);
                 // What was read of the design: every ask but the one for the kept results themselves.
                 let read = counter.total() - counter.get(ReadKind::Derived);
-                assert_eq!(ids, fresh_chained(&now, &table, &end), "seed {seed}, {end}");
+                assert_eq!(
+                    ids,
+                    fresh_chained(&*now, &table, &end),
+                    "seed {seed}, {end}"
+                );
                 assert_eq!(
                     result.made_by(),
                     MadeBy {

@@ -1,27 +1,20 @@
 //! The checks of interface 14 (`docs/interfaces/14-derived-results.md`), section 8, and `views`' own tests in
 //! detailed design 4, section 8, for the results build 3 adds: the counts, the design network and the centrality
 //! measure. That each result moved forward equals the same result built fresh is interface 5's point, checked in
-//! `list_of_changes.rs`. Each check runs on both store backends (`<check>::in_memory`, and `<check>::on_rocksdb`
-//! with `views`' `rocksdb` feature), except the reading of the crate's own sources.
+//! `list_of_changes.rs`. Each check runs on `graph`'s stand-in design (`<check>::in_memory`), and on its open
+//! design over RocksDB (`<check>::on_rocksdb`) with `views`' `rocksdb` feature, except the reading of the crate's own
+//! sources.
 
 mod common;
 
 use std::sync::{Arc, Barrier};
 
 use common::{
-    Backend, as_network, batch, decision, definitions, fresh_centrality, fresh_count,
-    fresh_network, on_both_backends, props, read_at_the_store, req,
+    Backend, Expect, TestDesign, as_network, batch, decision, definitions, fresh_centrality,
+    fresh_count, fresh_network, on_both_backends, props, req,
 };
-use graph::{Design, Expect, GraphError, Properties, Reader as _, StopSignal, View};
+use graph::{CommitView, GraphError, Properties, ReadKind, StopSignal};
 use views::{Count, Definitions, Derived, Views, ViewsError, Withdrawn};
-
-/// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
-fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
-    match reader.record_by_id(id).unwrap() {
-        graph::ById::One(record) => record.record_type,
-        other => panic!("{id} is not held by one record: {other:?}"),
-    }
-}
 
 fn cap(name: &str) -> Properties {
     props(&[("name", name), ("description", "Does it.")])
@@ -32,7 +25,7 @@ fn component(name: &str) -> Properties {
 }
 
 /// Every result build 3 adds, asked on `view`, and each checked against the same result built fresh from it.
-fn each_answers_as_of_its_own_commit(views: &Views, view: &View) {
+fn each_answers_as_of_its_own_commit(views: &Views, view: &dyn CommitView) {
     for which in [
         Count::Records("Requirement"),
         Count::Records("Capability"),
@@ -104,13 +97,15 @@ fn two_views_held_at_once_each_answer_the_counts_the_network_and_the_centrality_
     .unwrap();
     b.commit().unwrap();
     let before = design.view();
-    each_answers_as_of_its_own_commit(&views, &before);
-    let held_then = views.centrality(&before).unwrap();
+    each_answers_as_of_its_own_commit(&views, &*before);
+    let held_then = views.centrality(&*before).unwrap();
     assert_eq!(
-        views.count(&before, Count::Records("Requirement")).unwrap(),
+        views
+            .count(&*before, Count::Records("Requirement"))
+            .unwrap(),
         3
     );
-    assert_eq!(views.network(&before).unwrap().link_count(), 3);
+    assert_eq!(views.network(&*before).unwrap().link_count(), 3);
     // On the path cap:x - req:c - req:b - req:a, req:c lies between cap:x and two others: 4 of 6 ordered pairs.
     assert_eq!(held_then.of("req:c"), Some(4.0 * (1.0 / 6.0)));
 
@@ -130,45 +125,51 @@ fn two_views_held_at_once_each_answer_the_counts_the_network_and_the_centrality_
     .unwrap();
     b.commit().unwrap();
     let after = design.view();
-    each_answers_as_of_its_own_commit(&views, &after);
+    each_answers_as_of_its_own_commit(&views, &*after);
     assert_eq!(
-        views.count(&after, Count::Records("Requirement")).unwrap(),
+        views.count(&*after, Count::Records("Requirement")).unwrap(),
         3
     );
-    assert_eq!(views.count(&after, Count::Links("DEPENDS_ON")).unwrap(), 1);
+    assert_eq!(views.count(&*after, Count::Links("DEPENDS_ON")).unwrap(), 1);
     assert_eq!(
-        views.network(&after).unwrap().ids(),
+        views.network(&*after).unwrap().ids(),
         ["cap:x", "req:a", "req:c", "req:d"]
     );
-    assert_eq!(views.centrality(&after).unwrap().of("req:b"), None);
+    assert_eq!(views.centrality(&*after).unwrap().of("req:b"), None);
 
     // The view before commit 3, held across it, answers as of its own commit, from what it already held.
     let built = views.builds(Derived::Network);
-    each_answers_as_of_its_own_commit(&views, &before);
-    assert!(Arc::ptr_eq(&views.centrality(&before).unwrap(), &held_then));
-    assert_eq!(views.count(&before, Count::Links("DEPENDS_ON")).unwrap(), 2);
+    each_answers_as_of_its_own_commit(&views, &*before);
+    assert!(Arc::ptr_eq(
+        &views.centrality(&*before).unwrap(),
+        &held_then
+    ));
+    assert_eq!(
+        views.count(&*before, Count::Links("DEPENDS_ON")).unwrap(),
+        2
+    );
     assert_eq!(views.builds(Derived::Network), built);
 
     // And the view of commit 1, asked only now, builds from its own commit, not the current one.
-    each_answers_as_of_its_own_commit(&views, &never_asked);
+    each_answers_as_of_its_own_commit(&views, &*never_asked);
     assert_eq!(
         views
-            .count(&never_asked, Count::Records("Capability"))
+            .count(&*never_asked, Count::Records("Capability"))
             .unwrap(),
         0
     );
     assert_eq!(
-        views.network(&never_asked).unwrap().ids(),
+        views.network(&*never_asked).unwrap().ids(),
         ["req:a", "req:b", "req:c"]
     );
     assert_eq!(
-        views.centrality(&never_asked).unwrap().of("req:b"),
+        views.centrality(&*never_asked).unwrap().of("req:b"),
         Some(1.0)
     );
 }
 
 /// A new design with `views` registered on it, filled.
-fn filled_with_views(backend: Backend, definitions: Definitions) -> (common::TestDesign, Views) {
+fn filled_with_views(backend: Backend, definitions: Definitions) -> (TestDesign, Views) {
     let design = backend.design();
     let views = Views::register(&design, definitions).unwrap();
     fill(&design);
@@ -176,14 +177,14 @@ fn filled_with_views(backend: Backend, definitions: Definitions) -> (common::Tes
 }
 
 /// A new design, filled, with no in-step consumer.
-fn filled(backend: Backend) -> common::TestDesign {
+fn filled(backend: Backend) -> TestDesign {
     let design = backend.design();
     fill(&design);
     design
 }
 
 /// A hundred requirements in a chain, each satisfied by a capability of its own.
-fn fill(design: &Design) {
+fn fill(design: &TestDesign) {
     let mut b = batch(design);
     for i in 0..100 {
         let (r, c) = (format!("req:{i:03}"), format!("cap:{i:03}"));
@@ -216,7 +217,7 @@ fn fill(design: &Design) {
 }
 
 /// The same writes on any design: a requirement made, linked and changed, another's link deleted.
-fn the_same_writes(design: &Design) {
+fn the_same_writes(design: &TestDesign) {
     let mut b = batch(design);
     b.put_record("Requirement", "req:new", req("New"), Expect::New)
         .unwrap();
@@ -233,14 +234,13 @@ fn the_same_writes(design: &Design) {
         "Requirement",
         "req:010",
         props(&[("statement", "Changed.")]),
-        &[],
     )
     .unwrap();
     b.delete_link("SATISFIES", "cap:020", "req:020").unwrap();
     assert!(b.commit().unwrap().consumer_failures.is_empty());
 }
 
-fn all_asks(views: &Views, view: &View) {
+fn all_asks(views: &Views, view: &dyn CommitView) {
     views.count(view, Count::Records("Requirement")).unwrap();
     views.count(view, Count::Links("DEPENDS_ON")).unwrap();
     views.network(view).unwrap();
@@ -254,21 +254,17 @@ fn a_design_opened_and_never_asked_scans_nothing_and_one_asked_twice_scans_at_mo
     // on one; the other has no in-step consumer at all.
     let with = filled(backend).reopen();
     let bare = filled(backend).reopen();
-    let opened = read_at_the_store(&with);
+    let opened = with.read();
     let views = Views::register(&with, definitions()).unwrap();
-    assert_eq!(
-        read_at_the_store(&with),
-        opened,
-        "registering reads nothing"
-    );
+    assert_eq!(with.read(), opened, "registering reads nothing");
 
-    // Never asked, `views` adds no read to a commit: the same writes read the same at the store on each design.
-    let (with_before, bare_before) = (read_at_the_store(&with), read_at_the_store(&bare));
+    // Never asked, `views` adds no read to a commit: the same writes read the same on each design.
+    let (with_before, bare_before) = (with.read(), bare.read());
     the_same_writes(&with);
     the_same_writes(&bare);
     assert_eq!(
-        read_at_the_store(&with) - with_before,
-        read_at_the_store(&bare) - bare_before,
+        with.read() - with_before,
+        bare.read() - bare_before,
         "a design never asked for a derived result reads at a commit what one without `views` reads"
     );
     for result in [
@@ -280,21 +276,17 @@ fn a_design_opened_and_never_asked_scans_nothing_and_one_asked_twice_scans_at_mo
         assert_eq!(views.builds(result), 0, "{result} was never built");
     }
 
-    // Asked twice on one view: the first ask reads, the second reads nothing at the store.
+    // Asked twice on one view: the first ask reads, the second reads nothing of the design.
     let view = with.view();
-    let first = read_at_the_store(&with);
-    all_asks(&views, &view);
-    let second = read_at_the_store(&with);
+    let first = with.read();
+    all_asks(&views, &*view);
+    let second = with.read();
     assert!(
         second > first,
         "the first ask built each result from the view"
     );
-    all_asks(&views, &view);
-    assert_eq!(
-        read_at_the_store(&with),
-        second,
-        "the second ask read nothing"
-    );
+    all_asks(&views, &*view);
+    assert_eq!(with.read(), second, "the second ask read nothing");
     assert_eq!(
         views.builds(Derived::Counts),
         2,
@@ -305,13 +297,8 @@ fn a_design_opened_and_never_asked_scans_nothing_and_one_asked_twice_scans_at_mo
 
     // After a commit that leaves the network as it was, every result was moved forward: asking reads nothing.
     let mut b = batch(&with);
-    b.change_record(
-        "Requirement",
-        "req:020",
-        props(&[("statement", "Again.")]),
-        &[],
-    )
-    .unwrap();
+    b.change_record("Requirement", "req:020", props(&[("statement", "Again.")]))
+        .unwrap();
     b.put_record("Decision", "dec:a", decision("proposed"), Expect::New)
         .unwrap();
     b.delete_record("Decision", "dec:a").unwrap();
@@ -326,13 +313,13 @@ fn a_design_opened_and_never_asked_scans_nothing_and_one_asked_twice_scans_at_mo
     .unwrap();
     b.commit().unwrap();
     let next = with.view();
-    let committed = read_at_the_store(&with);
-    all_asks(&views, &next);
-    assert_eq!(read_at_the_store(&with), committed);
+    let committed = with.read();
+    all_asks(&views, &*next);
+    assert_eq!(with.read(), committed);
     assert_eq!(views.builds(Derived::Counts), 2);
     assert_eq!(views.builds(Derived::Network), 1);
     assert_eq!(views.builds(Derived::Centrality), 1);
-    each_answers_as_of_its_own_commit(&views, &next);
+    each_answers_as_of_its_own_commit(&views, &*next);
 }
 
 fn two_callers_asking_at_once_on_one_view_make_one_build(backend: Backend) {
@@ -346,8 +333,8 @@ fn two_callers_asking_at_once_on_one_view_make_one_build(backend: Backend) {
                 s.spawn(|| {
                     let view = view.clone();
                     start.wait();
-                    let measure = views.centrality(&view).unwrap();
-                    let count = views.count(&view, Count::Links("DEPENDS_ON")).unwrap();
+                    let measure = views.centrality(&*view).unwrap();
+                    let count = views.count(&*view, Count::Links("DEPENDS_ON")).unwrap();
                     (measure, count)
                 })
             })
@@ -375,27 +362,27 @@ fn a_result_made_to_fail_fails_the_ask_by_name_fails_no_write_and_is_right_on_th
     // Stopped: each build ends at its first read, fails the ask by name, and fills nothing.
     let stop = StopSignal::new();
     stop.raise();
-    let stopped = view.with_stop(stop);
+    let stopped = design.stopped_by(stop);
     let failed = |result: Derived| ViewsError::NotBuilt {
         result,
         failure: GraphError::Stopped,
     };
     assert_eq!(
-        views.network(&stopped).unwrap_err(),
+        views.network(&*stopped).unwrap_err(),
         failed(Derived::Network)
     );
     assert_eq!(
-        views.centrality(&stopped).unwrap_err(),
+        views.centrality(&*stopped).unwrap_err(),
         failed(Derived::Centrality)
     );
     assert_eq!(
         views
-            .count(&stopped, Count::Links("DEPENDS_ON"))
+            .count(&*stopped, Count::Links("DEPENDS_ON"))
             .unwrap_err(),
         failed(Derived::Counts)
     );
     assert_eq!(
-        views.centrality(&stopped).unwrap_err().to_string(),
+        views.centrality(&*stopped).unwrap_err().to_string(),
         "the centrality measure could not be built from the view: stopped"
     );
     for result in [Derived::Counts, Derived::Network, Derived::Centrality] {
@@ -403,8 +390,10 @@ fn a_result_made_to_fail_fails_the_ask_by_name_fails_no_write_and_is_right_on_th
     }
 
     // A count of a type the schema does not know fails by name, and holds nothing.
+    let words = "Unknown node type: NoSuchType";
+    design.does_not_know(ReadKind::CountRecords, "NoSuchType", words);
     let unknown = views
-        .count(&view, Count::Records("NoSuchType"))
+        .count(&*view, Count::Records("NoSuchType"))
         .unwrap_err();
     assert_eq!(
         unknown.to_string(),
@@ -428,22 +417,22 @@ fn a_result_made_to_fail_fails_the_ask_by_name_fails_no_write_and_is_right_on_th
     assert!(receipt.committed && receipt.consumer_failures.is_empty());
 
     // The next ask builds, on the view that failed and on the one after the commit, and each is right.
-    each_answers_as_of_its_own_commit(&views, &view);
-    each_answers_as_of_its_own_commit(&views, &design.view());
-    assert_eq!(views.network(&view).unwrap().len(), 200);
-    assert_eq!(views.network(&design.view()).unwrap().len(), 201);
+    each_answers_as_of_its_own_commit(&views, &*view);
+    each_answers_as_of_its_own_commit(&views, &*design.view());
+    assert_eq!(views.network(&*view).unwrap().len(), 200);
+    assert_eq!(views.network(&*design.view()).unwrap().len(), 201);
 }
 
 fn a_centrality_build_that_reads_nothing_still_ends_when_its_view_is_stopped(backend: Backend) {
     // Choice V5, settled by the owner on 2026-12-07: the network is already held, so the centrality build reads
-    // nothing at the store and could only see the stop signal by asking the view between sources.
+    // nothing of the design and could only see the stop signal by asking the view between sources.
     let (design, views) = filled_with_views(backend, definitions());
     let view = design.view();
-    assert_eq!(views.network(&view).unwrap().len(), 200);
+    assert_eq!(views.network(&*view).unwrap().len(), 200);
     assert!(!view.is_stopped(), "no signal is put around the view");
 
     let stop = StopSignal::new();
-    let stopped = view.with_stop(stop.clone());
+    let stopped = design.stopped_by(stop.clone());
     assert!(!stopped.is_stopped(), "a signal not yet raised");
     stop.raise();
     assert!(stopped.is_stopped());
@@ -453,7 +442,7 @@ fn a_centrality_build_that_reads_nothing_still_ends_when_its_view_is_stopped(bac
     );
 
     assert_eq!(
-        views.centrality(&stopped).unwrap_err(),
+        views.centrality(&*stopped).unwrap_err(),
         ViewsError::NotBuilt {
             result: Derived::Centrality,
             failure: GraphError::Stopped,
@@ -471,7 +460,7 @@ fn a_centrality_build_that_reads_nothing_still_ends_when_its_view_is_stopped(bac
     );
 
     // The next ask, not stopped, builds the measure from the network already held.
-    assert_eq!(views.centrality(&view).unwrap().scores().len(), 200);
+    assert_eq!(views.centrality(&*view).unwrap().scores().len(), 200);
     assert_eq!(views.builds(Derived::Centrality), 1);
     assert_eq!(views.builds(Derived::Network), 1);
 }
@@ -489,9 +478,11 @@ fn when_moving_a_result_forward_fails_the_write_stands_and_every_result_is_built
         ..definitions()
     };
     let (design, views) = filled_with_views(backend, broken);
+    let words = "Unknown edge type: NO_SUCH_LINK";
+    design.does_not_know(ReadKind::LinksOut, "NO_SUCH_LINK", words);
     let view = design.view();
-    assert!(!views.is_withdrawn(&view, "req:000").unwrap());
-    all_asks(&views, &view);
+    assert!(!views.is_withdrawn(&*view, "req:000").unwrap());
+    all_asks(&views, &*view);
 
     let mut b = batch(&design);
     b.put_record("Decision", "dec:1", decision("proposed"), Expect::New)
@@ -515,19 +506,19 @@ fn when_moving_a_result_forward_fails_the_write_stands_and_every_result_is_built
 
     let now = design.view();
     assert!(now.record("Decision", "dec:1").unwrap().is_some());
-    each_answers_as_of_its_own_commit(&views, &now);
+    each_answers_as_of_its_own_commit(&views, &*now);
     assert_eq!(
         views.builds(Derived::Network),
         2,
         "built again on the next ask"
     );
     assert_eq!(views.builds(Derived::Centrality), 2);
-    assert_eq!(views.network(&now).unwrap().len(), 201);
+    assert_eq!(views.network(&*now).unwrap().len(), 201);
 }
 
 /// A hand-made design whose design network is worked out by hand from reflow2 0.105.0's `structure.rs`: which
 /// records and links count, and which do not.
-fn the_hand_made_design(design: &Design, reversed: bool) {
+fn the_hand_made_design(design: &TestDesign, reversed: bool) {
     let records: [(&str, &str, Properties); 11] = [
         ("Capability", "cap:a", cap("A")),
         ("Capability", "cap:b", cap("B")),
@@ -584,8 +575,8 @@ fn the_hand_made_design(design: &Design, reversed: bool) {
         ordered.reverse();
     }
     for (t, from, to) in ordered {
-        let (ft, tt) = (type_of(&b, from), type_of(&b, to));
-        b.put_link(t, &ft, from, &tt, to, Properties::new())
+        let type_of = |id: &str| records.iter().find(|r| r.1 == id).expect("a record").0;
+        b.put_link(t, type_of(from), from, type_of(to), to, Properties::new())
             .unwrap();
     }
     b.commit().unwrap();
@@ -596,7 +587,7 @@ fn the_network_and_the_centrality_equal_reflow2s_on_a_hand_made_design(backend: 
     let views = Views::register(&design, definitions()).unwrap();
     the_hand_made_design(&design, false);
     let view = design.view();
-    let network = views.network(&view).unwrap();
+    let network = views.network(&*view).unwrap();
     let ids = [
         "cap:a",
         "cap:b",
@@ -633,7 +624,7 @@ fn the_network_and_the_centrality_equal_reflow2s_on_a_hand_made_design(backend: 
     // shortest paths), a-e, a-f, b-e, b-f, c-e and c-f, so 6.5 pairs; req:e between a-f, b-f, c-f and d-f, so 4;
     // cap:a and cap:b each between half of c-d, c-e and c-f, so 1.5; cmp:c half of a-b. reflow2 sums both orders
     // of each pair and normalizes over the 8 records by (8-1)(8-2) = 42, multiplying by 1/42 as it does.
-    let measure = views.centrality(&view).unwrap();
+    let measure = views.centrality(&*view).unwrap();
     let scale = 1.0 / (7.0 * 6.0);
     let by_hand = [
         ("cap:a", 3.0),
@@ -682,8 +673,8 @@ fn the_networks_records_and_the_centrality_come_out_the_same_whatever_order_they
             the_hand_made_design(&design, reversed);
             let view = design.view();
             (
-                views.network(&view).unwrap(),
-                views.centrality(&view).unwrap(),
+                views.network(&*view).unwrap(),
+                views.centrality(&*view).unwrap(),
             )
         })
         .collect();

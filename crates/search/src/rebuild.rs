@@ -7,10 +7,10 @@
 //! The reading is apart from the rest: [`fill`] reads every record through the read asks of `graph` and writes it
 //! to an open writer, and [`searchable`] counts what the index should hold through the read asks and the kept
 //! results of `views`. Neither names a view or a design, so each is tested against a stand-in reader, with a read
-//! made to fail or the reader stopped. [`Follower::rebuild`] names the view, because it puts the call's stop signal
-//! around a copy of it, and the design, whose id and last commit the index's commit carries.
+//! made to fail or the reader stopped. [`Follower::rebuild`] is given the newest view of the design followed, as a
+//! follower asks one, and is tested on the stand-in design `graph` ships.
 
-use graph::{Reader, StopSignal, View};
+use graph::{CommitView, GraphError, Reader, StopSignal};
 use views::Kept;
 
 use crate::follow::{Follower, State, values};
@@ -25,21 +25,17 @@ impl Follower {
     pub(crate) fn rebuild(
         &self,
         state: &mut State,
-        newest: &View,
+        newest: &dyn CommitView,
         why: Why,
         stop: Option<&StopSignal>,
     ) -> Result<(), SearchError> {
         state.untrusted = Some(why.clone());
-        let reading = match stop {
-            Some(stop) => newest.with_stop(stop.clone()),
-            None => newest.clone(),
-        };
         let writing = state.index.writer(&state.design_id()?)?;
         writing.clear()?;
-        let records = fill(&reading, &self.definitions.record_types, &writing)?;
+        let records = fill(newest, stop, &self.definitions.record_types, &writing)?;
         self.wait_at_the_gate();
         if stop.is_some_and(StopSignal::is_raised) {
-            return Err(SearchError::Read(graph::GraphError::Stopped));
+            return Err(SearchError::Read(GraphError::Stopped));
         }
         let stamp = self.stamp(state, newest)?;
         writing.commit(&stamp)?;
@@ -57,19 +53,22 @@ impl Follower {
 
     /// How many records of the types with full-text properties `view` holds: what the index should hold as
     /// documents (choice T7). The counts are `views`' (detailed design 4, choice V6), kept current at each commit,
-    /// so an empty search does not count the store's keys again. The view is named here because `views` keeps its
+    /// so an empty search does not count the store's keys again. The view is a commit's, because `views` keeps its
     /// counts with it; the counting itself is [`searchable`].
-    pub(crate) fn searchable(&self, view: &View) -> Result<u64, SearchError> {
-        searchable(view, &self.views.of(view), &self.definitions.record_types)
+    pub(crate) fn searchable(&self, view: &dyn CommitView) -> Result<u64, SearchError> {
+        let kept = self.views.kept_of(view);
+        searchable(view, &*kept, &self.definitions.record_types)
     }
 }
 
 /// The reading of a rebuild: every record of every one of `record_types` that has full-text properties, read
 /// through `reading` and written to `writing`. Answers how many records were written. It commits nothing: a read
 /// that fails or is stopped part-way fails it with that failure, unchanged, and the caller then lets the writer go,
-/// so the index keeps what its last commit held.
+/// so the index keeps what its last commit held. The call's own `stop` is looked at before each record is pulled, as
+/// a view with a signal put around it looks.
 pub(crate) fn fill(
     reading: &dyn Reader,
+    stop: Option<&StopSignal>,
     record_types: &[String],
     writing: &Writing<'_>,
 ) -> Result<u64, SearchError> {
@@ -79,8 +78,14 @@ pub(crate) fn fill(
         if names.is_empty() {
             continue;
         }
-        for record in reading.records_of_type(record_type)? {
-            let record = record?;
+        let mut of_the_type = reading.records_of_type(record_type)?;
+        loop {
+            if stop.is_some_and(StopSignal::is_raised) {
+                return Err(SearchError::Read(GraphError::Stopped));
+            }
+            let Some(record) = of_the_type.next().transpose()? else {
+                break;
+            };
             writing.put(record_type, &record.id, &values(names, &record))?;
             records += 1;
         }
@@ -108,17 +113,15 @@ pub(crate) fn searchable(
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use std::time::Duration;
-
-    use graph::stand_in::StandInReader;
-    use graph::{Design, Expect, GraphError, ReadKind, WriterFacts, props};
-    use views::stand_in::StandInKept;
+    use graph::stand_in::{StandInDesign, StandInReader};
+    use graph::{GraphError, ReadKind, props};
+    use views::stand_in::{StandInKept, StandInResults};
 
     use crate::index::tests::{TEST_DESIGN, stamp};
     use crate::index::{Stamp, TextIndex};
     use crate::{Definitions, IndexPlace, Search, SearchError, Why};
 
-    use super::{fill, searchable};
+    use super::{StopSignal, fill, searchable};
 
     /// A made-up design held by a stand-in reader: two requirements and a decision, whose types were given
     /// full-text properties, and a snapshot, whose type was given none.
@@ -160,7 +163,7 @@ pub(crate) mod tests {
         assert!(set_aside.is_none());
         let writing = index.writer(TEST_DESIGN).unwrap();
         writing.clear().unwrap();
-        assert_eq!(fill(&made_up(), &made_up_types(), &writing), Ok(3));
+        assert_eq!(fill(&made_up(), None, &made_up_types(), &writing), Ok(3));
         writing.commit(&stamp(1)).unwrap();
         (dir, index)
     }
@@ -186,46 +189,25 @@ pub(crate) mod tests {
         }
     }
 
-    /// `views` registered with `design`, as `tools` registers it before the index is attached.
-    fn views_of(design: &Design) -> views::Views {
-        views::Views::register(
-            design,
-            views::Definitions {
-                withdrawn: views::Withdrawn {
-                    by_type: "Decision".into(),
-                    property: "status".into(),
-                    value: "accepted".into(),
-                    link_type: "OBSOLETES".into(),
-                },
-                network: views::NetworkDefinition {
-                    member_types: vec!["Requirement".into()],
-                    coupling_types: Vec::new(),
-                    review_prefix: String::new(),
-                },
-                chains: views::Chains::default(),
-            },
-        )
-        .unwrap()
-    }
-
     pub(crate) fn folder(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("search-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }
 
-    fn write_one(design: &Design, id: &str, statement: &str) {
-        let mut b = design
-            .batch(Duration::from_secs(5), WriterFacts::nobody("a test"))
-            .unwrap();
-        b.put_record(
-            "Requirement",
-            id,
-            props! {"name" => id, "statement" => statement},
-            Expect::Either,
-        )
-        .unwrap();
-        b.commit().unwrap();
+    fn write_one(design: &StandInDesign, id: &str, statement: &str) {
+        design.commit(|d| {
+            d.with_record(
+                "Requirement",
+                id,
+                props! {"name" => id, "statement" => statement},
+            )
+        });
+    }
+
+    fn empty() -> StandInDesign {
+        let holding = StandInReader::new().with_fulltext("Requirement", &["name", "statement"]);
+        StandInDesign::new(TEST_DESIGN, holding)
     }
 
     /// An index whose last commit carried `kept`, in `dir`.
@@ -238,23 +220,22 @@ pub(crate) mod tests {
             .unwrap();
     }
 
-    fn attached_over(dir: &std::path::Path) -> (Design, Search) {
-        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    fn attached_over(dir: &std::path::Path) -> (StandInDesign, Search) {
+        let design = empty();
         let search = Search::attach(
             &design,
             definitions(),
             &IndexPlace::Folder(dir.to_path_buf()),
-            views_of(&design),
+            StandInResults::new(),
         )
         .unwrap();
-        design.seal();
         write_one(&design, "req:one", "The pump starts within two seconds.");
         (design, search)
     }
 
-    fn rebuilt_because(search: &Search, design: &Design) -> Vec<Why> {
+    fn rebuilt_because(search: &Search, design: &StandInDesign) -> Vec<Why> {
         search
-            .search(&design.view(), "pump", None, 10, None)
+            .search(&*design.view(), "pump", None, 10, None)
             .unwrap()
             .rebuilt
             .into_iter()
@@ -315,20 +296,19 @@ pub(crate) mod tests {
 
     #[test]
     fn a_stopped_rebuild_keeps_nothing_and_the_next_ask_rebuilds() {
-        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        let design = empty();
         let search = Search::attach(
             &design,
             definitions(),
             &IndexPlace::Memory,
-            views_of(&design),
+            StandInResults::new(),
         )
         .unwrap();
         search.hold(true);
-        design.seal();
         write_one(&design, "req:one", "The pump starts within two seconds.");
         let stop = graph::StopSignal::new();
         stop.raise();
-        let stopped = search.search(&design.view(), "pump", None, 10, Some(&stop));
+        let stopped = search.search(&*design.view(), "pump", None, 10, Some(&stop));
         assert_eq!(
             stopped.unwrap_err(),
             crate::SearchError::Read(graph::GraphError::Stopped)
@@ -336,7 +316,7 @@ pub(crate) mod tests {
         assert_eq!((search.rebuilds(), search.index_commits()), (0, 0));
         assert_eq!(search.at(), None, "still untrusted");
         let answer = search
-            .search(&design.view(), "pump", None, 10, None)
+            .search(&*design.view(), "pump", None, 10, None)
             .unwrap();
         assert_eq!(answer.hits.len(), 1);
         assert_eq!(answer.rebuilt.len(), 1);
@@ -351,7 +331,7 @@ pub(crate) mod tests {
         let (index, _) = TextIndex::open(&IndexPlace::Folder(dir.clone())).unwrap();
         let writing = index.writer(TEST_DESIGN).unwrap();
         writing.clear().unwrap();
-        assert_eq!(fill(&reader, &made_up_types(), &writing), Ok(3));
+        assert_eq!(fill(&reader, None, &made_up_types(), &writing), Ok(3));
         // Written and not committed, the index holds nothing yet: the fill commits nothing itself.
         assert_eq!(index.reading(TEST_DESIGN).documents(), 0);
         writing.commit(&stamp(1)).unwrap();
@@ -387,7 +367,7 @@ pub(crate) mod tests {
         let part_way = more.failing(ReadKind::RecordsOfType, Some("Requirement"), words);
         let writing = index.writer(TEST_DESIGN).unwrap();
         writing.clear().unwrap();
-        let failed = fill(&part_way, &made_up_types(), &writing);
+        let failed = fill(&part_way, None, &made_up_types(), &writing);
         assert_eq!(failed, storage());
         assert_eq!(failed.unwrap_err().to_string(), words);
         assert_eq!(part_way.counter().get(ReadKind::RecordsOfType), 2);
@@ -401,7 +381,7 @@ pub(crate) mod tests {
         // The ask for a type's full-text properties failing fails it the same way.
         let no_names = made_up().failing(ReadKind::FulltextProperties, Some("Requirement"), words);
         let writing = index.writer(TEST_DESIGN).unwrap();
-        assert_eq!(fill(&no_names, &made_up_types(), &writing), storage());
+        assert_eq!(fill(&no_names, None, &made_up_types(), &writing), storage());
         drop(writing);
 
         // Stopped as the third ask is made, with the decisions written: it ends as "stopped".
@@ -409,9 +389,19 @@ pub(crate) mod tests {
         let writing = index.writer(TEST_DESIGN).unwrap();
         writing.clear().unwrap();
         assert_eq!(
-            fill(&stopped, &made_up_types(), &writing),
+            fill(&stopped, None, &made_up_types(), &writing),
             Err(SearchError::Read(GraphError::Stopped))
         );
+        drop(writing);
+        // The call's own signal ends it before the first record is pulled, of a reader that nothing stops.
+        let (reader, stop) = (made_up(), StopSignal::new());
+        stop.raise();
+        let writing = index.writer(TEST_DESIGN).unwrap();
+        assert_eq!(
+            fill(&reader, Some(&stop), &made_up_types(), &writing),
+            Err(SearchError::Read(GraphError::Stopped))
+        );
+        assert_eq!(reader.counter().get(ReadKind::RecordsOfType), 1);
         drop(writing);
         assert_eq!(index.reading(TEST_DESIGN).documents(), 3);
         assert_eq!(index.stamp(), Some(stamp(1)));
