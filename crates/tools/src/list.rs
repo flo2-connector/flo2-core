@@ -18,9 +18,9 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-/// Where reflow2's descriptions name a tool flo2-core does not keep, flo2-core's words: each is `(tool, reflow2's
-/// words, flo2-core's)`, applied to the tool's description, to every description among its arguments and, since
-/// build 6, step 6, to every description in the shape of its reply (`search_design`'s alone). Decided on
+/// Where reflow2's descriptions name a tool or a skill flo2-core does not keep, flo2-core's words: each is `(tool,
+/// reflow2's words, flo2-core's)`, applied to the tool's description, to every description among its arguments and,
+/// since build 6, step 6, to every description in the shape of its reply (`search_design`'s alone). Decided on
 /// 2026-12-02 (interface 10, section 8) and done on the owner's word of 2026-12-09. Each of reflow2's words is found
 /// exactly once in its tool's entry, which this module's tests hold. A tool flo2-core keeps but does not serve yet
 /// stays named here, as reflow2 names it: all 74 are served by build 8 of 8.
@@ -37,6 +37,10 @@ use serde_json::{Map, Value};
 /// Its own description still says `add_epoch` where reflow2 says `set_epoch_status` reopens a closed increment.
 /// `repair_report` is served since build 5 step 15, so the edit to the `repair` of `add_change_event`, which left
 /// its name out, is taken out: reflow2's words stand, as they do deep in `snapshot_before_change`'s `repair`.
+///
+/// Since 2026-12-22 the table also holds where reflow2's words name a skill of its 36 that `get_skill` does not
+/// serve: the kept skill that does the job is named (`revise-design`, whose first step runs `propagate_from`, for
+/// impact-check), or the pointer is left out.
 pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "acknowledge_gaps",
@@ -55,6 +59,11 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "time. Record who",
     ),
     (
+        "add_change_event",
+        "by someone\nwho was there — the `why` skill's interviews), or `unknown`",
+        "by someone\nwho was there), or `unknown`",
+    ),
+    (
         "add_component",
         "then use contain_component to nest it — that pair is what gives hierarchy_issues something to check.",
         "then nest it with a `contains` item of `draw_edges`.",
@@ -64,6 +73,11 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "is really an assembly — `hierarchy_issues` compares the levels either\nside of a containment, so leaving \
          everything at the default means there\nis no hierarchy to check.",
         "is really an assembly: leaving everything at the default means there\nis no hierarchy to read.",
+    ),
+    (
+        "add_component",
+        "for its category (establish-taxonomy). Optional:",
+        "for its category. Optional:",
     ),
     (
         "add_constraint",
@@ -102,6 +116,11 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "off a suffix of `quantity`. budget_report adds a contribution only when its unit matches\nthis one and \
          reports the rest; the unit sweep",
         "off a suffix of `quantity`. The unit sweep",
+    ),
+    (
+        "add_constraint",
+        "so ask the user first (the kpp-proposal skill).",
+        "so ask the user first.",
     ),
     (
         "add_decision",
@@ -185,6 +204,16 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "create_edges",
         "(a `constrains` contribution and unit, a `governed_by` ruling,",
         "(a `governed_by` ruling,",
+    ),
+    (
+        "delete_node",
+        "shaped as they are; the retire-from-design skill forces that question first.",
+        "shaped as they are.",
+    ),
+    (
+        "delete_node",
+        "there is no undo — see the retire-from-design skill before using this on anything with history.",
+        "there is no undo — anything with history is retired on the record instead.",
     ),
     (
         "design_identity",
@@ -312,6 +341,11 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "set_requirement_lineage",
         "(a 1:1 split of a parent, normally set for you by `decomposes`)",
         "(a 1:1 split of a parent)",
+    ),
+    (
+        "snapshot_before_change",
+        "LOAD THE `impact-check` SKILL FIRST",
+        "LOAD THE `revise-design` SKILL FIRST",
     ),
     (
         "unclaimed_findings",

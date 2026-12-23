@@ -26,7 +26,7 @@ One crate, `schema`.
 |---|---|
 | `files/*.yaml` | the 11 schema files, copied unchanged from reflow2 0.105.0 (decided 2026-12-02) |
 | `lib.rs` | `the_schema()`, which hands every caller the one schema of the program; the public types |
-| `load.rs` | the versions of the schema the program knows, each with its files (section 3); reads the 11 files, joins them, checks they agree, and builds the lookup tables of section 3 |
+| `load.rs` | the versions of the schema the program knows, each with its files (section 3); reads the 11 files, joins them, checks they agree, and builds the lookup tables of section 3. Since 2026-12-22 it also says otherwise the four descriptions that name a skill flo2-core does not serve (`SAID_OTHERWISE`), so the files stay as copied |
 | `check.rs` | the three checks (a record, a link, one value) |
 | `hints.rs` | what a check says beyond yes or no, held once for every module that checks: a whole number widened where a number is declared, the properties that name a record, what a refused link should have been, the link types modelled for a pair (build 5 step 7: before it, `graph`, `kinds` and `exchange` held copies) |
 | `describe.rs` | the data `describe_schema` replies with |

@@ -38,6 +38,10 @@ const CAPTURED: &str = include_str!("captured/find_tools.json");
 /// Measured again on 2026-12-22 with the 74 tools (build 8, step 2): 28 of 297. With `external_dependency` and
 /// `upstream_status` listed, four questions left the list and five joined it, and in one that stayed reflow2's first
 /// among the tools listed is now `upstream_status`.
+/// Measured again the same day, once no description names a skill that is not served: 29 of 297. "check my design
+/// together with a partner system's design" joined the list: `snapshot_before_change`'s words
+/// say "check" once less, in the name of the impact-check skill. The tool meant, `compose_and_analyse`, is not
+/// kept.
 const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "record an end-to-end process made of steps",
@@ -68,6 +72,11 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "record that this part meets that regulation",
         "realizes",
         "add_verification",
+    ),
+    (
+        "check my design together with a partner system's design for problems at the join",
+        "snapshot_before_change",
+        "coverage_report",
     ),
     (
         "which design lives in each of these folders",

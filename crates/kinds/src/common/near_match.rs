@@ -440,7 +440,8 @@ pub(crate) fn check_replaces<R: graph::Reader + ?Sized>(
             record_type,
             format!(
                 "a {record_type} cannot say what it replaces here — `replaces` is the third route past the \
-                 near-match check, which runs for {}. To retire a node, follow retire-from-design.",
+                 near-match check, which runs for {}. To retire a node, draw OBSOLETES to it from an \
+                 accepted Decision with `create_edge`.",
                 REPLACEABLE_TYPES.join(", ")
             ),
         )));
@@ -556,15 +557,15 @@ fn standing<R: graph::Reader + ?Sized>(
         ),
         names::record::REQUIREMENT => format!(
             "{old_id} still stands `{}` and still counts — a requirement leaves the design on the owner's word: \
-             set_requirement_status `dropped` with their approver (retire-from-design). Its satisfiers were NOT \
-             moved: whether what was built for its wording meets {new_id}'s is a delivery claim, so draw \
-             SATISFIES to {new_id} with `create_edge` for each one that does",
+             set_requirement_status `dropped` with their approver. Its satisfiers were NOT moved: whether \
+             what was built for its wording meets {new_id}'s is a delivery claim, so draw SATISFIES to \
+             {new_id} with `create_edge` for each one that does",
             status.unwrap_or("proposed")
         ),
         _ => format!(
             "{old_id} keeps its stored status{} — it records what was BUILT, and no status means 'retired' — and \
              it still counts in the detectors: OBSOLETES from a successor retires it on the record, and only an \
-             ACCEPTED Decision that OBSOLETES it withdraws it from the gap and delivery counts (retire-from-design)",
+             ACCEPTED Decision that OBSOLETES it withdraws it from the gap and delivery counts",
             status.map(|s| format!(" `{s}`")).unwrap_or_default()
         ),
     })

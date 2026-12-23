@@ -27,8 +27,9 @@
 //! [`as_said_here`] applies to reflow2's side: reflow2's hint after a part or an interface is written goes on to
 //! `detect_defects`, which flo2-core does not keep, so a part's hint is not given and an interface's ends before
 //! it, and the hints that clause offered (`detect_defects` and the check-health skill) are not in the reply's block
-//! of hints; and where a refusal says to draw `provides` or `consumes` later, it names the `draw_edges` item. Each
-//! reply here is given the hints stage 9 of the call path gives it (`shared/replay.rs`, `with_the_hints`).
+//! of hints; where a refusal says to draw `provides` or `consumes` later, it names the `draw_edges` item; and the
+//! retire-from-design and establish-taxonomy skills, which are not served, are not named. Each reply here is
+//! given the hints stage 9 of the call path gives it (`shared/replay.rs`, `with_the_hints`).
 //!
 //! Three of the made-up parts are in the same words, so they score the same. reflow2 lists records of equal score
 //! in the order its index holds them, and gave two orders in this one capture; flo2-core lists them by id
@@ -99,6 +100,34 @@ fn as_said_here(tool: &str, mut reply: Value) -> Value {
     reply
 }
 
+/// Where reflow2's words name a skill flo2-core does not serve, its words and flo2-core's (interface 10, rule 7 and
+/// section 8): what still withdraws a part another took the place of; and the refusal of a `kind`, which quotes the
+/// opening of the argument's description, as many characters of it, so it reads on past the words left out.
+const SKILLS_NOT_NAMED: [(&str, &str, usize); 2] = [
+    (
+        "withdraws it from the gap and delivery counts (retire-from-design)",
+        "withdraws it from the gap and delivery counts",
+        3,
+    ),
+    (
+        "for its category (establish-taxonomy). Optional: unset means nobody said, and encoding_undecided reports a \
+         type where some instances…",
+        "for its category. Optional: unset means nobody said, and encoding_undecided reports a \
+         type where some instances say and some do not.…",
+        1,
+    ),
+];
+
+/// `text` with the words of [`SKILLS_NOT_NAMED`] said as flo2-core says them, each counted in `said`.
+fn no_skill_not_served(text: &str, said: &mut [usize; 2]) -> String {
+    let mut text = text.to_string();
+    for (n, (theirs, ours, _)) in SKILLS_NOT_NAMED.iter().enumerate() {
+        said[n] += text.matches(theirs).count();
+        text = text.replace(theirs, ours);
+    }
+    text
+}
+
 /// The calls that list records of equal score.
 const TIED: [&str; 3] = [
     "words a little apart",
@@ -164,6 +193,7 @@ fn refusal_as_said_here(words: &str) -> String {
 fn the_three_tools_answer_as_reflow2_does() {
     let captured = captured(CAPTURED);
     let (mut answered, mut refusals, mut read_back, mut rebuilt) = (0, 0, 0, 0);
+    let mut skills_not_named = [0; 2];
     for d in captured["designs"].as_array().unwrap() {
         let name = d["design"].as_str().unwrap();
         let open = imported(&captured["stamp"], &d["export"]);
@@ -182,6 +212,7 @@ fn the_three_tools_answer_as_reflow2_does() {
             if let Some(words) = c.get("refused").filter(|w| w.is_string()) {
                 let words = tied(words.clone());
                 let words = refusal_as_said_here(words.as_str().unwrap());
+                let words = no_skill_not_served(&words, &mut skills_not_named);
                 assert_eq!(called.answer, Err(words), "{at}");
                 assert!(!called.committed, "{at}: a refused call writes nothing");
                 refusals += 1;
@@ -202,7 +233,17 @@ fn the_three_tools_answer_as_reflow2_does() {
             {
                 rebuilt += 1;
             }
-            let theirs = masked(tied(as_said_here(tool, c["reply"].clone())));
+            let mut theirs = masked(tied(as_said_here(tool, c["reply"].clone())));
+            for ending in theirs
+                .pointer_mut("/replaced")
+                .and_then(Value::as_array_mut)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(Value::String(standing)) = ending.get_mut("standing") {
+                    *standing = no_skill_not_served(standing, &mut skills_not_named);
+                }
+            }
             assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
             if TOOLS.contains(&tool) {
                 answered += 1;
@@ -212,6 +253,10 @@ fn the_three_tools_answer_as_reflow2_does() {
         }
     }
     assert_eq!((answered, refusals, read_back), (62, 44, 28));
+    assert_eq!(
+        skills_not_named.to_vec(),
+        SKILLS_NOT_NAMED.map(|(_, _, times)| times).to_vec()
+    );
     assert!(
         rebuilt <= 5,
         "at most one rebuild for each design: {rebuilt}"
