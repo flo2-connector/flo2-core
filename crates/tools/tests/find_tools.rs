@@ -12,7 +12,7 @@
 //! put first among the tools listed is not first here is listed below, with both tools, for the owner. A question
 //! that comes to differ, or stops differing, fails here until the list says so.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use graph::Design;
 use serde_json::{Value, json};
@@ -409,6 +409,23 @@ fn each_tool_found_by_its_name_shows_reflow2s_summary_and_arguments_or_is_listed
     );
 }
 
+/// `v` with each description of the schema's that flo2-core says otherwise read back into reflow2's words
+/// (interface 10, section 8): what a field's word means is one.
+fn schema_as_reflow2_says(v: &Value, back: &BTreeMap<String, String>) -> Value {
+    match v {
+        Value::String(text) => json!(back.get(text).unwrap_or(text)),
+        Value::Array(items) => items
+            .iter()
+            .map(|i| schema_as_reflow2_says(i, back))
+            .collect(),
+        Value::Object(map) => map
+            .iter()
+            .map(|(k, i)| (k.clone(), schema_as_reflow2_says(i, back)))
+            .collect(),
+        other => other.clone(),
+    }
+}
+
 /// Where flo2-core's marks differ from reflow2's: the question, the tool, and what reflow2 said and flo2-core says
 /// of a field's word (`also_called`) or of the type a question names (`creates`), each among the tools listed.
 const MARKS_DIFFER: &[(&str, &str, &str)] = &[];
@@ -417,6 +434,7 @@ const MARKS_DIFFER: &[(&str, &str, &str)] = &[];
 fn a_fields_word_and_a_types_name_mark_the_tools_reflow2_marks_or_are_listed() {
     let listed = listed();
     let at = Fixture::new();
+    let back = schema::reflow2s_words().expect("the files make a schema");
     let mut differ: Vec<(String, String, String)> = Vec::new();
     for case in captured()["cases"].as_array().unwrap() {
         let query = case["query"].as_str().unwrap();
@@ -426,7 +444,7 @@ fn a_fields_word_and_a_types_name_mark_the_tools_reflow2_marks_or_are_listed() {
             let mut marks = serde_json::Map::new();
             for key in ["also_called", "creates"] {
                 if let Some(v) = item.get(key) {
-                    marks.insert(key.into(), v.clone());
+                    marks.insert(key.into(), schema_as_reflow2_says(v, &back));
                 }
             }
             if !marks.is_empty() {

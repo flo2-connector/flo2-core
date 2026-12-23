@@ -21,6 +21,7 @@ mod fnv;
 pub mod hints;
 mod load;
 pub mod names;
+mod said_otherwise;
 mod value;
 
 use std::collections::{BTreeMap, HashMap};
@@ -34,6 +35,7 @@ pub use describe::{
     RecordTypeSpec, TermHome, Vocabulary,
 };
 pub use fnv::fnv1a;
+pub use said_otherwise::reflow2s_words;
 pub use value::{Properties, Value};
 
 // =============================================================================

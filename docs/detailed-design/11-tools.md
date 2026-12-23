@@ -1185,9 +1185,10 @@ store. Its own tests:
 - every kept tool answers as reflow2 0.105.0 answered it: `tests/reflow2_*.rs` make the recorded calls on the
   handlers, and `host`'s acceptance pass makes all of them on the program (built 2026-12-22, build 8, step 7; [the
   checks](../checks.md), section 6). What may differ is read from one place, `tests/shared/as_here.rs`: the words of
-  `said_otherwise.json`, the additions of `added.json`, the single calls of `answered_otherwise.json`, and the rules
-  written there, each with the row or document that decided it. `tests/shared/captures.rs` reads the recorded calls,
-  and `tests/captured/setups.json` holds the calls that come before the first recorded one of a design;
+  `said_otherwise.json`, the edits of the tools' and of the schema's descriptions (from the tables that make them),
+  the additions of `added.json`, the single calls of `answered_otherwise.json`, and the rules written there, each
+  with the row or document that decided it. `tests/shared/captures.rs` reads the recorded calls, and
+  `tests/captured/setups.json` holds the calls that come before the first recorded one of a design;
 - `list.json` and each arguments type agree, every list of allowed values equals `schema`'s, and the served form
   is the checked form with the aliases taken out (L1);
 - the hub's form is the plain form with `member` on every tool, and nothing else differs (L2; built with build 6,
@@ -1306,7 +1307,8 @@ reflow2's 200 tools that is not served, and every description for one that is no
 Since 2026-12-22 the same is held for skills (interface 10, rule 7 and section 8): `EDITS` also says otherwise where
 a description names a skill of reflow2's 36 that `get_skill` does not serve, and `names_only_served.rs` reads every
 text for one. `skills_named` there tells a skill's name from a plain word, and `NOT_A_SKILL` lists each word that
-reads as one and is none, with why.
+reads as one and is none, with why. The schema's descriptions, which `describe_schema` sends, are held to the tools
+served the same way, their edits being `schema`'s (detailed design 2, `said_otherwise.rs`).
 
 On 2026-12-09 the owner settled how `draw_edges` comes: in two changes, the first running 25 of reflow2's 30 typed
 link tools and refusing the other five as not run yet, the second running those five (detailed design 6). An item's arguments are checked before

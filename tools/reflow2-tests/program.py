@@ -205,3 +205,33 @@ def as_kept(tool, answer):
 def written(value):
     """One line of JSON, as the captures are written."""
     return json.dumps(value, ensure_ascii=False)
+
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+class Once:
+    """Whatever a file would say twice, said once."""
+
+    def __init__(self):
+        self.parts, self.places = [], {}
+
+    def _part(self, value):
+        key = compact(value)
+        if key not in self.places:
+            self.places[key] = len(self.parts)
+            self.parts.append(value)
+        return {"#": self.places[key]}
+
+    def fold(self, value):
+        if isinstance(value, dict):
+            folded = {name: self.fold(inner) for name, inner in value.items()}
+            record = "properties" in value and ("node_id" in value or "edge_type" in value)
+            long = len(folded) > 1 and len(compact(folded)) > 260
+            return self._part(folded) if record or long else folded
+        if isinstance(value, list):
+            return [self.fold(inner) for inner in value]
+        if isinstance(value, str) and len(value) > 200:
+            return self._part(value)
+        return value

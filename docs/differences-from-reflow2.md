@@ -8,10 +8,10 @@ list is under them: every difference, why, and where it was decided. A test hold
 ## What a person or an agent would notice
 
 **There are 74 tools, and all of them are in view.** reflow2 has about 200 and shows 44. Whatever of reflow2's asks
-for one of the others does not work here: the list, the hints, the skills and every reply were reworded so that
-nothing points to a tool that is not there. That is where most of the differences are. What a reply says to do next
-is the same act in other words, such as "draw the link with `draw_edges`" where reflow2 names a tool for that one
-link, or "`create_node`" where reflow2 has a tool that sets one property.
+for one of the others does not work here: the list, the hints, the skills, the schema's own descriptions and every
+reply were reworded so that nothing points to a tool that is not there. That is where most of the differences are.
+What a reply says to do next is the same act in other words, such as "draw the link with `draw_edges`" where reflow2
+names a tool for that one link, or "`create_node`" where reflow2 has a tool that sets one property.
 
 **A reply often says a little more.** On a design with an open increment, every write says which increment is
 current and whether the write touched it, and accepting something asks where it goes. A write that changes the words
@@ -46,7 +46,7 @@ one of the others.
 
 ## What was compared, and what was found
 
-reflow2 0.105.0's answers to 7,675 calls are kept in the repository: every one of the 74 tools, on made-up designs,
+reflow2 0.105.0's answers to 7,718 calls are kept in the repository: every one of the 74 tools, on made-up designs,
 and among them the calls reflow2's own server tests make. On every change they are made again on the program, over
 its input and output, and hosted over HTTP behind a stand-in for the gateway, where reflow2 was asked again hosted
 too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.
@@ -180,7 +180,8 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `mint_seat` does not name `claim_report`. | Not here. | "`mint_seat` says a minted" |
 | `claim_region` with an unknown contributor says to record them first. | `add_contributor` is not here. | "`claim_region`'s refusal of a" |
 | What a reply says of a replaced record, and of a type that cannot say what it replaces, names no skill; the second says what to draw instead. | The skill it named is not served. | "`replaces`, saying what still" |
-| Four of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's" |
+| Four of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's own descriptions, of which four" |
+| The schema's descriptions name no tool that is not here, and promise nothing such a tool worked out: with the four above, 105 of them are said otherwise, naming the kept way where there is one. What `find_tools` and a refused link quote of them says the same. | Those tools are not kept, nor what they worked out. No type, property, value or rule differs. | "`describe_schema` gives the schema's own descriptions, of which 72" |
 
 ### Skills and the text a session opens with
 

@@ -181,8 +181,9 @@ Section 9 says which the owner has settled so far.
    reply, and the like. Once it is served it is named as reflow2 names it (decided by the owner on 2026-12-08;
    build 2's refusals already kept to it). A tool flo2-core does not keep is never named: reflow2's words are
    reworded or the part is removed (the owner's word of 2026-12-09). A check reads every string in the code and
-   every description served for a name among reflow2's 200 tools (section 10). Nor is a skill named that `get_skill`
-   does not serve: since 2026-12-22 the check reads every text for one of reflow2's 36.
+   every description served for a name among reflow2's 200 tools (section 10), the schema's own among them since
+   2026-12-22. Nor is a skill named that `get_skill` does not serve: since that day the check reads every text for
+   one of reflow2's 36.
 8. **What flo2-core adds to a kept tool takes nothing away.** An added argument is optional, and a call that
    leaves it out is answered as reflow2 answers it, with at most an added field beside reflow2's. An added reply
    field has a name reflow2's reply does not hold: nothing reflow2 answers is changed or removed. Every addition
@@ -227,6 +228,7 @@ Section 9 says which the owner has settled so far.
 | The finding on a kind of record encoded differently, or not at all, points to the establish-taxonomy skill | the pointer is left out (built 2026-12-12, build 5) | the skill is not kept (rule 7) |
 | `replaces`, saying what still withdraws a replaced requirement or part (`standing`), points to the retire-from-design skill, and so does the refusal of a type that cannot say what it replaces | the pointer is left out of the first, which says already what withdraws the record; the refusal says to draw OBSOLETES to the record from an accepted Decision with `create_edge` (2026-12-22) | the skill is not kept (rule 7) |
 | `describe_schema` gives the schema's own descriptions, of which four name a skill: Artifact's `refuter` (work-a-proof-hole), Capability's `status` (retire-from-design), ChangeEvent's `rationale_basis` (the why skill) and OWNED_BY's own (parallel-work) | the pointers are left out as the schema is read, so its files stay as copied ([detailed design 2](../detailed-design/02-schema.md), section 2; 2026-12-22) | the skills are not kept (rule 7) |
+| `describe_schema` gives the schema's own descriptions, of which 72 name a tool flo2-core does not keep (82 places, 18 tools: `add_inference`, `reasoning_report`, `budget_report`, `record_alias`, `register_alternative` and others), and others promise what those tools worked out | said otherwise as the schema is read, so its files stay as copied: with the skills of the row above, 105 descriptions in 123 edits, one table in `crates/schema/src/said_otherwise.rs`. The kept way is named where there is one (`create_node` for `record_alias`, `closure_report` and `detect_gaps` for `budget_report`, an item of `draw_edges` for a link tool), or the pointer is left out; where a description said what an evaluated line of reasoning, the proof-search map or a budget's own report would say, it says that nothing works it out here, or leaves it out. The refusal of a link that does not fit and `find_tools`, which quote these words, say the same. No type, property, value or rule differs (2026-12-22) | the tools are not kept (rule 7), nor what they worked out (the row on reasoning above) |
 | The finding on conventions delivered at no step says that `get_skill` and the tool list carry a rule where its `steps` name a step, to set the steps with `add_design_rule` again, and names `ci-gate` among the skills | it says `get_skill`, and `describe_schema` asked about one tool, carry it; the steps are set with `create_node` (type `DesignRule`, the same id). `ci-gate` was not named from the owner's word of 2026-12-12 until build-gate, which is also served as `ci-gate`, was served (build 6 step 9, 2026-12-20), and is named again, in reflow2's words | flo2-core carries a rule's lessons on those two (decided 2026-12-03), and `add_design_rule` is not kept (rule 7) |
 | The finding on a recorded divergence says to run `reconcile_deployment` or `reconcile_verification` again after the fix | for `reconcile_deployment` the advice ends at the fix (built 2026-12-12, build 5); for `reconcile_verification` it is reflow2's again since 2026-12-15 (build 5 step 13) | `reconcile_deployment` is not kept (rule 7). On the owner's word of 2026-12-14 `reconcile_verification` is kept again, and its part of the advice was put back when it was served |
 | The finding on a deployed release that records shipping nothing says that `release_report` answers with an empty manifest | the tool's name is left out, and the rest of the sentence stays (the owner's word of 2026-12-12) | `release_report` is not kept (rule 7) |
@@ -543,8 +545,8 @@ For step 4.
   the 74, build 7, step 6, 72, and the 74 hold since build 8, step 2 (the owner's word of 2026-12-18; the bullets on
   those steps, below).
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
-  differences this document names. Built with step 7 of build 8, on 2026-12-22: 6,841 calls that reflow2 0.105.0
-  answered, of all 74 tools, are made on the program over its input and output and 6,826 of them hosted over HTTP
+  differences this document names. Built with step 7 of build 8, on 2026-12-22: 6,884 calls that reflow2 0.105.0
+  answered, of all 74 tools, are made on the program over its input and output and 6,869 of them hosted over HTTP
   (`crates/host/tests/the_acceptance_pass.rs`), and what may differ is read from one place,
   `crates/tools/tests/shared/as_here.rs`, whose every entry names its row here or the document that decided it and
   is met by a call. Every row of section 8 is on [the owner's list](../differences-from-reflow2.md)
@@ -562,7 +564,9 @@ For step 4.
   `draw_edges` item as served, the skill texts, the opening instructions and the pointer, the schema as
   `describe_schema` gives it, and every string in the code. A name with a dash is held wherever it stands; one that
   is also a plain word (why, help, topic, feedback) only where the words around it name a skill, and what reads so
-  and is none is listed with why. Checked as served on 2026-12-20: every call reflow2
+  and is none is listed with why. Since the same day every description `describe_schema` can send (a type's own
+  words, each property's, a link's) is held to the tools served in the same way, each word that is no tool listed
+  with its place and why. Checked as served on 2026-12-20: every call reflow2
   0.105.0 was captured answering is made again through the call path, stage 9 included, on the design it was
   answered on, and the calls each reply's notes and block of hints offer, and every tool a sentence under a hint
   field points to, are on the list a client is sent, each skill offered being one `get_skill` serves

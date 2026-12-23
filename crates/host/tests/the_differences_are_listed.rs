@@ -107,3 +107,25 @@ fn every_difference_the_comparisons_use_points_to_a_row_that_is_there() {
     }
     assert!(pointers > 40, "{pointers} pointers read");
 }
+
+/// The words of the schema's descriptions are read from the table that says them, and are not in the file of words too.
+#[test]
+fn no_words_of_the_schemas_are_kept_twice() {
+    let here = as_here::AsHere::new();
+    let kept: Value =
+        serde_json::from_str(include_str!("../../tools/tests/shared/said_otherwise.json")).unwrap();
+    let lists = kept["lists"].as_object().unwrap().values();
+    let pairs = lists.flat_map(|list| list["pairs"].as_array().unwrap());
+    let theirs: Vec<&str> = pairs.map(|pair| pair["theirs"].as_str().unwrap()).collect();
+    assert!(theirs.len() > 50, "{} pairs read", theirs.len());
+    for edit in 0..here.schemas_met().0 {
+        let words = here.schemas_words(edit);
+        let twice = theirs
+            .iter()
+            .find(|theirs| theirs.contains(words) || words.contains(**theirs));
+        assert_eq!(
+            twice, None,
+            "said by crates/schema/src/said_otherwise.rs too"
+        );
+    }
+}

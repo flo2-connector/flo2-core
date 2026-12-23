@@ -56,6 +56,7 @@ two disagree, the design is right and this document is out of date.
 | | | A change's spread is carried with one design held at a time, each design's references read once, under one clock, and a design it did not reach is named with why. Built on 2026-12-22 (build 8, step 4): the other tests of `crates/host/tests/reflow2_hub_walk.rs`, `crates/tools/tests/through_tools_alone_and_proposals_apart.rs::every_served_tool_is_handed_only_what_its_access_says`, and `crates/host/tests/over_http.rs::a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read` | test, integration | the finds a call makes are counted, and are the same when its reply is made again to fit a size; a design read and not walked in time says where the change goes on in it; `propagate_from` is handed no finder; over HTTP, with one place beside the hub, a change in one member is carried into another and into the hub |
 | | | `claim_region` and `release_claim` answer as reflow2 0.105.0 answered them. Built on 2026-12-21 (build 7, step 6): `crates/tools/tests/reflow2_claims.rs::claim_region_and_release_claim_answer_as_reflow2_does` makes again the 33 calls reflow2 was captured answering on two designs (`crates/tools/tests/captured/claims.json`), `mint_seat` first, and holds every reply, refusal and stored claim to reflow2's; `a_claim_offers_no_hint_and_a_seat_points_to_claim_region`, `a_claim_carries_the_seat_passed_else_the_sessions_own_and_never_the_gateways` and `a_seat_this_process_handed_out_reads_unknown_where_it_serves_many` in the same file, and `crates/kinds/src/claims.rs`' own tests, hold the seat and its liveness; `crates/host/tests/reads_do_not_grow.rs` holds each tool's reads the same on a design ten times larger | test, acceptance | for the two claim tools, the same replies and the same stored claims as reflow2 0.105.0, apart from the refusal of a Contributor that is not there, which says to record it where reflow2 names `add_contributor` ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8) |
 | | | No text names a skill that is not served. Built on 2026-12-22: `crates/tools/tests/names_only_served.rs::no_text_names_a_skill_that_is_not_served` | test, unit | every tool's entry and `draw_edges` item as served, the skill texts, the opening instructions and the pointer, the schema as described and every string in the code are read for a skill of reflow2's 36, or its slash command, that `get_skill` does not serve; a word that reads as one and is none is listed with why |
+| | | No description of the schema's names a tool that is not served. Built on 2026-12-22: `crates/tools/tests/names_only_served.rs::no_description_of_the_schemas_names_a_tool_that_is_not_served` and the tests of `crates/schema/src/said_otherwise.rs` | test, unit | every description `describe_schema` can send, of a type, a property or a link, is read for a name among reflow2's 200 tools that is not served; a word or a `draw_edges` item is listed with its place and why; each edit finds reflow2's words once in every place it names and in no other, and nothing else of the schema differs from reflow2 0.105.0's |
 | | | Where a reply shows who wrote something and no agent was named, the member `who_acted` says "unknown agent" beside reflow2's fields, which keep reflow2's words and values. Built on 2026-12-21 (build 7, step 7): `crates/tools/tests/who_acted.rs` calls each of the twelve tools whose replies show an author link or a question's answer, and holds the member where no agent was named and its absence where one was, where the writer is itself an agent and where nothing shows a writer, that nothing stored changes, that no write is refused for naming none, and that a list fitted to a budget shows the same rows and paging and budget fields with the member as without it; `crates/tools/tests/added_one_place.rs` holds that no reply reflow2 gave holds the member, so each comparison with reflow2's captured replies takes it off by name and nothing else | test, integration | the template item the owner chose on 2026-12-17, its first stage, as interface 10, section 11, sets it out: a blank agent is never read as a person, and nothing of reflow2's answer is changed |
 | | | The acceptance suite. Built on 2026-12-22 (build 8, step 7): `crates/host/tests/the_acceptance_pass.rs::every_captured_call_is_answered_as_reflow2_answers_it_over_input_and_output` and `::every_captured_call_is_answered_as_reflow2_answers_it_hosted_behind_the_gateway`, and for a hub `crates/host/tests/reflow2_hub.rs::every_call_on_a_hub_is_answered_over_the_protocol_as_reflow2_answers_it` and `crates/host/tests/reflow2_hub_walk.rs::a_change_through_a_hub_reaches_over_the_protocol_what_it_reaches_in_reflow2` | test, acceptance | each kept tool, called as a client calls it, replies as reflow2 0.105.0 does, but for the differences named in one place (section 6) |
 | | | Every reflow2 server test that calls a kept tool is held here, or its difference is named. Built on 2026-12-22 (build 8, step 7): `crates/host/tests/reflow2s_tests_are_sorted.rs`, and `crates/host/tests/as_reflow2s_tests_ask.rs` for what no recorded call holds | test, acceptance | each of the 1,062 is named once, and what it points to is there (section 6) |
@@ -424,10 +425,10 @@ designs, made as a client makes them. This replaces the decision of 2026-12-02, 
 restated through the protocol: what those tests ask is among the recorded calls. Built on 2026-12-22 (build 8, step
 7). What the owner accepts from is [one list of every difference](differences-from-reflow2.md).
 
-**The recorded calls.** reflow2 0.105.0's answers to 7,675 calls of the 74 kept tools, 1,302 of them refusals, are
+**The recorded calls.** reflow2 0.105.0's answers to 7,718 calls of the 74 kept tools, 1,302 of them refusals, are
 in `crates/tools/tests/captured/` and `crates/host/tests/captured/`. Every tool has at least 12, and each both
 answers and refuses. They are on made-up designs only. Beside the captures each build made for its tools, this step
-added two:
+added three:
 
 - `thin_tools.json`, 821 calls: the ordinary use, each argument that changes the answer, an empty design and the
   refusals of the tools that had few; and for all 74 what is said of arguments of the wrong type, of values outside
@@ -435,24 +436,28 @@ added two:
 - `reflow2s_own_tests.json`, 4,104 calls: the ones reflow2's own server tests make. Each test function was read from
   reflow2's source and followed, call by call, on reflow2 0.105.0. Where a test calls a tool flo2-core does not
   keep, the design is exported and the calls after it are kept on that export.
+- `schemas_words.json`, 43 calls: what `describe_schema` says of each type whose descriptions flo2-core says
+  otherwise, whole and held to a size.
 
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 
 **The pass.** `crates/host/tests/the_acceptance_pass.rs` makes the calls on the program itself and sets the two
-answers side by side: 6,841 calls on 1,332 designs over its input and output, and 6,826 on 1,331 hosted over HTTP
+answers side by side: 6,884 calls on 1,333 designs over its input and output, and 6,869 on 1,332 hosted over HTTP
 behind a stand-in for the trusted gateway. Each design is set up by importing the document reflow2 answered on.
 Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 864
 answers that differ are kept and compared there (`served_for_others.json`). The calls on a hub and on designs that
 pin others are made on the program by `reflow2_hub.rs`, `reflow2_hub_walk.rs` and `reflow2_local_pins.rs`. 99 calls,
 whose pinned designs come and go between one call and the next, are not made there; the pass names them and where
-they are made. On four processors the two ways side by side take a little over three minutes.
+they are made. On four processors the two ways, one after the other, take under three minutes.
 
 **What may differ is said in one place,** `crates/tools/tests/shared/as_here.rs` and the three files of words, added
-fields and single calls beside it. The pass reads it, and so do the comparisons of each tool in
-`crates/tools/tests/`. The comparisons of a hub and of pinned designs (`crates/host/tests/`) count besides the few
-differences only they meet, each with its row. Each entry names the row of [interface
-10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, or the other document that decided it. Any other
-difference fails the pass, and so does an entry that no call meets.
+fields and single calls beside it; the words of the tools' and the schema's descriptions are read from the tables
+that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`). The pass reads it, and so do the
+comparisons of each tool in `crates/tools/tests/`. The comparisons of a hub and of pinned designs
+(`crates/host/tests/`) count besides the few differences only they meet, each with its row. Each entry names the row
+of [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, or the other document that decided
+it. Any other difference fails the pass, and so does an entry that no call meets. Of the 123 edits of the schema's
+descriptions 122 are met; the one left is in a note no answer of either program gives, and the pass names it.
 
 **reflow2's own server tests, sorted.** They were counted again on 2026-12-22 for the 74, by a program that reads
 each test function and the helpers of its file it calls (`tools/reflow2-tests/count.py`). The count of 2026-12-02

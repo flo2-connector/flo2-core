@@ -66,22 +66,29 @@ struct Whole {
 }
 
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
-    designs: 1332,
-    calls: 6841,
+    designs: 1333,
+    calls: 6884,
     rows: 57,
     not_met: &[],
 };
 
 /// Without the design asked of a program started for reading only: one program serves every design here, for writing.
 const HOSTED: Whole = Whole {
-    designs: 1331,
-    calls: 6826,
+    designs: 1332,
+    calls: 6869,
     rows: 58,
     not_met: &[(
         "a step of the batch is said once",
         "the gateway's seat is another on each call here, and a step is said once to a seat",
     )],
 };
+
+/// The edits of the schema's descriptions (`crates/schema/src/said_otherwise.rs`) that no answer meets, by reflow2's words,
+/// and why. Every other one, 122 of the 123, is met on the way in the answers of `describe_schema`.
+const IN_NO_ANSWER: &[(&str, &str)] = &[(
+    "flow_report reads it as who performs a step of an assembly flow",
+    "the note on what a value makes of a link, which neither program gives in any answer",
+)];
 
 /// Which way the program is reached.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -98,6 +105,8 @@ struct Found {
     differences: Vec<String>,
     met: BTreeMap<&'static str, usize>,
     rows: BTreeSet<usize>,
+    /// The edits of the schema's descriptions met, by their place in the table.
+    schemas: BTreeSet<usize>,
 }
 
 /// The person a call signs for, whom the gateway names as the caller on it: the one who approves, answers, sends or
@@ -299,8 +308,18 @@ fn make(program: &Program, folder: &Path, id: &str, export: Option<&Value>) {
     design.take_apart().unwrap().close().unwrap();
 }
 
-/// Every captured design played one way, by as many workers as the machine has processors, at most eight.
+/// Held by the way that is gone: they go one after the other. The hosted designs are made in this process, and a program
+/// started meanwhile holds, until it runs, a copy of every file this process has open, the lock of a design's text index
+/// among them; the design's own next step then finds the lock taken (15 designs of 3,000 with programs started beside
+/// them, and none of 3,000 without, 2026-12-23).
+static ONE_WAY_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+/// Every captured design played one way, by twice as many workers as the machine has processors, at most sixteen: a
+/// worker waits on its program half the time.
 fn pass(way: Way) -> Found {
+    let _alone = ONE_WAY_AT_A_TIME
+        .lock()
+        .unwrap_or_else(|held| held.into_inner());
     let started = Instant::now();
     let only = std::env::var("ONLY").unwrap_or_default();
     let designs: Vec<Captured> = all()
@@ -311,7 +330,7 @@ fn pass(way: Way) -> Found {
         .filter(|d| way == Way::InputAndOutput || !d.read_only)
         .collect();
     let folder = Folder::new(if way == Way::Hosted { "h" } else { "o" });
-    let workers = std::thread::available_parallelism().map_or(2, |n| n.get().clamp(2, 8));
+    let workers = std::thread::available_parallelism().map_or(4, |n| (2 * n.get()).clamp(4, 16));
     let in_turn = |work: &(dyn Fn(usize, &Captured, &mut AsHere) + Sync)| {
         let next = AtomicUsize::new(0);
         std::thread::scope(|scope| {
@@ -353,6 +372,7 @@ fn pass(way: Way) -> Found {
             *whole.met.entry(rule).or_default() += times;
         }
         whole.rows.extend(&here.calls_met);
+        whole.schemas.extend(here.schemas_met().1);
     });
     let mut whole = whole.into_inner().unwrap();
     whole.designs = designs.len();
@@ -409,6 +429,14 @@ fn held(way: Way, whole: &Whole) {
     assert!(
         missed.is_empty(),
         "rows of answered_otherwise.json no call meets: {missed:#?}"
+    );
+    let (edits, _) = here.schemas_met();
+    let missed = (0..edits).filter(|edit| !found.schemas.contains(edit));
+    let missed: Vec<&str> = missed.map(|edit| here.schemas_words(edit)).collect();
+    let in_no_answer: Vec<&str> = IN_NO_ANSWER.iter().map(|(words, _)| *words).collect();
+    assert_eq!(
+        missed, in_no_answer,
+        "the edits of the schema's descriptions no answer meets, of {edits}"
     );
     let counted = (found.designs, found.calls, found.rows.len());
     assert_eq!(

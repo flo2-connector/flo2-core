@@ -5,7 +5,8 @@
 //!
 //! A difference is held in one of four ways, each beside this file:
 //!
-//! - words, in `said_otherwise.json`: reflow2's, and flo2-core's;
+//! - words, in `said_otherwise.json`: reflow2's, and flo2-core's; those of the tools' descriptions and of the schema's
+//!   are read from the tables that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`);
 //! - what flo2-core adds, in `added.json`: a reply's field, a member beside a writer, a tool's argument;
 //! - one call, in `answered_otherwise.json`: the capture and its label, and what is answered in its place;
 //! - a rule, here: a part of a reply reflow2 gives and flo2-core does not, wherever it is met. Each is named in
@@ -16,6 +17,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use serde_json::{Map, Value, json};
 
@@ -257,6 +259,10 @@ pub struct SoFar {
 pub struct AsHere {
     pairs: Vec<(String, String)>,
     link_edits: Vec<(String, String)>,
+    /// The edits of the schema's descriptions.
+    schemas: Vec<(String, String)>,
+    /// Which of them were met: reflow2's words stood in an answer of its own.
+    schemas_met: Mutex<BTreeSet<usize>>,
     served: BTreeSet<String>,
     /// Each argument flo2-core adds, by tool.
     adds: BTreeMap<String, Vec<String>>,
@@ -286,52 +292,64 @@ fn read_json(path: &str) -> Value {
     serde_json::from_str(&read(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-/// The texts of `pub const EDITS` in a source file, three to a row: the tool, reflow2's words, flo2-core's. A line
-/// break in a description is a space where a refusal quotes it.
-fn edits(path: &str) -> Vec<(String, String)> {
+/// The rows of a table of texts in a source file, `const <name>: &[..] = &[(..), ..];`: the texts of each, in order, a
+/// line break as it stands. No crate of the project is used for it (docs/modules.md).
+fn rows_of(path: &str, name: &str) -> Vec<Vec<String>> {
     let source = read(path);
-    let from = source
-        .find("pub const EDITS")
-        .expect("the file holds EDITS");
-    let source = &source[from..];
-    let source = &source[source.find("= &[").unwrap()..source.find("\n];").unwrap()];
-    let mut texts = Vec::new();
+    let from = source.find(&format!("const {name}:"));
+    let source = &source[from.unwrap_or_else(|| panic!("{path} holds no {name}"))..];
+    let source = &source[source.find("= &[").unwrap() + 4..source.find("\n];").unwrap()];
+    let mut rows = Vec::new();
     let mut chars = source.chars().peekable();
     while let Some(c) = chars.next() {
-        if c == '/' && chars.peek() == Some(&'/') {
-            for c in chars.by_ref() {
-                if c == '\n' {
-                    break;
+        match c {
+            '/' if chars.peek() == Some(&'/') => drop(chars.by_ref().find(|c| *c == '\n')),
+            '(' => rows.push(Vec::new()),
+            '"' => {
+                let mut text = String::new();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => break,
+                        '\\' => match chars.next().unwrap() {
+                            'n' => text.push('\n'),
+                            '\n' => while chars.next_if(|c| c.is_whitespace()).is_some() {},
+                            other => text.push(other),
+                        },
+                        other => text.push(other),
+                    }
                 }
+                rows.last_mut().expect("a row is open").push(text);
             }
+            _ => {}
         }
-        if c != '"' {
-            continue;
-        }
-        let mut text = String::new();
-        while let Some(c) = chars.next() {
-            match c {
-                '"' => break,
-                '\\' => match chars.next().unwrap() {
-                    'n' => text.push(' '),
-                    '\n' => while chars.next_if(|c| c.is_whitespace()).is_some() {},
-                    other => text.push(other),
-                },
-                '\n' => text.push(' '),
-                other => text.push(other),
-            }
-        }
-        texts.push(text);
     }
-    assert!(
-        texts.len() >= 30 && texts.len() % 3 == 0,
-        "{path}: {}",
-        texts.len()
-    );
-    texts
-        .chunks(3)
-        .map(|row| (row[1].clone(), row[2].clone()))
-        .collect()
+    rows
+}
+
+/// The edits of the tools' descriptions, `EDITS` in a source file, each row a tool, reflow2's words and flo2-core's. A
+/// line break in a description is a space where a refusal quotes it.
+fn edits(path: &str) -> Vec<(String, String)> {
+    let rows = rows_of(path, "EDITS");
+    assert!(rows.len() >= 10, "{path}: {} rows", rows.len());
+    let on_one_line = |text: &str| text.replace('\n', " ");
+    let row = |row: Vec<String>| match &row[..] {
+        [_, theirs, ours] => (on_one_line(theirs), on_one_line(ours)),
+        other => panic!("{path}: a row of {} texts", other.len()),
+    };
+    rows.into_iter().map(row).collect()
+}
+
+/// The edits of the schema's descriptions (`crates/schema/src/said_otherwise.rs`), reflow2's words and flo2-core's: each
+/// row there is the places it is made, then these two.
+fn schemas_edits() -> Vec<(String, String)> {
+    let rows = rows_of("schema/src/said_otherwise.rs", "SAID_OTHERWISE");
+    assert!(rows.len() > 100, "{} rows", rows.len());
+    let row = |mut row: Vec<String>| {
+        assert!(row.len() >= 3, "a row of {} texts", row.len());
+        let ours = row.pop().unwrap();
+        (row.pop().unwrap(), ours)
+    };
+    rows.into_iter().map(row).collect()
 }
 
 fn names(v: &Value) -> Vec<String> {
@@ -439,6 +457,8 @@ impl AsHere {
         Self {
             pairs,
             link_edits: edits("tools/src/link_tools.rs"),
+            schemas: schemas_edits(),
+            schemas_met: Mutex::default(),
             served: tools
                 .iter()
                 .map(|t| t["name"].as_str().unwrap().into())
@@ -456,6 +476,17 @@ impl AsHere {
     /// The rows of the calls answered otherwise.
     pub fn calls(&self) -> &[Value] {
         &self.calls
+    }
+
+    /// How many edits of the schema's descriptions there are, and the ones met since this was last asked.
+    pub fn schemas_met(&self) -> (usize, BTreeSet<usize>) {
+        let met = std::mem::take(&mut *self.schemas_met.lock().unwrap());
+        (self.schemas.len(), met)
+    }
+
+    /// reflow2's words for an edit of the schema's descriptions, to name one.
+    pub fn schemas_words(&self, edit: usize) -> &str {
+        &self.schemas[edit].0
     }
 
     fn met(&mut self, rule: &'static str) {
@@ -479,6 +510,12 @@ impl AsHere {
     /// reflow2's words as flo2-core says them.
     pub fn words(&self, theirs: &str) -> String {
         let mut said = theirs.to_string();
+        for (n, (theirs, ours)) in self.schemas.iter().enumerate() {
+            if said.contains(theirs.as_str()) {
+                said = said.replace(theirs.as_str(), ours);
+                self.schemas_met.lock().unwrap().insert(n);
+            }
+        }
         for (theirs, ours) in &self.pairs {
             if said.contains(theirs.as_str()) {
                 said = said.replace(theirs.as_str(), ours);
@@ -1113,7 +1150,14 @@ impl AsHere {
         }
         let mut found: Vec<String> = difference(&a, &b, "").into_iter().collect();
         let held = b.get("budget").is_some() || args.get("budget_chars").is_some();
-        if !found.is_empty() && held && shape(&a) == shape(&b) {
+        if tool == "describe_schema" && !found.is_empty() && held {
+            found = self.texts_cut_alike(
+                (&a, &b),
+                [&a, &b].map(|reply| reply.get("budget").is_some()),
+                "",
+            );
+        }
+        if !found.is_empty() && held && tool != "describe_schema" && shape(&a) == shape(&b) {
             self.met("cut to another size");
             return Vec::new();
         }
@@ -1121,6 +1165,72 @@ impl AsHere {
             found.extend(difference(&a_notes, &b_notes, "the notes"));
         }
         found
+    }
+
+    /// Where two answers held to a size differ in more than where a text is cut: each text the same, or cut by one or
+    /// both, and then the same as far as both go, an edit reflow2's cut runs through read as far as it goes.
+    fn texts_cut_alike(
+        &mut self,
+        (a, b): (&Value, &Value),
+        shortened: [bool; 2],
+        at: &str,
+    ) -> Vec<String> {
+        match (a, b) {
+            (Value::Object(x), Value::Object(y)) => {
+                let names: BTreeSet<&String> = x.keys().chain(y.keys()).collect();
+                let names = names.into_iter().filter(|name| *name != "budget");
+                let none = Value::Null;
+                let inner = |map: &'_ Map<String, Value>, name: &str| {
+                    map.get(name).cloned().unwrap_or(none.clone())
+                };
+                names
+                    .flat_map(|name| {
+                        self.texts_cut_alike(
+                            (&inner(x, name), &inner(y, name)),
+                            shortened,
+                            &format!("{at}.{name}"),
+                        )
+                    })
+                    .collect()
+            }
+            // Shorter words leave room for another row: the rows both give are the same, and only a list a budget
+            // shortened gives fewer.
+            (Value::Array(x), Value::Array(y))
+                if x.len() == y.len() || shortened[usize::from(x.len() > y.len())] =>
+            {
+                if x.len() != y.len() {
+                    self.met("cut to another size");
+                }
+                let pairs = x.iter().zip(y).enumerate();
+                pairs
+                    .flat_map(|(n, (x, y))| {
+                        self.texts_cut_alike((x, y), shortened, &format!("{at}[{n}]"))
+                    })
+                    .collect()
+            }
+            (Value::String(x), Value::String(y))
+                if x != y && (x.ends_with('…') || y.ends_with('…')) =>
+            {
+                let (x, y) = (x.trim_end_matches('…'), y.trim_end_matches('…'));
+                let alike = |x: &str, y: &str| x.starts_with(y) || y.starts_with(x);
+                let through_an_edit = || {
+                    let mut edits = self.schemas.iter().chain(&self.pairs);
+                    edits.any(|(theirs, ours)| {
+                        let starts = y.char_indices().map(|(n, _)| n);
+                        starts.into_iter().any(|n| {
+                            let ends = theirs.starts_with(&y[n..]) && x.is_char_boundary(n);
+                            ends && x.get(..n) == Some(&y[..n]) && alike(&x[n..], ours)
+                        })
+                    })
+                };
+                if alike(x, y) || through_an_edit() {
+                    self.met("cut to another size");
+                    return Vec::new();
+                }
+                difference(a, b, at).into_iter().collect()
+            }
+            _ => difference(a, b, at).into_iter().collect(),
+        }
     }
 
     /// A hint's end-of-batch step named once in a batch, as reflow2 names it where its design keeps a usage file, which

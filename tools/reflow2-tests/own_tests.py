@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from follow import Follower, TestFile
-from program import Folder, written
+from program import Folder, Once, compact, written
 from reflow2_source import CAPTURED, Source, all_tools, kept_tools, tests
 
 ABOUT = (
@@ -66,10 +66,6 @@ class Context:
             entry = json.loads(source.read(path))
             if entry.get("annotations", {}).get("readOnlyHint"):
                 self.reads.add(entry["name"])
-
-
-def compact(value):
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def without(value, dropped):
@@ -137,32 +133,6 @@ def chosen(found):
             seen |= new
             kept.append(design)
     return sorted(kept, key=lambda design: design["test"])
-
-
-class Once:
-    """Whatever a file would say twice, said once."""
-
-    def __init__(self):
-        self.parts, self.places = [], {}
-
-    def _part(self, value):
-        key = compact(value)
-        if key not in self.places:
-            self.places[key] = len(self.parts)
-            self.parts.append(value)
-        return {"#": self.places[key]}
-
-    def fold(self, value):
-        if isinstance(value, dict):
-            folded = {name: self.fold(inner) for name, inner in value.items()}
-            record = "properties" in value and ("node_id" in value or "edge_type" in value)
-            long = len(folded) > 1 and len(compact(folded)) > 260
-            return self._part(folded) if record or long else folded
-        if isinstance(value, list):
-            return [self.fold(inner) for inner in value]
-        if isinstance(value, str) and len(value) > 200:
-            return self._part(value)
-        return value
 
 
 def main():

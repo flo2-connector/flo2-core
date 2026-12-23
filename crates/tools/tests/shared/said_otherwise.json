@@ -449,26 +449,6 @@
           "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
           "theirs": "To retire a node, follow retire-from-design.",
           "ours": "To retire a node, draw OBSOLETES to it from an accepted Decision with `create_edge`."
-        },
-        {
-          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
-          "theirs": "a small case where its bound fails (work-a-proof-hole).",
-          "ours": "a small case where its bound fails."
-        },
-        {
-          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
-          "theirs": "The retire-from-design skill (/retire-from-design) walks it, and asks the question that decides it: was this ever true?",
-          "ours": "The question that decides it: was this ever true?"
-        },
-        {
-          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
-          "theirs": "the `why` skill's interview of a system's designer",
-          "ours": "an interview of a system's designer"
-        },
-        {
-          "why": "the skill is not kept (interface 10, rule 7; 2026-12-22).",
-          "theirs": "by its own description, the parallel-work skill says release at checkout, and on a",
-          "ours": "by its own description, and on a"
         }
       ]
     }
