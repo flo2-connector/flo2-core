@@ -124,6 +124,15 @@ pub async fn bind(http: &str) -> Result<tokio::net::TcpListener, String> {
         .map_err(|e| format!("could not bind {http}\n\nCaused by:\n    {e}"))
 }
 
+/// Have what is written on a connection sent as it is written. An answer is written in two parts, the head with the
+/// stream's first event and then the event that holds the reply, and unless told otherwise the system keeps a second
+/// small part back until the client has acknowledged the first, which a client puts off for up to 40 milliseconds. On
+/// a connection used again, as the gateway uses its own, most answers took 41 milliseconds and 1 to 3 without it
+/// (docs/checks.md, section 5). A connection that cannot be told is served all the same.
+fn sent_at_once(stream: &tokio::net::TcpStream) {
+    let _ = stream.set_nodelay(true);
+}
+
 /// Say what is under the folder, listen, say where, and answer every request until the first stop signal; then
 /// stop as choice R6 and reflow2's `drain.rs` stop (`stopping.rs`): no new connection, the requests in progress let
 /// finish within the grace, every session and stream ended with each call still running stopped, every design
@@ -187,6 +196,7 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
             accepted = listener.accept() => {
                 let (stream, _) =
                     accepted.map_err(|e| format!("failed to accept an HTTP connection: {e}"))?;
+                sent_at_once(&stream);
                 let (door, counted) = (door.clone(), work.clone());
                 let service = hyper::service::service_fn(move |request: Request<hyper::body::Incoming>| {
                     let (door, work) = (door.clone(), counted.clone());
@@ -1642,6 +1652,23 @@ mod tests {
             read_text(*failed).await,
             "Failed to read request body: the connection was reset"
         );
+    }
+
+    // ---- a connection ----
+
+    #[tokio::test]
+    async fn what_is_written_on_a_connection_is_sent_at_once() {
+        let listener = bind("127.0.0.1:0").await.unwrap();
+        let client = tokio::net::TcpStream::connect(listener.local_addr().unwrap());
+        let (client, accepted) = tokio::join!(client, listener.accept());
+        let _client = client.unwrap();
+        let (stream, _) = accepted.unwrap();
+        assert!(
+            !stream.nodelay().unwrap(),
+            "the system keeps small parts back unless told"
+        );
+        sent_at_once(&stream);
+        assert!(stream.nodelay().unwrap());
     }
 
     // ---- layer 5 ----
