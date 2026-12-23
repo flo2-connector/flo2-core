@@ -1613,6 +1613,70 @@ fn a_pinned_design_is_read_when_the_gateway_lists_it_and_said_not_to_have_been_w
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// Interface 8, sections 2 and 3 (build 8, step 12): hosted, no path is ever opened, whatever a pin says. A design that
+/// came with a pin naming an export file of this machine, there and readable, says nothing of what the file holds: the
+/// pinned design is not looked at, a search asked to be over it is over this design alone, its mark means nothing,
+/// `member` is refused, and a link into it is drawn unlooked for. On a person's own machine each of these reads the
+/// file (`reflow2_local_pins.rs`).
+#[cfg(feature = "rocksdb")]
+#[test]
+fn hosted_no_path_a_pin_names_is_ever_opened() {
+    let (dir, root, run_dir) = root_and_run("no-path");
+    let a = make(&root, "first", &run_dir);
+    let pinned = "bbbbbbbbbbbbbbbb";
+    let file = dir.join("pinned.json");
+    let valve = json!({"name": "The valve", "statement": "The valve opens."});
+    let held = json!({"graph_id": pinned, "edges": [],
+        "nodes": [{"node_type": "Requirement", "node_id": "req:valve", "properties": valve}]});
+    std::fs::write(&file, held.to_string()).unwrap();
+    for gateway in [&[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")][..], &[]] {
+        let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], gateway);
+        let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
+        let meta = json!({"reflow2/readable_graph_ids": [a, pinned]});
+        let ask = |id, tool: &str, args: Value| session.call_with(id, tool, args, meta.clone());
+        let pin = json!({"name": "valve", "resource_type": "design-dependency", "version": "v1",
+            "dependency_graph_id": pinned, "design_export": file.to_string_lossy(), "design_export_hash": "sha256:1"});
+        let own = json!({"name": "The pump", "statement": "The pump starts."});
+        let nodes = json!([
+            {"node_type": "Resource", "node_id": "dep:b", "properties": pin},
+            {"node_type": "Requirement", "node_id": "req:pump", "properties": own},
+        ]);
+        let brought = json!({"document": {"graph_id": a, "nodes": nodes, "edges": []}});
+        data(&ask(2, "import_graph", brought));
+
+        let status = data(&ask(3, "upstream_status", json!({})));
+        assert_eq!(status["findings"][0]["kind"], "not_observed", "{status}");
+        let query = json!({"query": "valve", "tracked_designs": true});
+        let found = data(&ask(4, "search_design", query));
+        let note = found["tracked_note"].as_str().unwrap();
+        assert!(
+            note.contains("does not read the export file a pin names"),
+            "{note}"
+        );
+        assert!(found.get("read_from").is_none(), "{found}");
+        assert!(!found["hits"].to_string().contains("req:valve"), "{found}");
+        let marked = json!({"id": format!("{pinned}:req:valve")});
+        assert_eq!(data(&ask(5, "get_node", marked))["node"], Value::Null);
+        let refused = ask(6, "get_node", json!({"id": "req:valve", "member": pinned}));
+        assert!(
+            refused
+                .to_string()
+                .contains("honoured only through a hub's address"),
+            "{refused}"
+        );
+        let link = json!({"relation": "DEPENDS_ON", "other_design": pinned, "other_id": "req:none",
+            "evidence": "The pump needs it."});
+        let drawn = data(&ask(
+            7,
+            "review_relations",
+            json!({"node_id": "req:pump", "links": [link]}),
+        ));
+        assert_eq!(drawn["state"], "linked", "{drawn}");
+        drop(hosted);
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// Interface 8, sections 3 and 4, over HTTP (build 8, step 3): behind the gateway, a call to a design it sent a list
 /// of members with is a hub's. Its list of tools is the hub's form; a read runs on the hub and each member the call
 /// may read, with room for two open designs and three members, and one not listed readable is named and not opened;

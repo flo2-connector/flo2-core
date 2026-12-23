@@ -2052,9 +2052,11 @@ designs holding steps of reasoning differ only in that leg; 990 arrival comparis
 steps, on counts and the shape of reflow2's sentence alone: that design pins another at a server and holds two
 releases under ids that begin with the pinned design's id and a colon; reflow2 reads such an id as a call aimed at
 the pinned design, for every tool and whether or not the design holds the record (its `service/tracked.rs`), and
-with no export file to read it refuses. The routing is not carried here (detailed design 12, section 7), so the
-release is read; the difference is a row of interface 10, section 8, the comparison counts it apart as
-`aimed_at_a_pin`, and the capture's last design pins it. Nothing differs unexplained.
+with no export file to read it refuses. The routing was not carried here, so the release was read; the comparison
+counts it apart as `aimed_at_a_pin`, and the capture's last design pins it. Nothing differs unexplained. Since
+2026-12-22 (build 8, step 12) the program aims such a call as reflow2 does, on a person's own machine, before the
+handler (detailed design 12, "A design that pins others"); the replay of these captures calls the handler itself, and
+still reads the release. Sent with `member` as null, the call reads the record this design holds, in both programs.
 
 **Step 15, the choices in doubt and the repairs (2026-12-15).** `reports/doubt.rs` and `reports/repair.rs` are
 reflow2's `doubt.rs` and `repair.rs`, with its words and its field names; `tools` serves them as `choices_in_doubt`

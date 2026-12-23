@@ -11,17 +11,26 @@
 //! the walk on through the call's finder, and the handler is then handed what was found. No handler is handed the
 //! finder for it.
 //!
+//! On a person's own machine there is no hub, and a design that pins others stands in for one, for reading only (build 8,
+//! step 12): a read that names a pinned design runs on that design's export, and `search_design` with
+//! `tracked_designs` on this design and each one it pins. The finder gives each, read from its file, as it gives a
+//! hub's member. A read that names none runs here alone, and so does every write that names none.
+//!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/view.rs` (`serve`, `serve_in_view`, `route`,
-//! `on_member`, `budget_for`, `within_budget`, `noted`, `reply_value`, `view_result`).
+//! `on_member`, `budget_for`, `within_budget`, `noted`, `reply_value`, `view_result`) and `service/tracked.rs` (`serve`,
+//! `route`, `search`).
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
-use hub::aim::{Aim, Asked, MEMBER, aim, member_sent, take_marks_off};
+use hub::aim::{
+    Aim, AimAtPins, Asked, MEMBER, aim, aim_at_pins, member_sent, pinned_not_read, take_marks_off,
+};
 use hub::clock::Clock;
 use hub::finder::{Held, Members, NotFound};
-use hub::together::{Answers, Its, Part, held_to, ran_on};
+use hub::pins::{MOST_READ, NotSearched, Pinned, Pins};
+use hub::together::{Answers, Its, Part, held_to, ran_on, read_from_its_export};
 use hub::walk::{Carried, Walks, carry_on, walks_of_a_call};
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, ContentBlock};
@@ -41,6 +50,12 @@ const SEARCH: &str = "search_design";
 /// The tool that gives the whole of a document unless a size is named: it is held to a size only then.
 const WHOLE_UNLESS_A_SIZE_IS_NAMED: &str = "get_instructions";
 
+/// The argument that asks a search to be over the pinned designs too.
+const TRACKED: &str = "tracked_designs";
+
+/// The one tool that reads the design and yet writes, when it is given a path: a file.
+const WRITES_A_FILE: &str = "export_graph";
+
 /// The argument a tool takes a time of its own by (`loop_status`), which a hub's clock follows.
 const TIME: &str = "time_budget_ms";
 
@@ -51,6 +66,16 @@ pub(crate) enum To {
     Here,
     /// The same, and the reply says that a hub was asked for and why this program serves none.
     HubNotServed(&'static str),
+    /// The same, with a note on the reply: `member` named the design itself, on a person's own machine.
+    Noted(String),
+    /// One pinned design, read from its export at `path`, with the ids the call passed that carried its mark.
+    Pinned {
+        id: String,
+        path: String,
+        passed: BTreeSet<String>,
+    },
+    /// A search of the design the call came to and of each design it pins, on a person's own machine.
+    EveryPin(Pins),
     /// The hub's own design alone, with a note on the reply.
     Hub(String),
     /// One member, with the ids the call passed that carried its mark.
@@ -73,6 +98,12 @@ pub(crate) enum Sent {
     },
     /// On a design that is no hub, or that this program serves as none.
     Alone,
+    /// On a person's own machine, where a design may pin others: the member named, when one is, and the pins, which
+    /// are read only when they matter.
+    OwnMachine {
+        member: Option<String>,
+        pins: Option<Pins>,
+    },
 }
 
 /// Stage 1's look at `member`: taken out of the arguments, and refused where it is not an id, or where there is no
@@ -88,8 +119,19 @@ pub(crate) fn take_member(
         let member = member_sent(args.take(MEMBER)).map_err(bad)?;
         return Ok(Sent::ToAHub { member, members });
     }
+    // Where a pin may be a way to another design: a tool there is not is one design's to refuse, as in reflow2.
+    let may_aim = facts.hub_not_served.is_none()
+        && connection.way == WayOfRunning::OwnMachine
+        && tools::served::find(tool).is_some();
     let Some(sent) = args.take(MEMBER) else {
-        return Ok(Sent::Alone);
+        return Ok(if may_aim {
+            Sent::OwnMachine {
+                member: None,
+                pins: None,
+            }
+        } else {
+            Sent::Alone
+        });
     };
     if let Some(why) = facts.hub_not_served {
         return match member_sent(Some(sent)).map_err(bad)? {
@@ -100,13 +142,87 @@ pub(crate) fn take_member(
         };
     }
     // With no list of members, reflow2 reads the argument on a person's own machine, where it may name a design this
-    // one pins, and on a server of many refuses it unread. Neither names a design here (interface 10, section 8), but
-    // what each says of an argument that names none is kept.
-    let read = connection.way == WayOfRunning::OwnMachine && tools::served::find(tool).is_some();
-    if read && member_sent(Some(sent)).map_err(bad)?.is_none() {
-        return Ok(Sent::Alone);
+    // one pins, and on a server of many refuses it unread. Sent as null it is no aim at all there, and nothing else of
+    // the call is looked at for one; and a design that pins none has nothing to aim at.
+    if may_aim {
+        let Some(member) = member_sent(Some(sent)).map_err(bad)? else {
+            return Ok(Sent::Alone);
+        };
+        if let Some(pins) = pins_of(facts)? {
+            return Ok(Sent::OwnMachine {
+                member: Some(member),
+                pins: Some(pins),
+            });
+        }
     }
     Err(Ok(refused_before_running(hub::aim::no_hub(tool))))
+}
+
+/// The designs the one the call came to pins, on a person's own machine; `None` when it pins none.
+fn pins_of(facts: &CallFacts) -> Result<Option<Pins>, Answered> {
+    match facts.finder.pins() {
+        None => Ok(None),
+        Some(Ok(pins)) => Ok(Some(pins).filter(|pins| !pins.pinned.is_empty())),
+        Some(Err(why)) => Err(Err(ErrorData::internal_error(
+            format!("could not read this design's declared dependencies: {why}"),
+            None,
+        ))),
+    }
+}
+
+/// Stage 1 on a person's own machine: where a call runs on a design that may pin others. A search asked to be over
+/// them is looked for first, and its other arguments are never read for a mark; the arguments of a write that names no
+/// member are the design's own, whatever they begin with. Any other call's are walked once, their marks taken off, and
+/// `hub` says where.
+fn where_to_on_ones_own(
+    member: Option<String>,
+    pins: Option<Pins>,
+    tool: &Tool,
+    args: &mut Arguments,
+    facts: &CallFacts,
+    trace: &mut Trace,
+) -> Result<To, Answered> {
+    let name = tool.entry.name.as_str();
+    let writes = tool.access() == Access::Writes
+        || (name == WRITES_A_FILE && args.get("path").is_some_and(|path| !path.is_null()));
+    let tracked = name == SEARCH && args.get(TRACKED).and_then(Value::as_bool) == Some(true);
+    if member.is_none() && writes {
+        return Ok(To::Here);
+    }
+    let pins = match pins {
+        Some(pins) => pins,
+        None => match pins_of(facts)? {
+            Some(pins) => pins,
+            None => return Ok(To::Here),
+        },
+    };
+    if member.is_none() && tracked {
+        args.take(TRACKED);
+        return Ok(To::EveryPin(pins));
+    }
+    let members = pins.as_members();
+    let named = args.walk(1, trace, |args| take_marks_off(args, &members));
+    let asked = Asked {
+        tool: name,
+        writes,
+        stays: false,
+    };
+    let aimed = aim_at_pins(&asked, member.as_deref(), &named, &pins)
+        .map_err(|why| Err(ErrorData::invalid_params(why, None)))?;
+    Ok(match aimed {
+        AimAtPins::Here(None) => To::Here,
+        AimAtPins::Here(Some(note)) => To::Noted(note),
+        AimAtPins::Pinned(id) => {
+            // One export searched alone is no search of the pinned designs.
+            args.take(TRACKED);
+            let export = pins.named(&id).and_then(|pin| pin.read_at.export.clone());
+            To::Pinned {
+                id,
+                path: export.unwrap_or_default(),
+                passed: named.ids,
+            }
+        }
+    })
 }
 
 /// Stage 1: where the call runs. On a hub the arguments are walked once, their marks taken off and the members they
@@ -119,8 +235,12 @@ pub(crate) fn where_to(
     facts: &CallFacts,
     trace: &mut Trace,
 ) -> Result<To, Answered> {
-    let Sent::ToAHub { member, members } = sent else {
-        return Ok(facts.hub_not_served.map_or(To::Here, To::HubNotServed));
+    let (member, members) = match sent {
+        Sent::ToAHub { member, members } => (member, members),
+        Sent::Alone => return Ok(facts.hub_not_served.map_or(To::Here, To::HubNotServed)),
+        Sent::OwnMachine { member, pins } => {
+            return where_to_on_ones_own(member, pins, tool, args, facts, trace);
+        }
     };
     let named = args.walk(1, trace, |args| take_marks_off(args, &members));
     let asked = Asked {
@@ -173,6 +293,11 @@ impl Program {
                 let held = held.map_err(|why| not_found(id, &why))?;
                 return marked(*refused, id, passed, held.design());
             }
+            // And aimed at a pinned design, once its export is known to read.
+            (To::Pinned { id, passed, .. }, Err(refused)) => {
+                let held = pinned(tool, id, facts)?;
+                return marked(*refused, id, passed, held.design());
+            }
             (_, Err(refused)) => return *refused,
         };
         match to {
@@ -181,6 +306,15 @@ impl Program {
                 let note = hub::aim::alone(&design.id(), why);
                 noted(self.run_on(design, call, facts, trace), &note)
             }
+            To::Noted(note) => noted(self.run_on(design, call, facts, trace), &note),
+            To::Pinned { id, path, passed } => {
+                let held = pinned(tool, &id, facts)?;
+                let facts = facts.on_a_member(&id);
+                let answer = self.run_on(held.design(), call.only_reading(), &facts, trace);
+                let answer = marked(answer, &id, &passed, held.design());
+                noted(answer, &read_from_its_export(&id, &path))
+            }
+            To::EveryPin(pins) => self.on_every_pin(design, &call, facts, trace, &pins),
             To::Hub(note) => {
                 let mut call = call;
                 if let Some(mut walks) = walks(tool, facts, self.clock(&call, None)) {
@@ -289,13 +423,88 @@ impl Program {
             let (reply, sentence) = answers.by_design();
             return Ok(of_every_design(reply, &sentence));
         }
-        let tracked = call.args.get("tracked_designs").and_then(Value::as_bool);
+        let tracked = call.args.get(TRACKED).and_then(Value::as_bool);
         let reply = answers
             .merged_search((tracked == Some(true)).then_some(hub::together::TRACKED_DESIGNS));
         let size = call.general.budget_chars;
         let reply = hold_a_merged_search(reply, size.map_or(DEFAULT_REPLY_BUDGET_CHARS, whole));
         let sentence = answers.search_sentence(&reply);
         Ok(of_every_design(reply, &sentence))
+    }
+
+    /// `search_design` on the design the call came to, then on each design it pins whose export reads, one after
+    /// another and one held at a time, and the hits put in one list. At most [`MOST_READ`] exports are read. There is
+    /// no clock, as in reflow2: the files are this machine's own, and a call that is stopped reads no more of them.
+    fn on_every_pin(
+        &self,
+        design: &OpenDesign,
+        call: &Checked,
+        facts: &CallFacts,
+        trace: &mut Trace,
+        pins: &Pins,
+    ) -> Answered {
+        let own = self.run_on(design, call.clone(), facts, trace);
+        let mut parts = vec![(pins.here.as_str(), part(own))];
+        let mut searched: Vec<&Pinned> = Vec::new();
+        let mut unsearched: Vec<NotSearched> = Vec::new();
+        for (n, pin) in pins.pinned.iter().enumerate() {
+            let id = pin.design.as_str();
+            if n >= MOST_READ {
+                let why = format!(
+                    "this search reads at most {MOST_READ} pinned designs' exports, because each is a whole document \
+                     loaded for the call; search it with `{MEMBER}: \"{id}\"`"
+                );
+                unsearched.push(pin.not_searched("not_read", why));
+                continue;
+            }
+            match facts.finder.find(id, None) {
+                Ok(held) => {
+                    let facts = facts.on_a_member(id);
+                    let call = call.clone().only_reading();
+                    let answer = self.run_on(held.design(), call, &facts, trace);
+                    let answer = marked(answer, id, &BTreeSet::new(), held.design());
+                    parts.push((id, part(answer)));
+                    searched.push(pin);
+                }
+                Err(why) => {
+                    let (state, why) = state_of(&why);
+                    unsearched.push(pin.not_searched(state, why.to_string()));
+                }
+            }
+        }
+        let ids: Vec<String> = searched.iter().map(|pin| pin.design.clone()).collect();
+        let members = Members {
+            hub: pins.here.clone(),
+            readable: ids.clone(),
+            named: ids,
+            not_readable: Vec::new(),
+        };
+        let mut answers = Answers::new(SEARCH, &members, self.clock(call, None));
+        for (id, part) in parts {
+            answers.answered(id, part);
+        }
+        let (reply, sentence) = answers.over_pins(pins, &searched, unsearched);
+        Ok(of_every_design(reply, &sentence))
+    }
+}
+
+/// A pinned design, read from its export and held; or the refusal of the call that was aimed at it.
+fn pinned(
+    tool: &Tool,
+    id: &str,
+    facts: &CallFacts,
+) -> Result<Box<dyn Held<OpenDesign>>, ErrorData> {
+    facts.finder.find(id, None).map_err(|why| {
+        let (state, why) = state_of(&why);
+        ErrorData::invalid_params(pinned_not_read(&tool.entry.name, id, state, why), None)
+    })
+}
+
+/// reflow2's state for a pinned design that was not read, and why.
+fn state_of(why: &NotFound) -> (&'static str, &str) {
+    match why {
+        NotFound::NotRead { state, why } => (state, why),
+        other => ("unreadable", other.words()),
     }
 }
 
@@ -364,7 +573,9 @@ fn found(
 /// where a design named by an argument could not be "read".
 fn not_found(member: &str, why: &NotFound) -> ErrorData {
     match why {
-        NotFound::NotHere(words) => ErrorData::invalid_params(words.clone(), None),
+        NotFound::NotHere(words) | NotFound::NotRead { why: words, .. } => {
+            ErrorData::invalid_params(words.clone(), None)
+        }
         NotFound::NotNow(words) | NotFound::NotInTime(words) => {
             let read = format!("design {member} could not be read right now: ");
             let words = words.strip_prefix(&read).map_or_else(

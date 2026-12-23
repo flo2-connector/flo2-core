@@ -2,18 +2,21 @@
 //! declares one and `upstream_status` says whether the design it names has moved since; and the pinned designs a
 //! search did not look in, named beside its answer (interface 8, rule 9).
 //!
-//! **A pinned design is read through the finder and no other way** (interface 8, rule 1): by its id, as a read view
-//! of what the server holds, and its content fingerprint is worked out from that by `exchange` (choice H4). No file
-//! a pin names is opened and no address is fetched. A design the finder does not give is said to be not looked at,
-//! with why, in reflow2's own finding for something nobody could look at (`not_observed`); it is never read as
-//! unchanged. On a person's own machine the finder gives none.
+//! **A pinned design is read through the finder and no other way** (interface 8, rule 1). Hosted, by its id, as a
+//! read view of what the server holds, and its content fingerprint is worked out from that by `exchange` (choice H4);
+//! a design the finder does not give is said to be not looked at, with why, in reflow2's own finding for something
+//! nobody could look at (`not_observed`). On a person's own machine, since build 8, step 12, from the export file its
+//! pin names, as reflow2 reads it: what the file holds is asked of the finder's [`Exports`], for this module opens no
+//! file, and a file that cannot be read is said in reflow2's states. No address is fetched on either. What nobody
+//! looked at is never read as unchanged.
 //!
 //! **One design is held at a time**, and let go before the next is asked for (choice H3).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/depends.rs` (`reconcile_upstream`, `upstream_targets` and
 //! their types), `crates/reflow2-mcp/src/tools/built.rs` (the two handlers) and `crates/reflow2-mcp/src/upstream.rs`
-//! (`MAX_UPSTREAMS_READ`, `not_read_note`, `pins_not_searched`, `not_searched_note`), in reflow2's words but where
-//! interface 10, section 8, names a difference.
+//! (`MAX_UPSTREAMS_READ`, `not_read_note`, `observe_one`, `pins_not_searched`, `not_searched_note`,
+//! `far_nodes_not_in_their_export`) and `service/tracked.rs` (`pins_of`, `read_document`, `not_searched_entry`), in
+//! reflow2's words but where interface 10, section 8, names a difference.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
@@ -26,14 +29,14 @@ use kinds::common::pin::{Pin, WatchedAt, declare, interfaces_not_here, may_decla
 use kinds::requirement::handoff::{Received, Sent, received, sent};
 use serde::{Deserialize, Serialize};
 
-use crate::finder::{CALL_TIME, Finder};
+use crate::finder::{CALL_TIME, Exports, Finder, Members, NotFound, Unread};
 
 /// How long a declaration waits for the design it pins to open. It asks while its batch is open, so every other
 /// writer of this design waits with it; half of what another write waits for its turn, so none is turned away for it.
 const DECLARE_WAIT: Duration = Duration::from_secs(5);
 
-/// How many pinned designs one pass reads (reflow2's `MAX_UPSTREAMS_READ`): each is read whole.
-const MOST_READ: usize = 16;
+/// How many pinned designs one pass, or one search, reads (reflow2's `MAX_UPSTREAMS_READ`): each is read whole.
+pub const MOST_READ: usize = 16;
 
 /// The finding of a pinned design nobody could look at, and the state a baseline not taken is in.
 const NOT_OBSERVED: &str = "not_observed";
@@ -41,6 +44,10 @@ const NOT_OBSERVED: &str = "not_observed";
 /// Why a pin that names no design's id is read nowhere.
 const NAMES_NO_ID: &str =
     "This pin names no design's id (`graph_id`), and a pinned design is read only by its id.";
+
+/// Why, on a person's own machine, nobody looked at a design watched at a server.
+const FETCHES_NOTHING: &str = "This program fetches no design from a server: watch it here by its export \
+                               (`design_export`), or ask through a hub of the server that holds it.";
 
 /// `external_dependency`'s arguments (reflow2's `ExternalDependencyReq`).
 #[derive(Debug, Clone, Deserialize)]
@@ -88,20 +95,58 @@ pub struct Declaration {
     /// Of a design watched at an address: its baseline, taken or not.
     pub address_baseline: Option<Baseline>,
     /// Of a design watched at an export's path: its baseline when it was not taken. reflow2 has no such field: it
-    /// reads the file, and says nothing when it cannot.
+    /// says nothing of a file it cannot read.
     pub export_baseline: Option<Baseline>,
 }
 
 /// Why a pinned design was not looked at.
 enum NotLooked {
-    /// The finder did not give it, or what it gave could not be read: why, in words.
-    Because(String),
+    /// The finder did not give it, or what it gave could not be read: the finding that says so, and why, in words.
+    Because(Unseen),
     /// The call was stopped, so the whole answer ends here.
     Stopped(GraphError),
 }
 
+/// Why nothing was seen of a pinned design.
+struct Unseen {
+    /// `not_observed`; or, of an export file, `missing` or `unreadable`.
+    state: &'static str,
+    /// Why, for a watch: nothing where reflow2's finding says it all.
+    why: String,
+    /// Why, for a declaration.
+    declared: String,
+}
+
+impl Unseen {
+    /// Nobody could look, and this is why.
+    fn nobody_looked(why: String) -> Self {
+        Self {
+            state: NOT_OBSERVED,
+            declared: why.clone(),
+            why,
+        }
+    }
+
+    /// The export file at `path` could not be read.
+    fn of_a_file(unread: &Unread, path: &str) -> Self {
+        Self {
+            state: unread.state(),
+            why: unread
+                .own_words()
+                .map(|why| format!("Why: {why}."))
+                .unwrap_or_default(),
+            declared: match unread {
+                Unread::Missing => format!("there is no file at {path}."),
+                _ => format!("{}.", unread.words(path)),
+            },
+        }
+    }
+}
+
 /// What was seen in a pinned design.
 struct Seen {
+    /// The design it is: the pin's own, unless an export file said another.
+    graph_id: Option<String>,
     content_hash: String,
     records: usize,
     /// Of the records asked after, the ones it does not hold.
@@ -109,22 +154,27 @@ struct Seen {
 }
 
 /// Look at the design a pin names, through the finder, and let it go: its fingerprint, and which of the records
-/// `asked` after it does not hold.
+/// `asked` after it does not hold. On a person's own machine it is the export file the pin names that is looked at,
+/// whatever design the pin says it holds, as reflow2 looks at it; elsewhere it is the design of the id the pin names,
+/// whatever place the pin says.
 fn look(
     others: &dyn Finder<View>,
     pin: &Pin,
     by: Instant,
     asked: &[&str],
 ) -> Result<Seen, NotLooked> {
+    if let Some(exports) = others.exports() {
+        return look_at_its_export(exports, pin, asked);
+    }
+    let nobody = |why: String| NotLooked::Because(Unseen::nobody_looked(why));
     let Some(id) = stated(&pin.graph_id) else {
-        return Err(NotLooked::Because(NAMES_NO_ID.into()));
+        return Err(nobody(NAMES_NO_ID.into()));
     };
     let held = others
         .find(id, Some(by))
-        .map_err(|why| NotLooked::Because(why.words().to_string()))?;
+        .map_err(|why| nobody(why.words().to_string()))?;
     let view = held.design();
-    let could_not =
-        |e: String| NotLooked::Because(format!("design {id} could not be read right now: {e}"));
+    let could_not = |e: String| nobody(format!("design {id} could not be read right now: {e}"));
     let content = exchange::fingerprint(view, id).map_err(|e| match e {
         exchange::ExchangeError::Graph(e @ GraphError::Stopped) => NotLooked::Stopped(e),
         e => could_not(e.to_string()),
@@ -145,9 +195,33 @@ fn look(
         }
     }
     Ok(Seen {
+        graph_id: None,
         content_hash: content.content_hash,
         records: content.records,
         gone,
+    })
+}
+
+/// [`look`], on a person's own machine.
+fn look_at_its_export(exports: &dyn Exports, pin: &Pin, asked: &[&str]) -> Result<Seen, NotLooked> {
+    let Some(path) = stated(&pin.design_export) else {
+        return Err(NotLooked::Because(Unseen::nobody_looked(
+            FETCHES_NOTHING.into(),
+        )));
+    };
+    let exported = exports.read(path).map_err(|unread| match unread {
+        Unread::Stopped => NotLooked::Stopped(GraphError::Stopped),
+        unread => NotLooked::Because(Unseen::of_a_file(&unread, path)),
+    })?;
+    Ok(Seen {
+        graph_id: Some(exported.graph_id.clone()),
+        content_hash: exported.content_hash.clone(),
+        records: exported.ids.len(),
+        gone: asked
+            .iter()
+            .filter(|id| !exported.ids.contains(**id))
+            .map(ToString::to_string)
+            .collect(),
     })
 }
 
@@ -170,21 +244,32 @@ fn take_baseline(
             },
         )),
         Err(NotLooked::Stopped(e)) => Err(e.into()),
-        Err(NotLooked::Because(why)) => Ok((
-            None,
-            Baseline {
-                taken: false,
-                fingerprint: None,
-                graph_id: None,
-                nodes: None,
-                state: Some(NOT_OBSERVED),
-                note: Some(format!(
-                    "No baseline was taken: nobody looked at the design watched at {place}. {why} The watch is \
-                     recorded. upstream_status will report `{NOT_OBSERVED}` until the design is reached, then \
-                     `never_seen` until you re-declare to take the baseline."
-                )),
-            },
-        )),
+        Err(NotLooked::Because(Unseen {
+            state, declared, ..
+        })) => {
+            let (why, until) = if state == NOT_OBSERVED {
+                (
+                    format!("nobody looked at the design watched at {place}. {declared}"),
+                    "the design is reached",
+                )
+            } else {
+                (declared, "the file reads")
+            };
+            Ok((
+                None,
+                Baseline {
+                    taken: false,
+                    fingerprint: None,
+                    graph_id: None,
+                    nodes: None,
+                    state: Some(state),
+                    note: Some(format!(
+                        "No baseline was taken: {why} The watch is recorded. upstream_status will report `{state}` \
+                         until {until}, then `never_seen` until you re-declare to take the baseline."
+                    )),
+                },
+            ))
+        }
     }
 }
 
@@ -284,10 +369,11 @@ pub fn external_dependency(
 /// `UpstreamFinding`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct UpstreamFinding {
-    /// Of a pin's watch: `moved`, `unchanged`, `never_seen`, `not_observed` or `not_watched`. Of how the design
-    /// stands to this one: `relation_not_stated` or `no_interface_to_follow`. Of a link:
-    /// `link_into_undeclared_design`, `link_far_end_stale`, `link_far_end_unreachable`, `link_far_end_moved` or
-    /// `link_unbaselined`. Of what was sent here: `received_waiting`.
+    /// Of a pin's watch: `moved`, `unchanged`, `never_seen`, `not_observed` or `not_watched`; and of one at an export
+    /// file, `missing`, `unreadable` or `graph_id_mismatch`. Of how the design stands to this one:
+    /// `relation_not_stated` or `no_interface_to_follow`. Of a link: `link_into_undeclared_design`,
+    /// `link_far_end_stale`, `link_far_end_unreachable`, `link_far_end_moved` or `link_unbaselined`. Of what was sent
+    /// here: `received_waiting`.
     pub kind: &'static str,
     /// The pin's id, or the reference's.
     pub dependency: String,
@@ -344,7 +430,7 @@ pub struct UpstreamReport {
 }
 
 /// What a pass over the watched pins saw, by the pin's id: a pin the pass had no room for is not in it.
-type Looked = BTreeMap<String, Result<Seen, String>>;
+type Looked = BTreeMap<String, Result<Seen, Unseen>>;
 
 /// Has a design this one depends on moved since it was declared (reflow2's `upstream_status`)? Each watched pin's
 /// design, at most [`MOST_READ`], is looked at through the finder under the call's one clock, counted from when it
@@ -375,7 +461,7 @@ pub fn upstream_status(
 
     let mut findings: Vec<UpstreamFinding> = declared
         .iter()
-        .filter_map(|pin| of_the_watch(pin, looked.get(&pin.id)))
+        .filter_map(|pin| of_the_watch(pin, looked.get(&pin.id), others.exports().is_some()))
         .collect();
     let note = the_note(&declared, watched.len(), &findings);
     let record_state: BTreeMap<String, &'static str> = findings
@@ -469,7 +555,12 @@ fn on_the_pin(pin: &Pin, kind: &'static str, detail: String) -> UpstreamFinding 
 
 /// What a pin's watch came to. A pin that names no design and nowhere to watch one is a code dependency, of which
 /// nothing is said; one that names a design and nowhere to watch it is the silence worth reporting.
-fn of_the_watch(pin: &Pin, looked: Option<&Result<Seen, String>>) -> Option<UpstreamFinding> {
+/// `reads_exports` when a path a pin names is read here, so one may be offered.
+fn of_the_watch(
+    pin: &Pin,
+    looked: Option<&Result<Seen, Unseen>>,
+    reads_exports: bool,
+) -> Option<UpstreamFinding> {
     let name = &pin.name;
     let Some(watch) = pin.watch() else {
         let design = stated(&pin.graph_id)?;
@@ -478,7 +569,13 @@ fn of_the_watch(pin: &Pin, looked: Option<&Result<Seen, String>>) -> Option<Upst
             "not_watched",
             format!(
                 "'{name}' names the reflow2 design '{design}' but gives nowhere to watch it, so nothing here can tell \
-                 you when it moves. Declare `design_address`: the server that holds that design."
+                 you when it moves. Declare `design_address`: the server that holds that design.{}",
+                if reads_exports {
+                    " For a design still kept beside its repository, `design_export` pointing at its committed export \
+                     also works."
+                } else {
+                    ""
+                }
             ),
         ));
     };
@@ -493,9 +590,39 @@ fn of_the_watch(pin: &Pin, looked: Option<&Result<Seen, String>>) -> Option<Upst
     );
     let seen = match looked {
         None => return Some(finding(NOT_OBSERVED, nobody_looked)),
-        Some(Err(why)) => return Some(finding(NOT_OBSERVED, format!("{nobody_looked} {why}"))),
+        Some(Err(Unseen { state, why, .. })) => {
+            // Said after reflow2's own sentence, where it says more.
+            let detail = match *state {
+                NOT_OBSERVED => nobody_looked,
+                "missing" => format!(
+                    "'{name}' is declared to be watched at {place} and there is no file there. Either the upstream \
+                     moved its record or the pointer is wrong."
+                ),
+                _ => format!(
+                    "What is at {place} is not a readable reflow2 export, so '{name}' cannot be watched from there."
+                ),
+            };
+            let detail = if why.is_empty() {
+                detail
+            } else {
+                format!("{detail} {why}")
+            };
+            return Some(finding(state, detail));
+        }
         Some(Ok(seen)) => seen,
     };
+    // A file that holds another design: compared, the two would always disagree.
+    if let (Some(want), Some(got)) = (stated(&pin.graph_id), seen.graph_id.as_deref())
+        && want != got
+    {
+        return Some(finding(
+            "graph_id_mismatch",
+            format!(
+                "'{name}' is declared against design '{want}' but the export at {place} belongs to '{got}'. Watching \
+                 it would compare two different designs and always disagree."
+            ),
+        ));
+    }
     Some(match watch.baseline {
         None => finding(
             "never_seen",
@@ -533,7 +660,8 @@ fn of_the_watch(pin: &Pin, looked: Option<&Result<Seen, String>>) -> Option<Upst
 /// The report's sentence on the watches: "nothing is watched" and "nothing has moved" never look alike.
 fn the_note(declared: &[Pin], watched: usize, findings: &[UpstreamFinding]) -> String {
     let count = |kind: &str| findings.iter().filter(|f| f.kind == kind).count();
-    let (moved, unknown) = (count("moved"), count(NOT_OBSERVED));
+    let moved = count("moved");
+    let unknown = count(NOT_OBSERVED) + count("missing") + count("unreadable");
     if declared.is_empty() {
         "Nothing is declared, so nothing can be watched. This is \"nobody has said\", never \"depends on nothing\"."
             .to_string()
@@ -636,12 +764,12 @@ fn of_a_link(link: &Reference, declared: &[Pin], looked: &Looked) -> Option<Upst
         .unwrap_or("its record");
     let seen = match looked.get(&pin.id)? {
         Ok(seen) => seen,
-        Err(_) => {
+        Err(Unseen { state, .. }) => {
             return finding(
                 "link_far_end_unreachable",
                 format!(
                     "unreachable: design {design}'s record at {place} could not be read on this pass \
-                     ({NOT_OBSERVED}), so whether {far} ('{name}') is still there is unknown, never read as holding."
+                     ({state}), so whether {far} ('{name}') is still there is unknown, never read as holding."
                 ),
             );
         }
@@ -710,6 +838,9 @@ pub struct NotSearched {
     /// The pin's id here.
     pub dependency: String,
     pub read_at: ReadAt,
+    /// Of a search that was to look in it: `missing`, `unreadable`, `not_reached`, `nowhere` or `not_read`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<&'static str>,
     pub why: String,
 }
 
@@ -722,6 +853,19 @@ pub struct ReadAt {
     pub address: Option<String>,
 }
 
+fn trimmed(text: &Option<String>) -> Option<String> {
+    stated(text).map(|s| s.trim().to_string())
+}
+
+impl ReadAt {
+    /// Where `pin` says the design is: its export when it names one, and its server otherwise.
+    fn of(pin: &Pin) -> Self {
+        let export = trimmed(&pin.design_export);
+        let address = trimmed(&pin.design_address).filter(|_| export.is_none());
+        Self { export, address }
+    }
+}
+
 /// Every design this one pins that a search of this design did not look in, in the pins' order (reflow2's
 /// `pins_not_searched`): a pin that names a design by its id, since a library left unsearched is no design. Nothing
 /// is read. `is_there` says whether the export file a pin names is there: the caller looks, since `hub` touches no
@@ -730,15 +874,13 @@ pub fn not_searched<R: Reader + ?Sized>(
     reader: &R,
     is_there: impl Fn(&str) -> Option<bool>,
 ) -> Result<Vec<NotSearched>, GraphError> {
-    let trimmed = |text: &Option<String>| stated(text).map(|s| s.trim().to_string());
     let mut out = Vec::new();
     for pin in pins(reader)? {
         let Some(design) = trimmed(&pin.graph_id) else {
             continue;
         };
-        let export = trimmed(&pin.design_export);
-        let address = trimmed(&pin.design_address).filter(|_| export.is_none());
-        let why = match (&export, &address) {
+        let read_at = ReadAt::of(&pin);
+        let why = match (&read_at.export, &read_at.address) {
             (Some(path), _) => match is_there(path) {
                 None => "pinned by an export path, which a server holding many designs does not read; this search \
                          covered this design only"
@@ -764,7 +906,8 @@ pub fn not_searched<R: Reader + ?Sized>(
             design,
             name: pin.name,
             dependency: pin.id,
-            read_at: ReadAt { export, address },
+            read_at,
+            state: None,
             why,
         });
     }
@@ -784,4 +927,171 @@ pub fn not_searched_note(count: usize, through_a_hub: bool) -> String {
          and why it was not searched, so a hit missing here says nothing about them. Search each where it is held: its \
          own store, its export imported into a scratch store, or through a hub's address with `member`."
     )
+}
+
+// ---- the designs one pins, on a person's own machine ----------------------------------------------------------------
+
+/// A design this one pins by its id, as a call on a person's own machine may be aimed at it (reflow2's `Pin`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Pinned {
+    /// The pinned design's id.
+    pub design: String,
+    pub name: String,
+    /// The pin's id here.
+    pub dependency: String,
+    /// Where it could be read; neither when its pin names nowhere.
+    pub read_at: ReadAt,
+}
+
+impl Pinned {
+    /// The path of its export, once the file is known to hold this design; or reflow2's state for why it is not read,
+    /// and why (reflow2's `read_document`).
+    pub fn readable(&self, exports: &dyn Exports) -> Result<&str, NotFound> {
+        let not = |state, why| Err(NotFound::NotRead { state, why });
+        let Some(path) = self.read_at.export.as_deref() else {
+            return match self.read_at.address.as_deref() {
+                Some(address) => not(
+                    "not_reached",
+                    format!(
+                        "pinned at the server {address}; this reads committed exports on this machine and reaches no \
+                         server, so search that design where it is served, or pin it by its committed export"
+                    ),
+                ),
+                None => not(
+                    "nowhere",
+                    "pinned with nowhere to read it: the pin names neither an export nor an address".to_string(),
+                ),
+            };
+        };
+        let exported = match exports.read(path) {
+            Ok(exported) => exported,
+            Err(unread) => return not(unread.state(), unread.words(path)),
+        };
+        if exported.graph_id != self.design {
+            return not(
+                "unreadable",
+                format!(
+                    "the export at {path} holds design {}, not {} as the pin {} says, so it was not read as that \
+                     design; re-declare the pin with the right graph_id or export",
+                    exported.graph_id, self.design, self.dependency
+                ),
+            );
+        }
+        Ok(path)
+    }
+
+    /// It, as a search that was to look in it says it did not, with why.
+    pub fn not_searched(&self, state: &'static str, why: String) -> NotSearched {
+        NotSearched {
+            design: self.design.clone(),
+            name: self.name.clone(),
+            dependency: self.dependency.clone(),
+            read_at: self.read_at.clone(),
+            state: Some(state),
+            why,
+        }
+    }
+}
+
+/// The design a call came to on a person's own machine, and the designs it pins, each once, by the first pin that
+/// names it, in the pins' order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Pins {
+    /// The id of the design the call came to.
+    pub here: String,
+    pub pinned: Vec<Pinned>,
+}
+
+impl Pins {
+    /// Those of the design `here`, read through `reader` (reflow2's `pins_of`). A pin that names no design's id is a
+    /// library, and none of these.
+    pub fn of<R: Reader + ?Sized>(here: String, reader: &R) -> Result<Self, GraphError> {
+        let mut pinned: Vec<Pinned> = Vec::new();
+        for pin in pins(reader)? {
+            let Some(design) = trimmed(&pin.graph_id) else {
+                continue;
+            };
+            if pinned.iter().any(|p| p.design == design) {
+                continue;
+            }
+            pinned.push(Pinned {
+                design,
+                read_at: ReadAt::of(&pin),
+                name: pin.name,
+                dependency: pin.id,
+            });
+        }
+        Ok(Self { here, pinned })
+    }
+
+    /// The pinned design of this id.
+    pub fn named(&self, id: &str) -> Option<&Pinned> {
+        self.pinned.iter().find(|p| p.design == id)
+    }
+
+    /// Their ids, as the marks of a call's arguments are looked for: those of a hub's members.
+    pub fn as_members(&self) -> Members {
+        let ids: Vec<String> = self.pinned.iter().map(|p| p.design.clone()).collect();
+        Members {
+            hub: self.here.clone(),
+            readable: ids.clone(),
+            named: ids,
+            not_readable: Vec::new(),
+        }
+    }
+}
+
+/// The refusal of a write whose links name records of a pinned design that its export does not hold, before anything
+/// is written (reflow2's `far_nodes_not_in_their_export`); `None` when there is nothing to refuse. `argument` gives the
+/// write's own, by name: a link into another design is one of `links` or `related_to` that names an `other_design`. Only a
+/// design pinned by an export that reads is looked in: a link into any other is drawn, and `upstream_status` says that
+/// its other end is unknown.
+pub fn links_to_nothing<'a, R: Reader + ?Sized>(
+    reader: &R,
+    exports: &dyn Exports,
+    argument: impl Fn(&str) -> Option<&'a serde_json::Value>,
+) -> Result<Option<String>, GraphError> {
+    let text = |link: &serde_json::Value, name: &str| {
+        link.get(name)
+            .and_then(serde_json::Value::as_str)
+            .map(|s| s.trim().to_string())
+    };
+    let across: Vec<(String, String)> = ["links", "related_to"]
+        .iter()
+        .filter_map(|name| argument(name)?.as_array())
+        .flatten()
+        .filter_map(|link| Some((text(link, "other_design")?, text(link, "other_id")?)))
+        .filter(|(design, _)| !design.is_empty())
+        .collect();
+    if across.is_empty() {
+        return Ok(None);
+    }
+    let declared = pins(reader)?;
+    let mut missing = Vec::new();
+    for (design, id) in &across {
+        let pin = declared
+            .iter()
+            .find(|p| p.graph_id.as_deref().map(str::trim) == Some(design.as_str()));
+        let Some(path) = pin.and_then(|p| stated(&p.design_export)).map(str::trim) else {
+            continue;
+        };
+        if let Ok(exported) = exports.read(path)
+            && !exported.ids.contains(id)
+        {
+            missing.push(format!(
+                "{id} is not in design {design}'s committed export at {path}, the record this design pins it by, so \
+                 the link would name nothing there"
+            ));
+        }
+    }
+    Ok((!missing.is_empty()).then(|| {
+        format!(
+            "Nothing was written: {} link(s) name a node the other design's committed export does not hold.\n  - \
+             {}\nCheck the id against that design (search it, or read its export). If the node was added after the \
+             export was taken, have that design export again, re-declare the pin to take the new baseline, and link \
+             again.",
+            missing.len(),
+            missing.join("\n  - ")
+        )
+    }))
 }

@@ -3,8 +3,9 @@
 //!
 //! Each is handed the call's finder (interface 7, section 3), by which another design of the same hub is reached
 //! (build 8, step 1). The first two ask it nothing: a hand-off is recorded in this design alone (interface 8, rule
-//! 4). The other two read a pinned design through it, and no other way: a path a pin names is opened nowhere, and is
-//! refused where the program serves others, in reflow2's words.
+//! 4). The other two read a pinned design through it, and no other way: a path a pin names is opened by what `host`
+//! stands behind the finder on a person's own machine, and is refused where the program serves others, in reflow2's
+//! words.
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/capture.rs` (`send_to_design`, `receive_from_design`) and
 //! `crates/reflow2-mcp/src/tools/built.rs` (`external_dependency`, `upstream_status`). Each replies with what the

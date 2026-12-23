@@ -36,6 +36,15 @@ the one written inside it is not trusted, as in reflow2 0.105.0. Built on 2026-1
 fingerprint and an export's content hash cannot come to differ. Decided by the owner on 2026-12-04, when the
 other way was to take `exchange` off `hub`'s list ([interface 8](08-find-a-design-by-its-id.md), section 8).
 
+**The export of a design another one pins is read on a person's own machine** (built on 2026-12-22, build 8, step 12;
+[interface 8](08-find-a-design-by-its-id.md), sections 3 and 5). `host` opens the file and `tools` hands its text to
+`exchange`. Two things are taken of it. What a watch needs is read from the document as it stands: its design's id, its
+content hash worked out again from it, and its records' ids, so the fingerprint is the one reflow2 works out from the
+same file, whichever program wrote it, and with the times a file made with `stamps` carries. To be searched or read it
+is imported into an empty design in memory, by the rules of any import: one a later version wrote, or that the schema
+faults, is refused there and still watched, as in reflow2. `schema_version` is compared with nothing; `reflow2_version`
+is compared by an import alone.
+
 ```mermaid
 flowchart LR
   reflow2["a design held by reflow2 or flo2.io"]
@@ -220,7 +229,8 @@ Decided on 2026-12-02:
   of a file that names a folder's design: decided on 2026-12-03. `loop_status` reports the first two in reflow2,
   so its reply differs there.
 - **flo2-core does not read a design's pinned designs from export files in a folder, to start** (interface 8,
-  section 8). It goes with the point above.
+  section 8). It goes with the point above. **Changed on the owner's word of 2026-12-22:** on a person's own machine it
+  reads them, as reflow2 does (built the same day, build 8, step 12; section 1).
 - **How the measurement is run.** Some designs on flo2.io belong to other people. The measurement reports counts
   only: how many designs, records and links, and how many faults of each kind. It prints no content of any design,
   no design's name and no person's name. The owner gave the word the same day, and it was run on flo2.io's own

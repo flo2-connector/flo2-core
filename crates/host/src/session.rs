@@ -200,7 +200,7 @@ pub fn program_replaced() -> Option<bool> {
 /// the shell, which is a session of one call, keeps the empty one. The stop signal is the call's own, not raised:
 /// a session raises it when the client cancels the call or the connection closes (`local.rs`), and nothing raises
 /// a shell call's. The finder is the empty one, of a call that has reached no design yet; `local::call` puts the
-/// one that knows the design in its place (interface 8, section 2).
+/// one that reads what the design pins in its place (`exports.rs`; interface 8, section 2).
 pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
     let named = |key: &str| match meta
         .and_then(|m| m.get(key))
@@ -224,7 +224,7 @@ pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
         design_owners: Vec::new(),
         increments: Increments::default(),
         stop: Stop::default(),
-        finder: Arc::new(Alone::default()),
+        finder: Arc::new(Alone),
         hub_not_served: names_a_hub(meta).then_some(ONE_DESIGN),
     }
 }
@@ -361,7 +361,7 @@ pub fn facts_hosted(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> Cal
         },
         increments: Increments::default(),
         stop: Stop::default(),
-        finder: Arc::new(Alone::default()),
+        finder: Arc::new(Alone),
         hub_not_served: (!behind_the_gateway && names_a_hub(meta)).then_some(NOTHING_TRUSTED),
     };
     // The seat, trimmed, kept only when it is not empty, at most 128 characters and holds no control character
@@ -1024,15 +1024,17 @@ mod tests {
         closed_and_removed(&d, &root).await;
     }
 
-    /// On a person's own machine a call's finder is the empty one, whatever the caller lists (decided 2026-12-02).
+    /// On a person's own machine a call's metadata gives its finder nothing, whatever the caller lists: what it finds
+    /// there is what the design itself pins (`exports.rs`), which nobody can add to from a call.
     #[test]
-    fn on_a_persons_own_machine_the_finder_is_empty() {
+    fn on_a_persons_own_machine_what_a_caller_lists_gives_the_finder_nothing() {
         let meta = json!({
             "reflow2/readable_graph_ids": ["0123456789abcdef"],
             "reflow2/view_graph_ids": ["0123456789abcdef"],
         });
         let facts = facts_on_own_machine(meta.as_object());
         assert_eq!(facts.finder.members(), None);
+        assert!(facts.finder.pins().is_none() && facts.finder.exports().is_none());
         assert!(matches!(
             facts.finder.find("0123456789abcdef", None),
             Err(NotFound::NotHere(_))

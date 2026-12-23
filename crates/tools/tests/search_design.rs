@@ -766,9 +766,9 @@ fn tracked_designs_is_answered_for_this_design_only_with_a_note_that_says_so() {
     );
     assert!(tracked.get("not_searched").is_none() && !note.contains("not_searched"));
 
-    // One that pins another names it on every search; asked for the pinned designs, the note says they were not
-    // searched and points to the list, which the reply holds (reworded on the owner's word of 2026-12-07: not "many
-    // designs", which is false on a person's own machine).
+    // One that pins another names it on every search. On a person's own machine, as here, the search over the pinned
+    // designs is made by `callpath`, so a call that reaches the handler with the argument covered this design only, and
+    // the note says so in reflow2's words. Hosted, the note is another (`reflow2_pins.rs`; `over_http.rs`).
     f.put(
         &[(
             "Resource",
@@ -802,11 +802,8 @@ fn tracked_designs_is_answered_for_this_design_only_with_a_note_that_says_so() {
     let tracked = f.search(json!({"query": "persists", "tracked_designs": true}));
     let note = tracked["tracked_note"].as_str().unwrap();
     assert!(
-        note.starts_with("`tracked_designs` was not served")
-            && note.contains(
-                "This search covered this design only; `not_searched` names its pinned designs."
-            )
-            && !note.contains("many designs"),
+        note.starts_with("`tracked_designs` was not served on this path")
+            && note.ends_with("It covered this design only."),
         "{note}"
     );
 }

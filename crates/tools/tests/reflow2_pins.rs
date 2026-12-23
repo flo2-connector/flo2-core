@@ -33,7 +33,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use graph::{Reader as _, StopSignal, View};
-use hub::finder::{Alone, Finder, Held, Members, NotFound};
+use hub::finder::{Finder, Held, Members, NotFound};
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
 use tools::served::{Files, Session};
@@ -596,48 +596,6 @@ fn served_for_others_a_path_is_refused_and_one_a_pin_already_holds_is_not_looked
     folder.holds(&json!({}));
     assert!(search(Files::Served).contains("which is missing"));
     assert!(search(Files::NotServed).contains("which a server holding many designs does not read"));
-}
-
-/// On a person's own machine no other design is reached (interface 8, section 8): the export a pin names is recorded
-/// and not opened, though it is there, and both tools say so.
-#[test]
-fn on_a_persons_own_machine_an_export_is_recorded_and_not_opened() {
-    let p = Pinning::new();
-    let folder = Folder::new("own-machine");
-    let file = folder.0.join("b.json");
-    let export = &captured(CAPTURED)["pinned"]["b, first"];
-    std::fs::write(&file, export.to_string()).unwrap();
-    let path = file.to_string_lossy().into_owned();
-    let alone = Alone::on("6666666666666666");
-    let got = p.asked(
-        "external_dependency",
-        &pin(json!({ "design_export": path })),
-        Files::Served,
-        &alone,
-    );
-    let reply = got.answer.unwrap();
-    assert!(got.committed);
-    assert_eq!(reply["properties"]["design_export"], json!(path));
-    assert!(reply["properties"].get("design_export_hash").is_none());
-    let baseline = &reply["export_baseline"];
-    assert_eq!(baseline["taken"], false);
-    let why = "this program serves one design on a person's own machine and reaches no other";
-    assert!(
-        baseline["note"].as_str().unwrap().contains(why),
-        "{baseline}"
-    );
-    let report = p
-        .asked("upstream_status", &json!({}), Files::Served, &alone)
-        .answer
-        .unwrap();
-    assert_eq!(report["findings"][0]["kind"], "not_observed");
-    assert!(
-        report["findings"][0]["detail"]
-            .as_str()
-            .unwrap()
-            .contains(why)
-    );
-    assert_eq!(report["members"][0]["record_state"], "not_observed");
 }
 
 /// A pin that names no design's id cannot be read by it: it is recorded, and both tools say why nobody looked.

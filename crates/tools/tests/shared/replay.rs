@@ -66,7 +66,7 @@ pub fn call_in(open: &Assembled, tool: &str, args: &Value, session: Session) -> 
         args,
         session,
         Files::Served,
-        &hub::finder::Alone::default(),
+        &hub::finder::Alone,
     )
 }
 

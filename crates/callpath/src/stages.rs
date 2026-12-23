@@ -41,6 +41,7 @@ use crate::aim::To;
 pub(crate) use passes::Arguments;
 
 pub use tools::assemble::{Assembled as OpenDesign, key_spaces, put_together};
+pub use tools::exported::Export;
 
 /// The program's version, as the shell and a connection name it.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -285,8 +286,11 @@ impl Program {
             counts.count_refused();
         }
         match call {
-            // A call aimed at a member is that member's to refuse: it is found first, and it marks its ids.
-            Err(answer) if !matches!(to, To::Member { .. }) => Stage::Answered(*answer),
+            // A call aimed at a member, or at a pinned design, is that design's to refuse: it is found first, and it
+            // marks its ids.
+            Err(answer) if !matches!(to, To::Member { .. } | To::Pinned { .. }) => {
+                Stage::Answered(*answer)
+            }
             call => Stage::Ready(Box::new(Ready { tool, to, call })),
         }
     }
@@ -466,6 +470,9 @@ impl Program {
             session.held_back = self.offered.held_back(key, std::time::Instant::now());
         }
         if writes && let Err(answer) = check_the_writer(design, facts) {
+            return (answer, Vec::new());
+        }
+        if writes && let Err(answer) = check_the_far_ends(design, &args, facts) {
             return (answer, Vec::new());
         }
         let identity = design.design().identity();
@@ -660,6 +667,24 @@ fn check_the_writer(design: &OpenDesign, facts: &CallFacts) -> Result<(), Answer
     match kinds::common::credit::check_writer(&design.design().view(), &writer_facts(facts)) {
         Ok(Ok(())) => Ok(()),
         Ok(Err(words)) => Err(Ok(refused_before_running(words))),
+        Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
+    }
+}
+
+/// Stage 4, on a person's own machine: a write's link into a design this one pins must name a record that design's
+/// export holds, or nothing is written (reflow2's `far_nodes_not_in_their_export`; interface 8, section 5). Looked at
+/// before the batch is opened, so no other writer waits for a file. Hosted, no path is opened, and nothing is looked at.
+fn check_the_far_ends(
+    design: &OpenDesign,
+    args: &Arguments,
+    facts: &CallFacts,
+) -> Result<(), Answered> {
+    let Some(exports) = facts.finder.exports() else {
+        return Ok(());
+    };
+    match hub::pins::links_to_nothing(&design.design().view(), exports, |name| args.get(name)) {
+        Ok(None) => Ok(()),
+        Ok(Some(words)) => Err(Err(ErrorData::invalid_params(words, None))),
         Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
     }
 }
@@ -957,6 +982,13 @@ pub(crate) struct Checked {
 }
 
 impl Checked {
+    /// The same call as it runs on a pinned design read from its export: nothing it reaches there may write.
+    pub(crate) fn only_reading(mut self) -> Self {
+        self.session.read_only = true;
+        self.files = Files::ReadOnly;
+        self
+    }
+
     /// When the call arrived.
     pub(crate) fn arrived(&self) -> std::time::Instant {
         self.session.arrived

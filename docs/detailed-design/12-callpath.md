@@ -12,7 +12,8 @@ the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](
 The caller the gateway names came with build 7. Built on 2026-12-22 (build 8, step 1): the finder, carried with the
 call's facts and handed to the tools of `hub` (section 3, "The finder"); and (step 3) a call on a hub, aimed and run
 on each design it names (section 3, "A call across a hub's members"); and (step 4) a change's spread carried into a
-hub's other designs (section 3, "A change's spread carried on").
+hub's other designs (section 3, "A change's spread carried on"); and (step 12) a call on a design that pins others, on
+a person's own machine (section 3, "A design that pins others").
 
 **Added on 2026-12-16.** A stage that is not reflow2's, stage 12: every write's reply says which open increment
 is current and whether the write touched it (the increment "increments have teeth", step 3). It is designed here
@@ -53,7 +54,7 @@ One crate, `callpath`.
 | `opening.rs` | the answer to a new connection: the program's name and version, the protocol versions answered, the opening text (the fixed part from `tools`, and the lines that vary) | `service.rs` `get_info` and `handshake_instructions`; `handshake.rs`; `caller.rs` `handshake_note` |
 | `listing.rs` | the tool list in one of `tools`' two fixed forms, in the protocol's own types, both made once at start (choice P6) | `service.rs` `list_tools`; `service/view.rs` `declare_member`; `tool_listing.rs` |
 | `stages.rs` | a call: the stages in order, each its own function, each handing the next what it found; stage 12 is one of them (added 2026-12-16), and reflow2 0.105.0 has no such stage | `service.rs` `call_tool`, `call_tool_unshaped` |
-| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5); and carries a change's spread on through `hub`, before the handler runs (added 2026-12-22, build 8, step 4) | `service/view.rs` `serve`, `route`, `on_one`; `service/far.rs` `carry_walk_on` |
+| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5); does the same on a person's own machine for the designs one pins (added 2026-12-22, build 8, step 12; `service/tracked.rs`); and carries a change's spread on through `hub`, before the handler runs (added 2026-12-22, build 8, step 4) | `service/view.rs` `serve`, `route`, `on_one`; `service/far.rs` `carry_walk_on` |
 | `general.rs` | stage 2's own part: the general arguments taken out after `tools` has checked them (`member`, `echo`, `budget_chars`, `check_only`, `time_budget_ms`), each tool taking the ones its entry declares | `receipt.rs` (`echo`); `service.rs` |
 | `clean.rs` | stage 3: `graph`'s cleaning function run over a write's text; an id that holds a hidden character refused; the cleaned-text note | `write_sanitize.rs` |
 | `caller.rs` | stage 4: who is calling, as this way of running allows; for a write, the read-only refusal and `kinds`' check of the writer and the acting agent; the held-back hints read from the table | `caller.rs`; `service.rs` `writes_for_precheck`, `acting_agent_precheck`, `write_lock` |
@@ -207,6 +208,28 @@ A walk that fails on the design itself is that design's answer. In a call to eve
 when its walk has taken the clock to its end, and the members left are then named as not reached. The size of the
 reply is measured without `increments_reached`, which is outside it (interface 10, section 11), so a reply through a
 hub is held as reflow2 holds it on a design with open increments too.
+
+### A design that pins others
+
+Built on 2026-12-22 (build 8, step 12), in `aim.rs`, for a person's own machine, where a design that pins others stands in
+for a hub, for reading only ([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 3).
+
+- **Stage 1** asks the finder for the pins only when they can matter: for a call that sent `member`, and for a read. A
+  search with `tracked_designs: true` is over them all, and its other arguments are not looked at for a mark; any other
+  read's arguments are walked once, their marks taken off, and `hub` says where. A write that sent no `member` is this
+  design's, with its ids as they came, and its arguments are not walked. `export_graph` with a path counts as a write,
+  for it writes a file.
+- **A read aimed at a pinned design** runs the stages on the design the finder gives, held until its reply is marked, as
+  on a hub's member, with its note. Its reply is not asked again for the note's sake, as in reflow2. The design is found
+  before the arguments are judged, so one whose file is missing says so first.
+- **A search over the pins** runs on this design, then on each pinned one whose export reads, one held at a time, at
+  most 16. There is no clock, as in reflow2; a call that is stopped reads no more files. The list is held to no size of
+  its own: each design's hits are held to the size the call named, as in reflow2.
+- **Whatever runs on a pinned design runs for reading only** (`Checked::only_reading`): the session it is told of is
+  read only, and it is served no file to write.
+- **A write's links into pinned designs** are looked for in their exports at stage 4 (`hub::pins::links_to_nothing`),
+  after the writer is checked and before the batch opens, so no other writer waits for a file. It looks at two of the
+  arguments by their names, `links` and `related_to`, and walks nothing (interface 7, rule 11).
 
 ### The finder
 
@@ -673,7 +696,7 @@ Interface 7, section 6, and interface 9, section 5, with the shapes of interface
 | `service.rs` `call_tool` and `call_tool_unshaped` (75 and 435 lines) | `stages.rs`, as separate stages |
 | `profile.rs`: the tool that calls another, and the 44-tool listing | not carried (decided 2026-12-02) |
 | `content_policy.rs`: a reply shaped by the client's name | not carried (decided 2026-12-02) |
-| `service/tracked.rs`: a design pinned by its export file, read for a call; a copy of every call's arguments | not carried: no export file is kept beside a store (decided 2026-12-03); a pinned design is reached through the finder (choice H4) |
+| `service/tracked.rs`: a design pinned by its export file, read for a call; a copy of every call's arguments | kept on a person's own machine since 2026-12-22 (build 8, step 12, on the owner's word of that day; not carried until then), in `aim.rs`: the file is read behind the finder, by `host`. The copy of the arguments is not made |
 | `deprecation.rs`: on every call a copy of the arguments, walked up to 18 times after the reply | not carried until there is something to remove (decided 2026-12-02); when it is built it walks the arguments once (interface 7, rule 11) |
 | `arguments.rs`: the check | `tools`' (detailed design 11); stage 2 asks for it |
 | `receipt.rs`: `echo` and cutting a reply | `general.rs` and `receipt.rs` |
@@ -707,6 +730,9 @@ with `tools` over designs in the in-memory store. Its own tests:
   8, step 3, `crates/host/tests/reflow2_hub.rs`, `stages_1_to_3_run_once_and_the_rest_on_each_design`);
 - a change's spread is carried on once for a call and handed to each making of its reply, with one design held at a
   time and under one clock (built 2026-12-22, build 8, step 4, `crates/host/tests/reflow2_hub_walk.rs`);
+- a call on a design that pins others is aimed as reflow2 aims it, on a person's own machine (built 2026-12-22, build 8,
+  step 12, `crates/host/tests/reflow2_local_pins.rs`), and hosted it is not
+  (`crates/host/tests/over_http.rs`, `hosted_no_path_a_pin_names_is_ever_opened`);
 - a write behind a batch held for 11 seconds is answered "busy" after 10, and the commit number has not moved; one
   held for 2 seconds runs (P1);
 - with the table full, a new key drops the entry used longest ago, and an entry unused for 15 minutes is gone (P2);
