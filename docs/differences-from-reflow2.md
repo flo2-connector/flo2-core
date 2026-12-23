@@ -50,8 +50,10 @@ design, and the first write makes one.
 and nothing is fetched over the network or opened by a path. A read over a hub ends at its 25 seconds and says which
 designs it did not come to; reflow2 waits for the one it is on.
 
-**16 skills are served of reflow2's 36**, each with the text the owner read, and no text, description or reply names
-one of the others.
+**16 skills are served of reflow2's 36**, each from the text the owner read, and no text, description or reply names
+one of the others. What was changed in them since is set out in [the skill text changes](skill-text-changes.md),
+sections 5 to 9. The skill that starts a design asks two questions reflow2's does not: what worries the person, and
+whether missing a need would sink the project. The second is asked in reflow2 by a skill that is not served here.
 
 **It calls itself flo2-core.** Until it was accepted its texts still said reflow2, as they were carried. Since
 2026-12-23 each says flo2-core where it means the program the reader is talking to, and reflow2 only where it means
