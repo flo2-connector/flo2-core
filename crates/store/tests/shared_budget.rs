@@ -48,17 +48,12 @@ fn the_memory_limit_is_set_once_before_the_first_store_opens() {
     assert_eq!(memory_in_use().limit, LIMIT);
 }
 
-// Detailed design 1, section 8 asks that the shared budget hold with many stores open; with the settings C6 starts
-// from it does not (measured below), and the document has said so since 2026-12-15. C6's numbers are set again in
-// the 100-at-once run of build 8, and this check is to pass then. Raised, not weakened.
-/// Measured on RocksDB 0.25 (RocksDB 11.8.1) with reflow2's settings, which choice C6 starts from: the write
-/// buffers are charged to the cache, but the write-buffer manager only asks for a flush when they pass their half
-/// of the budget; writes go on, and a write buffer stays charged until its flush ends. At round 4 the twelve stores'
-/// write buffers held 33.7 MB, all of it pinned, against a 16 MiB share and a 32 MiB limit. Letting the manager
-/// stall writers instead left a single store's writer waiting for good. So this check of the design fails as
-/// designed, and is raised rather than weakened: run it with `--ignored`.
+/// Twelve stores written in turn, in every key space, far more than the budget: the budget's use never passes its limit,
+/// though each store is left holding what was written to it last. With the settings C6 started from it did: at round 4
+/// the write buffers held 33.7 MB, all of it pinned, against a 16 MiB share and a 32 MiB limit. RocksDB writes out only
+/// the store that is being written to, and each write buffer took 512 KiB at its first write (`rocks.rs`,
+/// `WRITE_BUFFER_STEP` and `make_room`; build 8, step 10).
 #[test]
-#[ignore = "fails as designed: write buffers outgrow the shared budget (33.7 MB under 32 MiB); raised in the report"]
 fn the_shared_budget_holds_with_many_stores_open() {
     the_limit();
     set_commit_durability(Durability::LeftToSystem);

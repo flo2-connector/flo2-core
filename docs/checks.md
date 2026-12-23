@@ -454,6 +454,145 @@ not wait. Also decided: a tool whose share comes to less than one call in the ru
 are exercised. Since the owner's word of 2026-12-18 that is every tool listed: 70 from build 6, 72 from build 7,
 step 6, the 74 from build 8, step 2.
 
+### The load's harness, and its rehearsal on the test machine on 2026-12-23
+
+**The pass mark is met in the rehearsal, on the test machine, and only there.** The requirement asks it of flo2.io's
+box, and that run has not been made: it is [ready to be done](the-load-run-on-flo2-io.md) and waits for the owner's
+word on the day. Everything below is made-up designs and made-up people.
+
+**The harness** is `tools/load/load.py`, with `designs.py`, `callers.py` and `mix.json` beside it, in Python's
+standard library. It starts no server and stops none: it drives a program that is running behind the gateway's
+header.
+
+- **The designs.** Twenty-five. The largest holds 9,498 records and 83,086 links, as the largest stored on flo2.io
+  did on 2026-12-15, and is about 50 MB written as reflow2 writes an export, as that one is, with shorter ids; the
+  second is the second largest's size, four are over 4 MiB, and the rest run down to some fifty records. The words
+  are made up, and drawn as often as words are in real text.
+- **The callers.** A hundred connections, each with a session, a person, a seat and an acting agent the header
+  names, each making a call every 5 seconds: 12,000 in all, dealt by the shares of the table above, and every one of
+  the 74 tools at least once. A write that needs another first (a claim to release, a question to answer) makes it,
+  some 400 calls more. They read and change what the design came with and what they wrote themselves.
+- **How the connections are spread.** The definition says 25 designs and not how. As real use is (section 12): 26 on
+  the largest design, 42 on the next four, and 32 on the other twenty. It is the harder of the two for the tools
+  with a limit, since the limits are for a design of that size. Four on each is measured beside it.
+- **What it judges.** Each tool with a limit on its own 95%, then all of them. A call told "busy" is made again
+  after the wait it was told, and its time runs from the first try. A call refused for any other reason fails the
+  run, and so does a tool never called.
+- **What it reads each second**, from outside the program: its memory as the machine counts it and as docker shows
+  it, its open files, the disk written, its processor time, and `/readyz`, which since this step says the designs
+  open, the calls being answered and waiting, and the memory the stores share, each against its limit.
+- **Every write is looked for at the end**: each record with the values it was given, and each link, in every
+  design's export (`load.py check`).
+- **It is not what is slow.** The calls are made by four processes and timed before an answer is read as JSON. In
+  the middle a call left within a millisecond of its time, and the program's liveness address, asked each second
+  beside the load, answered in 0.6 milliseconds in the middle and 1.4 at its 95%.
+
+**Where the program stood before this step** (main `2d101bb`, the numbers the documents start from, the whole test
+machine): the pass mark was not met. `loop_status` was within its 5 seconds for 77.5% of its calls and took up to
+14.9, `propagate_from` for 91.0% and up to 10.8, `detect_gaps` for 93.9% and up to 8.5. A write to the largest
+design took up to 4.0 seconds. No call was refused, and no write was lost.
+
+**What was slow, and why.** Each cause was found by a measurement that could have shown it wrong, and is answered in
+the program with a test. None changes an answer.
+
+1. **The memory the stores share was full of empty write buffers**, so blocks were read out of the files again and
+   again ([detailed design 1](detailed-design/01-store.md), section 6). After three minutes of load `loop_status`'s
+   95% was 10.2 seconds; with a budget of 1,024 MB in place of 128, 2.5; with the 128 and write buffers that take 64
+   KiB at a time in place of 512, 2.8, for 114 MiB less memory and four tenths less processor time.
+2. **Every write to a design waited for the centrality measure** while a `propagate_from` worked it out ([detailed
+   design 4](detailed-design/04-views.md), section 3). The writes that took seconds all had one beside them on the
+   same design. With a lock for the build and another for what is held, the slowest write of the ten minutes took
+   0.5.
+3. **The centrality measure on one thread** is over the limit on processors as slow as the box's: in the rehearsal
+   held to the box, 76% of `propagate_from`'s calls were within 5 seconds on one thread. It is worked out on up to
+   four, with the same bits. The owner's decision of 2026-12-15 was one thread unless the first `propagate_from`
+   takes over 5 seconds on the box; alone there it took 3.8 to 4.3, and with 100 callers beside it only the
+   stand-in has been measured.
+4. **Small answers waited 40 milliseconds** for the client's system to acknowledge their first part ([detailed
+   design 13](detailed-design/13-host.md), "A request, hosted"). `get_node`'s 99% went from 41 milliseconds to 4.
+5. **The gap checks and the loop's reading asked the store for the same links again and again** ([detailed design
+   3](detailed-design/03-graph.md), section 6). Sampled while it answered, the program spent more than half of both
+   there. They now say first that they will ask for nearly every link, and the view reads them once: alone on the
+   largest design, `detect_gaps` went from 1.1 seconds to 0.6 and `loop_status` from 2.0 to 1.0.
+
+**The rehearsal: the pass mark is met with 64 designs open, in every setting, in 1 GiB of memory too. With 8 open it
+is at the edge: met once and not met once.** The test machine has four cores of two threads each. "Held to the box"
+is four processors, one on each core, with the other thread of each core busy with something else for six tenths of
+the time: the first `propagate_from` on the largest design as it is made, on one thread, then takes 4.2 to 5.0
+seconds, where on flo2.io's box it took 3.8 to 4.3 on the largest real one (above). Each run is ten minutes and some
+12,400 calls, on designs made afresh, with no other job running on the machine. Times are in seconds, and each is
+the 95% of that tool's calls over every design, from the first try to the answer.
+
+| | The numbers the documents start from, the whole test machine | The same, held to the box | 64 designs open in 1 GiB, held to the box | 8 designs open in 1 GiB, held to the box | The same 8, four connections to each design |
+|---|---:|---:|---:|---:|---:|
+| Memory allowed | no cap | 6 GiB | 1 GiB | 1 GiB | 1 GiB |
+| Finished answers kept for | 60 s | 60 s | none | none | none |
+| The machine's load just before (the last run's own but for the first) | 2.9 | 1.6 | 7.7 | 4.7 | 5.4 |
+| `get_node`, 1 second | 0.003 | 0.004 | 0.004 | 0.132 | 0.085 |
+| `search_design`, 1 second | 0.018 | 0.026 | 0.058 | 0.298 | 0.102 |
+| `add_change_event`, 1 second | 0.014 | 0.014 | 0.012 | 0.146 | 0.086 |
+| `replace_text`, 1 second | 0.015 | 0.014 | 0.015 | 0.195 | 0.078 |
+| `add_capability`, 1 second | 0.041 | 0.053 | 0.131 | 0.414 | 0.089 |
+| `detect_gaps`, 5 seconds | 0.652 | 1.327 | 0.956 | 1.764 | 0.771 |
+| `propagate_from`, 5 seconds | 2.029 | 3.614 | 3.003 | **5.094** | 0.561 |
+| `loop_status`, 5 seconds | 1.245 | 1.914 | 2.075 | 2.612 | 0.800 |
+| Calls with a limit that were within it | 100.0% | 100.0% | 99.9% | 99.2% | 99.8% |
+| Every call, 95% | 0.054 | 0.071 | 0.106 | 0.300 | 0.102 |
+| Refused | 0 | 0 | 0 | 0 | 0 |
+| Told "busy", and answered when tried again | 0 | 0 | 0 | 36 of 36 | 17 of 17 |
+| Memory at its highest, as docker shows it: what is counted, less the files' pages not lately used | 548 MiB | 710 MiB | 681 MiB | 675 MiB | 355 MiB |
+| Processors used, in the middle | 1.0 | 1.2 | 1.1 | 1.7 | 1.0 |
+| Designs opened in the ten minutes | 25 | 25 | 25 | 5,353 | 8,263 |
+| Records and links written, and not there at the end | 8,842 and 0 | 8,835 and 0 | 8,926 and 0 | 8,926 and 0 | 8,798 and 0 |
+| **The pass mark** | **met** | **met** | **met** | **not met; met once before** | **met** |
+
+What the table does not say by itself:
+
+- **On the largest design alone**, for whose size the limits were given, every limit holds with 64 open:
+  `propagate_from`'s 95% there is 2.3, 4.4 and 3.4 seconds in the first three settings.
+- **Eight designs open for twenty-five in use saves no memory and costs a great deal.** A design is closed to make
+  room and opened again nine times a second, and what is worked out once for an open design, the centrality measure
+  first, is worked out again. Reads take 13 milliseconds in the middle where they took one, half as many processors
+  again are used, and one call in 340 is told "busy" because every open design is answering at that moment; each was
+  answered when tried again after the 5 seconds it was told. 157 of `propagate_from`'s 166 calls were within the 5
+  seconds, one too few; in an earlier run of the same calls, on the build before the last change, 162 were.
+- **The memory cap stopped nothing.** With 8 open the container's count reached the 1 GiB, all but 675 MiB of it the
+  files' pages, which the system lets go of when they are wanted; with 64 open it did not reach it.
+- **The designs still answer.** After a minute of load each of the 25 was asked the key reads (section 6), the
+  program was stopped and started, and each was asked again: the data was whole and every answer agreed, in all 25.
+- **Real use is far below this load** (section 12: 3 callers in an hour at most, and never 20 calls in a second).
+
+**Whole exports in a burst, and how long an answer is kept.** The protocol library keeps each finished answer for 60
+seconds. Twelve exports of the largest design within ten seconds then take 1.8 GiB, and a container of 1 GiB is
+ended for memory after four; with none kept, all twelve are answered in 500 MiB. A shorter time does not help, since
+a burst is over sooner. The figures, and what a client that comes back for a lost answer is given, are in [detailed
+design 13](detailed-design/13-host.md), "Sessions and the protocol library". The load itself holds 14 exports, and
+with the answers kept it went through in 1 GiB with 891 MiB at the highest, where without them it was 761 on the
+same build.
+
+**The limits this argues for**, each with the number behind it. They are put forward for the owner, and the run on
+flo2.io's box is what sets them. No default is changed here but the last, which alters no answer.
+
+| Limit | Now | Put forward | Why |
+|---|---|---|---|
+| Designs open at once | 64 | 64, in a container of 1 GiB too, where 8 was planned | 25 open at once, the largest among them, took 681 MiB at the highest and met the mark; 8 open took 675 and did not. A design open and not in use takes about 2 MiB, one whose loop has been read up to 66 |
+| An unused design is closed after | 15 minutes | 15 minutes | the load leaves no design unused, so it does not test this. What it costs either way is small: 2 MiB for a design left open, and a twentieth of a second to open the largest again |
+| Calls answered at once | 128 | 128 | 5 to 9 were in flight at most with 64 open and 20 with 8, and none waited for room. It is a guard, and nothing here asks for another |
+| Memory the stores share | 128 MiB | 128 MiB | with 256 the same load was no faster, within the spread between runs, and what was used stayed under 128 either way |
+| How long a finished answer is kept | 60 seconds | none behind flo2.io's gateway (`--replies-kept 0`); 60 seconds unless set | above. The gateway never asks for an answer again |
+| Whether each commit is forced onto the disk ([detailed design 1](detailed-design/01-store.md), choice C3) | forced | forced | it costs a write some milliseconds: `add_change_event`'s 95% was 14 milliseconds forced and 7 left to the system, `replace_text`'s 14 and 9, against a limit of 1 second |
+| "Get many" (choice C7) | kept | dropped, if flo2.io's box shows no gain either | read one by one in its place, the same load was no slower: `detect_gaps`'s 95% was 0.75 seconds and 0.71 with it, `loop_status`'s 1.29 and 1.18, and alone 0.56 and 0.56, 1.03 and 1.05 |
+| What a write buffer takes at a time (choice C6) | 512 KiB until this step | 64 KiB, set | cause 1 above |
+
+**What the rehearsal does not say.**
+
+- **Nothing of flo2.io's box itself**: its disk, its neighbours, and how its four processors share their cores.
+- **What the real largest design asks of the checks.** The made-up one is its size in records, links and bytes, and
+  gives them less to find: before this step `detect_gaps` took 1.1 seconds on it on the test machine, where the real
+  one took 3.2 to 4.2 on the box. Half of that time is gone since (cause 5), and the box's own times on the real
+  design are still to be taken again, `loop_status`'s first of all.
+- **1,000 callers**, which the check of the requirement reports and does not promise, were not tried.
+
 ## 6. The acceptance suite, and what reflow2's tests offer it
 
 Decided by the owner on 2026-12-22: flo2-core is accepted on reflow2 0.105.0's **recorded replies**. Calls are made

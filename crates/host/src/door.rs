@@ -52,6 +52,7 @@
 use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -109,6 +110,8 @@ pub struct Hosted<'a> {
     pub calls_at_once: usize,
     /// How long one call may run (`--call-time`).
     pub call_time: Duration,
+    /// How long an answer is kept once it has been sent (`--replies-kept`).
+    pub replies_kept: Duration,
     /// How long a stop lets requests finish (`--shutdown-grace`).
     pub grace: Duration,
     /// Where SIGUSR1 puts a copy of every design (`--checkpoint-dir`).
@@ -122,6 +125,15 @@ pub async fn bind(http: &str) -> Result<tokio::net::TcpListener, String> {
     tokio::net::TcpListener::bind(http)
         .await
         .map_err(|e| format!("could not bind {http}\n\nCaused by:\n    {e}"))
+}
+
+/// Have what is written on a connection sent as it is written. An answer is written in two parts, the head with the
+/// stream's first event and then the event that holds the reply, and unless told otherwise the system keeps a second
+/// small part back until the client has acknowledged the first, which a client puts off for up to 40 milliseconds. On
+/// a connection used again, as the gateway uses its own, answers that take 1 to 3 milliseconds then took 41
+/// (docs/checks.md, section 5). A connection that cannot be told is served all the same.
+fn sent_at_once(stream: &tokio::net::TcpStream) {
+    let _ = stream.set_nodelay(true);
 }
 
 /// Say what is under the folder, listen, say where, and answer every request until the first stop signal; then
@@ -187,6 +199,7 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
             accepted = listener.accept() => {
                 let (stream, _) =
                     accepted.map_err(|e| format!("failed to accept an HTTP connection: {e}"))?;
+                sent_at_once(&stream);
                 let (door, counted) = (door.clone(), work.clone());
                 let service = hyper::service::service_fn(move |request: Request<hyper::body::Incoming>| {
                     let (door, work) = (door.clone(), counted.clone());
@@ -626,6 +639,8 @@ const ROOM_WAIT: Duration = Duration::from_secs(5);
 struct Room {
     slots: Arc<Semaphore>,
     limit: usize,
+    /// The requests waiting for room now.
+    waiting: Arc<AtomicUsize>,
     wait: Duration,
 }
 
@@ -636,17 +651,41 @@ struct Taken {
     _permit: Arc<OwnedSemaphorePermit>,
 }
 
+/// A request waiting for room, counted until it is dropped.
+struct Waiting<'a>(&'a AtomicUsize);
+
+impl<'a> Waiting<'a> {
+    fn new(count: &'a AtomicUsize) -> Self {
+        count.fetch_add(1, Ordering::Relaxed);
+        Self(count)
+    }
+}
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 impl Room {
     fn new(limit: usize, wait: Duration) -> Self {
         Self {
             slots: Arc::new(Semaphore::new(limit)),
             limit,
+            waiting: Arc::default(),
             wait,
         }
     }
 
     /// Room for one more request, waited for up to the set wait; `None` when none came.
     async fn take(&self) -> Option<Taken> {
+        if let Ok(permit) = Arc::clone(&self.slots).try_acquire_owned() {
+            return Some(Taken {
+                _permit: Arc::new(permit),
+            });
+        }
+        // Counted for as long as it waits, a request given up while it waits included.
+        let _waiting = Waiting::new(&self.waiting);
         let waited = tokio::time::timeout(self.wait, Arc::clone(&self.slots).acquire_owned()).await;
         match waited {
             Ok(Ok(permit)) => Some(Taken {
@@ -654,6 +693,12 @@ impl Room {
             }),
             _ => None,
         }
+    }
+
+    /// The requests given room now, how many may be at once, and how many wait for it, for the readiness address.
+    fn now(&self) -> (usize, usize, usize) {
+        let taken = self.limit.saturating_sub(self.slots.available_permits());
+        (taken, self.limit, self.waiting.load(Ordering::Relaxed))
     }
 
     /// Why a request for the design `id` was not given room, in the words of reflow2's busy answer.
@@ -813,10 +858,11 @@ impl SessionManager for ByAddress {
     }
 }
 
-/// The one protocol service of the program: rmcp's streamable HTTP service with its own settings and its one table
-/// of sessions, each session known at the design address it was opened at. rmcp's own check of the host names is
-/// off, as reflow2 has it, so the door's gate is the one owner of the rule; its size limit is the door's. Each
-/// session it opens is served by a handler of its own, which reads each request's design from the request.
+/// The one protocol service of the program: rmcp's streamable HTTP service with its own settings, but for how long an
+/// answer is kept once sent, and its one table of sessions, each session known at the design address it was opened at.
+/// rmcp's own check of the host names is off, as reflow2 has it, so the door's gate is the one owner of the rule; its
+/// size limit is the door's. Each session it opens is served by a handler of its own, which reads each request's design
+/// from the request.
 ///
 /// Handed back beside it: the table of sessions, and what ends every session and stream at a stop, rmcp's
 /// cancellation of the whole service, which cancels each call still running (reflow2's `end_streams`).
@@ -834,7 +880,11 @@ fn protocol_service(
         .with_max_request_body_bytes(hosted.max_request_bytes);
     let streams = config.cancellation_token.clone();
     let end_streams: EndStreams = Arc::new(move || streams.cancel());
-    let sessions = Arc::new(ByAddress::default());
+    // rmcp keeps every finished answer for a client that lost its connection before it had read it, 60 seconds unless
+    // told, and holds it as the message it was made as.
+    let mut table = ByAddress::default();
+    table.sessions.session_config.completed_cache_ttl = hosted.replies_kept;
+    let sessions = Arc::new(table);
     let caller = Arc::new(hosted.caller.clone());
     let (read_only, call_time) = (hosted.read_only, hosted.call_time);
     let service = StreamableHttpService::new(
@@ -1009,7 +1059,7 @@ impl Door {
         let path = request.uri().path().to_string();
         // 1. The probes, first, whatever else is wrong.
         if crate::probes::is_a_probe(request.method(), &path) {
-            return crate::probes::answer(&path, &self.designs).await;
+            return crate::probes::answer(&path, &self.designs, self.room.now()).await;
         }
         // 2. The host name.
         if let Err(refusal) = self.hosts.check(request.uri(), request.headers()) {
@@ -1363,6 +1413,7 @@ mod tests {
             idle: Duration::from_secs(900),
             calls_at_once: 128,
             call_time: Duration::from_secs(300),
+            replies_kept: Duration::from_secs(60),
             grace: Duration::from_secs(5),
             checkpoint_dir: None,
         }
@@ -1644,6 +1695,23 @@ mod tests {
         );
     }
 
+    // ---- a connection ----
+
+    #[tokio::test]
+    async fn what_is_written_on_a_connection_is_sent_at_once() {
+        let listener = bind("127.0.0.1:0").await.unwrap();
+        let client = tokio::net::TcpStream::connect(listener.local_addr().unwrap());
+        let (client, accepted) = tokio::join!(client, listener.accept());
+        let _client = client.unwrap();
+        let (stream, _) = accepted.unwrap();
+        assert!(
+            !stream.nodelay().unwrap(),
+            "the system keeps small parts back unless told"
+        );
+        sent_at_once(&stream);
+        assert!(stream.nodelay().unwrap());
+    }
+
     // ---- layer 5 ----
 
     #[tokio::test]
@@ -1653,7 +1721,15 @@ mod tests {
         let clone = first.clone();
         drop(first);
         // A clone is the same room: let go only when the last is dropped.
-        assert!(room.take().await.is_none(), "the clone still holds it");
+        assert_eq!(room.now(), (1, 1, 0));
+        let asks = room.clone();
+        let waits = tokio::spawn(async move { asks.take().await.is_none() });
+        while room.now().2 == 0 {
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(room.now(), (1, 1, 1), "one waits, and is counted");
+        assert!(waits.await.unwrap(), "the clone still holds it");
+        assert_eq!(room.now(), (1, 1, 0), "one that has given up is not");
         // Room that comes within the wait is taken.
         let later = tokio::spawn(async move {
             tokio::time::sleep(Duration::from_millis(100)).await;

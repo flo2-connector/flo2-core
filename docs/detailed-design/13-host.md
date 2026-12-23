@@ -130,8 +130,9 @@ inspection of the host's setup ([the checks](../checks.md), section 2, row 14) i
   designs open at once start at 64, choice R5's number and flo2.io's, where reflow2 starts at 8 (named in R5 and
   in [interface 12](../interfaces/12-what-the-gateway-sends.md), section 6). The two added flags:
   `--calls-at-once`, 128 unless set, at least 1; `--call-time`, 300s unless set, read as the grace is, and `0`,
-  which would be no bound, refused. `--store-memory` sets the memory every store shares before anything can open
-  one.
+  which would be no bound, refused. A third since 2026-12-23: `--replies-kept`, 60s unless set, read as the grace is,
+  `0` keeping none (section 3, "Sessions and the protocol library"). `--store-memory` sets the memory every store
+  shares before anything can open one.
 - **Hosted is `--registry-root` with `--http`.** `--registry-root` alone is refused in reflow2's words. A flag the
   way a command line asks for does not read is refused by name, in the form reflow2 gives a one-shot mode's
   refusal: a hosted flag given to `--call`, `--import`, `--hold` or a session over the input and output, and
@@ -188,8 +189,8 @@ The layers of interface 12, section 5, in order, with the one this design adds (
 
 1. **The probes**, answered first. `/healthz` answers "alive". `/readyz` answers "ready: the design is served",
    then the line with the open files, and the two headers that carry those numbers. These are reflow2's words,
-   kept because the container's health check asks `/readyz`. One line is added: the number of views held and the
-   age of the oldest (interface 1).
+   kept because the container's health check asks `/readyz`. Two lines are added: the number of views held and the
+   age of the oldest (interface 1), and what is used of each limit (since 2026-12-23).
 2. **The host name.** The loopback names, plus each `--http-allow-host`. The answer is 403 or 400, in reflow2's
    words.
 3. **The size.** A request that states a length over the limit is refused at once; one that states none is
@@ -226,9 +227,18 @@ and words, `flo2-core` where reflow2 names itself:
   `x-reflow2-open-files` and `x-reflow2-open-file-limit` under reflow2's names, for the monitors that read them.
   The count is read from `/proc/self/fd` on Linux and is `unknown` elsewhere, and the limit with `getrlimit`, as
   reflow2 reads them (`file_handles.rs` 343-379). The third line, the one this design adds, is `views held: N`,
-  with `, the oldest for S s` when any is held, summed over every open design. Each answer is plain text with
+  with `, the oldest for S s` when any is held, summed over every open design. The fourth, added on 2026-12-23
+  (build 8, step 10) so that a run and an operator read the limits from outside, is `designs open: N of M; calls
+  being answered: N of M, N waiting for room; memory the stores share: N of M MiB`. Each answer is plain text with
   `nosniff` and `no-store`, as reflow2's. Another method at either address goes through the layers as any request
   does, as in reflow2.
+- **What is written is sent at once** (`door.rs`, `sent_at_once`; 2026-12-23, build 8, step 10). rmcp answers a call
+  with the head and a first event, and then the event that holds the reply. Unless told otherwise the system keeps a
+  second small part back until the client has acknowledged the first, and a client puts that off for up to 40
+  milliseconds. On a connection used again, as the gateway uses its own, the reads that take 1 to 3 milliseconds then
+  took 41, one in twenty to one in a hundred of them in the load of 100 callers and most of them when calls follow
+  each other. Every connection is now told to send what is written as it is written: the slowest 1 in 100 of
+  `get_node`'s calls went from 41 milliseconds to 4 to 6. reflow2 leaves it as the system has it.
 - **The host gate** (`host_gate.rs` 100-252). The loopback names and each `--http-allow-host`, extended and never
   replaced; the host compared without regard to case, its brackets trimmed; an allowed name with no port admits
   every port, one with a port that port only; a request with no `Host` header checked by its own address. Refused
@@ -327,6 +337,9 @@ and words, `flo2-core` where reflow2 names itself:
     request with none is answered 400, one with an unknown id 404); none in 2026-07-28, where each call stands
     alone;
   - replies as event streams, with a keep-alive every 15 seconds;
+  - an answer kept for 60 seconds after it was sent, so that a client whose connection broke before it had read it
+    can ask for it again by the last event it read; `--replies-kept` sets another time, or none (since 2026-12-23,
+    below);
   - a session unused for 5 minutes is ended, and an opening must arrive within 60 seconds. Since rmcp 3.17.0 a
     session is in use while its client still waits for a call's answer or holds an event stream open.
 
@@ -360,6 +373,23 @@ and words, `flo2-core` where reflow2 names itself:
   cursor nobody issued is for lists its macros make, and flo2-core writes its list itself, so that list is unchanged.
   rmcp cancels a call as section 3's "The stop signal" says, and a cancellation is read as before. Over the program's
   input and output, a message over 64 KiB no longer keeps its buffer until the connection ends.
+- **What the answers kept cost** (2026-12-23, build 8, step 10). rmcp holds a finished answer as the message it was
+  made as, which takes three times its length or more, and by time alone, whatever it adds up to. Measured on the test
+  machine, whole exports asked for one after another, as docker counts the memory:
+
+  | A burst of | Kept 60 s | Kept 10 s | Not kept |
+  |---|---:|---:|---:|
+  | 40 exports of 8.6 MiB, four at a time, in 4 seconds | 1,080 MiB | 1,068 | 245 |
+  | 12 exports of 44 MiB, two at a time, in 7 to 9 seconds | 1,819 MiB | 1,782 | 498 |
+  | the first, in a container of 1 GiB | ended for memory after 36 | after 36 | all 40 answered, 217 MiB |
+  | the second, in a container of 1 GiB | ended for memory after 4 | after 4 | all 12 answered, 500 MiB |
+
+  So a shorter time does not help: a burst is over sooner than any time that would serve a client to come back.
+  Nothing on flo2.io needs an answer kept: its gateway is the one client, never asks for an answer again, and reads a
+  write back when its answer is lost. A client that does ask, once its answer is let go, is given an empty stream, as
+  rmcp answers after the 60 seconds today. **The time stays 60 seconds unless set**, since that is what reflow2 has;
+  a container of flo2.io's is to be started with `--replies-kept 0` (proposed to the owner; choice R5). Held by
+  `crates/host/tests/over_http.rs::an_answer_already_sent_is_given_again_for_as_long_as_it_is_kept`.
 - **The design for each call is the one its request's address names.** rmcp hands each message the HTTP request
   it came in (`tower.rs` 2219, 2304), and the door puts the design's hold there (R4).
 - **Closing a design ends no session**, since a session belongs to the design address it was opened at, not to
@@ -668,6 +698,8 @@ step 6); reflow2 0.105.0 is built with 3.12.0.
 | `Mcp-Session-Id` or `MCP-Protocol-Version` sent twice: the first is read | 400, naming the header | two readers of one request could read two ways |
 | A close of a session not known is answered 202 | 404, `Not Found: Session not found` | the protocol's answer to every request with such an id |
 | `/readyz` answers two lines | a third, the views held and the age of the oldest | interface 1, section 7 |
+| `/readyz` says nothing of the limits | a fourth line: the designs open, the calls being answered and waiting, and the memory the stores share, each against its limit | choice R5: the limits are set, and watched, from what is seen (2026-12-23) |
+| What is written on a connection waits for the client's acknowledgement of what was written before | it is sent at once | an answer is written in two parts, and the second waited up to 40 milliseconds (2026-12-23) |
 | The host gate's answers and log lines start `reflow2` | `flo2-core` | the program's own name, as on the operator's lines (step 1) |
 
 ### The stop signal, and a call's time
@@ -1191,10 +1223,10 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | R2 | When and how a new design is made | reflow2's way: at start on any place with no store, unless told not to; only at start on a named place; only at the first write | **At start on a named place; at the first write on the default place; never hosted by a request; never by a read.** `host` mints a 16-character id, `graph` writes it in the first commit, then the identity file is written | flo2.io makes a design by starting the program on a named place. A plugin started in every folder must not make a design in each. reflow2 avoids that with a second flag and a separate server for a folder with no design; this needs neither |
 | R3 | The protocol library, and how sessions are kept | rmcp at reflow2's version, with its settings; rmcp at its latest; another library | **rmcp at its latest release when building starts (3.12.1 on 2026-12-05; 3.17.0 since 2026-12-22), and each later one at the monthly review, with its own settings; one service and one table of sessions for the whole program; closing a design ends no session** | Requirement 9 asks for the latest release, and 3.12.1 answers the same five versions as reflow2's 3.12.0 (changed on the owner's word of 2026-12-05; first written as 3.12.0). The same five versions and the same exchange flo2.io's gateway handles today. One table is what interface 12 already says |
 | R4 | When a design counts as busy | reflow2's way: until its answer's first bytes leave; until each call's reply has been handed back | **Until each call's reply has been handed back** | In reflow2 a design whose call is still running can be closed to make room, and its sessions ended |
-| R5 | The starting numbers, hosted | each could start from reflow2's (no limit where it has none), or from flo2.io's | **64 designs open at once; closed after 15 minutes unused; 128 calls at once, a request past that waiting up to 5 seconds and then told to wait; a call's time 300 seconds; 4 MiB a request.** A view lasts no longer than its call. Each is set again by the run of 100 callers at once | 64 and 15 minutes are what flo2.io runs, and the run starts from them (decided on 2026-12-03). 300 seconds is the longest flo2.io waits for any call (the export when it copies a design). 128 is above the 100 callers the requirement names; it is a guess until the run |
+| R5 | The starting numbers, hosted | each could start from reflow2's (no limit where it has none), or from flo2.io's | **64 designs open at once; closed after 15 minutes unused; 128 calls at once, a request past that waiting up to 5 seconds and then told to wait; a call's time 300 seconds; 4 MiB a request.** A view lasts no longer than its call. Each is set again by the run of 100 callers at once | 64 and 15 minutes are what flo2.io runs, and the run starts from them (decided on 2026-12-03). 300 seconds is the longest flo2.io waits for any call (the export when it copies a design). 128 is above the 100 callers the requirement names; it is a guess until the run. **Rehearsed on the test machine on 2026-12-23** (build 8, step 10): 64 designs, 15 minutes and 128 calls are put forward to stand, in a container of 1 GiB too, with no finished answer kept behind flo2.io's gateway; each with its measurement in [the checks](../checks.md), section 5. The run on flo2.io's box is what sets them |
 | R6 | How the program stops | reflow2's way: let calls finish, then close, when serving over HTTP, and no handler otherwise; the same stop for every way of running | **The same stop for every way of running:** no new calls, calls let finish for up to 5 seconds, their stop signals raised, every store closed within 2 seconds | A person's harness may end its server with a signal. A call running then is answered, not cut off; a write whose reply is lost leaves the agent to read it back. One stop for every way is one thing to test |
 | R7 | Two sessions on one design, on a person's own machine | reflow2's way: a shared server on a loopback port, up for 2 hours; a holder on a socket only the person's account can open; no sharing, with the second session told another holds the design | **A holder on a socket only the person's account can open, stopping 60 seconds after its last session.** The code-placement document proposed no such way; this reverses that | reflow2's set-up scripts turn sharing on for every project, so two sessions in one folder work today. Its port lets any account on the machine write as the person. Without sharing, a second session could not use the design at all |
-| R8 | The flags, and the shell | keep reflow2's 55 flags; keep only those the three ways need, under reflow2's names; new names | **Keep 18, under reflow2's names (section 7), and add two for the new limits.** The shell's import and export run the tools through `callpath` | flo2.io's start command, its making and copying of designs, and its timing script work unchanged. The shell no longer skips the checks a tool call makes |
+| R8 | The flags, and the shell | keep reflow2's 55 flags; keep only those the three ways need, under reflow2's names; new names | **Keep 18, under reflow2's names (section 7), and add two for the new limits** (a third, `--replies-kept`, added on 2026-12-23)**.** The shell's import and export run the tools through `callpath` | flo2.io's start command, its making and copying of designs, and its timing script work unchanged. The shell no longer skips the checks a tool call makes |
 | R9 | The plugin, and the place on a person's own machine | the program inside the plugin; the program on the PATH, installed by a script; a start script that fetches it. The place: reflow2's `.reflow2/graph`, or a new one | **The program on the PATH, installed by a script that checks its checksum; the plugin names it and carries no skills or hooks. The place is `./.flo2/graph`** | The plugin stays small and is the same on every machine. A new place leaves a project's reflow2 design untouched during a trial. The name is the owner's to choose |
 
 ## 5. Failures
@@ -1251,9 +1283,9 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 | reflow2 | Here |
 |---|---|
-| `main.rs`: 55 flags and 23 settings read from the environment, more than a dozen ways of running | three ways and the holder (R8). Kept under reflow2's names: `--graph-path`, `--read-only`, `--call`, `--args`, `--import`, `--accept-newer`, `--export`, `--registry-root`, `--http`, `--http-allow-host`, `--http-trusted-gateway`, `--http-max-request-bytes`, `--registry-max-open`, `--registry-idle`, `--checkpoint-dir`, `--shutdown-grace`, `--store-memory`, `--version`; and the settings `REFLOW2_TRUSTED_GATEWAY`, `REFLOW2_HTTP_MAX_REQUEST_BYTES`, `REFLOW2_CHECKPOINT_DIR` and `RUST_LOG`. Added: `--calls-at-once`, `--call-time`, and `--hold`, which only the program uses; and the setting `FLO2_CORE_HOLDER_IDLE`, the holder's time after its last session (R7) |
+| `main.rs`: 55 flags and 23 settings read from the environment, more than a dozen ways of running | three ways and the holder (R8). Kept under reflow2's names: `--graph-path`, `--read-only`, `--call`, `--args`, `--import`, `--accept-newer`, `--export`, `--registry-root`, `--http`, `--http-allow-host`, `--http-trusted-gateway`, `--http-max-request-bytes`, `--registry-max-open`, `--registry-idle`, `--checkpoint-dir`, `--shutdown-grace`, `--store-memory`, `--version`; and the settings `REFLOW2_TRUSTED_GATEWAY`, `REFLOW2_HTTP_MAX_REQUEST_BYTES`, `REFLOW2_CHECKPOINT_DIR` and `RUST_LOG`. Added: `--calls-at-once`, `--call-time`, `--replies-kept`, and `--hold`, which only the program uses; and the setting `FLO2_CORE_HOLDER_IDLE`, the holder's time after its last session (R7) |
 | `registry.rs`, `registry_http.rs`: the folder, the slots, the busy answers | kept (R1, R5), with the hold until each reply is handed back (R4), the size checked before an open, no list of designs in a 404, and no session ended when a design closes (R3) |
-| `host_gate.rs`, `request_size.rs`, `readiness.rs` | kept, with their words; `/readyz` gains a line on the views held |
+| `host_gate.rs`, `request_size.rs`, `readiness.rs` | kept, with their words; `/readyz` gains a line on the views held and one on the limits |
 | `drain.rs` | kept, for every way of running (R6) |
 | `file_handles.rs` | kept |
 | `checkpoint.rs` | kept (`backup.rs`), but for the differences section 3 names |

@@ -41,6 +41,7 @@ mod changes;
 mod checks;
 mod clean;
 mod hash;
+mod held;
 mod layout;
 mod open;
 mod rules;

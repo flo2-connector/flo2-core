@@ -274,6 +274,9 @@ pub fn run_defects(
     if every_check && let Some(kept) = views::kept::<FoundDefects>(views, KEPT) {
         return Ok(FoundDefects::clone(&kept));
     }
+    if every_check {
+        view.hold_links();
+    }
     let found = run_now(view, views, checks, until, call)?;
     if every_check && found.not_computed.is_empty() {
         views::keep(views, KEPT, std::sync::Arc::new(found.clone()));

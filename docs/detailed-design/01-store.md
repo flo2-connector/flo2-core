@@ -196,6 +196,11 @@ is the in-memory scan wrapped by `Scan::over`. Interface 1, section 3, says what
 - **Memory limit:** as reflow2 does since 2026-09-27, one block cache for the whole process, with every store's
   write buffers charged to it, so one number bounds both across all open designs. Set once, before the first
   store opens. "Memory in use" reads the cache's figure.
+- **Making room** (added 2026-12-23, build 8, step 10; `rocks.rs`, `make_room`). The write buffers have half the
+  budget. RocksDB itself writes out only the store that is being written to, so what every other open store holds
+  stays. Each commit therefore asks first, across every store open for writing in the process: from three quarters of
+  the share the stores that hold the most are written out in the background, and over the share the commit waits while
+  they are, each once. A store being closed waits for whoever is making room, so a closed store is let go.
 
 ## 4. Choices
 
@@ -205,11 +210,11 @@ Each recommendation below was taken by the owner on 2026-12-04, and is what is d
 |---|---|---|---|---|
 | C1 | The on-disk store and its Rust crate | RocksDB through the `rocksdb` crate; RocksDB through `rust-rocksdb`; another store | **RocksDB through the `rocksdb` crate, at its latest release when building starts** (0.25 in reflow2) | The module list names RocksDB to start. reflow2 kept the `rocksdb` crate on 2026-10-02 once upstream resumed releasing, and parked the switch. flo2-core reads nothing reflow2 stored: designs come over through the export file (decided 2026-12-03), so the key layout and the crate version are flo2-core's own, with nothing to migrate |
 | C2 | The commit number | RocksDB's own sequence number; a counter of `store`'s own written in each commit | **A counter of its own, in the reserved key space, written in the same batch** | RocksDB's number goes up once per step, not once per commit, so it has gaps, and interface 5 orders lists of changes by a number with no gaps. The in-memory backend has no such number at all. A counter of its own is the same in both |
-| C3 | When a commit counts as on disk | the operating system decides (reflow2 today); forced onto the disk before answering | **Measure both in the 100-at-once run; force each commit onto the disk if the speed limits still hold, otherwise leave it to the operating system and say so in the operator's notes** | Forcing is what keeps a commit after a power cut. Whether it fits the speed limits on flo2.io's disk is not known; the run answers it. Either way the write-ahead log is on, so a crash of the program alone loses nothing. Until the run, which is build 8's, each commit is forced onto the disk, and `set_commit_durability` is the switch the run uses (settled 2026-12-15) |
+| C3 | When a commit counts as on disk | the operating system decides (reflow2 today); forced onto the disk before answering | **Measure both in the 100-at-once run; force each commit onto the disk if the speed limits still hold, otherwise leave it to the operating system and say so in the operator's notes** | Forcing is what keeps a commit after a power cut. Whether it fits the speed limits on flo2.io's disk is not known; the run answers it. Either way the write-ahead log is on, so a crash of the program alone loses nothing. Until the run, which is build 8's, each commit is forced onto the disk, and `set_commit_durability` is the switch the run uses (settled 2026-12-15). In the rehearsal on the test machine on 2026-12-23 forcing cost a write 5 to 7 milliseconds at the 95%, against a limit of 1 second: it is put forward to stand ([checks.md](../checks.md), section 5) |
 | C4 | How "delete every key under this prefix" is done | one range delete; one delete per key | **One range delete, kept only if the check that a view held across it still reads the old values passes** | A range delete is one step however many keys it covers. reflow2's source has a comment that RocksDB's range deletes "interact badly with older snapshots"; nothing in reflow2's design records a measurement of it, and flo2-core holds views for long reads. So the check of interface 1 decides it, against the RocksDB version used |
 | C5 | How a key space is tuned | the same settings for every key space; `graph` says how each is read | **`graph` says how each key space is read** (by whole key, by a fixed-length prefix, or in key order), and `store` turns that into RocksDB settings: a bloom filter for the first two, a prefix extractor for the second | It is how RocksDB's big users tune it, and reflow2's plan of 2026-11-22 (part f) asks for it. `store` still knows nothing of what a key means: it is told a read pattern, not a layout. reflow2 could not use a prefix extractor because its keys began with a design id of any length; flo2-core's keys hold no design id (one store, one design), so `graph` can give fixed-length prefixes |
-| C6 | The starting numbers | — | **reflow2's: a 128 MB shared budget, a 4 MB write buffer per key space, 64 open files per store**; each set again from the 100-at-once run | They are reflow2's defaults, chosen and measured on 2026-09-27. Interface 1 already says these are set by measurement |
-| C7 | Whether "get many" stays | keep; drop | **Keep it to start, and drop it if the run shows no gain over separate gets** | Interface 1 says the same. Reading the records at the far end of many links is a common step, and RocksDB answers many keys faster in one call |
+| C6 | The starting numbers | — | **reflow2's: a 128 MB shared budget, a 4 MB write buffer per key space, 64 open files per store**; each set again from the 100-at-once run. A write buffer takes its memory 64 KiB at a time since 2026-12-23 (section 6) | They are reflow2's defaults, chosen and measured on 2026-09-27. Interface 1 already says these are set by measurement |
+| C7 | Whether "get many" stays | keep; drop | **Keep it to start, and drop it if the run shows no gain over separate gets** | Interface 1 says the same. Reading the records at the far end of many links is a common step, and RocksDB answers many keys faster in one call. No gain was seen in the rehearsal of 2026-12-23 on the test machine ([checks.md](../checks.md), section 5); the run on flo2.io's box decides |
 
 ## 5. Failures
 
@@ -240,6 +245,13 @@ the commit number is in the same batch.
   and the age of the oldest, so the limit can be set from what is seen.
 - **Memory** is the one shared budget of section 3, plus RocksDB's index and filter blocks, which are charged to
   the same cache.
+- **What a write buffer takes at its first write** (2026-12-23, build 8, step 10; choice C6). RocksDB gives a write
+  buffer an eighth of its full size at once unless told otherwise, 512 KiB here, and a design has nine key spaces with
+  `store`'s own. With 25 designs open and a little written in each, that was up to 112 MiB of the 128, nearly all of
+  it empty and none of it to be let go, so the blocks read had no room: every reading of a whole design read its
+  blocks out of the files again. Found in the load of 100 callers at once ([checks.md](../checks.md), section 5) and
+  shown in two ways: with a budget of 1,024 MB in place of 128 the slow readings were four times as fast, for 45 MiB
+  more memory; and with the budget as it was and 64 KiB taken at a time, they were as fast again, for 110 MiB less.
 - **Open files**: the per-store number times the number of open designs. `host` checks the process's file limit
   against it at start, as reflow2 does.
 
@@ -273,12 +285,11 @@ the commit number is in the same batch.
 - the commit number has no gaps over many commits, and a batch that changes nothing leaves it as it was (C2);
 - a second process's open fails as "held by another process";
 - a store made by a later format is refused before anything is read, with every file as it was;
-- the shared budget holds with many stores open (memory in use stays at or under it). **It does not hold with the
-  starting numbers of C6.** Measured when the test was written, with twelve stores open: the write buffers held
-  33.7 MB, all of it pinned, against a 16 MiB share and a 32 MiB limit, because the write-buffer manager only
-  asks for a flush while writes go on. The test is kept and is not run by default
-  (`crates/store/tests/shared_budget.rs`, run with `--ignored`); it is to pass when C6's numbers are set again in
-  the 100-at-once run of build 8 (settled 2026-12-15).
+- the shared budget holds with many stores open (memory in use stays at or under it;
+  `crates/store/tests/shared_budget.rs`). With the settings C6 started from it did not: with twelve stores open the
+  write buffers held 33.7 MB, all of it pinned, against a 16 MiB share and a 32 MiB limit, and the test was kept and
+  not run. The two causes are above, the 512 KiB each write buffer took and RocksDB writing out only the store that is
+  written to, and since both were answered on 2026-12-23 it runs with the others.
 
 **Tests of the two traits and the stand-in (added 2026-12-16):**
 

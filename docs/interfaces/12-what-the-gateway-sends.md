@@ -121,6 +121,7 @@ more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 | An unused design is closed after | 15 minutes | the same question. From the same reading, about 105 unused designs are closed a day. 15 minutes to start (decided on 2026-12-05, choice R5), set again by the run |
 | Calls in flight | no limit | 128 at once to start; a request past that waits up to 5 seconds for room, then is answered 503 with a wait of 5 seconds (decided on 2026-12-05, choice R5); set again by the run |
 | A call's time | no general limit; a few reports stop themselves | every call has a stop signal (interface 9). Hosted, 300 seconds to start, the longest flo2.io's gateway waits for any call (its export when it copies a design); none on a person's own machine (decided on 2026-12-05, choice R5); set again by the run |
+| An answer already sent is kept, for a client that lost it, for | 60 seconds | the same unless set; `--replies-kept` sets another time, or none (added 2026-12-23, [detailed design 13](../detailed-design/13-host.md), section 3) |
 | The size of a request | 4 MiB | the same. Four real designs' export files are over it; the owner decided on 2026-12-02 that such a design is imported from the shell by a path, so the limit is not raised (interface 11, section 8) |
 
 ## 7. Rules that hold
