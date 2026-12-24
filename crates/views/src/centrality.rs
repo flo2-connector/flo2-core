@@ -81,42 +81,16 @@ impl Views {
     }
 }
 
-/// A record's place in the network, and a count of links from a source, in as few bytes as the network allows: a walk
-/// reads both for every link, and the less there is of them the more of them stay near the processor. On four threads
-/// that share it with other work, the measure takes an eighth less time in 16 bits than in 32 (build 8, step 10).
-trait Place: Copy + Eq + Send + Sync {
-    /// The distance of a record no shortest path from the source has reached: more than any other.
-    const UNREACHED: Self;
-    fn of(place: usize) -> Self;
-    fn at(self) -> usize;
-}
-
-impl Place for u16 {
-    const UNREACHED: Self = Self::MAX;
-    fn of(place: usize) -> Self {
-        place as Self
-    }
-    fn at(self) -> usize {
-        self as usize
-    }
-}
-
-impl Place for u32 {
-    const UNREACHED: Self = Self::MAX;
-    fn of(place: usize) -> Self {
-        place as Self
-    }
-    fn at(self) -> usize {
-        self as usize
-    }
-}
-
 /// The most threads one measure is worked out on: the caller's and three more. flo2.io's server has four processors,
 /// and what a fifth would add is little beside what it would take from the calls answered at the same time.
 const MOST_THREADS: usize = 4;
 
 /// Fewer sources than this are walked on the caller's thread alone: a network this small takes a few milliseconds.
 const SOURCES_FOR_ONE_THREAD: usize = 512;
+
+/// The most memory taken, all threads together, by walks kept for the records linked only to the one they set out from.
+/// A walk there is no room to keep is made again when it is next wanted.
+const KEPT_FOR_LATER: usize = 40 * 1024 * 1024;
 
 /// What one thread keeps of its walks before it adds them. Added walk by walk, the threads went in step and mostly waited
 /// for each other: on processors with other work the measure was no faster on four than on two.
@@ -131,9 +105,19 @@ const KEPT_FOR_ONE_THREAD: usize = 2 * 1024 * 1024;
 /// reflow2 made, for every source, a list of lists of the records one step before each record, and new lists of
 /// distances, path counts and shares; measured on a design of the everyday size (about 9,500 records and 83,000
 /// links), about four tenths of the time went on making and freeing them. Here the neighbours are laid out once in
-/// one run of numbers, the working lists are made once and only what the last source reached is cleared, and the
-/// records one step before a record are found again from the distances: a neighbour is one step before a record
-/// exactly when its distance is one less.
+/// one run, the working lists are made once and cleared for each source, and the records one step
+/// before a record are found again from the distances: a neighbour is one step before a record exactly when its distance
+/// is one less.
+///
+/// Two more things since 2026-12-23, when the measure was a quarter of all the program did under load:
+///
+/// - A record's neighbours are kept as sets of 64 places and not as a list, and so is what a walk has reached and how
+///   far. A release is linked to hundreds of files whose places stand together, and of the links at a record a walk
+///   wants only those that lead one step on, or one step back: one look at two sets leaves the others out, 64 at a time,
+///   where each had been looked at by itself.
+/// - A record with one neighbour is no source of its own ([`Sums::of_source`]): the walk from the neighbour gives what a
+///   walk from it would give, but for the neighbour itself. On a design of the everyday size a quarter of the records are
+///   linked to one other, most of them checks.
 ///
 /// The sources are walked on several threads (build 8, step 10): each walk needs nothing of another. A thread takes a run
 /// of sources, keeps what each walk gave, and adds them when the walks of every source before the run have been added,
@@ -171,64 +155,130 @@ fn betweenness_on(
     }
     // A design with more records than 32 bits hold is far past what one process can read, so it is worked out the plain
     // way and not refused.
-    let mut cb = if n < u16::MAX as usize {
-        sums_on(threads, run, &LaidOut::<u16>::of(adjacency), stopped)?
-    } else if n < u32::MAX as usize {
-        sums_on(threads, run, &LaidOut::<u32>::of(adjacency), stopped)?
-    } else {
+    if n >= u32::MAX as usize {
         return plain::betweenness_until(adjacency, normalized, stopped);
-    };
+    }
+    let mut cb = sums_on(
+        threads,
+        run,
+        &LaidOut::of(adjacency),
+        KEPT_FOR_LATER,
+        stopped,
+    )?;
     rescale(&mut cb, n, normalized);
     Some(cb)
 }
 
-/// What every walk gave each record, added up.
-fn sums_on<P: Place>(
+/// What every walk gave each record, added up. `for_later` is how many bytes of walks may be kept for later sources.
+fn sums_on(
     threads: usize,
     run: usize,
-    network: &LaidOut<P>,
+    network: &LaidOut,
+    for_later: usize,
     stopped: &dyn Fn() -> bool,
 ) -> Option<Vec<f64>> {
-    let sums = Sums::new(network.records());
+    let sums = Sums::new(network, for_later);
     std::thread::scope(|scope| {
         for _ in 1..threads {
-            scope.spawn(|| sums.add_every_walk(network, run, &|| false));
+            scope.spawn(|| sums.add_every_walk(run, &|| false));
         }
         // The stop signal is the caller's to read; the other threads learn of it from the sums.
-        sums.add_every_walk(network, run, stopped);
+        sums.add_every_walk(run, stopped);
     });
     sums.whole()
 }
 
-/// Every record's neighbours, one after another, and where each record's begin.
-struct LaidOut<P> {
+/// How many places one block of a set holds.
+const BLOCK: usize = 64;
+
+/// Every record's neighbours, one record after another, each record's as the blocks of places that hold any of them, in
+/// order, and which places of the block they are.
+struct LaidOut {
     begins: Vec<usize>,
-    neighbours: Vec<P>,
+    /// The blocks, and beside them, each in its own list so that a walk reads no gap between them, the places.
+    blocks: Vec<u32>,
+    sets: Vec<u64>,
+    /// The one neighbour of each record that has one and no other.
+    only: Vec<Option<u32>>,
+    /// The records with more neighbours than one, in order: the ones a walk from another can give anything.
+    between: Vec<u32>,
 }
 
-impl<P: Place> LaidOut<P> {
+impl LaidOut {
     fn of(adjacency: &[Vec<usize>]) -> Self {
-        let mut begins: Vec<usize> = Vec::with_capacity(adjacency.len() + 1);
-        let mut neighbours: Vec<P> = Vec::with_capacity(adjacency.iter().map(Vec::len).sum());
+        let mut begins = Vec::with_capacity(adjacency.len() + 1);
+        let mut blocks = Vec::new();
+        let mut sets = Vec::new();
         for each in adjacency {
-            begins.push(neighbours.len());
-            neighbours.extend(each.iter().map(|&w| P::of(w)));
+            begins.push(blocks.len());
+            for near in each.chunk_by(|a, b| a / BLOCK == b / BLOCK) {
+                let which = near.iter().fold(0, |set, w| set | 1 << (w % BLOCK));
+                blocks.push((near[0] / BLOCK) as u32);
+                sets.push(which);
+            }
         }
-        begins.push(neighbours.len());
-        Self { begins, neighbours }
+        begins.push(blocks.len());
+        Self {
+            begins,
+            blocks,
+            sets,
+            only: adjacency
+                .iter()
+                .map(|each| match each[..] {
+                    [w] => Some(w as u32),
+                    _ => None,
+                })
+                .collect(),
+            between: (0..adjacency.len())
+                .filter(|v| adjacency[*v].len() > 1)
+                .map(|v| v as u32)
+                .collect(),
+        }
     }
 
-    fn of_record(&self, v: P) -> &[P] {
-        &self.neighbours[self.begins[v.at()]..self.begins[v.at() + 1]]
+    fn of_record(
+        &self,
+        v: usize,
+    ) -> impl DoubleEndedIterator<Item = (usize, u64)> + ExactSizeIterator {
+        let at = self.begins[v]..self.begins[v + 1];
+        let blocks = self.blocks[at.clone()].iter().map(|block| *block as usize);
+        blocks.zip(self.sets[at].iter().copied())
     }
 
     fn records(&self) -> usize {
         self.begins.len() - 1
     }
+
+    fn blocks(&self) -> usize {
+        self.records().div_ceil(BLOCK)
+    }
+}
+
+/// The places a block's set names, the first first.
+fn places(mut set: u64) -> impl Iterator<Item = usize> {
+    std::iter::from_fn(move || {
+        let first = (set != 0).then(|| set.trailing_zeros() as usize)?;
+        set &= set - 1;
+        Some(first)
+    })
+}
+
+/// A walk kept for the sources that will ask for it.
+#[derive(Default)]
+struct ForLater {
+    /// How many sources have still to ask for it.
+    asks: usize,
+    /// What it gave each record of [`LaidOut::between`].
+    gave: Option<Vec<f64>>,
 }
 
 /// The sums the walks add to, each walk in its source's turn.
-struct Sums {
+struct Sums<'a> {
+    network: &'a LaidOut,
+    /// The walk from each record, when a record linked only to it will ask for it too.
+    walks: Vec<Mutex<ForLater>>,
+    /// How many bytes of walks may still be kept.
+    room: AtomicUsize,
     /// The next source no thread has taken.
     next: AtomicUsize,
     /// Set when the work is to end with nothing: the caller's stop signal, or a thread that failed.
@@ -243,9 +293,18 @@ struct Added {
     sources: usize,
 }
 
-impl Sums {
-    fn new(n: usize) -> Self {
+impl<'a> Sums<'a> {
+    fn new(network: &'a LaidOut, for_later: usize) -> Self {
+        let n = network.records();
+        let mut walks: Vec<ForLater> = Vec::new();
+        walks.resize_with(n, ForLater::default);
+        for (source, only) in network.only.iter().enumerate() {
+            walks[only.map_or(source, |w| w as usize)].asks += 1;
+        }
         Self {
+            network,
+            walks: walks.into_iter().map(Mutex::new).collect(),
+            room: AtomicUsize::new(for_later),
             next: AtomicUsize::new(0),
             ended: AtomicBool::new(false),
             added: Mutex::new(Added {
@@ -258,19 +317,14 @@ impl Sums {
 
     /// Take the next `run` sources, walk from each, and add what the walks gave in the run's turn, until none is left.
     /// `stopped` is asked before each source.
-    fn add_every_walk<P: Place>(
-        &self,
-        network: &LaidOut<P>,
-        run: usize,
-        stopped: &dyn Fn() -> bool,
-    ) {
+    fn add_every_walk(&self, run: usize, stopped: &dyn Fn() -> bool) {
         // Whatever ends this thread before its work is done, no other waits for a turn that never comes.
         let mut ends = EndsTheRest {
             sums: self,
             done: false,
         };
-        let n = network.records();
-        let mut walk = Walk::new(n);
+        let n = self.network.records();
+        let mut walk = Walk::new(self.network);
         let mut gave = vec![0.0; run * n];
         loop {
             let first = self.next.fetch_add(run, Ordering::Relaxed);
@@ -283,10 +337,7 @@ impl Sums {
                 if self.ended.load(Ordering::Relaxed) || stopped() {
                     return;
                 }
-                walk.from(network, P::of(source));
-                gave.copy_from_slice(&walk.delta);
-                // What a source is given of its own walk is not counted.
-                gave[source] = 0.0;
+                self.of_source(source, &mut walk, gave);
             }
             let mut added = self.added.lock().unwrap_or_else(PoisonError::into_inner);
             while added.sources != first {
@@ -310,6 +361,68 @@ impl Sums {
         }
     }
 
+    /// What the walk from `source` gives each record, put in `gave`; the source is given nothing of its own walk.
+    ///
+    /// A source with one neighbour, `w`, has the walk from `w`. From the source, the first step reaches `w` and nothing
+    /// else, by one path, and from there on the two walks reach the same records, in the same order, by as many paths:
+    /// the source is the only one the walk from `w` reaches besides, and nothing lies beyond it. So each record but `w`
+    /// is given the same, added up in the same order. To `w` itself every other neighbour gives, one step on and by one
+    /// path, one and what it was given: the last reached first, as any walk adds them.
+    fn of_source(&self, source: usize, walk: &mut Walk, gave: &mut [f64]) {
+        let network = self.network;
+        let from = network.only[source].map_or(source, |w| w as usize);
+        gave.fill(0.0);
+        if network.of_record(from).len() == 0 {
+            return;
+        }
+        // Held while the walk is made: whoever else wants it waits for it, and waits for nothing else.
+        let mut kept = self.walks[from]
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        kept.asks -= 1;
+        let takes = network.between.len() * size_of::<f64>();
+        match &kept.gave {
+            Some(walked) => {
+                for (v, given) in network.between.iter().zip(walked) {
+                    gave[*v as usize] = *given;
+                }
+                if kept.asks == 0 {
+                    kept.gave = None;
+                    self.room.fetch_add(takes, Ordering::Relaxed);
+                }
+            }
+            None => {
+                walk.from(network, from);
+                gave.copy_from_slice(&walk.delta[..gave.len()]);
+                let room = |room: usize| room.checked_sub(takes);
+                if kept.asks > 0
+                    && self
+                        .room
+                        .try_update(Ordering::Relaxed, Ordering::Relaxed, room)
+                        .is_ok()
+                {
+                    let given = network.between.iter().map(|v| gave[*v as usize]);
+                    kept.gave = Some(given.collect());
+                }
+            }
+        }
+        drop(kept);
+        if from != source {
+            let mut through = 0.0;
+            for (block, mut set) in network.of_record(from).rev() {
+                while set != 0 {
+                    let last = BLOCK - 1 - set.leading_zeros() as usize;
+                    set &= !(1 << last);
+                    let w = block * BLOCK + last;
+                    if w != source {
+                        through += 1.0 + gave[w];
+                    }
+                }
+            }
+            gave[from] = through;
+        }
+    }
+
     /// The sums, when every source's walk is in them and nothing ended the work.
     fn whole(self) -> Option<Vec<f64>> {
         if self.ended.into_inner() {
@@ -325,7 +438,7 @@ impl Sums {
 
 /// Ends the other threads' work when the one that holds it ends before its own is done.
 struct EndsTheRest<'a> {
-    sums: &'a Sums,
+    sums: &'a Sums<'a>,
     done: bool,
 }
 
@@ -344,81 +457,142 @@ impl Drop for EndsTheRest<'_> {
     }
 }
 
-/// One source's walk: the working lists of a thread, made once and cleared of what the last source reached.
-struct Walk<P> {
-    dist: Vec<P>,
+/// One source's walk: the working lists of a thread, made once and cleared for each source. Those with an entry for each
+/// record are as long as the blocks they are read by.
+struct Walk {
     /// The number of shortest paths from the source to each record.
     sigma: Vec<f64>,
     delta: Vec<f64>,
     /// The records the source reaches, in the order they were reached, itself first: the queue of the search, and then,
     /// read backwards, the order the shares are gathered in.
-    order: Vec<P>,
+    order: Vec<u32>,
+    /// Where in `order` each distance begins, the source's own first.
+    steps: Vec<usize>,
+    /// The records reached, but for those of the step being taken.
+    reached: Vec<u64>,
+    /// The records of one distance. Empty between two walks and between two steps.
+    level: Vec<u64>,
 }
 
-impl<P: Place> Walk<P> {
-    fn new(n: usize) -> Self {
+impl Walk {
+    fn new(network: &LaidOut) -> Self {
+        let blocks = network.blocks();
         Self {
-            dist: vec![P::UNREACHED; n],
-            sigma: vec![0.0; n],
-            delta: vec![0.0; n],
-            order: Vec::with_capacity(n),
+            sigma: vec![0.0; blocks * BLOCK],
+            delta: vec![0.0; blocks * BLOCK],
+            order: Vec::with_capacity(network.records()),
+            steps: Vec::new(),
+            reached: vec![0; blocks],
+            level: vec![0; blocks],
         }
     }
 
-    /// Walk from the source `s`: `delta` then holds what it adds to the sum of each record in `order` but itself.
-    fn from(&mut self, network: &LaidOut<P>, s: P) {
+    /// Walk from the source `s`: `delta` then holds what it adds to the sum of each record but itself, which is given
+    /// nothing.
+    fn from(&mut self, network: &LaidOut, s: usize) {
         let Self {
-            dist,
             sigma,
             delta,
             order,
+            steps,
+            reached,
+            level,
         } = self;
-        for &v in order.iter() {
-            dist[v.at()] = P::UNREACHED;
-            sigma[v.at()] = 0.0;
-            delta[v.at()] = 0.0;
-        }
+        sigma.fill(0.0);
+        delta.fill(0.0);
         order.clear();
+        steps.clear();
+        reached.fill(0);
 
-        // Breadth-first from the source; every link costs one.
-        dist[s.at()] = P::of(0);
-        sigma[s.at()] = 1.0;
-        order.push(s);
-        let mut next = 0;
-        while next < order.len() {
-            let v = order[next];
-            next += 1;
-            let beyond = P::of(dist[v.at()].at() + 1);
-            let paths = sigma[v.at()];
-            for &w in network.of_record(v) {
-                // First discovery of w: set its distance and put it in the queue.
-                if dist[w.at()] == P::UNREACHED {
-                    dist[w.at()] = beyond;
-                    order.push(w);
-                }
-                // w found on (another) shortest path through v.
-                if dist[w.at()] == beyond {
-                    sigma[w.at()] += paths;
-                }
-            }
-        }
-
-        // Brandes dependency accumulation, walking records in reverse order of reaching them (non-increasing
-        // distance). A neighbour one step nearer the source is one step before w on a shortest path.
-        for &w in order.iter().rev() {
-            let at = dist[w.at()].at();
-            if at > 0 {
-                let before = P::of(at - 1);
-                let through = 1.0 + delta[w.at()];
-                let paths = sigma[w.at()];
-                for &v in network.of_record(w) {
-                    if dist[v.at()] == before {
-                        delta[v.at()] += (sigma[v.at()] / paths) * through;
+        // Breadth-first from the source, one step at a time; every link costs one.
+        order.push(s as u32);
+        sigma[s] = 1.0;
+        reached[s / BLOCK] = 1 << (s % BLOCK);
+        let mut begins = 0;
+        while begins < order.len() {
+            steps.push(begins);
+            let ends = order.len();
+            for i in begins..ends {
+                let v = order[i] as usize;
+                let paths = sigma[v];
+                for (block, near) in network.of_record(v) {
+                    // The neighbours one step beyond v: every one not reached by an earlier step.
+                    let beyond = near & !reached[block];
+                    if beyond == 0 {
+                        continue;
+                    }
+                    // First discovery of w: put it in the queue.
+                    let new = beyond & !level[block];
+                    if new != 0 {
+                        level[block] |= new;
+                        order.extend(places(new).map(|w| (block * BLOCK + w) as u32));
+                    }
+                    // w found on (another) shortest path through v.
+                    let sigma = block_of_mut(sigma, block);
+                    for w in places(beyond) {
+                        sigma[w % BLOCK] += paths;
                     }
                 }
             }
+            add(reached, &order[ends..]);
+            empty(level, &order[ends..]);
+            begins = ends;
+        }
+
+        // Brandes dependency accumulation, walking records in reverse order of reaching them (non-increasing distance). A
+        // neighbour one step nearer the source is one step before w on a shortest path. The records one step from the
+        // source would give to the source alone.
+        for at in (2..steps.len()).rev() {
+            let before = &order[steps[at - 1]..steps[at]];
+            add(level, before);
+            let ends = steps.get(at + 1).copied().unwrap_or(order.len());
+            for &w in order[steps[at]..ends].iter().rev() {
+                let w = w as usize;
+                let through = 1.0 + delta[w];
+                let paths = sigma[w];
+                for (block, near) in network.of_record(w) {
+                    let nearer = near & level[block];
+                    if nearer == 0 {
+                        continue;
+                    }
+                    let sigma = block_of(sigma, block);
+                    let delta = block_of_mut(delta, block);
+                    for v in places(nearer) {
+                        delta[v % BLOCK] += (sigma[v % BLOCK] / paths) * through;
+                    }
+                }
+            }
+            empty(level, before);
         }
     }
+}
+
+/// Put these records in the set.
+fn add(set: &mut [u64], records: &[u32]) {
+    for v in records {
+        set[*v as usize / BLOCK] |= 1 << (*v as usize % BLOCK);
+    }
+}
+
+/// Empty the set, which holds these records and no others: at the blocks they are in, or all of it when that is less.
+/// A network that is one long chain has as many steps as records, and each must cost what it reaches.
+fn empty(set: &mut [u64], records: &[u32]) {
+    if records.len() < set.len() {
+        for v in records {
+            set[*v as usize / BLOCK] = 0;
+        }
+    } else {
+        set.fill(0);
+    }
+}
+
+/// The entries of one block. That there are so many is known here once, and not looked at again for each entry.
+fn block_of(entries: &[f64], block: usize) -> &[f64; BLOCK] {
+    &entries.as_chunks().0[block]
+}
+
+fn block_of_mut(entries: &mut [f64], block: usize) -> &mut [f64; BLOCK] {
+    &mut entries.as_chunks_mut().0[block]
 }
 
 /// reflow2's own way of working the measure out, list for list: what [`betweenness_until`] is held equal to, bit
@@ -617,6 +791,56 @@ mod tests {
             }
             for threads in [1, 3] {
                 assert!(betweenness_on(threads, 4, &adjacency, true, &|| true).is_none());
+            }
+        }
+    }
+
+    /// Records linked to one other, in every place such a record can have: many on one record, before it and after it,
+    /// on one that hangs from another, two linked only to each other, and among them records of the rest of the network.
+    /// Their walks are kept for one another in as much room as there is: all that is asked, too little, and none.
+    #[test]
+    fn records_linked_to_one_other_give_the_same_numbers_whatever_room_their_walks_have() {
+        for seed in 0..6 {
+            let mut adjacency = made_up(60, 90, 40 + seed);
+            let mut join = |a: usize, b: usize| {
+                adjacency.resize(adjacency.len().max(a + 1).max(b + 1), Vec::new());
+                adjacency[a].push(b);
+                adjacency[b].push(a);
+            };
+            for i in 0..140 {
+                // Every seventh hangs from the one hung before it, which is then linked to one other no more.
+                let from = if i % 7 == 6 { 59 + i } else { (i * i) % 9 * 5 };
+                join(60 + i, from);
+            }
+            join(200, 201);
+            // The same network with its records in the other order, so that they come before what they hang from.
+            let last = adjacency.len() - 1;
+            let turned = adjacency
+                .iter()
+                .rev()
+                .map(|near| near.iter().map(|w| last - w).collect())
+                .collect();
+            for mut adjacency in [adjacency, turned] {
+                for each in &mut adjacency {
+                    each.sort_unstable();
+                    each.dedup();
+                }
+                let plain = plain::betweenness_until(&adjacency, false, &|| false).unwrap();
+                let network = LaidOut::of(&adjacency);
+                assert!(network.only.iter().flatten().count() > 100);
+                let one_walk = network.between.len() * size_of::<f64>();
+                for room in [0, one_walk, 3 * one_walk + 1, usize::MAX] {
+                    for (threads, run) in [(1, 1), (1, 9), (3, 2), (4, 16)] {
+                        let mut ours = sums_on(threads, run, &network, room, &|| false).unwrap();
+                        rescale(&mut ours, adjacency.len(), false);
+                        assert!(
+                            ours.iter()
+                                .zip(&plain)
+                                .all(|(a, b)| a.to_bits() == b.to_bits()),
+                            "seed {seed}, room {room}, {threads} threads of {run}"
+                        );
+                    }
+                }
             }
         }
     }
