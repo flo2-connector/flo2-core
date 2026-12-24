@@ -103,7 +103,9 @@ impl Check for RepoKnowHow {
         }
         for pid in &projects {
             for l in into(view, pid, names::link::DOCUMENTS)? {
-                if text(&l.properties, "doc_kind") == Some("agent_instructions") {
+                if text(&l.properties, "doc_kind") == Some("agent_instructions")
+                    && !views.is_withdrawn(&l.from)?
+                {
                     return Ok(Ran::Findings(found));
                 }
             }

@@ -21,12 +21,12 @@
 //! Drawn from reflow2 0.105.0's `verify.rs` (`has_passing_verification`, `capability_verification`), `detect.rs`
 //! (`capability_is_realized`, `realized_via_component`) and `graph.rs` (`decomposed_children`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, LazyLock};
 
 use super::common::{into, out_of, text};
 use crate::check::ChecksError;
-use graph::{Properties, Reader, Record, Value};
+use graph::{ById, Properties, Reader, Record, Value};
 use schema::names;
 use views::{Kept, Withdrawn};
 
@@ -96,6 +96,11 @@ impl<'a> Stands<'a> {
         Self { view, kept }
     }
 
+    /// The view it reads.
+    pub(crate) fn view(&self) -> &'a dyn Reader {
+        self.view
+    }
+
     /// Whether an accepted decision has withdrawn the record.
     pub(crate) fn is_withdrawn(&self, id: &str) -> Result<bool, ChecksError> {
         Ok(match self.kept {
@@ -106,22 +111,13 @@ impl<'a> Stands<'a> {
 
     /// Whether the requirement `id` is marked `dropped`; an id no requirement holds is not.
     pub(crate) fn is_dropped(&self, id: &str) -> Result<bool, ChecksError> {
+        if self.kept.is_some() {
+            return Ok(self.dropped()?.contains(id));
+        }
         let dropped = Value::String(DROPPED.to_string());
-        let Some(kept) = self.kept else {
-            let requirement = names::record::REQUIREMENT;
-            return Ok(self.view.holds_value(requirement, id, "status", &dropped)?);
-        };
-        if let Some(all) = views::kept::<BTreeSet<String>>(kept, KEPT) {
-            return Ok(all.contains(id));
-        }
-        let mut all = BTreeSet::new();
-        for requirement in
-            self.view
-                .records_by_property(names::record::REQUIREMENT, "status", &dropped)?
-        {
-            all.insert(requirement?.id);
-        }
-        Ok(views::keep(kept, KEPT, Arc::new(all)).contains(id))
+        Ok(self
+            .view
+            .holds_value(names::record::REQUIREMENT, id, "status", &dropped)?)
     }
 
     /// Why the requirement `id` is wanted by nobody; none while it is wanted. Of a record of another type it says
@@ -133,6 +129,88 @@ impl<'a> Stands<'a> {
             Some(NotWanted::Dropped)
         } else {
             None
+        })
+    }
+
+    /// The decision `id`, when its status reads `status` and no accepted decision has withdrawn it: what governs,
+    /// parks, answers or settles anything is a decision that stands.
+    pub(crate) fn decision_reading(
+        &self,
+        id: &str,
+        status: &str,
+    ) -> Result<Option<Record>, ChecksError> {
+        let decision = self.view.record(names::record::DECISION, id)?;
+        let Some(decision) = decision.filter(|d| text(&d.properties, "status") == Some(status))
+        else {
+            return Ok(None);
+        };
+        Ok((!self.is_withdrawn(id)?).then_some(decision))
+    }
+
+    /// Of the records a link of the type runs to from `id`, those that are wanted and those that are not.
+    pub(crate) fn near_ends(&self, id: &str, link_type: &str) -> Result<Apart, ChecksError> {
+        let mut apart = Apart::default();
+        for l in out_of(self.view, id, link_type)? {
+            let not_wanted = self.not_wanted(&l.to)?;
+            apart.put(l.to, not_wanted);
+        }
+        Ok(apart.sorted())
+    }
+
+    /// How many records of each of the types are wanted by nobody: those an accepted decision has withdrawn and the
+    /// requirements marked `dropped`. It reads the withdrawing links and never a type through.
+    pub(crate) fn how_many_not_wanted(
+        &self,
+        types: &[&'static str],
+    ) -> Result<BTreeMap<&'static str, u64>, ChecksError> {
+        let mut ids = BTreeSet::new();
+        for l in self.view.links_of_type(&WITHDRAWN.link_type)? {
+            ids.insert(l?.to);
+        }
+        let mut n = BTreeMap::new();
+        for id in &ids {
+            if !self.is_withdrawn(id)? {
+                continue;
+            }
+            let held = match self.view.record_by_id(id)? {
+                ById::Absent => continue,
+                ById::One(record) => vec![record.record_type],
+                ById::Several(types) => types,
+            };
+            for t in types.iter().filter(|t| held.iter().any(|h| h == *t)) {
+                *n.entry(*t).or_default() += 1;
+            }
+        }
+        if types.contains(&names::record::REQUIREMENT) {
+            for id in self.dropped()?.iter() {
+                if !self.is_withdrawn(id)? {
+                    *n.entry(names::record::REQUIREMENT).or_default() += 1;
+                }
+            }
+        }
+        Ok(n)
+    }
+
+    /// The ids of the requirements marked `dropped`, asked of the index, and once where a view keeps results.
+    fn dropped(&self) -> Result<Arc<BTreeSet<String>>, ChecksError> {
+        if let Some(all) = self
+            .kept
+            .and_then(|kept| views::kept::<BTreeSet<String>>(kept, KEPT))
+        {
+            return Ok(all);
+        }
+        let dropped = Value::String(DROPPED.to_string());
+        let mut all = BTreeSet::new();
+        for requirement in
+            self.view
+                .records_by_property(names::record::REQUIREMENT, "status", &dropped)?
+        {
+            all.insert(requirement?.id);
+        }
+        let all = Arc::new(all);
+        Ok(match self.kept {
+            Some(kept) => views::keep(kept, KEPT, all),
+            None => all,
         })
     }
 
@@ -287,5 +365,16 @@ pub(crate) fn that_stands(withdrawn: usize) -> String {
     match withdrawn {
         0 => String::new(),
         n => format!(" that stands ({n} that an accepted decision withdrew)"),
+    }
+}
+
+/// [`that_stands`], where what is not wanted may be a requirement marked `dropped`, each said by its own word.
+pub(crate) fn that_stands_of(ends: &Apart) -> String {
+    match (ends.withdrawn.len(), ends.dropped.len()) {
+        (withdrawn, 0) => that_stands(withdrawn),
+        (0, dropped) => format!(" that stands ({dropped} marked dropped)"),
+        (withdrawn, dropped) => format!(
+            " that stands ({withdrawn} that an accepted decision withdrew, {dropped} marked dropped)"
+        ),
     }
 }

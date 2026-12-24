@@ -14,9 +14,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use graph::{Reader, Value};
 use serde::Serialize;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::out_of;
+use crate::gaps::stands::Stands;
 
 /// The allocation at a glance (reflow2's `AllocationSummary`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -41,14 +43,21 @@ struct Dep {
 }
 
 /// The allocation of the design, when it has a component, or nothing (reflow2's `evaluate_allocation`, read as
-/// `graph_report` reads it).
-pub fn allocation(view: &dyn Reader) -> Result<Option<AllocationSummary>, ChecksError> {
+/// `graph_report` reads it). A withdrawn function is in no component and pulls on nothing.
+pub fn allocation(
+    view: &dyn Reader,
+    views: &dyn Kept,
+) -> Result<Option<AllocationSummary>, ChecksError> {
     if view.count_records(Some(names::record::COMPONENT))? == 0 {
         return Ok(None);
     }
+    let stands = Stands::of(view, Some(views));
     let mut cap_to_comp: BTreeMap<String, String> = BTreeMap::new();
     for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
+        if stands.is_withdrawn(&cap.id)? {
+            continue;
+        }
         if let Some(comp) = out_of(view, &cap.id, names::link::ALLOCATED_TO)?
             .into_iter()
             .map(|l| l.to)

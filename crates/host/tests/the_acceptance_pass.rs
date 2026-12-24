@@ -75,7 +75,7 @@ struct Whole {
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
     designs: 1334,
     calls: 6998,
-    rows: 59,
+    rows: 68,
     not_met: &[],
     not_named: &[],
 };
@@ -84,7 +84,7 @@ const OVER_INPUT_AND_OUTPUT: Whole = Whole {
 const HOSTED: Whole = Whole {
     designs: 1333,
     calls: 6983,
-    rows: 61,
+    rows: 69,
     not_met: &[
         (
             "a step of the batch is said once",

@@ -351,7 +351,6 @@ fn a_function_is_looked_at_when_the_write_changed_something_the_reading_reads_of
         )],
         vec![gone(record::CAPABILITY, "cap:built")],
         vec![drawn(link::SATISFIES, "cap:built", "req:need")],
-        vec![drawn(link::OBSOLETES, "dec:drops", "cap:built")],
         vec![drawn(link::HAS_TEMPORAL_FACT, "cap:built", "fact:new")],
         vec![undrawn(link::INVALIDATES, "dec:drops", "fact:invalidated")],
         vec![undrawn(link::DEPENDS_ON, "cap:built", "cap:checked")],
@@ -359,13 +358,27 @@ fn a_function_is_looked_at_when_the_write_changed_something_the_reading_reads_of
         vec![made(record::REQUIREMENT, "req:new")],
         vec![made(record::DECISION, "dec:new")],
         vec![made(record::TEMPORAL_FACT, "fact:new")],
-        vec![changed(record::REQUIREMENT, "req:need", &["status"])],
+        vec![changed(record::REQUIREMENT, "req:need", &["name"])],
         vec![changed(record::DECISION, "dec:drops", &["rationale"])],
         vec![changed(record::TEMPORAL_FACT, "fact:open", &["statement"])],
     ] {
         let design = the_design();
         assert_eq!(answered(&design, &entries), ids(&[]), "{entries:?}");
         assert_eq!(design.counter().total(), 0, "{entries:?}");
+    }
+    // What may have taken a requirement from behind a function is read as far as whether it did: here it did not.
+    for entry in [
+        drawn(link::OBSOLETES, "dec:drops", "cap:built"),
+        drawn(link::OBSOLETES, "dec:maybe", "req:need"),
+        changed(record::REQUIREMENT, "req:need", &["status"]),
+    ] {
+        let design = the_design();
+        assert_eq!(
+            answered(&design, std::slice::from_ref(&entry)),
+            ids(&[]),
+            "{entry:?}"
+        );
+        assert_eq!(design.counter().total(), 1, "{entry:?}");
     }
 }
 
@@ -587,12 +600,13 @@ fn what_a_write_reads_for_one_function_is_a_fixed_few_asks() {
     assert_eq!(counter.get(ReadKind::RecordsOfType), 0);
     assert_eq!(counter.total(), 5);
 
-    // A requirement behind it: the record and the one ask for its links.
+    // A requirement behind it: the record, the one ask for its links, and the two that say the requirement is wanted.
     let design = the_design();
     assert_eq!(one(&design, "cap:behind"), 0);
-    assert_eq!(design.counter().get(ReadKind::Record), 1);
+    assert_eq!(design.counter().get(ReadKind::Record), 2);
     assert_eq!(design.counter().get(ReadKind::LinksOut), 1);
-    assert_eq!(design.counter().total(), 2);
+    assert_eq!(design.counter().get(ReadKind::LinksIn), 1);
+    assert_eq!(design.counter().total(), 4);
 
     // Not built, and an id that is no function: the one read.
     for id in [

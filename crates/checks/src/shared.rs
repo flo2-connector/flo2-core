@@ -14,7 +14,7 @@ use graph::{Properties, Reader, Record};
 use views::{Count, Kept};
 
 use crate::check::ChecksError;
-use crate::gaps::stands::is_dropped;
+use crate::gaps::stands::{Stands, is_dropped};
 
 /// The shared results a check may ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,8 +25,9 @@ pub enum SharedResult {
     ReasoningOnly,
 }
 
-/// How many records of each kind the checks compare against: reflow2's `Population`. Every record counts, withdrawn
-/// or not, as reflow2's `count_nodes` counts them.
+/// How many records of each kind the checks compare against: reflow2's `Population`. A requirement, a function, a file
+/// or a check that is withdrawn, and a requirement that is dropped, is not counted (the owner's word of 2026-12-23);
+/// reflow2's `count_nodes` counts every record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Population {
     /// Requirements.
@@ -75,7 +76,16 @@ impl Shared {
             return Ok(*p);
         }
         let reasoning_only = self.reasoning_only(view, views)?;
-        let count = |t: &str| views.count(Count::Records(t));
+        let not_wanted = Stands::of(view, Some(views)).how_many_not_wanted(&[
+            names::record::REQUIREMENT,
+            names::record::CAPABILITY,
+            names::record::ARTIFACT,
+            names::record::VERIFICATION,
+        ])?;
+        let count = |t: &str| -> Result<u64, ChecksError> {
+            let not_wanted = not_wanted.get(t).copied().unwrap_or(0);
+            Ok(views.count(Count::Records(t))?.saturating_sub(not_wanted))
+        };
         let p = Population {
             requirements: count(names::record::REQUIREMENT)?,
             capabilities: count(names::record::CAPABILITY)?,
@@ -191,11 +201,19 @@ pub(crate) fn names_a_line_of_reasoning(domain: &str) -> bool {
 fn is_a_reasoning_design(view: &dyn Reader, views: &dyn Kept) -> Result<bool, ChecksError> {
     let count = |t: &str| views.count(Count::Records(t));
     if count(names::record::INFERENCE)? == 0
-        || count(names::record::CAPABILITY)? > 0
         || count(names::record::COMPONENT)? > 0
         || count(names::record::FLOW)? > 0
     {
         return Ok(false);
+    }
+    // A withdrawn function is nothing to build. How many there are is asked only where there is one at all.
+    let functions = count(names::record::CAPABILITY)?;
+    if functions > 0 {
+        let capability = names::record::CAPABILITY;
+        let not_wanted = Stands::of(view, Some(views)).how_many_not_wanted(&[capability])?;
+        if functions > not_wanted.get(capability).copied().unwrap_or(0) {
+            return Ok(false);
+        }
     }
     if every_live_requirement_takes_part(view, views)? {
         return Ok(true);

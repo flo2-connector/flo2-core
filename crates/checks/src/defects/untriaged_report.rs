@@ -44,7 +44,9 @@ impl DefectCheck for UntriagedReport {
             if index.get(node_id).map(String::as_str) != Some(names::record::ARTIFACT) {
                 continue;
             }
-            if !governed_by_a_methodology_rule(view, node_id)? {
+            if !governed_by_a_methodology_rule(view, node_id)?
+                || reading.views.is_withdrawn(node_id)?
+            {
                 continue;
             }
             if !out_of(view, node_id, names::link::CAUSES)?.is_empty() {

@@ -189,13 +189,14 @@ fn the_checks_from_quantity_provenance_to_interface_pairing_find_what_reflow2_fi
     // Twenty-nine designs, a few for each of the fifteen checks, made to reach each of their branches: what is left
     // alone (sourced, governed, said, delivered, registered, resolved, shipped, pinned, concluded, withdrawn,
     // required from outside, a mirror, a line of reasoning), what a check waits for before it asks, each way a
-    // test's criteria can move after its data, and each wording of each finding.
+    // test's criteria can move after its data, and each wording of each finding. Two findings of reflow2's fewer: of a
+    // design whose one requirement is marked `dropped` nothing is asked as a whole (`answered_otherwise.json`).
     assert_eq!(
         compare(
             "findings_quantity_provenance_to_interface_pairing",
             QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING
         ),
-        216
+        214
     );
 }
 

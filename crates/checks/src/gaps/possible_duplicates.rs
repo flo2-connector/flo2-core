@@ -7,6 +7,7 @@ use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::common::{into, name_of, ordered_pair, out_of};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -40,11 +41,13 @@ impl Check for PossibleDuplicates {
         if pop.components < 2 {
             return Ok(Ran::Findings(Vec::new()));
         }
+        let stands = Stands::of(view, Some(views));
         let mut by_component: BTreeMap<String, (String, BTreeSet<String>)> = BTreeMap::new();
         for cmp in live_records(view, views, names::record::COMPONENT)? {
-            let caps: BTreeSet<String> = into(view, &cmp.id, names::link::ALLOCATED_TO)?
+            let caps: BTreeSet<String> = stands
+                .far_ends(&cmp.id, names::link::ALLOCATED_TO)?
+                .stand
                 .into_iter()
-                .map(|l| l.from)
                 .collect();
             by_component.insert(cmp.id.clone(), (name_of(&cmp), caps));
         }

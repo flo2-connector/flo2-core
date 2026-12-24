@@ -9,6 +9,7 @@
 
 use super::budget::{self, Verdict};
 use super::common::{name_of, out_of, text};
+use super::stands::{Stands, that_stands_of};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -38,16 +39,16 @@ impl Check for KppViolations {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for c in live_records(view, views, names::record::CONSTRAINT)? {
             if text(&c.properties, "category") != Some("kpp") {
                 continue;
             }
             let name = name_of(&c);
-            let bound: Vec<String> = out_of(view, &c.id, names::link::CONSTRAINS)?
-                .into_iter()
-                .map(|l| l.to)
-                .collect();
+            let ends = stands.near_ends(&c.id, names::link::CONSTRAINS)?;
+            let that_stands = that_stands_of(&ends);
+            let bound = ends.stand;
             if bound.is_empty() {
                 found.push(Finding::new(
                     FindingName::KppUnbound,
@@ -60,11 +61,14 @@ impl Check for KppViolations {
                     ),
                     vec![c.id.clone()],
                     2,
-                    format!("Constraint '{}' has category=kpp and 0 outgoing CONSTRAINS.", c.id),
+                    format!(
+                        "Constraint '{}' has category=kpp and 0 outgoing CONSTRAINS{that_stands}.",
+                        c.id
+                    ),
                 ));
                 continue;
             }
-            let report = budget::report(view, &c)?;
+            let report = budget::report(stands, &c)?;
             if report.verdict == Verdict::Exceeded {
                 let mut affected = vec![c.id.clone()];
                 affected.extend(bound.iter().cloned());
@@ -104,9 +108,7 @@ impl Check for KppViolations {
                     if reaching.contains(&l.to) {
                         continue;
                     }
-                    if let Some(dec) = view.record(names::record::DECISION, &l.to)?
-                        && text(&dec.properties, "status") == Some("accepted")
-                    {
+                    if stands.decision_reading(&l.to, "accepted")?.is_some() {
                         reaching.push(l.to);
                     }
                 }

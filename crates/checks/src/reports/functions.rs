@@ -18,7 +18,8 @@
 //!
 //! The reading is handed the entries of the write's list of changes, and which entries matter is this module's to
 //! know. A function is looked at when the write changed something the reading reads of it: the function was made
-//! or its `status` moved; a SATISFIES link out of it was deleted; or the write took back what set it aside, which
+//! or its `status` moved; a SATISFIES link out of it was deleted; a requirement it satisfies was withdrawn or dropped,
+//! which is behind nothing any more (the owner's word of 2026-12-23); or the write took back what set it aside, which
 //! is a withdrawal, a deferral or an acknowledgement. A link drawn, and a decision or a marker made, can only set a
 //! function aside, and a function set aside is not named.
 //!
@@ -39,6 +40,7 @@ use views::Withdrawn;
 use crate::ChecksError;
 use crate::finding::{acknowledgement_id, is_an_acknowledgement};
 use crate::gaps::common::{into, out_of, subject_of, text, under_open_deferral};
+use crate::gaps::stands::Stands;
 use crate::gaps::unallocated_capabilities::{
     PARTS, PROVIDED_BY, finding_for as unallocated_finding_for, holds_a_part, provided_by_no_part,
 };
@@ -74,8 +76,8 @@ pub struct BuiltWithNoRequirement {
 /// write's list of changes, and `view` reads the design after the commit.
 ///
 /// A function is answered when the write changed something the reading reads of it, it is built, no SATISFIES link
-/// runs out of it, no accepted decision has withdrawn it, it is under no open deferral and its finding is not
-/// acknowledged. Each test is asked only when the one before did not settle it.
+/// runs out of it to a requirement still wanted, no accepted decision has withdrawn it, it is under no open deferral
+/// and its finding is not acknowledged. Each test is asked only when the one before did not settle it.
 pub fn built_with_no_requirement(
     view: &dyn Reader,
     changes: &[Change],
@@ -89,7 +91,7 @@ pub fn built_with_no_requirement(
         let Some(status) = text(&record.properties, "status").filter(|s| BUILT.contains(s)) else {
             continue;
         };
-        if !satisfies_nothing(view, &id)? {
+        if !satisfies_nothing(Stands::of(view, None), &id)? {
             continue;
         }
         // What withdraws a record is `kinds`' definition, asked for once, and only by a write that needs it.
@@ -122,8 +124,11 @@ pub fn built_with_no_requirement(
 ///
 /// At one read each: for a Decision whose `status` changed, the records its OBSOLETES links end at, and, when its
 /// id is an acknowledgement's, the records governed by it whose finding it acknowledges; for a TemporalFact whose
-/// `valid_to` or `fact_type` changed, and for the fact an INVALIDATES link was drawn to, the record it names.
+/// `valid_to` or `fact_type` changed, and for the fact an INVALIDATES link was drawn to, the record it names; and for a
+/// requirement the write left withdrawn or dropped, the functions that satisfy it: its `status` moved, an OBSOLETES link
+/// was drawn to it, or the decision one leaves was accepted.
 fn looked_at(view: &dyn Reader, changes: &[Change]) -> Result<BTreeSet<String>, ChecksError> {
+    let stands = Stands::of(view, None);
     let mut ids = BTreeSet::new();
     for change in changes {
         match change {
@@ -142,8 +147,16 @@ fn looked_at(view: &dyn Reader, changes: &[Change]) -> Result<BTreeSet<String>, 
                     names::record::CAPABILITY if moved("status") => {
                         ids.insert(id.clone());
                     }
+                    names::record::REQUIREMENT if moved("status") => {
+                        if stands.is_dropped(id)? {
+                            ids.extend(satisfying(view, id)?);
+                        }
+                    }
                     names::record::DECISION if moved("status") => {
                         for link in out_of(view, id, names::link::OBSOLETES)? {
+                            if stands.is_withdrawn(&link.to)? {
+                                ids.extend(satisfying(view, &link.to)?);
+                            }
                             ids.insert(link.to);
                         }
                         if is_an_acknowledgement(id) {
@@ -179,10 +192,24 @@ fn looked_at(view: &dyn Reader, changes: &[Change]) -> Result<BTreeSet<String>, 
             Change::LinkCreated { link_type, to, .. } if link_type == names::link::INVALIDATES => {
                 ids.extend(subject_of(view, to)?);
             }
+            Change::LinkCreated { link_type, to, .. }
+                if link_type == names::link::OBSOLETES && stands.is_withdrawn(to)? =>
+            {
+                ids.extend(satisfying(view, to)?);
+            }
             _ => {}
         }
     }
     Ok(ids)
+}
+
+/// The records a SATISFIES link runs from into the requirement `id`, which it no longer motivates once it is withdrawn
+/// or dropped.
+fn satisfying(view: &dyn Reader, id: &str) -> Result<Vec<String>, ChecksError> {
+    Ok(into(view, id, names::link::SATISFIES)?
+        .into_iter()
+        .map(|l| l.from)
+        .collect())
 }
 
 /// The functions a write made, or took the last part from, that no part provides, in order of id; none when there

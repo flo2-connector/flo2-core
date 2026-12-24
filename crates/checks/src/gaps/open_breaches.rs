@@ -16,6 +16,7 @@ use super::budget::{self, Verdict};
 use super::common::{into, is_parked, name_of, record_by_id, text};
 use super::defect_overtaken_by_change;
 use super::fix_sweep::finding_is_closed;
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -90,6 +91,7 @@ impl Breach {
 
 /// Everything recorded broken and not closed, most recently recorded first (reflow2's `breaches_not_closed`).
 fn breaches(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Breach>, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut out = Vec::new();
     for fact in live_records(view, views, names::record::TEMPORAL_FACT)? {
         let prop = |k: &str| text(&fact.properties, k).map(str::to_string);
@@ -100,6 +102,12 @@ fn breaches(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Bre
             continue;
         }
         let subject_id = prop("subject_id").filter(|s| !s.is_empty());
+        // What is broken in something nobody wants any more is no breach of what the design holds.
+        if let Some(subject) = &subject_id
+            && stands.not_wanted(subject)?.is_some()
+        {
+            continue;
+        }
         let mut affected = vec![fact.id.clone()];
         if let Some(s) = &subject_id {
             affected.push(s.clone());
@@ -121,7 +129,7 @@ fn breaches(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Bre
         }
         let is_kpp = text(&c.properties, "category") == Some("kpp");
         if !is_kpp && c.properties.get("limit").and_then(Value::as_f64).is_some() {
-            let r = budget::report(view, &c)?;
+            let r = budget::report(stands, &c)?;
             if r.verdict == Verdict::Exceeded {
                 let mut affected = vec![c.id.clone()];
                 affected.extend(r.contributors.iter().map(|p| p.node_id.clone()));
@@ -159,6 +167,9 @@ fn breaches(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Bre
             }
         }
         for l in into(view, &c.id, names::link::VIOLATES)? {
+            if stands.not_wanted(&l.from)?.is_some() {
+                continue;
+            }
             let evidence = text(&l.properties, "evidence")
                 .filter(|s| !s.is_empty())
                 .map(|s| format!(": {s}"))
@@ -178,7 +189,10 @@ fn breaches(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Bre
     for rule in live_records(view, views, names::record::ENVIRONMENT_RULE)? {
         for l in into(view, &rule.id, names::link::VIOLATES_RULE)? {
             let p = |k: &str| text(&l.properties, k);
-            if p("status") != Some("rejected") || p("resolved_at").is_some_and(|s| !s.is_empty()) {
+            if p("status") != Some("rejected")
+                || p("resolved_at").is_some_and(|s| !s.is_empty())
+                || stands.not_wanted(&l.from)?.is_some()
+            {
                 continue;
             }
             out.push(Breach::new(

@@ -17,7 +17,7 @@ use super::single_point_of_failure::is_a_foundation;
 use super::structure::Directed;
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
-use crate::gaps::common::into;
+use crate::gaps::stands::Stands;
 
 /// The circular-dependency check.
 #[derive(Debug)]
@@ -36,7 +36,7 @@ impl DefectCheck for CircularDependency {
         let view = reading.view;
         let index = reading.shared.index(view)?;
         let mut found = Vec::new();
-        for cycle in loops(view, index)? {
+        for cycle in loops(view, Stands::of(view, Some(reading.views)), index)? {
             let mut affected = cycle.path.clone();
             affected.sort();
             let path = if cycle.path.len() == 1 {
@@ -96,7 +96,8 @@ struct Loop {
 }
 
 /// Who depends on whom: each DEPENDS_ON link out of a held record, and each consumer of a contract on each other
-/// record that provides it, with the contracts each pair runs through (reflow2's `dependency_pairs`).
+/// record that provides it, with the contracts each pair runs through (reflow2's `dependency_pairs`). What is withdrawn
+/// or dropped depends on nothing and nothing on it.
 struct Dependencies {
     pairs: Vec<(String, String)>,
     direct: HashSet<(String, String)>,
@@ -105,12 +106,16 @@ struct Dependencies {
 
 fn dependencies(
     view: &dyn Reader,
+    stands: Stands<'_>,
     index: &BTreeMap<String, String>,
 ) -> Result<Dependencies, ChecksError> {
     let mut pairs: BTreeSet<(String, String)> = BTreeSet::new();
     let mut direct = HashSet::new();
     let mut contract: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
     for l in links_from_held(view, index, names::link::DEPENDS_ON)? {
+        if stands.not_wanted(&l.from)?.is_some() || stands.not_wanted(&l.to)?.is_some() {
+            continue;
+        }
         pairs.insert((l.from.clone(), l.to.clone()));
         direct.insert((l.from, l.to));
     }
@@ -118,12 +123,15 @@ fn dependencies(
         if record_type != names::record::INTERFACE {
             continue;
         }
-        let providers = into(view, id, names::link::PROVIDES)?;
-        let consumers = into(view, id, names::link::CONSUMES)?;
+        if stands.is_withdrawn(id)? {
+            continue;
+        }
+        let providers = stands.far_ends(id, names::link::PROVIDES)?.stand;
+        let consumers = stands.far_ends(id, names::link::CONSUMES)?.stand;
         for c in &consumers {
             for p in &providers {
-                if c.from != p.from {
-                    let pair = (c.from.clone(), p.from.clone());
+                if c != p {
+                    let pair = (c.clone(), p.clone());
                     pairs.insert(pair.clone());
                     contract.entry(pair).or_default().insert(id.clone());
                 }
@@ -139,8 +147,12 @@ fn dependencies(
 
 /// Every loop, sorted: each record that depends on itself, and one cycle of each group of two or more that reach
 /// each other (reflow2's `circular_dependencies`).
-fn loops(view: &dyn Reader, index: &BTreeMap<String, String>) -> Result<Vec<Loop>, ChecksError> {
-    let deps = dependencies(view, index)?;
+fn loops(
+    view: &dyn Reader,
+    stands: Stands<'_>,
+    index: &BTreeMap<String, String>,
+) -> Result<Vec<Loop>, ChecksError> {
+    let deps = dependencies(view, stands, index)?;
     if deps.pairs.is_empty() {
         return Ok(Vec::new());
     }

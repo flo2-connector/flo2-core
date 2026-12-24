@@ -36,7 +36,7 @@ pub enum LoopClosureState {
 pub struct LoopClosure {
     /// Where it stands.
     pub state: LoopClosureState,
-    /// The checks that are not superseded.
+    /// The checks that are not superseded, a withdrawn one included: the whole that `compared_to_a_run` is of.
     pub checks: usize,
     /// Of those, how many claim `passing` or `failing` and stand.
     pub claiming_an_outcome: usize,
@@ -94,7 +94,13 @@ pub(crate) fn loop_closure(
         if outcome.is_some()
             || mismatched.contains(&v.id)
             || (claims
-                && computed_with_a_kept_record(view, &v.id, &v.properties, &mut by_location)?)
+                && computed_with_a_kept_record(
+                    view,
+                    views,
+                    &v.id,
+                    &v.properties,
+                    &mut by_location,
+                )?)
         {
             compared += 1;
         }

@@ -205,7 +205,7 @@ impl<'a> Looked<'a> {
                 continue;
             };
             let answers = self.held(&heir.id)?
-                || promotion_has_landed(&self.deliveries, self.view, &heir.record_type, &heir)?;
+                || promotion_has_landed(&self.deliveries, &heir.record_type, &heir)?;
             if answers && self.deliveries.not_wanted(&heir.id)?.is_none() {
                 return Ok(false);
             }

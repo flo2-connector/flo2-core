@@ -9,7 +9,6 @@
 //! rule 7 and section 8).
 
 use super::common::{alternatives_for, has_review_relation, is_parked, linked_either_way, text};
-use super::stands::is_dropped;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -40,13 +39,13 @@ fn linked(view: &dyn graph::Reader, id: &str) -> Result<bool, ChecksError> {
     takes_part_in_reasoning(view, id)
 }
 
-/// The requirements and accepted decisions joined to nothing, by id; withdrawn ones too, as reflow2's `scan_nodes`
-/// reads them (reflow2's `unlinked_intent`).
-fn unlinked(view: &dyn graph::Reader) -> Result<Vec<String>, ChecksError> {
+/// The requirements and accepted decisions joined to nothing, by id: those that stand, which the finding's
+/// total counts too (reflow2's `unlinked_intent`, whose `scan_nodes` reads the withdrawn ones as well, so that its
+/// list could be longer than its total).
+fn unlinked(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
-    for r in view.records_of_type(names::record::REQUIREMENT)? {
-        let r = r?;
-        if is_dropped(&r.properties) || text(&r.properties, "status") == Some("met") {
+    for r in live_records(view, views, names::record::REQUIREMENT)? {
+        if text(&r.properties, "status") == Some("met") {
             continue;
         }
         if r.properties.contains_key("no_relation_note") || is_parked(view, &r.id)? {
@@ -60,8 +59,7 @@ fn unlinked(view: &dyn graph::Reader) -> Result<Vec<String>, ChecksError> {
             out.push(r.id);
         }
     }
-    for d in view.records_of_type(names::record::DECISION)? {
-        let d = d?;
+    for d in live_records(view, views, names::record::DECISION)? {
         if text(&d.properties, "status") != Some("accepted") {
             continue;
         }
@@ -105,7 +103,7 @@ impl Check for UnlinkedIntent {
         if total < UNLINKED_INTENT_FLOOR {
             return Ok(Ran::Findings(Vec::new()));
         }
-        let unlinked = unlinked(view)?;
+        let unlinked = unlinked(view, views)?;
         if unlinked.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }

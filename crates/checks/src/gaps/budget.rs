@@ -12,6 +12,7 @@ use schema::names;
 use std::collections::BTreeMap;
 
 use super::common::{into, out_of, text};
+use super::stands::Stands;
 use crate::check::ChecksError;
 use graph::{Reader, Value};
 
@@ -62,12 +63,17 @@ fn owned(properties: &graph::Properties, key: &str) -> Option<String> {
     text(properties, key).map(str::to_string)
 }
 
-/// The budget of the Constraint `c` (reflow2's `budget_report`).
-pub(crate) fn report(view: &dyn Reader, c: &graph::Record) -> Result<Report, ChecksError> {
+/// The budget of the Constraint `c` (reflow2's `budget_report`). A contributor that is withdrawn or dropped adds nothing
+/// and is not in it (the owner's word of 2026-12-23).
+pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, ChecksError> {
+    let view = stands.view();
     let limit = c.properties.get("limit").and_then(Value::as_f64);
     let direction = owned(&c.properties, "direction").unwrap_or_else(|| "maximum".to_string());
     let mut contributors = Vec::new();
     for l in out_of(view, &c.id, names::link::CONSTRAINS)? {
+        if stands.not_wanted(&l.to)?.is_some() {
+            continue;
+        }
         contributors.push(Contributor {
             node_id: l.to.clone(),
             contribution: l.properties.get("contribution").and_then(Value::as_f64),

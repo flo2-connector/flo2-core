@@ -64,6 +64,7 @@ pub(crate) fn sweep(
                 .get("contribution")
                 .and_then(Value::as_f64)
                 .is_none()
+                || stands.not_wanted(&l.to)?.is_some()
             {
                 continue;
             }

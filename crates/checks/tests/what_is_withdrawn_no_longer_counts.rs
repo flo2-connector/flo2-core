@@ -295,7 +295,17 @@ fn what_was_withdrawn_is_in_no_count_and_covers_nothing_a_check_asks_about() {
         assert_eq!(said["never_run"], 0, "{status}");
     }
 
-    // The gap checks: what covers or builds the function is gone, and the finding says so.
+    // The gap checks: what covers or builds the function is gone, and the finding says so. The design holds one more
+    // check and one more file: these are asked only where there is one that stands.
+    let thread = || {
+        thread()
+            .with_record(
+                record::VERIFICATION,
+                "ver:other",
+                props! {"name" => "other"},
+            )
+            .with_record(record::ARTIFACT, "art:other", props! {"name" => "other"})
+    };
     let evidence = |d: &StandInReader, name: FindingName| {
         let found = findings(d, name).into_iter();
         found.map(|f| f.evidence).collect::<Vec<_>>()
@@ -366,7 +376,7 @@ fn what_was_withdrawn_is_in_no_count_and_covers_nothing_a_check_asks_about() {
     }
 }
 
-/// A withdrawn check holds up no choice, and what a run once reported stays news.
+/// A withdrawn check holds up no choice, and what it reported is no news of one.
 #[test]
 fn a_withdrawn_check_holds_no_choice_up() {
     let governed = || {
@@ -391,12 +401,13 @@ fn a_withdrawn_check_holds_no_choice_up() {
     };
     let held = |d: &StandInReader| {
         let report = choices_in_doubt(d, &kept(d)).unwrap();
-        let one = &report.decisions[0];
-        (one.held_up, one.evidence.len())
+        let said = report.decisions.iter();
+        said.map(|one| (one.held_up, one.evidence.len()))
+            .collect::<Vec<_>>()
     };
-    assert_eq!(held(&governed()), (1, 1));
-    assert_eq!(held(&without(governed(), &["ver:a"])), (0, 1));
-    assert_eq!(held(&without(governed(), &["ver:bad"])), (1, 1));
+    assert_eq!(held(&governed()), [(1, 1)]);
+    assert_eq!(held(&without(governed(), &["ver:a"])), [(0, 1)]);
+    assert_eq!(held(&without(governed(), &["ver:bad"])), []);
 }
 
 /// With nothing withdrawn no report says a word of it, delivered or not: the members this brought are absent, and a

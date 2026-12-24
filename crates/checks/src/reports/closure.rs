@@ -500,7 +500,7 @@ fn budgets(
         if margin.is_some() {
             with_margin += 1;
         }
-        let (ok, why) = budget_closes(view, c, margin, phase)?;
+        let (ok, why) = budget_closes(view, views, c, margin, phase)?;
         if ok {
             closed += 1;
         } else if worst.is_none() {
@@ -518,11 +518,12 @@ fn budgets(
 /// Whether one budget closes for the phase, and why not.
 fn budget_closes(
     view: &dyn Reader,
+    views: &dyn Kept,
     c: &Record,
     margin: Option<f64>,
     phase: ClosurePhase,
 ) -> Result<(bool, String), ChecksError> {
-    let r = budget::report(view, c)?;
+    let r = budget::report(Stands::of(view, Some(views)), c)?;
     let (ok, why) = match r.verdict {
         Verdict::Within => {
             let judged = r.judged_total.unwrap_or(r.total);
@@ -664,9 +665,7 @@ fn decisions(
         govs.sort();
         let mut open_governor: Option<String> = None;
         for d in govs {
-            if let Some(dec) = view.record(names::record::DECISION, &d)?
-                && text(&dec.properties, "status") == Some("proposed")
-            {
+            if stands.decision_reading(&d, "proposed")?.is_some() {
                 open_governor = Some(d);
                 break;
             }

@@ -15,12 +15,14 @@ use schema::names;
 #[derive(Debug)]
 pub(crate) struct UnreviewedIdeas;
 
-/// The proposed decisions nobody has related or noted, by id; withdrawn ones too, as reflow2's `scan_nodes`
-/// reads them (reflow2's `unreviewed_ideas`).
-fn unreviewed(view: &dyn graph::Reader) -> Result<Vec<String>, ChecksError> {
+/// The proposed decisions nobody has related or noted, by id: those that stand, which the finding's total counts too
+/// (reflow2's `unreviewed_ideas`, whose `scan_nodes` reads the withdrawn ones as well).
+fn unreviewed(
+    view: &dyn graph::Reader,
+    views: &dyn views::Kept,
+) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
-    for dec in view.records_of_type(names::record::DECISION)? {
-        let dec = dec?;
+    for dec in live_records(view, views, names::record::DECISION)? {
         if text(&dec.properties, "status") != Some("proposed") {
             continue;
         }
@@ -57,7 +59,7 @@ impl Check for UnreviewedIdeas {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
-        let unreviewed = unreviewed(view)?;
+        let unreviewed = unreviewed(view, views)?;
         if unreviewed.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }
