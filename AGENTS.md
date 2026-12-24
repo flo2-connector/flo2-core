@@ -55,9 +55,10 @@ from an export and an import.
 
 Since the same day a part is never read as the whole: a SATISFIES link that does not say how much of the requirement
 it covers (`coverage`) is asked about and not counted as delivered, a part closes no increment, and what a check did
-not show is recorded in `does_not_show`. A function an accepted decision has withdrawn delivers nothing, in any
-report. One function decides how a requirement stands (`crates/checks/src/gaps/delivery.rs`); a report that says
-what is delivered asks it, and works nothing out itself.
+not show is recorded in `does_not_show`. What an accepted decision has withdrawn no longer counts, in any report
+or check: a requirement, a piece of a split, a function, a check, a file, an item of an increment. One function decides
+how a requirement stands (`crates/checks/src/gaps/delivery.rs`), and one reading says which checks, files and pieces
+stand (`crates/checks/src/gaps/stands.rs`); a report or a check asks them, and works nothing out itself.
 
 **The build under way is build 8 of 8.** Each
 interface document and detailed design says, in the line under its status, whether its module holds code and which

@@ -151,15 +151,15 @@ pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, 
             other_counts.push((t.to_string(), n));
         }
     }
-    let verification = coverage::verification_coverage(view)?;
+    let verification = coverage::verification_coverage(view, views)?;
     let requirement_certainty = if count(view, names::record::REQUIREMENT)? > 0 {
-        Some(coverage::requirement_certainty(view)?)
+        Some(coverage::requirement_certainty(view, views)?)
     } else {
         None
     };
-    let realization = coverage::realization_coverage(view)?;
+    let realization = coverage::realization_coverage(view, views)?;
     let delivery = Some(coverage::delivery_coverage(view, views)?).filter(|d| d.requirements > 0);
-    let ledger = super::loop_status::confirm::confirmation(view)?;
+    let ledger = super::loop_status::confirm::confirmation(view, views)?;
     let confirmation = (ledger.claims() > 0).then_some(ConfirmationSummary {
         drifting: ledger.drifting,
         confirmed: ledger.confirmed,
@@ -184,7 +184,7 @@ pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, 
     let defect_count = crate::defects::open(view, defects.defects)?.len();
 
     let allocation = allocation::allocation(view)?;
-    let granularity = granularity::granularity(view)?;
+    let granularity = granularity::granularity(view, views)?;
     let maturity = maturity::maturity(view, views)?;
 
     let mut surprising = surprises::surprising_connections(view, views)?;
@@ -207,7 +207,7 @@ pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, 
         defect_count,
         top_gaps: gaps,
         gaps_truncated,
-        verifications: verification_recency(view)?,
+        verifications: verification_recency(view, views)?,
         allocation,
         maturity,
         granularity: granularity.observations,

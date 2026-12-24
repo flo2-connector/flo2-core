@@ -3,13 +3,16 @@
 //! has a passing check, the capability is verified one hop away: those are gathered into one gentler finding per
 //! component instead.
 //!
+//! A check or a file an accepted decision has withdrawn proves and builds nothing (the owner's word of 2026-12-23).
+//!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unverified_capabilities`) and `verify.rs`
 //! (`has_passing_verification`), with their words and severities.
 
 use schema::names;
 use std::collections::BTreeMap;
 
-use super::common::{has_passing_verification, into, name_of, out_of, text};
+use super::common::{into, name_of, out_of, text};
+use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -41,19 +44,26 @@ impl Check for UnverifiedCapabilities {
         if pop.verifications == 0 {
             return Ok(Ran::Findings(Vec::new()));
         }
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         let mut riding: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
-            if has_passing_verification(view, &cap.id)? || views.is_withdrawn(&cap.id)? {
+            let mut withdrawn = Vec::new();
+            if stands.is_checked_but_for(&cap.id, &mut withdrawn)? {
                 continue;
             }
             let not_started = text(&cap.properties, "status") == Some("planned");
-            if not_started && into(view, &cap.id, names::link::REALIZES)?.is_empty() {
+            if not_started
+                && stands
+                    .far_ends(&cap.id, names::link::REALIZES)?
+                    .stand
+                    .is_empty()
+            {
                 continue;
             }
             let mut carrier = None;
             for l in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
-                if has_passing_verification(view, &l.to)? {
+                if stands.is_checked(&l.to)? {
                     carrier = Some(l.to);
                     break;
                 }
@@ -71,9 +81,10 @@ impl Check for UnverifiedCapabilities {
                 )
             } else {
                 format!(
-                    "Capability '{}' has {attached} incoming VERIFIES, none of them passing; a check that has \
+                    "Capability '{}' has {attached} incoming VERIFIES, none of them passing{}; a check that has \
                      not passed is not proof.",
-                    cap.id
+                    cap.id,
+                    that_stands(withdrawn.len())
                 )
             };
             found.push(Finding::new(

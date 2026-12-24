@@ -43,6 +43,14 @@ impl DefectCheck for UnresolvedSetup {
             if follows_through(&deliveries, view, index, &e.to)? {
                 continue;
             }
+            // A requirement an accepted decision has withdrawn is not to be delivered, so nothing is to follow.
+            if index
+                .get(&e.to)
+                .is_some_and(|t| t == names::record::REQUIREMENT)
+                && deliveries.is_withdrawn(&e.to)?
+            {
+                continue;
+            }
             let condition = arrival_condition(index.get(&e.to).map(String::as_str));
             found.push(Defect::new(
                 Category::UnresolvedSetup,

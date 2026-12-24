@@ -22,7 +22,7 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::common::{is_parked, priority_bump, text};
 use crate::gaps::delivery::{
-    Deliveries, SPLIT_DEPTH, ShowsLess, Standing, Waiting, decomposed_children, together_id,
+    Deliveries, Gone, SPLIT_DEPTH, ShowsLess, Standing, Waiting, together_id,
 };
 use crate::reports::increment::name_as_shown;
 use crate::run::Until;
@@ -67,7 +67,7 @@ pub struct Less {
     pub requirements: Vec<String>,
 }
 
-/// A requirement that does not read delivered, whose function was withdrawn.
+/// A requirement that reads as it does for something an accepted decision has withdrawn.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Withdrawn {
     /// The requirement.
@@ -76,8 +76,38 @@ pub struct Withdrawn {
     pub name: Option<String>,
     /// Whether the name was cut.
     pub name_cut: bool,
-    /// The functions built and checked for it that an accepted decision has withdrawn, in order of id.
+    /// The functions built and checked for it that were withdrawn, in order of id.
     pub functions: Vec<String>,
+    /// The passing checks that were withdrawn, of a function that stands.
+    pub checks: Vec<String>,
+    /// The files that were withdrawn, of a function that stands.
+    pub files: Vec<String>,
+    /// The requirements it was split into that were withdrawn.
+    pub pieces: Vec<String>,
+}
+
+impl Withdrawn {
+    fn of(record: &Record, gone: Gone) -> Self {
+        let (name, name_cut) = name_as_shown(record);
+        Self {
+            requirement: record.id.clone(),
+            name,
+            name_cut,
+            functions: gone.functions,
+            checks: gone.checks,
+            files: gone.files,
+            pieces: gone.pieces,
+        }
+    }
+
+    /// Whether the requirement or one of what was withdrawn lies in `region`.
+    fn touches(&self, region: &BTreeSet<String>) -> bool {
+        [&self.functions, &self.checks, &self.files, &self.pieces]
+            .into_iter()
+            .flatten()
+            .chain([&self.requirement])
+            .any(|id| region.contains(id))
+    }
 }
 
 /// What is not said of how much is delivered, every count whole.
@@ -94,9 +124,12 @@ pub struct SaidOfDelivery {
     pub in_part_through_pieces: BTreeSet<String>,
     /// The checks behind delivered requirements that say what they did not show, in order of id.
     pub shows_less: Vec<Less>,
-    /// The requirements, not delivered, deferred nor parked, whose built and checked function was withdrawn, in the same
-    /// order.
+    /// The requirements, not delivered, deferred nor parked, that rested on something withdrawn: a built and checked
+    /// function, the check or the file that made a function so, or every requirement it was split into. In the same order.
     pub withdrawn: Vec<Withdrawn>,
+    /// The requirements that read delivered by the pieces that stand, and would not if the withdrawn ones were still
+    /// needed. In the same order.
+    pub delivered_without: Vec<Withdrawn>,
     /// How many SATISFIES links into the requirements read say nothing of how much they cover.
     pub links_saying_nothing: usize,
     /// How many of those come from a function that is not built and checked yet, so that the answer changes nothing now.
@@ -124,6 +157,12 @@ impl SaidOfDelivery {
                 .cloned()
                 .collect()
         };
+        let gone = |rows: &[Withdrawn]| -> Vec<Withdrawn> {
+            rows.iter()
+                .filter(|row| row.touches(region))
+                .cloned()
+                .collect()
+        };
         Self {
             not_said: asked(&self.not_said),
             not_said_through_pieces: &self.not_said_through_pieces & region,
@@ -138,15 +177,8 @@ impl SaidOfDelivery {
                 })
                 .cloned()
                 .collect(),
-            withdrawn: self
-                .withdrawn
-                .iter()
-                .filter(|row| {
-                    region.contains(&row.requirement)
-                        || row.functions.iter().any(|f| region.contains(f))
-                })
-                .cloned()
-                .collect(),
+            withdrawn: gone(&self.withdrawn),
+            delivered_without: gone(&self.delivered_without),
             links_saying_nothing: 0,
             links_from_functions_not_done: 0,
         }
@@ -158,9 +190,10 @@ struct Gathering<'a> {
     view: &'a dyn Reader,
     deliveries: Deliveries<'a>,
     seen: BTreeSet<String>,
-    /// The requirements whose withdrawn functions were looked for.
+    /// The requirements of which what was withdrawn was looked for.
     looked_at: BTreeSet<String>,
     withdrawn: BTreeMap<Order, Withdrawn>,
+    delivered_without: BTreeMap<Order, Withdrawn>,
     not_said: BTreeMap<Order, Asked>,
     in_part: BTreeMap<Order, Asked>,
     less: BTreeMap<ShowsLess, BTreeSet<String>>,
@@ -190,6 +223,11 @@ impl Gathering<'_> {
             return Ok(());
         }
         let id = record.id.as_str();
+        let standing = self.deliveries.standing(id)?;
+        // One that was withdrawn is not to be delivered, and nothing is asked or counted of it.
+        if standing == Standing::Withdrawn {
+            return Ok(());
+        }
         let said = self.deliveries.said_by_its_links(id)?;
         self.found.links_saying_nothing += said.nothing.len();
         for function in &said.nothing {
@@ -197,8 +235,17 @@ impl Gathering<'_> {
                 self.found.links_from_functions_not_done += 1;
             }
         }
-        match self.deliveries.standing(id)? {
+        match standing {
             Standing::Delivered(by) => {
+                let pieces = self.deliveries.delivered_without(id, &by)?;
+                if !pieces.is_empty() {
+                    let gone = Gone {
+                        pieces,
+                        ..Gone::default()
+                    };
+                    self.delivered_without
+                        .insert(order_of(record), Withdrawn::of(record, gone));
+                }
                 for less in self.deliveries.rests_on(&by)? {
                     self.less.entry(less).or_default().insert(id.to_string());
                 }
@@ -220,13 +267,14 @@ impl Gathering<'_> {
                 self.pieces(&waiting)?;
             }
             Standing::Not => self.withdrawn(record, SPLIT_DEPTH)?,
+            Standing::Withdrawn => {}
         }
         Ok(())
     }
 
-    /// Where a requirement does not read delivered, the functions built and checked for it, or for what it was split into,
-    /// that a decision withdrew. One that is deferred, parked by a ruling or withdrawn itself waits
-    /// for nothing now, and nothing is said of it.
+    /// Where a requirement does not read delivered, what it, or what it was split into, rested on and a decision
+    /// withdrew. One that is deferred, parked by a ruling or withdrawn itself waits for nothing now, and nothing is said
+    /// of it.
     fn withdrawn(&mut self, record: &Record, depth: usize) -> Result<(), ChecksError> {
         if depth == 0
             || self.looked_at.contains(&record.id)
@@ -240,20 +288,12 @@ impl Gathering<'_> {
             return Ok(());
         }
         self.looked_at.insert(record.id.clone());
-        let functions = self.deliveries.withdrawn_from(&record.id)?;
-        if !functions.is_empty() {
-            let (name, name_cut) = name_as_shown(record);
-            self.withdrawn.insert(
-                order_of(record),
-                Withdrawn {
-                    requirement: record.id.clone(),
-                    name,
-                    name_cut,
-                    functions,
-                },
-            );
+        let gone = self.deliveries.gone_from(&record.id)?;
+        if !gone.all().is_empty() {
+            self.withdrawn
+                .insert(order_of(record), Withdrawn::of(record, gone));
         }
-        for piece in decomposed_children(self.view, &record.id)? {
+        for piece in self.deliveries.pieces(&record.id)?.stand {
             if let Some(piece) = self.view.record(names::record::REQUIREMENT, &piece)?
                 && self.deliveries.standing(&piece.id)? == Standing::Not
             {
@@ -301,6 +341,7 @@ impl Gathering<'_> {
         found.not_said = self.not_said.into_values().collect();
         found.in_part = self.in_part.into_values().collect();
         found.withdrawn = self.withdrawn.into_values().collect();
+        found.delivered_without = self.delivered_without.into_values().collect();
         found.shows_less = self
             .less
             .into_iter()
@@ -363,6 +404,7 @@ fn gathering<'a>(view: &'a dyn Reader, kept: &'a dyn Kept) -> Gathering<'a> {
         seen: BTreeSet::new(),
         looked_at: BTreeSet::new(),
         withdrawn: BTreeMap::new(),
+        delivered_without: BTreeMap::new(),
         not_said: BTreeMap::new(),
         in_part: BTreeMap::new(),
         less: BTreeMap::new(),

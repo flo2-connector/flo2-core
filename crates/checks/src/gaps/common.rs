@@ -2,7 +2,7 @@
 //!
 //! Drawn from reflow2 0.105.0: `detect.rs` (`node_name`, `priority_bump`, `ordered_pair`, `component_label`),
 //! `heal.rs` (`is_parked`, `parking_ruling_effect`, `all_edges_of_type`), `inference.rs` (`is_concluded`),
-//! `verify.rs` (`has_passing_verification`, `capability_verification`), `frontier.rs` (`open_deferrals`, `deferred_subjects`),
+//! `frontier.rs` (`open_deferrals`, `deferred_subjects`),
 //! `equivalence.rs` (`equivalent_pairs`), `alternatives.rs` (`alternatives_for`) and `relate.rs`
 //! (`has_review_relation`).
 
@@ -115,31 +115,6 @@ pub fn is_concluded(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
         .next()
         .transpose()?
         .is_some())
-}
-
-/// Whether a passing check verifies the record (reflow2's `has_passing_verification`).
-pub fn has_passing_verification(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
-    for l in into(view, id, names::link::VERIFIES)? {
-        if let Some(v) = view.record(names::record::VERIFICATION, &l.from)?
-            && text(&v.properties, "status") == Some("passing")
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// Every check that verifies the record and passes, in the order of their links.
-pub fn passing_checks(view: &dyn Reader, id: &str) -> Result<Vec<Record>, ChecksError> {
-    let mut passing = Vec::new();
-    for l in into(view, id, names::link::VERIFIES)? {
-        if let Some(v) = view.record(names::record::VERIFICATION, &l.from)?
-            && text(&v.properties, "status") == Some("passing")
-        {
-            passing.push(v);
-        }
-    }
-    Ok(passing)
 }
 
 /// A text property trimmed, when it is text and not empty (`frontier.rs`'s `prop`).
@@ -287,20 +262,6 @@ pub fn alternatives_for(view: &dyn Reader, decision_id: &str) -> Result<Vec<Stri
 pub fn has_review_relation(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     for r in kinds::common::definitions::REVIEW_RELATIONS {
         if linked_either_way(view, id, r)? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// Whether a passing check verifies the capability, or a component it is allocated to (reflow2's
-/// `capability_verification` reading other than `Unchecked`).
-pub fn checked_somewhere(view: &dyn graph::Reader, cap: &str) -> Result<bool, ChecksError> {
-    if has_passing_verification(view, cap)? {
-        return Ok(true);
-    }
-    for l in out_of(view, cap, names::link::ALLOCATED_TO)? {
-        if has_passing_verification(view, &l.to)? {
             return Ok(true);
         }
     }

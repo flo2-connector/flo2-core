@@ -5,8 +5,9 @@
 //! Drawn from reflow2 0.105.0's `report.rs` (`VerificationRecency`, `verification_recency`), `verify.rs`
 //! (`InvalidationClaim`, `InvalidatedFinding`, `invalidated_verifications`, `invalidated_among`) and
 //! `tools/coherence.rs` (`verification_digest`, `NAME_WORDS_IN_ROLLUP`), with their words, the pointer to the full
-//! list in `graph_report` included. Every Verification is read, a withdrawn one included, as reflow2's scan reads
-//! them.
+//! list in `graph_report` included. Every Verification is read. One an accepted decision has withdrawn is listed with
+//! the status it holds and marked `withdrawn`; the digest counts it as `withdrawn` and not under that status, and it
+//! needs no attention (the owner's word of 2026-12-23). reflow2 counts it as any other.
 
 use schema::names;
 use std::collections::BTreeMap;
@@ -19,6 +20,8 @@ use serde_json::json;
 use super::kept_record::{ByLocation, computed_with_a_kept_record};
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, text};
+use crate::gaps::stands::Stands;
+use views::Kept;
 
 /// How many words of a check's name the digest gives.
 const NAME_WORDS_IN_ROLLUP: usize = 25;
@@ -38,18 +41,50 @@ pub struct VerificationRecency {
     pub verifies: usize,
     /// Whether something can be run for it: a file that IMPLEMENTS it, or a computed check's kept record.
     pub has_executable_form: bool,
+    /// Whether an accepted decision has withdrawn it: then it passes for nothing, whatever its status. flo2-core's own
+    /// (interface 10, section 11), and absent when it stands.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub withdrawn: bool,
 }
 
-/// Every check, failing first, then blocked, skipped, the rest, passing and superseded, each by id.
+/// What the digest counts a withdrawn check under.
+const WITHDRAWN: &str = "withdrawn";
+
+impl VerificationRecency {
+    /// What it counts as: its status, or that it was withdrawn.
+    fn counts_as(&self) -> &str {
+        match self.withdrawn {
+            true => WITHDRAWN,
+            false => &self.status,
+        }
+    }
+
+    /// Whether anything is owed of it: not when it was superseded or withdrawn.
+    fn is_live(&self) -> bool {
+        !matches!(self.counts_as(), "superseded" | WITHDRAWN)
+    }
+
+    /// Whether it is live and does not pass.
+    fn needs_attention(&self) -> bool {
+        self.is_live() && self.status != "passing"
+    }
+}
+
+/// Every check, failing first, then blocked, skipped, passing, the rest, superseded and withdrawn, each by id.
 pub(crate) fn verification_recency(
     view: &dyn Reader,
+    views: &dyn Kept,
 ) -> Result<Vec<VerificationRecency>, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut by_location: Option<ByLocation> = None;
     let mut out = Vec::new();
     for v in view.records_of_type(names::record::VERIFICATION)? {
         let v = v?;
         let verifies = out_of(view, &v.id, names::link::VERIFIES)?.len();
-        let has_executable_form = !into(view, &v.id, names::link::IMPLEMENTS)?.is_empty()
+        let has_executable_form = !stands
+            .far_ends(&v.id, names::link::IMPLEMENTS)?
+            .stand
+            .is_empty()
             || computed_with_a_kept_record(view, &v.id, &v.properties, &mut by_location)?;
         out.push(VerificationRecency {
             name: text(&v.properties, "name").unwrap_or(&v.id).to_string(),
@@ -59,6 +94,7 @@ pub(crate) fn verification_recency(
             last_run_at: text(&v.properties, "last_run_at")
                 .filter(|t| !t.is_empty())
                 .map(str::to_string),
+            withdrawn: stands.is_withdrawn(&v.id)?,
             verification_id: v.id,
             verifies,
             has_executable_form,
@@ -71,10 +107,11 @@ pub(crate) fn verification_recency(
             "skipped" => 2,
             "passing" => 3,
             "superseded" => 5,
+            WITHDRAWN => 6,
             _ => 4,
         };
-        rank(&a.status)
-            .cmp(&rank(&b.status))
+        rank(a.counts_as())
+            .cmp(&rank(b.counts_as()))
             .then_with(|| a.verification_id.cmp(&b.verification_id))
     });
     Ok(out)
@@ -147,10 +184,10 @@ pub fn invalidated_verifications(
     Ok(out)
 }
 
-/// The checks the digest lists: neither passing nor superseded.
+/// The checks the digest lists: neither passing, nor superseded, nor withdrawn.
 pub fn needing_attention(all: &[VerificationRecency]) -> Vec<&str> {
     all.iter()
-        .filter(|v| v.status != "passing" && v.status != "superseded")
+        .filter(|v| v.needs_attention())
         .map(|v| v.verification_id.as_str())
         .collect()
 }
@@ -162,13 +199,13 @@ pub fn digest(
 ) -> Result<Value, serde_json::Error> {
     let mut by_status: BTreeMap<&str, usize> = BTreeMap::new();
     for v in all {
-        *by_status.entry(v.status.as_str()).or_insert(0) += 1;
+        *by_status.entry(v.counts_as()).or_insert(0) += 1;
     }
-    let attention: Vec<&VerificationRecency> = all
+    let attention: Vec<&VerificationRecency> = all.iter().filter(|v| v.needs_attention()).collect();
+    let never_run = all
         .iter()
-        .filter(|v| v.status != "passing" && v.status != "superseded")
-        .collect();
-    let never_run = all.iter().filter(|v| v.last_run_at.is_none()).count();
+        .filter(|v| v.last_run_at.is_none() && !v.withdrawn)
+        .count();
     let claimed: BTreeMap<&str, &InvalidatedCheck> =
         invalidated.iter().map(|f| (f.id.as_str(), f)).collect();
     let rerun_owed = claimed
@@ -178,7 +215,7 @@ pub fn digest(
     let undated = claimed.values().filter(|f| f.rerun_owed.is_none()).count();
     let no_executable_form = all
         .iter()
-        .filter(|v| !v.has_executable_form && v.status != "superseded")
+        .filter(|v| !v.has_executable_form && v.is_live())
         .count();
     let mut truncated_count = 0usize;
     let attention: Vec<Value> = attention

@@ -6,7 +6,8 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use super::common::{into, name_of, out_of};
+use super::common::{name_of, out_of};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -52,19 +53,17 @@ impl Check for UnreleasedComponents {
                 }
             }
         }
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for cmp in live_records(view, views, names::record::COMPONENT)? {
             if shipped.contains(&cmp.id) {
                 continue;
             }
-            let mut built_by: Vec<String> = into(view, &cmp.id, names::link::REALIZES)?
-                .into_iter()
-                .map(|l| l.from)
-                .collect();
-            for alloc in into(view, &cmp.id, names::link::ALLOCATED_TO)? {
-                for l in into(view, &alloc.from, names::link::REALIZES)? {
-                    built_by.push(l.from);
-                }
+            // A withdrawn file builds nothing, and neither does one of a withdrawn function (the owner's word of
+            // 2026-12-23).
+            let mut built_by = stands.far_ends(&cmp.id, names::link::REALIZES)?.stand;
+            for function in stands.far_ends(&cmp.id, names::link::ALLOCATED_TO)?.stand {
+                built_by.extend(stands.far_ends(&function, names::link::REALIZES)?.stand);
             }
             if built_by.is_empty() || built_by.iter().any(|a| shipped.contains(a)) {
                 continue;

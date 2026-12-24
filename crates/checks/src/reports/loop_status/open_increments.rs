@@ -79,7 +79,7 @@ pub struct OpenIncrement {
     pub scheduled: usize,
     /// How many of them are delivered.
     pub delivered: usize,
-    /// How many of them were withdrawn.
+    /// How many of them were withdrawn: a question by its status, and any item by an accepted decision.
     #[serde(skip_serializing_if = "is_zero")]
     pub withdrawn: usize,
     /// How many of them would read delivered if what satisfies them were all of it, and nobody has said so. This and the
@@ -499,8 +499,11 @@ fn scheduled_now(
         };
         // reflow2 tells an undelivered item pointed only elsewhere (deferred) or nowhere (discontinued) from one
         // still pointed here (outstanding). Read through the link into this epoch, every such item is still pointed
-        // here, so only a withdrawn question is discontinued.
+        // here, so only what was withdrawn is discontinued: a question by its status, and any item by an accepted decision,
+        // whatever was built for it (the owner's word of 2026-12-23). It is still intended by nobody, so the rest decides
+        // whether the increment is done, and with no rest it is empty.
         match item.record_type.as_str() {
+            _ if deliveries.is_withdrawn(&l.from)? => plan.withdrawn += 1,
             names::record::REQUIREMENT => match deliveries.standing(&l.from)? {
                 Standing::Delivered(by) => {
                     plan.delivered += 1;
@@ -510,7 +513,7 @@ fn scheduled_now(
                 }
                 Standing::NotSaid(_) => plan.not_said += 1,
                 Standing::InPart(_) => plan.in_part += 1,
-                Standing::Not => {}
+                Standing::Not | Standing::Withdrawn => {}
             },
             names::record::QUESTION => match question_status()?.as_str() {
                 "answered" => plan.delivered += 1,
