@@ -57,8 +57,12 @@ use std::time::Instant;
 
 use serde_json::{Value, json};
 
+#[path = "shared/a_client.rs"]
+#[allow(dead_code)]
+mod a_client;
 #[path = "../../tools/tests/shared/scaled_design.rs"]
 mod scaled_design;
+use a_client::RunFolder;
 
 /// The everyday size: a design the size of reflow2's own.
 const EVERYDAY_SIZE: usize = 9_500;
@@ -111,6 +115,7 @@ impl Session {
             .arg("--graph-path")
             .arg(store)
             .env("FLO2_CORE_HOLDER_IDLE", "1")
+            .env("XDG_RUNTIME_DIR", RunFolder::path())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -416,6 +421,7 @@ fn import(file: &Path, store: &Path) -> f64 {
         .arg(store)
         .arg("--import")
         .arg(file)
+        .env("XDG_RUNTIME_DIR", RunFolder::path())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
@@ -427,6 +433,7 @@ fn import(file: &Path, store: &Path) -> f64 {
 #[test]
 #[ignore = "a timing, run by hand on a release build: see this file's note"]
 fn the_six_tools_and_opening_are_within_their_limits() {
+    let _run = RunFolder::new();
     let folder = std::env::temp_dir().join(format!("flo2-core-tool-timing-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).expect("a folder");
@@ -811,6 +818,7 @@ fn with_plans_of_real_size(folder: &Path, large: Large) -> (PathBuf, usize, usiz
 #[test]
 #[ignore = "a timing, run by hand on a release build: see this file's note"]
 fn propagate_from_reads_the_plans_of_open_increments_of_real_size() {
+    let _run = RunFolder::new();
     let folder = std::env::temp_dir().join(format!(
         "flo2-core-tool-timing-plans-{}",
         std::process::id()

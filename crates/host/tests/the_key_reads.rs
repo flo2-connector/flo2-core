@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 #[path = "shared/a_client.rs"]
 #[allow(dead_code)]
 mod a_client;
-use a_client::{AtAddress, Folder, GATEWAY, Hosted, Session, make};
+use a_client::{AtAddress, Folder, GATEWAY, Hosted, RunFolder, Session, make};
 
 #[path = "../../tools/tests/shared/captures.rs"]
 #[allow(dead_code)]
@@ -64,6 +64,7 @@ fn script(args: &[&str]) -> (i32, String) {
         .arg(repository().join("tools/key-reads/key_reads.py"))
         .args(args)
         .env("FLO2_CORE_HOLDER_IDLE", "1")
+        .env("XDG_RUNTIME_DIR", RunFolder::path())
         .env("HOSTNAME", "box-a")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -443,6 +444,7 @@ fn exported(store: &Path, args: &Value) -> Value {
         .arg(store)
         .args(["--call", "export_graph", "--args", &args.to_string()])
         .env("FLO2_CORE_HOLDER_IDLE", "1")
+        .env("XDG_RUNTIME_DIR", RunFolder::path())
         .stdin(Stdio::null())
         .output()
         .expect("the program starts");

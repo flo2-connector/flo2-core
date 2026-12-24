@@ -6,8 +6,8 @@ use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -52,6 +52,7 @@ fn program(folder: &Path) -> Command {
     command
         .current_dir(folder)
         .env("FLO2_CORE_HOLDER_IDLE", "1")
+        .env("XDG_RUNTIME_DIR", RunFolder::path())
         .env("HOSTNAME", "box-a");
     command
 }
@@ -154,8 +155,48 @@ impl Session {
     }
 }
 
-/// A folder of the test's own, taken away with it. Its name is short: a holder's socket is kept by its path.
-pub struct Folder(pub PathBuf);
+/// The runtime folder of the programs this test process starts, where each holder keeps its socket and its log, there
+/// while any of these is. In the account's own runtime folder every design ever tested would leave a log behind, in
+/// memory (102,304 of them, 400 MB, on the test machine on 2026-12-24). One for the process and not one in each test's
+/// folder: a socket's path may be at most 103 bytes long.
+pub struct RunFolder(());
+
+/// How many [`RunFolder`]s there are.
+static RUN_FOLDERS: Mutex<usize> = Mutex::new(0);
+
+impl RunFolder {
+    /// Its place: what a program is given as `XDG_RUNTIME_DIR`.
+    pub fn path() -> PathBuf {
+        std::env::temp_dir().join(format!("fcr-{}", std::process::id()))
+    }
+
+    pub fn new() -> Self {
+        let mut there = Self::there();
+        if *there == 0 {
+            let _ = std::fs::remove_dir_all(Self::path());
+            std::fs::create_dir_all(Self::path()).unwrap();
+        }
+        *there += 1;
+        Self(())
+    }
+
+    fn there() -> MutexGuard<'static, usize> {
+        RUN_FOLDERS.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl Drop for RunFolder {
+    fn drop(&mut self) {
+        let mut there = Self::there();
+        *there -= 1;
+        if *there == 0 {
+            let _ = std::fs::remove_dir_all(Self::path());
+        }
+    }
+}
+
+/// A folder of the test's own, taken away with it, and the runtime folder of the programs it starts on it.
+pub struct Folder(pub PathBuf, RunFolder);
 
 impl Folder {
     pub fn new(name: &str) -> Self {
@@ -163,7 +204,7 @@ impl Folder {
         let path = std::env::temp_dir().join(name);
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).unwrap();
-        Self(path)
+        Self(path, RunFolder::new())
     }
 }
 
