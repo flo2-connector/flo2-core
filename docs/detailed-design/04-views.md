@@ -34,7 +34,7 @@ One crate, `views`, with one optional part, built for tests only: the stand-ins 
 | `counts.rs` | records per type and links per type |
 | `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1): built, and moved forward, from any reader (since 2026-12-16) |
 | `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16). Since 2026-12-17 also whether a commit's list leaves the kept network as it was, and the count of links between two neighbours that tells it (`KeptNetwork`, private) |
-| `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11) |
+| `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11), and with neighbours kept as sets (2026-12-23) |
 | `chains.rs` | the ids chained to a record, by the table of chains `kinds` hands in: built whole on the first ask for a record, and changed in place by each list of changes (section 3, "The ids chained to a record"; added 2026-12-17) |
 | `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16); and one that answers `Results`, for the tests of `search` and of `kinds` (added 2026-12-23) |
 
@@ -390,6 +390,21 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   machine: 6.6 s on one thread, 3.2 on two and 1.6 on four. Added walk by walk instead of run by run, four threads
   went in step and took 1.9. A record's place is held in 16 bits where the network has fewer than 65,535, which took
   an eighth off the time on four threads whose processors had other work.
+- **Fewer walks, and shorter ones, since 2026-12-23** (build 8, step 10). Sampled under the load, the measure was a
+  quarter of all the program did. It is still reflow2's, to the last bit; three things in how it is worked out changed.
+  *A record's neighbours are kept as sets of 64 places*, and so is what a walk has reached: of the links at a record a
+  walk wants only those that lead one step on, or one step back, and one look at two sets leaves out the rest, 64 at a
+  time. *A record linked to one other is no source of its own*: the walk from the other gives every record the same,
+  added up in the same order, but for the other itself, whose share is added up again from its neighbours'. On the
+  design of the largest one's size a quarter of the records are linked to one other. Such a walk is kept until the
+  last record that needs it has had it, in at most 40 MiB for the whole process, however many designs' measures are
+  worked out at once; where there is no room it is made again. The test holds the numbers to reflow2's own way with no
+  room, with little and with all it needs.
+  *Nor is a record with the same neighbours as the one just before it* (2026-12-24), as files of one release are: neither
+  lies on a path of the other's walk, and their first neighbour reaches the one or the other at the same place in the
+  order, so the walk of the one before is its own, as it is. Where another record stands between the two in that order,
+  sums would be added up in another order and last digits could move, so each then has a walk of its own.
+  This takes the place of the 16-bit places above: a set names its 64 places in 12 bytes, whatever the network's size.
 - **A result its user keeps (added with build 5, step 11):** a slot per name beside the four, holding what a
   user of `views` worked out from the view (`checks`' finding sets, interface 6, section 8). `views` neither
   reads nor moves it: the state of the next commit starts with none.

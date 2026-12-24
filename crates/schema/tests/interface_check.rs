@@ -524,7 +524,7 @@ fn a_check_of_a_value_on_a_link_type_uses_the_link_words() {
 
 #[test]
 fn the_properties_given_for_an_unknown_type_come_back_as_they_were() {
-    let given: Properties = BTreeMap::from([("a".to_string(), Value::Int(1))]);
+    let given = Properties::from([("a".to_string(), Value::Int(1))]);
     let r = the_schema().check_record("Nope", given.clone());
     assert_eq!(r.properties, given);
     assert!(r.undeclared.is_empty());

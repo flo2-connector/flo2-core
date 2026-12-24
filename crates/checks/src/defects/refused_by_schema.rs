@@ -10,6 +10,8 @@
 //! from a record to itself is not judged, as reflow2's recheck does not judge it (the import keeps one, and the
 //! contradiction check names the one that matters).
 
+use std::collections::BTreeSet;
+
 use graph::fnv1a;
 use schema::hints::{named_replacement, widen_whole_numbers};
 use schema::{End, Refusal, RefusalKind, TypeKind};
@@ -71,11 +73,19 @@ impl DefectCheck for RefusedBySchema {
         }
         for edge_type in schema.link_types() {
             let def = schema.link_type(edge_type);
+            // The types at the ends of a link that says nothing of itself and was accepted. Such a link is judged by
+            // its type and these alone, and most links of a large design are such links: the next one of the same
+            // needs no judging.
+            let mut accepted: BTreeSet<(&str, &str)> = BTreeSet::new();
             for link in view.links_of_type(edge_type)? {
                 let link = link?;
                 let (Some(ft), Some(tt)) = (index.get(&link.from), index.get(&link.to)) else {
                     continue;
                 };
+                let says_nothing = link.properties.is_empty();
+                if says_nothing && accepted.contains(&(ft.as_str(), tt.as_str())) {
+                    continue;
+                }
                 let mut props = link.properties;
                 if let Some(def) = def {
                     widen_whole_numbers(&def.properties, &mut props);
@@ -98,6 +108,9 @@ impl DefectCheck for RefusedBySchema {
                     .filter(|r| r.kind != RefusalKind::LinksToItself)
                     .collect();
                 if refusals.is_empty() {
+                    if says_nothing {
+                        accepted.insert((ft, tt));
+                    }
                     continue;
                 }
                 let pair_refused = refusals

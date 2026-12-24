@@ -39,11 +39,10 @@ enum Way {
     Down,
 }
 
-/// One path of the walk.
+/// One path of the walk. The links it took are the ones its record is listed with ([`Listed`]); a seed took none.
 struct Item {
     id: String,
     depth: usize,
-    via: Vec<Hop>,
     crosses_risk: bool,
     crosses_boundary: bool,
     way: Way,
@@ -51,6 +50,12 @@ struct Item {
     reasoned: bool,
     /// Whether it has climbed a DECOMPOSES since.
     climbed: bool,
+}
+
+/// A record the walk listed, and the ways it has been walked on in.
+struct Listed {
+    node: ImpactedNode,
+    ways: Vec<Way>,
 }
 
 /// The type each id is held under, read once per id (reflow2's `node_type_index`: on an id held under several
@@ -69,16 +74,20 @@ impl<'a> Types<'a> {
     }
 
     pub(crate) fn of(&mut self, id: &str) -> Result<Option<String>, ChecksError> {
-        if let Some(t) = self.known.get(id) {
-            return Ok(t.clone());
+        Ok(self.known(id)?.map(str::to_string))
+    }
+
+    /// [`Types::of`], not copied: the walk asks it at every link.
+    fn known(&mut self, id: &str) -> Result<Option<&str>, ChecksError> {
+        if !self.known.contains_key(id) {
+            let t = match self.view.record_by_id(id)? {
+                ById::Absent => None,
+                ById::One(record) => Some(record.record_type),
+                ById::Several(types) => types.into_iter().next(),
+            };
+            self.known.insert(id.to_string(), t);
         }
-        let t = match self.view.record_by_id(id)? {
-            ById::Absent => None,
-            ById::One(record) => Some(record.record_type),
-            ById::Several(types) => types.into_iter().next(),
-        };
-        self.known.insert(id.to_string(), t.clone());
-        Ok(t)
+        Ok(self.known.get(id).and_then(Option::as_deref))
     }
 }
 
@@ -94,24 +103,20 @@ pub(crate) fn links_in_reflow2s_order(
     Ok((out, inn))
 }
 
-/// The links a change crosses out of `id`, each with the record at its other end.
+/// The links a change crosses out of `id`, each with whether it was walked forward: the record at its other end is then
+/// the one it enters, and otherwise the one it leaves.
 fn impact_neighbours(
     view: &dyn Reader,
     id: &str,
     inference: &[String],
-) -> Result<Vec<(String, Hop)>, ChecksError> {
+) -> Result<Vec<(bool, Hop)>, ChecksError> {
     let (out, inn) = links_in_reflow2s_order(view, id)?;
     let mut found = Vec::new();
     for (links, forward) in [(out, true), (inn, false)] {
         for l in links {
             if let Some(direction) = direction_for(&l.link_type, forward, inference) {
-                let other = if forward {
-                    l.to.clone()
-                } else {
-                    l.from.clone()
-                };
                 found.push((
-                    other,
+                    forward,
                     Hop {
                         is_risk: RISK_LINKS.contains(&l.link_type.as_str()),
                         edge_type: l.link_type,
@@ -151,7 +156,7 @@ struct Walked<'a> {
     types: Types<'a>,
     unknown_seeds: Vec<String>,
     boundary_crossings: BTreeSet<String>,
-    visited: HashMap<String, ImpactedNode>,
+    visited: HashMap<String, Listed>,
     beyond_depth: HashSet<String>,
 }
 
@@ -183,9 +188,8 @@ fn walk<'a>(
     }
     let published = published_interfaces(view)?;
     let mut boundary_crossings: BTreeSet<String> = BTreeSet::new();
-    let mut visited: HashMap<String, ImpactedNode> = HashMap::new();
+    let mut visited: HashMap<String, Listed> = HashMap::new();
     let mut queue: VecDeque<Item> = VecDeque::new();
-    let mut walked_ways: HashMap<String, Vec<Way>> = HashMap::new();
     let mut beyond_depth: HashSet<String> = HashSet::new();
 
     for s in seeds {
@@ -193,7 +197,6 @@ fn walk<'a>(
             queue.push_back(Item {
                 id: s.clone(),
                 depth: 0,
-                via: Vec::new(),
                 crosses_risk: false,
                 crosses_boundary: false,
                 way: Way::Neither,
@@ -204,8 +207,14 @@ fn walk<'a>(
     }
 
     while let Some(item) = queue.pop_front() {
-        for (other, hop) in impact_neighbours(view, &item.id, &inference)? {
-            let Some(node_type) = types.of(&other)? else {
+        let from_a_check = visited.get(&item.id).is_some_and(|listed| {
+            listed.node.via.iter().any(|h| {
+                h.edge_type == names::link::VERIFIES && h.direction == ImpactDirection::Upstream
+            })
+        });
+        for (forward, hop) in impact_neighbours(view, &item.id, &inference)? {
+            let other = if forward { &hop.to_id } else { &hop.from_id };
+            let Some(node_type) = types.known(other)? else {
                 continue;
             };
             if seed_set.contains(other.as_str()) {
@@ -235,21 +244,15 @@ fn walk<'a>(
             }
             let next_climbed =
                 item.climbed || (decomposes && hop.direction == ImpactDirection::Upstream);
-            if hop.edge_type == names::link::GOVERNED_BY
-                && item.via.iter().any(|h| {
-                    h.edge_type == names::link::VERIFIES && h.direction == ImpactDirection::Upstream
-                })
-            {
+            if hop.edge_type == names::link::GOVERNED_BY && from_a_check {
                 continue;
             }
-            if let Some(seen) = visited.get(&other) {
-                let ways = walked_ways.entry(other.clone()).or_default();
+            if let Some(Listed { node: seen, ways }) = visited.get_mut(other) {
                 if !ways.contains(&next_way) {
                     ways.push(next_way);
                     queue.push_back(Item {
                         id: other.clone(),
                         depth: seen.distance,
-                        via: seen.via.clone(),
                         crosses_risk: seen.crosses_risk_edge,
                         crosses_boundary: seen.crosses_published_boundary,
                         way: next_way,
@@ -262,36 +265,37 @@ fn walk<'a>(
             let next_depth = item.depth + 1;
             let next_crosses = item.crosses_risk || hop.is_risk;
             if next_depth > max_depth {
-                beyond_depth.insert(other);
+                if !beyond_depth.contains(other) {
+                    beyond_depth.insert(other.clone());
+                }
                 continue;
             }
-            let at_boundary = published.contains(&other);
+            let at_boundary = published.contains(other);
             if at_boundary {
                 boundary_crossings.insert(other.clone());
             }
             let next_boundary = item.crosses_boundary || at_boundary;
-            let direction = hop.direction;
-            let mut next_via = item.via.clone();
-            next_via.push(hop);
-            visited.insert(
-                other.clone(),
-                ImpactedNode {
-                    node_id: other.clone(),
-                    node_type,
-                    distance: next_depth,
-                    direction,
-                    via: next_via.clone(),
-                    crosses_risk_edge: next_crosses,
-                    crosses_published_boundary: next_boundary,
-                    centrality: 0.0,
-                    design: None,
-                },
-            );
-            walked_ways.entry(other.clone()).or_default().push(next_way);
+            let so_far = visited.get(&item.id).map_or(&[][..], |l| &l.node.via);
+            let mut via = Vec::with_capacity(so_far.len() + 1);
+            via.extend_from_slice(so_far);
+            let (other, direction) = (other.clone(), hop.direction);
+            via.push(hop);
+            let node = ImpactedNode {
+                node_id: other.clone(),
+                node_type: node_type.to_string(),
+                distance: next_depth,
+                direction,
+                crosses_risk_edge: next_crosses,
+                crosses_published_boundary: next_boundary,
+                centrality: 0.0,
+                design: None,
+                via,
+            };
+            let ways = vec![next_way];
+            visited.insert(other.clone(), Listed { node, ways });
             queue.push_back(Item {
                 id: other,
                 depth: next_depth,
-                via: next_via,
                 crosses_risk: next_crosses,
                 crosses_boundary: next_boundary,
                 way: next_way,
@@ -320,19 +324,21 @@ pub fn propagate_from(
     seeds: &[String],
     max_depth: usize,
 ) -> Result<BlastRadius, ChecksError> {
+    // The walk asks for the links at each record it reaches, and the centrality for every link there is.
+    view.hold_links();
     let Walked {
         mut types,
         unknown_seeds,
         boundary_crossings,
-        mut visited,
+        visited,
         beyond_depth,
     } = walk(view, seeds, max_depth)?;
 
     let centrality = views.centrality()?;
-    for node in visited.values_mut() {
+    let mut impacted: Vec<ImpactedNode> = visited.into_values().map(|l| l.node).collect();
+    for node in &mut impacted {
         node.centrality = centrality.of(&node.node_id).unwrap_or(0.0);
     }
-    let mut impacted: Vec<ImpactedNode> = visited.into_values().collect();
     impacted.sort_by(|a, b| {
         a.distance
             .cmp(&b.distance)

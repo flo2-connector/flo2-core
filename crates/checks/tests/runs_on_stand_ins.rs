@@ -360,3 +360,53 @@ fn the_report_that_needs_the_centrality_measure_runs_on_the_stand_ins() {
     let told = propagate_from(&design, &without, "a-design", &seeds, DEFAULT_DEPTH);
     assert!(matches!(told, Err(ChecksError::Storage(_))), "{told:?}");
 }
+
+/// Most links of a large design say nothing of themselves, and one such link accepted stands for the next of its type
+/// between the same two types. It stands for no other: a link of its type between types the schema refuses, and one
+/// between the same types that says what the schema refuses, are each found, whichever comes first.
+#[test]
+fn a_link_accepted_for_what_it_joins_hides_no_link_the_schema_refuses() {
+    let design = design(
+        &[
+            (record::ARTIFACT, "art:1", "one.rs"),
+            (record::ARTIFACT, "art:2", "two.rs"),
+            (record::CAPABILITY, "cap:a", "A function"),
+            (record::CAPABILITY, "cap:b", "Another"),
+            (record::REQUIREMENT, "req:a", "A need"),
+        ],
+        &[
+            (link::REALIZES, "art:1", "cap:a"),
+            (link::REALIZES, "art:1", "cap:b"),
+            (link::REALIZES, "art:2", "cap:a"),
+            // A file realizes a function and never a requirement.
+            (link::REALIZES, "art:1", "req:a"),
+            (link::REALIZES, "art:2", "req:a"),
+        ],
+    )
+    .with_link(
+        link::REALIZES,
+        "art:2",
+        "cap:b",
+        props! {"completeness" => "somewhat"},
+    );
+    let kept = StandInKept::over(&design);
+    let one: Vec<_> = checks::defects::ALL
+        .iter()
+        .copied()
+        .filter(|c| c.name() == "refused_by_schema")
+        .collect();
+    let found =
+        checks::defects::run_defects(&design, &kept, &one, Until::none(), "loop_status").unwrap();
+    // The records are refused too, for what they do not say; the links are the ones with two ends.
+    let mut refused: Vec<Vec<String>> = found
+        .defects
+        .iter()
+        .map(|d| d.affected_ids.clone())
+        .filter(|ids| ids.len() == 2)
+        .collect();
+    refused.sort();
+    assert_eq!(
+        refused,
+        [["art:1", "req:a"], ["art:2", "cap:b"], ["art:2", "req:a"]]
+    );
+}
