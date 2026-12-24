@@ -142,7 +142,7 @@ pub fn hold_every_design(mut reply: Value, budget: usize, tool: &str) -> Value {
         note.push_str(&format!(
             " The designs' replies together were over budget_chars {budget}, so each has a share of it. One that says \
              `{HELD}` keeps whole fields only: `left_out` names each field that is not here, with how many entries a \
-             list has, and `call` answers all of it."
+             list has, and `call` gives all of it."
         ));
     }
     // What stands round the replies: the rest of the reply, and each design's id with its quotes, colon and comma.
