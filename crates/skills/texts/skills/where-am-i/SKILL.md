@@ -62,8 +62,8 @@ you. The standing rule is in the server's instructions.
   recording, for more than `limit` recorded changes: each row says how many were made since
   (`changes_since`), or that it never ran here (`never_ran`). `loop_closure` says whether a
   result ever came back; this says whether one came back since the design last moved. Its
-  `reads_clean` is false: the design does not read clean while a carrier is overdue, though
-  `clean` is reflow2's reading and does not count it until flo2-core is through build 8.
+  `reads_clean` is false, and so is `clean`: the design does not read clean while a tool is
+  overdue.
 - `loop_status` → `unanswered` — **what a change of words left owed.** There only when
   something stands unanswered: files and checks behind a requirement, an accepted decision or
   an interface whose words changed, that have not answered since. `source_count` and

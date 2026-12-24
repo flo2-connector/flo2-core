@@ -32,6 +32,9 @@ flo2-core adds a field of its own to `loop_status`'s reply on a design that hold
 section 11). The fields it adds to a tool's reply are read from the one place they are kept, the list `fields` of
 crates/tools/tests/shared/added.json, and taken off the top of each answer of flo2-core's before it is compared;
 reflow2 gives none of them. The example asks the tool itself, so on such a design the field is there to take off.
+Some of them make `clean` false while they are there, and the list says which (`makes_false`; the owner's settled choice
+of 2026-12-17, built on 2026-12-24): where flo2-core's answer holds one, `clean` is compared in neither answer, and the
+answer is counted under `clean_not_compared`.
 
 A design with a file that only its author is linked to differs in how many defects it has, since flo2-core finds that
 such a file serves nothing (the owner's word of 2026-12-23): `compare-defects.py` counts those files, as explained.
@@ -85,11 +88,21 @@ def added_to(tool):
         return [row["field"] for row in json.load(f)["fields"] if row["tool"] == tool]
 
 
+def makes_false(tool, field):
+    """The added fields of `tool` that make reflow2's `field` false while they are there, from the same list."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "added.json")
+    with open(kept, encoding="utf-8") as f:
+        return [row["field"] for row in json.load(f)["fields"]
+                if row["tool"] == tool and row.get("makes_false") == field]
+
+
 def without_added(reply, added):
     """flo2-core's reply with the fields it adds taken off the top: what is left is what reflow2 answers."""
     if isinstance(reply, dict):
         return {k: v for k, v in reply.items() if k not in added}
     return reply
+
 
 OTHER_CALL = "loop_status with a larger `time_budget_ms` (no other call computes it)"
 SECTION_CALLS = {"confirmation_ledger": OTHER_CALL, "reasoning_report": OTHER_CALL, "detect_defects": OTHER_CALL}
@@ -191,6 +204,7 @@ def main():
         return 2
     binary, example, files = sys.argv[1], sys.argv[2], sys.argv[3:]
     added = added_to("loop_status")
+    not_clean = makes_false("loop_status", "clean")
     differs = False
     for path in files:
         digest = hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]
@@ -218,6 +232,10 @@ def main():
                 a.pop("cues", None)
                 b.pop("cues", None)
                 counts["hints_not_compared"] += 1
+            if any(o.get(field) for field in not_clean):
+                a.pop("clean", None)
+                b.pop("clean", None)
+                counts["clean_not_compared"] += 1
             if a == b:
                 counts["match"] += 1
                 continue

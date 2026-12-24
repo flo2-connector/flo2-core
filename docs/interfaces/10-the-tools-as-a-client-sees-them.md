@@ -313,8 +313,8 @@ Section 9 says which the owner has settled so far.
 | A write that sets a property named `server_words_changed_at` or `server_answered_at` is an ordinary write of a property the schema does not declare, and it is stored (measured 2026-12-17 with `create_nodes`) | refused, as a write of `server_created_at` is, in words of its own: the name is a time flo2-core keeps itself and a write cannot set or move it ([interface 3](03-read-view-and-write-batch.md), rule 9; added 2026-12-17) | a caller that could write the time could mark its own work as answered. No design reflow2 wrote holds a property under either name unless it imported a flo2-core export made with `stamps`; from such a file the two arrive here as times |
 | `acknowledge_gaps` records each acknowledgement as a decision under the gap id it is given, and its reply says what it wrote | the same, and an acknowledgement given under the id of an item that stands unanswered behind a source (made from the source, the item and the time the source's words last changed), or under the source's id for every item behind it, is also one of the two answers a person gives in words: while the source's words stand, the item, or every item behind the source, no longer stands unanswered, and the reply holds `recorded_answers`, naming each such answer. The tool takes no argument more. Given under any other id, the reply is reflow2's byte for byte: an addition, set out whole in section 11 (2026-12-17, with step 2 of the increment "a change leaves something owed") | the increment's detailed design, accepted by the owner on 2026-12-17: a person who looked and found nothing to change answers in words, and the answer lapses when the words change again |
 | A write's reply says nothing of the files and checks behind a requirement, a decision or an interface whose words it changed | a write that changed the words of a requirement, an accepted decision or an interface holds `left_unanswered` when something behind it on the direct thread has not answered since: for each such source how many, the first five and the ids that answer them in words, read within an allowance of its own of 96 stored items; or `not_read` alone, with the reason, when what it left could not be read (an import, a write of more than 10,000 changes, a reading that failed). Every other write's reply, a read's and a refusal are as they were: an addition on every write, set out whole in section 11 (2026-12-17, with step 3 of the increment "a change leaves something owed") | the owner's choice of 2026-12-17 for the increment's step 3, an allowance of its own beside the bound on what a call reads outside its handler (section 11) |
-| `detect_gaps`, `loop_status` and `export_graph` say nothing of what stands unanswered behind a source whose words changed: reflow2 keeps no time to tell it by | `detect_gaps` and `loop_status` each hold `unanswered` when something stands unanswered: how many sources and items, and the first five sources with the ids that answer them in words; on `loop_status` it also says the design does not read clean, while reflow2's `clean` is left as it is until build 8. `export_graph` without the two times holds `unanswered_left_out`, the count its file cannot say. When nothing stands unanswered none is there, and the reply is reflow2's byte for byte: additions, set out whole in section 11 (2026-12-18, with step 4 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 4 (section 9) |
-| `loop_status` says nothing of when the files were last compared with the design or the test results last fed back: reflow2 keeps no mark of either run | `loop_status` holds `carriers_overdue` when `reconcile_artifacts` or `reconcile_verification` has not run for more than 10 change records: for each of the two, how many change records were made since it last ran on this design, or every change record the design holds when it never ran here, and whether it is overdue; and that the design does not read clean, while reflow2's `clean` is left as it is until build 8. Each of the two marks a complete, recording run (`record_events` and `exhaustive` both true) in the design's `meta`, an empty one included; a look or a partial sweep does not. When neither is overdue none is there, and the reply is reflow2's byte for byte: an addition, set out whole in section 11 (2026-12-18, with step 6 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 6 (section 9) |
+| `detect_gaps`, `loop_status` and `export_graph` say nothing of what stands unanswered behind a source whose words changed: reflow2 keeps no time to tell it by | `detect_gaps` and `loop_status` each hold `unanswered` when something stands unanswered: how many sources and items, and the first five sources with the ids that answer them in words; on `loop_status` `clean` is then false. `export_graph` without the two times holds `unanswered_left_out`, the count its file cannot say. When nothing stands unanswered none is there, and the reply is reflow2's byte for byte: additions, set out whole in section 11 (2026-12-18, with step 4 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 4 (section 9) |
+| `loop_status` says nothing of when the files were last compared with the design or the test results last fed back: reflow2 keeps no mark of either run | `loop_status` holds `carriers_overdue` when `reconcile_artifacts` or `reconcile_verification` has not run for more than 10 change records: for each of the two, how many change records were made since it last ran on this design, or every change record the design holds when it never ran here, and whether it is overdue; and `clean` is then false. Each of the two marks a complete, recording run (`record_events` and `exhaustive` both true) in the design's `meta`, an empty one included; a look or a partial sweep does not. When neither is overdue none is there, and the reply is reflow2's byte for byte: an addition, set out whole in section 11 (2026-12-18, with step 6 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 6 (section 9) |
 | `find_tools` weighs a question's words over the descriptions of about 200 tools and counts them in `searched`; a relation's typed tools may be ones flo2-core does not serve on their own (`constrains`); `describe` points to `reflow2-mcp --describe` | the words are weighed over the tools listed (70 from build 6, the 74 since build 8, step 2), and `searched` counts them. So for 29 of the 297 questions reflow2's own tests ask, the tool first here is not the one reflow2 put first among the tools listed, each named with both tools in `crates/tools/tests/find_tools.rs`; and a plain tool search carries relations more often, 126 of the 185 questions reflow2's corpus asks for each tool, where reflow2 carried them for 75. A relation's typed tools are the served ones; `describe` names `flo2-core --call` and no `--describe` (built 2026-12-18, build 6 step 5) | [detailed design 11](../detailed-design/11-tools.md), choice L5: no description of a tool that is not kept is kept, and `--describe` is not carried |
 | `mint_seat` says a minted seat's claim reads `unknown` in `claim_report`, and to release it with `release_claim` | `claim_report` is not named: the claim is said to read `unknown`. `claim_region` and `release_claim` are named once each is served, in build 7, in reflow2's words then (built 2026-12-18, build 6 step 5); both are named since 2026-12-21, build 7 step 6, and the reply offers `claim_region` as its next call, as reflow2's does | `claim_report` is not kept, and a reply names no tool before it is served (rule 7) |
 | `claim_region`'s refusal of a Contributor that is not there says to call `add_contributor` first | it says to record the Contributor first, then claim again (built 2026-12-21, build 7 step 6, `crates/tools/tests/reflow2_claims.rs`) | `add_contributor` is not kept (rule 7) |
@@ -507,11 +507,11 @@ to the owner's objection in the same way.
 
 **Settled by the owner on 2026-12-17, for the fourth step of the increment "a change leaves something owed".**
 `detect_gaps` and `loop_status` read what stands unanswered over the whole design and say it, each in one added
-field, and an export that does not carry the two times says how many items it leaves out. Until flo2-core is through
-build 8, `loop_status`'s `clean` stays exactly as reflow2 gives it, and the added field beside it says that
-something is owed and the design does not read clean; after build 8 `clean` itself reads false while anything stands
-unanswered, the owner's settled next step, not built yet. Each row carries the ids of the two answers in words, so a
-caller answers from the list. It is named in section 8 and set out in section 11, "`detect_gaps` and `loop_status`:
+field, and an export that does not carry the two times says how many items it leaves out. While anything stands
+unanswered, `loop_status`'s `clean` is false. Until 2026-12-24 it was left as reflow2 gives it, and only the added
+field said that the design does not read clean: the owner had settled that it would wait until flo2-core was built,
+and ended the wait that day. Each row carries the ids of the two answers in words, so a caller
+answers from the list. It is named in section 8 and set out in section 11, "`detect_gaps` and `loop_status`:
 the reply field `unanswered`", built on 2026-12-18.
 
 **Settled by the owner on 2026-12-16, for the sixth step of the increment "a change leaves something owed"**, and in
@@ -520,12 +520,12 @@ the build found: the comparison of the registered files with the design, the fee
 finding of files nobody registered. flo2-core runs none of them. The two that write leave a mark in the design's
 `meta` of the commit at which each last ran a complete, recording sweep, an empty one included (settled in the
 step's review on 2026-12-18: a look and a partial sweep do not mark), and the loop's reading says, for each, how
-many change records were made since, and that it is overdue past a limit. Until flo2-core is through build 8,
-`clean` stays reflow2's, and the added field says the design does not read clean. The limit of 10 change records is
-the agent's, open to the owner's objection. The third carrier is a read and leaves nothing: it is counted from build
-6, where the push recipe that runs all three is placed. It is named in section 8 and set out in section 11,
-"`loop_status`: the reply field `carriers_overdue`", built on 2026-12-18. With the same step `loop_status` was given
-a time limit of 5 seconds, as `detect_gaps` has (docs/checks.md, section 5).
+many change records were made since, and that it is overdue past a limit. `clean` is false while either is overdue
+(since 2026-12-24; until then only the added field said so). The limit of 10 change records is the agent's, open to
+the owner's objection. The third carrier is a read and leaves nothing: it is counted from build 6, where the push
+recipe that runs all three is placed. It is named in section 8 and set out in section 11, "`loop_status`: the reply
+field `carriers_overdue`", built on 2026-12-18. With the same step `loop_status` was given a time limit of 5
+seconds, as `detect_gaps` has (docs/checks.md, section 5).
 
 **The fifth step of the increment "a change leaves something owed", the closing audit, made on 2026-12-18.** Every
 difference the increment made from reflow2 0.105.0 is a row of section 8: the two times kept beside a record and the
@@ -754,9 +754,9 @@ With its fourth step (2026-12-18) the gap list, the loop's reading and an export
 whole design, a link drawn behind a source whose words did not change included: `detect_gaps` and `loop_status` in
 one field each, `unanswered`, whose rows carry the ids of the two answers in words, and `export_graph`, when it does
 not carry the two times, in `unanswered_left_out`, how many items its file cannot say stand unanswered.
-`loop_status`'s `clean` stays reflow2's until flo2-core is through build 8, and the field beside it says the design
-does not read clean. Each field is read inside the handler and is absent when nothing stands unanswered, so the
-reply is then reflow2's. They are a row of the table "The additions" for `detect_gaps` and one more field in the
+`loop_status`'s `clean` is false while the field is there (since 2026-12-24; until then only the field said that the
+design does not read clean). Each field is read inside the handler and is absent when nothing stands unanswered, so
+the reply is then reflow2's. They are a row of the table "The additions" for `detect_gaps` and one more field in the
 rows of `loop_status` and `export_graph`, a tool having one row, and they are set out at the end of this section,
 under "`detect_gaps` and `loop_status`: the reply field `unanswered`" and "`export_graph`: the reply field
 `unanswered_left_out`".
@@ -815,7 +815,7 @@ over its input and output, and the one comparison script that starts the program
 | `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
-| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `delivery_standing` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, which also says that the design does not read clean while anything stands unanswered; reflow2's `clean` is left as it is until build 8 (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, which also says the design does not read clean (`carriers_overdue`); and the same, the first five of each (`delivery_standing`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole |
+| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `delivery_standing` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and the same, the first five of each (`delivery_standing`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole |
 | `graph_report` | none | `accepted_unscheduled`, `delivery_standing` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`) | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole |
 | `export_graph` | `words_and_answer_stamps` | `unanswered_left_out` | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's (`words_and_answer_stamps`); and an export that does not carry the two times says how many items, behind how many sources, stand unanswered that the file cannot say (`unanswered_left_out`) | 2026-12-17, increment "a change leaves something owed", step 1; `unanswered_left_out` on 2026-12-18, step 4 |
 | `snapshot_before_change` | `rationale` | `absorbed_markup` | why the change is made, kept on the change event as `add_change_event` keeps it; nothing is written when it is left out (`rationale`). When the call's `name` swallowed it, as tool-call markup, the reply says so in reflow2's words (`absorbed_markup`) | 2026-12-23, the four faults copied from reflow2 |
@@ -3635,7 +3635,7 @@ needed" and the source's `wording_only_gap_id` for "wording only". A caller answ
 In `clean_note`, word for word:
 
 ```text
-Something stands unanswered behind a source whose words changed, so the design does not read clean. `clean` is reflow2's reading and does not count it until flo2-core is through build 8.
+Something stands unanswered behind a source whose words changed, so the design does not read clean: `clean` is false, whatever `next` lists.
 ```
 
 In `full_list`, word for word:
@@ -3659,10 +3659,10 @@ A test holds each of the three to the words given here.
   the sources listed are cut, last first, until it fits, down to none. The counts, `how` and, when a source is not
   listed, `not_shown` and `full_list` are always given, so a cut list never reads as a shorter one. `detect_gaps`'
   own cuts of its findings, by prose, by rows and by its sections, are reflow2's and touch nothing of the field.
-- **`clean` is reflow2's until build 8.** `loop_status`'s `clean` stays exactly as reflow2 gives it, and the field
-  beside it says that something is owed and the design does not read clean. The field adds no line to `next`.
-  After flo2-core is through build 8, `clean` itself reads false while anything stands unanswered: that is the
-  owner's settled next step (2026-12-17), and it is not built now.
+- **`clean` is false while the field is there** (the owner's settled choice of 2026-12-17, built on 2026-12-24), a
+  reading the call's time did not reach included, as reflow2 has it for its own readings. That holds whoever the
+  call is scoped to. The field adds no line to `next`: it says itself what is owed. `open_questions`, asked when no
+  question is open, does not call it an all-clear either, and says "what a change of words left unanswered".
 - **It honours the call's time.** On `loop_status` the reading is made last, with what is left of
   `time_budget_ms`, and looks at the time before each source; out of time it says so in `not_computed`, counts
   nothing, and the rest of the reply stands. `detect_gaps` takes no time of its own, so its field never holds
@@ -3720,7 +3720,7 @@ name, null for one it does not hold; the rest of each reply is the tool's as it 
         "source_count": 2,
         "item_count": 4,
         "reads_clean": false,
-        "clean_note": "Something stands unanswered behind a source whose words changed, so the design does not read clean. `clean` is reflow2's reading and does not count it until flo2-core is through build 8.",
+        "clean_note": "Something stands unanswered behind a source whose words changed, so the design does not read clean: `clean` is false, whatever `next` lists.",
         "sources": [
           {"source": "req:hive", "type": "Requirement", "words_changed_at": "2026-12-18T09:00:10.000000Z",
            "count": 3, "or_more": false, "wording_only_gap_id": "gap:89a0d2509575ec60",
@@ -3763,7 +3763,7 @@ name, null for one it does not hold; the rest of each reply is the tool's as it 
 The first call changes the words of `req:hive`. Behind it stand the check drawn to it and the two files that build
 the function that delivers it, and none has answered since the words changed. Behind `req:honey`, whose words did
 not change, the smoker has never answered; the frame answered after those words were written, so it is not listed
-there. `loop_status` gives the same rows, and says beside reflow2's `clean` that the design does not read clean.
+there. `loop_status` gives the same rows, and its `clean` is false.
 The export without the times counts the same four items, and the export that carries them says nothing more.
 Handing `acknowledge_gaps` the `wording_only_gap_id` of `req:honey`, with `affected_ids` naming it, takes its row
 off; handing it the smoker's `gap_id` behind `req:hive`, with `affected_ids` naming `art:smoker` and `req:hive`,
@@ -3824,14 +3824,14 @@ additions" above (`crates/tools/tests/added_one_place.rs`), so each comparison w
 name. `crates/tools/tests/what_stands_unanswered.rs`, through the served tools on a design in a store on disk when
 built with the `rocksdb` feature, calls the worked example above and fails when a reply differs from it in any
 field; and holds that each field is there while something stands unanswered and gone when nothing does, that an
-answer in words given with a row's ids clears it, that `clean` is reflow2's while the field says the design does
-not read clean, the export's count without the times and not with them, a link drawn behind a source whose words
-did not change, the cut to a quarter of `budget_chars`, a scoped list, and a loop reading out of time. The
-sentences above are held by the tests of `tools`' `unanswered.rs`. The three comparison scripts that ask reflow2
-for `detect_gaps` or `export_graph` and set an example's reading beside it, not the tool's reply
-(`tools/compare-findings.py`, `tools/compare-regions.py` and `tools/compare-closure.py`), read the same list and
-stop if reflow2's reply holds one of its fields, and the designs the captured files hold under `export` are read
-as reflow2's replies of `export_graph`, none of which holds `unanswered_left_out`.
+answer in words given with a row's ids clears it, that `clean` is false while the field is there, the export's count
+without the times and not with them, a link drawn behind a source whose words did not change, the cut to a quarter
+of `budget_chars`, a scoped list, and a loop reading out of time. The sentences above are held by the tests of
+`tools`' `unanswered.rs`. The three comparison scripts that ask reflow2 for `detect_gaps` or `export_graph` and set
+an example's reading beside it, not the tool's reply (`tools/compare-findings.py`, `tools/compare-regions.py` and
+`tools/compare-closure.py`), read the same list and stop if reflow2's reply holds one of its fields, and the designs
+the captured files hold under `export` are read as reflow2's replies of `export_graph`, none of which holds
+`unanswered_left_out`.
 
 ### `loop_status`: the reply field `carriers_overdue`
 
@@ -3873,15 +3873,16 @@ reply is reflow2's byte for byte.
 Word for word, `clean_note`, then `how`:
 
 ```text
-A carrier back from the build is overdue, so the design does not read clean. `clean` is reflow2's reading and does not count it until flo2-core is through build 8.
+A tool that brings back what the build found is overdue, so the design does not read clean: `clean` is false, whatever `next` lists.
 ```
 
 ```text
 Each row is a tool that brings back what the build found: `reconcile_artifacts` compares the registered files with the design, and `reconcile_verification` feeds the test results back. `changes_since` counts the change records made since the tool last ran on this design, or every change record the design holds when it never ran here (`never_ran`). It is overdue when `changes_since` is more than `limit`. Only a complete, recording run clears its row (`record_events` and `exhaustive` both true), one that finds nothing included; a look or a partial sweep does not.
 ```
 
-- **`clean` is reflow2's until build 8.** No line of `next`, no count and no other member of reflow2's reply moves;
-  `clean` turning false while a carrier is overdue is the owner's settled next step after build 8, not built.
+- **`clean` is false while the field is there** (the owner's settled choice, built on 2026-12-24). No line of
+  `next`, no count and no other member of reflow2's reply moves. `open_questions`, asked when no question is open,
+  does not call it an all-clear either, and says "an overdue comparison with the build".
 - **It is not cut.** It holds two rows at most, so it is put on after reflow2's reply is held to `budget_chars` and
   is outside it, as `increments_reached` is.
 - **What it reads, inside the handler.** One stored item, the design's `meta` as the view's commit holds it; and,
@@ -3905,7 +3906,7 @@ complete and recording, with nothing in it, after the ninth was recorded; `recon
     {"changes_since": 12, "never_ran": true, "overdue": true, "tool": "reconcile_artifacts"},
     {"changes_since": 3, "overdue": false, "tool": "reconcile_verification"}
   ],
-  "clean_note": "A carrier back from the build is overdue, so the design does not read clean. `clean` is reflow2's reading and does not count it until flo2-core is through build 8.",
+  "clean_note": "A tool that brings back what the build found is overdue, so the design does not read clean: `clean` is false, whatever `next` lists.",
   "how": "Each row is a tool that brings back what the build found: `reconcile_artifacts` compares the registered files with the design, and `reconcile_verification` feeds the test results back. `changes_since` counts the change records made since the tool last ran on this design, or every change record the design holds when it never ran here (`never_ran`). It is overdue when `changes_since` is more than `limit`. Only a complete, recording run clears its row (`record_events` and `exhaustive` both true), one that finds nothing included; a look or a partial sweep does not.",
   "limit": 10,
   "reads_clean": false
@@ -3937,8 +3938,7 @@ when built with the `rocksdb` feature, calls the worked example above and fails 
 holds that each carrier marks a complete, recording run, an empty one included, and that a look, a partial sweep and
 a refused run do not; that a carrier is overdue past 10 change records made since it ran and not at 10; that one
 that never ran is counted against every change record held; that the reply holds no added field when neither is
-overdue; that `clean` is reflow2's while the field says the design does not read clean; and that an import clears
-the marks. The two sentences and the limit above are held by the tests of `tools`' `carriers.rs`, and the marks by
+overdue; that `clean` is false while the field is there; and that an import clears the marks. The two sentences and the limit above are held by the tests of `tools`' `carriers.rs`, and the marks by
 the tests of `graph`'s `runs.rs`.
 
 ### `add_capability`: the argument `coverage`

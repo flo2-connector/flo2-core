@@ -39,7 +39,8 @@
     {
       "tool": "loop_status",
       "field": "unanswered",
-      "why": "The same field as on `detect_gaps`' reply, made from the same reading of the whole design, with two members more: `reads_clean`, false, and a sentence saying that the design does not read clean while something stands unanswered, and that reflow2's `clean` does not count it until flo2-core is through build 8. It is put on last, with what is left of the call's time, adds no line to `next`, and is absent when nothing stands unanswered. Added on 2026-12-18 (increment \"a change leaves something owed\", step 4)."
+      "makes_false": "clean",
+      "why": "The same field as on `detect_gaps`' reply, made from the same reading of the whole design, with two members more: `reads_clean`, false, and a sentence saying that the design does not read clean while something stands unanswered, and `clean` itself false while the field is there (since 2026-12-24). It is put on last, with what is left of the call's time, adds no line to `next`, and is absent when nothing stands unanswered. Added on 2026-12-18 (increment \"a change leaves something owed\", step 4)."
     },
     {
       "tool": "export_graph",
@@ -49,7 +50,8 @@
     {
       "tool": "loop_status",
       "field": "carriers_overdue",
-      "why": "Whether a carrier back from the build is overdue: for `reconcile_artifacts` and `reconcile_verification`, how many change records were made since each last ran on this design (every change record the design holds when it never ran here), and overdue when more than ten; with `reads_clean` false and a sentence saying the design does not read clean while `clean` stays reflow2's until build 8. Absent when neither is overdue. Added on 2026-12-18 (increment \"a change leaves something owed\", step 6)."
+      "makes_false": "clean",
+      "why": "Whether a carrier back from the build is overdue: for `reconcile_artifacts` and `reconcile_verification`, how many change records were made since each last ran on this design (every change record the design holds when it never ran here), and overdue when more than ten; with `reads_clean` false, a sentence saying the design does not read clean, and `clean` itself false while the field is there (since 2026-12-24). Absent when neither is overdue. Added on 2026-12-18 (increment \"a change leaves something owed\", step 6)."
     },
     {
       "tool": "import_graph",

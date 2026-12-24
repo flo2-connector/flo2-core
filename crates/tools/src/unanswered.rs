@@ -42,8 +42,7 @@ const FULL_LIST: &str = "Pass a larger `budget_chars` to list up to five sources
 
 /// What `loop_status`' field says beside `clean`.
 const CLEAN_NOTE: &str = "Something stands unanswered behind a source whose words changed, so the design does not \
-                          read clean. `clean` is reflow2's reading and does not count it until flo2-core is \
-                          through build 8.";
+                          read clean: `clean` is false, whatever `next` lists.";
 
 /// That the call's time was used before the reading ended.
 const NOT_COMPUTED: &str = "What stands unanswered behind the design's sources was not read: this call's time was \

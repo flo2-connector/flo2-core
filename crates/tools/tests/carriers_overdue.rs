@@ -10,15 +10,13 @@
 //! one included, and a look, a partial sweep and a refused run mark nothing; that a carrier is overdue past ten
 //! change records made since it ran and not at ten; that one that never ran is counted against every change record
 //! the design holds;
-//! that the reply holds no added field when neither is overdue; that `clean` is reflow2's while the field says the
-//! design does not read clean; and that an import clears the marks.
+//! that the reply holds no added field when neither is overdue; that `clean` is false while the field is there,
+//! and `open_questions` then calls nothing an all-clear; and that an import clears the marks.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use checks::Until;
-use checks::reports::loop_status::loop_status_for;
 use exchange::{ExportDocument, ImportOptions};
 use graph::{Expect, Properties, Value as GraphValue, WriterFacts};
 use serde_json::{Value, json};
@@ -286,21 +284,17 @@ fn a_carrier_is_overdue_past_ten_change_records_made_since_it_ran_and_not_at_ten
 }
 
 #[test]
-fn clean_is_reflow2s_while_the_field_says_the_design_does_not_read_clean() {
+fn clean_is_false_while_a_carrier_is_overdue() {
     let mut design = Design::new();
     design.record_changes(11);
     let reply = design.loop_status();
-    let view = design.open().design().view();
-    let reflow2s = loop_status_for(&view, &design.open().views().of(&view), None, Until::none())
-        .unwrap()
-        .clean;
-    assert_eq!(reply["clean"], reflow2s);
+    assert_eq!(reply["clean"], false);
     assert_eq!(reply[FIELD]["reads_clean"], false);
     assert!(
         reply[FIELD]["clean_note"]
             .as_str()
             .unwrap()
-            .contains("until flo2-core is through build 8")
+            .contains("`clean` is false")
     );
     // Nothing of reflow2's reply names the carriers: no line of `next` says a carrier is overdue.
     assert!(
@@ -309,6 +303,25 @@ fn clean_is_reflow2s_while_the_field_says_the_design_does_not_read_clean() {
             .unwrap()
             .iter()
             .any(|line| line.as_str().unwrap_or_default().contains("overdue"))
+    );
+}
+
+#[test]
+fn no_open_question_is_not_an_all_clear_while_a_carrier_is_overdue() {
+    let said = "an overdue comparison with the build";
+    let mut design = Design::new();
+    design.record_changes(10);
+    let hint = |design: &Design| {
+        let reply = design.call("open_questions", &json!({}));
+        assert_eq!(reply["count"], 0);
+        reply["loop_hint"].as_str().unwrap().to_string()
+    };
+    assert!(!hint(&design).contains(said));
+    design.record_changes(1);
+    let now = hint(&design);
+    assert!(
+        now.contains("not an all-clear") && now.contains(said),
+        "{now}"
     );
 }
 
