@@ -541,9 +541,10 @@ fn what_a_write_reads_for_one_record_is_a_fixed_few_asks() {
 }
 
 #[test]
-fn the_whole_design_is_found_by_three_asks_of_the_index_and_no_type_is_read_through() {
-    // With nothing withdrawn told or worked out, the reading itself reads no type through: the open increments,
-    // the accepted requirements and the ideas each come from one ask of the index.
+fn the_whole_design_is_found_by_four_asks_of_the_index_and_no_type_is_read_through() {
+    // With nothing withdrawn told or worked out, the reading itself reads no type through: the open increments, the
+    // accepted requirements and the ideas each come from one ask of the index, and so does which requirements are
+    // marked `dropped`, asked once however many are looked at and kept with the view.
     let design = the_design();
     let told = StandInKept::over(&design).with_withdrawn(&[
         "cap:withdrawn-carrier",
@@ -555,7 +556,7 @@ fn the_whole_design_is_found_by_three_asks_of_the_index_and_no_type_is_read_thro
         .unwrap()
         .unwrap();
     assert_eq!(named(&found.items), LISTED);
-    assert_eq!(design.counter().get(ReadKind::RecordsByProperty), 3);
+    assert_eq!(design.counter().get(ReadKind::RecordsByProperty), 4);
     assert_eq!(design.counter().get(ReadKind::RecordsOfType), 0);
     assert_eq!(design.counter().get(ReadKind::LinksOfType), 0);
 }

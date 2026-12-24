@@ -11,12 +11,12 @@ use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Reader, Value};
-use views::Kept;
 
 use super::common::{links_from_held, record_in, status};
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::{equivalent_pairs, ordered_pair, text};
+use crate::gaps::stands::Stands;
 
 /// The duplicate check.
 #[derive(Debug)]
@@ -35,6 +35,7 @@ impl DefectCheck for Duplicate {
         let (view, views) = (reading.view, reading.views);
         let index = reading.shared.index(view)?;
         let equivalent = equivalent_pairs(view)?;
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for e in links_from_held(view, index, names::link::DUPLICATES)? {
             if text(&e.properties, "basis") != Some("asserted") {
@@ -43,7 +44,11 @@ impl DefectCheck for Duplicate {
             if equivalent.contains(&ordered_pair(&e.from, &e.to)) {
                 continue;
             }
-            let (first, second) = merge_order(view, views, index, &e.from, &e.to)?;
+            // One of the two that nobody wants any more covers no ground, and nothing is left to merge.
+            if stands.not_wanted(&e.from)?.is_some() || stands.not_wanted(&e.to)?.is_some() {
+                continue;
+            }
+            let (first, second) = merge_order(view, index, &e.from, &e.to)?;
             let because = match e.properties.get("confidence") {
                 Some(Value::Float(c)) => format!(" (asserted; name similarity {:.0}%)", c * 100.0),
                 Some(Value::Int(c)) => {
@@ -79,13 +84,12 @@ struct SurvivorReading {
 /// order alone).
 fn merge_order(
     view: &dyn Reader,
-    views: &dyn Kept,
     index: &BTreeMap<String, String>,
     a: &str,
     b: &str,
 ) -> Result<(String, String), ChecksError> {
-    let read_a = survivor_reading(view, views, index, a, b)?;
-    let read_b = survivor_reading(view, views, index, b, a)?;
+    let read_a = survivor_reading(view, index, a, b)?;
+    let read_b = survivor_reading(view, index, b, a)?;
     let rungs: [Option<bool>; 5] = [
         differs(read_a.provenance_rank, read_b.provenance_rank, |x, y| x < y),
         differs(read_a.withdrawn, read_b.withdrawn, |x, y| !*x && *y),
@@ -106,7 +110,6 @@ fn merge_order(
 
 fn survivor_reading(
     view: &dyn Reader,
-    views: &dyn Kept,
     index: &BTreeMap<String, String>,
     id: &str,
     other: &str,
@@ -132,11 +135,10 @@ fn survivor_reading(
         }
     }
     let st = stored.as_ref().and_then(status).map(str::to_string);
-    let discontinued = stored.is_some() && views.is_withdrawn(id)?;
     Ok(SurvivorReading {
         id: id.to_string(),
         provenance_rank: provenance_rank(prop("provenance").as_deref()),
-        withdrawn: discontinued || st.as_deref().is_some_and(is_withdrawn_status),
+        withdrawn: st.as_deref().is_some_and(is_withdrawn_status),
         priority_rank: prop("priority").as_deref().and_then(priority_rank),
         settled_rank: st.as_deref().and_then(settled_rank),
         connections,

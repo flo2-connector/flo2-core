@@ -16,6 +16,7 @@ use views::{Kept, Network};
 use crate::ChecksError;
 use crate::communities::{leiden, weighted_links};
 use crate::gaps::common::into;
+use crate::gaps::stands::Stands;
 
 /// The link types that couple two parts sideways.
 const LATERAL_COUPLING: [&str; 2] = [names::link::DEPENDS_ON, names::link::PART_OF_FLOW];
@@ -91,6 +92,7 @@ pub(crate) fn surprising_connections(
     }
     let substantial = |c: usize| size.get(&c).copied().unwrap_or(0) >= MIN_COMMUNITY;
     let degree = |id: &str| net.index_of(id).map_or(0, |i| net.neighbours(i).len());
+    let stands = Stands::of(view, Some(views));
     let mut candidates: Vec<Candidate> = Vec::new();
     let mut seen: HashSet<(String, String, String)> = HashSet::new();
     let mut pair_bridges: HashMap<(usize, usize), usize> = HashMap::new();
@@ -104,6 +106,10 @@ pub(crate) fn surprising_connections(
                 continue;
             };
             if c_from == c_to || !substantial(c_from) || !substantial(c_to) {
+                continue;
+            }
+            // A coupling of something nobody wants any more surprises nobody.
+            if stands.not_wanted(&l.from)?.is_some() || stands.not_wanted(&l.to)?.is_some() {
                 continue;
             }
             let (a, b) = ordered(&l.from, &l.to);
@@ -140,6 +146,11 @@ pub(crate) fn surprising_connections(
                     continue;
                 };
                 if c_from == c_to || !substantial(c_from) || !substantial(c_to) {
+                    continue;
+                }
+                if stands.not_wanted(&consumer.from)?.is_some()
+                    || stands.not_wanted(&provider.from)?.is_some()
+                {
                     continue;
                 }
                 let (a, b) = ordered(&consumer.from, &provider.from);

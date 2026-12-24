@@ -17,6 +17,7 @@ use super::common::{common_governor, is_parked_idea, links_from_held, record_in,
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::text;
+use crate::gaps::stands::Stands;
 use crate::shared::{is_a_statement, takes_part_in_reasoning};
 use schema::names;
 
@@ -36,9 +37,11 @@ impl DefectCheck for Contradiction {
     fn run(&self, reading: &Reading<'_>) -> Result<Vec<Defect>, ChecksError> {
         let view = reading.view;
         let index = reading.shared.index(view)?;
+        let stands = Stands::of(view, Some(reading.views));
         let withdrawn = |id: &str| -> Result<bool, ChecksError> {
             Ok(record_in(view, index, id)?
-                .is_some_and(|n| matches!(status(&n), Some("rejected" | "superseded"))))
+                .is_some_and(|n| matches!(status(&n), Some("rejected" | "superseded")))
+                || stands.not_wanted(id)?.is_some())
         };
         let mut found = Vec::new();
         for e in links_from_held(view, index, names::link::CONTRADICTS)? {
@@ -71,8 +74,8 @@ impl DefectCheck for Contradiction {
             if is_parked_idea(view, index, &e.from)? && is_parked_idea(view, index, &e.to)? {
                 continue;
             }
-            if common_governor(view, index, &e.from, &e.to, "accepted")?.is_some()
-                || common_governor(view, index, &e.from, &e.to, "contested")?.is_some()
+            if common_governor(stands, index, &e.from, &e.to, "accepted")?.is_some()
+                || common_governor(stands, index, &e.from, &e.to, "contested")?.is_some()
             {
                 continue;
             }

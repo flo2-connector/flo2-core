@@ -180,6 +180,8 @@ pub struct Scheduled {
     pub delivered: usize,
     /// How many were withdrawn: a question by its status, and any item by an accepted decision.
     pub withdrawn: usize,
+    /// How many are requirements marked `dropped`, and not withdrawn.
+    pub dropped: usize,
     /// How many are unfinished: every other scheduled item.
     pub unfinished: usize,
     /// The first of the unfinished items, as many as were asked for, in the order their needs give.
@@ -259,6 +261,7 @@ pub fn next_in_current(
     let scheduled = Scheduled {
         delivered: all.delivered,
         withdrawn: all.withdrawn,
+        dropped: all.dropped.len(),
         unfinished: all.items.len(),
         next,
         circle: ordered.circle,

@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 use graph::Value;
 
 use super::common::{out_of, text};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -60,6 +61,7 @@ impl Check for UnitSweep {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut bearings: Vec<Bearing> = Vec::new();
         for c in live_records(view, views, names::record::CONSTRAINT)? {
             let has_limit = c.properties.get("limit").and_then(Value::as_f64).is_some();
@@ -72,6 +74,9 @@ impl Check for UnitSweep {
                 });
             }
             for l in out_of(view, &c.id, names::link::CONSTRAINS)? {
+                if stands.not_wanted(&l.to)?.is_some() {
+                    continue;
+                }
                 let has = l
                     .properties
                     .get("contribution")

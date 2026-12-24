@@ -130,7 +130,17 @@ fn the_defect_checks_find_what_reflow2_finds() {
                 .map(|x| serde_json::to_value(x).unwrap())
                 .collect(),
         );
-        let theirs = theirs(&d["detect_defects"]["reply"], &carried);
+        let mut theirs = theirs(&d["detect_defects"]["reply"], &carried);
+        // Two that cover the same ground, one of them a requirement marked `dropped`: nobody wants that one, so there is
+        // nothing to merge (the owner's word of 2026-12-23; interface 10, section 8).
+        if name == "relations" {
+            let before = theirs.len();
+            theirs.retain(|row| row["id"] != "heal:53412d4d38b1c19f");
+            assert_eq!(before - theirs.len(), 1, "{name}: the pair is reflow2's");
+            let mut held = d["export"]["nodes"].as_array().unwrap().iter();
+            let one = held.find(|n| n["node_id"] == "req:w1").unwrap();
+            assert_eq!(one["properties"]["status"], "dropped");
+        }
         for (i, (o, t)) in ours.iter().zip(&theirs).enumerate() {
             assert_eq!(o, t, "{name}: row {i}");
         }
@@ -141,7 +151,7 @@ fn the_defect_checks_find_what_reflow2_finds() {
         );
         compared += theirs.len();
     }
-    assert!(compared >= 76, "compared only {compared} rows");
+    assert!(compared >= 75, "compared only {compared} rows");
 }
 
 #[test]

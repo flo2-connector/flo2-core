@@ -183,7 +183,7 @@ pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, 
     not_computed.extend(defects.not_computed);
     let defect_count = crate::defects::open(view, defects.defects)?.len();
 
-    let allocation = allocation::allocation(view)?;
+    let allocation = allocation::allocation(view, views)?;
     let granularity = granularity::granularity(view, views)?;
     let maturity = maturity::maturity(view, views)?;
 

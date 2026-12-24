@@ -14,6 +14,7 @@ use graph::{Properties, Reader, Record};
 use views::{Count, Kept};
 
 use crate::check::ChecksError;
+use crate::gaps::stands::{Stands, is_dropped};
 
 /// The shared results a check may ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,8 +25,9 @@ pub enum SharedResult {
     ReasoningOnly,
 }
 
-/// How many records of each kind the checks compare against: reflow2's `Population`. Every record counts, withdrawn
-/// or not, as reflow2's `count_nodes` counts them.
+/// How many records of each kind the checks compare against: reflow2's `Population`. A requirement, a function, a file
+/// or a check that is withdrawn, and a requirement that is dropped, is not counted (the owner's word of 2026-12-23);
+/// reflow2's `count_nodes` counts every record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Population {
     /// Requirements.
@@ -74,7 +76,16 @@ impl Shared {
             return Ok(*p);
         }
         let reasoning_only = self.reasoning_only(view, views)?;
-        let count = |t: &str| views.count(Count::Records(t));
+        let not_wanted = Stands::of(view, Some(views)).how_many_not_wanted(&[
+            names::record::REQUIREMENT,
+            names::record::CAPABILITY,
+            names::record::ARTIFACT,
+            names::record::VERIFICATION,
+        ])?;
+        let count = |t: &str| -> Result<u64, ChecksError> {
+            let not_wanted = not_wanted.get(t).copied().unwrap_or(0);
+            Ok(views.count(Count::Records(t))?.saturating_sub(not_wanted))
+        };
         let p = Population {
             requirements: count(names::record::REQUIREMENT)?,
             capabilities: count(names::record::CAPABILITY)?,
@@ -126,15 +137,20 @@ impl Shared {
     }
 }
 
-/// The live records of a type: those no accepted decision has withdrawn (reflow2's `scan_live_nodes`).
+/// The live records of a type: those no accepted decision has withdrawn (reflow2's `scan_live_nodes`), but for the
+/// requirements marked `dropped`, which read as withdrawn ones do (the owner's word of 2026-12-23).
 pub(crate) fn live_records(
     view: &dyn Reader,
     views: &dyn Kept,
     record_type: &str,
 ) -> Result<Vec<Record>, ChecksError> {
     let mut live = Vec::new();
+    let requirements = record_type == names::record::REQUIREMENT;
     for record in view.records_of_type(record_type)? {
         let record = record?;
+        if requirements && is_dropped(&record.properties) {
+            continue;
+        }
         if !views.is_withdrawn(&record.id)? {
             live.push(record);
         }
@@ -185,11 +201,19 @@ pub(crate) fn names_a_line_of_reasoning(domain: &str) -> bool {
 fn is_a_reasoning_design(view: &dyn Reader, views: &dyn Kept) -> Result<bool, ChecksError> {
     let count = |t: &str| views.count(Count::Records(t));
     if count(names::record::INFERENCE)? == 0
-        || count(names::record::CAPABILITY)? > 0
         || count(names::record::COMPONENT)? > 0
         || count(names::record::FLOW)? > 0
     {
         return Ok(false);
+    }
+    // A withdrawn function is nothing to build. How many there are is asked only where there is one at all.
+    let functions = count(names::record::CAPABILITY)?;
+    if functions > 0 {
+        let capability = names::record::CAPABILITY;
+        let not_wanted = Stands::of(view, Some(views)).how_many_not_wanted(&[capability])?;
+        if functions > not_wanted.get(capability).copied().unwrap_or(0) {
+            return Ok(false);
+        }
     }
     if every_live_requirement_takes_part(view, views)? {
         return Ok(true);
@@ -207,17 +231,14 @@ fn is_a_reasoning_design(view: &dyn Reader, views: &dyn Kept) -> Result<bool, Ch
     Ok(false)
 }
 
-/// There is at least one live requirement not dropped, and each is a statement, takes part in the reasoning, or is
-/// joined by a contradiction to a record that does.
+/// There is at least one live requirement, and each is a statement, takes part in the reasoning, or is joined by a
+/// contradiction to a record that does.
 fn every_live_requirement_takes_part(
     view: &dyn Reader,
     views: &dyn Kept,
 ) -> Result<bool, ChecksError> {
     let mut any = false;
     for r in live_records(view, views, names::record::REQUIREMENT)? {
-        if r.properties.get("status").and_then(|v| v.as_str()) == Some("dropped") {
-            continue;
-        }
         any = true;
         if is_a_statement(&r.properties) || takes_part_in_reasoning(view, &r.id)? {
             continue;

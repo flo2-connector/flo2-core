@@ -6,10 +6,11 @@
 //! delivered, deferred (pointed only elsewhere now), discontinued (pointed nowhere, or a question withdrawn) or
 //! outstanding (still pointed here, and not delivered: nobody has said whether it slips or drops).
 //!
-//! An item an accepted decision has withdrawn reads discontinued too, whatever was built for it, and says `withdrawn`
-//! (the owner's word of 2026-12-23; interface 10, section 8): somebody has said that it drops. It is listed, so that it
-//! does not vanish from the plan; it is owed nothing, so it is no missed obligation and nothing a close must answer for;
-//! and it is not counted as delivered or as required, so what is left decides whether the moment is done.
+//! An item an accepted decision has withdrawn reads discontinued too, whatever was built for it, and says
+//! `withdrawn` (the owner's word of 2026-12-23; interface 10, section 8): somebody has said that it drops. It is
+//! listed, so that it does not vanish from the plan; it is owed nothing, so it is no missed obligation and nothing
+//! a close must answer for; and it is not counted as delivered or as required, so what is left decides whether the
+//! moment is done. A requirement marked `dropped` reads the same, and says `dropped` in place of it.
 //!
 //! Drawn from reflow2 0.105.0's `temporal.rs` (`arrival_delta`, `scheduled_item`, `item_is_delivered`), with its
 //! words. The plans are read by `kinds`' two readers, the ones a delete of a schedule is held to. One note points to
@@ -36,6 +37,7 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
 use crate::gaps::delivery::{Deliveries, Standing};
+use crate::gaps::stands::NotWanted;
 
 /// What became of one scheduled item (reflow2's `ScheduleOutcome`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -48,7 +50,8 @@ pub enum ScheduleOutcome {
         /// The moments it is now due at, in order of id.
         now_due_at: Vec<String>,
     },
-    /// No longer scheduled anywhere, a question withdrawn, or an item an accepted decision has withdrawn.
+    /// No longer scheduled anywhere, a question withdrawn, an item an accepted decision has withdrawn, or a
+    /// requirement marked `dropped`.
     Discontinued,
     /// Still pointed at this moment, and not delivered.
     Outstanding,
@@ -70,6 +73,17 @@ pub struct ScheduledItem {
     /// section 11), and absent when it stands.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub withdrawn: bool,
+    /// Whether it is a requirement marked `dropped`, and not withdrawn, which is why it reads discontinued.
+    /// flo2-core's own too, and absent when it is not.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub dropped: bool,
+}
+
+impl ScheduledItem {
+    /// Whether it is still wanted: neither withdrawn nor dropped.
+    fn stands(&self) -> bool {
+        !self.withdrawn && !self.dropped
+    }
 }
 
 /// One recorded state of a plan (reflow2's `PlanRevision`).
@@ -114,7 +128,7 @@ pub struct ArrivalDelta {
     pub added_after_baseline: Vec<ScheduledItem>,
     /// Every recorded state of the plan, oldest first.
     pub movement: Vec<PlanRevision>,
-    /// The `required` items not delivered, but for the withdrawn.
+    /// The `required` items not delivered, but for the withdrawn and the dropped.
     pub missed_obligations: Vec<String>,
     /// How many items that stand are `required` at all.
     pub required_count: usize,
@@ -229,28 +243,38 @@ pub fn arrival_delta(
     let closed_unarrived = status.as_deref().is_some_and(is_closed_status);
     let every = || items.iter().chain(added_after_baseline.iter());
     let missed_obligations: Vec<String> = every()
-        .filter(|i| i.modality == "required" && !i.withdrawn)
+        .filter(|i| i.modality == "required" && i.stands())
         .filter(|i| i.outcome != ScheduleOutcome::Delivered)
         .filter(|i| !closed_unarrived || i.outcome == ScheduleOutcome::Outstanding)
         .map(|i| i.item_id.clone())
         .collect();
-    let required = |withdrawn: bool| {
+    let required = |which: fn(&ScheduledItem) -> bool| {
         every()
-            .filter(|i| i.modality == "required" && i.withdrawn == withdrawn)
+            .filter(|i| i.modality == "required" && which(i))
             .count()
     };
-    let (required_count, required_withdrawn) = (required(false), required(true));
-    let withdrawn: Vec<&str> = every()
-        .filter(|i| i.withdrawn)
-        .map(|i| i.item_id.as_str())
-        .collect();
-    if !withdrawn.is_empty() {
+    let required_count = required(ScheduledItem::stands);
+    let (required_withdrawn, required_dropped) =
+        (required(|i| i.withdrawn), required(|i| i.dropped));
+    let ids = |which: fn(&ScheduledItem) -> bool| -> Vec<&str> {
+        every()
+            .filter(|i| which(i))
+            .map(|i| i.item_id.as_str())
+            .collect()
+    };
+    for (gone, how) in [
+        (ids(|i| i.withdrawn), "withdrawn by an accepted decision"),
+        (ids(|i| i.dropped), "marked `dropped`"),
+    ] {
+        if gone.is_empty() {
+            continue;
+        }
         notes.push(format!(
-            "{} item(s) scheduled for '{target_id}' were withdrawn by an accepted decision: {}. Each reads \
+            "{} item(s) scheduled for '{target_id}' were {how}: {}. Each reads \
              `discontinued`, whatever was built for it, and is owed nothing: it is counted neither in \
              `required_count` nor in `missed_obligations`.",
-            withdrawn.len(),
-            withdrawn.join(", ")
+            gone.len(),
+            gone.join(", ")
         ));
     }
 
@@ -277,9 +301,14 @@ pub fn arrival_delta(
     }
 
     let ready_to_cut = missed_obligations.is_empty() && required_count > 0;
-    if required_count == 0 && required_withdrawn > 0 {
+    if required_count == 0 && required_withdrawn + required_dropped > 0 {
+        let gone = match (required_withdrawn, required_dropped) {
+            (_, 0) => "withdrawn",
+            (0, _) => "dropped",
+            _ => "withdrawn or dropped",
+        };
         notes.push(format!(
-            "everything scheduled `required` for '{target_id}' was withdrawn, so there is no obligation left to miss \
+            "everything scheduled `required` for '{target_id}' was {gone}, so there is no obligation left to miss \
              and it is NOT ready to cut. Say what must ship for it to mean anything, or close it."
         ));
     } else if required_count == 0 {
@@ -315,7 +344,7 @@ fn question_status(view: &dyn Reader, id: &str) -> Result<String, ChecksError> {
 
 /// Whether the item is delivered: a requirement by the delivery line; a capability checked, and built or declared
 /// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`). It is asked of an item
-/// that stands: whoever asks has read first that no accepted decision has withdrawn it.
+/// that stands: whoever asks has read first that it was neither withdrawn nor dropped.
 pub(crate) fn item_is_delivered(
     deliveries: &Deliveries<'_>,
     view: &dyn Reader,
@@ -336,15 +365,16 @@ pub(crate) fn item_is_delivered(
     })
 }
 
-/// One scheduled item's outcome; delivery wins over everything (reflow2's `scheduled_item`) but a withdrawal.
+/// One scheduled item's outcome; delivery wins over everything (reflow2's `scheduled_item`) but a withdrawal, and
+/// the `dropped` of a requirement.
 fn scheduled_item(
     deliveries: &Deliveries<'_>,
     view: &dyn Reader,
     (target_id, item_type, item_id): (&str, &str, &str),
     modality: &str,
 ) -> Result<ScheduledItem, ChecksError> {
-    let withdrawn = deliveries.is_withdrawn(item_id)?;
-    let outcome = if withdrawn {
+    let not_wanted = deliveries.item_not_wanted(item_type, item_id)?;
+    let outcome = if not_wanted.is_some() {
         ScheduleOutcome::Discontinued
     } else if item_is_delivered(deliveries, view, item_type, item_id)? {
         ScheduleOutcome::Delivered
@@ -372,13 +402,14 @@ fn scheduled_item(
         item_id: item_id.to_string(),
         modality: modality.to_string(),
         outcome,
-        withdrawn,
+        withdrawn: not_wanted == Some(NotWanted::Withdrawn),
+        dropped: not_wanted == Some(NotWanted::Dropped),
     })
 }
 
 /// What is scheduled for the increment `epoch_id` now and not finished (reflow2's `unfinished_items`): each item
 /// `arrival_delta` would read outstanding, as its type, its id and its claim's modality, with how many need no
-/// answer because they are delivered or were withdrawn. The reading `arrival_delta` and the open
+/// answer because they are delivered, were withdrawn or were dropped. The reading `arrival_delta` and the open
 /// increments make, never a second working-out of delivery.
 pub fn unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished, ChecksError> {
     unfinished_by(&Deliveries::of(view, None), view, epoch_id)
@@ -395,6 +426,9 @@ pub(crate) fn unfinished_by(
         let item = scheduled_item(deliveries, view, (epoch_id, item_type, item_id), modality)?;
         match item.outcome {
             ScheduleOutcome::Delivered => unfinished.delivered += 1,
+            ScheduleOutcome::Discontinued if item.dropped => {
+                unfinished.dropped.insert(item_id.clone());
+            }
             ScheduleOutcome::Discontinued => {
                 unfinished.withdrawn += 1;
                 if item.withdrawn {

@@ -5,10 +5,11 @@
 //! Three things are made here, each with its sentences, once:
 //!
 //! - `delivery_standing`, the field of the five reports that say what is delivered (`detect_gaps`, `loop_status`,
-//!   `graph_report`, `closure_report`, `arrival_delta`): the requirements that would read delivered if what satisfies
-//!   them were all of it, the ones covered in part, the checks behind delivered ones that say what they did not
-//!   show, the ones that rested on something a decision withdrew, and the ones that read delivered without a piece a
-//!   decision withdrew. It holds the one question, asked once for each requirement, and how each answer is recorded.
+//!   `graph_report`, `closure_report`, `arrival_delta`): the requirements that would read delivered if what
+//!   satisfies them were all of it, the ones covered in part, the checks behind delivered ones that say what they
+//!   did not show, the ones that rested on something a decision withdrew or on pieces marked `dropped`, and the
+//!   ones that read delivered without a piece that was withdrawn or dropped. It holds the one question, asked once
+//!   for each requirement, and how each answer is recorded.
 //! - `coverage_not_said`, the field of a write that left a SATISFIES link saying nothing of how much it covers.
 //! - `still_does_not_show`, the field of a write that recorded a passing run on a check that says what it did not show,
 //!   and said nothing of it.
@@ -42,7 +43,7 @@ const LISTED: usize = 5;
 const SHARE: usize = 4;
 
 /// How many lists of rows the field holds.
-const LISTS: usize = 5;
+const LISTS: usize = 6;
 
 /// How many characters of what a check did not show a report quotes; `get_node` on the check gives it whole.
 const QUOTED: usize = 240;
@@ -75,10 +76,23 @@ const SAY_WITHDRAWN: &str = "Each of these rested on what the row names, and an 
                              Say so. Where nothing is drawn in its place, ask what will deliver the need now, or whether \
                              the need goes too.";
 
+/// What is said of a requirement that was split, and whose pieces are gone with some of them marked `dropped`.
+const SAY_DROPPED: &str = "Each of these was split, none of its pieces stands, and the ones the row names were marked \
+                           `dropped`. What is dropped no longer counts, so the requirement does not read delivered by \
+                           them. Say so. Where nothing is drawn in their place, ask what will deliver the need now, or \
+                           whether the need goes too. A piece that is wanted after all counts again when it is marked back \
+                           to another status.";
+
 /// What is said of a requirement that reads delivered without a piece a decision withdrew.
 const SAY_WITHOUT: &str = "Each of these was split, and reads delivered by the pieces that stand: an accepted decision \
                            withdrew the pieces named, which are not delivered and are no longer needed for the whole. Say \
                            so wherever you say that one is delivered.";
+
+/// The same, where a piece one of them reads delivered without was marked `dropped`.
+const SAY_WITHOUT_DROPPED: &str = "Each of these was split, and reads delivered by the pieces that stand: an accepted \
+                                   decision withdrew the pieces under `withdrawn_pieces`, and the ones under \
+                                   `dropped_pieces` were marked `dropped`. None of them is delivered, and they are no \
+                                   longer needed for the whole. Say so wherever you say that one is delivered.";
 
 /// Where the rows not listed are read.
 const MORE: &str = "detect_gaps lists more of them with a larger `budget_chars`.";
@@ -180,21 +194,47 @@ fn less_row(less: &Less) -> Value {
     Value::Object(out)
 }
 
-/// The row of one requirement and what of it was withdrawn, each kind only where there is one.
-fn withdrawn_row(of: &Withdrawn) -> Value {
+/// The row of one requirement with each kind of what of it no longer counts, only where there is one; none where
+/// there is none at all.
+fn gone_row(of: &Withdrawn, kinds: &[(&str, &Vec<String>)]) -> Option<Value> {
     let mut out = Map::new();
     named(&mut out, &of.requirement, of.name.as_deref(), of.name_cut);
-    for (kind, ids) in [
-        ("withdrawn_functions", &of.functions),
-        ("withdrawn_checks", &of.checks),
-        ("withdrawn_files", &of.files),
-        ("withdrawn_pieces", &of.pieces),
-    ] {
+    let before = out.len();
+    for (kind, ids) in kinds {
         if !ids.is_empty() {
-            out.insert(kind.into(), json!(ids));
+            out.insert((*kind).into(), json!(ids));
         }
     }
-    Value::Object(out)
+    (out.len() > before).then_some(Value::Object(out))
+}
+
+/// The row of one requirement and what of it was withdrawn.
+fn withdrawn_row(of: &Withdrawn) -> Option<Value> {
+    gone_row(
+        of,
+        &[
+            ("withdrawn_functions", &of.functions),
+            ("withdrawn_checks", &of.checks),
+            ("withdrawn_files", &of.files),
+            ("withdrawn_pieces", &of.pieces),
+        ],
+    )
+}
+
+/// The row of one requirement and which of its pieces were dropped.
+fn dropped_row(of: &Withdrawn) -> Option<Value> {
+    gone_row(of, &[("dropped_pieces", &of.dropped_pieces)])
+}
+
+/// The row of one requirement and which pieces it reads delivered without.
+fn without_row(of: &Withdrawn) -> Option<Value> {
+    gone_row(
+        of,
+        &[
+            ("withdrawn_pieces", &of.pieces),
+            ("dropped_pieces", &of.dropped_pieces),
+        ],
+    )
 }
 
 /// The field, from what is not said; none when there is nothing to say. Rows are taken off the end of the longest list
@@ -207,8 +247,13 @@ fn field(found: &SaidOfDelivery, most: usize, share: usize) -> Option<Value> {
         found.not_said.iter().map(row).collect(),
         found.in_part.iter().map(row).collect(),
         found.shows_less.iter().map(less_row).collect(),
-        found.withdrawn.iter().map(withdrawn_row).collect(),
-        found.delivered_without.iter().map(withdrawn_row).collect(),
+        found.withdrawn.iter().filter_map(withdrawn_row).collect(),
+        found.withdrawn.iter().filter_map(dropped_row).collect(),
+        found
+            .delivered_without
+            .iter()
+            .filter_map(without_row)
+            .collect(),
     ];
     let sizes = rows
         .each_ref()
@@ -274,10 +319,15 @@ fn made(found: &SaidOfDelivery, rows: &[Vec<Value>; LISTS], shown: [usize; LISTS
         out.insert("withdrawn".into(), list(3, ("say", SAY_WITHDRAWN), None));
     }
     if !rows[4].is_empty() {
-        out.insert(
-            "delivered_without".into(),
-            list(4, ("say", SAY_WITHOUT), None),
-        );
+        out.insert("dropped".into(), list(4, ("say", SAY_DROPPED), None));
+    }
+    if !rows[5].is_empty() {
+        let dropped = |of: &Withdrawn| !of.dropped_pieces.is_empty();
+        let say = match found.delivered_without.iter().any(dropped) {
+            true => SAY_WITHOUT_DROPPED,
+            false => SAY_WITHOUT,
+        };
+        out.insert("delivered_without".into(), list(5, ("say", say), None));
     }
     if found.links_saying_nothing > 0 {
         out.insert(
@@ -366,7 +416,9 @@ mod tests {
                 ASK_REST,
                 SAY,
                 SAY_WITHDRAWN,
+                SAY_DROPPED,
                 SAY_WITHOUT,
+                SAY_WITHOUT_DROPPED,
                 MORE,
                 NOT_COMPUTED
             ]

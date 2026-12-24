@@ -13,7 +13,7 @@
 //! reads `planned` or `deferred`, or a Release that reads `planned`. A requirement is also held through what
 //! carries it, a capability that satisfies it or a requirement it was split into; an idea through what it became.
 //! What is delivered is not listed, and neither is what an accepted decision has withdrawn or what an accepted
-//! ruling parks.
+//! ruling parks. A requirement marked `dropped` carries nothing and answers for no idea, as a withdrawn one does.
 //!
 //! Nothing is worked out here a second time. Delivery is [`item_is_delivered`], the reading `arrival_delta` and
 //! every increment's count are made from, for a requirement and for an idea alike, so a change to what reads
@@ -194,7 +194,7 @@ impl<'a> Looked<'a> {
 
     /// Whether an accepted idea is scheduled for nothing. What it became answers for it when that record is held,
     /// or has landed by the reading the check for an overtaken idea uses, and no accepted decision has withdrawn
-    /// it.
+    /// it and it is no dropped requirement.
     fn idea_is_unscheduled(&mut self, record: &Record) -> Result<bool, ChecksError> {
         let id = record.id.as_str();
         if self.held(id)? {
@@ -205,8 +205,8 @@ impl<'a> Looked<'a> {
                 continue;
             };
             let answers = self.held(&heir.id)?
-                || promotion_has_landed(&self.deliveries, self.view, &heir.record_type, &heir)?;
-            if answers && !self.withdrawn(&heir.id)? {
+                || promotion_has_landed(&self.deliveries, &heir.record_type, &heir)?;
+            if answers && self.deliveries.not_wanted(&heir.id)?.is_none() {
                 return Ok(false);
             }
         }

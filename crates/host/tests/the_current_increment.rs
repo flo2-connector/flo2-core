@@ -215,6 +215,13 @@ fn traced(
     facts: &CallFacts,
 ) -> (Result<CallToolResult, ErrorData>, Trace) {
     let mut trace = Trace::default();
+    // The text index's worker is held back from the design while the call runs, and what the call wrote is taken in on
+    // this thread once it has answered. The trace counts a stage by what the store read while it ran, whoever read it,
+    // and `import_graph` commits inside its handler, so the worker, woken by that commit, could read inside the
+    // handler's count: on a loaded machine the same import counted 241, 243 or 245 reads, and 241 in each of 300 with
+    // the worker held (2026-12-23). Let in on purpose, by a pause after that commit, it fails the reading of the
+    // increment below; held, it does not.
+    design.search().hold(true);
     let result = match program.prepare_traced(
         name,
         args(a),
@@ -230,6 +237,7 @@ fn traced(
         .search()
         .wait_confirmed()
         .expect("the index confirmed");
+    design.search().hold(false);
     (result, trace)
 }
 

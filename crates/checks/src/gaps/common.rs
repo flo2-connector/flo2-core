@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 
 use graph::{ById, Link, Properties, Reader, Record, Value};
 
+use super::stands::Stands;
 use crate::check::ChecksError;
 
 /// A text property, when it is text.
@@ -93,14 +94,15 @@ pub fn links_of_type(view: &dyn Reader, link_type: &str) -> Result<Vec<Link>, Ch
 }
 
 /// Whether an accepted ruling declares the record's unattached or unsatisfied state deliberate: a GOVERNED_BY with
-/// `ruling: parks` to an accepted decision (reflow2's `is_parked`).
+/// `ruling: parks` to an accepted decision that was not itself withdrawn (reflow2's `is_parked`, which does not ask).
 pub fn is_parked(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     for l in out_of(view, id, names::link::GOVERNED_BY)? {
         if text(&l.properties, "ruling") != Some("parks") {
             continue;
         }
-        if let Some(d) = view.record(names::record::DECISION, &l.to)?
-            && text(&d.properties, "status") == Some("accepted")
+        if Stands::of(view, None)
+            .decision_reading(&l.to, "accepted")?
+            .is_some()
         {
             return Ok(true);
         }
@@ -245,11 +247,14 @@ pub fn linked_either_way(
             .is_some())
 }
 
-/// The alternatives a decision holds open: the Artifacts GOVERNED_BY it, by id (reflow2's `alternatives_for`).
+/// The alternatives a decision holds open: the Artifacts GOVERNED_BY it, by id (reflow2's `alternatives_for`), but for
+/// those an accepted decision has withdrawn.
 pub fn alternatives_for(view: &dyn Reader, decision_id: &str) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
     for l in into(view, decision_id, names::link::GOVERNED_BY)? {
-        if view.record(names::record::ARTIFACT, &l.from)?.is_some() {
+        if view.record(names::record::ARTIFACT, &l.from)?.is_some()
+            && !Stands::of(view, None).is_withdrawn(&l.from)?
+        {
             out.push(l.from);
         }
     }

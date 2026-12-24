@@ -39,7 +39,7 @@ impl Check for UnsatisfiedRequirements {
         let mut found = Vec::new();
         for req in live_records(view, views, names::record::REQUIREMENT)? {
             let status = text(&req.properties, "status").unwrap_or("proposed");
-            if status == "dropped" || status == "met" {
+            if status == "met" {
                 continue;
             }
             if is_parked(view, &req.id)?

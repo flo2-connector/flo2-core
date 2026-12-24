@@ -189,13 +189,14 @@ fn the_checks_from_quantity_provenance_to_interface_pairing_find_what_reflow2_fi
     // Twenty-nine designs, a few for each of the fifteen checks, made to reach each of their branches: what is left
     // alone (sourced, governed, said, delivered, registered, resolved, shipped, pinned, concluded, withdrawn,
     // required from outside, a mirror, a line of reasoning), what a check waits for before it asks, each way a
-    // test's criteria can move after its data, and each wording of each finding.
+    // test's criteria can move after its data, and each wording of each finding. Two findings of reflow2's fewer: of a
+    // design whose one requirement is marked `dropped` nothing is asked as a whole (`answered_otherwise.json`).
     assert_eq!(
         compare(
             "findings_quantity_provenance_to_interface_pairing",
             QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING
         ),
-        216
+        214
     );
 }
 
@@ -204,13 +205,14 @@ fn the_checks_from_undeclared_seams_to_incomplete_published_contracts_find_what_
     // Twenty-seven designs, a few for each of the nineteen checks, made to reach each of their branches: what is
     // left alone (declared, stable, sound, noted, parked, related, linked, validated, within, closed, judged,
     // resolved, waived, withdrawn, not yet taken up, lower-case, constrained, consumer-facing, verified, complete),
-    // what a check waits for before it asks, each way a budget is judged, each way a change is offered as a defect's
-    // fix or set aside, and each wording of each finding.
+    // what a check waits for before it asks, each way a budget is judged, each way a change is offered as a
+    // defect's fix or set aside, and each wording of each finding. One finding of reflow2's fewer: with the
+    // requirement marked `dropped` left out it is about too few (`answered_otherwise.json`).
     assert_eq!(
         compare(
             "findings_undeclared_seams_to_incomplete_published_contracts",
             UNDECLARED_SEAMS_TO_INCOMPLETE_PUBLISHED_CONTRACTS
         ),
-        266
+        265
     );
 }

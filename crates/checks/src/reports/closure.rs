@@ -29,7 +29,7 @@ use crate::gaps::budget::{self, Verdict};
 use crate::gaps::common::{into, is_parked, out_of, text};
 use crate::gaps::delivery::{Deliveries, Standing, Waiting};
 use crate::gaps::quantity_provenance::sweep;
-use crate::gaps::stands::Stands;
+use crate::gaps::stands::{NotWanted, Stands};
 use crate::gaps::undeclared_seams::seam_sets;
 use crate::shared::live_records;
 
@@ -333,9 +333,6 @@ fn traceability(
     let (mut swept, mut closed, mut parked) = (0usize, 0usize, 0usize);
     let mut worst: Option<ClosureHole> = None;
     for r in &reqs {
-        if text(&r.properties, "status").unwrap_or("proposed") == "dropped" {
-            continue;
-        }
         if is_parked(view, &r.id)? {
             parked += 1;
             continue;
@@ -388,8 +385,8 @@ fn why_not_delivered(deliveries: &Deliveries<'_>, id: &str) -> Result<Option<Str
         false => waiting.functions.join(", "),
     };
     Ok(match deliveries.standing(id)? {
-        // One that was withdrawn is not swept.
-        Standing::Delivered(_) | Standing::Withdrawn => None,
+        // One that is wanted by nobody is not swept.
+        Standing::Delivered(_) | Standing::NotWanted(_) => None,
         Standing::NotSaid(waiting) => Some(format!(
             "'{id}' is not said to be covered: nothing says whether {} is all of it",
             by(&waiting)
@@ -400,14 +397,25 @@ fn why_not_delivered(deliveries: &Deliveries<'_>, id: &str) -> Result<Option<Str
         )),
         Standing::Not => {
             let gone = deliveries.gone_from(id)?;
-            let withdrawn = gone.all();
-            Some(match withdrawn.is_empty() {
-                true => format!("'{id}' has no capability that is built and currently checked"),
-                false => format!(
-                    "'{id}' has no capability that is built and currently checked: an accepted decision withdrew {}",
+            let mut why = Vec::new();
+            let withdrawn = gone.withdrawn();
+            if !withdrawn.is_empty() {
+                why.push(format!(
+                    "an accepted decision withdrew {}",
                     withdrawn.join(", ")
-                ),
-            })
+                ));
+            }
+            if !gone.dropped_pieces.is_empty() {
+                why.push(format!(
+                    "it was split into what was marked `dropped` ({})",
+                    gone.dropped_pieces.join(", ")
+                ));
+            }
+            Some(format!(
+                "'{id}' has no capability that is built and currently checked{}{}",
+                if why.is_empty() { "" } else { ": " },
+                why.join(", and ")
+            ))
         }
     })
 }
@@ -492,7 +500,7 @@ fn budgets(
         if margin.is_some() {
             with_margin += 1;
         }
-        let (ok, why) = budget_closes(view, c, margin, phase)?;
+        let (ok, why) = budget_closes(view, views, c, margin, phase)?;
         if ok {
             closed += 1;
         } else if worst.is_none() {
@@ -510,11 +518,12 @@ fn budgets(
 /// Whether one budget closes for the phase, and why not.
 fn budget_closes(
     view: &dyn Reader,
+    views: &dyn Kept,
     c: &Record,
     margin: Option<f64>,
     phase: ClosurePhase,
 ) -> Result<(bool, String), ChecksError> {
-    let r = budget::report(view, c)?;
+    let r = budget::report(Stands::of(view, Some(views)), c)?;
     let (ok, why) = match r.verdict {
         Verdict::Within => {
             let judged = r.judged_total.unwrap_or(r.total);
@@ -627,8 +636,10 @@ fn decisions(
     let mut epochs = live_records(view, views, names::record::DESIGN_EPOCH)?;
     epochs.sort_by(|a, b| a.id.cmp(&b.id));
     let mut items: BTreeSet<String> = BTreeSet::new();
-    // What an accepted decision has withdrawn is not to be decided about any more; it is said beside the count.
+    // What was withdrawn or dropped is not to be decided about any more; it is said beside the count.
+    let stands = Stands::of(view, Some(views));
     let mut withdrawn: BTreeSet<String> = BTreeSet::new();
+    let mut dropped: BTreeSet<String> = BTreeSet::new();
     let mut planned = 0usize;
     for ep in &epochs {
         if text(&ep.properties, "status").unwrap_or("arrived") != "planned" {
@@ -636,9 +647,10 @@ fn decisions(
         }
         planned += 1;
         for l in into(view, &ep.id, names::link::SCHEDULED_FOR)? {
-            match views.is_withdrawn(&l.from)? {
-                true => withdrawn.insert(l.from),
-                false => items.insert(l.from),
+            match stands.not_wanted(&l.from)? {
+                Some(NotWanted::Withdrawn) => withdrawn.insert(l.from),
+                Some(NotWanted::Dropped) => dropped.insert(l.from),
+                None => items.insert(l.from),
             };
         }
     }
@@ -653,9 +665,7 @@ fn decisions(
         govs.sort();
         let mut open_governor: Option<String> = None;
         for d in govs {
-            if let Some(dec) = view.record(names::record::DECISION, &d)?
-                && text(&dec.properties, "status") == Some("proposed")
-            {
+            if stands.decision_reading(&d, "proposed")?.is_some() {
                 open_governor = Some(d);
                 break;
             }
@@ -675,15 +685,16 @@ fn decisions(
             }
         }
     }
-    let note = format!(
-        "decisions: {} item(s) scheduled into {} planned increment(s){}",
+    let mut note = format!(
+        "decisions: {} item(s) scheduled into {} planned increment(s)",
         items.len(),
-        planned,
-        match withdrawn.len() {
-            0 => String::new(),
-            n => format!(", and {n} withdrawn"),
-        }
+        planned
     );
+    for (n, says) in [(withdrawn.len(), "withdrawn"), (dropped.len(), "dropped")] {
+        if n > 0 {
+            note.push_str(&format!(", and {n} {says}"));
+        }
+    }
     Ok(leg(phase, "decisions", items.len(), closed, note, worst))
 }
 

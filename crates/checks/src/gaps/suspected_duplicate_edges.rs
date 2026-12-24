@@ -8,6 +8,7 @@ use graph::Value;
 use schema::names;
 
 use super::common::{equivalent_pairs, links_of_type, name_of, ordered_pair, record_by_id, text};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -36,9 +37,13 @@ impl Check for SuspectedDuplicateEdges {
             Ok(record_by_id(view, id)?.map_or_else(|| id.to_string(), |r| name_of(&r)))
         };
         let equivalent = equivalent_pairs(view)?;
+        let stands = Stands::of(view, Some(reading.views));
         let mut found = Vec::new();
         for l in links_of_type(view, names::link::DUPLICATES)? {
             if text(&l.properties, "basis") == Some("asserted") {
+                continue;
+            }
+            if stands.not_wanted(&l.from)?.is_some() || stands.not_wanted(&l.to)?.is_some() {
                 continue;
             }
             let (a, b) = ordered_pair(&l.from, &l.to);

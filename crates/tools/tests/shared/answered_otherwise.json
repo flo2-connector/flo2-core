@@ -1,5 +1,5 @@
 {
-  "about": "The captured calls flo2-core answers otherwise than reflow2 0.105.0 on a decision, one row each, for the comparisons of crates/tools/tests/shared/as_here.rs. `capture`, `design` and `label` say which call (no `design` where the label is the capture's only one); `hosted` that it is so only behind the gateway, or, `false`, only elsewhere. `refuses`: flo2-core refuses, in words that start so. `answers`: it answers reflow2's reply with each value at a JSON pointer set, `null` taking it out. `whole`: the reply it gives. `why` is the reason, and `where` the document that decided it: a row of interface 10, section 8, by how it opens, or another document. A row with `found` names a difference no document had named when this was written; it is listed for the owner in docs/differences-from-reflow2.md.",
+  "about": "The captured calls flo2-core answers otherwise than reflow2 0.105.0 on a decision, one row each, for the comparisons of crates/tools/tests/shared/as_here.rs. `capture`, `design` and `label` say which call (no `design` where the label is the capture's only one); `hosted` that it is so only behind the gateway, or, `false`, only elsewhere. `refuses`: flo2-core refuses, in words that start so. `answers`: it answers reflow2's reply with each value at a JSON pointer set, `null` taking it out; an item of a list may be named by its `id` in place of its number. `whole`: the reply it gives. `why` is the reason, and `where` the document that decided it: a row of interface 10, section 8, by how it opens, or another document. A row with `found` names a difference no document had named when this was written; it is listed for the owner in docs/differences-from-reflow2.md.",
   "calls": [
     {
       "capture": "decisions_capabilities_constraints",
@@ -727,10 +727,591 @@
         {
           "at": "/items/0/evidence",
           "is": "Requirement 'req:g' is satisfied only through artifacts declared `audience: internal` (1 of them), with none declared `consumer` and 0 carrying no audience at all. An undeclared artifact is read as evidence of NEITHER side — unknown is a true answer and is never counted as internal."
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_ids",
+          "is": [
+            "req:bare",
+            "req:c",
+            "req:def",
+            "req:g",
+            "req:i",
+            "req:mix",
+            "req:u"
+          ]
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_total",
+          "is": 7
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/description",
+          "is": "Instances of one category are being encoded differently, or not at all. Decide ONCE how a Requirement of this kind is recorded — its `kind`, the edges every instance carries, its name pattern — as an accepted Decision the owner confirms, and draw governed_by from each instance to it, so every later capture cites the decision instead of re-deciding. An instance that carries its `kind` is encoded; one that carries nothing and cites nothing is what this names. If this design genuinely uses no `kind` on Requirement, say so once with acknowledge_gaps. First few: req:bare, req:c, req:def, req:g."
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/title",
+          "is": "7 Requirement(s) and none says what kind of need it is, under no encoding decision"
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/evidence",
+          "is": "7 live Requirement node(s): 0 state `kind`, 7 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision."
+        },
+        {
+          "at": "/items/gap:2d737d76ea63d8f1/evidence",
+          "is": "7 requirement(s) + 6 capability(ies) exist; 0 Components, 0 Flows."
+        },
+        {
+          "at": "/items/gap:bc81dfeb33d59e0e/evidence",
+          "is": "7 artifact(s) + 6 capability(ies) exist; 0 Verifications."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 6 capability(ies) and 7 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        },
+        {
+          "at": "/items/gap:3c0d949e1e45b37d/evidence",
+          "is": "0 component(s) + 7 artifact(s) exist; 0 Release/Environment/Resource."
+        },
+        {
+          "at": "/items/gap:78e6c0558f11bcc7/evidence",
+          "is": "7 artifact(s) exist; 0 DesignRules. Note `enforced` defaults to TRUE, so a rule recorded without a word about enforcement is claiming to be gate-blocking."
         }
       ],
-      "why": "the one file with no audience that the finding counts was withdrawn by an accepted decision, so it delivers nothing to anybody",
+      "why": "the one file with no audience that the finding counts was withdrawn by an accepted decision, so it delivers nothing to anybody; and a requirement marked `dropped` is not among those the finding on the kinds of need counts (section 8: A requirement whose `status` reads `dropped`); and the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped` (section 8: What is withdrawn, and a requirement marked `dropped`, still counts)",
       "where": "section 8: Whatever else an accepted"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "intent",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_ids",
+          "is": [
+            "req:child",
+            "req:concl",
+            "req:deferred",
+            "req:eq1",
+            "req:eq2",
+            "req:met",
+            "req:noted",
+            "req:parent"
+          ]
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_total",
+          "is": 11
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_withheld",
+          "is": 3
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/description",
+          "is": "Instances of one category are being encoded differently, or not at all. Decide ONCE how a Requirement of this kind is recorded — its `kind`, the edges every instance carries, its name pattern — as an accepted Decision the owner confirms, and draw governed_by from each instance to it, so every later capture cites the decision instead of re-deciding. An instance that carries its `kind` is encoded; one that carries nothing and cites nothing is what this names. If this design genuinely uses no `kind` on Requirement, say so once with acknowledge_gaps. First few: req:child, req:concl, req:deferred, req:eq1."
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/title",
+          "is": "12 Requirement(s) and none says what kind of need it is, under no encoding decision"
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/evidence",
+          "is": "12 live Requirement node(s): 0 state `kind`, 12 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision."
+        },
+        {
+          "at": "/budget/note",
+          "is": "Full detail. 3 affected-node id(s) across 1 gap(s) were not listed: a gap carries at most 8 of them, and `affected_total` on each row says how many it really touches. Pass `budget_chars` higher to see the rest."
+        },
+        {
+          "at": "/items/gap:2d737d76ea63d8f1/evidence",
+          "is": "13 requirement(s) + 1 capability(ies) exist; 0 Components, 0 Flows."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 13 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "a requirement marked `dropped` is not among those the finding counts; and the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped` (section 8: What is withdrawn, and a requirement marked `dropped`, still counts)",
+      "where": "section 8: A requirement whose `status` reads `dropped`"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "intent, below the floor",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_ids",
+          "is": [
+            "req:a",
+            "req:b",
+            "req:c",
+            "req:d",
+            "req:e"
+          ]
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_total",
+          "is": 5
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/title",
+          "is": "5 Requirement(s) and none says what kind of need it is, under no encoding decision"
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/evidence",
+          "is": "5 live Requirement node(s): 0 state `kind`, 5 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision."
+        },
+        {
+          "at": "/items/gap:2d737d76ea63d8f1/evidence",
+          "is": "5 requirement(s) + 0 capability(ies) exist; 0 Components, 0 Flows."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 0 capability(ies) and 5 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "a requirement marked `dropped` is not among those the finding counts; and the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped` (section 8: What is withdrawn, and a requirement marked `dropped`, still counts)",
+      "where": "section 8: A requirement whose `status` reads `dropped`"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "promotions",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:c324b38ba39ad80d",
+          "is": null
+        },
+        {
+          "at": "/by_source/encoding_undecided",
+          "is": null
+        },
+        {
+          "at": "/count",
+          "is": 30
+        },
+        {
+          "at": "/budget/listed",
+          "is": 30
+        },
+        {
+          "at": "/budget/of",
+          "is": 30
+        },
+        {
+          "at": "/items/gap:7f3b6937bf964d05/evidence",
+          "is": "Requirement 'req:prop' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 3 capability(ies)."
+        },
+        {
+          "at": "/items/gap:bc3a5b1349bdc73d/evidence",
+          "is": "Requirement 'req:acc' (status=accepted, priority=medium) has 0 incoming SATISFIES; project has 3 capability(ies)."
+        },
+        {
+          "at": "/items/gap:3ebbef82c97a0bde/evidence",
+          "is": "Capability 'cap:real' (provenance=authored) has 0 outgoing SATISFIES; project has 4 requirement(s)."
+        },
+        {
+          "at": "/items/gap:a146d294abbbb775/evidence",
+          "is": "Capability 'cap:plan' (provenance=authored) has 0 outgoing SATISFIES; project has 4 requirement(s)."
+        },
+        {
+          "at": "/items/gap:29071c77a6906784/evidence",
+          "is": "2 of 2 leaf Component(s) carry 0 incoming ALLOCATED_TO (2 total component(s), 3 capability(ies)). Parents are excluded: a component holding child components is allocated through them. Sample: cmp:built, cmp:idle."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 3 capability(ies) and 4 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "a requirement marked `dropped` is one of the five the finding counted, and it is not raised of fewer than five; and the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped` (section 8: What is withdrawn, and a requirement marked `dropped`, still counts)",
+      "where": "section 8: A requirement whose `status` reads `dropped`"
+    },
+    {
+      "capture": "findings_unsatisfied_to_unit_sweep",
+      "design": "requirements",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_ids",
+          "is": [
+            "req:concl",
+            "req:crit",
+            "req:def",
+            "req:defc",
+            "req:given",
+            "req:held",
+            "req:low",
+            "req:met"
+          ]
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_total",
+          "is": 12
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_withheld",
+          "is": 4
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/title",
+          "is": "13 Requirement(s) and none says what kind of need it is, under no encoding decision"
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/evidence",
+          "is": "13 live Requirement node(s): 0 state `kind`, 13 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision."
+        },
+        {
+          "at": "/budget/note",
+          "is": "Full detail. 6 affected-node id(s) across 2 gap(s) were not listed: a gap carries at most 8 of them, and `affected_total` on each row says how many it really touches. Pass `budget_chars` higher to see the rest."
+        },
+        {
+          "at": "/items/gap:b34f51d899583828/evidence",
+          "is": "Requirement 'req:crit' (status=proposed, priority=critical) has 0 incoming SATISFIES; project has 1 capability(ies)."
+        },
+        {
+          "at": "/items/gap:f8dfc1734bdf0adc/evidence",
+          "is": "Requirement 'req:open' (status=proposed, priority=high) has 0 incoming SATISFIES; project has 1 capability(ies)."
+        },
+        {
+          "at": "/items/gap:3120c44952780d08/evidence",
+          "is": "Requirement 'req:plain' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies)."
+        },
+        {
+          "at": "/items/gap:83102462afef0caf/evidence",
+          "is": "Requirement 'req:satgone' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies)."
+        },
+        {
+          "at": "/items/gap:c8f6c47a0a111283/evidence",
+          "is": "Requirement 'req:held' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies)."
+        },
+        {
+          "at": "/items/gap:4cb552130ae1d32e/evidence",
+          "is": "Requirement 'req:low' (status=proposed, priority=low) has 0 incoming SATISFIES; project has 1 capability(ies)."
+        },
+        {
+          "at": "/items/gap:b884819cc4209a00/evidence",
+          "is": "Requirement 'req:defc' (status=deferred, priority=critical) has 0 incoming SATISFIES; project has 1 capability(ies)."
+        },
+        {
+          "at": "/items/gap:91059b13314bfe63/evidence",
+          "is": "Requirement 'req:def' (status=deferred, priority=high) has 0 incoming SATISFIES; project has 1 capability(ies)."
+        },
+        {
+          "at": "/items/gap:2d737d76ea63d8f1/evidence",
+          "is": "14 requirement(s) + 1 capability(ies) exist; 0 Components, 0 Flows."
+        },
+        {
+          "at": "/items/gap:bc81dfeb33d59e0e/evidence",
+          "is": "0 artifact(s) + 1 capability(ies) exist; 0 Verifications."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 14 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "a requirement marked `dropped` is not among those the finding counts; and the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped` (section 8: What is withdrawn, and a requirement marked `dropped`, still counts)",
+      "where": "section 8: A requirement whose `status` reads `dropped`"
+    },
+    {
+      "capture": "findings_quantity_provenance_to_interface_pairing",
+      "design": "closure undeclared",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:2d737d76ea63d8f1/evidence",
+          "is": "1 requirement(s) + 0 capability(ies) exist; 0 Components, 0 Flows."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 0 capability(ies) and 1 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped`",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts"
+    },
+    {
+      "capture": "findings_quantity_provenance_to_interface_pairing",
+      "design": "closure, only dropped",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/budget/listed",
+          "is": 1
+        },
+        {
+          "at": "/budget/of",
+          "is": 1
+        },
+        {
+          "at": "/by_source/concept_without_design",
+          "is": null
+        },
+        {
+          "at": "/by_source/quality_target_unstated",
+          "is": null
+        },
+        {
+          "at": "/count",
+          "is": 1
+        },
+        {
+          "at": "/items/gap:2d737d76ea63d8f1",
+          "is": null
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c",
+          "is": null
+        }
+      ],
+      "why": "the design's one requirement is marked `dropped`, so there is nothing yet whose structure or quality is asked about",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts"
+    },
+    {
+      "capture": "findings_quantity_provenance_to_interface_pairing",
+      "design": "understated",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:2960b79320d78148/evidence",
+          "is": "Capability 'cap:c4' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:2960b89320d782fb/evidence",
+          "is": "Capability 'cap:c5' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:2960b99320d784ae/evidence",
+          "is": "Capability 'cap:c6' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:2960ba9320d78661/evidence",
+          "is": "Capability 'cap:c7' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:2960e69320d7d125/evidence",
+          "is": "Capability 'cap:ck' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:297c279320ef0750/evidence",
+          "is": "Capability 'cap:k4' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:297c289320ef0903/evidence",
+          "is": "Capability 'cap:k5' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:297c2c9320ef0fcf/evidence",
+          "is": "Capability 'cap:k1' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:297c2d9320ef1182/evidence",
+          "is": "Capability 'cap:k2' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:297c2e9320ef1335/evidence",
+          "is": "Capability 'cap:k3' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:53015bc8229779e9/evidence",
+          "is": "Capability 'cap:check' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 5 artifact(s)."
+        },
+        {
+          "at": "/items/gap:78e6c0558f11bcc7/evidence",
+          "is": "5 artifact(s) exist; 0 DesignRules. Note `enforced` defaults to TRUE, so a rule recorded without a word about enforcement is claiming to be gate-blocking."
+        }
+      ],
+      "why": "the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped`",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "decomposition",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 4 capability(ies) and 10 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped`",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "prohibitions",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:cf7384dc16388a65/evidence",
+          "is": "Capability 'cap:forb' (provenance=authored) has 0 outgoing SATISFIES; project has 6 requirement(s)."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 6 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped`",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "validation",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:b71699b15436f3d1/evidence",
+          "is": "5 capability(ies) + 0 component(s) exist; 0 Requirements."
+        },
+        {
+          "at": "/items/gap:2d737d76ea63d8f1/evidence",
+          "is": "0 requirement(s) + 5 capability(ies) exist; 0 Components, 0 Flows."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 5 capability(ies) and 0 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped`",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts"
+    },
+    {
+      "capture": "findings_unsatisfied_to_unit_sweep",
+      "design": "capabilities",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:2d737d76ea63d8f1/evidence",
+          "is": "1 requirement(s) + 6 capability(ies) exist; 0 Components, 0 Flows."
+        },
+        {
+          "at": "/items/gap:bc81dfeb33d59e0e/evidence",
+          "is": "0 artifact(s) + 6 capability(ies) exist; 0 Verifications."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 6 capability(ies) and 1 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped`",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts"
+    },
+    {
+      "capture": "next_and_questions",
+      "design": "decisions",
+      "label": "gaps",
+      "answers": [
+        {
+          "at": "/items/gap:4be386fb41b33c28/evidence",
+          "is": "Capability 'cap:g3' (provenance=authored) has 0 outgoing SATISFIES; project has 4 requirement(s)."
+        },
+        {
+          "at": "/items/gap:4be387fb41b33ddb/evidence",
+          "is": "Capability 'cap:g2' (provenance=authored) has 0 outgoing SATISFIES; project has 4 requirement(s)."
+        },
+        {
+          "at": "/items/gap:4be388fb41b33f8e/evidence",
+          "is": "Capability 'cap:g1' (provenance=authored) has 0 outgoing SATISFIES; project has 4 requirement(s)."
+        },
+        {
+          "at": "/items/gap:4be389fb41b34141/evidence",
+          "is": "Capability 'cap:g0' (provenance=authored) has 0 outgoing SATISFIES; project has 4 requirement(s)."
+        },
+        {
+          "at": "/items/gap:2d737d76ea63d8f1/evidence",
+          "is": "4 requirement(s) + 4 capability(ies) exist; 0 Components, 0 Flows."
+        },
+        {
+          "at": "/items/gap:5e690a94ea4c365c/evidence",
+          "is": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 4 capability(ies) and 4 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence."
+        }
+      ],
+      "why": "the totals a finding gives leave out what an accepted decision withdrew and a requirement marked `dropped`",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts"
+    },
+    {
+      "capture": "reflow2s_own_tests",
+      "design": "tools::marking_a_requirement_dropped_stops_the_nagging",
+      "label": "call 4",
+      "answers": [
+        {
+          "at": "/items",
+          "is": [
+            {
+              "affected_ids": [
+                "proj:p"
+              ],
+              "affected_total": 1,
+              "description": "Nothing in the design says what form its drawings, models or part files must take, and the answer decides the pipeline before anyone draws. Ask what recognized standard the domain exchanges and checks its design artifacts in — IFC for a building model, STEP for a machined part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it. Record it with create_node with type `EnvironmentRule` (rule_type `standard`, with `authority`, `reference` and `checker`) and say the Project complies with it (a `draw_edges` item `complies_with`). 🛑 “THERE IS NO RECOGNIZED STANDARD FOR THIS” IS A REAL ANSWER: record it by acknowledging this finding with that reason. Silence is the one thing that must not stand in for it — a design that never said is one where whatever the agent produces is, by default, the standard.",
+              "evidence": "Project 'proj:p' has 0 outgoing COMPLIES_WITH to an EnvironmentRule with rule_type=standard (0 such rule(s) exist in the design); 0 live Artifact(s) of type drawing/model.",
+              "gap_source": "artifact_standard_undeclared",
+              "id": "gap:81889cc809ef9540",
+              "scope": "project",
+              "severity": 0.35,
+              "suggested_depth": 2,
+              "title": "“P” has not said what standard its design artifacts must be in"
+            },
+            {
+              "affected_ids": [],
+              "affected_total": 0,
+              "description": "The graph knows what this system has and does, but not one requirement says what it is for or what must be true of it. Record intent from sources outside the implementation — what people asked for, READMEs, tests, issues, configs — so the structure has something to be checked against.",
+              "evidence": "1 capability(ies) + 0 component(s) exist; 0 Requirements that stand (1 withdrawn or marked dropped).",
+              "gap_source": "design_without_intent",
+              "id": "gap:b71699b15436f3d1",
+              "scope": "phase",
+              "severity": 0.72,
+              "suggested_depth": 3,
+              "title": "Structure recorded, but no stated intent"
+            },
+            {
+              "affected_ids": [],
+              "affected_total": 0,
+              "description": "You've defined what it does, but nothing about how it's structured into buildable parts.",
+              "evidence": "0 requirement(s) + 1 capability(ies) exist; 0 Components, 0 Flows.",
+              "gap_source": "concept_without_design",
+              "id": "gap:2d737d76ea63d8f1",
+              "scope": "phase",
+              "severity": 0.7,
+              "suggested_depth": 3,
+              "title": "Concept defined, but no structure yet"
+            },
+            {
+              "affected_ids": [],
+              "affected_total": 0,
+              "description": "There's a design/build, but no way to confirm any of it actually works.",
+              "evidence": "0 artifact(s) + 1 capability(ies) exist; 0 Verifications.",
+              "gap_source": "build_without_verification",
+              "id": "gap:bc81dfeb33d59e0e",
+              "scope": "phase",
+              "severity": 0.65,
+              "suggested_depth": 2,
+              "title": "Nothing confirms it works"
+            },
+            {
+              "affected_ids": [],
+              "affected_total": 0,
+              "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+              "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 0 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+              "gap_source": "quality_target_unstated",
+              "id": "gap:5e690a94ea4c365c",
+              "scope": "project",
+              "severity": 0.55,
+              "suggested_depth": 3,
+              "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+            }
+          ]
+        },
+        {
+          "at": "/by_source/unmotivated_capability",
+          "is": null
+        },
+        {
+          "at": "/by_source/design_without_intent",
+          "is": 1
+        }
+      ],
+      "why": "the design's one requirement is marked `dropped`, so it has none: the design as a whole is asked what it is for, and not the function what it serves; hosted, the marking was refused, for nobody was named on it, and both answer alike",
+      "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts",
+      "hosted": false
     }
   ]
 }

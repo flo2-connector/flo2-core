@@ -8,7 +8,6 @@
 use graph::Value;
 use schema::names;
 
-use super::common::text;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -36,10 +35,7 @@ impl Check for ClosureCriterion {
         if reading.shared.population(view, views)?.reasoning_only {
             return Ok(Ran::Findings(Vec::new()));
         }
-        let live_reqs = live_records(view, views, names::record::REQUIREMENT)?
-            .into_iter()
-            .filter(|r| text(&r.properties, "status") != Some("dropped"))
-            .count();
+        let live_reqs = live_records(view, views, names::record::REQUIREMENT)?.len();
         if live_reqs == 0 {
             return Ok(Ran::Findings(Vec::new()));
         }

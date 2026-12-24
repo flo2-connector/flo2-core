@@ -10,6 +10,7 @@ use graph::{Link, Reader, Record};
 
 use crate::check::ChecksError;
 use crate::gaps::common::{out_of, text};
+use crate::gaps::stands::Stands;
 
 /// The record an id names, under its type in the index.
 pub(super) fn record_in(
@@ -43,9 +44,10 @@ pub(super) fn is_parked_idea(
     }))
 }
 
-/// A decision of this status that both records are governed by, if one is (reflow2's `common_governor`).
+/// A decision of this status, not withdrawn, that both records are governed by, if one is (reflow2's
+/// `common_governor`).
 pub(super) fn common_governor(
-    view: &dyn Reader,
+    stands: Stands<'_>,
     index: &BTreeMap<String, String>,
     a: &str,
     b: &str,
@@ -53,14 +55,11 @@ pub(super) fn common_governor(
 ) -> Result<Option<String>, ChecksError> {
     let governors = |id: &str| -> Result<Vec<String>, ChecksError> {
         let mut out = Vec::new();
-        for l in out_of(view, id, names::link::GOVERNED_BY)? {
+        for l in out_of(stands.view(), id, names::link::GOVERNED_BY)? {
             if index.get(&l.to).map(String::as_str) != Some(names::record::DECISION) {
                 continue;
             }
-            if view
-                .record(names::record::DECISION, &l.to)?
-                .is_some_and(|d| status(&d) == Some(wanted))
-            {
+            if stands.decision_reading(&l.to, wanted)?.is_some() {
                 out.push(l.to);
             }
         }

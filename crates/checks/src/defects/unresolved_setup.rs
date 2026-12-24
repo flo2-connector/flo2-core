@@ -9,14 +9,13 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Reader, Record};
+use graph::Reader;
 
 use super::common::{is_parked_idea, links_from_held, status};
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
-use crate::gaps::common::{into, out_of};
+use crate::gaps::decision_overtaken_by_promotion::finding_arrived;
 use crate::gaps::delivery::Deliveries;
-use crate::gaps::fix_sweep::{asserts_a_link, finding_is_closed};
 
 /// The unresolved-setup check.
 #[derive(Debug)]
@@ -40,15 +39,13 @@ impl DefectCheck for UnresolvedSetup {
             if is_parked_idea(view, index, &e.from)? || is_parked_idea(view, index, &e.to)? {
                 continue;
             }
-            if follows_through(&deliveries, view, index, &e.to)? {
+            // Nothing is to follow where either was withdrawn or dropped: one that nobody wants sets nothing up, and
+            // is not waited for.
+            let stands = deliveries.stands();
+            if stands.not_wanted(&e.from)?.is_some() || stands.not_wanted(&e.to)?.is_some() {
                 continue;
             }
-            // A requirement an accepted decision has withdrawn is not to be delivered, so nothing is to follow.
-            if index
-                .get(&e.to)
-                .is_some_and(|t| t == names::record::REQUIREMENT)
-                && deliveries.is_withdrawn(&e.to)?
-            {
+            if follows_through(&deliveries, view, index, &e.to)? {
                 continue;
             }
             let condition = arrival_condition(index.get(&e.to).map(String::as_str));
@@ -95,14 +92,19 @@ fn arrival_condition(node_type: Option<&str>) -> String {
     }
 }
 
-/// Whether the record evolved into something, or arrived (reflow2's `follows_through`).
+/// Whether the record evolved into something that is still wanted, or arrived (reflow2's `follows_through`).
 fn follows_through(
     deliveries: &Deliveries<'_>,
     view: &dyn Reader,
     index: &BTreeMap<String, String>,
     id: &str,
 ) -> Result<bool, ChecksError> {
-    if !out_of(view, id, names::link::EVOLVES_INTO)?.is_empty() {
+    let stands = deliveries.stands();
+    if !stands
+        .near_ends(id, names::link::EVOLVES_INTO)?
+        .stand
+        .is_empty()
+    {
         return Ok(true);
     }
     has_arrived(deliveries, view, index, id)
@@ -129,53 +131,11 @@ fn has_arrived(
         }
         names::record::REQUIREMENT => match st {
             Some("met") => true,
-            Some("dropped") => false,
             _ => deliveries.is_delivered(id)?,
         },
         names::record::DESIGN_EPOCH => st == Some("arrived"),
         names::record::CHANGE_EVENT | names::record::DESIGN_RULE => true,
-        names::record::TEMPORAL_FACT => finding_has_arrived(view, index, &n)?,
+        names::record::TEMPORAL_FACT => finding_arrived(deliveries.stands(), &n)?,
         _ => false,
     })
-}
-
-/// Whether a finding has arrived: closed, answered by an accepted decision or a change, or led on to a decision,
-/// change or requirement by a link that still asserts it (reflow2's `finding_arrival`).
-fn finding_has_arrived(
-    view: &dyn Reader,
-    index: &BTreeMap<String, String>,
-    fact: &Record,
-) -> Result<bool, ChecksError> {
-    if finding_is_closed(view, fact)? {
-        return Ok(true);
-    }
-    let ty = |id: &str| index.get(id).map(String::as_str);
-    for e in into(view, &fact.id, names::link::MITIGATES)? {
-        let answered = match ty(&e.from) {
-            Some(names::record::CHANGE_EVENT) => true,
-            Some(names::record::DECISION) => view
-                .record(names::record::DECISION, &e.from)?
-                .is_some_and(|d| status(&d) == Some("accepted")),
-            _ => false,
-        };
-        if answered {
-            return Ok(true);
-        }
-    }
-    for link_type in [names::link::CAUSES, names::link::TRIGGERS] {
-        for e in out_of(view, &fact.id, link_type)? {
-            if matches!(
-                ty(&e.to),
-                Some(
-                    names::record::DECISION
-                        | names::record::CHANGE_EVENT
-                        | names::record::REQUIREMENT
-                )
-            ) && asserts_a_link(&e)
-            {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
 }

@@ -8,7 +8,8 @@
 
 use schema::names;
 
-use super::common::{component_label, deferred_subjects, into, is_parked, out_of};
+use super::common::{component_label, deferred_subjects, is_parked, out_of};
+use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -42,6 +43,8 @@ impl Check for UnallocatedComponents {
         let deferred = deferred_subjects(view)?;
         let mut parked = 0usize;
         let mut any_allocation = false;
+        let stands = Stands::of(view, Some(views));
+        let mut withdrawn = 0usize;
         for cmp in live_records(view, views, names::record::COMPONENT)? {
             let mut has_child_component = false;
             for l in out_of(view, &cmp.id, names::link::CONTAINS)? {
@@ -50,7 +53,8 @@ impl Check for UnallocatedComponents {
                     break;
                 }
             }
-            let allocated = !into(view, &cmp.id, names::link::ALLOCATED_TO)?.is_empty();
+            let functions = stands.far_ends(&cmp.id, names::link::ALLOCATED_TO)?;
+            let allocated = !functions.stand.is_empty();
             if has_child_component {
                 any_allocation |= allocated;
                 continue;
@@ -67,6 +71,7 @@ impl Check for UnallocatedComponents {
                 parked += 1;
                 continue;
             }
+            withdrawn += functions.withdrawn.len();
             unallocated.push(cmp.id.clone());
         }
         if unallocated.is_empty() {
@@ -112,9 +117,10 @@ impl Check for UnallocatedComponents {
             }
         );
         let evidence = format!(
-            "{n} of {leaves} leaf Component(s) carry 0 incoming ALLOCATED_TO ({} total \
+            "{n} of {leaves} leaf Component(s) carry 0 incoming ALLOCATED_TO{} ({} total \
              component(s), {} capability(ies)). Parents are excluded: a component holding \
              child components is allocated through them.{} Sample: {}.",
+            that_stands(withdrawn),
             pop.components,
             pop.capabilities,
             if parked > 0 {
