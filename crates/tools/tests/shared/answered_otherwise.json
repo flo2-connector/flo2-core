@@ -718,6 +718,19 @@
       ],
       "why": "the import before it took the hidden characters out of the statement, where reflow2 stored them",
       "where": "section 8: An import stores its"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "internal delivery",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/0/evidence",
+          "is": "Requirement 'req:g' is satisfied only through artifacts declared `audience: internal` (1 of them), with none declared `consumer` and 0 carrying no audience at all. An undeclared artifact is read as evidence of NEITHER side — unknown is a true answer and is never counted as internal."
+        }
+      ],
+      "why": "the one file with no audience that the finding counts was withdrawn by an accepted decision, so it delivers nothing to anybody",
+      "where": "section 8: Whatever else an accepted"
     }
   ]
 }

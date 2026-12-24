@@ -6,6 +6,10 @@
 //! `has_runnable_passing_verification`) and `detect.rs` (`owner_claims_built`). A requirement a step of reasoning
 //! concludes is counted through its satisfying and decomposing links only, as every other one is: reflow2 reads the
 //! step's rule instead, which needs the evaluator (detailed design 7, choice C1).
+//!
+//! What an accepted decision has withdrawn is in none of these counts, neither among what is counted nor among what it is
+//! counted of (the owner's word of 2026-12-23); reflow2 counts it as any other, but for one reading of delivery. In the
+//! certainty of the requirements, whose four counts are every requirement, it is among those decided out.
 
 use graph::Reader;
 use schema::names;
@@ -13,8 +17,10 @@ use serde::Serialize;
 use views::Kept;
 
 use crate::ChecksError;
-use crate::gaps::common::{has_passing_verification, into, out_of, text};
-use crate::gaps::delivery::{Deliveries, Standing, capability_is_realized, decomposed_children};
+use crate::gaps::common::{into, out_of, text};
+use crate::gaps::delivery::{Deliveries, Standing};
+use crate::gaps::stands::Stands;
+use crate::shared::live_records;
 
 /// How firmly the requirements stand, from each one's status and provenance (reflow2's `CertaintyBreakdown`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -25,14 +31,18 @@ pub struct CertaintyBreakdown {
     pub asserted: usize,
     /// Read back out of an existing system and not yet confirmed.
     pub recovered: usize,
-    /// Deferred or dropped: decided out.
+    /// Deferred, dropped or withdrawn: decided out.
     pub settled_out: usize,
+    /// Of those, how many an accepted decision has withdrawn. flo2-core's own (interface 10, section 11), and absent when
+    /// it is none.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub withdrawn: usize,
 }
 
 /// How much of the design carries its own check (reflow2's `VerificationCoverage`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct VerificationCoverage {
-    /// Every capability.
+    /// Every capability that stands.
     pub capabilities: usize,
     /// With a passing check of its own.
     pub capabilities_verified: usize,
@@ -40,7 +50,7 @@ pub struct VerificationCoverage {
     pub capabilities_component_verified: usize,
     /// Of the verified, how many rest on a check a file implements.
     pub capabilities_verified_by_runnable_check: usize,
-    /// Every artifact.
+    /// Every artifact that stands.
     pub artifacts: usize,
     /// With a passing check of its own.
     pub artifacts_verified: usize,
@@ -56,7 +66,7 @@ impl VerificationCoverage {
 /// How much of the design has something built for it (reflow2's `RealizationCoverage`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct RealizationCoverage {
-    /// Every capability.
+    /// Every capability that stands.
     pub capabilities: usize,
     /// A file realizes it, or a component it is allocated to.
     pub realized: usize,
@@ -73,7 +83,7 @@ fn is_zero(n: &usize) -> bool {
 /// they cover reads as it does in reflow2.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct DeliveryCoverage {
-    /// Every requirement not dropped.
+    /// Every requirement neither dropped nor withdrawn.
     pub requirements: usize,
     /// With something said to cover all of it, or split into requirements.
     pub satisfied: usize,
@@ -113,27 +123,38 @@ fn certainty(properties: &graph::Properties) -> usize {
 }
 
 /// The certainty of every requirement (reflow2's `requirement_certainty_breakdown`).
-pub(crate) fn requirement_certainty(view: &dyn Reader) -> Result<CertaintyBreakdown, ChecksError> {
+pub(crate) fn requirement_certainty(
+    view: &dyn Reader,
+    views: &dyn Kept,
+) -> Result<CertaintyBreakdown, ChecksError> {
     let mut n = [0usize; 4];
+    let mut withdrawn = 0usize;
     for r in view.records_of_type(names::record::REQUIREMENT)? {
-        n[certainty(&r?.properties)] += 1;
+        let r = r?;
+        let at = match views.is_withdrawn(&r.id)? {
+            true => {
+                withdrawn += 1;
+                3
+            }
+            false => certainty(&r.properties),
+        };
+        n[at] += 1;
     }
     Ok(CertaintyBreakdown {
         user_confirmed: n[0],
         asserted: n[1],
         recovered: n[2],
         settled_out: n[3],
+        withdrawn,
     })
 }
 
-/// Whether a passing check verifies the record and a file implements that check (reflow2's
+/// Whether a passing check verifies the record and a file implements that check, both standing (reflow2's
 /// `has_runnable_passing_verification`).
-fn has_runnable_passing_verification(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
-    for l in into(view, id, names::link::VERIFIES)? {
-        let passing = view
-            .record(names::record::VERIFICATION, &l.from)?
-            .is_some_and(|v| text(&v.properties, "status") == Some("passing"));
-        if passing && !into(view, &l.from, names::link::IMPLEMENTS)?.is_empty() {
+fn has_runnable_passing_check(stands: Stands<'_>, id: &str) -> Result<bool, ChecksError> {
+    for check in stands.passing_checks(id, &mut Vec::new())? {
+        let files = stands.far_ends(&check.id, names::link::IMPLEMENTS)?;
+        if !files.stand.is_empty() {
             return Ok(true);
         }
     }
@@ -143,7 +164,9 @@ fn has_runnable_passing_verification(view: &dyn Reader, id: &str) -> Result<bool
 /// The verification coverage (reflow2's `verification_coverage`).
 pub(crate) fn verification_coverage(
     view: &dyn Reader,
+    views: &dyn Kept,
 ) -> Result<VerificationCoverage, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut v = VerificationCoverage {
         capabilities: 0,
         capabilities_verified: 0,
@@ -152,27 +175,25 @@ pub(crate) fn verification_coverage(
         artifacts: 0,
         artifacts_verified: 0,
     };
-    for cap in view.records_of_type(names::record::CAPABILITY)? {
-        let cap = cap?;
+    for cap in live_records(view, views, names::record::CAPABILITY)? {
         v.capabilities += 1;
-        if has_passing_verification(view, &cap.id)? {
+        if stands.is_checked(&cap.id)? {
             v.capabilities_verified += 1;
-            if has_runnable_passing_verification(view, &cap.id)? {
+            if has_runnable_passing_check(stands, &cap.id)? {
                 v.capabilities_verified_by_runnable_check += 1;
             }
             continue;
         }
         for l in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
-            if has_passing_verification(view, &l.to)? {
+            if stands.is_checked(&l.to)? {
                 v.capabilities_component_verified += 1;
                 break;
             }
         }
     }
-    for art in view.records_of_type(names::record::ARTIFACT)? {
-        let art = art?;
+    for art in live_records(view, views, names::record::ARTIFACT)? {
         v.artifacts += 1;
-        if has_passing_verification(view, &art.id)? {
+        if stands.is_checked(&art.id)? {
             v.artifacts_verified += 1;
         }
     }
@@ -194,16 +215,19 @@ fn owner_claims_built(view: &dyn Reader, cap: &str) -> Result<bool, ChecksError>
 }
 
 /// The realization coverage (reflow2's `realization_coverage`).
-pub(crate) fn realization_coverage(view: &dyn Reader) -> Result<RealizationCoverage, ChecksError> {
+pub(crate) fn realization_coverage(
+    view: &dyn Reader,
+    views: &dyn Kept,
+) -> Result<RealizationCoverage, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut c = RealizationCoverage {
         capabilities: 0,
         realized: 0,
         built_but_unmodelled: 0,
     };
-    for cap in view.records_of_type(names::record::CAPABILITY)? {
-        let cap = cap?;
+    for cap in live_records(view, views, names::record::CAPABILITY)? {
         c.capabilities += 1;
-        if capability_is_realized(view, &cap.id)? {
+        if stands.is_built(&cap.id)? {
             c.realized += 1;
         } else if owner_claims_built(view, &cap.id)? {
             c.built_but_unmodelled += 1;
@@ -213,7 +237,7 @@ pub(crate) fn realization_coverage(view: &dyn Reader) -> Result<RealizationCover
 }
 
 /// The delivery coverage (reflow2's `delivery_coverage`). How each requirement stands is the one reading of delivery
-/// (`gaps::delivery`), with the functions an accepted decision withdrew left out.
+/// (`gaps::delivery`).
 pub(crate) fn delivery_coverage(
     view: &dyn Reader,
     views: &dyn Kept,
@@ -236,6 +260,10 @@ pub(crate) fn delivery_coverage(
         if text(&req.properties, "status").unwrap_or("proposed") == "dropped" {
             continue;
         }
+        let standing = deliveries.standing(&req.id)?;
+        if standing == Standing::Withdrawn {
+            continue;
+        }
         d.requirements += 1;
         let (mut all, mut nothing) = (false, false);
         for l in into(view, &req.id, names::link::SATISFIES)? {
@@ -249,12 +277,12 @@ pub(crate) fn delivery_coverage(
                 _ => nothing = true,
             }
         }
-        if all || !decomposed_children(view, &req.id)?.is_empty() {
+        if all || !deliveries.pieces(&req.id)?.stand.is_empty() {
             d.satisfied += 1;
         } else if nothing {
             d.satisfied_not_said += 1;
         }
-        let by = match deliveries.standing(&req.id)? {
+        let by = match standing {
             Standing::Delivered(by) => by,
             Standing::NotSaid(_) => {
                 d.not_said += 1;
@@ -264,7 +292,7 @@ pub(crate) fn delivery_coverage(
                 d.in_part += 1;
                 continue;
             }
-            Standing::Not => continue,
+            Standing::Not | Standing::Withdrawn => continue,
         };
         if text(&req.properties, "provenance").unwrap_or("authored") == "inferred" {
             d.inferred_only += 1;

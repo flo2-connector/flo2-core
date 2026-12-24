@@ -11,7 +11,8 @@ use graph::{Reader, Record};
 use kinds::artifact::{BuildState, component_build, is_built_status};
 use schema::names;
 
-use super::common::{into, name_of, text};
+use super::common::{name_of, text};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -42,30 +43,18 @@ fn direct_build_evidence(
     id: &str,
 ) -> Result<(Vec<String>, Vec<String>), ChecksError> {
     let (view, views): (&dyn Reader, _) = (reading.view, reading.views);
+    let stands = Stands::of(view, Some(views));
     let mut built_by = Vec::new();
-    for l in into(view, id, names::link::REALIZES)? {
-        if views.is_withdrawn(&l.from)? {
-            continue;
-        }
+    for file in stands.far_ends(id, names::link::REALIZES)?.stand {
         if view
-            .record(names::record::ARTIFACT, &l.from)?
+            .record(names::record::ARTIFACT, &file)?
             .is_some_and(|a| is_built_status(text(&a.properties, "status")))
         {
-            built_by.push(l.from);
+            built_by.push(file);
         }
     }
-    let mut checked_by = Vec::new();
-    for l in into(view, id, names::link::VERIFIES)? {
-        if views.is_withdrawn(&l.from)? {
-            continue;
-        }
-        if view
-            .record(names::record::VERIFICATION, &l.from)?
-            .is_some_and(|v| text(&v.properties, "status") == Some("passing"))
-        {
-            checked_by.push(l.from);
-        }
-    }
+    let passing = stands.passing_checks(id, &mut Vec::new())?;
+    let mut checked_by: Vec<String> = passing.into_iter().map(|check| check.id).collect();
     built_by.sort();
     built_by.dedup();
     checked_by.sort();

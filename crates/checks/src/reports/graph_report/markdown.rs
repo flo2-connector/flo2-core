@@ -63,7 +63,13 @@ pub fn markdown(r: &GraphReport) -> String {
                     c.recovered,
                     "recovered from the artifact, awaiting the user",
                 ),
-                (c.settled_out, "settled out (deferred/dropped)"),
+                (
+                    c.settled_out,
+                    match c.withdrawn {
+                        0 => "settled out (deferred/dropped)",
+                        _ => "settled out (deferred/dropped/withdrawn)",
+                    },
+                ),
             ] {
                 if n > 0 {
                     parts.push(format!("{n} {label}"));

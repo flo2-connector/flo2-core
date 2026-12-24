@@ -10,52 +10,31 @@
 //! answer is an accepted acknowledgement under the id [`together_id`] makes. What a check did not show is in its
 //! `does_not_show`, and [`Deliveries::rests_on`] says which of those a delivered requirement rests on.
 //!
-//! Since the same day, on the owner's word too, a function an accepted decision has withdrawn delivers nothing, in any
-//! report: reflow2 0.105.0 leaves it out of one report's reading of the requirement itself and counts it everywhere else.
+//! Since the same day, on the owner's word too, what an accepted decision has withdrawn no longer counts, in any report: a
+//! function delivers nothing, a requirement is not among those to be delivered ([`Standing::Withdrawn`]), a piece of a
+//! split is not needed for the whole, a check does not count as passing and a file not as built. What stands is asked of
+//! [`super::stands`]. A requirement whose pieces were all withdrawn is read as one that was never split: they deliver it
+//! no more, and the need stands, so it reads by its own functions, and with none it is not delivered.
 //!
 //! Drawn from reflow2 0.105.0's `report.rs` (`requirement_is_delivered`, `requirement_delivered_by_within`,
-//! `requirement_directly_delivered_by`), `graph.rs` (`decomposed_children`) and `detect.rs`
-//! (`capability_is_realized`, `realized_via_component`). A requirement a step of reasoning concludes is counted
+//! `requirement_directly_delivered_by`). A requirement a step of reasoning concludes is counted
 //! through its satisfying and decomposing links only, as every other one is: reflow2 reads the step's rule instead,
 //! which needs the evaluator (detailed design 7, choice C1, a named difference).
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 
-use super::common::{checked_somewhere, into, out_of, passing_checks, text};
+use super::common::{into, out_of, text};
+use super::stands::{Apart, Stands};
 use crate::check::ChecksError;
 use crate::run::acknowledgement;
 use graph::Reader;
 use kinds::verification::DOES_NOT_SHOW;
 use schema::names;
-use views::{Kept, Withdrawn};
+use views::Kept;
 
 /// How deep a split is followed before the answer is no (reflow2's bound of 64).
 pub(crate) const SPLIT_DEPTH: usize = 64;
-
-/// The requirements this one was split into, by id (reflow2's `decomposed_children`).
-pub(crate) fn decomposed_children(view: &dyn Reader, id: &str) -> Result<Vec<String>, ChecksError> {
-    let mut kids: Vec<String> = into(view, id, names::link::DECOMPOSES)?
-        .into_iter()
-        .map(|l| l.from)
-        .collect();
-    kids.sort();
-    Ok(kids)
-}
-
-/// Whether the capability is built: a file realizes it, or a component it is allocated to (reflow2's
-/// `capability_is_realized`).
-pub(crate) fn capability_is_realized(view: &dyn Reader, cap: &str) -> Result<bool, ChecksError> {
-    if !into(view, cap, names::link::REALIZES)?.is_empty() {
-        return Ok(true);
-    }
-    for a in out_of(view, cap, names::link::ALLOCATED_TO)? {
-        if !into(view, &a.to, names::link::REALIZES)?.is_empty() {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
 
 /// How a requirement stands, by what its links say.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,6 +48,9 @@ pub(crate) enum Standing {
     InPart(Waiting),
     /// Not delivered.
     Not,
+    /// An accepted decision has withdrawn the requirement itself: it is not among those to be delivered, whatever was
+    /// built for it.
+    Withdrawn,
 }
 
 /// What a requirement that is not said to be covered waits on: its own functions, or the requirements it was split into.
@@ -91,10 +73,6 @@ pub(crate) struct Said {
     /// Nothing.
     pub nothing: Vec<String>,
 }
-
-/// What withdraws a record, `kinds`' definition, made once.
-static WITHDRAWN: LazyLock<Withdrawn> =
-    LazyLock::new(|| kinds::common::definitions::view_definitions().withdrawn);
 
 /// The id under which "together they are all of it" is recorded for a requirement and the functions that each cover a
 /// part of it, or do not say: an acknowledgement written under it says so (`acknowledge_gaps`). It is made of the ids, so
@@ -119,9 +97,45 @@ const KEPT: &str = "checks: how each requirement stands";
 #[derive(Debug, Default)]
 struct Known {
     standings: Mutex<HashMap<String, (Standing, usize)>>,
-    done: Mutex<HashMap<String, bool>>,
+    done: Mutex<HashMap<String, Done>>,
     /// What the passing checks of a function say they did not show.
     less: Mutex<HashMap<String, Vec<ShowsLess>>>,
+}
+
+/// Whether a function is built and a passing check covers it, by what stands.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Done {
+    /// It is.
+    pub done: bool,
+    /// It is not, and it would be if these were not withdrawn: the passing checks. Empty when a check that stands covers
+    /// it, and with `files` when it would not be done with them either.
+    pub checks: Vec<String>,
+    /// The same of the files that realize it.
+    pub files: Vec<String>,
+}
+
+/// What a requirement that is not delivered rested on and an accepted decision has withdrawn, each list in order of id.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Gone {
+    /// The functions built and checked for it.
+    pub functions: Vec<String>,
+    /// The passing checks of the functions that stand.
+    pub checks: Vec<String>,
+    /// The files that realize the functions that stand.
+    pub files: Vec<String>,
+    /// The requirements it was split into, when every one was withdrawn.
+    pub pieces: Vec<String>,
+}
+
+impl Gone {
+    /// Every one of them, in the order above.
+    pub(crate) fn all(&self) -> Vec<&str> {
+        [&self.functions, &self.checks, &self.files, &self.pieces]
+            .into_iter()
+            .flatten()
+            .map(String::as_str)
+            .collect()
+    }
 }
 
 /// The one reading of delivery, whatever asks it. Each requirement's standing is worked out once: by one report, and,
@@ -129,13 +143,13 @@ struct Known {
 /// drops what is kept at the next.
 pub(crate) struct Deliveries<'a> {
     view: &'a dyn Reader,
-    kept: Option<&'a dyn Kept>,
+    stands: Stands<'a>,
     known: Arc<Known>,
 }
 
 impl<'a> Deliveries<'a> {
     /// The reading of `view`. A batch, and a reading held to a few stored items, hand in nothing kept: what withdraws a
-    /// function is then read from the function's own links.
+    /// record is then read from the record's own links.
     pub(crate) fn of(view: &'a dyn Reader, kept: Option<&'a dyn Kept>) -> Self {
         let known = kept.map(|kept| match views::kept::<Known>(kept, KEPT) {
             Some(known) => known,
@@ -143,28 +157,59 @@ impl<'a> Deliveries<'a> {
         });
         Self {
             view,
-            kept,
+            stands: Stands::of(view, kept),
             known: known.unwrap_or_default(),
         }
     }
 
-    /// Whether an accepted decision has withdrawn the record.
-    pub(crate) fn is_withdrawn(&self, id: &str) -> Result<bool, ChecksError> {
-        Ok(match self.kept {
-            Some(kept) => kept.is_withdrawn(id)?,
-            None => WITHDRAWN.is_withdrawn_in(self.view, id)?,
-        })
+    /// The reading of what stands, which this one is made from.
+    pub(crate) fn stands(&self) -> Stands<'a> {
+        self.stands
     }
 
-    /// Whether the function is built and a passing check covers it.
+    /// Whether an accepted decision has withdrawn the record.
+    pub(crate) fn is_withdrawn(&self, id: &str) -> Result<bool, ChecksError> {
+        self.stands.is_withdrawn(id)
+    }
+
+    /// The requirements this one was split into, those that stand and those that were withdrawn.
+    pub(crate) fn pieces(&self, id: &str) -> Result<Apart, ChecksError> {
+        self.stands.pieces(id)
+    }
+
+    /// Whether the function is built and a passing check covers it, by a file and a check that stand.
     pub(crate) fn built_and_checked(&self, function: &str) -> Result<bool, ChecksError> {
+        Ok(self.done(function)?.done)
+    }
+
+    /// Whether the function is built and checked, and, when it is not, what was withdrawn that made it so.
+    fn done(&self, function: &str) -> Result<Done, ChecksError> {
         if let Some(done) = lock(&self.known.done).get(function) {
-            return Ok(*done);
+            return Ok(done.clone());
         }
-        let done =
-            checked_somewhere(self.view, function)? && capability_is_realized(self.view, function)?;
-        lock(&self.known.done).insert(function.to_string(), done);
-        Ok(done)
+        let mut found = Done::default();
+        let checked = self
+            .stands
+            .is_checked_somewhere_but_for(function, &mut found.checks)?;
+        if checked {
+            found.checks.clear();
+        }
+        if checked || !found.checks.is_empty() {
+            let built = self.stands.is_built_but_for(function, &mut found.files)?;
+            if built {
+                found.files.clear();
+            } else if found.files.is_empty() {
+                // Nothing was ever built for it: no withdrawal is why it is not done.
+                found.checks.clear();
+            }
+            found.done = checked && built;
+        }
+        for list in [&mut found.checks, &mut found.files] {
+            list.sort();
+            list.dedup();
+        }
+        lock(&self.known.done).insert(function.to_string(), found.clone());
+        Ok(found)
     }
 
     /// What the links into the requirement say; a link that says `planned` is a promise and is in no list. A function an
@@ -190,20 +235,65 @@ impl<'a> Deliveries<'a> {
         Ok(said)
     }
 
-    /// The functions built and checked for the requirement that an accepted decision has withdrawn, in order of id, but
-    /// for one whose link says that it is a part, or a promise: without the decision each would make it read delivered,
-    /// or be asked about.
-    pub(crate) fn withdrawn_from(&self, id: &str) -> Result<Vec<String>, ChecksError> {
-        let mut withdrawn = Vec::new();
+    /// What an accepted decision has withdrawn that a requirement which is not delivered rested on: the functions built
+    /// and checked for it; the checks and the files that made a function that stands so; and its pieces, when none of
+    /// them stands. A function whose link says that it is a part, or a promise, is passed over: it did not make the
+    /// requirement read delivered. Whether a withdrawn function was built and checked is read with whatever was withdrawn
+    /// beside it.
+    pub(crate) fn gone_from(&self, id: &str) -> Result<Gone, ChecksError> {
+        let mut gone = Gone::default();
         for l in into(self.view, id, names::link::SATISFIES)? {
-            let a_part = matches!(text(&l.properties, "coverage"), Some("partial" | "planned"));
-            if !a_part && self.is_withdrawn(&l.from)? && self.built_and_checked(&l.from)? {
-                withdrawn.push(l.from);
+            if matches!(text(&l.properties, "coverage"), Some("partial" | "planned")) {
+                continue;
+            }
+            let of = self.done(&l.from)?;
+            if !of.done && of.checks.is_empty() && of.files.is_empty() {
+                continue;
+            }
+            if self.is_withdrawn(&l.from)? {
+                gone.functions.push(l.from);
+            } else {
+                gone.checks.extend(of.checks);
+                gone.files.extend(of.files);
             }
         }
-        withdrawn.sort();
-        withdrawn.dedup();
-        Ok(withdrawn)
+        let pieces = self.pieces(id)?;
+        if pieces.stand.is_empty() {
+            gone.pieces = pieces.withdrawn;
+        }
+        for list in [
+            &mut gone.functions,
+            &mut gone.checks,
+            &mut gone.files,
+            &mut gone.pieces,
+        ] {
+            list.sort();
+            list.dedup();
+        }
+        Ok(gone)
+    }
+
+    /// The withdrawn pieces a requirement reads delivered without: `by` is what [`Standing::Delivered`] holds. Only the
+    /// pieces that are not delivered themselves are among them, since with another the whole would read delivered all the
+    /// same; and none when its own functions deliver it.
+    pub(crate) fn delivered_without(
+        &self,
+        id: &str,
+        by: &[String],
+    ) -> Result<Vec<String>, ChecksError> {
+        let pieces = self.pieces(id)?;
+        if pieces.withdrawn.is_empty() || !by.iter().any(|b| pieces.stand.contains(b)) {
+            return Ok(Vec::new());
+        }
+        let mut without = Vec::new();
+        for piece in pieces.withdrawn {
+            let (standing, _) = self.by_its_links(&piece, SPLIT_DEPTH)?;
+            if !matches!(standing, Standing::Delivered(_)) {
+                without.push(piece);
+            }
+        }
+        without.dedup();
+        Ok(without)
     }
 
     /// How the requirement stands.
@@ -246,9 +336,21 @@ impl<'a> Deliveries<'a> {
         Ok((standing, levels))
     }
 
-    /// reflow2's `requirement_delivered_by_within`, with what the links say, and with the functions an accepted decision has
-    /// withdrawn left out, of the requirement and of what it was split into.
+    /// Whether the requirement is wanted at all, and then how it stands by its links.
     fn worked_out(&self, id: &str, depth: usize) -> Result<(Standing, Option<usize>), ChecksError> {
+        if self.is_withdrawn(id)? {
+            return Ok((Standing::Withdrawn, Some(1)));
+        }
+        self.by_its_links(id, depth)
+    }
+
+    /// reflow2's `requirement_delivered_by_within`, with what the links say, and with whatever an accepted decision has
+    /// withdrawn left out, of the requirement and of what it was split into.
+    fn by_its_links(
+        &self,
+        id: &str,
+        depth: usize,
+    ) -> Result<(Standing, Option<usize>), ChecksError> {
         let view = self.view;
         let said = self.said_by_its_links(id)?;
         let done = |functions: &[String]| -> Result<Vec<String>, ChecksError> {
@@ -274,7 +376,7 @@ impl<'a> Deliveries<'a> {
         if together && part.len() + nothing.len() == parts.len() {
             return Ok((Standing::Delivered(parts), Some(1)));
         }
-        let children = decomposed_children(view, id)?;
+        let children = self.pieces(id)?.stand;
         let (mut not_said, mut in_part, mut not) = (Vec::new(), Vec::new(), false);
         let mut levels = Some(1);
         for child in &children {
@@ -290,6 +392,8 @@ impl<'a> Deliveries<'a> {
                     not = true;
                     break;
                 }
+                // A withdrawn piece is not needed for the whole, and is not among these.
+                Standing::Withdrawn => {}
             }
         }
         if !children.is_empty() && !not && not_said.is_empty() && in_part.is_empty() {
@@ -370,10 +474,11 @@ impl<'a> Deliveries<'a> {
         if let Some(less) = lock(&self.known.less).get(function) {
             return Ok(less.clone());
         }
-        let mut checks = passing_checks(self.view, function)?;
+        let withdrawn = &mut Vec::new();
+        let mut checks = self.stands.passing_checks(function, withdrawn)?;
         if checks.is_empty() {
             for part in out_of(self.view, function, names::link::ALLOCATED_TO)? {
-                checks.extend(passing_checks(self.view, &part.to)?);
+                checks.extend(self.stands.passing_checks(&part.to, withdrawn)?);
             }
         }
         let mut less = Vec::new();

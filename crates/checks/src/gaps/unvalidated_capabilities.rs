@@ -3,7 +3,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unvalidated_capabilities`), with its words and severity.
 
-use super::common::{into, name_of, text};
+use super::common::{name_of, text};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -29,17 +30,12 @@ impl Check for UnvalidatedCapabilities {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut unvalidated: Vec<(String, String)> = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
             let mut has_verification = false;
             let mut has_validation = false;
-            for l in into(view, &cap.id, names::link::VERIFIES)? {
-                let Some(ver) = view.record(names::record::VERIFICATION, &l.from)? else {
-                    continue;
-                };
-                if text(&ver.properties, "status") != Some("passing") {
-                    continue;
-                }
+            for ver in stands.passing_checks(&cap.id, &mut Vec::new())? {
                 match text(&ver.properties, "kind") {
                     Some("validation") => has_validation = true,
                     _ => has_verification = true,

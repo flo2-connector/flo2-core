@@ -51,8 +51,9 @@ use serde::Serialize;
 use views::Kept;
 
 use crate::ChecksError;
-use crate::gaps::common::{Deferral, checked_somewhere, into, open_deferrals, out_of, text};
+use crate::gaps::common::{Deferral, into, open_deferrals, out_of, text};
 use crate::gaps::open_breaches::{OpenBreach, open_breaches};
+use crate::gaps::stands::Stands;
 use crate::not_computed::NotComputed;
 use crate::reports::questions::open_questions_among;
 use crate::reports::what_next::{AssignedDecision, link_has_role};
@@ -400,6 +401,7 @@ pub fn loop_status_for(
         }
     }
     let unsettled_assigned_decisions = assigned_decisions.len();
+    let stands = Stands::of(view, Some(views));
     let mut unproven_capabilities = 0usize;
     for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
@@ -407,7 +409,11 @@ pub fn loop_status_for(
             text(&cap.properties, "status"),
             Some("realized" | "verified")
         );
-        if claims_built && !checked_somewhere(view, &cap.id)? {
+        // A withdrawn function owes no check (the owner's word of 2026-12-23).
+        if claims_built
+            && !stands.is_checked_somewhere(&cap.id)?
+            && !stands.is_withdrawn(&cap.id)?
+        {
             unproven_capabilities += 1;
         }
     }
@@ -441,12 +447,12 @@ pub fn loop_status_for(
     let repairs = RepairLine::of(view, views)?;
     let open_increments =
         open_increments::open_increments(view, views)?.listed(OPEN_INCREMENTS_LISTED);
-    let verifications = recency::verification_recency(view)?;
+    let verifications = recency::verification_recency(view, views)?;
 
     // ---- The five sections, each under the call's time ----
     let mut not_computed: Vec<NotComputed> = Vec::new();
     let unexamined_claims = section(&mut not_computed, &SECTION_LEDGER, view, until, || {
-        Ok(Ok(confirm::unexamined(view)?))
+        Ok(Ok(confirm::unexamined(view, views)?))
     })?;
     let reasoning = section(&mut not_computed, &SECTION_REASONING, view, until, || {
         let steps = view.records_of_type(names::record::INFERENCE)?.count();
@@ -461,7 +467,7 @@ pub fn loop_status_for(
         &SECTION_LOOP_CLOSURE,
         view,
         until,
-        || Ok(Ok(loop_closure::loop_closure(view, until)?)),
+        || Ok(Ok(loop_closure::loop_closure(view, views, until)?)),
     )?;
     let gaps = section(&mut not_computed, &SECTION_GAPS, view, until, || {
         let found = run_checks(view, views, crate::gaps::ALL, until, "detect_gaps")?;

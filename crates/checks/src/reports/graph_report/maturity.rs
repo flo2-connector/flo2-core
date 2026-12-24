@@ -8,14 +8,15 @@
 //! reflow2's again.
 
 use schema::names;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
 use graph::Reader;
 use serde::Serialize;
 use views::Kept;
 
 use crate::ChecksError;
-use crate::gaps::common::{into, out_of, text};
+use crate::gaps::common::{out_of, text};
+use crate::gaps::stands::Stands;
 use crate::gaps::undeclared_seams::seam_sets;
 
 /// One band of the trajectory (reflow2's `MaturityBand`).
@@ -127,13 +128,14 @@ fn empty_reason(name: &str) -> String {
 
 /// The trajectory (reflow2's `maturity_report`).
 pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut live = 0usize;
     let mut confirmed = 0usize;
     let mut live_ids: Vec<String> = Vec::new();
     for r in view.records_of_type(names::record::REQUIREMENT)? {
         let r = r?;
         let status = text(&r.properties, "status");
-        if matches!(status, Some("dropped" | "deferred")) {
+        if matches!(status, Some("dropped" | "deferred")) || views.is_withdrawn(&r.id)? {
             continue;
         }
         live += 1;
@@ -142,25 +144,27 @@ pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, 
         }
         live_ids.push(r.id);
     }
-    let mut cap_ids: BTreeSet<String> = BTreeSet::new();
+    let mut caps = 0usize;
     let mut satisfied: HashSet<String> = HashSet::new();
     let mut allocated = 0usize;
     let mut realized = 0usize;
+    let mut assured = 0usize;
     for c in view.records_of_type(names::record::CAPABILITY)? {
         let c = c?;
-        // A function an accepted decision withdrew satisfies nothing (the owner's word of 2026-12-23); the bands on the
-        // functions themselves count it as they did.
-        if !views.is_withdrawn(&c.id)? {
-            for l in out_of(view, &c.id, names::link::SATISFIES)? {
-                satisfied.insert(l.to);
-            }
+        // What an accepted decision withdrew counts in no band: a requirement, a function, a check or a file (the
+        // owner's word of 2026-12-23).
+        if views.is_withdrawn(&c.id)? {
+            continue;
+        }
+        for l in out_of(view, &c.id, names::link::SATISFIES)? {
+            satisfied.insert(l.to);
         }
         if !out_of(view, &c.id, names::link::ALLOCATED_TO)?.is_empty() {
             allocated += 1;
         }
         let mut built = false;
-        for l in into(view, &c.id, names::link::REALIZES)? {
-            if view.record(names::record::ARTIFACT, &l.from)?.is_some() {
+        for file in stands.far_ends(&c.id, names::link::REALIZES)?.stand {
+            if view.record(names::record::ARTIFACT, &file)?.is_some() {
                 built = true;
                 break;
             }
@@ -168,19 +172,10 @@ pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, 
         if built {
             realized += 1;
         }
-        cap_ids.insert(c.id);
-    }
-    let mut assured: HashSet<String> = HashSet::new();
-    for v in view.records_of_type(names::record::VERIFICATION)? {
-        let v = v?;
-        if text(&v.properties, "status") != Some("passing") {
-            continue;
+        if stands.is_checked(&c.id)? {
+            assured += 1;
         }
-        for l in out_of(view, &v.id, names::link::VERIFIES)? {
-            if cap_ids.contains(&l.to) {
-                assured.insert(l.to);
-            }
-        }
+        caps += 1;
     }
     let (couplings, declared) = seam_sets(view)?;
     let covered = couplings.intersection(&declared).count();
@@ -193,7 +188,6 @@ pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, 
             deployed += 1;
         }
     }
-    let caps = cap_ids.len();
     let measured: [(usize, usize); 7] = [
         (confirmed, live),
         (
@@ -203,7 +197,7 @@ pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, 
         (allocated, caps),
         (covered, couplings.len()),
         (realized, caps),
-        (assured.len(), caps),
+        (assured, caps),
         (deployed, releases),
     ];
     let bands: Vec<MaturityBand> = BANDS

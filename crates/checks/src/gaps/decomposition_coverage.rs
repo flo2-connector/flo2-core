@@ -6,7 +6,7 @@
 //! detailed design 7, choice C1, a named difference).
 
 use super::common::name_of;
-use super::delivery::{Deliveries, decomposed_children};
+use super::delivery::Deliveries;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -35,7 +35,10 @@ impl Check for DecompositionCoverage {
         let deliveries = Deliveries::of(view, Some(views));
         let mut found = Vec::new();
         for parent in live_records(view, views, names::record::REQUIREMENT)? {
-            let children = decomposed_children(view, &parent.id)?;
+            // A withdrawn piece is not needed for the whole, so what the ones that stand leave out is asked again: the
+            // finding's id is made of them.
+            let pieces = deliveries.pieces(&parent.id)?;
+            let children = pieces.stand;
             if children.is_empty() {
                 continue;
             }
@@ -76,13 +79,21 @@ impl Check for DecompositionCoverage {
                 3,
                 format!(
                     "Requirement carrying incoming DECOMPOSES edge(s), with no coverage answer on record: {} <- {}. \
-                     Rolled-up delivery: {}.",
+                     Rolled-up delivery: {}.{}",
                     parent.id,
                     children.join(", "),
                     if delivered {
                         "delivered"
                     } else {
                         "not yet delivered"
+                    },
+                    if pieces.withdrawn.is_empty() {
+                        String::new()
+                    } else {
+                        format!(
+                            " An accepted decision withdrew the rest of the split, which the whole no longer needs: {}.",
+                            pieces.withdrawn.join(", ")
+                        )
                     }
                 ),
             ));

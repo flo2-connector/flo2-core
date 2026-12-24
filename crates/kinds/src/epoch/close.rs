@@ -34,7 +34,7 @@
 //! names `set_epoch_status`; and an item still owed in an increment that arrived is moved with a `draw_edges` item
 //! `schedule_for`, where reflow2 names the tool `schedule_for`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use graph::{Expect, Properties, Record, Value, Writer};
 use schema::names;
@@ -86,12 +86,14 @@ pub struct LeftoverAnswer {
 
 /// What is scheduled for an increment and not finished, as `checks` reads it (reflow2's `Unfinished`): each
 /// unfinished item as its type, its id and its claim's modality, and how many scheduled items need no answer
-/// because they are delivered or are withdrawn questions.
+/// because they are delivered or were withdrawn: a question by its status, and any item by an accepted decision.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Unfinished {
     pub items: Vec<(String, String, String)>,
     pub delivered: usize,
     pub withdrawn: usize,
+    /// Which of the withdrawn an accepted decision has withdrawn, by id; the others are withdrawn questions.
+    pub by_a_decision: BTreeSet<String>,
     /// Which of the unfinished items would be delivered if what satisfies them were all of it, and nobody has said so
     /// (flo2-core's own reading; interface 10, section 8).
     pub not_said: Vec<String>,
@@ -303,13 +305,18 @@ pub fn close(
             continue;
         }
         if !owed.contains_key(id) {
-            problems.push(if scheduled_here.contains(id) {
+            problems.push(if !scheduled_here.contains(id) {
+                format!("'{id}' is not scheduled for '{epoch_id}'")
+            } else if unfinished.by_a_decision.contains(id) {
+                format!(
+                    "'{id}' is scheduled for '{epoch_id}' but was withdrawn by an accepted decision, so there is \
+                     nothing to answer for it; leave it out"
+                )
+            } else {
                 format!(
                     "'{id}' is scheduled for '{epoch_id}' but is not unfinished (it is delivered, or a withdrawn \
                      question), so there is nothing to answer for it; leave it out"
                 )
-            } else {
-                format!("'{id}' is not scheduled for '{epoch_id}'")
             });
             continue;
         }
@@ -712,6 +719,7 @@ mod tests {
             delivered: 0,
             not_said: Vec::new(),
             withdrawn: 0,
+            by_a_decision: BTreeSet::new(),
         }
     }
 
