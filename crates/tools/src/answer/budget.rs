@@ -72,8 +72,8 @@ const PROSE_RUNGS: [usize; 6] = [4000, 2000, 800, 240, 120, 0];
 /// keep a COMPLETE list while dropping the prose hanging off it. Without the
 /// floor, trimming to 0 would blank every type name in `describe_schema` and
 /// leave a vocabulary of `…` — complete in shape and empty of content, which is
-/// the quiet-answer failure in its purest form. Measured: reflow2's longest id
-/// is well under this, and a `sha256:` hash is 71.
+/// the quiet-answer failure in its purest form. A `sha256:` hash is 71. An id can
+/// be longer than this, and is kept by [`names_a_record`].
 pub(crate) const NEVER_TRIM_BELOW: usize = 80;
 
 /// Serialized size of a value, in characters — the same measure every budget
@@ -234,14 +234,36 @@ fn held_to_a_share(part: Value, share: usize, tool: &str, design: &str) -> Value
 ///
 /// Keys are preserved because they are structure rather than prose: a reader
 /// who gets `statement` back as `stat…` cannot tell what was withheld from
-/// what was never there. Short strings are left alone, which is what keeps ids
-/// intact — every id convention in this design (`req:`, `cap:`, `sha256:…`) is
-/// far below the shortest rung.
+/// what was never there. Short strings are left alone, and so is an id of any
+/// length, by its field or by its shape: cut, it names no record, and a reader
+/// can open nothing by it. reflow2 cuts one over [`NEVER_TRIM_BELOW`]
+/// characters, and of flo2's own 3,638 records 861 have a longer one (measured
+/// 2026-12-24).
 fn truncate_prose(v: &Value, limit: usize, cut: &mut usize) -> Value {
+    truncate_prose_of("", v, limit, cut)
+}
+
+/// Whether a field of this name holds ids: `id`, `node_id`, `affected_ids`.
+fn holds_ids(field: &str) -> bool {
+    matches!(field, "id" | "ids") || field.ends_with("_id") || field.ends_with("_ids")
+}
+
+/// Whether a text is shaped as an id is, whatever field it is in (an edge's `from`, a list of `seeds`): one word of plain
+/// characters with a `:` in it. A longer one than any id is data written with no space, such as a value kept as JSON.
+fn names_a_record(text: &str) -> bool {
+    text.len() <= 512
+        && text.contains(':')
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_graphic() && !matches!(b, b'"' | b'{' | b'['))
+}
+
+/// The same for the value of the field `field`; a list's entries are of the field the list is in.
+fn truncate_prose_of(field: &str, v: &Value, limit: usize, cut: &mut usize) -> Value {
     match v {
         Value::String(s) => {
             let n = s.chars().count();
-            if n > limit && n > NEVER_TRIM_BELOW {
+            if n > limit && n > NEVER_TRIM_BELOW && !holds_ids(field) && !names_a_record(s) {
                 *cut += 1;
                 let kept: String = s.chars().take(limit).collect();
                 Value::String(format!("{kept}…"))
@@ -249,10 +271,14 @@ fn truncate_prose(v: &Value, limit: usize, cut: &mut usize) -> Value {
                 v.clone()
             }
         }
-        Value::Array(a) => Value::Array(a.iter().map(|x| truncate_prose(x, limit, cut)).collect()),
+        Value::Array(a) => Value::Array(
+            a.iter()
+                .map(|x| truncate_prose_of(field, x, limit, cut))
+                .collect(),
+        ),
         Value::Object(o) => Value::Object(
             o.iter()
-                .map(|(k, x)| (k.clone(), truncate_prose(x, limit, cut)))
+                .map(|(k, x)| (k.clone(), truncate_prose_of(k, x, limit, cut)))
                 .collect(),
         ),
         _ => v.clone(),
@@ -707,7 +733,7 @@ fn bound_reply_rungs(
 /// floor of one row each.
 ///
 /// The same rules as everywhere here: numbers and ids are never touched (a
-/// string under [`NEVER_TRIM_BELOW`] survives every rung, and a row is dropped
+/// string under [`NEVER_TRIM_BELOW`] survives every rung, an id of any length does, and a row is dropped
 /// whole, never thinned), no list is emptied (a floor of one row), and the
 /// `budget` block says which prose was cut, which rows were withheld
 /// (`lists_shortened: [{path, shown, total}]`) and how to see the rest. The
@@ -1195,6 +1221,35 @@ mod tests {
 
     fn long(n: usize) -> String {
         "x".repeat(n)
+    }
+
+    /// An id of any length is whole in every reply that is shortened, by its field or by its shape; prose is cut as it was,
+    /// and so is data written with no space.
+    #[test]
+    fn an_id_of_any_length_is_never_cut() {
+        let id = format!("ver:{}", "a-long-id-".repeat(14));
+        let odd = format!("un nom {}", "\u{e9}t\u{e9} ".repeat(20));
+        let data = format!("{{\"a\":\"{}\"}}", long(300));
+        let row = json!({"from": id, "node_id": odd, "affected_ids": [id, odd], "why": "It holds. ".repeat(40),
+            "value": data, "digest": long(300)});
+        let reply = json!({"seeds": [id], "items": [row], "said": "It holds. ".repeat(400)});
+        let shortened = [
+            bound_reply(reply.clone(), 1_500, "hint"),
+            bound_reply_list_first(reply.clone(), 1_500, "items", &[], "hint"),
+        ];
+        for out in shortened {
+            assert_eq!(out["budget"]["applied"], true, "{out}");
+            let kept = &out["items"][0];
+            assert_eq!((&out["seeds"][0], &kept["from"]), (&json!(id), &json!(id)));
+            assert_eq!(
+                (&kept["node_id"], &kept["affected_ids"]),
+                (&json!(odd), &json!([id, odd]))
+            );
+            for cut in ["why", "value", "digest"] {
+                let text = kept[cut].as_str().unwrap();
+                assert!(text.ends_with('\u{2026}'), "{cut}: {text}");
+            }
+        }
     }
 
     #[test]
