@@ -191,7 +191,7 @@ rules need, which snapshot holds which earlier content; it is added when the rul
 | Any write drops every derived result, and the next call rebuilds it by a full scan | each result is moved forward by the list of changes | interface 5, section 7 |
 | A derived result can be read while a batch is half written | a result is as of a commit and arrives with the view | interface 5, section 7 |
 | The discontinued mark scans every decision; keeping earlier content scans every snapshot | both read a derived result | interface 4, section 8 |
-| A search hit's linked records cost about 27 link scans for each hit | `search` reads them from `views` | interface 5, section 7 |
+| A search hit's linked records cost about 27 link scans for each hit | kept, decided on 2026-12-24: `search` asks `views` for them, 28 reads each narrowed by its key | interface 5, section 7 |
 
 ## 6. Decided by the owner
 

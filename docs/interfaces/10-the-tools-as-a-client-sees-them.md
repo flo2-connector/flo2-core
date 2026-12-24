@@ -353,7 +353,7 @@ Decided on 2026-12-02:
 - **The reply has one shape for every client**: data and one sentence of text. It is not shaped by the client's
   name.
 - **Hints are kept.** At most three, in a block at the end of the reply, with their names in the notes beside the
-  content, as in reflow2. A handler returns them as data (interface 7, section 8). About 58 of reflow2's server
+  content, as in reflow2, read off the finished reply (interface 7, section 8). About 58 of reflow2's server
   tests of kept tools touch them.
 - **Lessons are not added to tool descriptions, to start.** The tool list is fixed when the program is built
   (section 8), and a list fixed at build cannot carry text read from a design. About 11 reflow2 tests become

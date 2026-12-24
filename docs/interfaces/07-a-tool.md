@@ -191,9 +191,9 @@ What it reads is set out in [detailed design 12](../detailed-design/12-callpath.
 
 Decided on 2026-12-02:
 
-- **Hints are kept, and a handler returns them as data.** In reflow2 a handler's reply carries fields that the
-  step after it turns into hints, so the reply is walked a second time. Here a handler returns its hints beside
-  the reply, as data, and stage 9 chooses which to attach.
+- **Hints are kept.** They are read off the fields of the finished reply, which is walked once for them, as in
+  reflow2, and stage 9 chooses which to attach. Decided on 2026-12-19 while it was built, in place of the plan of
+  2026-12-02 that a handler returns them as data ([detailed design 11](../detailed-design/11-tools.md)).
 - **A check-only call starts as an ordinary batch.** A check-only batch is discarded, so it could run on a view
   with a private batch on top and never make a writer wait. Whether it should is decided by measurement.
 - **Each stage reads the arguments once** (rule 11).

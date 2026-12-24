@@ -187,7 +187,7 @@ a record's times, as a wording changed and changed back does, is a commit with n
 | A derived result can be read while a batch is half written | derived results are as of a commit, and swap in with the view | section 2 |
 | The text index is committed on every write outside a batch, and before a search inside one | the index follows behind and catches up when a search needs it | section 8 |
 | The text index is trusted at open only if a marker written at close matches; otherwise it is rebuilt by scanning | the lists not yet confirmed are replayed; no marker | section 2, the text index's marker |
-| A search hit's linked records cost about 27 link scans per hit | `search` reads them from `views`, which is as of the same commit | section 8 |
+| A search hit's linked records cost about 27 link scans per hit | kept, decided on 2026-12-24: `search` asks `views` for them as of the same commit, 14 link types both ways, each read narrowed by its key | section 8 |
 
 ## 8. Decided by the owner, and not decided
 
