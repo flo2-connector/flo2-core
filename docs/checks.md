@@ -518,6 +518,35 @@ the program with a test. None changes an answer.
    there. They now say first that they will ask for nearly every link, and the view reads them once: alone on the
    largest design, `detect_gaps` went from 1.1 seconds to 0.6 and `loop_status` from 2.0 to 1.0.
 
+**What was still dear, and what was done the same day.** With processors held to a slower box than the rehearsal's,
+four processors with 72% of their time taken, the same calls did not hold their limits: the program asked for more
+than was left. Sampled there, the centrality measure was 35% of all the processor time it used, `loop_status` 22%, and
+the rest of `propagate_from` 7%. None of what follows changes an answer: the same writes made in the program before and
+after, on the 25 made-up designs, with every report asked of both after each write, gave the same replies but for the
+times of the clock.
+
+6. **What a view holds is carried from commit to commit**, records as well as links, decoded ([detailed design
+   3](detailed-design/03-graph.md), section 6). It was the links' bytes, for one view, and nearly every reading of the
+   whole design comes after a write. `propagate_from` says that it will ask for everything, too.
+7. **The centrality measure takes half the processor time**, with the same bits ([detailed design
+   4](detailed-design/04-views.md), section 6): neighbours are kept as sets, and a record linked to one other has the
+   walk of that one.
+8. **A link that says nothing of itself is judged against the schema once** for its type and the types it joins, in the
+   check of stored records and links.
+
+Three minutes of the load on the processors so held, on designs made afresh, 3,900 calls each, no other job on the
+machine:
+
+| | Before | After |
+|---|---:|---:|
+| Processor time used, seconds | 163.6 | 87.3 |
+| `propagate_from`, 95%, limit 5 seconds | 25.7 | 4.7 |
+| `loop_status`, 95%, limit 5 seconds | 19.3 | 1.7 |
+| `detect_gaps`, 95%, limit 5 seconds | 8.8 | 1.0 |
+| Calls with a limit that were within it | 90.8% | 98.1% |
+| Memory at its highest, as docker shows it | 589 MiB | 578 MiB |
+| The pass mark | not met | met |
+
 **The rehearsal: the pass mark is met with 64 designs open, in every setting, in 1 GiB of memory too. With 8 open it
 is at the edge: met once and not met once.** The test machine has four cores of two threads each. "Held to the box"
 is four processors, one on each core, with the other thread of each core busy with something else for six tenths of
