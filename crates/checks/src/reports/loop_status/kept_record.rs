@@ -8,16 +8,18 @@
 //!
 //! Drawn from reflow2 0.105.0's `kept_record.rs` (`CALC_RECORD_SUFFIX`, `artifact_ids_in`, `location_path`,
 //! `records_of_check`, `record_has_drifted`, `check_is_computed`, `computed_with_a_kept_record`). No file is opened:
-//! only the records' properties are read. Every Artifact is read, a withdrawn one included, as reflow2's scan
-//! reads them.
+//! only the records' properties are read. A withdrawn Artifact is no check's record (the
+//! owner's word of 2026-12-23), where reflow2's scan reads it as one.
 
 use schema::names;
 use std::collections::{BTreeMap, HashMap};
 
 use graph::{Properties, Reader, Value};
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of};
+use crate::gaps::stands::Stands;
 
 /// The ending of a calculator's record.
 pub(crate) const CALC_RECORD_SUFFIX: &str = ".calc.json";
@@ -73,6 +75,7 @@ pub(crate) fn artifacts_by_location(view: &dyn Reader) -> Result<ByLocation, Che
 
 fn records_of_check(
     view: &dyn Reader,
+    views: &dyn Kept,
     check_id: &str,
     check: &Properties,
     by_location: &mut Option<ByLocation>,
@@ -111,21 +114,24 @@ fn records_of_check(
     }
     let mut out = Vec::with_capacity(named.len());
     for id in named.into_keys() {
+        if views.is_withdrawn(&id)? {
+            continue;
+        }
         let Some(a) = view.record(names::record::ARTIFACT, &id)? else {
             continue;
         };
         out.push(CheckRecord {
             location: str_prop(&a.properties, "location").map(str::to_string),
             pinned: str_prop(&a.properties, "checksum").is_some(),
-            drifted: record_has_drifted(view, &id)?,
+            drifted: record_has_drifted(Stands::of(view, Some(views)), &id)?,
         });
     }
     Ok(out)
 }
 
-fn record_has_drifted(view: &dyn Reader, artifact_id: &str) -> Result<bool, ChecksError> {
-    for l in into(view, artifact_id, names::link::DEPENDS_ON)? {
-        let Some(d) = view.record(names::record::DRIFT_EVENT, &l.from)? else {
+fn record_has_drifted(stands: Stands<'_>, artifact_id: &str) -> Result<bool, ChecksError> {
+    for from in stands.far_ends(artifact_id, names::link::DEPENDS_ON)?.stand {
+        let Some(d) = stands.view().record(names::record::DRIFT_EVENT, &from)? else {
             continue;
         };
         let resolved = d
@@ -156,11 +162,12 @@ fn check_is_computed(props: &Properties, records: &[CheckRecord]) -> bool {
 /// check with no Artifact id in its location has asked for them, so they are read once for a call.
 pub(crate) fn computed_with_a_kept_record(
     view: &dyn Reader,
+    views: &dyn Kept,
     check_id: &str,
     props: &Properties,
     by_location: &mut Option<ByLocation>,
 ) -> Result<bool, ChecksError> {
-    let records = records_of_check(view, check_id, props, by_location)?;
+    let records = records_of_check(view, views, check_id, props, by_location)?;
     Ok(check_is_computed(props, &records) && records.iter().any(|r| r.pinned && !r.drifted))
 }
 

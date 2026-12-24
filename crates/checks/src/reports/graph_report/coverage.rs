@@ -7,9 +7,10 @@
 //! concludes is counted through its satisfying and decomposing links only, as every other one is: reflow2 reads the
 //! step's rule instead, which needs the evaluator (detailed design 7, choice C1).
 //!
-//! What an accepted decision has withdrawn is in none of these counts, neither among what is counted nor among what it is
-//! counted of (the owner's word of 2026-12-23); reflow2 counts it as any other, but for one reading of delivery. In the
-//! certainty of the requirements, whose four counts are every requirement, it is among those decided out.
+//! What an accepted decision has withdrawn is in none of these counts, neither among what is counted nor among what
+//! it is counted of (the owner's word of 2026-12-23); reflow2 counts it as any other, but for one reading of
+//! delivery. Neither is a requirement marked `dropped`. In the certainty of the requirements, whose four counts are
+//! every requirement, both are among those decided out.
 
 use graph::Reader;
 use schema::names;
@@ -17,9 +18,10 @@ use serde::Serialize;
 use views::Kept;
 
 use crate::ChecksError;
-use crate::gaps::common::{into, out_of, text};
+use crate::gaps::common::{into, text};
 use crate::gaps::delivery::{Deliveries, Standing};
 use crate::gaps::stands::Stands;
+use crate::gaps::unrealized_capabilities::a_component_says_it_is_built;
 use crate::shared::live_records;
 
 /// How firmly the requirements stand, from each one's status and provenance (reflow2's `CertaintyBreakdown`).
@@ -184,8 +186,8 @@ pub(crate) fn verification_coverage(
             }
             continue;
         }
-        for l in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
-            if stands.is_checked(&l.to)? {
+        for part in stands.near_ends(&cap.id, names::link::ALLOCATED_TO)?.stand {
+            if stands.is_checked(&part)? {
                 v.capabilities_component_verified += 1;
                 break;
             }
@@ -198,20 +200,6 @@ pub(crate) fn verification_coverage(
         }
     }
     Ok(v)
-}
-
-/// Whether a component the capability is allocated to is marked realized or verified (reflow2's
-/// `owner_claims_built`).
-fn owner_claims_built(view: &dyn Reader, cap: &str) -> Result<bool, ChecksError> {
-    for l in out_of(view, cap, names::link::ALLOCATED_TO)? {
-        if view
-            .record(names::record::COMPONENT, &l.to)?
-            .is_some_and(|c| matches!(text(&c.properties, "status"), Some("realized" | "verified")))
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 /// The realization coverage (reflow2's `realization_coverage`).
@@ -229,7 +217,7 @@ pub(crate) fn realization_coverage(
         c.capabilities += 1;
         if stands.is_built(&cap.id)? {
             c.realized += 1;
-        } else if owner_claims_built(view, &cap.id)? {
+        } else if a_component_says_it_is_built(stands, &cap.id)? {
             c.built_but_unmodelled += 1;
         }
     }
@@ -257,11 +245,8 @@ pub(crate) fn delivery_coverage(
     let deliveries = Deliveries::of(view, Some(views));
     for req in view.records_of_type(names::record::REQUIREMENT)? {
         let req = req?;
-        if text(&req.properties, "status").unwrap_or("proposed") == "dropped" {
-            continue;
-        }
         let standing = deliveries.standing(&req.id)?;
-        if standing == Standing::Withdrawn {
+        if matches!(standing, Standing::NotWanted(_)) {
             continue;
         }
         d.requirements += 1;
@@ -292,7 +277,7 @@ pub(crate) fn delivery_coverage(
                 d.in_part += 1;
                 continue;
             }
-            Standing::Not | Standing::Withdrawn => continue,
+            Standing::Not | Standing::NotWanted(_) => continue,
         };
         if text(&req.properties, "provenance").unwrap_or("authored") == "inferred" {
             d.inferred_only += 1;

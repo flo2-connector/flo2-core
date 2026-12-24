@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 
 use graph::{ById, Link, Properties, Reader, Record, Value};
 
+use super::stands::Stands;
 use crate::check::ChecksError;
 
 /// A text property, when it is text.
@@ -93,14 +94,15 @@ pub fn links_of_type(view: &dyn Reader, link_type: &str) -> Result<Vec<Link>, Ch
 }
 
 /// Whether an accepted ruling declares the record's unattached or unsatisfied state deliberate: a GOVERNED_BY with
-/// `ruling: parks` to an accepted decision (reflow2's `is_parked`).
+/// `ruling: parks` to an accepted decision that was not itself withdrawn (reflow2's `is_parked`, which does not ask).
 pub fn is_parked(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     for l in out_of(view, id, names::link::GOVERNED_BY)? {
         if text(&l.properties, "ruling") != Some("parks") {
             continue;
         }
-        if let Some(d) = view.record(names::record::DECISION, &l.to)?
-            && text(&d.properties, "status") == Some("accepted")
+        if Stands::of(view, None)
+            .decision_reading(&l.to, "accepted")?
+            .is_some()
         {
             return Ok(true);
         }
@@ -108,13 +110,10 @@ pub fn is_parked(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     Ok(false)
 }
 
-/// Whether a step of reasoning concludes the record (reflow2's `is_concluded`).
+/// Whether a step of reasoning that stands concludes the record (reflow2's `is_concluded`, which takes any step).
 pub fn is_concluded(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
-    Ok(view
-        .links_in(id, Some(names::link::CONCLUDES))?
-        .next()
-        .transpose()?
-        .is_some())
+    let steps = Stands::of(view, None).far_ends(id, names::link::CONCLUDES)?;
+    Ok(!steps.stand.is_empty())
 }
 
 /// A text property trimmed, when it is text and not empty (`frontier.rs`'s `prop`).
@@ -138,14 +137,22 @@ pub struct Deferral {
     pub since: Option<String>,
 }
 
-/// Every open deferral, oldest first, then by id: each TemporalFact of `fact_type` `deferred_derivation` with no
-/// `valid_to` and nothing INVALIDATING it, a withdrawn one included, as reflow2's scan reads them (reflow2's
-/// `open_deferrals`).
-pub fn open_deferrals(view: &dyn Reader) -> Result<Vec<Deferral>, ChecksError> {
+/// Every open deferral, oldest first, then by id: each TemporalFact that [`is_open_deferral`] answers for, of a
+/// subject that is wanted (reflow2's `open_deferrals`, which reads a withdrawn marker, and one of a withdrawn record,
+/// as open).
+pub(crate) fn open_deferrals(stands: Stands<'_>) -> Result<Vec<Deferral>, ChecksError> {
     let mut out = Vec::new();
-    for n in view.records_of_type(names::record::TEMPORAL_FACT)? {
+    for n in stands
+        .view()
+        .records_of_type(names::record::TEMPORAL_FACT)?
+    {
         let n = n?;
-        if !is_open_deferral(view, &n)? {
+        if !is_open_deferral(stands, &n)? {
+            continue;
+        }
+        if let Some(subject) = trimmed(&n.properties, "subject_id")
+            && stands.not_wanted(subject)?.is_some()
+        {
             continue;
         }
         let prop = |k: &str| trimmed(&n.properties, k).map(str::to_string);
@@ -163,20 +170,17 @@ pub fn open_deferrals(view: &dyn Reader) -> Result<Vec<Deferral>, ChecksError> {
 }
 
 /// Whether one TemporalFact is an open deferral marker: its `fact_type` reads `deferred_derivation`, it holds no
-/// `valid_to`, and no INVALIDATES link ends at it. The link is asked only of a fact the two properties leave open.
-/// What an open deferral is, said once: [`open_deferrals`] asks it of every fact, and [`under_open_deferral`] of
-/// the facts that name one record.
-pub fn is_open_deferral(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError> {
+/// `valid_to`, no INVALIDATES link from a record that stands ends at it, and no accepted decision has withdrawn it. The
+/// links are asked only of a fact the two properties leave open. What an open deferral is, said once:
+/// [`open_deferrals`] asks it of every fact, and [`under_open_deferral`] of the facts that name one record.
+pub(crate) fn is_open_deferral(stands: Stands<'_>, fact: &Record) -> Result<bool, ChecksError> {
     if trimmed(&fact.properties, "fact_type") != Some("deferred_derivation")
         || trimmed(&fact.properties, "valid_to").is_some()
     {
         return Ok(false);
     }
-    Ok(view
-        .links_in(&fact.id, Some(names::link::INVALIDATES))?
-        .next()
-        .transpose()?
-        .is_none())
+    let ended_by = stands.far_ends(&fact.id, names::link::INVALIDATES)?;
+    Ok(ended_by.stand.is_empty() && !stands.is_withdrawn(&fact.id)?)
 }
 
 /// The record a TemporalFact is about, read as a deferral's subject is read: its `subject_id` with the spaces
@@ -202,7 +206,7 @@ pub fn under_open_deferral(view: &dyn Reader, id: &str) -> Result<bool, ChecksEr
     }
     let named = Value::String(id.to_string());
     for fact in view.records_by_property(names::record::TEMPORAL_FACT, "subject_id", &named)? {
-        if is_open_deferral(view, &fact?)? {
+        if is_open_deferral(Stands::of(view, None), &fact?)? {
             return Ok(true);
         }
     }
@@ -211,8 +215,8 @@ pub fn under_open_deferral(view: &dyn Reader, id: &str) -> Result<bool, ChecksEr
 
 /// The records under an open deferral, which the checks about intent leave alone (reflow2's
 /// `deferred_subjects`).
-pub fn deferred_subjects(view: &dyn Reader) -> Result<BTreeSet<String>, ChecksError> {
-    Ok(open_deferrals(view)?
+pub(crate) fn deferred_subjects(stands: Stands<'_>) -> Result<BTreeSet<String>, ChecksError> {
+    Ok(open_deferrals(stands)?
         .into_iter()
         .map(|d| d.subject_id)
         .filter(|s| !s.is_empty())
@@ -245,11 +249,14 @@ pub fn linked_either_way(
             .is_some())
 }
 
-/// The alternatives a decision holds open: the Artifacts GOVERNED_BY it, by id (reflow2's `alternatives_for`).
+/// The alternatives a decision holds open: the Artifacts GOVERNED_BY it, by id (reflow2's `alternatives_for`), but for
+/// those an accepted decision has withdrawn.
 pub fn alternatives_for(view: &dyn Reader, decision_id: &str) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
     for l in into(view, decision_id, names::link::GOVERNED_BY)? {
-        if view.record(names::record::ARTIFACT, &l.from)?.is_some() {
+        if view.record(names::record::ARTIFACT, &l.from)?.is_some()
+            && !Stands::of(view, None).is_withdrawn(&l.from)?
+        {
             out.push(l.from);
         }
     }

@@ -86,7 +86,8 @@ pub struct LeftoverAnswer {
 
 /// What is scheduled for an increment and not finished, as `checks` reads it (reflow2's `Unfinished`): each
 /// unfinished item as its type, its id and its claim's modality, and how many scheduled items need no answer
-/// because they are delivered or were withdrawn: a question by its status, and any item by an accepted decision.
+/// because they are delivered, were withdrawn (a question by its status, and any item by an accepted decision), or
+/// are requirements marked `dropped`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Unfinished {
     pub items: Vec<(String, String, String)>,
@@ -94,6 +95,8 @@ pub struct Unfinished {
     pub withdrawn: usize,
     /// Which of the withdrawn an accepted decision has withdrawn, by id; the others are withdrawn questions.
     pub by_a_decision: BTreeSet<String>,
+    /// The scheduled requirements marked `dropped`, by id; none of them is counted in `withdrawn`.
+    pub dropped: BTreeSet<String>,
     /// Which of the unfinished items would be delivered if what satisfies them were all of it, and nobody has said so
     /// (flo2-core's own reading; interface 10, section 8).
     pub not_said: Vec<String>,
@@ -112,8 +115,15 @@ pub struct Closed {
     pub snapshot_id: Option<String>,
     pub delivered: usize,
     pub withdrawn: usize,
+    /// How many of the scheduled requirements were marked `dropped`; absent when none was.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub dropped: usize,
     /// What became of each unfinished item, in the order given.
     pub leftovers: Vec<LeftoverOutcome>,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 /// One unfinished item's recorded fate (reflow2's `LeftoverOutcome`).
@@ -311,6 +321,11 @@ pub fn close(
                 format!(
                     "'{id}' is scheduled for '{epoch_id}' but was withdrawn by an accepted decision, so there is \
                      nothing to answer for it; leave it out"
+                )
+            } else if unfinished.dropped.contains(id) {
+                format!(
+                    "'{id}' is scheduled for '{epoch_id}' but is marked `dropped`, so there is nothing to answer for \
+                     it; leave it out"
                 )
             } else {
                 format!(
@@ -529,6 +544,7 @@ pub fn close(
         snapshot_id,
         delivered: unfinished.delivered,
         withdrawn: unfinished.withdrawn,
+        dropped: unfinished.dropped.len(),
         leftovers: outcomes,
     })
 }
@@ -570,15 +586,18 @@ fn write_close_record(
     if let Some(r) = reason {
         summary.push_str(&format!(": {r}"));
     }
-    let (delivered, withdrawn) = (unfinished.delivered, unfinished.withdrawn);
     summary.push_str(&format!(
-        ". Of what was scheduled for it, {delivered} delivered{}",
-        if withdrawn > 0 {
-            format!(", {withdrawn} withdrawn")
-        } else {
-            String::new()
-        }
+        ". Of what was scheduled for it, {} delivered",
+        unfinished.delivered
     ));
+    for (n, how) in [
+        (unfinished.withdrawn, "withdrawn"),
+        (unfinished.dropped.len(), "marked `dropped`"),
+    ] {
+        if n > 0 {
+            summary.push_str(&format!(", {n} {how}"));
+        }
+    }
     if outcomes.is_empty() {
         summary.push_str("; nothing unfinished.");
     } else {
@@ -720,6 +739,7 @@ mod tests {
             not_said: Vec::new(),
             withdrawn: 0,
             by_a_decision: BTreeSet::new(),
+            dropped: BTreeSet::new(),
         }
     }
 
@@ -901,6 +921,47 @@ mod tests {
                 .to_string()
                 .contains("the plan for 'epoch:spring' is not on the record"),
             "{guarded}"
+        );
+        b.discard();
+    }
+
+    /// What was withdrawn and what was dropped is told in, each by its own word: an answer for either is refused,
+    /// and the record of the close counts it.
+    #[test]
+    fn a_close_answers_for_nothing_that_was_withdrawn_or_dropped_and_says_which_it_was() {
+        let d = farm();
+        let mut b = batch(&d);
+        let told = || Unfinished {
+            items: vec![("Requirement".into(), "req:fence".into(), "expected".into())],
+            withdrawn: 1,
+            by_a_decision: BTreeSet::from(["req:seed".into()]),
+            dropped: BTreeSet::from(["req:plough".into()]),
+            ..Unfinished::default()
+        };
+        for (id, why) in [
+            ("req:seed", "was withdrawn by an accepted decision"),
+            ("req:plough", "is marked `dropped`"),
+        ] {
+            let mut answered = args("deferred");
+            answered.leftovers = vec![answer(id, "stays", None, None)];
+            let words = refusal(close(&mut b, answered, &told()));
+            let expected = format!(
+                "'{id}' is scheduled for 'epoch:spring' but {why}, so there is nothing to answer for it; leave it out"
+            );
+            assert!(words.contains(&expected), "{words}");
+        }
+        let mut answered = args("deferred");
+        answered.leftovers = vec![answer("req:fence", "stays", None, None)];
+        let closed = close(&mut b, answered, &told()).unwrap();
+        assert_eq!((closed.withdrawn, closed.dropped), (1, 1));
+        let record = b.record("ChangeEvent", &closed.change_event_id).unwrap();
+        let summary = record.unwrap().properties["summary"].clone();
+        let Value::String(summary) = summary else {
+            panic!("{summary:?}")
+        };
+        assert!(
+            summary.contains("0 delivered, 1 withdrawn, 1 marked `dropped`; 1 unfinished"),
+            "{summary}"
         );
         b.discard();
     }

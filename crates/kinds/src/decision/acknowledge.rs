@@ -20,6 +20,7 @@ use graph::{Expect, Properties, Value, Writer};
 use schema::names;
 
 use crate::Refused;
+use crate::common::near_match::withdrawing;
 use crate::common::owners_word::{contributor_name_hint, sign_as_approver};
 use crate::common::resolve::first_type_holding;
 
@@ -66,6 +67,25 @@ fn no_such_approver(batch: &dyn Writer, who: &str) -> Result<String, Refused> {
     ))
 }
 
+/// The refusal of an acknowledgement whose id accepted decisions have withdrawn. What is withdrawn counts in no check
+/// (the owner's word of 2026-12-23), and a finding has one acknowledging id, so a second acknowledgement written there
+/// would be reported as made and would answer nothing. It says what to take back, and takes nothing back itself.
+fn would_not_stand(gap_id: &str, id: &str, by: &[String]) -> String {
+    let by = by
+        .iter()
+        .map(|d| format!("`{d}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "Validation error on {}.id: the finding {gap_id} has one acknowledgement, `{id}`, and it is withdrawn: accepted \
+         decision(s) {by} OBSOLETES it, so a second one written there would answer nothing, and it was NOT recorded. If \
+         the finding is fine after all, take the withdrawal back first, on the record: record in a new decision whatever \
+         else {by} decided that still holds, move {by} to `superseded` with set_decision_status, and then acknowledge \
+         the finding again.",
+        names::record::DECISION
+    )
+}
+
 /// Accept one finding: the decision that records why, its governing links and the approver's signature. Answers the
 /// decision's id.
 pub fn record_acknowledgement(
@@ -85,6 +105,10 @@ pub fn record_acknowledgement(
             .map_err(Refused::Refusal)?;
     }
     let id = acknowledgement_id(&ack.gap_id);
+    let by = withdrawing(&*batch, &id)?;
+    if !by.is_empty() {
+        return Err(Refused::Refusal(would_not_stand(&ack.gap_id, &id, &by)));
+    }
     let mut set = Properties::new();
     set.insert(
         "name".into(),
@@ -267,6 +291,76 @@ mod tests {
                     .is_none()
             );
         }
+    }
+
+    /// An acknowledgement that an accepted decision withdrew answers nothing, and a second one under the one id a
+    /// finding has would answer nothing either: it is refused, says what to take back, and writes nothing. Once the
+    /// withdrawal is taken back the finding is acknowledged again.
+    #[test]
+    fn a_second_acknowledgement_is_refused_while_the_first_is_withdrawn() {
+        let d = design();
+        let mut b = batch(&d, WriterFacts::nobody("a test"));
+        let ack = acknowledgement(1, None);
+        let id = record_acknowledgement(&mut b, &ack).unwrap();
+        let words = |status: &str| {
+            Properties::from_iter(
+                [
+                    ("name", "It is not fine"),
+                    ("decision", "The review was wrong."),
+                    ("status", status),
+                ]
+                .map(|(k, v)| (k.to_string(), Value::String(v.into()))),
+            )
+        };
+        let decision = names::record::DECISION;
+        let put = |b: &mut StandInBatch, status: &str| {
+            b.put_record(decision, "dec:wrong", words(status), Expect::Either)
+                .unwrap();
+        };
+        put(&mut b, "proposed");
+        let obsoletes = names::link::OBSOLETES;
+        b.put_link(
+            obsoletes,
+            decision,
+            "dec:wrong",
+            decision,
+            &id,
+            Properties::new(),
+        )
+        .unwrap();
+        // A decision that is only proposed withdraws nothing.
+        assert_eq!(record_acknowledgement(&mut b, &ack).unwrap(), id);
+
+        put(&mut b, "accepted");
+        let again = Acknowledge {
+            reason: "Fine after all.".into(),
+            ..acknowledgement(1, None)
+        };
+        let words = refusal(record_acknowledgement(&mut b, &again));
+        for said in [
+            id.as_str(),
+            "`dec:wrong` OBSOLETES it",
+            "set_decision_status",
+        ] {
+            assert!(words.contains(said), "{words}");
+        }
+        let kept = |b: &StandInBatch| {
+            let of = b.record(decision, &id).unwrap().unwrap().properties;
+            of.get("rationale")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        };
+        assert_eq!(
+            kept(&b).as_deref(),
+            Some("Judged fine."),
+            "nothing is written over"
+        );
+        // Another finding is acknowledged as before.
+        record_acknowledgement(&mut b, &acknowledgement(2, None)).unwrap();
+
+        put(&mut b, "superseded");
+        assert_eq!(record_acknowledgement(&mut b, &again).unwrap(), id);
+        assert_eq!(kept(&b).as_deref(), Some("Fine after all."));
     }
 
     #[test]

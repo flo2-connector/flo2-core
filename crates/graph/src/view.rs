@@ -264,6 +264,22 @@ pub trait Reader: fmt::Debug {
         value: &Value,
     ) -> Result<Stream<'_, Record>, GraphError>;
 
+    /// Whether the record `id` of a type is there and its indexed property holds this value. For a reader that asks
+    /// one thing of a record and must not read it where the answer is no.
+    ///
+    /// A view answers from the one index key that says so: one stored item where it is there, and none where it is
+    /// not. A reader that does not say otherwise reads the record; a batch does, since it reads its own writes.
+    fn holds_value(
+        &self,
+        record_type: &str,
+        id: &str,
+        property: &str,
+        value: &Value,
+    ) -> Result<bool, GraphError> {
+        let record = self.record(record_type, id)?;
+        Ok(record.is_some_and(|r| r.properties.get(property) == Some(value)))
+    }
+
     /// A record's stamps, or `None` when there is no such record.
     fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError>;
 
@@ -1019,6 +1035,22 @@ impl<'a> Ctx<'a> {
         })))
     }
 
+    /// Whether one record's indexed property holds a value, from its index key alone ([`Reader::holds_value`]).
+    /// Only a view of the store asks this way: a batch's own writes are not in the index yet.
+    pub(crate) fn holds_value(
+        &self,
+        record_type: &str,
+        id: &str,
+        property: &str,
+        value: &Value,
+    ) -> Result<bool, GraphError> {
+        self.count(ReadKind::RecordsByProperty);
+        check_id(id)?;
+        let mut key = self.layout.asked_index(record_type, property, value)?;
+        key.extend_from_slice(id.as_bytes());
+        Ok(self.src.fetch(Space::Index, &key)?.is_some())
+    }
+
     pub(crate) fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError> {
         self.count(ReadKind::Stamps);
         let code = self.layout.record_code(record_type)?;
@@ -1519,6 +1551,16 @@ impl Reader for View {
         value: &Value,
     ) -> Result<Stream<'_, Record>, GraphError> {
         self.ctx().records_by_property(record_type, property, value)
+    }
+
+    fn holds_value(
+        &self,
+        record_type: &str,
+        id: &str,
+        property: &str,
+        value: &Value,
+    ) -> Result<bool, GraphError> {
+        self.ctx().holds_value(record_type, id, property, value)
     }
 
     fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError> {

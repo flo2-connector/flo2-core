@@ -11,6 +11,7 @@ use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::common::{component_label, into, out_of};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -33,15 +34,21 @@ fn pair(a: &str, b: &str) -> (String, String) {
 }
 
 /// The component pairs coupled by DEPENDS_ON, and those an Interface declares (one provides it, the other consumes
-/// it): reflow2's `seam_sets` at no altitude. Every record counts, withdrawn or not, as reflow2's `scan_nodes` reads.
+/// it): reflow2's `seam_sets` at no altitude, which counts every record. Here a withdrawn part couples nothing and a
+/// withdrawn Interface declares nothing (the owner's word of 2026-12-23). A pair declared with a withdrawn part in it
+/// stays among the declared, where no caller finds it: each looks there for a coupled pair.
 #[allow(clippy::type_complexity)]
 pub(crate) fn seam_sets(
-    view: &dyn graph::Reader,
+    stands: Stands<'_>,
 ) -> Result<(BTreeSet<(String, String)>, BTreeSet<(String, String)>), ChecksError> {
     let mut provided: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut consumed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let view = stands.view();
     for i in view.records_of_type(names::record::INTERFACE)? {
         let i = i?;
+        if stands.is_withdrawn(&i.id)? {
+            continue;
+        }
         for l in into(view, &i.id, names::link::PROVIDES)? {
             provided.entry(i.id.clone()).or_default().insert(l.from);
         }
@@ -64,8 +71,14 @@ pub(crate) fn seam_sets(
     let mut couplings = BTreeSet::new();
     for c in view.records_of_type(names::record::COMPONENT)? {
         let c = c?;
+        if stands.is_withdrawn(&c.id)? {
+            continue;
+        }
         for l in out_of(view, &c.id, names::link::DEPENDS_ON)? {
-            if l.to != c.id && view.record(names::record::COMPONENT, &l.to)?.is_some() {
+            if l.to != c.id
+                && view.record(names::record::COMPONENT, &l.to)?.is_some()
+                && !stands.is_withdrawn(&l.to)?
+            {
                 couplings.insert(pair(&c.id, &l.to));
             }
         }
@@ -88,7 +101,7 @@ impl Check for UndeclaredSeams {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let view = reading.view;
-        let (couplings, declared) = seam_sets(view)?;
+        let (couplings, declared) = seam_sets(Stands::of(view, Some(reading.views)))?;
         if couplings.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }

@@ -9,6 +9,7 @@
 use super::common::{into, is_parked, name_of, out_of, text};
 use super::delivery::Deliveries;
 use super::fix_sweep::{asserts_a_link, finding_is_closed, type_of};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -22,17 +23,19 @@ use schema::names;
 pub(crate) struct DecisionOvertakenByPromotion;
 
 /// Whether a finding has arrived: closed, answered by a change or an accepted decision, or led on to a decision, a
-/// change or a requirement (reflow2's `finding_arrival`).
-fn finding_arrived(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError> {
-    if finding_is_closed(view, fact)? {
+/// change or a requirement (reflow2's `finding_arrival`). What was withdrawn or dropped answers nothing and is
+/// nothing it led to.
+pub(crate) fn finding_arrived(stands: Stands<'_>, fact: &Record) -> Result<bool, ChecksError> {
+    let view = stands.view();
+    if finding_is_closed(stands, fact)? {
         return Ok(true);
     }
     for l in into(view, &fact.id, names::link::MITIGATES)? {
         let answered = match type_of(view, &l.from)?.as_deref() {
-            Some(names::record::CHANGE_EVENT) => true,
-            Some(names::record::DECISION) => view
-                .record(names::record::DECISION, &l.from)?
-                .is_some_and(|d| text(&d.properties, "status") == Some("accepted")),
+            Some(names::record::CHANGE_EVENT) => !stands.is_withdrawn(&l.from)?,
+            Some(names::record::DECISION) => {
+                stands.decision_reading(&l.from, "accepted")?.is_some()
+            }
             _ => false,
         };
         if answered {
@@ -49,6 +52,7 @@ fn finding_arrived(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError
                         | names::record::REQUIREMENT
                 )
             ) && asserts_a_link(&l)
+                && stands.not_wanted(&l.to)?.is_none()
             {
                 return Ok(true);
             }
@@ -58,12 +62,7 @@ fn finding_arrived(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError
 }
 
 /// Whether the record of type `ty` has arrived on its own type's terms (reflow2's `arrival`, as a yes or no).
-fn has_arrived(
-    deliveries: &Deliveries<'_>,
-    view: &dyn Reader,
-    ty: &str,
-    n: &Record,
-) -> Result<bool, ChecksError> {
+fn has_arrived(deliveries: &Deliveries<'_>, ty: &str, n: &Record) -> Result<bool, ChecksError> {
     let status = text(&n.properties, "status");
     Ok(match ty {
         names::record::DECISION => status == Some("accepted"),
@@ -72,12 +71,11 @@ fn has_arrived(
         }
         names::record::REQUIREMENT => match status {
             Some("met") => true,
-            Some("dropped") => false,
             _ => deliveries.is_delivered(&n.id)?,
         },
         names::record::DESIGN_EPOCH => status == Some("arrived"),
         names::record::CHANGE_EVENT | names::record::DESIGN_RULE => true,
-        names::record::TEMPORAL_FACT => finding_arrived(view, n)?,
+        names::record::TEMPORAL_FACT => finding_arrived(deliveries.stands(), n)?,
         _ => false,
     })
 }
@@ -86,11 +84,10 @@ fn has_arrived(
 /// `promotion_has_landed`).
 pub(crate) fn promotion_has_landed(
     deliveries: &Deliveries<'_>,
-    view: &dyn Reader,
     ty: &str,
     n: &Record,
 ) -> Result<bool, ChecksError> {
-    if has_arrived(deliveries, view, ty, n)? {
+    if has_arrived(deliveries, ty, n)? {
         return Ok(true);
     }
     Ok(ty == names::record::REQUIREMENT && text(&n.properties, "status") == Some("accepted"))
@@ -125,7 +122,7 @@ pub(crate) fn ideas_whose_promotion_landed(
             let Some(target) = view.record(&ty, &l.to)? else {
                 continue;
             };
-            if promotion_has_landed(&deliveries, view, &ty, &target)? {
+            if promotion_has_landed(&deliveries, &ty, &target)? {
                 taken_up.push((l.to.clone(), name_of(&target)));
             }
         }

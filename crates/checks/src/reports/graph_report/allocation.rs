@@ -14,9 +14,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use graph::{Reader, Value};
 use serde::Serialize;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::out_of;
+use crate::gaps::stands::Stands;
 
 /// The allocation at a glance (reflow2's `AllocationSummary`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -41,19 +43,28 @@ struct Dep {
 }
 
 /// The allocation of the design, when it has a component, or nothing (reflow2's `evaluate_allocation`, read as
-/// `graph_report` reads it).
-pub fn allocation(view: &dyn Reader) -> Result<Option<AllocationSummary>, ChecksError> {
-    if view.count_records(Some(names::record::COMPONENT))? == 0 {
+/// `graph_report` reads it). A withdrawn function is in no component and pulls on nothing, and a withdrawn component
+/// holds none.
+pub fn allocation(
+    view: &dyn Reader,
+    views: &dyn Kept,
+) -> Result<Option<AllocationSummary>, ChecksError> {
+    let stands = Stands::of(view, Some(views));
+    let component = names::record::COMPONENT;
+    let not_wanted = stands.how_many_not_wanted(&[component])?;
+    let not_wanted = not_wanted.get(component).copied().unwrap_or(0);
+    if view.count_records(Some(component))? <= not_wanted {
         return Ok(None);
     }
     let mut cap_to_comp: BTreeMap<String, String> = BTreeMap::new();
     for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
-        if let Some(comp) = out_of(view, &cap.id, names::link::ALLOCATED_TO)?
-            .into_iter()
-            .map(|l| l.to)
-            .min()
-        {
+        if stands.is_withdrawn(&cap.id)? {
+            continue;
+        }
+        let mut parts = stands.near_ends(&cap.id, names::link::ALLOCATED_TO)?.stand;
+        if !parts.is_empty() {
+            let comp = parts.swap_remove(0);
             cap_to_comp.insert(cap.id, comp);
         }
     }

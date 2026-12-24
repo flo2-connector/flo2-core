@@ -341,7 +341,7 @@ writer wait. A write on a design with k open increments reads, outside its handl
 
 | When | What is read |
 |---|---|
-| Always | one ask of the index: the DesignEpoch records whose `status` reads `planned` (`status` is an indexed property). It copies out the k open increments, each with its name |
+| Always | one ask of the index: the DesignEpoch records whose `status` reads `planned` (`status` is an indexed property). It copies out the k open increments, each with its name; and for each one narrow ask for the OBSOLETES links into it, since one that was withdrawn is not open (2026-12-24) |
 | k is 0, and nothing was sent or is held | nothing more. The field is absent. This is the whole cost on a design with no open increment: one ask that finds nothing |
 | An id was sent, or the session holds one, and it is not among the k | one record by that id, to say whether it is gone or which status it reads |
 | The session said an increment that is among the k | nothing more: it is current as said |
@@ -418,7 +418,7 @@ hands over. With k open increments, the reading adds to the table above:
 | The list shows no Capability made or with its `status` changed, no SATISFIES, OBSOLETES or HAS_TEMPORAL_FACT link deleted, no GOVERNED_BY link deleted that ran to the decision acknowledging its `from` end's finding, no Decision with its `status` changed, no TemporalFact with its `valid_to` or `fact_type` changed, and no INVALIDATES link made | nothing: the list is in hand. Which decision acknowledges a record's finding is told from the two ids |
 | For each function the list shows that way | its record, by its id: one read. One that is no Capability, or is neither `realized` nor `verified`, is read no further |
 | It is built | one narrow ask for the SATISFIES links out of it, stopped at the first |
-| It has none | one narrow ask for the OBSOLETES links into it and one record for each link found; one ask of the index for the TemporalFact records whose `subject_id` is its id, and one narrow ask for the INVALIDATES links into each open marker found; and one record by its id, the acknowledgement of its finding |
+| It has none | one narrow ask for the OBSOLETES links into it and one record for each link found; one ask of the index for the TemporalFact records whose `subject_id` is its id, and two narrow asks for the INVALIDATES and the OBSOLETES links into each open marker found; and one record by its id, the acknowledgement of its finding, and what withdrew it when it is there |
 | For each Decision whose `status` changed | one narrow ask for the OBSOLETES links out of it, and each record one ends at is read as a function is; and, when the decision's id is an acknowledgement's, one narrow ask for the GOVERNED_BY links into it, and each record it governs whose finding it acknowledges is read as a function is |
 | For each TemporalFact whose `valid_to` or `fact_type` changed, and each INVALIDATES link made | one record by its id, and the record its `subject_id` names is read as a function is |
 

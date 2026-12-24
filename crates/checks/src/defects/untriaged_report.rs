@@ -5,12 +5,12 @@
 //! Drawn from reflow2 0.105.0's `heal.rs` (`all_defects`, its untriaged-report rule, and
 //! `governed_by_a_methodology_rule`), with its words.
 
-use graph::Reader;
 use schema::names;
 
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::{out_of, text};
+use crate::gaps::stands::Stands;
 
 /// The untriaged-report check.
 #[derive(Debug)]
@@ -44,7 +44,8 @@ impl DefectCheck for UntriagedReport {
             if index.get(node_id).map(String::as_str) != Some(names::record::ARTIFACT) {
                 continue;
             }
-            if !governed_by_a_methodology_rule(view, node_id)? {
+            let stands = Stands::of(view, Some(reading.views));
+            if !governed_by_a_methodology_rule(stands, node_id)? || stands.is_withdrawn(node_id)? {
                 continue;
             }
             if !out_of(view, node_id, names::link::CAUSES)?.is_empty() {
@@ -68,10 +69,10 @@ impl DefectCheck for UntriagedReport {
     }
 }
 
-/// Whether the record is governed by a design rule whose category is `methodology`.
-fn governed_by_a_methodology_rule(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
-    for l in out_of(view, id, names::link::GOVERNED_BY)? {
-        if let Some(rule) = view.record(names::record::DESIGN_RULE, &l.to)?
+/// Whether the record is governed by a design rule that stands and whose category is `methodology`.
+fn governed_by_a_methodology_rule(stands: Stands<'_>, id: &str) -> Result<bool, ChecksError> {
+    for rule in stands.near_ends(id, names::link::GOVERNED_BY)?.stand {
+        if let Some(rule) = stands.view().record(names::record::DESIGN_RULE, &rule)?
             && text(&rule.properties, "category") == Some("methodology")
         {
             return Ok(true);

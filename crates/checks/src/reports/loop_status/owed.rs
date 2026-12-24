@@ -8,17 +8,20 @@
 //! Nothing is re-run here.
 //!
 //! Drawn from reflow2 0.105.0's `owed.rs` (`OwedBecause`, `OwedComputation`, `RestingOnStale`, `OwedReport`,
-//! `show_number`, `with_unit`, `input_moved`, `owed_computations`, `resting_on`). Every Artifact and Constraint is
-//! read, as reflow2's scan reads them, a withdrawn one included.
+//! `show_number`, `with_unit`, `input_moved`, `owed_computations`, `resting_on`). reflow2 reads
+//! every Artifact and Constraint, a withdrawn one included; here one that was withdrawn is owed nothing, makes nothing
+//! owed, and is not listed as resting on a stale number (the owner's word of 2026-12-23).
 
 use schema::names;
 use std::collections::{BTreeMap, VecDeque};
 
 use graph::{Link, Properties, Reader, Value};
 use serde::Serialize;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::record_by_id;
+use crate::gaps::stands::Stands;
 use crate::reports::propagate::redo::{
     input_links_by_output, into, is_input_link, out_of, output_kind,
 };
@@ -143,9 +146,26 @@ fn input_moved(view: &dyn Reader, l: &Link) -> Result<Option<OwedBecause>, Check
     Ok(None)
 }
 
-/// The owed outputs and what rests on them (reflow2's `owed_computations`).
-pub(crate) fn owed_computations(view: &dyn Reader) -> Result<OwedReport, ChecksError> {
-    let inputs = input_links_by_output(view)?;
+/// The owed outputs and what rests on them (reflow2's `owed_computations`). An output that was withdrawn is owed no
+/// re-run, and is no reason for one: it is left out as an output and as an input of another.
+pub(crate) fn owed_computations(
+    view: &dyn Reader,
+    views: &dyn Kept,
+) -> Result<OwedReport, ChecksError> {
+    let stands = Stands::of(view, Some(views));
+    let mut inputs = BTreeMap::new();
+    for (out, links) in input_links_by_output(view)? {
+        if stands.is_withdrawn(&out)? {
+            continue;
+        }
+        let mut standing = Vec::with_capacity(links.len());
+        for l in links {
+            if !stands.is_withdrawn(&l.to)? {
+                standing.push(l);
+            }
+        }
+        inputs.insert(out, standing);
+    }
     if inputs.is_empty() {
         return Ok(OwedReport::default());
     }
@@ -207,7 +227,7 @@ pub(crate) fn owed_computations(view: &dyn Reader) -> Result<OwedReport, ChecksE
             .cmp(&b.distance)
             .then(a.artifact_id.cmp(&b.artifact_id))
     });
-    let resting = resting_on(view, &distance, &inputs)?;
+    let resting = resting_on(stands, &distance, &inputs)?;
     Ok(OwedReport {
         computations,
         resting_on_stale_numbers: resting,
@@ -215,13 +235,18 @@ pub(crate) fn owed_computations(view: &dyn Reader) -> Result<OwedReport, ChecksE
 }
 
 fn resting_on(
-    view: &dyn Reader,
+    stands: Stands<'_>,
     outputs: &BTreeMap<String, usize>,
     inputs: &BTreeMap<String, Vec<Link>>,
 ) -> Result<Vec<RestingOnStale>, ChecksError> {
+    let view = stands.view();
     let mut rows: BTreeMap<String, RestingOnStale> = BTreeMap::new();
     let mut note =
         |node_id: &str, on: &str, how: &'static str, d: usize| -> Result<(), ChecksError> {
+            // What nobody wants any more rests on nothing.
+            if stands.not_wanted(node_id)?.is_some() {
+                return Ok(());
+            }
             if !rows.contains_key(node_id) {
                 let node_type = record_by_id(view, node_id)?
                     .map(|r| r.record_type)

@@ -9,6 +9,7 @@
 use schema::names;
 
 use super::common::{out_of, text};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -53,6 +54,7 @@ impl Check for EncodingUndecided {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for (ty, prop, what) in DISCRIMINATORS {
             let mut nodes = live_records(view, views, ty)?;
@@ -83,9 +85,7 @@ impl Check for EncodingUndecided {
             for id in &unstated {
                 let mut governed = false;
                 for l in out_of(view, id, names::link::GOVERNED_BY)? {
-                    if let Some(d) = view.record(names::record::DECISION, &l.to)?
-                        && text(&d.properties, "status") == Some("accepted")
-                    {
+                    if stands.decision_reading(&l.to, "accepted")?.is_some() {
                         governed = true;
                         break;
                     }

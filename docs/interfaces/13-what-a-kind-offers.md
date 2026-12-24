@@ -57,7 +57,7 @@ flowchart TB
 | Move a status | a write batch; the record; the status asked for; the tool's arguments | the same |
 | State what an interface's consumer must agree with | a write batch; the interface's id; the fields given | the record as stored, every field not given kept; or a refusal: the interface is not there (added 2026-12-15, build 5 step 16) |
 | Draw a typed link | a write batch; both ends; the tool's arguments | the same. For `draw_edges`, every item is checked and nothing is written if one fails |
-| Close an increment that will not be finished | a write batch; the tool's arguments; the items scheduled for the increment that are unfinished, with how many are delivered and withdrawn, which the handler asked of `checks` ([interface 6](06-a-check.md), section 3) | what the close wrote: the increment's new status, the change event, the snapshot if one was filed, the counts, and each item's fate; or a refusal in reflow2's words, every problem with the answers named at once (added 2026-12-16, the first step after build 5) |
+| Close an increment that will not be finished | a write batch; the tool's arguments; the items scheduled for the increment that are unfinished, with how many are delivered and withdrawn and which are marked `dropped`, which the handler asked of `checks` ([interface 6](06-a-check.md), section 3) | what the close wrote: the increment's new status, the change event, the snapshot if one was filed, the counts, and each item's fate; or a refusal in reflow2's words, every problem with the answers named at once (added 2026-12-16, the first step after build 5) |
 | Plan an increment with its steps | a write batch; the epoch's arguments, as for "make a record of this kind"; the steps the call gave, each a record's id, its type and modality if given, and the ids it needs first, which the handler took out of the call's arguments | the epoch as written, and the increment's plan: what this call scheduled and the needs it drew, each marked when it was already there, how many items the increment holds, and its longest chain of needs; or a refusal: the epoch's own in reflow2's words, the steps' in flo2-core's, every problem with the steps named at once and nothing written (added 2026-12-16, the increment "increments have teeth", step 2; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11) |
 
 These are the 37 tools the module list gives to `kinds` (33 until 2026-12-14). Which rules run in a constructor, and which are
@@ -151,7 +151,9 @@ public for the handler. The two of the verification unit are built too (step 13,
    records it there (built with build 7, step 5). A requirement `hub` makes meets the registered rules every write
    meets, and not the near-match check, as in reflow2 (decided on 2026-12-05,
    [detailed design 9](../detailed-design/09-hub.md), choice H1, changing the 2026-12-04 wording that named the
-   near-match check).
+   near-match check). An acknowledgement whose id an accepted decision has withdrawn is refused, and nothing is
+   written: it would answer nothing, and the refusal names the decision to take back first (2026-12-24, on the owner's
+   word of the day before).
 7. **The near-match check is the constructor's.** It asks `search` ([interface 15](15-text-search.md)) and also
    compares against the records the batch has made so far (interface 4, section 9).
 8. **A unit does not scan.** Where it needs more than a key, a record's links or an indexed property give, it
@@ -251,6 +253,9 @@ For step 4.
   (`crates/host/tests/over_http.rs::an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does`,
   31 calls captured from reflow2, with each acknowledgement as stored; and the decision unit's own test,
   `served_for_others_an_acknowledgement_is_signed_by_the_caller_or_by_nobody`).
+- A second acknowledgement of a finding is refused while the first is withdrawn, writes nothing, and is recorded once
+  the withdrawal is taken back (the decision unit's
+  `a_second_acknowledgement_is_refused_while_the_first_is_withdrawn`).
 - No source of `hub` writes a requirement, a decision or another kind's record straight through the batch (read
   from the crate).
 - A file whose checksum is accepted, or which is given its first, is marked as having answered, and the same

@@ -95,6 +95,7 @@ it.
 | One link | its type and both ends | the link, or "absent" |
 | Every link of one type | the type | a stream of links |
 | Records by an indexed property | a type, a property, a value | a stream of records |
+| Whether one record's indexed property holds a value | its type and id, the property and the value | yes or no; no where there is no such record. A view reads the one index key that says so: one stored item where it is there and none where it is not, and it is counted as an ask by an indexed property. A batch reads the record, since it reads its own writes (added 2026-12-23, for the same reading as the far ends above: whether a requirement on its path is marked `dropped`) |
 | A record's stamps | its type and id | when it was created, when it last changed, and whether those times were written here or came in with an import; and, since 2026-12-17, when its words last changed and when it last answered, each absent when none was recorded (rule 9) |
 | A record's content hash | its type and id | reflow2's hash of its properties, stamps left out, or "absent" (added 2026-12-05, detailed design 3, choice G8) |
 | The full-text properties of a type | the type | their names (handed on from `schema`, because `search` may not use `schema`) |
@@ -522,6 +523,7 @@ graph::Reader::ends_in(&self, id: &str, link_type: &str, most: usize) -> Result<
 graph::Reader::fulltext_mark(&self) -> &'static str
 graph::Reader::fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError>
 graph::Reader::hold_links(&self)
+graph::Reader::holds_value(&self, record_type: &str, id: &str, property: &str, value: &Value) -> Result<bool, GraphError>
 graph::Reader::is_stopped(&self) -> bool
 graph::Reader::link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError>
 graph::Reader::links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>

@@ -12,8 +12,9 @@ use schema::names;
 use std::collections::BTreeMap;
 
 use super::common::{into, out_of, text};
+use super::stands::Stands;
 use crate::check::ChecksError;
-use graph::{Reader, Value};
+use graph::Value;
 
 /// How a budget reads (reflow2's `BudgetVerdict`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,12 +63,17 @@ fn owned(properties: &graph::Properties, key: &str) -> Option<String> {
     text(properties, key).map(str::to_string)
 }
 
-/// The budget of the Constraint `c` (reflow2's `budget_report`).
-pub(crate) fn report(view: &dyn Reader, c: &graph::Record) -> Result<Report, ChecksError> {
+/// The budget of the Constraint `c` (reflow2's `budget_report`). A contributor that is withdrawn or dropped adds nothing
+/// and is not in it (the owner's word of 2026-12-23).
+pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, ChecksError> {
+    let view = stands.view();
     let limit = c.properties.get("limit").and_then(Value::as_f64);
     let direction = owned(&c.properties, "direction").unwrap_or_else(|| "maximum".to_string());
     let mut contributors = Vec::new();
     for l in out_of(view, &c.id, names::link::CONSTRAINS)? {
+        if stands.not_wanted(&l.to)?.is_some() {
+            continue;
+        }
         contributors.push(Contributor {
             node_id: l.to.clone(),
             contribution: l.properties.get("contribution").and_then(Value::as_f64),
@@ -101,7 +107,7 @@ pub(crate) fn report(view: &dyn Reader, c: &graph::Record) -> Result<Report, Che
             .entry(p.basis.clone().unwrap_or_else(|| "estimated".to_string()))
             .or_insert(0) += 1;
     }
-    let (worst_path, worst_path_total, path_note) = worst_path(view, &comparable, &direction)?;
+    let (worst_path, worst_path_total, path_note) = worst_path(stands, &comparable, &direction)?;
     let mut worst_part: Option<(String, f64)> = None;
     for p in &comparable {
         let Some(v) = p.contribution else { continue };
@@ -209,9 +215,9 @@ pub(crate) fn report(view: &dyn Reader, c: &graph::Record) -> Result<Report, Che
 /// The heaviest dependency path through the contributors of a maximum budget, and its total: DEPENDS_ON between
 /// them, and one that CONSUMES an Interface another PROVIDES depending on that one. Nothing for a minimum or a
 /// setpoint, for contributors joined by no path, or for a cycle, each with reflow2's words on why (reflow2's
-/// `worst_path`).
+/// `worst_path`). An Interface that was withdrawn joins nothing.
 fn worst_path(
-    view: &dyn Reader,
+    stands: Stands<'_>,
     contributors: &[Contributor],
     direction: &str,
 ) -> Result<(Vec<String>, f64, String), ChecksError> {
@@ -224,6 +230,7 @@ fn worst_path(
                 .into(),
         ));
     }
+    let view = stands.view();
     let ids: Vec<&str> = contributors.iter().map(|p| p.node_id.as_str()).collect();
     let member = |id: &str| ids.contains(&id);
     let value: BTreeMap<&str, f64> = contributors
@@ -237,8 +244,8 @@ fn worst_path(
                 arcs.push((l.from, l.to));
             }
         }
-        for c in out_of(view, id, names::link::CONSUMES)? {
-            for p in into(view, &c.to, names::link::PROVIDES)? {
+        for interface in stands.near_ends(id, names::link::CONSUMES)?.stand {
+            for p in into(view, &interface, names::link::PROVIDES)? {
                 if member(&p.from) && p.from != *id {
                     arcs.push(((*id).to_string(), p.from));
                 }

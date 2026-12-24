@@ -35,9 +35,24 @@ pub(crate) struct Sweep {
     pub checks_without_form: Vec<(String, String)>,
 }
 
-/// A source as stated: text, trimmed, not empty.
-fn sourced(properties: &graph::Properties, key: &str) -> bool {
-    text(properties, key).is_some_and(|s| !s.trim().is_empty())
+/// What is said of a number whose source is a record of the design that nobody wants any more.
+const WITHDRAWN: &str = "an accepted decision withdrew its source";
+
+/// The number `what`, when nothing says where it came from: no source is stated, or the one stated is the id of a
+/// record that was withdrawn, which stands behind no number (the owner's word of 2026-12-23).
+fn unsourced(
+    stands: Stands<'_>,
+    properties: &graph::Properties,
+    key: &str,
+    what: String,
+) -> Result<Option<String>, ChecksError> {
+    let source = text(properties, key).map(str::trim).unwrap_or_default();
+    if source.is_empty() {
+        return Ok(Some(what));
+    }
+    Ok(stands
+        .is_withdrawn(source)?
+        .then(|| format!("{what} ({WITHDRAWN} '{source}')")))
 }
 
 /// The one sweep behind the two findings and `closure_report`'s provenance leg (reflow2's
@@ -55,24 +70,23 @@ pub(crate) fn sweep(
         }
         s.limits += 1;
         s.quantities += 1;
-        if !sourced(&c.properties, "limit_source") {
-            s.unsourced
-                .push((c.id.clone(), format!("the limit of '{}'", c.id)));
+        let limit = format!("the limit of '{}'", c.id);
+        if let Some(what) = unsourced(stands, &c.properties, "limit_source", limit)? {
+            s.unsourced.push((c.id.clone(), what));
         }
         for l in out_of(view, &c.id, names::link::CONSTRAINS)? {
             if l.properties
                 .get("contribution")
                 .and_then(Value::as_f64)
                 .is_none()
+                || stands.not_wanted(&l.to)?.is_some()
             {
                 continue;
             }
             s.quantities += 1;
-            if !sourced(&l.properties, "source") {
-                s.unsourced.push((
-                    l.to.clone(),
-                    format!("the contribution of '{}' to '{}'", l.to, c.id),
-                ));
+            let contribution = format!("the contribution of '{}' to '{}'", l.to, c.id);
+            if let Some(what) = unsourced(stands, &l.properties, "source", contribution)? {
+                s.unsourced.push((l.to.clone(), what));
             }
         }
         // A withdrawn check judges nothing, and a withdrawn file is no form of one.
@@ -136,9 +150,13 @@ impl Check for QuantityProvenance {
                 2,
                 format!(
                     "{} numeric limit(s) swept with their contributions; {} number(s) name no source \
-                     (Constraint.limit_source / CONSTRAINS.source absent).",
+                     (Constraint.limit_source / CONSTRAINS.source absent{}).",
                     s.limits,
-                    s.unsourced.len()
+                    s.unsourced.len(),
+                    match s.unsourced.iter().any(|(_, what)| what.contains(WITHDRAWN)) {
+                        true => ", or naming a record that an accepted decision withdrew",
+                        false => "",
+                    }
                 ),
             ));
         }

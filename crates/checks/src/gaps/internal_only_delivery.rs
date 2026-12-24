@@ -43,8 +43,7 @@ impl Check for InternalOnlyDelivery {
         let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for req in live_records(view, views, names::record::REQUIREMENT)? {
-            let status = text(&req.properties, "status").unwrap_or("proposed");
-            if matches!(status, "dropped" | "deferred") {
+            if text(&req.properties, "status") == Some("deferred") {
                 continue;
             }
             let mut declared_internal: Vec<String> = Vec::new();

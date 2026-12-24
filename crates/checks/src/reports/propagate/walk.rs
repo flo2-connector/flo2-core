@@ -25,6 +25,7 @@ use super::pins::{Pin, members};
 use super::radius::{Arrival, BlastRadius, Continuation, Hop, ImpactedNode};
 use super::redo::redo_list;
 use crate::ChecksError;
+use crate::gaps::stands::Stands;
 
 /// The depth a walk is held to unless asked (reflow2's `PropagateOptions::default`).
 pub const DEFAULT_DEPTH: usize = 5;
@@ -131,8 +132,10 @@ fn impact_neighbours(
 }
 
 /// The published interfaces, by id: designated `published` or `both`, an interface with no designation read as
-/// `internal` (reflow2's `published_interfaces`).
+/// `internal` (reflow2's `published_interfaces`). One that an accepted decision withdrew is a boundary no more: the
+/// walk still reaches it and names it, and crosses none there.
 fn published_interfaces(view: &dyn Reader) -> Result<BTreeSet<String>, ChecksError> {
+    let stands = Stands::of(view, None);
     let mut out = BTreeSet::new();
     for record in view.records_of_type(names::record::INTERFACE)? {
         let record = record?;
@@ -141,7 +144,7 @@ fn published_interfaces(view: &dyn Reader) -> Result<BTreeSet<String>, ChecksErr
             .get("designation")
             .and_then(Value::as_str)
             .unwrap_or("internal");
-        if d == "published" || d == "both" {
+        if (d == "published" || d == "both") && !stands.is_withdrawn(&record.id)? {
             out.insert(record.id);
         }
     }

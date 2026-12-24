@@ -795,3 +795,50 @@ fn a_circle_of_needs_and_a_long_name_are_said_as_the_interface_says_them() {
         json!([{"item_id": "dec:blank", "item_type": "Decision"}])
     );
 }
+
+/// An increment that an accepted decision has withdrawn is not open, whatever its status reads: no reply holds the
+/// field, and a session that named it is told that it was withdrawn, by a read and by a write in the same words.
+#[test]
+fn an_increment_that_was_withdrawn_is_not_worked_on() {
+    let open = left_by_the_plan_example();
+    let mut session = Session::on(&open);
+    let write = |session: &mut Session<'_>, id: &str, working_on: Option<&str>| {
+        let mut args =
+            json!({"id": id, "name": id, "statement": format!("What {id} asks for is done.")});
+        if let Some(epoch) = working_on {
+            args["working_on"] = epoch.into();
+        }
+        session.write("add_requirement", &args)
+    };
+    assert_eq!(
+        write(&mut session, "req:sorted", Some(FIRST))["by"],
+        json!("session")
+    );
+    put(
+        &open,
+        "Decision",
+        "dec:not-this",
+        &[
+            ("name", "Not this"),
+            ("decision", "The increment is not made."),
+            ("status", "accepted"),
+        ],
+    );
+    session.write(
+        "create_edge",
+        &json!({"edge_type": "OBSOLETES", "from_id": "dec:not-this", "to_id": FIRST}),
+    );
+    let mut other = Session::on(&open);
+    assert!(other.next(json!({})).get(FIELD).is_none());
+    // The write that withdrew it was the session's own, so its reply has said it, and the word was let go.
+    assert!(session.next(json!({})).get(FIELD).is_none());
+    let wrote = write(&mut other, "req:paged", Some(FIRST));
+    let said = wrote["working_on"].to_string() + &wrote.to_string();
+    assert!(
+        said.contains(&format!(
+            "`working_on` was not taken, and the rest of the call was carried out as sent: '{FIRST}' was withdrawn by \
+             an accepted decision, and only an open increment is worked on."
+        )),
+        "{wrote}"
+    );
+}

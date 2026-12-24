@@ -10,6 +10,7 @@ use graph::Value;
 use schema::names;
 
 use super::common::{into, name_of, text};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -34,6 +35,7 @@ impl Check for ComplianceGaps {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for rule in live_records(view, views, names::record::ENVIRONMENT_RULE)? {
             let mandatory = rule
@@ -41,9 +43,24 @@ impl Check for ComplianceGaps {
                 .get("mandatory")
                 .and_then(Value::as_bool)
                 .unwrap_or(true);
-            let violations = into(view, &rule.id, names::link::VIOLATES_RULE)?;
-            let answered = !into(view, &rule.id, names::link::COMPLIES_WITH)?.is_empty()
-                || !violations.is_empty();
+            // What a withdrawn record complied with or violated says nothing of the design as it is.
+            let mut withdrawn = 0;
+            let mut violations = Vec::new();
+            for l in into(view, &rule.id, names::link::VIOLATES_RULE)? {
+                if stands.not_wanted(&l.from)?.is_some() {
+                    withdrawn += 1;
+                } else {
+                    violations.push(l);
+                }
+            }
+            let mut answered = !violations.is_empty();
+            for l in into(view, &rule.id, names::link::COMPLIES_WITH)? {
+                if stands.not_wanted(&l.from)?.is_some() {
+                    withdrawn += 1;
+                } else {
+                    answered = true;
+                }
+            }
             let name = name_of(&rule);
             let authority = text(&rule.properties, "authority").unwrap_or("an unnamed authority");
             if mandatory && !answered {
@@ -63,8 +80,12 @@ impl Check for ComplianceGaps {
                     2,
                     format!(
                         "EnvironmentRule '{}' is mandatory and has 0 incoming COMPLIES_WITH and 0 incoming \
-                         VIOLATES_RULE.",
-                        rule.id
+                         VIOLATES_RULE{}.",
+                        rule.id,
+                        match withdrawn {
+                            0 => String::new(),
+                            n => format!(" from a record that stands ({n} from one withdrawn or dropped)"),
+                        }
                     ),
                 ));
             }

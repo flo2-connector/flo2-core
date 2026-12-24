@@ -26,6 +26,7 @@ use crate::ChecksError;
 use crate::gaps::common::{into, out_of, record_by_id, text};
 use crate::gaps::delivery::{Deliveries, Standing};
 use crate::reports::arrival::item_is_delivered;
+use crate::shared::live_records;
 
 /// How many open increments `loop_status` lists.
 pub const OPEN_INCREMENTS_LISTED: usize = 10;
@@ -82,6 +83,9 @@ pub struct OpenIncrement {
     /// How many of them were withdrawn: a question by its status, and any item by an accepted decision.
     #[serde(skip_serializing_if = "is_zero")]
     pub withdrawn: usize,
+    /// How many of them are requirements marked `dropped`, and not withdrawn.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub dropped: usize,
     /// How many of them would read delivered if what satisfies them were all of it, and nobody has said so. This and the
     /// next two are flo2-core's own (interface 10, section 11), each absent when it is none.
     #[serde(skip_serializing_if = "is_zero")]
@@ -120,6 +124,9 @@ impl OpenIncrement {
         );
         if self.withdrawn > 0 {
             s.push_str(&format!(", {} withdrawn", self.withdrawn));
+        }
+        if self.dropped > 0 {
+            s.push_str(&format!(", {} dropped", self.dropped));
         }
         for (n, says) in [
             (
@@ -339,9 +346,9 @@ fn created_stamps(
 /// Every open increment (reflow2's `open_increments`).
 pub fn open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncrements, ChecksError> {
     let deliveries = Deliveries::of(view, Some(kept));
-    let epochs: Vec<Record> = view
-        .records_of_type(names::record::DESIGN_EPOCH)?
-        .collect::<Result<_, _>>()?;
+    let stands = deliveries.stands();
+    // One that an accepted decision withdrew is not open, and overtakes none (the owner's word of 2026-12-23).
+    let epochs = live_records(view, kept, names::record::DESIGN_EPOCH)?;
     let arrived: HashSet<&str> = epochs
         .iter()
         .filter(|e| status(e).unwrap_or("arrived") == "arrived")
@@ -390,13 +397,14 @@ pub fn open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncreme
         let Plan {
             delivered,
             withdrawn,
+            dropped,
             not_said,
             in_part,
             on_a_check_that_shows_less,
             items,
         } = scheduled_now(&deliveries, view, id)?;
         let scheduled = items.len();
-        let still_intended = scheduled - withdrawn;
+        let still_intended = scheduled - withdrawn - dropped;
         let mut signals = Vec::new();
         if still_intended > 0 && delivered == still_intended {
             signals.push(DONE_BUT_NOT_CLOSED);
@@ -453,6 +461,7 @@ pub fn open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncreme
             scheduled,
             delivered,
             withdrawn,
+            dropped,
             not_said,
             in_part,
             on_a_check_that_shows_less,
@@ -461,20 +470,21 @@ pub fn open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncreme
             changes_since_it_moved,
             or_more,
             why_never,
-            precedes: out_of(view, id, names::link::PRECEDES)?.len(),
-            preceded_by: into(view, id, names::link::PRECEDES)?.len(),
+            precedes: stands.near_ends(id, names::link::PRECEDES)?.stand.len(),
+            preceded_by: stands.far_ends(id, names::link::PRECEDES)?.stand.len(),
         });
     }
     Ok(report)
 }
 
-/// What is scheduled for an epoch: how many items are delivered, how many withdrawn, how many are said in no link to
-/// be covered or are covered in part, how many of the delivered rest on a check that says less, and each item's type and
-/// id. An item the design does not hold is skipped.
+/// What is scheduled for an epoch: how many items are delivered, how many withdrawn or dropped, how many are said
+/// in no link to be covered or are covered in part, how many of the delivered rest on a check that says less, and
+/// each item's type and id. An item the design does not hold is skipped.
 #[derive(Default)]
 struct Plan {
     delivered: usize,
     withdrawn: usize,
+    dropped: usize,
     not_said: usize,
     in_part: usize,
     on_a_check_that_shows_less: usize,
@@ -499,9 +509,10 @@ fn scheduled_now(
         };
         // reflow2 tells an undelivered item pointed only elsewhere (deferred) or nowhere (discontinued) from one
         // still pointed here (outstanding). Read through the link into this epoch, every such item is still pointed
-        // here, so only what was withdrawn is discontinued: a question by its status, and any item by an accepted decision,
-        // whatever was built for it (the owner's word of 2026-12-23). It is still intended by nobody, so the rest decides
-        // whether the increment is done, and with no rest it is empty.
+        // here, so only what was withdrawn or dropped is discontinued: a question by its status, a requirement
+        // marked `dropped`, and any item by an accepted decision, whatever was built for it (the owner's word of
+        // 2026-12-23). It is still intended by nobody, so the rest decides whether the increment is done, and with
+        // no rest it is empty.
         match item.record_type.as_str() {
             _ if deliveries.is_withdrawn(&l.from)? => plan.withdrawn += 1,
             names::record::REQUIREMENT => match deliveries.standing(&l.from)? {
@@ -513,7 +524,8 @@ fn scheduled_now(
                 }
                 Standing::NotSaid(_) => plan.not_said += 1,
                 Standing::InPart(_) => plan.in_part += 1,
-                Standing::Not | Standing::Withdrawn => {}
+                Standing::NotWanted(_) => plan.dropped += 1,
+                Standing::Not => {}
             },
             names::record::QUESTION => match question_status()?.as_str() {
                 "answered" => plan.delivered += 1,

@@ -16,20 +16,23 @@
 //!
 //! **Which records.** The thread is data, and it is `kinds`' (`kinds::common::definitions::DIRECT_THREAD`): the
 //! kinds of source, the values of a property with which a record is a source, and for each the rows that lead from
-//! an item to it. This module is handed the table and names no record type and no link type of its own. A row is
-//! read back from the source, by the links into each id: its last step first, and the records its first step
-//! leaves are its items. The records between two steps are the path. They are crossed and never listed.
+//! an item to it. This module is handed the table and names no record type of its own, and one link type: the one
+//! that can lead to a requirement on the path. A row is read back from the source, by the links into each id: its
+//! last step first, and the records its first step leaves are its items. The records between two steps are the
+//! path. They are crossed and never listed.
 //!
-//! **What is left out.** A source an accepted decision has withdrawn, and an acknowledging decision, are no
-//! source. A withdrawn record on the path is not crossed. An item is left out when it has no record of the row's
-//! type, when it is withdrawn, or when its standing is one the table says ends it. A record that was deleted took
-//! its links with it, so it is nowhere on a thread.
+//! **What is left out.** A source an accepted decision has withdrawn, and an acknowledging decision, are no source.
+//! A withdrawn record on the path is not crossed, and neither is a requirement marked `dropped`, which is no source
+//! either and which a decision may govern. An item is left out when it has no record of the row's type, when it is
+//! withdrawn, or when its standing is one the table says ends it. A record that was deleted took its links with it,
+//! so it is nowhere on a thread.
 //!
-//! **What is read.** One ask for the source's times; then, only for a source that holds a words time, the far
-//! ends of the links into each id on a row (`Reader::ends_in`: the ids the links leave, read from the links' keys
-//! alone, since the reading never needs what a link says), each asked once in a reading however many rows and
-//! sources cross it, and one ask for the times of each record a row ends at. Whether a record is withdrawn is asked
-//! only of a record that would be crossed or listed, and an item's standing only of one that would be listed.
+//! **What is read.** One ask for the source's times; then, only for a source that holds a words time, the far ends
+//! of the links into each id on a row (`Reader::ends_in`: the ids the links leave, read from the links' keys alone,
+//! since the reading never needs what a link says), each asked once in a reading however many rows and sources
+//! cross it, and one ask for the times of each record a row ends at. Whether a record is withdrawn is asked only of
+//! a record that would be crossed or listed, whether it is a dropped requirement only of one a decision governs
+//! that would be crossed, and an item's standing only of one that would be listed.
 //!
 //! **Two ways it is asked.** Over the whole design ([`unanswered_in_design`]), with no bound, kept with the view
 //! for one commit. And for one source after a write ([`unanswered_behind`]), within an [`Allowance`] of stored
@@ -52,12 +55,14 @@ use std::sync::Arc;
 
 use graph::{Change, ChangeList, Reader, Value, fnv1a};
 use kinds::common::definitions::{ThreadItem, ThreadSource};
+use schema::names;
 use views::{Kept, Withdrawn};
 
 use crate::ChecksError;
 use crate::finding::{acknowledgement_id, is_an_acknowledgement};
 use crate::gaps::common::text;
-use crate::run::{Until, acknowledgement_and_whether_held};
+use crate::gaps::stands::Stands;
+use crate::run::{Until, acknowledgement_and_items_read};
 
 /// One item that has not answered since the words of the source it stands behind last changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -227,11 +232,12 @@ type Answered = Option<Option<String>>;
 
 /// One reading: the view, how withdrawn is asked, what it may still read, and what has been asked so far.
 ///
-/// Every ask is one of four: the far ends of one type's links into a record, a record's times, a record, and an
-/// acknowledgement. Each says what it can cost the store at most before it is made: a record or its times one
-/// stored item, and the far ends as many keys as are asked for and one more. With an allowance, an ask whose most
-/// is more than what is left is not made, the walk ends there and says so; and what an ask did read is taken off:
-/// one for a record that is there and none for one that is not, and one for each far end.
+/// Every ask is one of five: the far ends of one type's links into a record, a record's times, a record, an
+/// acknowledgement, and whether a requirement is marked `dropped`. Each says what it can cost the store at most
+/// before it is made: a record or its times one stored item, and the far ends as many keys as are asked for and one
+/// more. With an allowance, an ask whose most is more than what is left is not made, the walk ends there and says
+/// so; and what an ask did read is taken off: one for a record that is there and none for one that is not, and one
+/// for each far end.
 struct Walk<'a> {
     view: &'a dyn Reader,
     withdrawal: Withdrawal<'a>,
@@ -243,6 +249,8 @@ struct Walk<'a> {
     into: HashMap<(String, String), Arc<[String]>>,
     /// Whether a record is withdrawn, where that was read from its own links.
     withdrawn: HashMap<String, bool>,
+    /// Whether a record is a requirement marked `dropped`.
+    dropped: HashMap<String, bool>,
     /// When a record of a type last answered; `None` for no such record.
     answered: HashMap<(&'static str, String), Answered>,
     /// Whether an item's standing ends it.
@@ -258,6 +266,7 @@ impl<'a> Walk<'a> {
             out: false,
             into: HashMap::new(),
             withdrawn: HashMap::new(),
+            dropped: HashMap::new(),
             answered: HashMap::new(),
             ended: HashMap::new(),
         }
@@ -333,6 +342,29 @@ impl<'a> Walk<'a> {
         Ok(Some(withdrawn))
     }
 
+    /// Whether the record `id`, crossed by a link of `link_type`, is a requirement marked `dropped`. Only
+    /// GOVERNED_BY leads to a requirement, so nothing is asked of another. It costs one stored item where it is,
+    /// and none where it is not, so a design with nothing dropped is read as far as it was before this was asked.
+    fn is_dropped(&mut self, link_type: &str, id: &str) -> Result<bool, ChecksError> {
+        if link_type != names::link::GOVERNED_BY {
+            return Ok(false);
+        }
+        if let Withdrawal::Kept(kept) = &self.withdrawal {
+            return Stands::of(self.view, Some(*kept)).is_dropped(id);
+        }
+        if let Some(known) = self.dropped.get(id) {
+            return Ok(*known);
+        }
+        // With nothing left to ask with, nothing behind it is read either, so what it reads makes no difference.
+        if self.left == Some(0) {
+            return Ok(false);
+        }
+        let dropped = Stands::of(self.view, None).is_dropped(id)?;
+        self.spent(usize::from(dropped));
+        self.dropped.insert(id.to_string(), dropped);
+        Ok(dropped)
+    }
+
     /// When the record `id` of `record_type` last answered, the inner `None` for no such record; the outer `None`
     /// when the allowance would not pay for asking.
     fn answered(
@@ -380,14 +412,15 @@ impl<'a> Walk<'a> {
         Ok(Some(ended))
     }
 
-    /// Whether an accepted acknowledgement is recorded under `gap_id`: one record read. `None` when the allowance
+    /// Whether an accepted acknowledgement that stands is recorded under `gap_id`: one record read, and what withdrew
+    /// it. `None` when the allowance
     /// would not pay for asking.
     fn is_answered_in_words(&mut self, gap_id: &str) -> Result<Option<bool>, ChecksError> {
         if !self.affords(1) {
             return Ok(None);
         }
-        let (accepted, held) = acknowledgement_and_whether_held(self.view, gap_id)?;
-        self.spent(usize::from(held));
+        let (accepted, items_read) = acknowledgement_and_items_read(self.view, gap_id)?;
+        self.spent(items_read);
         Ok(Some(accepted.is_some()))
     }
 
@@ -428,8 +461,11 @@ impl<'a> Walk<'a> {
                             }
                             match self.is_withdrawn(end)? {
                                 None => break 'rows,
-                                Some(true) => {}
-                                Some(false) => next.push(end.clone()),
+                                Some(true) => continue,
+                                Some(false) => {}
+                            }
+                            if !self.is_dropped(link_type, end)? {
+                                next.push(end.clone());
                             }
                         }
                     }

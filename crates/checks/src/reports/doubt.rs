@@ -4,9 +4,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `doubt.rs` (`DoubtEvidence`, `BadNews`, `DecisionInDoubt`, `DoubtReport`,
 //! `decisions_in_doubt`, `walk_up`, `held_up_under`), with its words and its field names, and reading what it
-//! reads: every check, drift event and finding, a withdrawn one included, as reflow2 scans them all: a run that
-//! failed is news whatever was decided since. A withdrawn check holds nothing up, so `held_up` leaves it out (the
-//! owner's word of 2026-12-23).
+//! reads, but for what is withdrawn or dropped (the owner's word of 2026-12-23): a withdrawn check is no news and holds
+//! nothing up, a drift or a finding about a record nobody wants any more is no news, nothing is walked through such a
+//! record, and a withdrawn decision is in no doubt. reflow2 reads every one of them.
 //!
 //! What it does not do, as in reflow2: there is no threshold and no ranking (every such decision comes back, in id
 //! order, and how much evidence stands behind one is shown and never sorted on); nothing is re-opened, which is the
@@ -96,8 +96,10 @@ const UPWARD: [&str; 5] = [
 ];
 
 /// Every record reachable from `start` along the upward links within the hops, each with the path that reached
-/// it, `start` first (reflow2's `walk_up`).
-fn walk_up(view: &dyn Reader, start: &str) -> Result<Vec<(String, Vec<String>)>, ChecksError> {
+/// it, `start` first (reflow2's `walk_up`). A record that is withdrawn or dropped is not reached, and nothing is reached
+/// through it.
+fn walk_up(stands: Stands<'_>, start: &str) -> Result<Vec<(String, Vec<String>)>, ChecksError> {
+    let view = stands.view();
     let mut out = vec![(start.to_string(), vec![start.to_string()])];
     let mut seen: BTreeSet<String> = BTreeSet::from([start.to_string()]);
     let mut frontier = out.clone();
@@ -106,7 +108,7 @@ fn walk_up(view: &dyn Reader, start: &str) -> Result<Vec<(String, Vec<String>)>,
         for (at, path) in &frontier {
             for link_type in UPWARD {
                 for l in out_of(view, at, link_type)? {
-                    if seen.insert(l.to.clone()) {
+                    if seen.insert(l.to.clone()) && stands.not_wanted(&l.to)?.is_none() {
                         let mut p = path.clone();
                         p.push(l.to.clone());
                         out.push((l.to.clone(), p.clone()));
@@ -130,6 +132,9 @@ fn held_up_under(
     let stands = Stands::of(view, Some(views));
     let mut checks: BTreeSet<String> = BTreeSet::new();
     for g in into(view, decision_id, names::link::GOVERNED_BY)? {
+        if stands.not_wanted(&g.from)?.is_some() {
+            continue;
+        }
         if view.record(names::record::VERIFICATION, &g.from)?.is_some() {
             checks.insert(g.from.clone());
         }
@@ -160,6 +165,7 @@ const HOW_TO_READ: &str = "Every settled decision with any bad news behind it, i
 
 /// The report over the whole design.
 pub fn choices_in_doubt(view: &dyn Reader, views: &dyn Kept) -> Result<DoubtReport, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut found: BTreeMap<&'static str, usize> = BTreeMap::new();
     // Each piece of news: its kind, its id, what it says, and the record it is walked up from.
     let mut news: Vec<(&'static str, String, String, String)> = Vec::new();
@@ -188,7 +194,7 @@ pub fn choices_in_doubt(view: &dyn Reader, views: &dyn Kept) -> Result<DoubtRepo
     }
     for f in view.records_of_type(names::record::TEMPORAL_FACT)? {
         let f = f?;
-        if prop(&f.properties, "fact_type") != Some("defect") || finding_is_closed(view, &f)? {
+        if prop(&f.properties, "fact_type") != Some("defect") || finding_is_closed(stands, &f)? {
             continue;
         }
         let Some(subject) = prop(&f.properties, "subject_id") else {
@@ -209,18 +215,19 @@ pub fn choices_in_doubt(view: &dyn Reader, views: &dyn Kept) -> Result<DoubtRepo
     let mut reached: BTreeSet<String> = BTreeSet::new();
     let mut counted: BTreeSet<(&'static str, String)> = BTreeSet::new();
     for (kind, id, says, anchor) in news {
+        // News that was itself withdrawn, or is about something nobody wants any more, stands behind no choice.
+        if stands.is_withdrawn(&id)? || stands.not_wanted(&anchor)?.is_some() {
+            continue;
+        }
         if counted.insert((kind, id.clone())) {
             *found.entry(kind).or_default() += 1;
         }
         let mut reached_any = false;
-        for (governed, path) in walk_up(view, &anchor)? {
+        for (governed, path) in walk_up(stands, &anchor)? {
             for g in out_of(view, &governed, names::link::GOVERNED_BY)? {
-                let Some(decision) = view.record(names::record::DECISION, &g.to)? else {
+                let Some(decision) = stands.decision_reading(&g.to, "accepted")? else {
                     continue;
                 };
-                if prop(&decision.properties, "status") != Some("accepted") {
-                    continue;
-                }
                 reached_any = true;
                 let mut via = vec![id.clone()];
                 if anchor != id {

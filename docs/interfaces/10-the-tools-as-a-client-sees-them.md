@@ -334,6 +334,10 @@ Section 9 says which the owner has settled so far.
 | What a check did not show is kept in the prose of its `findings`, which nothing reads, so a requirement resting on a trial of one case in three reads delivered and nothing beside it says so | it has a field of its own, `does_not_show`, an argument of `add_verification` and `set_verification_status`, kept on the Verification under that name. A requirement that reads delivered on such a check says so wherever it does. A later passing run that says nothing of it leaves it standing, and the reply says that it stands (`still_does_not_show`); sent empty, it is taken off (built 2026-12-23): additions, set out whole in section 11. reflow2's schema does not declare the property, and reflow2 0.105.0 keeps it through an import and an export | the owner's word of 2026-12-23: a requirement that rests on such a check says so |
 | A function an accepted decision has withdrawn still delivers its requirement, in every report but one: `graph_report`'s delivery line leaves it out of the requirement itself, and counts it for a requirement another was split into. So a requirement reads not delivered there, and delivered in `arrival_delta`, `closure_report`, `loop_status`, the open increments and `close_increment`. It also satisfies a requirement marked `met` where `detect_gaps` asks whether anything does, delivers it where the same tool asks for whom it is delivered, and counts in the maturity's function band | it delivers nothing and satisfies nothing, in any of them: the one function that decides delivery leaves it out, of the requirement and of what it was split into. The finding on a `met` requirement with nothing behind it says how many of its links are from what was withdrawn. Where that is why a requirement does not read delivered, `delivery_standing` names it and the function in `withdrawn`, and `closure_report`'s hole says it (built 2026-12-23). A design with no withdrawn function that is built and checked reads as before | the owner's word of 2026-12-23: every report stops counting a withdrawn function (section 11) |
 | Whatever else an accepted decision has withdrawn still counts, in most reports. A withdrawn requirement is counted by `graph_report`, and reads delivered in `arrival_delta` and in its increment once something is built for it; a requirement split into others waits on a withdrawn piece; a withdrawn check counts as passing and a withdrawn file as built, everywhere but in `understated_statuses`; and a withdrawn function that is itself scheduled reads delivered | none of them counts, in any report or check. The requirement is not among those to be delivered. A withdrawn piece is not needed for the whole; when every piece was withdrawn the requirement reads as one that was never split, by its own functions, and with none it is not delivered. A check must stand to pass, and a file to build. An item of an increment, of any type, that was withdrawn reads `discontinued` in `arrival_delta`, with `withdrawn: true` and a note naming it, and counts under `withdrawn` in the open increments, `close_increment` and `current_increment`: it is owed nothing, is counted neither in `required_count` nor in `missed_obligations`, and the items left decide whether the increment is done. `graph_report`'s counts and bands on functions, files, checks and requirements leave it out of both sides of the share, and its certainty counts a withdrawn requirement as `settled_out`; the digest of the checks counts a withdrawn one under `withdrawn`, and the roll marks it. A finding raised because the check or the file that answered it was withdrawn says so in its evidence, and one on a split asks again when a piece goes. Where a withdrawal is why a requirement reads as it does, `delivery_standing` names both, and `closure_report`'s hole says it (built 2026-12-23). A design with nothing withdrawn answers as before | the owner's word of 2026-12-23: what an accepted decision has withdrawn no longer counts, in every report and check alike (section 11) |
+| A requirement whose `status` reads `dropped` is left out of some reports and counted in others. `graph_report`'s delivery line and maturity, `closure_report`'s traceability and most gap checks leave it out; `encoding_undecided`, `prohibition_in_prose` and `published_surface_carries_no_intent` count it. It reads delivered or `outstanding` in `arrival_delta` and in its increment, by what was built for it, and a `required` one is a missed obligation; a requirement split into others waits on it; `decomposition_coverage` asks about its split and counts it as a piece; and `closure_report`'s decisions leg counts it among the scheduled | it reads as one an accepted decision has withdrawn (the row above), in every report and check, by its own word. It is not among those to be delivered. As a piece of a split it is not needed for the whole, and when no piece is left the requirement reads as one that was never split. Scheduled for an increment, it reads `discontinued` in `arrival_delta`, with `dropped: true` and a note naming it, and counts under `dropped` in the open increments, `close_increment` and `current_increment`: it is owed nothing, and the items left decide whether the increment is done. No check asks about it, `unresolved_setup` waits for it no more, a requirement it was split from or an idea that became it is not carried by it in `accepted_unscheduled`, and it is not crossed on the way from a decision to what stands behind it. Where its being dropped is why another requirement reads as it does, `delivery_standing` names both, and `closure_report`'s hole says it. One that is also withdrawn reads as withdrawn. Marked back to another status, it reads as it did (built 2026-12-23). A design with no dropped requirement answers as before, and `deferred` is as it was | the owner's word of 2026-12-23: a requirement marked `dropped` reads as a withdrawn one, in every report and check (section 11) |
+| What is withdrawn, and a requirement marked `dropped`, still counts where a report is about something other than delivery. `unlinked_intent` and `unreviewed_ideas` list withdrawn records their own totals leave out, so a finding can name more than it says there are; `what_next` counts a withdrawn requirement, function, file or check as live design a decision shapes; the counts a gap check compares against ("0 Artifacts") hold every record; a function whose only requirement is withdrawn or dropped is one something asked for; a withdrawn ruling still parks, governs and answers; a withdrawn contributor still adds to a budget; and a withdrawn record is still broken, a duplicate, in a loop, or owed a re-run | none of it counts, in any report or check. **Lists and counts**: both are of the records that stand, so no list is longer than its total. How many requirements, functions, files and checks a gap check says there are is how many stand, and a design whose only one is withdrawn reads as one with none: `build_without_verification` is asked of it, not `unverified_capability`. `what_next` counts what is withdrawn under `governs_retired`, and nothing nobody wants raises an open decision; `loop_status` lists no withdrawn decision as one to settle. **What answers**: a decision that parks, governs, settles a contradiction or answers a finding does so while it stands, a file is an alternative, a kept record or the agent's instructions while it stands, and a finding that led only to what is no longer wanted has led nowhere. **What asks**: `unmotivated_capability`, and the line `built_with_no_requirement` of a write, name a function none of whose requirements is still wanted, the write that withdraws or drops the last one among them. **Numbers and breaches**: a budget is the sum of the contributors that are wanted, none of the others is asked a source or a unit, and what a withdrawn record violated or complied with, or a defect found in it, is no open breach and no answer to a rule. **Defects**: none is raised of a contradiction, a duplicate, a dependency loop, a report to triage or an expected follow-up where an end is not wanted, nor of an island of which nothing is. `choices_in_doubt` takes a withdrawn check, and news about a record nobody wants, for no news, walks through no such record and lists no withdrawn decision; the kept outputs owed a re-run, `graph_report`'s allocation and its surprising couplings leave out what is not wanted. A finding raised because what answered it is gone says so in its evidence (built 2026-12-24). A design with nothing withdrawn and nothing dropped answers as before | the owner's word of 2026-12-23: what an accepted decision has withdrawn no longer counts, in every report and check alike (section 11, choice 80) |
+| Whatever other type an accepted decision has withdrawn still counts: a component, an interface, a flow, a release, an environment, an increment, a finding, a divergence, a reading, a step of reasoning, a contributor. A function whose only component was withdrawn is one a component provides, and is built and checked by what that component's files and checks say; a withdrawn component or interface makes, or answers, a seam nobody declared, a level, a contract nobody provides, a dead end and a single point of failure; a withdrawn increment is open and can be the current one; a withdrawn deferral still sets its subject aside, and what a withdrawn change invalidated stays closed | none of it counts, in any report or check, by the rule of the two rows above. **A function whose only component or flow was withdrawn is one no module delivers**: `detect_gaps` lists it as `unallocated_capability`, the maturity's allocation band leaves it out, and the write that withdraws the module names it in `with_no_module`, with the module in `withdrawn_modules`; it is not built or checked by what the module's files and checks say, and where that is why a requirement does not read delivered, `delivery_standing` names the module in `withdrawn_parts`. A design whose only component was withdrawn reads as one with none, and `concept_without_design` is asked of it. Seams, levels, contracts, dead ends and single points of failure are of what stands, and a contract, a release or an increment is joined by what stands. A withdrawn increment is not open: `loop_status` does not list it, no write takes it for the current one, one a session names is said to be withdrawn, and what was scheduled only for it is scheduled for nothing. A withdrawn finding, deferral, follow-up or divergence is none, a divergence of which every record is gone asks nobody anything, and what a withdrawn record invalidated is open again. A withdrawn step concludes nothing, a withdrawn reading is in no trend, a number whose source was withdrawn has none, and a withdrawn contributor is no reader. A finding raised because what answered it is gone says so in its evidence. What a change reaches, what a release included, what was fixed and by whom are read as before, and so are the counts of records by type (built 2026-12-24). A design with nothing withdrawn answers as before | the owner's word of 2026-12-23: what an accepted decision has withdrawn no longer counts, in every report and check alike (section 11, choices 80 and 97) |
+| An acknowledgement that an accepted decision has withdrawn still silences its finding, and `acknowledge_gaps` writes over it and answers that the finding is acknowledged | the finding is open again, in every report and check that sets acknowledged findings aside, and the write that withdraws the acknowledgement of a function built with nothing behind it names the function. A finding has one acknowledging id, so a second acknowledgement written there would be withdrawn as well: `acknowledge_gaps` refuses it, writes nothing, and names the decision to take back first (built 2026-12-24). Once that decision is moved from `accepted`, the finding is acknowledged as before. A design with no withdrawn acknowledgement answers as before | the owner's word of 2026-12-23: what an accepted decision has withdrawn no longer counts, in every report and check alike |
 | Where a text calls the program by its name, meaning the one the reader is talking to, it says reflow2: the opening text, the skills, the descriptions of the tools and of the schema, hints, refusals, notes and replies | it says flo2-core, in the same sentence (built 2026-12-23): 25 edits in 16 tools' descriptions (`OWN_NAME` of `crates/tools/src/list.rs`), 14 in 20 places of the schema's (`OWN_NAME` of `crates/schema/src/said_otherwise.rs`), 69 changes to the skill texts ([the skill text changes](../skill-text-changes.md), section 7), and the sentences of the replies, listed in `crates/tools/tests/shared/said_otherwise.json`. Where the words are of a design or of a file of either program's, both names are said: "a flo2-core or reflow2 export". A sentence about reflow2 itself keeps the name: the version that wrote a file, what was measured on its own design, what it does and flo2-core does not. So does every name another program reads: a folder, a file, a setting, a header, a key of the metadata, a field, an id. `get_instructions` still takes reflow2's names for the three sections whose headings name the program, and a question to `find_tools` that names the program finds the same tools by either name. Eleven changes to the skill texts and two descriptions, `external_dependency`'s `design_address` and `reconcile_artifacts`', stood in a sentence on what reflow2 does and flo2-core does not, and say what flo2-core does (the rows on `reconcile_artifacts` and on a design pinned at a server) | the owner's word of 2026-12-22, that flo2-core calls itself flo2-core once it is accepted, which it was on 2026-12-23 |
 
 ## 9. Decided by the owner, and not decided
@@ -1110,7 +1114,7 @@ because every client's tool list holds it 52 times; what it does not say is said
 | Sent | What it does |
 |---|---|
 | left out, or null | nothing is said on this call: what the session said before holds, and with nothing said the current increment is worked out |
-| an id that names an open increment (a DesignEpoch whose `status` reads `planned`) | the session is working on that increment from this call on, on this design, whatever the increment holds. Spaces around the id are not part of it |
+| an id that names an open increment (a DesignEpoch whose `status` reads `planned`, and that no accepted decision has withdrawn, since 2026-12-24) | the session is working on that increment from this call on, on this design, whatever the increment holds. Spaces around the id are not part of it |
 | an id that names no increment, or an increment that is not open | it is not taken: the write is made as sent, the session is as it was, and the reply's `increment` says why in `not_taken` |
 | empty, or spaces only | what the session said is cleared, and from this call on the current increment is worked out again |
 
@@ -1141,7 +1145,8 @@ because every client's tool list holds it 52 times; what it does not say is said
 Designed on 2026-12-16, with the same step, and built with it. One object, on every write's reply.
 
 **When it is there.** On the reply of every tool that writes, when the call is answered with a reply and the
-design holds an open increment: a DesignEpoch whose `status` reads `planned`. A check-only call and a write that
+design holds an open increment: a DesignEpoch whose `status` reads `planned` and that, since 2026-12-24, no accepted
+decision has withdrawn (section 8). A check-only call and a write that
 changed nothing hold it too. A refusal never holds it, in either shape, and a read's reply never does. On a design
 that holds no open increment it is absent, and nothing is counted or asked: epochs that arrived or were closed
 are not increments to work on. The one exception is a reply that has something to say about `working_on` on such
@@ -1327,18 +1332,20 @@ The last three writes touched no open increment: should the work go back to '{ep
 holds that the sentence names no tool that is not served (rule 7). An answer needs no call of its own to stop the
 asking: the next write that touches an open increment, or plans or closes one, is the answer.
 
-In `not_taken`, for an id no DesignEpoch holds, and for one that is not open (`{status}` is `arrived` for an
-epoch that states none, as it is read everywhere):
+In `not_taken`, for an id no DesignEpoch holds, for one an accepted decision has withdrawn, and for one that is not
+open (`{status}` is `arrived` for an epoch that states none, as it is read everywhere):
 
 ```text
 `working_on` was not taken, and the rest of the call was carried out as sent: '{id}' names no increment of this design.
+`working_on` was not taken, and the rest of the call was carried out as sent: '{id}' was withdrawn by an accepted decision, and only an open increment is worked on.
 `working_on` was not taken, and the rest of the call was carried out as sent: '{id}' reads `{status}`, and only an open increment (`planned`) is worked on.
 ```
 
-In `no_longer`, for an increment that is gone, and for one that is no longer open:
+In `no_longer`, for an increment that is gone, for one that was withdrawn, and for one that is no longer open:
 
 ```text
 '{id}', which this session said it was working on, is no longer in the design, so the current increment is worked out again.
+'{id}', which this session said it was working on, was withdrawn by an accepted decision, so the current increment is worked out again.
 '{id}', which this session said it was working on, reads `{status}` now, so the current increment is worked out again.
 ```
 
@@ -1824,6 +1831,7 @@ holds is passed over, as everywhere. The five types a schedule link may leave fr
 | a Capability | a passing check verifies it, or a part it is allocated to; and it is built: a file realizes it or such a part, or its `delivery` reads `model` | unfinished |
 | a Question | its `status` reads `answered` | withdrawn, when its `status` reads `withdrawn`: it is owed nothing and is counted apart. Unfinished otherwise |
 | any of these an accepted decision has withdrawn (2026-12-23) | never | withdrawn, whatever was built for it: it is owed nothing and is counted apart |
+| a Requirement whose `status` reads `dropped`, and that no decision has withdrawn (2026-12-23) | never | dropped, whatever was built for it: it is owed nothing and is counted apart |
 | a Verification, a Decision | never: the reading of delivery reads neither as delivered, whatever its `status` | unfinished for as long as it is scheduled for the increment |
 
 Nothing here works delivery out a second time, and one reading of the increment serves both questions: the reading
@@ -1838,8 +1846,9 @@ that finds the current increment has unfinished work is the reading the list is 
 | `scheduled` | how many items are scheduled for the increment now |
 | `delivered` | how many of them read delivered |
 | `withdrawn` | how many of them were withdrawn: a question by its status, and any item by an accepted decision |
+| `dropped` | how many of them are requirements marked `dropped`, and not withdrawn; absent when none is (2026-12-23) |
 | `shown` | how many items `items` holds |
-| `not_shown` | how many unfinished items `items` does not hold. `scheduled` is always `delivered`, `withdrawn`, `shown` and `not_shown` added up |
+| `not_shown` | how many unfinished items `items` does not hold. `scheduled` is always `delivered`, `withdrawn`, `dropped`, `shown` and `not_shown` added up |
 | `items` | the unfinished items, the first `limit` of them in the order below: each an object with `item_id`, `item_type` and `name`. The name is the record's `name`; a Question holds none, and its `question` is given in its place. A record that holds neither, or holds it blank, is listed with no `name` member: an item is never given an empty name. Either is cut to 76 characters as an increment's name is, with `name_cut`, true, beside it only when it was cut. Empty when nothing is unfinished, and when `limit` is 0 |
 | `needs_in_a_circle` | present only when the needs among the unfinished items run in a circle: the sentence below |
 | `no_longer` | present only when the session holds an increment that is no longer open: one sentence saying what it reads now, the sentence a write's `increment` says in its `no_longer` ("The current increment", above). It is beside the increment worked out, or beside `none_because` |
@@ -2531,7 +2540,8 @@ was superseded holds nothing.
   requirement and not the requirement. Such a requirement is scheduled for something, and is not listed.
 - **A withdrawn carrier carries nothing.** A capability an accepted decision has withdrawn, still scheduled for an
   open increment, does not hold the requirement it satisfied: that requirement is listed, unless something else
-  carries it. The same holds for a withdrawn requirement another was split into. Whether a carrier is withdrawn is
+  carries it. The same holds for a withdrawn requirement another was split into, and, since 2026-12-23, for one
+  marked `dropped`, which answers for no idea that became it either. Whether a carrier is withdrawn is
   asked only of one that would otherwise carry: one ask more for it.
 - **An idea is answered for by what it became.** An accepted idea that became an accepted requirement is not listed:
   the requirement is, for as long as it is scheduled for nothing. So one intent is listed once, under the record
@@ -2558,7 +2568,7 @@ was superseded holds nothing.
 | a write that left a requirement newly accepted and named no increment | outside the handler, for each such record: the record itself; four narrow asks for its links (SCHEDULED_FOR out, SATISFIES in, DECOMPOSES in, GOVERNED_BY out); two narrow asks for the links into it of the types that conclude it and that withdraw it. That is seven asks for a requirement nothing carries yet. For each capability that satisfies it and each requirement it was split into, one more narrow ask for that record's SCHEDULED_FOR links; for a carrier that is held, one narrow ask that says whether it is withdrawn; for each moment a schedule link names that is not among the open increments in hand, one record; and the reading of delivery only when something satisfies it or it was split |
 | a write that left an idea newly accepted and named no increment | outside the handler, for each such record: the record itself; three narrow asks for its links out (SCHEDULED_FOR, EVOLVES_INTO, GOVERNED_BY); one narrow ask for the links that withdraw it. That is five asks for an idea that has become nothing yet. For each record it became: its type and record, one narrow ask for its SCHEDULED_FOR links, the reading of whether it has landed, and, when it answers for the idea, one narrow ask that says whether it is withdrawn |
 | `loop_status` and `graph_report`, on a design with no open increment | nothing: the handler has the count of open increments from reflow2's reading, and does not ask |
-| `loop_status` and `graph_report`, on a design with an open increment | three asks of the index: the open increments, the Requirements whose `status` reads `accepted`, and the Decisions whose `kind` reads `exploratory`. No type is read through. Then, for each accepted record among them, the asks of the two rows above, less the one that withdraws it: the reports read the withdrawn set the design keeps. The reading grows with the accepted requirements and the ideas of the design, as the rest of `loop_status` grows with the design, and never with its other records |
+| `loop_status` and `graph_report`, on a design with an open increment | four asks of the index: the open increments, the Requirements whose `status` reads `accepted`, the Decisions whose `kind` reads `exploratory`, and, since 2026-12-23, the Requirements whose `status` reads `dropped`, once in a reply whoever asks. No type is read through. Then, for each accepted record among them, the asks of the two rows above, less the one that withdraws it: the reports read the withdrawn set the design keeps. The reading grows with the accepted requirements and the ideas of the design, as the rest of `loop_status` grows with the design, and never with its other records |
 
 So a write reads nothing more unless it makes a requirement or a decision or moves the status of one, one record
 more when it does and does not leave it newly accepted work, and when it accepts a fixed, small number of asks that
@@ -2791,12 +2801,12 @@ requirement is behind it when a SATISFIES link runs from it. That is the reading
 `unmotivated_capabilities`, which `detect_gaps` runs and which names such a function in the finding
 `unmotivated_capability`. The check and this member ask one function of `checks`
 ([detailed design 7](../detailed-design/07-checks.md), "A function built with no requirement behind it"), so what is
-behind a function is read the same way by both. The check reads the link and not what it ends at: a link to a
-requirement that is proposed or dropped, or that an accepted decision has withdrawn, is a requirement behind the
-function, there and here. It reads the function's own links: a requirement that the function's parent satisfies is
-not behind the function, since the DECOMPOSES link between the two is not followed. Both are reflow2 0.105.0's
-reading, and changing either changes what `detect_gaps` answers against reflow2, so neither is changed by this step
-(choice 80). And the check reads every function, built or not; this member names only the built ones.
+behind a function is read the same way by both. A link to a requirement that is dropped, or that an accepted
+decision has withdrawn, is no requirement behind the function, there and here (since 2026-12-24, on the owner's word
+of the day before; until then the link alone was read, as reflow2 0.105.0 reads it); one that is proposed is. It
+reads the function's own links: a requirement that the function's parent satisfies is not behind the function, since
+the DECOMPOSES link between the two is not followed. That is reflow2's reading, and it is as it was (choice 80). And
+the check reads every function, built or not; this member names only the built ones.
 
 **When it is there.** On a reply that holds `increment`, on a design with an open increment, when the write's list
 of changes was read (`touched` is not null) and, once the write is done, at least one function reads as all of
@@ -2804,7 +2814,7 @@ these:
 
 - the write changed something the reading reads of it ("Which writes say it", below);
 - it is built;
-- no SATISFIES link runs from it;
+- no SATISFIES link runs from it to a requirement still wanted;
 - the design has not said that it is to be left alone. There are three ways, and each is one the gaps already
   read: an accepted decision has withdrawn it (an OBSOLETES link from a Decision that reads `accepted`); it is under
   an open deferral (a TemporalFact whose `fact_type` reads `deferred_derivation` names it in `subject_id`, holds no
@@ -2872,8 +2882,11 @@ when the list shows that the write changed something the reading reads of it:
 |---|---|---|
 | a Capability record made, or one whose `status` changed | that record | the write that marks a function built: `set_capability_status`; `add_capability`, making a function with a `status` or sent again with one; `create_node` and `create_nodes`; and `replace_text` on `status`, which the schema lets move from one allowed value to another |
 | a SATISFIES link deleted | the record at its `from` end | the write that takes the requirement out from behind a function: `delete_edge`; `delete_node` of the requirement, whose links go with it and are in the list; and `add_capability` with `replaces`, which moves the replaced function's SATISFIES links to the new one |
+| a Requirement whose `status` changed and reads `dropped`; an OBSOLETES link drawn to a requirement by an accepted decision; a Decision whose `status` changed to `accepted` and whose OBSOLETES links end at one | each record a SATISFIES link runs from into that requirement | the write that leaves a requirement wanted by nobody (since 2026-12-24) |
 | an OBSOLETES link deleted, or a Decision whose `status` changed | the record at the link's `to` end; each record the decision's OBSOLETES links end at | the write that takes a withdrawal back: the link or the deciding record deleted, or the decision moved away from `accepted` |
 | a HAS_TEMPORAL_FACT link deleted; a TemporalFact whose `valid_to` or `fact_type` changed; an INVALIDATES link drawn | the record at the link's `from` end; the record the fact names in `subject_id`; the record that the fact at the link's `to` end names in `subject_id` | the write that ends a deferral: the marker deleted or pointed at another record, closed with a `valid_to`, or invalidated by a link drawn to it |
+| an OBSOLETES link drawn by an accepted decision to a deferral marker or to an acknowledgement, or a Decision whose `status` changed to `accepted` and whose OBSOLETES links end at one | the record the marker names in `subject_id`; each record the acknowledgement governs and whose finding it acknowledges | the write that withdraws what set a function aside (since 2026-12-24) |
+| an OBSOLETES link deleted, or a Decision whose `status` changed, and the record at the link's `to` end stands again | the record named in `subject_id` by each fact that record INVALIDATES | the write that brings back what had ended a deferral (since 2026-12-24) |
 | a Decision whose `status` changed and whose id is an acknowledgement's; a GOVERNED_BY link deleted that ran from a record to the decision acknowledging that record's finding | each record that decision governs and whose finding it acknowledges; the record at the link's `from` end | the write that takes an acknowledgement back: the acknowledging decision moved away from `accepted`, or deleted, its links going first |
 
 Each function looked at is then read as "When it is there" says, and one that is not built, has a requirement
@@ -2884,8 +2897,9 @@ behind it or is left alone is not named. So:
 - deleting one of two SATISFIES links says nothing, and deleting the last one names the function;
 - deleting a requirement names every built function that requirement alone stood behind, the first ten of them
   with the count;
-- a requirement that is dropped, or withdrawn by an accepted decision, keeps its links, so nothing is said, as
-  `detect_gaps` says nothing (choice 80);
+- a requirement that is dropped, or withdrawn by an accepted decision, keeps its links and is behind nothing any
+  more, so the write that drops or withdraws it names every built function that has no other, as `detect_gaps` lists
+  them (choice 80);
 - a function replaced with `replaces` keeps its stored status and loses its links, and replacing does not withdraw
   it, so the reply names the replaced function, beside what the tool's own `standing` says of it;
 - a function made built in the same call that draws its link (`add_capability` with `status` and `satisfies`) has
@@ -2911,11 +2925,12 @@ never holds such an id as deferred, and neither does the line.
 | When | What more the stage reads |
 |---|---|
 | The design holds no open increment | nothing: the reading is not made |
-| The list shows none of the entries above | nothing: the list is in hand. That is every write that makes no function, moves no function's status, deletes no SATISFIES, OBSOLETES or HAS_TEMPORAL_FACT link and no link to an acknowledgement, moves no decision's status, changes no deferral marker and draws no INVALIDATES link |
+| The list shows none of the entries above | nothing: the list is in hand. That is every write that makes no function, moves no function's status, deletes no SATISFIES, OBSOLETES or HAS_TEMPORAL_FACT link and no link to an acknowledgement, moves no decision's status and no requirement's, changes no deferral marker and draws no INVALIDATES or OBSOLETES link |
 | For each function looked at | its record, by its id: one read. A record that is no Capability, or is not built, is read no further |
-| It is built | one narrow ask for the SATISFIES links out of it, stopped at the first. With one found it is read no further |
-| None is found | one narrow ask for the OBSOLETES links into it and the record at the other end of each; one ask of the index for the TemporalFact records whose `subject_id` is its id, and for each that is an open marker one narrow ask for the INVALIDATES links into it; and one record by its id, the acknowledgement of its finding |
-| For each Decision whose `status` the write changed | one narrow ask for the OBSOLETES links out of it; and, when its id is an acknowledgement's, one narrow ask for the GOVERNED_BY links into it |
+| It is built | the SATISFIES links out of it, until one ends at a requirement that is wanted: for each, one narrow ask for the OBSOLETES links into the requirement, with the record at the other end of each, and one ask of the index whether it is `dropped`. With one wanted it is read no further |
+| None is found | one narrow ask for the OBSOLETES links into it and the record at the other end of each; one ask of the index for the TemporalFact records whose `subject_id` is its id, and for each that is an open marker one narrow ask for the INVALIDATES links into it, whether each comes from a record that was withdrawn, and one more for the OBSOLETES links into the marker; and one record by its id, the acknowledgement of its finding, with one narrow ask for the OBSOLETES links into it when it is there |
+| For each Decision whose `status` the write changed | one narrow ask for the OBSOLETES links out of it, and for each record one ends at whether it is withdrawn, and the SATISFIES links into one that is; and, when its id is an acknowledgement's, one narrow ask for the GOVERNED_BY links into it |
+| For each Requirement whose `status` the write changed, and each OBSOLETES link it drew | whether the requirement is dropped, or withdrawn; and only when it is, the SATISFIES links into it |
 | For each TemporalFact whose `valid_to` or `fact_type` the write changed, and each INVALIDATES link it drew | one record by its id, the marker, to read its `subject_id` |
 
 So marking one function built costs the write one record and one narrow ask when a requirement is behind it, and one
@@ -3025,6 +3040,10 @@ increment's seventh step are 52 to 77.
     read them first, and that changes what `detect_gaps` answers against reflow2 0.105.0. They are one choice, and
     it is the owner's. This step is built to the reading reflow2 has, in the one function the gap and the line both
     ask, so a change there changes the finding and the line together and nothing built here is undone by it.
+    **Half of it is answered by the owner's word of 2026-12-23**, that what an accepted decision has withdrawn no
+    longer counts, in every report and check alike, and that a dropped requirement reads as a withdrawn one: since
+    2026-12-24 a link to either is no requirement behind the function, in the gap and in the line. The other half,
+    following DECOMPOSES to the parent, is as it was, and the owner's.
 81. **The line is said by the write that leaves the function so, whichever tool that is.** Five served tools can
     mark a function built in a write whose changes are read, three of them generic. The reading is of the list of
     changes, so none of them is named in the code and a tool served later is covered.
@@ -3303,7 +3322,8 @@ back for a read view's first looks: the first time a view is asked into a key sp
 learn whether it holds anything there, and the reading asks into two, the records and the links into a record. The
 walk is handed the other 94. Before each ask it reserves the most the ask can read, and afterwards takes off what it
 did read: a record's times 1, a record 1 when it is there, each far end of a link 1, and nothing for a record or a
-link that is not there. An ask it cannot afford is not made, even one that would find nothing. The links into a
+link that is not there; whether a requirement on the way to a decision is marked `dropped`, 1 when it is and nothing
+when it is not. An ask it cannot afford is not made, even one that would find nothing. The links into a
 record are asked through `graph`'s limited ask ([interface 3](03-read-view-and-write-batch.md), `Reader::ends_in`),
 which passes over at most one key more than the number of ends asked for and copies no value. So the store reads no
 more for the field than 96, however much stands behind the sources and however many the write changed. Where the
@@ -3450,23 +3470,28 @@ write".
 **When it is there.** On the reply of a tool that writes, when the call is answered with a reply and the write left
 a function that no module delivers: it made the function with none, or it deleted the function's last ALLOCATED_TO
 or PART_OF_FLOW link, its module deleted included. A function is named only where `detect_gaps` lists it open, read
-with the gap check's own functions: no ALLOCATED_TO link and no PART_OF_FLOW link runs out of it, whatever each would
-end at; no accepted decision has withdrawn it; its finding is not acknowledged; and the design holds a component or a
-flow, the check's own condition for asking at all. An open deferral does not set a function aside, as it does not in
-the check. Every other reply is as it was: a write that made a function with its module (`add_capability` with
-`allocated_to`, or the link drawn in the same write), a write on a design that holds no component and no flow, a
-check-only call, a refusal, and every read. Whether the design holds an open increment makes no difference to this
-field. An import and a write of more than 10,000 changes are not read and hold no field.
+with the gap check's own functions: no ALLOCATED_TO link and no PART_OF_FLOW link runs out of it to a component or a
+flow that stands (since 2026-12-24 one that an accepted decision has withdrawn delivers nothing, so the write that
+withdraws the last one names the function); no accepted decision has withdrawn it; its finding is not acknowledged;
+and the design holds a component or a flow, the check's own condition for asking at all. An open deferral does not
+set a function aside, as it does not in the check. Every other reply is as it was: a write that made a function with
+its module (`add_capability` with `allocated_to`, or the link drawn in the same write), a write on a design that
+holds no component and no flow, a check-only call, a refusal, and every read. Whether the design holds an open
+increment makes no difference to this field. An import and a write of more than 10,000 changes are not read and hold
+no field.
 
 **What is read.** Stage 12 is handed the commit's list of changes ([interface 5](05-list-of-changes.md)). The
-functions looked at come from it alone: a Capability record created, and the `from` end of an ALLOCATED_TO or
-PART_OF_FLOW link deleted. A function the write made holds only the links the write drew, since a link is drawn only
+functions looked at come from it: a Capability record created; the `from` end of an ALLOCATED_TO or PART_OF_FLOW link
+deleted; and, since 2026-12-24, the `from` end of each such link into a component or a flow that the write withdrew,
+which is asked of the record at the `to` end of each OBSOLETES link drawn, and of each that a Decision whose `status`
+changed is drawn to. A function the write made holds only the links the write drew, since a link is drawn only
 between records that are there and a record's links go with it; so a part provides it only when the list draws such a
-link from it, and it is withdrawn only when the list draws an OBSOLETES link to it. Nothing is read for it but its
-acknowledgement, one record by its id. A function that lost a link is read: whether it is still a function, at most
-two narrow asks of its own links, each stopped at the first, and what withdraws it. Whether the design holds a
-component or a flow is asked once, after the first function found, by reading the first record of each type, and not
-at all when the write made a component or a flow. `checks` does the reading
+link from it, and it is withdrawn only when the list draws an OBSOLETES link to it. What is read for it is whether each
+part the write drew it to stands, one narrow ask for a part however many functions it provides, and its
+acknowledgement, one record by its id. A function that lost a link is read: whether it is still a function, two narrow
+asks of its own links and one of each part until one that stands is found, and what withdraws it. Whether the design
+holds a component or a flow is asked once, after the first function found, by reading the first record of each type,
+and not at all when the write made a component or a flow. `checks` does the reading
 (`checks::reports::functions::with_no_module`), with the gap check's functions, and `tools` makes the field
 (`tools::with_no_module`).
 
@@ -3491,13 +3516,20 @@ that day, as the other writes have (docs/checks.md, section 5).
 |---|---|
 | `count` | how many functions the write left with no module delivering them |
 | `ids` | the first five of them by id, in order of id |
+| `withdrawn_modules` | present only when an accepted decision withdrew a module that delivered one of them: the first five of those modules by id |
 | `question` | one fixed sentence, the same for one function and for many, whichever tool wrote (below) |
-| `not_read` | alone, in place of the three above, when the reading failed: the failure, and that the write was made as sent |
+| `not_read` | alone, in place of the members above, when the reading failed: the failure, and that the write was made as sent |
 
 The sentence of `question`, word for word:
 
 ```text
 No module delivers these functions: no ALLOCATED_TO link to a component and no PART_OF_FLOW link to a flow runs from them. Ask the person, for each, whether a new module should deliver it or which existing one does. Draw the link with an `allocate` item of draw_edges, after add_component for a new module. The write was made as sent.
+```
+
+With `withdrawn_modules`, since 2026-12-24 (choice 97):
+
+```text
+No module delivers these functions: an accepted decision withdrew each module in `withdrawn_modules`, a withdrawn module delivers nothing, and no ALLOCATED_TO or PART_OF_FLOW link runs from them to one that stands. Ask the person, for each, whether a new module should deliver it, which existing one does, or whether it goes too. Draw the link with an `allocate` item of draw_edges, after add_component for a new module. The write was made as sent.
 ```
 
 **A worked example.** A design holds the components `comp:frame` and `comp:pump`. `add_capability` is called with
@@ -3541,15 +3573,18 @@ the step could be built whole, and each can be changed by a word. They are numbe
     component or a flow, so that the two never disagree (choice 98), and kept choice 99.
 97. **"No module delivers it" is the gap's reading as it stands, and the same functions say it for both.** A module
     is a component the function is allocated to, or a flow it is a step of, whatever that record's status: the gap
-    check `unallocated_capabilities` reads it so, and both now ask the one function that says it.
+    check `unallocated_capabilities` reads it so, and both now ask the one function that says it. Since 2026-12-24 a
+    module that an accepted decision has withdrawn delivers nothing, in both, on the owner's word of 2026-12-23
+    (section 8): the write that withdraws the last module of a function names the function, and names the module in
+    `withdrawn_modules`.
 98. **The field is said only where the gap asks: a design that holds a component or a flow.** The check answers
     nothing on a design that holds neither, so a design that records no module yet is not asked about each
     function. Choice 85 said the other line whatever the design held; here the reply and the gap never disagree,
     and on a design with no module the question is the walking skill's, which comes back in build 6.
 99. **It is said by the write that made the function with no module, and by the write that took its last module.**
-    A link deleted, and a module deleted with its links, are read the same way. A write that takes back what set a
-    function aside (a withdrawal or an acknowledgement taken back) does not say it, and `detect_gaps` lists the
-    function again from then on: what the owner asked about is a function added.
+    A link deleted, a module deleted with its links, and a module withdrawn (since 2026-12-24) are read the same
+    way. A write that takes back what set a function aside (a withdrawal or an acknowledgement taken back) does not
+    say it, and `detect_gaps` lists the function again from then on: what the owner asked about is a function added.
 100. **A withdrawn function and an acknowledged one are not named; one under an open deferral is**, as the gap
     check reads each.
 101. **The field holds ids, the first five, and the count.** No name and no status: the question is about which
@@ -3991,27 +4026,29 @@ These links do not say how much of the requirement is covered, so it will read a
 ### The reports of what is delivered: the reply field `delivery_standing`
 
 On `detect_gaps`, `loop_status`, `graph_report` (its `json` form), `closure_report` and `arrival_delta`, put on after the
-reply is made and held to its size. It is absent when there is nothing to say of any of the six:
+reply is made and held to its size. It is absent when there is nothing to say of any of the seven:
 
 | Member | What it holds |
 |---|---|
 | `not_said` | the requirements that would read delivered if what satisfies them were all of it, and nobody has said so: something that satisfies each is built and a passing check covers it, and its link says nothing |
 | `in_part` | the requirements of which what is built and checked covers a part, by its own link, with no function said to cover all of it |
 | `checks_that_show_less` | the passing checks a delivered requirement rests on that say what they did not show |
-| `withdrawn` | the requirements that do not read delivered and rested on something an accepted decision has withdrawn: a function built and checked for them, whose link said it was all of the need or said nothing; the passing check, or the file, that made such a function so; or every requirement they were split into. Not one that is deferred, parked or withdrawn itself. One that waits on such a requirement it was split into is not an item: the piece is (added 2026-12-23, on the owner's word that what is withdrawn no longer counts) |
-| `delivered_without` | the requirements that were split and read delivered by the pieces that stand, where a withdrawn piece is not delivered, so that the whole would wait if it were still needed (added 2026-12-23, on the same word) |
+| `withdrawn` | the requirements that do not read delivered and rested on something an accepted decision has withdrawn: a function built and checked for them, whose link said it was all of the need or said nothing; the passing check, or the file, that made such a function so; or every requirement they were split into. Not one that is deferred, parked, withdrawn or dropped itself. One that waits on such a requirement it was split into is not an item: the piece is (added 2026-12-23, on the owner's word that what is withdrawn no longer counts) |
+| `dropped` | the same requirements, where they were split, none of the pieces stands and some of them were marked `dropped`. One whose pieces were withdrawn and dropped is in both lists, each naming its own (added 2026-12-23, on the owner's word that a dropped requirement reads as a withdrawn one) |
+| `delivered_without` | the requirements that were split and read delivered by the pieces that stand, where a withdrawn or a dropped piece is not delivered, so that the whole would wait if it were still needed (added 2026-12-23, on the same words) |
 | `links_saying_nothing` | how many SATISFIES links into the requirements say nothing, and how many of those come from a function that is not built and checked yet. The answer changes nothing for these until then, so nothing is asked, and they are counted. Left out where the reply is about a part of the design |
 
 `not_said` and `in_part` each hold `count`, whole; `items`, one for each requirement: `requirement_id`, its `name`,
-`satisfied_by` (each function whose link says nothing or a part: its `id`, what it `says`, `nothing` or `partial`, and
-whether it is `built_and_checked`) and `together_gap_id`; `ask`, below; and, when a requirement waits only on one it was
-split into, `waiting_on_their_pieces`, how many and the first five: the question is the piece's, which is an item of its
-own. The items come with a requirement that already reads `met` last, then by priority, then by id. Each of
-`checks_that_show_less` holds `verification_id`, `does_not_show` (the first 240 characters), `requirement_count` and the
-first five `requirement_ids`. Each of `withdrawn` and `delivered_without` holds
-`requirement_id`, its `name`, and by id what was withdrawn, each member only where there is one: `withdrawn_functions`,
-`withdrawn_checks`, `withdrawn_files`, `withdrawn_pieces`. A function that was withdrawn is named alone, and not with the
-checks and files that went with it.
+`satisfied_by` (each function whose link says nothing or a part: its `id`, what it `says`, `nothing` or `partial`,
+and whether it is `built_and_checked`) and `together_gap_id`; `ask`, below; and, when a requirement waits only on
+one it was split into, `waiting_on_their_pieces`, how many and the first five: the question is the piece's, which is
+an item of its own. The items come with a requirement that already reads `met` last, then by priority, then by id.
+Each of `checks_that_show_less` holds `verification_id`, `does_not_show` (the first 240 characters),
+`requirement_count` and the first five `requirement_ids`. Each of `withdrawn`, `dropped` and `delivered_without`
+holds `requirement_id`, its `name`, and by id what no longer counts, each member only where there is one:
+`withdrawn_functions`, `withdrawn_checks`, `withdrawn_files`, `withdrawn_parts`, `withdrawn_pieces`,
+`dropped_pieces`. A function that
+was withdrawn is named alone, and not with the checks and files that went with it.
 
 **How many items.** Five of each on `loop_status`, `graph_report` and `closure_report`; every one on `arrival_delta`, which
 is about one moment; and on `detect_gaps`, where the question is asked from, as many as fit. On the first two and on
@@ -4040,13 +4077,25 @@ Of a requirement that rested on something withdrawn, on the owner's word already
 delivered, and what is left to ask:
 
 ```text
-Each of these rested on what the row names, and an accepted decision withdrew it: a built and checked function, the check or the file that made a function so, or every requirement it was split into. What is withdrawn no longer counts, so the requirement does not read delivered. Say so. Where nothing is drawn in its place, ask what will deliver the need now, or whether the need goes too.
+Each of these rested on what the row names, and an accepted decision withdrew it: a built and checked function, the check, the file or the part that made a function so, or every requirement it was split into. What is withdrawn no longer counts, so the requirement does not read delivered. Say so. Where nothing is drawn in its place, ask what will deliver the need now, or whether the need goes too.
+```
+
+Of one whose pieces were marked `dropped`:
+
+```text
+Each of these was split, none of its pieces stands, and the ones the row names were marked `dropped`. What is dropped no longer counts, so the requirement does not read delivered by them. Say so. Where nothing is drawn in their place, ask what will deliver the need now, or whether the need goes too. A piece that is wanted after all counts again when it is marked back to another status.
 ```
 
 Of one that reads delivered without a piece, nothing is asked:
 
 ```text
 Each of these was split, and reads delivered by the pieces that stand: an accepted decision withdrew the pieces named, which are not delivered and are no longer needed for the whole. Say so wherever you say that one is delivered.
+```
+
+The same, when a row of the list holds `dropped_pieces`:
+
+```text
+Each of these was split, and reads delivered by the pieces that stand: an accepted decision withdrew the pieces under `withdrawn_pieces`, and the ones under `dropped_pieces` were marked `dropped`. None of them is delivered, and they are no longer needed for the whole. Say so wherever you say that one is delivered.
 ```
 
 When a list leaves some out:
@@ -4082,7 +4131,10 @@ item was withdrawn, another says so in place of the one that says nothing was sc
 roll of checks (`include_verifications`) holds `withdrawn: true` beside the status the check holds, and the digest
 of the checks counts it in `by_status` under `withdrawn`. `graph_report`'s `requirement_certainty` holds
 `withdrawn`, how many of the `settled_out` were withdrawn. `closure_report`'s decisions leg says how many scheduled
-items were withdrawn. Each is absent when nothing was.
+items were withdrawn. Each is absent when nothing was. Of a requirement marked `dropped` the same is said by that
+word: `dropped: true` on the item of `arrival_delta` and a note naming it; `dropped` on an open increment's row, in
+`current_increment` and in `close_increment`'s reply; and the number of them in the decisions leg. In
+`requirement_certainty` it is one of the `settled_out`, as before.
 
 **It is not a finding.** It is in no `count` of `detect_gaps`, adds no line to `next`, and is not counted against `clean`:
 nothing contradicts anything, a question waits. A design moved from reflow2 may hold hundreds of such links, and each count
@@ -4091,7 +4143,8 @@ says so whole.
 **How it is held.** The rows of `crates/tools/tests/shared/added.json`; the rule "a part is not read as the whole"
 of `crates/tools/tests/shared/as_here.rs`, which reads the other fields that change; and
 `crates/checks/tests/a_part_is_never_read_as_the_whole.rs`,
-`crates/checks/tests/what_is_withdrawn_no_longer_counts.rs` and `crates/tools/tests/a_part_and_the_whole.rs`, where
+`crates/checks/tests/what_is_withdrawn_no_longer_counts.rs`,
+`crates/checks/tests/what_is_dropped_reads_as_withdrawn.rs` and `crates/tools/tests/a_part_and_the_whole.rs`, where
 every report is asked of each case. The acceptance pass asks every recorded report of reflow2's a third time with
 each silent link said to cover all, and there each must be reflow2's in every field
 (`crates/host/tests/the_acceptance_pass.rs`).

@@ -11,7 +11,9 @@
 //!
 //! A review record (an id starting `decision:ack:`) is left out of every part. So is a decision an accepted decision
 //! has withdrawn: it is in no band and counts toward nothing, including the count that picks the unexplored decision
-//! (choice C6, a named difference, and the owner's choice of 2026-12-13).
+//! (choice C6, a named difference, and the owner's choice of 2026-12-13). What a decision governs or contradicts and
+//! nobody wants any more, a requirement, a function, a file or a check that was withdrawn and a requirement that was
+//! dropped, gives it no score, and in `shaping` is counted as retired (the owner's word of 2026-12-23).
 //!
 //! Drawn from reflow2 0.105.0's `report.rs` (`what_next`, `WhatNext`, `RankedDecision`, `ShapingDecision`,
 //! `AssignedDecision`, `NO_AGENT_KNOWN`) and `graph.rs` (`edge_has_role`, `role_via`), with its words.
@@ -26,6 +28,7 @@ use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, record_by_id, text};
+use crate::gaps::stands::Stands;
 
 /// How many of each band `what_next` gives unless asked.
 pub const DEFAULT_LIMIT: usize = 4;
@@ -101,7 +104,8 @@ pub struct ShapingDecision {
     pub name: String,
     /// The live records it governs: the score.
     pub governs_live: usize,
-    /// The records it governs that are retired: requirements dropped or deferred, decisions superseded or rejected.
+    /// The records it governs that are retired: requirements dropped or deferred, decisions superseded or rejected, and
+    /// whatever but a decision an accepted decision has withdrawn.
     pub governs_retired: usize,
     /// The types of the live records it governs, in order of name.
     pub shapes: Vec<String>,
@@ -135,24 +139,13 @@ fn is_review(id: &str) -> bool {
     id.starts_with("decision:ack:")
 }
 
-/// Whether `id` is a decision an accepted decision has withdrawn.
-fn is_withdrawn_decision(
-    view: &dyn Reader,
-    views: &dyn Kept,
-    id: &str,
-) -> Result<bool, ChecksError> {
-    if !views.is_withdrawn(id)? {
-        return Ok(false);
-    }
-    Ok(record_by_id(view, id)?.is_some_and(|r| r.record_type == names::record::DECISION))
-}
-
 /// Rank the open decisions into the four bands, `limit` of each (reflow2's `what_next`).
 pub fn what_next(
     view: &dyn Reader,
     views: &dyn Kept,
     limit: usize,
 ) -> Result<WhatNext, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut open: Vec<(String, String)> = Vec::new();
     let mut accepted: HashSet<String> = HashSet::new();
     let mut accepted_named: Vec<(String, String)> = Vec::new();
@@ -177,7 +170,9 @@ pub fn what_next(
     let mut settled_intent: HashSet<String> = HashSet::new();
     for record in view.records_of_type(names::record::REQUIREMENT)? {
         let req = record?;
-        if matches!(text(&req.properties, "status"), Some("accepted" | "met")) {
+        if matches!(text(&req.properties, "status"), Some("accepted" | "met"))
+            && !stands.is_withdrawn(&req.id)?
+        {
             settled_intent.insert(req.id.clone());
         }
     }
@@ -193,11 +188,12 @@ pub fn what_next(
         let mut governs = 0u32;
         let mut blocks_scheduled = 0u32;
         for l in into(view, id, names::link::GOVERNED_BY)? {
-            if is_review(&l.from) || is_withdrawn_decision(view, views, &l.from)? {
+            if is_review(&l.from) || stands.not_wanted(&l.from)?.is_some() {
                 continue;
             }
             governs += 1;
-            if !out_of(view, &l.from, names::link::SCHEDULED_FOR)?.is_empty() {
+            let moments = stands.near_ends(&l.from, names::link::SCHEDULED_FOR)?;
+            if !moments.stand.is_empty() {
                 blocks_scheduled += 1;
             }
         }
@@ -278,15 +274,18 @@ pub fn what_next(
             let Some(source) = record_by_id(view, &l.from)? else {
                 continue;
             };
-            if source.record_type == names::record::DECISION && views.is_withdrawn(&source.id)? {
+            // A withdrawn decision counts toward nothing (choice C6). What else nobody wants is retired.
+            let not_wanted = stands.not_wanted(&source.id)?;
+            if source.record_type == names::record::DECISION && not_wanted.is_some() {
                 continue;
             }
             let status = text(&source.properties, "status").unwrap_or_default();
-            let dead = match source.record_type.as_str() {
-                names::record::REQUIREMENT => matches!(status, "dropped" | "deferred"),
-                names::record::DECISION => matches!(status, "superseded" | "rejected"),
-                _ => false,
-            };
+            let dead = not_wanted.is_some()
+                || match source.record_type.as_str() {
+                    names::record::REQUIREMENT => status == "deferred",
+                    names::record::DECISION => matches!(status, "superseded" | "rejected"),
+                    _ => false,
+                };
             if dead {
                 retired += 1;
             } else {

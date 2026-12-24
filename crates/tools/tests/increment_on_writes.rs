@@ -424,8 +424,8 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
     let sentences = the_sentences();
     assert_eq!(
         sentences.iter().map(Vec::len).collect::<Vec<_>>(),
-        [1, 2, 2, 2, 1, 1],
-        "one `ask`, two `not_taken`, two `no_longer`, two `none_because`, one `not_read` and one \
+        [1, 3, 3, 2, 1, 1],
+        "one `ask`, three `not_taken`, three `no_longer`, two `none_because`, one `not_read` and one \
          `change_in_none`"
     );
     let said = |template: &str, with: &[(&str, &str)]| -> Value {
@@ -464,7 +464,7 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
     assert_eq!(
         session.outside_working_on(4, json!("epoch:done"))["not_taken"],
         said(
-            &sentences[1][1],
+            &sentences[1][2],
             &[("{id}", "epoch:done"), ("{status}", "arrived")]
         )
     );
@@ -485,7 +485,7 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
     assert_eq!(
         closed["no_longer"],
         said(
-            &sentences[2][1],
+            &sentences[2][2],
             &[("{id}", "epoch:two"), ("{status}", "deferred")]
         )
     );
@@ -502,6 +502,30 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
     assert_eq!(
         session.outside(7)["no_longer"],
         said(&sentences[2][0], &[("{id}", "epoch:three")])
+    );
+    // Both, for an increment an accepted decision withdrew, here by the session's own write.
+    plan_empty(&open, "epoch:four", 40);
+    assert_eq!(
+        session.outside_working_on(8, json!("epoch:four"))["by"],
+        "session"
+    );
+    let decided = [
+        ("name", "No fourth"),
+        ("decision", "The fourth is not made."),
+        ("status", "accepted"),
+    ];
+    put(&open, "Decision", "dec:no-fourth", &decided);
+    let withdrew = session.write(
+        "create_edge",
+        json!({"edge_type": "OBSOLETES", "from_id": "dec:no-fourth", "to_id": "epoch:four"}),
+    );
+    assert_eq!(
+        withdrew["no_longer"],
+        said(&sentences[2][1], &[("{id}", "epoch:four")])
+    );
+    assert_eq!(
+        session.outside_working_on(9, json!("epoch:four"))["not_taken"],
+        said(&sentences[1][1], &[("{id}", "epoch:four")])
     );
 
     // `none_because`: open increments that hold no unfinished work, counted; and a design with no open increment,

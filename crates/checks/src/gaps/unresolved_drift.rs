@@ -10,6 +10,7 @@ use graph::Value;
 use schema::names;
 
 use super::common::{out_of, text};
+use super::stands::{Apart, Stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -18,6 +19,13 @@ use crate::shared::{SharedResult, live_records};
 /// The unresolved-drift check.
 #[derive(Debug)]
 pub(crate) struct UnresolvedDrift;
+
+/// Whether a divergence asks nobody anything any more: an accepted decision withdrew it, or it is of records and none
+/// of them stands (the owner's word of 2026-12-23).
+pub(crate) fn is_of_nothing_wanted(stands: Stands<'_>, drift: &str) -> Result<bool, ChecksError> {
+    let of = stands.near_ends(drift, names::link::DEPENDS_ON)?;
+    Ok((of.stand.is_empty() && of != Apart::default()) || stands.is_withdrawn(drift)?)
+}
 
 impl Check for UnresolvedDrift {
     fn name(&self) -> &'static str {
@@ -34,6 +42,7 @@ impl Check for UnresolvedDrift {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for ev in live_records(view, views, names::record::DRIFT_EVENT)? {
             if ev
@@ -42,6 +51,9 @@ impl Check for UnresolvedDrift {
                 .and_then(Value::as_bool)
                 .unwrap_or(false)
             {
+                continue;
+            }
+            if is_of_nothing_wanted(stands, &ev.id)? {
                 continue;
             }
             let mut affected = vec![ev.id.clone()];

@@ -512,16 +512,28 @@ pub struct Supersession {
 
 /// Whether an accepted decision has withdrawn `id` (reflow2's `is_discontinued`), read through the batch by the
 /// record's withdrawing links, so a decision this batch accepted counts.
-fn withdrawn<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> Result<bool, GraphError> {
+pub(crate) fn withdrawn<R: graph::Reader + ?Sized>(
+    reader: &R,
+    id: &str,
+) -> Result<bool, GraphError> {
+    Ok(!withdrawing(reader, id)?.is_empty())
+}
+
+/// The accepted decisions that have withdrawn `id`, in the order their links are read.
+pub(crate) fn withdrawing<R: graph::Reader + ?Sized>(
+    reader: &R,
+    id: &str,
+) -> Result<Vec<String>, GraphError> {
+    let mut by = Vec::new();
     for link in reader.links_in(id, Some(names::link::OBSOLETES))? {
         let link = link?;
         if let Some(src) = reader.record(names::record::DECISION, &link.from)?
             && src.properties.get("status").and_then(Value::as_str) == Some("accepted")
         {
-            return Ok(true);
+            by.push(link.from);
         }
     }
-    Ok(false)
+    Ok(by)
 }
 
 /// Where the replaced record stands now (reflow2's `standing_after_replacement`). Where reflow2 says to draw

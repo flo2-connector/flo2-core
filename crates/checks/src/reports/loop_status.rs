@@ -18,8 +18,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `report.rs` (`LoopStatus`, `LoopSection`, `LOOP_SECTIONS`, `section`,
 //! `GapOnOwnedGround`, `QuestionPutTo`, `LoopScope`, `loop_status_for`, `BREACHES_LISTED`, `OWED_LISTED`) and
-//! `graph.rs` (`owned_by_contributor`), with its words, read with what reflow2 reads: every record of a type, a
-//! withdrawn one included, where reflow2 scans them all, and the live ones where it scans those. Where its words name
+//! `graph.rs` (`owned_by_contributor`), with its words. What is withdrawn or dropped is owed nothing and lists
+//! nothing here (the owner's word of 2026-12-23), where reflow2 scans every record of some types. Where its words name
 //! a tool flo2-core does not keep, they are reworded to the kept way or the pointer is left out (the owner's choice
 //! of 2026-12-13; interface 10, rule 7 and section 8): the defects line names no tool, a follow-up or deferral is
 //! closed with a `draw_edges` item `invalidates`, the deferral line does not point to `frontier`, and a section's
@@ -59,6 +59,8 @@ use crate::reports::questions::open_questions_among;
 use crate::reports::what_next::{AssignedDecision, link_has_role};
 use crate::run::{Until, run_checks, set_acknowledged_apart};
 
+use crate::gaps::unresolved_drift::is_of_nothing_wanted;
+use crate::shared::live_records;
 use awaiting::{AwaitingKind, AwaitingWord};
 use follow_ups::FollowUp;
 use loop_closure::{LoopClosure, LoopClosureState};
@@ -380,10 +382,12 @@ pub fn loop_status_for(
         Some(id) => owned_by_contributor(view, id)?,
         None => BTreeSet::new(),
     };
+    let stands = Stands::of(view, Some(views));
     let mut assigned_decisions = Vec::new();
     for dec in view.records_of_type(names::record::DECISION)? {
         let dec = dec?;
-        if text(&dec.properties, "status") != Some("proposed") {
+        // One that was withdrawn is nobody's to settle, as `what_next` reads it.
+        if text(&dec.properties, "status") != Some("proposed") || stands.is_withdrawn(&dec.id)? {
             continue;
         }
         for l in out_of(view, &dec.id, names::link::AUTHORED_BY)? {
@@ -401,7 +405,6 @@ pub fn loop_status_for(
         }
     }
     let unsettled_assigned_decisions = assigned_decisions.len();
-    let stands = Stands::of(view, Some(views));
     let mut unproven_capabilities = 0usize;
     for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
@@ -425,18 +428,19 @@ pub fn loop_status_for(
             .get("resolved")
             .and_then(graph::Value::as_bool)
             .unwrap_or(false)
+            && !is_of_nothing_wanted(stands, &d.id)?
         {
             undispositioned_drift += 1;
         }
     }
-    let follow_ups = follow_ups::open_follow_ups(view)?;
+    let follow_ups = follow_ups::open_follow_ups(stands)?;
     let follow_ups_open = follow_ups.len();
-    let deferrals = open_deferrals(view)?;
+    let deferrals = open_deferrals(stands)?;
     let deferrals_open = deferrals.len();
     let mut breaches = open_breaches(view, views)?;
     let breaches_open = breaches.len();
     breaches.truncate(BREACHES_LISTED);
-    let owed = owed::owed_computations(view)?;
+    let owed = owed::owed_computations(view, views)?;
     let computations_owed = owed.computations.len();
     let stale_number_dependents = owed.resting_on_stale_numbers.len();
     let mut owed_computations = owed.computations;
@@ -455,7 +459,7 @@ pub fn loop_status_for(
         Ok(Ok(confirm::unexamined(view, views)?))
     })?;
     let reasoning = section(&mut not_computed, &SECTION_REASONING, view, until, || {
-        let steps = view.records_of_type(names::record::INFERENCE)?.count();
+        let steps = live_records(view, views, names::record::INFERENCE)?.len();
         Ok(Ok((steps > 0).then_some(ReasoningReading {
             steps,
             note: REASONING_NOTE,

@@ -46,6 +46,7 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
 use crate::gaps::delivery::Deliveries;
+use crate::gaps::stands::Stands;
 use crate::reports::arrival::{any_unfinished, unfinished_by};
 use crate::reports::loop_status::open_increments::cut_name;
 
@@ -78,6 +79,8 @@ pub struct Open {
 pub enum NotOpen {
     /// No DesignEpoch of this design holds the id.
     Gone,
+    /// It reads `planned`, and an accepted decision has withdrawn it.
+    Withdrawn,
     /// A DesignEpoch holds it, and this is the status it reads: `arrived` when it states none.
     Reads(String),
 }
@@ -180,6 +183,8 @@ pub struct Scheduled {
     pub delivered: usize,
     /// How many were withdrawn: a question by its status, and any item by an accepted decision.
     pub withdrawn: usize,
+    /// How many are requirements marked `dropped`, and not withdrawn.
+    pub dropped: usize,
     /// How many are unfinished: every other scheduled item.
     pub unfinished: usize,
     /// The first of the unfinished items, as many as were asked for, in the order their needs give.
@@ -259,6 +264,7 @@ pub fn next_in_current(
     let scheduled = Scheduled {
         delivered: all.delivered,
         withdrawn: all.withdrawn,
+        dropped: all.dropped.len(),
         unfinished: all.items.len(),
         next,
         circle: ordered.circle,
@@ -286,15 +292,21 @@ pub(crate) fn name_as_shown(record: &Record) -> (Option<String>, bool) {
 /// The records of the open increments, in order of id: one ask of the index for the DesignEpoch records whose
 /// `status` reads `planned`. "Open" is said here once, for [`current`] and for the reading of which open increments
 /// a walk's radius reaches (`reports/propagate/increments.rs`). It is also asked for what is accepted and
-/// scheduled for nothing (`reports/unscheduled.rs`).
+/// scheduled for nothing (`reports/unscheduled.rs`). One that an accepted decision has withdrawn is not open (the
+/// owner's word of 2026-12-23): one ask of the links into each, and the set the design keeps is not built for it.
 pub(crate) fn open_records(view: &dyn Reader) -> Result<Vec<Record>, ChecksError> {
-    let mut records: Vec<Record> = view
-        .records_by_property(
-            names::record::DESIGN_EPOCH,
-            "status",
-            &Value::String(PLANNED.to_string()),
-        )?
-        .collect::<Result<_, _>>()?;
+    let stands = Stands::of(view, None);
+    let mut records: Vec<Record> = Vec::new();
+    for epoch in view.records_by_property(
+        names::record::DESIGN_EPOCH,
+        "status",
+        &Value::String(PLANNED.to_string()),
+    )? {
+        let epoch = epoch?;
+        if !stands.is_withdrawn(&epoch.id)? {
+            records.push(epoch);
+        }
+    }
     records.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(records)
 }
@@ -415,6 +427,12 @@ pub(crate) fn as_open(epoch: &Record) -> Open {
 fn not_open(view: &dyn Reader, id: &str) -> Result<NotOpen, ChecksError> {
     Ok(match view.record(names::record::DESIGN_EPOCH, id)? {
         None => NotOpen::Gone,
+        Some(epoch)
+            if text(&epoch.properties, "status") == Some(PLANNED)
+                && Stands::of(view, None).is_withdrawn(id)? =>
+        {
+            NotOpen::Withdrawn
+        }
         Some(epoch) => NotOpen::Reads(
             text(&epoch.properties, "status")
                 .unwrap_or(UNSTATED)

@@ -9,7 +9,8 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use super::common::{into, is_parked, text};
+use super::common::{is_parked, text};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -56,6 +57,7 @@ impl Check for ProhibitionsInProse {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut population = 0usize;
         let mut hits: Vec<(String, String, &'static str)> = Vec::new();
         for ty in SCANNED {
@@ -82,7 +84,8 @@ impl Check for ProhibitionsInProse {
                 if is_parked(view, &n.id)? {
                     continue;
                 }
-                if !into(view, &n.id, names::link::CONSTRAINS)?.is_empty() {
+                let bound_by = stands.far_ends(&n.id, names::link::CONSTRAINS)?;
+                if !bound_by.stand.is_empty() {
                     continue;
                 }
                 hits.push((n.id.clone(), ty.to_string(), phrase));

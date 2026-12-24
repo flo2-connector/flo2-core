@@ -17,6 +17,7 @@ use serde::Serialize;
 
 use crate::ChecksError;
 use crate::finding::{Finding, Scope};
+use crate::gaps::stands::Stands;
 use crate::reports::propagate::reached;
 use crate::size::{NARROW_THE_SCOPE, ReplyBudget, Row, cut_to_size};
 
@@ -111,7 +112,8 @@ fn reasoning_held_by(view: &dyn Reader, project: &str) -> Result<BTreeSet<String
     let mut elsewhere: BTreeSet<String> = BTreeSet::new();
     for p in view.records_of_type(names::record::PROJECT)? {
         let p = p?;
-        if p.id != project {
+        // A Project that was withdrawn holds no reasoning of its own any more.
+        if p.id != project && !Stands::of(view, None).is_withdrawn(&p.id)? {
             elsewhere.extend(containment_closure(view, &p.id)?);
         }
     }

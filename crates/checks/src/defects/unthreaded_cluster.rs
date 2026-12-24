@@ -17,6 +17,8 @@ use super::structure::groups;
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::{into, out_of};
+use crate::gaps::stands::Stands;
+use crate::shared::live_records;
 
 /// The island check.
 #[derive(Debug)]
@@ -40,12 +42,11 @@ impl DefectCheck for UnthreadedCluster {
         let view = reading.view;
         let index = reading.shared.index(view)?;
         let net = reading.views.network()?;
+        let stands = Stands::of(view, Some(reading.views));
         let total_nodes = index.len();
         let swept = net.len();
-        let structure_declared = view
-            .records_of_type(names::record::COMPONENT)?
-            .next()
-            .is_some();
+        let structure_declared =
+            !live_records(view, reading.views, names::record::COMPONENT)?.is_empty();
         let mut clusters: Vec<Vec<usize>> =
             groups(&net).into_iter().filter(|g| g.len() >= 2).collect();
         let mut found = Vec::new();
@@ -60,14 +61,15 @@ impl DefectCheck for UnthreadedCluster {
             if attached_by_containment(view, &members, &body)? {
                 continue;
             }
-            let mut all_parked = true;
+            // Nothing is left to thread where each is an idea not yet settled, or is wanted by nobody any more.
+            let mut nothing_to_thread = true;
             for id in &members {
-                if !is_parked_idea(view, index, id)? {
-                    all_parked = false;
+                if !is_parked_idea(view, index, id)? && stands.not_wanted(id)?.is_none() {
+                    nothing_to_thread = false;
                     break;
                 }
             }
-            if all_parked {
+            if nothing_to_thread {
                 continue;
             }
             let affected: Vec<String> = members.iter().map(|s| s.to_string()).collect();

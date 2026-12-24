@@ -344,7 +344,8 @@ fn a_skill_reads_the_lens_and_the_lessons_and_nothing_more() {
     let d = &captured["designs"][1];
     let open = imported(&captured["stamp"], &d["export"]);
     // Three whole types: the facts and the rules for the lessons, as reflow2 reads them, and the contributors for
-    // the lens beside the text, as reflow2 reads them for it.
+    // the lens beside the text, as reflow2 reads them for it; and one ask of each of the three contributors, whether
+    // it was withdrawn (the owner's word of 2026-12-23).
     let asked = ask(
         &open,
         "get_skill",
@@ -352,7 +353,7 @@ fn a_skill_reads_the_lens_and_the_lessons_and_nothing_more() {
         Files::Served,
     );
     assert!(asked.answer.is_ok());
-    assert_eq!((asked.types_read, asked.reads), (3, 3));
+    assert_eq!((asked.types_read, asked.reads), (3, 3 + 3));
     // `describe_schema` about one tool reads the two for the lessons.
     let asked = ask(
         &open,
