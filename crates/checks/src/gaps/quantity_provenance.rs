@@ -11,7 +11,8 @@ use std::collections::BTreeSet;
 
 use graph::Value;
 
-use super::common::{into, out_of, text};
+use super::common::{out_of, text};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -46,6 +47,7 @@ pub(crate) fn sweep(
     views: &dyn views::Kept,
 ) -> Result<Sweep, ChecksError> {
     let mut s = Sweep::default();
+    let stands = Stands::of(view, Some(views));
     let mut checks_seen = BTreeSet::new();
     for c in live_records(view, views, names::record::CONSTRAINT)? {
         if c.properties.get("limit").and_then(Value::as_f64).is_none() {
@@ -73,12 +75,14 @@ pub(crate) fn sweep(
                 ));
             }
         }
-        for v in into(view, &c.id, names::link::VERIFIES)? {
-            if !checks_seen.insert(v.from.clone()) {
+        // A withdrawn check judges nothing, and a withdrawn file is no form of one.
+        for check in stands.far_ends(&c.id, names::link::VERIFIES)?.stand {
+            if !checks_seen.insert(check.clone()) {
                 continue;
             }
-            if into(view, &v.from, names::link::IMPLEMENTS)?.is_empty() {
-                s.checks_without_form.push((v.from.clone(), c.id.clone()));
+            let forms = stands.far_ends(&check, names::link::IMPLEMENTS)?;
+            if forms.stand.is_empty() {
+                s.checks_without_form.push((check, c.id.clone()));
             }
         }
     }

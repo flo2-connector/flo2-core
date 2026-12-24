@@ -5,7 +5,8 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_status_contradictions`) and `verify.rs`
 //! (`capability_verification`), with their words and severities.
 
-use super::common::{checked_somewhere, into, is_concluded, name_of, text};
+use super::common::{is_concluded, name_of, text};
+use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -31,10 +32,12 @@ impl Check for StatusContradictions {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
+            let mut withdrawn = Vec::new();
             if text(&cap.properties, "status") != Some("verified")
-                || checked_somewhere(view, &cap.id)?
+                || stands.is_checked_somewhere_but_for(&cap.id, &mut withdrawn)?
                 || is_concluded(view, &cap.id)?
             {
                 continue;
@@ -51,8 +54,9 @@ impl Check for StatusContradictions {
                 vec![cap.id.clone()],
                 2,
                 format!(
-                    "Capability '{}' has status=verified and no incoming VERIFIES from a Verification with status=passing.",
-                    cap.id
+                    "Capability '{}' has status=verified and no incoming VERIFIES from a Verification with status=passing{}.",
+                    cap.id,
+                    that_stands(withdrawn.len())
                 ),
             ));
         }
@@ -61,16 +65,11 @@ impl Check for StatusContradictions {
                 continue;
             }
             // A function an accepted decision withdrew satisfies nothing (the owner's word of 2026-12-23).
-            let (mut stands, mut withdrawn) = (false, 0usize);
-            for l in into(view, &req.id, names::link::SATISFIES)? {
-                match views.is_withdrawn(&l.from)? {
-                    true => withdrawn += 1,
-                    false => stands = true,
-                }
-            }
-            if stands {
+            let functions = stands.far_ends(&req.id, names::link::SATISFIES)?;
+            if !functions.stand.is_empty() {
                 continue;
             }
+            let withdrawn = functions.withdrawn.len();
             let name = name_of(&req);
             found.push(Finding::new(
                 FindingName::StatusContradiction,

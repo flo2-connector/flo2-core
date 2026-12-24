@@ -41,6 +41,7 @@ use schema::names;
 use serde::{Deserialize, Serialize};
 
 use super::is_closed_status;
+use crate::common::definitions::withdrawn_definition;
 use crate::common::fields::not_found;
 use crate::common::keep_prior::snapshot_state;
 use crate::common::owners_word::{approver_must_exist, authored_by};
@@ -86,7 +87,7 @@ pub struct LeftoverAnswer {
 
 /// What is scheduled for an increment and not finished, as `checks` reads it (reflow2's `Unfinished`): each
 /// unfinished item as its type, its id and its claim's modality, and how many scheduled items need no answer
-/// because they are delivered or are withdrawn questions.
+/// because they are delivered or were withdrawn: a question by its status, and any item by an accepted decision.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Unfinished {
     pub items: Vec<(String, String, String)>,
@@ -303,13 +304,18 @@ pub fn close(
             continue;
         }
         if !owed.contains_key(id) {
-            problems.push(if scheduled_here.contains(id) {
+            problems.push(if !scheduled_here.contains(id) {
+                format!("'{id}' is not scheduled for '{epoch_id}'")
+            } else if withdrawn_definition().is_withdrawn_in(batch, id)? {
+                format!(
+                    "'{id}' is scheduled for '{epoch_id}' but was withdrawn by an accepted decision, so there is \
+                     nothing to answer for it; leave it out"
+                )
+            } else {
                 format!(
                     "'{id}' is scheduled for '{epoch_id}' but is not unfinished (it is delivered, or a withdrawn \
                      question), so there is nothing to answer for it; leave it out"
                 )
-            } else {
-                format!("'{id}' is not scheduled for '{epoch_id}'")
             });
             continue;
         }

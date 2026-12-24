@@ -36,6 +36,7 @@ pub(crate) mod releases_without_epoch;
 pub(crate) mod releases_without_manifest;
 pub(crate) mod repo_know_how;
 pub(crate) mod settled_decision_named_open;
+pub(crate) mod stands;
 pub(crate) mod status_contradictions;
 pub(crate) mod suspected_duplicate_edges;
 pub(crate) mod unallocated_capabilities;

@@ -8,7 +8,8 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use super::common::{into, text};
+use super::common::text;
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -39,6 +40,7 @@ impl Check for InternalOnlyDelivery {
                 audience_of.insert(art.id.clone(), a.to_string());
             }
         }
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for req in live_records(view, views, names::record::REQUIREMENT)? {
             let status = text(&req.properties, "status").unwrap_or("proposed");
@@ -48,15 +50,13 @@ impl Check for InternalOnlyDelivery {
             let mut declared_internal: Vec<String> = Vec::new();
             let mut declared_consumer = false;
             let mut undeclared = 0usize;
-            for sat in into(view, &req.id, names::link::SATISFIES)? {
-                // What an accepted decision withdrew delivers nothing to anybody (the owner's word of 2026-12-23).
-                if views.is_withdrawn(&sat.from)? {
-                    continue;
-                }
-                for real in into(view, &sat.from, names::link::REALIZES)? {
-                    match audience_of.get(&real.from).map(String::as_str) {
+            // What an accepted decision withdrew, a function or a file, delivers nothing to anybody (the owner's word of
+            // 2026-12-23).
+            for function in stands.far_ends(&req.id, names::link::SATISFIES)?.stand {
+                for file in stands.far_ends(&function, names::link::REALIZES)?.stand {
+                    match audience_of.get(&file).map(String::as_str) {
                         Some("consumer") => declared_consumer = true,
-                        Some("internal") => declared_internal.push(real.from.clone()),
+                        Some("internal") => declared_internal.push(file),
                         _ => undeclared += 1,
                     }
                 }

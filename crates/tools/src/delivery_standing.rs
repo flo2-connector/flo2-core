@@ -7,7 +7,8 @@
 //! - `delivery_standing`, the field of the five reports that say what is delivered (`detect_gaps`, `loop_status`,
 //!   `graph_report`, `closure_report`, `arrival_delta`): the requirements that would read delivered if what satisfies
 //!   them were all of it, the ones covered in part, the checks behind delivered ones that say what they did not
-//!   show, and the ones whose function a decision withdrew. It holds the one question, asked once for each requirement, and how each answer is recorded.
+//!   show, the ones that rested on something a decision withdrew, and the ones that read delivered without a piece a
+//!   decision withdrew. It holds the one question, asked once for each requirement, and how each answer is recorded.
 //! - `coverage_not_said`, the field of a write that left a SATISFIES link saying nothing of how much it covers.
 //! - `still_does_not_show`, the field of a write that recorded a passing run on a check that says what it did not show,
 //!   and said nothing of it.
@@ -40,6 +41,9 @@ const LISTED: usize = 5;
 /// The share of `budget_chars` the field may take on a report that is held to a size.
 const SHARE: usize = 4;
 
+/// How many lists of rows the field holds.
+const LISTS: usize = 5;
+
 /// How many characters of what a check did not show a report quotes; `get_node` on the check gives it whole.
 const QUOTED: usize = 240;
 
@@ -64,10 +68,17 @@ const SAY: &str = "These checks pass and say what they did not show, and the req
                    so wherever you say that one is delivered. When a later run shows it, record the run with \
                    `does_not_show` empty.";
 
-/// What is said of a requirement whose function a decision withdrew.
-const SAY_WITHDRAWN: &str = "What satisfied each of these is built and checked, and an accepted decision withdrew it, so it \
-                             delivers nothing and the requirement does not read delivered. Say so. Where nothing is drawn \
-                             in its place, ask what will deliver the need now, or whether the need goes too.";
+/// What is said of a requirement that rested on something a decision withdrew.
+const SAY_WITHDRAWN: &str = "Each of these rested on what the row names, and an accepted decision withdrew it: a built and \
+                             checked function, the check or the file that made a function so, or every requirement it was \
+                             split into. What is withdrawn no longer counts, so the requirement does not read delivered. \
+                             Say so. Where nothing is drawn in its place, ask what will deliver the need now, or whether \
+                             the need goes too.";
+
+/// What is said of a requirement that reads delivered without a piece a decision withdrew.
+const SAY_WITHOUT: &str = "Each of these was split, and reads delivered by the pieces that stand: an accepted decision \
+                           withdrew the pieces named, which are not delivered and are no longer needed for the whole. Say \
+                           so wherever you say that one is delivered.";
 
 /// Where the rows not listed are read.
 const MORE: &str = "detect_gaps lists more of them with a larger `budget_chars`.";
@@ -169,11 +180,20 @@ fn less_row(less: &Less) -> Value {
     Value::Object(out)
 }
 
-/// The row of one requirement whose function was withdrawn.
+/// The row of one requirement and what of it was withdrawn, each kind only where there is one.
 fn withdrawn_row(of: &Withdrawn) -> Value {
     let mut out = Map::new();
     named(&mut out, &of.requirement, of.name.as_deref(), of.name_cut);
-    out.insert("withdrawn_functions".into(), json!(of.functions));
+    for (kind, ids) in [
+        ("withdrawn_functions", &of.functions),
+        ("withdrawn_checks", &of.checks),
+        ("withdrawn_files", &of.files),
+        ("withdrawn_pieces", &of.pieces),
+    ] {
+        if !ids.is_empty() {
+            out.insert(kind.into(), json!(ids));
+        }
+    }
     Value::Object(out)
 }
 
@@ -183,23 +203,27 @@ fn field(found: &SaidOfDelivery, most: usize, share: usize) -> Option<Value> {
     if found.is_empty() {
         return None;
     }
-    let rows: [Vec<Value>; 4] = [
+    let rows: [Vec<Value>; LISTS] = [
         found.not_said.iter().map(row).collect(),
         found.in_part.iter().map(row).collect(),
         found.shows_less.iter().map(less_row).collect(),
         found.withdrawn.iter().map(withdrawn_row).collect(),
+        found.delivered_without.iter().map(withdrawn_row).collect(),
     ];
     let sizes = rows
         .each_ref()
         .map(|list| list.iter().map(|r| r.to_string().len()).collect::<Vec<_>>());
     let mut shown = rows.each_ref().map(|list| list.len().min(most));
-    let frame = made(found, &rows, [0; 4]).to_string().len();
+    let frame = made(found, &rows, [0; LISTS]).to_string().len();
     let mut size = frame
-        + (0..4)
+        + (0..LISTS)
             .map(|n| sizes[n][..shown[n]].iter().sum::<usize>())
             .sum::<usize>();
     while size > share {
-        let Some(longest) = (0..4).filter(|n| shown[*n] > 0).max_by_key(|n| shown[*n]) else {
+        let Some(longest) = (0..LISTS)
+            .filter(|n| shown[*n] > 0)
+            .max_by_key(|n| shown[*n])
+        else {
             break;
         };
         shown[longest] -= 1;
@@ -208,7 +232,7 @@ fn field(found: &SaidOfDelivery, most: usize, share: usize) -> Option<Value> {
     Some(made(found, &rows, shown))
 }
 
-fn made(found: &SaidOfDelivery, rows: &[Vec<Value>; 4], shown: [usize; 4]) -> Value {
+fn made(found: &SaidOfDelivery, rows: &[Vec<Value>; LISTS], shown: [usize; LISTS]) -> Value {
     let mut out = Map::new();
     let list = |n: usize, says: (&str, &str), pieces: Option<&BTreeSet<String>>| {
         let mut part = Map::new();
@@ -248,6 +272,12 @@ fn made(found: &SaidOfDelivery, rows: &[Vec<Value>; 4], shown: [usize; 4]) -> Va
     }
     if !rows[3].is_empty() {
         out.insert("withdrawn".into(), list(3, ("say", SAY_WITHDRAWN), None));
+    }
+    if !rows[4].is_empty() {
+        out.insert(
+            "delivered_without".into(),
+            list(4, ("say", SAY_WITHOUT), None),
+        );
     }
     if found.links_saying_nothing > 0 {
         out.insert(
@@ -331,7 +361,15 @@ mod tests {
             the_interfaces_sentences(
                 "The reports of what is delivered: the reply field `delivery_standing`"
             ),
-            [ASK, ASK_REST, SAY, SAY_WITHDRAWN, MORE, NOT_COMPUTED]
+            [
+                ASK,
+                ASK_REST,
+                SAY,
+                SAY_WITHDRAWN,
+                SAY_WITHOUT,
+                MORE,
+                NOT_COMPUTED
+            ]
         );
         assert_eq!(
             the_interfaces_sentences(

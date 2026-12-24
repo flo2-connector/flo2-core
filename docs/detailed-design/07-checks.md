@@ -1100,9 +1100,9 @@ them.
   increment's first unfinished item. It answers which increment is current, and nothing of what it read of it.
 - `unfinished_items` (`reports/arrival.rs`) reads one increment's plan whole, each item by `scheduled_item`, and
   answers the unfinished items, each as its type, its id and its claim's modality, with how many are delivered and
-  how many are withdrawn questions. An item of the plan as it stands is still pointed at the increment, so of
-  `arrival_delta`'s outcomes only three can arise: delivered, discontinued for a withdrawn question, and
-  outstanding.
+  how many were withdrawn, a question by its status or any item by an accepted decision. An item of the plan as it
+  stands is still pointed at the increment, so of `arrival_delta`'s outcomes only three can arise: delivered,
+  discontinued for what was withdrawn, and outstanding.
 - A test of `reports/increment.rs` holds that `any_unfinished` answers what the whole list says: true exactly when
   `unfinished_items` lists an item.
 - Delivery has a case for three of the five types a schedule link may leave from (`item_is_delivered`): a
@@ -1128,8 +1128,8 @@ when the session holds nothing. When the session holds an id, which on such a de
 it answers there too: `NextInCurrent` then holds the `Current` with no increment open, none current, and what the id
 reads now (`held_not_open`), and nothing scheduled, so that the read can say what a write says there. Otherwise
 `NextInCurrent` holds the `Current` that `current` answers for the same view and the same held id, and, when an
-increment is current, what is scheduled for it (`Scheduled`): how many items are delivered, how many are withdrawn
-questions and how many are unfinished; the first `show` unfinished items in the order of their needs (`NextItem`),
+increment is current, what is scheduled for it (`Scheduled`): how many items are delivered, how many were
+withdrawn and how many are unfinished; the first `show` unfinished items in the order of their needs (`NextItem`),
 each with its id, its type, what it is called as it is shown, when it holds that, and whether it was cut; and the
 circle, when the needs run in one.
 
@@ -1791,24 +1791,63 @@ idea and `unresolved_setup` all ask it, so two reports of one requirement agree.
 phase of `closure_report`, the check on a requirement marked `met` and the maturity's function band ask whether anything
 serves a need at all, not whether it is delivered, and read a link whatever it says of how much.
 
-**A function an accepted decision has withdrawn delivers nothing** (the owner's word of 2026-12-23, his answer to what the
-step above left open). reflow2 0.105.0 leaves it out of `graph_report`'s reading of a requirement and counts it in every
-other, and in that report's reading of a requirement's pieces. Here it is left out where the links are read
-(`said_by_its_links`), so of every list the eight steps above are made of. What withdraws it is `kinds`' one definition, an
-OBSOLETES link from an accepted decision: asked of the set `views` keeps in a report, and read from the function's own links
-where there is none, in a batch and in the reading after a write. Three readings that ask what satisfies a need, and not
-whether it is delivered, leave it out too: the check on a requirement marked `met` (its finding says how many links are from
-what was withdrawn), `internal_only_delivery`, and the maturity's function band; `unsatisfied_requirements` and
-`closure_report`'s design phase did already, as reflow2's do.
+**What an accepted decision has withdrawn no longer counts** (the owner's word of 2026-12-23, in two steps: first a
+function, his answer to what the step above left open; then whatever else is withdrawn). reflow2 0.105.0 leaves a
+withdrawn record out of some readings and counts it in the others. What withdraws a record is `kinds`' one
+definition, an OBSOLETES link from an accepted decision: asked of the set `views` keeps in a report, and read from
+the record's own links where there is none, in a batch and in the reading after a write. It is asked last, of what
+would otherwise count.
 
-A requirement that stops reading delivered for it says so: `reports/said_of_delivery.rs` lists each that is not delivered
-and has a withdrawn function built and checked for it whose link said it was all of the need, or said nothing, a piece in
-place of the requirement split into it. One that is deferred, parked or withdrawn itself is not listed, and neither is one
-the open question is about, or one a part of is delivered: those rows say what to do next. `closure_report`'s hole names the
-function.
+**One place answers each question.** `gaps/stands.rs` (`Stands`) says whether a check passes and stands, whether a
+function is built by a file that stands, and which pieces of a split stand; no report and no check works it out
+itself. (How built a component reads is `kinds`' own, `component_build`, and left a withdrawn function, file and
+check out already.) `Deliveries` is made from it, and says whether a requirement is wanted: `standing` answers
+`Withdrawn` before it reads a link, a fifth answer beside delivered, not said, in part and not, so that every caller
+has to say what it does with one. What follows, in each:
 
-What is as it was, in every report, and is not the owner's word: a withdrawn requirement, a withdrawn or dropped piece of a
-split, a withdrawn check, a withdrawn file, and the withdrawn function itself where it is what is scheduled.
+- **A function** is in no list of what the links into a requirement say (`said_by_its_links`), so in none of the
+  eight steps.
+- **A requirement** is in no count of what is to be delivered. In `graph_report`'s certainty, whose four counts are
+  every requirement, it is `settled_out`: decided out, as a dropped one is.
+- **A piece of a split** is passed over: the whole is delivered when every piece that stands is.
+- **A whole with no piece left** is read as one that was never split. Read by the rule for a split it would be
+  delivered by nothing, since each of no pieces is; and it cannot read as withdrawn, since nobody withdrew it. The
+  need stands, so it reads by its own functions, and with none it is not delivered and `unsatisfied_requirement`
+  asks what will.
+- **A check** that was withdrawn is not passing, for the function, for the part it is allocated to, for a rule, a
+  published contract or a limit; and it asks for nothing: no form to run, no attention, no place in `never_run`.
+- **A file** that was withdrawn builds nothing, ships nothing, and is no form of a check.
+- **An item of an increment**, of any type, reads `discontinued`, the word `arrival_delta` has for what somebody has
+  said drops and the reading of a question that was withdrawn. Outstanding would hold the increment open for ever
+  over a thing nobody wants; delivered would claim what was taken back; and leaving it out would hide that the plan
+  changed. So it stays on the list with `withdrawn: true` and a note, is counted as withdrawn, and is owed nothing;
+  the items left decide whether the increment is done, and with none left it is empty, and not ready to cut.
+- **The counts of functions, files and checks** (`graph_report`'s coverages, bands and ledger; `loop_status`' claims
+  with no check) leave a withdrawn one out of both sides of the share. Left in the whole only, a function retired
+  with its file and its check would read as one more function with nothing built.
+
+A finding raised because what answered it was withdrawn says so in its evidence (`that_stands`), so it does not read
+as if nothing had ever been there. `decomposition_coverage` is about the pieces that stand, and its id is made of
+them, so a split that lost a piece is asked about again. `unresolved_setup` waits for no requirement that was
+withdrawn.
+
+Two readings are of what happened and not of what counts, and read a withdrawn check as before: whether a real run
+ever came back (`loop_closure`, but for the number of checks that claim an outcome now), and the bad news
+`choices_in_doubt` traces; its `held_up` counts only checks that stand.
+
+`reports/said_of_delivery.rs` says it where it is why a requirement reads as it does. A requirement that is not
+delivered is listed with what it rested on and was withdrawn (`gone_from`): a function built and checked for it,
+whose link said it was all of the need or said nothing; the check or the file that made such a function so; or every
+one of its pieces. A piece is listed in place of the requirement split into it. A function withdrawn with its check
+and its file is named alone, and is read as built and checked with them. One that is deferred, parked or withdrawn
+itself is not listed, and neither is one the open question is about, or one a part of is delivered: those rows say
+what to do next. A whole that reads delivered only because a piece was withdrawn is listed apart
+(`delivered_without`). `closure_report`'s hole names what was withdrawn. What was withdrawn is kept with whether the
+function is built and checked, so nothing is read again to say it.
+
+What is as it was: a requirement whose status is `dropped`, which is not a withdrawal; a function allocated to a
+part that was withdrawn; a budget's contributions; and what a change moves in an increment (`what_moves`,
+`touched`).
 
 **The answer that several are all of it** is an acknowledgement, as the two answers in words are (above): its id is made
 of the requirement and of those functions, so it lapses when one is drawn or taken off. It is looked up only when one of
@@ -1859,11 +1898,13 @@ write; the median in seconds:
 | | `arrival_delta` | 0.08 | 0.17 | 0.11 |
 | | `what_next` | 0.09 | 0.11 | 0.08 |
 
-**Its checks.** `crates/checks/tests/a_part_is_never_read_as_the_whole.rs`, on stand-ins: every report asked of each case,
-and held to the others, with a function withdrawn and without. `crates/tools/tests/a_part_and_the_whole.rs`, through the served tools: the question, its answers
-and the writes; and, for the difference read in the recorded replies as they are, that it can still fail.
-`crates/host/tests/the_acceptance_pass.rs`: every recorded report of reflow2's asked again with each silent link said to
-cover all, which must be reflow2's answer in every field.
+**Its checks.** `crates/checks/tests/a_part_is_never_read_as_the_whole.rs`, on stand-ins: every report asked of each
+case, and held to the others, with a function withdrawn and without; and `what_is_withdrawn_no_longer_counts.rs`
+beside it, the same for a requirement, a piece, a check, a file and an item of an increment.
+`crates/tools/tests/a_part_and_the_whole.rs`, through the served tools: the question, its answers and the writes;
+and, for the difference read in the recorded replies as they are, that it can still fail.
+`crates/host/tests/the_acceptance_pass.rs`: every recorded report of reflow2's asked again with each silent link
+said to cover all, which must be reflow2's answer in every field.
 
 ### As built, build 5 of 8
 
@@ -2172,7 +2213,7 @@ reflow2 does. Each piece of news is walked up from the record it is about, two l
 realizes, satisfies, is allocated to or depends on, in that order; wherever the walk stands on a record governed by
 an accepted decision, the news is listed under that decision with the path that led there. A decision that is
 proposed, rejected or superseded is passed over. The reply lists the decisions in id order, each with its news in
-the order found and `held_up`, the checks under it that a real run found passing, counted on every read and never
+the order found and `held_up`, the checks under it that a real run found passing and nobody withdrew, counted on every read and never
 stored; then what each piece of news says, stated once; how many pieces of each kind were found; and the news that
 reached no accepted decision. There is no threshold and no ranking, and nothing is re-opened: that is the owner's
 act. Its note says which empty an empty answer is. The reply is held to the size asked with the cutting reflow2

@@ -107,7 +107,7 @@ fn imported(stamp: &Value, export: &Value) -> Assembled {
     open
 }
 
-fn compare(captured: &str) -> usize {
+fn compare(capture: &str, captured: &str) -> usize {
     let captured: Value = serde_json::from_str(captured).unwrap();
     let raised: Vec<&str> = names_raised().iter().map(|n| n.as_str()).collect();
     let mut compared = 0;
@@ -123,7 +123,9 @@ fn compare(captured: &str) -> usize {
             .iter()
             .map(|r| serde_json::to_value(r).unwrap())
             .collect();
-        let mut theirs: Vec<Value> = d["detect_gaps"]["items"]
+        let mut reply = d["detect_gaps"].clone();
+        replay::put_in_place(capture, name, "detect_gaps", &mut reply);
+        let mut theirs: Vec<Value> = reply["items"]
             .as_array()
             .unwrap()
             .iter()
@@ -165,7 +167,7 @@ fn the_phase_coverage_check_finds_what_reflow2_finds() {
     // structure, two lines of reasoning (by their steps, and by a project's domain), a reasoning domain beside a
     // capability, and a finding acknowledged in reflow2.
     // Every check brought over so far is compared on them: 37 of reflow2's rows carry a name raised here.
-    assert_eq!(compare(PHASE_COVERAGE), 37);
+    assert_eq!(compare("findings_phase_coverage", PHASE_COVERAGE), 37);
 }
 
 #[test]
@@ -173,7 +175,13 @@ fn the_checks_from_unsatisfied_requirements_to_the_unit_sweep_find_what_reflow2_
     // Twenty-eight designs, a few for each of the thirteen checks, made to reach each of their branches: what is
     // left alone (met, dropped, parked, concluded, withdrawn, deferred, a statement of reasoning, a mirror), what
     // a check waits for before it asks, and each wording of each finding.
-    assert_eq!(compare(UNSATISFIED_TO_UNIT_SWEEP), 177);
+    assert_eq!(
+        compare(
+            "findings_unsatisfied_to_unit_sweep",
+            UNSATISFIED_TO_UNIT_SWEEP
+        ),
+        177
+    );
 }
 
 #[test]
@@ -182,7 +190,13 @@ fn the_checks_from_quantity_provenance_to_interface_pairing_find_what_reflow2_fi
     // alone (sourced, governed, said, delivered, registered, resolved, shipped, pinned, concluded, withdrawn,
     // required from outside, a mirror, a line of reasoning), what a check waits for before it asks, each way a
     // test's criteria can move after its data, and each wording of each finding.
-    assert_eq!(compare(QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING), 216);
+    assert_eq!(
+        compare(
+            "findings_quantity_provenance_to_interface_pairing",
+            QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING
+        ),
+        216
+    );
 }
 
 #[test]
@@ -193,7 +207,10 @@ fn the_checks_from_undeclared_seams_to_incomplete_published_contracts_find_what_
     // what a check waits for before it asks, each way a budget is judged, each way a change is offered as a defect's
     // fix or set aside, and each wording of each finding.
     assert_eq!(
-        compare(UNDECLARED_SEAMS_TO_INCOMPLETE_PUBLISHED_CONTRACTS),
+        compare(
+            "findings_undeclared_seams_to_incomplete_published_contracts",
+            UNDECLARED_SEAMS_TO_INCOMPLETE_PUBLISHED_CONTRACTS
+        ),
         266
     );
 }

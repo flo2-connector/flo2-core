@@ -178,7 +178,7 @@ pub struct NextItem {
 pub struct Scheduled {
     /// How many scheduled items read delivered.
     pub delivered: usize,
-    /// How many are questions that were withdrawn.
+    /// How many were withdrawn: a question by its status, and any item by an accepted decision.
     pub withdrawn: usize,
     /// How many are unfinished: every other scheduled item.
     pub unfinished: usize,
@@ -586,10 +586,11 @@ mod tests {
                 "{epoch}"
             );
         }
-        // Stopped at the first unfinished item: the one link read, its record found and read, and its schedule.
+        // Stopped at the first unfinished item: the one link read, its record found and read, whether it was
+        // withdrawn, and its schedule.
         let before = design.counter().total();
         assert!(any_unfinished(&design, "epoch:first").unwrap());
-        assert_eq!(design.counter().total() - before, 5);
+        assert_eq!(design.counter().total() - before, 6);
     }
 
     /// Whatever `loop_status` reads as moving an open increment is read here as touching it: for every item

@@ -2328,6 +2328,23 @@ fn shape(v: &Value) -> Value {
     Value::Object(out)
 }
 
+/// reflow2's reply to one captured call, with what `answered_otherwise.json` says is answered in its place, for a
+/// comparison that reads the reply itself; and how many places that was.
+pub fn put_in_place(capture: &str, design: &str, label: &str, reply: &mut Value) -> usize {
+    let otherwise = read_json("tools/tests/shared/answered_otherwise.json");
+    let rows = otherwise["calls"].as_array().unwrap().iter();
+    let mut put = 0;
+    for row in
+        rows.filter(|r| r["capture"] == capture && r["design"] == design && r["label"] == label)
+    {
+        for place in row["answers"].as_array().into_iter().flatten() {
+            set_at(reply, place["at"].as_str().unwrap(), &place["is"]);
+            put += 1;
+        }
+    }
+    put
+}
+
 /// `value` with `with` at the JSON pointer `at`, its objects made where missing; `null` takes the member out.
 fn set_at(value: &mut Value, at: &str, with: &Value) {
     let (parent, name) = at.rsplit_once('/').expect("a JSON pointer");

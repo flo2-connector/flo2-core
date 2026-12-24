@@ -4,7 +4,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `doubt.rs` (`DoubtEvidence`, `BadNews`, `DecisionInDoubt`, `DoubtReport`,
 //! `decisions_in_doubt`, `walk_up`, `held_up_under`), with its words and its field names, and reading what it
-//! reads: every check, drift event and finding, a withdrawn one included, as reflow2 scans them all.
+//! reads: every check, drift event and finding, a withdrawn one included, as reflow2 scans them all: a run that
+//! failed is news whatever was decided since. A withdrawn check holds nothing up, so `held_up` leaves it out (the
+//! owner's word of 2026-12-23).
 //!
 //! What it does not do, as in reflow2: there is no threshold and no ranking (every such decision comes back, in id
 //! order, and how much evidence stands behind one is shown and never sorted on); nothing is re-opened, which is the
@@ -20,6 +22,8 @@ use graph::{Properties, Reader};
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of};
 use crate::gaps::fix_sweep::finding_is_closed;
+use crate::gaps::stands::Stands;
+use views::Kept;
 
 /// How one piece of bad news reaches the decision it is listed under (reflow2's `DoubtEvidence`). What the news
 /// says is held once, in the report's `evidence`, by its id.
@@ -118,7 +122,12 @@ fn walk_up(view: &dyn Reader, start: &str) -> Result<Vec<(String, Vec<String>)>,
 
 /// The checks under a decision that a real run compared and found passing: the checks that verify a record it
 /// governs, and a governed check itself (reflow2's `held_up_under`).
-fn held_up_under(view: &dyn Reader, decision_id: &str) -> Result<usize, ChecksError> {
+fn held_up_under(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    decision_id: &str,
+) -> Result<usize, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut checks: BTreeSet<String> = BTreeSet::new();
     for g in into(view, decision_id, names::link::GOVERNED_BY)? {
         if view.record(names::record::VERIFICATION, &g.from)?.is_some() {
@@ -132,6 +141,7 @@ fn held_up_under(view: &dyn Reader, decision_id: &str) -> Result<usize, ChecksEr
     for c in checks {
         if let Some(v) = view.record(names::record::VERIFICATION, &c)?
             && prop(&v.properties, "last_reconciled_outcome") == Some("passed")
+            && !stands.is_withdrawn(&c)?
         {
             n += 1;
         }
@@ -149,7 +159,7 @@ const HOW_TO_READ: &str = "Every settled decision with any bad news behind it, i
      never stored.";
 
 /// The report over the whole design.
-pub fn choices_in_doubt(view: &dyn Reader) -> Result<DoubtReport, ChecksError> {
+pub fn choices_in_doubt(view: &dyn Reader, views: &dyn Kept) -> Result<DoubtReport, ChecksError> {
     let mut found: BTreeMap<&'static str, usize> = BTreeMap::new();
     // Each piece of news: its kind, its id, what it says, and the record it is walked up from.
     let mut news: Vec<(&'static str, String, String, String)> = Vec::new();
@@ -247,7 +257,7 @@ pub fn choices_in_doubt(view: &dyn Reader) -> Result<DoubtReport, ChecksError> {
     let mut decisions = Vec::new();
     for (decision_id, (name, evidence)) in by_decision {
         decisions.push(DecisionInDoubt {
-            held_up: held_up_under(view, &decision_id)?,
+            held_up: held_up_under(view, views, &decision_id)?,
             decision_id,
             name,
             evidence,

@@ -147,24 +147,24 @@ fn report(open: &Assembled, tool: &str) -> Value {
 /// Whether the need reads delivered, by every report that says so.
 fn delivered(open: &Assembled) -> bool {
     let arrival = report(open, "arrival_delta");
-    let item = arrival["items"].as_array().unwrap().iter();
-    let mut item = item.filter(|i| i["item_id"] == "req:any-pump");
-    let arrived = item.next().unwrap()["outcome"] == "delivered";
+    let items = arrival["items"].as_array().unwrap();
+    let done = |i: &&Value| i["outcome"] == "delivered";
+    let in_all = items.iter().filter(done).count();
+    let arrived = items
+        .iter()
+        .filter(done)
+        .any(|i| i["item_id"] == "req:any-pump");
     let line = report(open, "graph_report");
     assert_eq!(line["delivery"]["delivered"], u64::from(arrived), "{line}");
     let status = report(open, "loop_status");
     let increment = &status["open_increments"]["increments"][0];
-    assert_eq!(
-        increment["delivered"],
-        1 + u64::from(arrived),
-        "{increment}"
-    );
+    assert_eq!(increment["delivered"], in_all, "{increment}");
     let done = increment["signals"].as_array().unwrap();
     assert_eq!(done.contains(&json!("done_but_not_closed")), arrived);
     let next = ask(open, "what_next", json!({}));
     assert_eq!(
         next["current_increment"]["delivered"].as_u64(),
-        (!arrived).then_some(1),
+        (!arrived).then_some(in_all as u64),
         "{next}"
     );
     arrived
@@ -678,6 +678,12 @@ fn a_withdrawn_function_is_said_to_be_why_the_need_is_not_delivered() {
         json!({"edge_type": "OBSOLETES", "from_id": "dec:gone", "to_id": "cap:one"}),
     );
     assert!(!delivered(&open));
+    // The function is scheduled for itself too: it is listed, withdrawn, and owed nothing.
+    let increment = &report(&open, "loop_status")["open_increments"]["increments"][0];
+    assert_eq!(
+        (&increment["scheduled"], &increment["withdrawn"]),
+        (&json!(2), &json!(1))
+    );
     for tool in REPORTS {
         let said = report(&open, tool)["delivery_standing"]["withdrawn"].clone();
         assert_eq!(said["count"], 1, "{tool}: {said}");
@@ -701,5 +707,110 @@ fn a_withdrawn_function_is_said_to_be_why_the_need_is_not_delivered() {
     assert_eq!(
         report(&open, "arrival_delta").get("delivery_standing"),
         None
+    );
+}
+
+/// Whatever else of the thread is withdrawn, through the served tools: each of the five reports says the same of the need,
+/// and why; the open increment no longer waits for what is wanted by nobody, and can be closed with no answer for it.
+#[test]
+fn whatever_is_withdrawn_no_longer_counts_in_any_report() {
+    let withdraw = |open: &Assembled, id: &str, status: &str| {
+        ask(
+            open,
+            "add_decision",
+            json!({"id": "dec:gone", "name": "It is withdrawn", "decision": "It goes.", "rationale": "The valve leaks.",
+                   "status": status, "approver": "who:ann", "kind": "choice"}),
+        );
+        ask(
+            open,
+            "create_edge",
+            json!({"edge_type": "OBSOLETES", "from_id": "dec:gone", "to_id": id}),
+        );
+    };
+    let covered = || {
+        let open = three_pumps();
+        draw(
+            &open,
+            "satisfies",
+            json!({"from_id": "cap:one", "to_id": "req:any-pump", "coverage": "full"}),
+        );
+        assert!(delivered(&open));
+        open
+    };
+    for (id, member) in [
+        ("ver:one", "withdrawn_checks"),
+        ("art:one", "withdrawn_files"),
+    ] {
+        let open = covered();
+        withdraw(&open, id, "accepted");
+        assert!(!delivered(&open), "{id}");
+        for tool in REPORTS {
+            let said = report(&open, tool)["delivery_standing"]["withdrawn"].clone();
+            assert_eq!(
+                said["items"],
+                json!([{"requirement_id": "req:any-pump", "name": "Any one pump can be taken out", member: [id]}]),
+                "{tool}, {id}"
+            );
+        }
+        // The function is scheduled too, and is not done either.
+        let arrival = report(&open, "arrival_delta");
+        assert!(
+            arrival["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|i| i["outcome"] == "outstanding")
+        );
+    }
+
+    // The need itself, and then the function with it: nothing is left to do, and nothing vanished.
+    let open = covered();
+    withdraw(&open, "req:any-pump", "accepted");
+    let line = report(&open, "graph_report")["delivery"].clone();
+    assert!(line.is_null(), "no need is left to be delivered: {line}");
+    let arrival = report(&open, "arrival_delta");
+    let item = |id: &str| {
+        let items = arrival["items"].as_array().unwrap().iter();
+        items.clone().find(|i| i["item_id"] == id).unwrap().clone()
+    };
+    assert_eq!(item("req:any-pump")["outcome"], "discontinued");
+    assert_eq!(item("req:any-pump")["withdrawn"], true);
+    assert_eq!(item("cap:one")["outcome"], "delivered");
+    assert_eq!(item("cap:one").get("withdrawn"), None);
+    for tool in REPORTS {
+        assert_eq!(report(&open, tool).get("delivery_standing"), None, "{tool}");
+    }
+    ask(
+        &open,
+        "create_edge",
+        json!({"edge_type": "OBSOLETES", "from_id": "dec:gone", "to_id": "cap:one"}),
+    );
+    let row = report(&open, "loop_status")["open_increments"]["increments"][0].clone();
+    assert_eq!(
+        (
+            &row["scheduled"],
+            &row["delivered"],
+            &row["withdrawn"],
+            &row["signals"]
+        ),
+        (&json!(2), &json!(0), &json!(2), &json!(["empty"]))
+    );
+    let mut close = json!({"epoch_id": "epoch:pumps", "how": "dropped", "reason": "Nobody wants it.", "approver": "who:ann"});
+    close["leftovers"] = json!([{"item_id": "cap:one", "fate": "dropped", "reason": "It goes."}]);
+    let refused = replay::call(&open, "close_increment", &close)
+        .answer
+        .unwrap_err();
+    assert!(
+        refused.contains(
+            "'cap:one' is scheduled for 'epoch:pumps' but was withdrawn by an accepted decision"
+        ),
+        "{refused}"
+    );
+    close.as_object_mut().unwrap().remove("leftovers");
+    let closed = ask(&open, "close_increment", close);
+    assert_eq!(
+        (&closed["withdrawn"], &closed["leftovers"]),
+        (&json!(2), &json!([])),
+        "{closed}"
     );
 }

@@ -17,7 +17,7 @@
 //!
 //! Nothing is worked out here a second time. Delivery is [`item_is_delivered`], the reading `arrival_delta` and
 //! every increment's count are made from, for a requirement and for an idea alike, so a change to what reads
-//! delivered changes this reading in that one place. What a requirement was split into is `decomposed_children`;
+//! delivered changes this reading in that one place. What a requirement was split into is `Deliveries::pieces`;
 //! what leaves a requirement alone is the three readings the check for requirements nothing satisfies uses; whether
 //! what an idea became has landed is the reading the check for an overtaken idea uses; and a name is shown as an
 //! increment's item is shown.
@@ -36,7 +36,7 @@ use views::Kept;
 
 use crate::gaps::common::{into, is_concluded, is_parked, out_of, record_by_id, text};
 use crate::gaps::decision_overtaken_by_promotion::promotion_has_landed;
-use crate::gaps::delivery::{Deliveries, SPLIT_DEPTH, Standing, decomposed_children};
+use crate::gaps::delivery::{Deliveries, SPLIT_DEPTH, Standing};
 use crate::reports::arrival::item_is_delivered;
 use crate::reports::increment::{Open, name_as_shown, open_records};
 use crate::shared::is_a_statement;
@@ -131,7 +131,7 @@ impl<'a> Looked<'a> {
     /// Whether something carries the requirement, and whether anything satisfies it or it was split at all. A
     /// capability that satisfies it carries it when the capability is held; a requirement it was split into
     /// carries it when that requirement is held or carried in turn. A carrier an accepted decision has withdrawn
-    /// carries nothing: that is asked only of a carrier that would otherwise carry. Each requirement is looked at
+    /// carries nothing. Each requirement is looked at
     /// once, to the depth delivery reads a split to.
     fn carried(
         &mut self,
@@ -140,7 +140,7 @@ impl<'a> Looked<'a> {
         seen: &mut BTreeSet<String>,
     ) -> Result<(bool, bool), ChecksError> {
         let satisfiers = into(self.view, id, names::link::SATISFIES)?;
-        let children = decomposed_children(self.view, id)?;
+        let children = self.deliveries.pieces(id)?.stand;
         let any = !satisfiers.is_empty() || !children.is_empty();
         for link in &satisfiers {
             if self.held(&link.from)? && !self.withdrawn(&link.from)? {
@@ -152,8 +152,7 @@ impl<'a> Looked<'a> {
                 if !seen.insert(child.clone()) {
                     continue;
                 }
-                let carries = self.held(child)? || self.carried(child, depth - 1, seen)?.0;
-                if carries && !self.withdrawn(child)? {
+                if self.held(child)? || self.carried(child, depth - 1, seen)?.0 {
                     return Ok((true, any));
                 }
             }
