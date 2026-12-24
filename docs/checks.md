@@ -457,11 +457,40 @@ not wait. Also decided: a tool whose share comes to less than one call in the ru
 are exercised. Since the owner's word of 2026-12-18 that is every tool listed: 70 from build 6, 72 from build 7,
 step 6, the 74 from build 8, step 2.
 
-### The load's harness, and its rehearsal on the test machine on 2026-12-23
+### The load's harness, its rehearsal on the test machine, and the runs on flo2.io's box
 
-**The pass mark is met in the rehearsal, on the test machine, and only there.** The requirement asks it of flo2.io's
-box, and that run has not been made: it is [ready to be done](the-load-run-on-flo2-io.md) and waits for the owner's
-word on the day. Everything below is made-up designs and made-up people.
+**The pass mark is met on flo2.io's box, with 64 designs open** (2026-12-24, on the owner's word that day; [how such
+a run is done](the-load-run-on-flo2-io.md)). It was not met there the day before, and what was changed in between is
+points 6 to 8 below. Everything here is made-up designs and made-up people.
+
+Each run is the same 12,396 calls in ten minutes over 25 designs, in a container of 1 GiB with no finished answer kept.
+Times are in seconds, and each is the 95% of that tool's calls over every design, from the first try to the answer.
+
+| | 2026-12-23, 64 designs open | 2026-12-24, 64 designs open |
+|---|---:|---:|
+| `get_node`, 1 second | 0.015 | 0.010 |
+| `search_design`, 1 second | **1.129** | 0.565 |
+| `add_change_event`, 1 second | 0.523 | 0.108 |
+| `replace_text`, 1 second | 0.409 | 0.145 |
+| `add_capability`, 1 second | **1.561** | 0.742 |
+| `detect_gaps`, 5 seconds | **5.890** | 0.739 |
+| `propagate_from`, 5 seconds | **12.013** | 2.010 |
+| `loop_status`, 5 seconds | **9.290** | 1.547 |
+| Calls with a limit that were within it | 95.9% | 99.3% |
+| Refused, or told "busy" | 0 | 0 |
+| Records and links written, and not there at the end | 8,845 and 0 | 8,845 and 0 |
+| Memory at its highest, as counted for the container | 737 MiB | 845 MiB |
+| **The pass mark** | **not met** | **met** |
+
+- **It is one run.** The slowest call of it took 6.0 seconds, a write.
+- **On the largest design alone** `add_capability`'s 95% was 1.029 seconds, a little over its limit. The pass mark is
+  on all the designs together; every other tool holds its limit there too.
+- **With 8 designs open the same load is not served there.** That run was stopped after 4 minutes and 54 seconds by the
+  rule that ends one when the box's load is over 8 for two minutes, so it is not judged as a run. In its first 280
+  seconds `get_node`'s 95% was 10.1 seconds and `loop_status`'s 11.0, 842 calls were answered only after being told
+  "busy", and 14 were refused after half a minute of trying; the box's processors were in use 60% of the time, where
+  with 64 open it was 30%.
+- **flo2.io itself was healthy throughout**: its status page answered within a fifth of a second, and nothing restarted.
 
 **The harness** is `tools/load/load.py`, with `designs.py`, `callers.py` and `mix.json` beside it, in Python's
 standard library. It starts no server and stops none: it drives a program that is running behind the gateway's
@@ -621,7 +650,8 @@ with the answers kept it went through in 1 GiB with 891 MiB at the highest, wher
 same build.
 
 **The limits this argues for**, each with the number behind it. They are put forward for the owner, and the run on
-flo2.io's box is what sets them. No default is changed here but the last, which alters no answer.
+flo2.io's box is what sets them: on 2026-12-24 it bore out the first and the third, and the fourth and fifth as it was run
+with. No default is changed here but the last, which alters no answer.
 
 | Limit | Now | Put forward | Why |
 |---|---|---|---|
@@ -636,7 +666,8 @@ flo2.io's box is what sets them. No default is changed here but the last, which 
 
 **What the rehearsal does not say.**
 
-- **Nothing of flo2.io's box itself**: its disk, its neighbours, and how its four processors share their cores.
+- **Nothing of flo2.io's box itself**: its disk, its neighbours, and how its four processors share their cores. The
+  runs made there are at the head of this part.
 - **What the real largest design asks of the checks.** The made-up one is its size in records, links and bytes, and
   gives them less to find: before this step `detect_gaps` took 1.1 seconds on it on the test machine, where the real
   one took 3.2 to 4.2 on the box. Half of that time is gone since (cause 5), and the box's own times on the real
