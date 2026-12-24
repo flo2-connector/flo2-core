@@ -88,9 +88,10 @@ const MOST_THREADS: usize = 4;
 /// Fewer sources than this are walked on the caller's thread alone: a network this small takes a few milliseconds.
 const SOURCES_FOR_ONE_THREAD: usize = 512;
 
-/// The most memory taken, all threads together, by walks kept for the records linked only to the one they set out from.
-/// A walk there is no room to keep is made again when it is next wanted.
-const KEPT_FOR_LATER: usize = 40 * 1024 * 1024;
+/// The bytes still free for walks kept for the records linked only to the one they set out from: 40 MiB for the whole
+/// process, however many designs' measures are worked out at once. A walk there is no room to keep is made again when it
+/// is next wanted.
+static KEPT_FOR_LATER: AtomicUsize = AtomicUsize::new(40 * 1024 * 1024);
 
 /// What one thread keeps of its walks before it adds them. Added walk by walk, the threads went in step and mostly waited
 /// for each other: on processors with other work the measure was no faster on four than on two.
@@ -162,19 +163,19 @@ fn betweenness_on(
         threads,
         run,
         &LaidOut::of(adjacency),
-        KEPT_FOR_LATER,
+        &KEPT_FOR_LATER,
         stopped,
     )?;
     rescale(&mut cb, n, normalized);
     Some(cb)
 }
 
-/// What every walk gave each record, added up. `for_later` is how many bytes of walks may be kept for later sources.
+/// What every walk gave each record, added up. `for_later` is how many more bytes of walks may be kept for later sources.
 fn sums_on(
     threads: usize,
     run: usize,
     network: &LaidOut,
-    for_later: usize,
+    for_later: &AtomicUsize,
     stopped: &dyn Fn() -> bool,
 ) -> Option<Vec<f64>> {
     let sums = Sums::new(network, for_later);
@@ -265,20 +266,32 @@ fn places(mut set: u64) -> impl Iterator<Item = usize> {
 
 /// A walk kept for the sources that will ask for it.
 #[derive(Default)]
-struct ForLater {
+struct ForLater<'a> {
     /// How many sources have still to ask for it.
     asks: usize,
-    /// What it gave each record of [`LaidOut::between`].
-    gave: Option<Vec<f64>>,
+    gave: Option<Gave<'a>>,
+}
+
+/// What a walk gave each record of [`LaidOut::between`], and the room it is kept in, which it gives back.
+struct Gave<'a> {
+    each: Vec<f64>,
+    room: &'a AtomicUsize,
+}
+
+impl Drop for Gave<'_> {
+    fn drop(&mut self) {
+        self.room
+            .fetch_add(self.each.len() * size_of::<f64>(), Ordering::Relaxed);
+    }
 }
 
 /// The sums the walks add to, each walk in its source's turn.
 struct Sums<'a> {
     network: &'a LaidOut,
     /// The walk from each record, when a record linked only to it will ask for it too.
-    walks: Vec<Mutex<ForLater>>,
+    walks: Vec<Mutex<ForLater<'a>>>,
     /// How many bytes of walks may still be kept.
-    room: AtomicUsize,
+    room: &'a AtomicUsize,
     /// The next source no thread has taken.
     next: AtomicUsize,
     /// Set when the work is to end with nothing: the caller's stop signal, or a thread that failed.
@@ -294,7 +307,7 @@ struct Added {
 }
 
 impl<'a> Sums<'a> {
-    fn new(network: &'a LaidOut, for_later: usize) -> Self {
+    fn new(network: &'a LaidOut, room: &'a AtomicUsize) -> Self {
         let n = network.records();
         let mut walks: Vec<ForLater> = Vec::new();
         walks.resize_with(n, ForLater::default);
@@ -304,7 +317,7 @@ impl<'a> Sums<'a> {
         Self {
             network,
             walks: walks.into_iter().map(Mutex::new).collect(),
-            room: AtomicUsize::new(for_later),
+            room,
             next: AtomicUsize::new(0),
             ended: AtomicBool::new(false),
             added: Mutex::new(Added {
@@ -383,12 +396,11 @@ impl<'a> Sums<'a> {
         let takes = network.between.len() * size_of::<f64>();
         match &kept.gave {
             Some(walked) => {
-                for (v, given) in network.between.iter().zip(walked) {
+                for (v, given) in network.between.iter().zip(&walked.each) {
                     gave[*v as usize] = *given;
                 }
                 if kept.asks == 0 {
                     kept.gave = None;
-                    self.room.fetch_add(takes, Ordering::Relaxed);
                 }
             }
             None => {
@@ -402,7 +414,10 @@ impl<'a> Sums<'a> {
                         .is_ok()
                 {
                     let given = network.between.iter().map(|v| gave[*v as usize]);
-                    kept.gave = Some(given.collect());
+                    kept.gave = Some(Gave {
+                        each: given.collect(),
+                        room: self.room,
+                    });
                 }
             }
         }
@@ -437,12 +452,12 @@ impl<'a> Sums<'a> {
 }
 
 /// Ends the other threads' work when the one that holds it ends before its own is done.
-struct EndsTheRest<'a> {
-    sums: &'a Sums<'a>,
+struct EndsTheRest<'a, 'n> {
+    sums: &'a Sums<'n>,
     done: bool,
 }
 
-impl Drop for EndsTheRest<'_> {
+impl Drop for EndsTheRest<'_, '_> {
     fn drop(&mut self) {
         if !self.done {
             // Under the lock, so that no thread is between reading the flag and waiting.
@@ -831,7 +846,8 @@ mod tests {
                 let one_walk = network.between.len() * size_of::<f64>();
                 for room in [0, one_walk, 3 * one_walk + 1, usize::MAX] {
                     for (threads, run) in [(1, 1), (1, 9), (3, 2), (4, 16)] {
-                        let mut ours = sums_on(threads, run, &network, room, &|| false).unwrap();
+                        let left = AtomicUsize::new(room);
+                        let mut ours = sums_on(threads, run, &network, &left, &|| false).unwrap();
                         rescale(&mut ours, adjacency.len(), false);
                         assert!(
                             ours.iter()
@@ -839,6 +855,11 @@ mod tests {
                                 .all(|(a, b)| a.to_bits() == b.to_bits()),
                             "seed {seed}, room {room}, {threads} threads of {run}"
                         );
+                        // Stopped part of the way too, it gives back the room it took.
+                        let asked = std::cell::Cell::new(0);
+                        let stopped = || asked.replace(asked.get() + 1) > 40;
+                        let _ = sums_on(threads, run, &network, &left, &stopped);
+                        assert_eq!(left.into_inner(), room);
                     }
                 }
             }

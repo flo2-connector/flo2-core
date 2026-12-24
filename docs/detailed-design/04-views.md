@@ -397,8 +397,9 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   time. *A record linked to one other is no source of its own*: the walk from the other gives every record the same,
   added up in the same order, but for the other itself, whose share is added up again from its neighbours'. On the
   design of the largest one's size a quarter of the records are linked to one other. Such a walk is kept until the
-  last record that needs it has had it, in at most 40 MiB for all the threads together; where there is no room it is
-  made again. The test holds the numbers to reflow2's own way with no room, with little and with all it needs.
+  last record that needs it has had it, in at most 40 MiB for the whole process, however many designs' measures are
+  worked out at once; where there is no room it is made again. The test holds the numbers to reflow2's own way with no
+  room, with little and with all it needs.
   This takes the place of the 16-bit places above: a set names its 64 places in 12 bytes, whatever the network's size.
 - **A result its user keeps (added with build 5, step 11):** a slot per name beside the four, holding what a
   user of `views` worked out from the view (`checks`' finding sets, interface 6, section 8). `views` neither
