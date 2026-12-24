@@ -18,6 +18,7 @@ use store::{OpenMode, OpenStore, Place, Store, StoreStats};
 
 use crate::batch::Batch;
 use crate::changes::{Bell, ConsumerId, FollowerId, InStepConsumer, ListsAfter};
+use crate::held::Held;
 use crate::layout::{self, Layout, META_KEY, Space};
 use crate::rules::{Rule, RuleSet};
 use crate::runs::RunMark;
@@ -140,9 +141,9 @@ impl Shared {
         self.sealed.get().map_or(0, |s| s.in_step.len())
     }
 
-    /// A view of the store as it is now, with no consumer state attached.
-    pub(crate) fn fresh_view(&self) -> Result<View, GraphError> {
-        let store_view = Based::new(self.store.view().map_err(GraphError::storage)?);
+    /// A view of the store as it is now, with no consumer state attached, and what it holds in memory.
+    pub(crate) fn fresh_view(&self, held: Held) -> Result<View, GraphError> {
+        let store_view = Based::new(self.store.view().map_err(GraphError::storage)?, held);
         Ok(View::new(Arc::new(ViewInner::new(
             store_view,
             self.consumers(),
@@ -346,7 +347,7 @@ impl Design {
         layout: Layout,
     ) -> Result<Design, GraphError> {
         let rules = Arc::new(OnceLock::new());
-        let store_view = Based::new(store.view().map_err(GraphError::storage)?);
+        let store_view = Based::new(store.view().map_err(GraphError::storage)?, Held::new());
         let current = View::new(Arc::new(ViewInner::new(
             store_view,
             0,
@@ -426,7 +427,7 @@ impl Design {
     fn catch_up(&self) -> View {
         let mut current = lock(&self.shared.current);
         if current.inner.commit < CommitNumber::from(self.shared.store.last_commit_number())
-            && let Ok(fresh) = self.shared.fresh_view()
+            && let Ok(fresh) = self.shared.fresh_view(Held::new())
         {
             *current = fresh;
         }

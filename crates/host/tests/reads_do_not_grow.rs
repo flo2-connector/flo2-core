@@ -226,7 +226,8 @@ struct Measured {
 /// The reports that run every gap check, every defect check or both, and so read far less when asked again of a
 /// commit whose findings are kept; and the share of its first ask each is held to when asked again. Measured on
 /// 2026-12-15 at 1,000 and 10,000 records: `detect_gaps` reads nothing, `loop_status` and `open_questions` a
-/// twentieth, and `graph_report` a third, since it also reads the design's shape, which is not kept.
+/// twentieth, and `graph_report` a third, since it also reads the design's shape, which is not kept. Since 2026-12-23
+/// what is not kept is read from what the view holds.
 const ASKED_AGAIN: [(&str, u64); 4] = [
     ("detect_gaps", 10),
     ("loop_status", 10),
@@ -308,6 +309,19 @@ fn run(
     read
 }
 
+/// The design taken apart and opened again in memory, with the index caught up, so that it holds nothing worked out or
+/// read before; and what its store had read until then.
+fn opened_again(design: callpath::OpenDesign) -> (callpath::OpenDesign, store::StoreStats) {
+    let store = design.take_apart().expect("taken apart");
+    let before = store.stats();
+    let design = callpath::put_together(&Place::Memory, store, None).expect("opened again");
+    design
+        .search()
+        .wait_confirmed()
+        .expect("the index confirmed");
+    (design, before)
+}
+
 fn measure(size: usize) -> Measured {
     let program = Program::new(callpath::VERSION).expect("the call path");
     let store =
@@ -344,13 +358,7 @@ fn measure(size: usize) -> Measured {
     let mut first = BTreeMap::new();
 
     // Opening again in memory, with the index caught up: printed only (see the module's note).
-    let store = design.take_apart().expect("taken apart");
-    let before = store.stats();
-    let design = callpath::put_together(&Place::Memory, store, None).expect("opened again");
-    design
-        .search()
-        .wait_confirmed()
-        .expect("the index confirmed");
+    let (mut design, before) = opened_again(design);
     let after = design.design().store_stats();
     first.insert(
         "opening in memory (index rebuilt)",
@@ -1098,8 +1106,10 @@ fn measure(size: usize) -> Measured {
     //
     // The findings of a whole run of the checks are kept with the view they were worked out on (interface 6,
     // section 8), so a report asked after another on the same commit reads far less. A small write before each
-    // puts every one of them on a commit nothing has been asked of, and so measures what the report reads by
-    // itself.
+    // puts every one of them on a commit nothing has been asked of. A design in use is also held in memory by the
+    // reports that read the whole of it, from one commit to the next (2026-12-23; detailed design 3, section 6), so
+    // each is asked of the design opened again, and so measures what the report reads by itself. `propagate_from` is the
+    // last: the calls after it are asked of a design whose network it has built.
     let mut whole_design = BTreeMap::new();
     let mut again = BTreeMap::new();
     for (i, (name, a)) in [
@@ -1109,12 +1119,13 @@ fn measure(size: usize) -> Measured {
         ("open_questions", json!({})),
         ("graph_report", json!({})),
         ("closure_report", json!({})),
-        ("propagate_from", json!({"seed_ids": ["req:the-pump"]})),
         ("export_graph", json!({})),
+        ("propagate_from", json!({"seed_ids": ["req:the-pump"]})),
     ]
     .into_iter()
     .enumerate()
     {
+        design = opened_again(design).0;
         call(
             &program,
             &design,
@@ -1578,8 +1589,10 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
         grew.join("\n")
     );
 
-    // The ids that touch an open increment, kept (2026-12-17): the walk that read the plan reads less once the ids
-    // are kept. Each line is what the call read, then what it read outside its handler, at both sizes.
+    // The ids that touch an open increment, kept (2026-12-17): the walk that read the plan reads no more once the ids
+    // are kept. It read less until 2026-12-23; since then a walk is answered from what the view holds in memory, the
+    // plan too, and that the ids are built once and then changed in place is counted by `views`' own tests
+    // (`Views::builds`). Each line is what the call read, then what it read outside its handler, at both sizes.
     for (name, outside) in &small.ids_kept {
         println!(
             "  ids kept: {name}: read {} and {}; outside its handler {outside} and {}",
@@ -1590,7 +1603,7 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
         let whole = at.held["propagate_from, a plan not reached"];
         let kept = "propagate_from, a plan not reached, its ids kept";
         assert!(
-            at.held[kept] < whole,
+            at.held[kept] <= whole,
             "{kept}: {} stored items read, and {whole} when the plan was read",
             at.held[kept]
         );

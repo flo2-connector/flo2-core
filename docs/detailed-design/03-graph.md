@@ -35,7 +35,7 @@ feature; added 2026-12-16).
 | `layout.rs` | the key spaces, and how a record, a link, an index entry and a list of changes become keys and values (choice G1) |
 | `open.rs` | an open design: opening, the design's identity, the schema version check (choice G4), the current view |
 | `view.rs` | a read view: every read ask of interface 3, the read counter, the stop signal |
-| `held.rs` | the links of a design held in memory for a view told that nearly all of them will be asked for (section 6; added 2026-12-23) |
+| `held.rs` | the records and links of a design held in memory, decoded, for a view told that nearly all of them will be asked for, and carried to the view of the next commit (section 6; added 2026-12-23) |
 | `batch.rs` | a write batch: the writes made so far, marks, reading through the batch, commit and discard |
 | `writer.rs` | the write asks a kind makes of a batch, and what takes a kind's rules, as traits (interfaces 3 and 4; added 2026-12-23) |
 | `rules.rs` | where a kind's rules are registered, and the points at which they run (interface 4); running them, the same function for a batch and for its stand-in (2026-12-23) |
@@ -516,17 +516,25 @@ undone back to a mark taken at the start of that write.
   largest design, measured on 2026-12-02, exports at about 51 MB (9,472 records, 83,024 links); the batch holds
   about that much, which the 100-at-once run is to confirm fits beside the shared store budget. A stream holds one record or link at a
   time (interface 3, rule 11).
-- **A view told that nearly every link will be asked for holds them** (`held.rs`; 2026-12-23, build 8, step 10). A
-  reading of a whole design, as the gap checks and the loop's reading are, asks for the links at one record after
-  another, check after check; each ask opens a cursor in the store and then reads each link's value by its key.
-  Sampled while it answered, the program spent more than half of `detect_gaps` and `loop_status` there. So a run of
-  every gap check or of every defect check first says so (`Reader::hold_links`), and at the next ask the view reads
-  the three key spaces that hold links once from end to end and answers from memory: the same keys in the same order
-  with the same values, so nothing above can tell. A reading that asks for each link once or twice, as
-  `export_graph` and `closure_report` do, does not say so: it would only read every link once more. What is held
-  goes with the view, at the design's next commit or when the design is closed: 14 MiB on the made-up design of the
-  largest one's size, some 50 where ids are 80 characters long as in a real one, never more than 64 for one view,
-  and a design whose links take more is read from the store as before.
+- **A view told that nearly every record and link will be asked for holds them** (`held.rs`; 2026-12-23, build 8,
+  step 10). A reading of a whole design, as the gap checks and the loop's reading are, asks for the records of a type
+  and for the links at one record after another, check after check. Asked of the store, each is found by its key,
+  copied out and decoded again: sampled while it answered, 85% of what `loop_status` took on the largest design. So
+  such a reading first says so (`Reader::hold_links`), and at the next ask the view reads the records and the links
+  once from end to end, decodes each once, and answers from memory: the same records and links in the same order, so
+  nothing above can tell. A copy of a record handed out shares its properties with the one held, and is made only when
+  somebody changes them (`schema::Properties`). A reading that goes over every record once, as `export_graph` does,
+  does not say so.
+- **What a view holds is carried to the view of the next commit** (the same day). The commit keeps a copy of the
+  records and links it wrote beside what the view before it held, and puts them on when the new view is first asked
+  for anything. The lists are kept in short runs and the maps in parts, which the two views share, so a commit copies
+  only the runs it changed; and a design in use is read from end to end once, and not after every write. A test makes
+  300 commits of every kind of write and asks each view everything both ways, from what is held and from the store.
+  What is held is let go when more than 1,024 records and links have been written since a reading of the whole design
+  last asked for it, when it takes more than may be held, and when the design is closed.
+- **How much is held:** at most 96 MiB for one design, as `held.rs` counts it. The links come first; where the records
+  do not fit beside them, they are read from the store as before, and so are the links of a design whose links alone
+  take more.
 - **Disk:** a link is three keys and one value; a record is one key and one value, plus one `id_types` key and one
   `index` key per indexed property; a commit adds one list to `changes` until it is confirmed.
 - **Set by measurement:** the key layout (G1), the list limits (G7), and how long a batch is waited for, which is

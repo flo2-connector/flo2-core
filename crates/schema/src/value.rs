@@ -12,15 +12,115 @@
 //! one write to the next; sorted, the same record always stores and exports as
 //! the same bytes, which the export's content hash relies on.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, btree_map};
 use std::fmt;
+use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
 
 use serde::de::{self, MapAccess, SeqAccess, Unexpected, Visitor};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// The properties of one record or link: each name and its value, in sorted
 /// order of the names (choice S4). Stored by `graph` as one MessagePack map.
-pub type Properties = BTreeMap<String, Value>;
+///
+/// It is read and changed as the `BTreeMap` it holds. A copy shares the map
+/// and is as cheap as a number; the map is copied when one of the two is
+/// changed. `graph` can so answer a record it holds in memory again and again
+/// without copying its words (2026-12-23).
+#[derive(Clone, Default)]
+pub struct Properties(Option<Arc<BTreeMap<String, Value>>>);
+
+/// What properties with no name in them are read as.
+static NONE: BTreeMap<String, Value> = BTreeMap::new();
+
+impl Properties {
+    /// No properties.
+    pub const fn new() -> Self {
+        Properties(None)
+    }
+}
+
+impl Deref for Properties {
+    type Target = BTreeMap<String, Value>;
+
+    fn deref(&self) -> &Self::Target {
+        self.0.as_deref().unwrap_or(&NONE)
+    }
+}
+
+impl DerefMut for Properties {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        Arc::make_mut(self.0.get_or_insert_default())
+    }
+}
+
+impl fmt::Debug for Properties {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        (**self).fmt(f)
+    }
+}
+
+// By what they hold, never by whether they share it: a number that is not a
+// number is not equal to itself, here as in the map.
+impl PartialEq for Properties {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+
+impl From<BTreeMap<String, Value>> for Properties {
+    fn from(map: BTreeMap<String, Value>) -> Self {
+        Properties((!map.is_empty()).then(|| Arc::new(map)))
+    }
+}
+
+impl From<Properties> for BTreeMap<String, Value> {
+    fn from(properties: Properties) -> Self {
+        properties.0.map(Arc::unwrap_or_clone).unwrap_or_default()
+    }
+}
+
+impl FromIterator<(String, Value)> for Properties {
+    fn from_iter<I: IntoIterator<Item = (String, Value)>>(named: I) -> Self {
+        BTreeMap::from_iter(named).into()
+    }
+}
+
+impl<const N: usize> From<[(String, Value); N]> for Properties {
+    fn from(named: [(String, Value); N]) -> Self {
+        BTreeMap::from(named).into()
+    }
+}
+
+impl IntoIterator for Properties {
+    type Item = (String, Value);
+    type IntoIter = btree_map::IntoIter<String, Value>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        BTreeMap::from(self).into_iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a Properties {
+    type Item = (&'a String, &'a Value);
+    type IntoIter = btree_map::Iter<'a, String, Value>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+impl Serialize for Properties {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        (**self).serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Properties {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        BTreeMap::deserialize(deserializer).map(Properties::from)
+    }
+}
 
 /// The value of a property: nothing, true or false, a whole number, a number,
 /// text, a list of values, or a map from names to values.

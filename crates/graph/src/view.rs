@@ -17,7 +17,7 @@ use store::{Direction, KeyRange, StoreView};
 
 use crate::changes::{ConsumerId, DerivedState};
 use crate::checks::check_id;
-use crate::held::HeldLinks;
+use crate::held::{Held, HeldDesign, HeldEnd, HeldLinks, HeldRecords};
 use crate::layout::{CODE_LEN, Kind, Layout, META_KEY, Space};
 use crate::rules::{Fields, RuleSet};
 use crate::runs::Runs;
@@ -289,10 +289,11 @@ pub trait Reader: fmt::Debug {
         false
     }
 
-    /// Say that nearly every link of the design is about to be asked for, and many of them again and again, as the gap
-    /// checks do. A view then reads them once and answers from memory for as long as it lasts, the same links in the
-    /// same order; what a reader answers changes in nothing, and one that keeps nothing, which is what a reader does
-    /// unless it says otherwise, does nothing. A reading that asks for each link once has no use for it.
+    /// Say that nearly every record and link of the design is about to be asked for, and many of them again and again, as
+    /// the gap checks do. A view then reads them once and answers from memory for as long as it lasts, the same records
+    /// and links in the same order, and the view of the next commit starts from what this one holds; what a reader
+    /// answers changes in nothing, and one that keeps nothing, which is what a reader does unless it says otherwise,
+    /// does nothing. A reading that asks for each of them once has no use for it.
     fn hold_links(&self) {}
 }
 
@@ -404,22 +405,27 @@ pub(crate) struct Based {
     /// Held while a key space is looked at for the first time, so that a second reader waits for what the first
     /// finds. A read of a space already looked at does not take it.
     looking: Arc<Mutex<()>>,
-    /// The links, when a reading of the whole design has said it will ask for them (`held.rs`).
-    links: Arc<HeldLinks>,
+    /// The records and links, when a reading of the whole design has said it will ask for them (`held.rs`).
+    pub(crate) held: Arc<Held>,
 }
 
 impl Based {
-    pub(crate) fn new(view: Arc<dyn StoreView>) -> Self {
+    pub(crate) fn new(view: Arc<dyn StoreView>, held: Held) -> Self {
         Based {
             view,
             empty: Arc::new(Default::default()),
             looking: Arc::new(Mutex::new(())),
-            links: Arc::new(HeldLinks::new()),
+            held: Arc::new(held),
         }
     }
 
     pub(crate) fn store(&self) -> &dyn StoreView {
         self.view.as_ref()
+    }
+
+    /// The design held in memory, when a reading of the whole design has asked for that.
+    fn held(&self, layout: Layout) -> Option<&HeldDesign> {
+        self.held.design(layout, self.view.as_ref())
     }
 
     /// Whether the view holds no key in this key space: at most one key read, once for each space.
@@ -449,9 +455,6 @@ impl Source for Based {
         if self.holds_nothing_in(space)? {
             return Ok(None);
         }
-        if let Some(held) = self.links.of(space, self.view.as_ref()) {
-            return Ok(held.get(key));
-        }
         self.view.fetch(space, key)
     }
 
@@ -462,9 +465,6 @@ impl Source for Based {
     ) -> Result<Vec<Option<Vec<u8>>>, GraphError> {
         if keys.is_empty() || self.holds_nothing_in(space)? {
             return Ok(vec![None; keys.len()]);
-        }
-        if let Some(held) = self.links.of(space, self.view.as_ref()) {
-            return Ok(keys.iter().map(|key| held.get(key)).collect());
         }
         self.view.fetch_many(space, keys)
     }
@@ -477,9 +477,6 @@ impl Source for Based {
     ) -> Result<KvStream<'_>, GraphError> {
         if self.holds_nothing_in(space)? {
             return Ok(Box::new(std::iter::empty()));
-        }
-        if let Some(held) = self.links.of(space, self.view.as_ref()) {
-            return Ok(held.under(prefix, values));
         }
         self.view.scan_under(space, prefix, values)
     }
@@ -649,6 +646,8 @@ impl Iterator for Merge<'_> {
 /// One reader's means: where the bytes come from, the key layout, and what is put around it.
 pub(crate) struct Ctx<'a> {
     pub(crate) src: &'a dyn Source,
+    /// The design in memory, asked before `src`; `None` when the reader holds none, as a batch does not.
+    pub(crate) held: Option<&'a HeldDesign>,
     pub(crate) layout: Layout,
     pub(crate) counter: Option<&'a ReadCounter>,
     pub(crate) stop: Option<&'a StopSignal>,
@@ -673,6 +672,14 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    fn held_records(&self) -> Option<&'a HeldRecords> {
+        self.held?.records.as_ref()
+    }
+
+    fn held_links(&self) -> Option<&'a HeldLinks> {
+        self.held?.links.as_ref()
+    }
+
     // ---- reads `graph` makes for itself, not counted --------------------------------------------------------
 
     /// A record's stamps and properties, by its type code.
@@ -687,9 +694,24 @@ impl<'a> Ctx<'a> {
             .transpose()
     }
 
+    /// A record's properties, by its type code.
+    fn properties(&self, code: [u8; CODE_LEN], id: &str) -> Result<Option<Properties>, GraphError> {
+        match self.held_records() {
+            Some(held) => Ok(held.get(code, id).cloned()),
+            None => Ok(self.raw_record(code, id)?.map(|(_, properties)| properties)),
+        }
+    }
+
     /// The names of every record type holding a record with this id, sorted.
     pub(crate) fn types_of(&self, id: &str) -> Result<Vec<&'static str>, GraphError> {
         let mut types = Vec::new();
+        if let Some(held) = self.held_records() {
+            for code in held.types_of(id) {
+                types.push(self.layout.type_name(&code, Kind::Record)?);
+            }
+            types.sort_unstable();
+            return Ok(types);
+        }
         for item in self
             .src
             .scan_under(Space::IdTypes, self.layout.id_types_prefix(id), false)?
@@ -745,7 +767,7 @@ impl<'a> Ctx<'a> {
         self.count(ReadKind::Record);
         let code = self.layout.record_code(record_type)?;
         check_id(id)?;
-        Ok(self.raw_record(code, id)?.map(|(_, properties)| Record {
+        Ok(self.properties(code, id)?.map(|properties| Record {
             record_type: record_type.to_string(),
             id: id.to_string(),
             properties,
@@ -760,8 +782,8 @@ impl<'a> Ctx<'a> {
             [] => Ok(ById::Absent),
             [one] => {
                 let code = self.layout.record_code(one)?;
-                Ok(match self.raw_record(code, id)? {
-                    Some((_, properties)) => ById::One(Record {
+                Ok(match self.properties(code, id)? {
+                    Some(properties) => ById::One(Record {
                         record_type: one.to_string(),
                         id: id.to_string(),
                         properties,
@@ -782,6 +804,16 @@ impl<'a> Ctx<'a> {
         self.count(ReadKind::RecordsOfType);
         let code = self.layout.record_code(record_type)?;
         let name = self.layout.type_name(&code, Kind::Record)?;
+        if let Some(held) = self.held_records() {
+            let records = held.of_type(code).map(move |(id, properties)| {
+                Ok(Record {
+                    record_type: name.to_string(),
+                    id: id.to_string(),
+                    properties: properties.clone(),
+                })
+            });
+            return Ok(self.guarded(Box::new(records)));
+        }
         let layout = self.layout;
         let scan = self
             .src
@@ -804,6 +836,9 @@ impl<'a> Ctx<'a> {
         match record_type {
             Some(t) => {
                 let code = self.layout.record_code(t)?;
+                if let Some(held) = self.held_records() {
+                    return Ok(held.count(code));
+                }
                 self.src
                     .count_under(Space::Records, &self.layout.records_prefix(code))
             }
@@ -835,6 +870,19 @@ impl<'a> Ctx<'a> {
         check_id(id)?;
         let code = self.layout.link_code(link_type)?;
         let mut ends = Ends::default();
+        if let Some(held) = self.held_links() {
+            if self.stop.is_some_and(StopSignal::is_raised) {
+                return Err(GraphError::Stopped);
+            }
+            let held = held.at(id, Some(code), false);
+            ends.ids = held
+                .iter()
+                .take(most)
+                .map(|end| end.other.to_string())
+                .collect();
+            ends.more = held.len() > most;
+            return Ok(ends);
+        }
         for item in self.src.scan_under(
             Space::LinksIn,
             self.layout.end_prefix(id, Some(code)),
@@ -867,6 +915,14 @@ impl<'a> Ctx<'a> {
         });
         check_id(id)?;
         let code = link_type.map(|t| self.layout.link_code(t)).transpose()?;
+        if let Some(held) = self.held_links() {
+            return Ok(self.guarded(Box::new(HeldEnds {
+                ends: held.at(id, code, outgoing).iter(),
+                layout: self.layout,
+                end: id.to_string(),
+                outgoing,
+            })));
+        }
         let space = if outgoing {
             Space::LinksOut
         } else {
@@ -896,7 +952,11 @@ impl<'a> Ctx<'a> {
         let code = self.layout.link_code(link_type)?;
         check_id(from)?;
         check_id(to)?;
-        Ok(self.raw_link(code, from, to)?.map(|properties| Link {
+        let properties = match self.held_links() {
+            Some(held) => held.get(code, from, to).cloned(),
+            None => self.raw_link(code, from, to)?,
+        };
+        Ok(properties.map(|properties| Link {
             link_type: link_type.to_string(),
             from: from.to_string(),
             to: to.to_string(),
@@ -908,6 +968,17 @@ impl<'a> Ctx<'a> {
         self.count(ReadKind::LinksOfType);
         let code = self.layout.link_code(link_type)?;
         let name = self.layout.type_name(&code, Kind::Link)?;
+        if let Some(held) = self.held_links() {
+            let links = held.of_type(code).map(move |(from, to, properties)| {
+                Ok(Link {
+                    link_type: name.to_string(),
+                    from: from.to_string(),
+                    to: to.to_string(),
+                    properties: properties.clone(),
+                })
+            });
+            return Ok(self.guarded(Box::new(links)));
+        }
         let layout = self.layout;
         let scan = self
             .src
@@ -943,6 +1014,7 @@ impl<'a> Ctx<'a> {
             keys,
             prefix_len,
             src: self.src,
+            held: self.held_records(),
             layout: self.layout,
             code,
             record_type: name,
@@ -971,8 +1043,8 @@ impl<'a> Ctx<'a> {
         let code = self.layout.record_code(record_type)?;
         check_id(id)?;
         Ok(self
-            .raw_record(code, id)?
-            .map(|(_, properties)| crate::hash::content_hash(&properties)))
+            .properties(code, id)?
+            .map(|properties| crate::hash::content_hash(&properties)))
     }
 
     pub(crate) fn fulltext_properties(
@@ -995,7 +1067,7 @@ impl<'a> Ctx<'a> {
         self.count(ReadKind::Reading);
         let code = self.layout.record_code(record_type)?;
         check_id(id)?;
-        let Some((_, properties)) = self.raw_record(code, id)? else {
+        let Some(properties) = self.properties(code, id)? else {
             return Ok(None);
         };
         let record = Record {
@@ -1038,6 +1110,37 @@ impl<T> Iterator for Guarded<'_, T> {
             self.ended = true;
         }
         item
+    }
+}
+
+/// The links at one end of a record, from memory.
+struct HeldEnds<'a> {
+    ends: std::slice::Iter<'a, HeldEnd>,
+    layout: Layout,
+    end: String,
+    outgoing: bool,
+}
+
+impl Iterator for HeldEnds<'_> {
+    type Item = Result<Link, GraphError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let held = self.ends.next()?;
+        let link_type = match self.layout.type_name(&held.code, Kind::Link) {
+            Ok(name) => name.to_string(),
+            Err(e) => return Some(Err(e)),
+        };
+        let (from, to) = if self.outgoing {
+            (self.end.clone(), held.other.to_string())
+        } else {
+            (held.other.to_string(), self.end.clone())
+        };
+        Some(Ok(Link {
+            link_type,
+            from,
+            to,
+            properties: held.properties.clone(),
+        }))
     }
 }
 
@@ -1120,6 +1223,7 @@ struct IndexedRecords<'a> {
     keys: KvStream<'a>,
     prefix_len: usize,
     src: &'a dyn Source,
+    held: Option<&'a HeldRecords>,
     layout: Layout,
     code: [u8; CODE_LEN],
     record_type: &'static str,
@@ -1141,6 +1245,17 @@ impl IndexedRecords<'_> {
                     .parse_index_id(&key, self.prefix_len)?
                     .to_string(),
             );
+        }
+        if let Some(held) = self.held {
+            self.ready.extend(ids.into_iter().filter_map(|id| {
+                let properties = held.get(self.code, &id)?.clone();
+                Some(Record {
+                    record_type: self.record_type.to_string(),
+                    id,
+                    properties,
+                })
+            }));
+            return Ok(());
         }
         let keys: Vec<Vec<u8>> = ids
             .iter()
@@ -1337,6 +1452,7 @@ impl View {
     pub(crate) fn ctx(&self) -> Ctx<'_> {
         Ctx {
             src: &self.inner.store,
+            held: self.inner.store.held(self.inner.layout),
             layout: self.inner.layout,
             counter: self.counter.as_ref(),
             stop: self.stop.as_ref(),
@@ -1430,7 +1546,7 @@ impl Reader for View {
     }
 
     fn hold_links(&self) {
-        self.inner.store.links.hold();
+        self.inner.store.held.hold();
     }
 }
 
@@ -1583,6 +1699,7 @@ mod tests {
         let counting = Counting::new(&view.inner.store);
         let ctx = Ctx {
             src: &counting,
+            held: None,
             layout: view.inner.layout,
             counter: None,
             stop: None,
@@ -1682,90 +1799,137 @@ mod tests {
         }
     }
 
-    /// A view told that nearly every link will be asked for reads them once and answers from memory: the same links, with the same
-    /// properties, in the same order, and nothing more read from the store; and where they take more than a view may
-    /// hold, from the store as before.
-    fn links_held_in_memory_are_the_stores_own(design: &Design) {
-        hub(design);
-        let view = design.view();
-        let read = |store: &Based| -> Vec<Vec<Link>> {
-            let ctx = Ctx {
-                src: store,
-                layout: view.inner.layout,
-                counter: None,
-                stop: None,
-                rules: None,
-            };
-            let all = |links: Stream<'_, Link>| links.collect::<Result<Vec<_>, _>>().unwrap();
-            let mut read = Vec::new();
-            for id in [
-                "req:hub",
-                "req:dep000",
-                "req:dep199",
-                "cap:sat1",
-                "req:none",
-            ] {
-                for t in [None, Some("DEPENDS_ON"), Some("SATISFIES"), Some("BLOCKS")] {
-                    for outgoing in [true, false] {
-                        read.push(all(ctx.links_at(id, t, outgoing).unwrap()));
-                    }
+    /// The ids and types the tests of what is held ask about, some held by no record.
+    const ASKED: [&str; 9] = [
+        "req:hub",
+        "req:dep000",
+        "req:dep199",
+        "cap:sat1",
+        "req:none",
+        "a",
+        "ab",
+        "b",
+        "two",
+    ];
+    const RECORD_TYPES: [&str; 4] = ["Requirement", "Capability", "Component", "Decision"];
+    const LINK_TYPES: [&str; 4] = ["DEPENDS_ON", "SATISFIES", "ALLOCATED_TO", "BLOCKS"];
+
+    /// Every ask that may be answered from memory, asked, and each answer written out.
+    fn every_answer(ctx: &Ctx<'_>) -> Vec<String> {
+        fn all<T: fmt::Debug>(stream: Result<Stream<'_, T>, GraphError>) -> String {
+            format!(
+                "{:?}",
+                stream.unwrap().collect::<Result<Vec<_>, _>>().unwrap()
+            )
+        }
+        let mut answers = Vec::new();
+        for t in RECORD_TYPES {
+            answers.push(all(ctx.records_of_type(t)));
+            answers.push(format!("{:?}", ctx.count_records(Some(t)).unwrap()));
+            for id in ASKED {
+                answers.push(format!("{:?}", ctx.record(t, id).unwrap()));
+                answers.push(format!("{:?}", ctx.content_hash(t, id).unwrap()));
+            }
+        }
+        for status in ["proposed", "accepted"] {
+            answers.push(all(ctx.records_by_property(
+                "Requirement",
+                "status",
+                &status.into(),
+            )));
+        }
+        for t in LINK_TYPES {
+            answers.push(all(ctx.links_of_type(t)));
+        }
+        for id in ASKED {
+            answers.push(format!("{:?}", ctx.record_by_id(id).unwrap()));
+            for t in LINK_TYPES {
+                for most in [0, 1, 200, 500] {
+                    answers.push(format!("{:?}", ctx.ends_in(id, t, most).unwrap()));
+                }
+                for to in ASKED {
+                    answers.push(format!("{:?}", ctx.link(t, id, to).unwrap()));
                 }
             }
-            for t in ["DEPENDS_ON", "SATISFIES", "BLOCKS"] {
-                read.push(all(ctx.links_of_type(t).unwrap()));
-                read.push(
-                    ctx.link(t, "req:hub", "cap:sat1")
-                        .unwrap()
-                        .into_iter()
-                        .collect(),
-                );
+            for t in LINK_TYPES.map(Some).into_iter().chain([None]) {
+                for outgoing in [true, false] {
+                    answers.push(all(ctx.links_at(id, t, outgoing)));
+                }
             }
-            read
-        };
-        let holding = |most: usize| {
-            let store = Based {
-                links: Arc::new(HeldLinks::at_most(most)),
-                ..view.inner.store.clone()
-            };
-            store.links.hold();
-            store
-        };
-        let copied = || design.store_stats().values_copied_out;
-        let from_the_store = read(&view.inner.store);
-        let before = copied();
-        assert_eq!(read(&view.inner.store), from_the_store);
+        }
+        answers
+    }
+
+    /// What the view answers from the store, whatever it holds.
+    fn from_the_store(view: &View) -> Vec<String> {
+        every_answer(&Ctx {
+            held: None,
+            ..view.ctx()
+        })
+    }
+
+    /// A view told that nearly everything will be asked for reads the design once and answers from memory: the same
+    /// records and links, in the same order, and no record or link more read from the store; and where they take
+    /// more than may be held, from the store as before.
+    fn what_is_held_is_the_stores_own(design: &Design) {
+        hub(design);
+        let view = design.view();
+        let read = || design.store_stats().values_copied_out;
+        let answers = from_the_store(&view);
+        let before = read();
+        assert_eq!(every_answer(&view.ctx()), answers);
         assert!(
-            copied() > before,
+            read() > before,
             "not told, a view goes to the store each time"
         );
-        // The first read of them all, and then nothing more.
-        let held = holding(usize::MAX);
-        assert_eq!(read(&held), from_the_store);
-        let before = design.store_stats();
-        assert_eq!(read(&held), from_the_store);
-        let after = design.store_stats();
-        assert_eq!(after.values_copied_out, before.values_copied_out);
-        assert_eq!(after.keys_passed_over, before.keys_passed_over);
-        // With no room for them, from the store as before.
-        assert_eq!(read(&holding(4096)), from_the_store);
+        let everything = Held::at_most(usize::MAX);
+        everything.hold();
+        let held = everything.design(view.inner.layout, view.inner.store.view.as_ref());
+        let takes = held.unwrap().takes;
+        // Each limit: everything fits, the links alone do, nothing does.
+        for (most, links, records) in [
+            (takes, true, true),
+            (takes - 1, true, false),
+            (4096, false, false),
+        ] {
+            let store = Based {
+                held: Arc::new(Held::at_most(most)),
+                ..view.inner.store.clone()
+            };
+            store.held.hold();
+            let held = store.held(view.inner.layout).unwrap();
+            assert_eq!(
+                (held.links.is_some(), held.records.is_some()),
+                (links, records),
+                "{most}"
+            );
+            let ctx = Ctx {
+                src: &store,
+                held: Some(held),
+                ..view.ctx()
+            };
+            let before = read();
+            assert_eq!(every_answer(&ctx), answers);
+            assert_eq!(read() == before, links && records, "{most}");
+        }
         // Asked of the view itself, and of a copy of it.
         view.hold_links();
         let copy = view.with_counter(ReadCounter::new());
-        assert_eq!(read(&copy.inner.store), from_the_store);
-        let before = copied();
-        assert_eq!(read(&view.inner.store), from_the_store);
-        assert_eq!(copied(), before);
+        assert_eq!(every_answer(&copy.ctx()), answers);
+        let before = read();
+        assert_eq!(every_answer(&view.ctx()), answers);
+        assert_eq!(read(), before);
     }
 
     #[test]
-    fn links_held_in_memory_are_the_stores_own_in_memory() {
+    fn what_is_held_is_the_stores_own_in_memory() {
         let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
-        links_held_in_memory_are_the_stores_own(&design);
+        what_is_held_is_the_stores_own(&design);
     }
 
     #[cfg(feature = "rocksdb")]
     #[test]
-    fn links_held_in_memory_are_the_stores_own_on_rocksdb() {
+    fn what_is_held_is_the_stores_own_on_rocksdb() {
         let folder = std::env::temp_dir().join(format!("graph-unit-held-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         let design = Design::open(
@@ -1775,9 +1939,137 @@ mod tests {
             Some(crate::Identity::new("0123456789abcdef", "test")),
         )
         .unwrap();
-        links_held_in_memory_are_the_stores_own(&design);
+        what_is_held_is_the_stores_own(&design);
         drop(design);
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Carried from commit to commit, what is held answers as the store does after every one of a long run of writes of
+    /// every kind, and so does what an earlier view still holds; and the design is not read from end to end again.
+    #[test]
+    fn what_is_held_is_carried_from_commit_to_commit_and_stays_the_stores_own() {
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        hub(&design);
+        let first = design.view();
+        first.hold_links();
+        let first_answers = every_answer(&first.ctx());
+        // Numbers in an order that looks like none, the same each run (Knuth's multiplier).
+        let mut n = 1u64;
+        let mut next = move |below: usize| {
+            n = n.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (n >> 33) as usize % below
+        };
+        let mut made_and_deleted = [0; 4];
+        for commit in 0..300 {
+            let mut b = design
+                .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+                .unwrap();
+            for _ in 0..=next(4) {
+                let id = |n: usize| ASKED[5..][n % 4].to_string();
+                let (one, other) = (id(next(4)), id(next(4)));
+                // The same few ids under two types, so that an id is held by none, by one and by both.
+                let (t, words) =
+                    [("Requirement", "statement"), ("Capability", "description")][next(2)];
+                match next(6) {
+                    0..=2 => {
+                        let status = [["proposed", "accepted"], ["planned", "realized"]]
+                            [usize::from(t == "Capability")][next(2)];
+                        let named = props! {"name" => format!("{t} {commit}"), words => "W.", "status" => status};
+                        b.put_record(t, &one, named, Expect::Either).unwrap();
+                        made_and_deleted[0] += 1;
+                    }
+                    3 => made_and_deleted[1] += usize::from(b.delete_record(t, &one).unwrap()),
+                    4 => {
+                        let of_type = |id: &str| {
+                            b.record_by_id(id)
+                                .unwrap()
+                                .one()
+                                .map(|record| record.record_type)
+                        };
+                        let link = ["DEPENDS_ON", "SATISFIES"][next(2)];
+                        let says = [
+                            props! {},
+                            props! {"rationale" => format!("Because {commit}.")},
+                        ];
+                        if let (Some(from_type), Some(to_type)) = (of_type(&one), of_type(&other)) {
+                            let says = says[next(2)].clone();
+                            let put = b.put_link(link, &from_type, &one, &to_type, &other, says);
+                            made_and_deleted[2] += usize::from(put.is_ok());
+                        }
+                    }
+                    _ => {
+                        let link = ["DEPENDS_ON", "SATISFIES"][next(2)];
+                        made_and_deleted[3] +=
+                            usize::from(b.delete_link(link, &one, &other).unwrap());
+                    }
+                }
+            }
+            b.commit().unwrap();
+            // Most commits are not followed by a reading: the next one has more than one commit to put on.
+            if next(3) > 0 {
+                continue;
+            }
+            let view = design.view();
+            let before = design.store_stats().values_copied_out;
+            if next(2) > 0 {
+                view.hold_links();
+            }
+            let held = every_answer(&view.ctx());
+            assert_eq!(
+                design.store_stats().values_copied_out,
+                before,
+                "commit {commit}: the design is not read again"
+            );
+            assert_eq!(held, from_the_store(&view), "commit {commit}");
+        }
+        assert!(
+            made_and_deleted.iter().all(|n| *n > 3),
+            "{made_and_deleted:?}"
+        );
+        assert_eq!(every_answer(&first.ctx()), first_answers);
+    }
+
+    /// A design written on and on with no reading of the whole of it lets go of what an earlier view held, though each
+    /// view is asked for a record; and it is read anew when a reading asks.
+    #[test]
+    fn what_is_held_is_let_go_when_a_design_is_written_and_not_read() {
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        hub(&design);
+        let view = design.view();
+        assert!(!view.inner.store.held.is_carried_past(100));
+        assert!(view.ctx().held.is_none(), "a view not told holds nothing");
+        view.hold_links();
+        assert!(view.ctx().held.is_some());
+        drop(view);
+        let mut commits = 0;
+        let mut write_a_hundred = || {
+            let mut b = design
+                .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+                .unwrap();
+            for i in 0..100 {
+                let named = props! {"name" => format!("Dep {commits}"), "statement" => "S."};
+                b.put_record(
+                    "Requirement",
+                    &format!("req:dep{i:03}"),
+                    named,
+                    Expect::Existing,
+                )
+                .unwrap();
+            }
+            b.commit().unwrap();
+            commits += 1;
+            let view = design.view();
+            assert!(view.record("Requirement", "req:hub").unwrap().is_some());
+            view.ctx().held.is_some()
+        };
+        for written in 1..=10 {
+            assert!(write_a_hundred(), "let go after {written} hundred");
+        }
+        assert!(!write_a_hundred(), "what was held is still kept");
+        let view = design.view();
+        view.hold_links();
+        assert!(view.ctx().held.is_some());
+        assert_eq!(every_answer(&view.ctx()), from_the_store(&view));
     }
 
     #[test]
