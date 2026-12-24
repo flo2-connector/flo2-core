@@ -137,6 +137,18 @@ jobs:
           df -h / | tail -1
           du -sh target 2>/dev/null || true
 
+      # The workspace's test programs just run are taken out before the second build: they have done their work, and
+      # the build without RocksDB makes its own. Kept side by side the two took 84 GB on 2026-12-23: one run ended with
+      # 4 GB of the runner's disk left, and the next filled it, which showed as linker runs lost to a bus error. The
+      # dependencies stay.
+      - name: The programs of the first build are taken out before the second
+        run: |
+          members=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[].name')
+          # shellcheck disable=SC2046
+          cargo clean $(printf -- '-p %s ' $members)
+          df -h / | tail -1
+          du -sh target 2>/dev/null || true
+
       - name: The build without RocksDB, linted and tested
         run: |
           cargo clippy --workspace --all-targets --no-default-features -- -D warnings

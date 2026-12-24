@@ -8,9 +8,9 @@
 //! new constraint and only reports, never refusing; a constraint says nothing of what it `replaces`. Nothing here
 //! sums a budget: totals are worked out when read.
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Properties, Record, Value, Writer};
 use schema::names;
-use search::Search;
+use search::ReadsAlike;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -125,7 +125,7 @@ pub(crate) fn finite(contribution: Option<f64>) -> Result<(), Refused> {
 /// the properties this call does not give, a unit or source is trimmed and kept only when not empty, and a basis
 /// or source counts only with a contribution, as either describes a number. Answers whether the link was there.
 pub(crate) fn draw_constrains(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     (source_type, source_id): (&str, &str),
     target_type: &str,
     t: &Target,
@@ -175,8 +175,8 @@ pub(crate) fn draw_constrains(
 /// Make or revise a constraint through `batch` (reflow2's `add_constraint`). `nulled` names the arguments the call
 /// sent as null; a null `constrains` is not an unset, as in reflow2.
 pub fn add(
-    batch: &mut Batch,
-    search: &Search,
+    batch: &mut dyn Writer,
+    search: &dyn ReadsAlike,
     args: AddConstraint,
     nulled: &[String],
 ) -> Result<Added, Refused> {
@@ -378,6 +378,7 @@ pub fn add(
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
+    use graph::Reader as _;
 
     fn args(id: &str) -> AddConstraint {
         AddConstraint {

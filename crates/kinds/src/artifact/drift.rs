@@ -10,7 +10,7 @@
 //! difference, decided (interface 17, section 9): reflow2 marks a file by writing its whole record again with its
 //! other properties copied; here the one property is changed, and the record ends the same.
 
-use graph::{Batch, Expect, Properties, Reader as _, Value};
+use graph::{Expect, Properties, Value, Writer};
 use schema::names;
 
 use crate::Refused;
@@ -46,7 +46,7 @@ pub struct DriftEvent<'a> {
 /// Write a drift event once, and draw its `DEPENDS_ON` link to the file or the check it is about, where that
 /// record is there (reflow2's `write_drift_event`). An event already there under the id is left as it is, resolved or not, and nothing is
 /// written: the same divergence seen twice is one record (interface 17, rule 7). Answers whether it was written.
-pub fn record_drift_event(batch: &mut Batch, event: &DriftEvent<'_>) -> Result<bool, Refused> {
+pub fn record_drift_event(batch: &mut dyn Writer, event: &DriftEvent<'_>) -> Result<bool, Refused> {
     if batch
         .record(names::record::DRIFT_EVENT, event.id)?
         .is_some()
@@ -90,7 +90,11 @@ pub fn record_drift_event(batch: &mut Batch, event: &DriftEvent<'_>) -> Result<b
 /// `stamp_confirmed`). The file's `last_confirmed_at` is the one property changed; a file already marked with that
 /// time is not written again. Answers whether the file is there to mark: a file that is not is left alone, as in
 /// reflow2.
-pub fn mark_confirmed(batch: &mut Batch, artifact_id: &str, at: &str) -> Result<bool, Refused> {
+pub fn mark_confirmed(
+    batch: &mut dyn Writer,
+    artifact_id: &str,
+    at: &str,
+) -> Result<bool, Refused> {
     let Some(artifact) = batch.record(names::record::ARTIFACT, artifact_id)? else {
         return Ok(false);
     };
@@ -111,6 +115,8 @@ pub fn mark_confirmed(batch: &mut Batch, artifact_id: &str, at: &str) -> Result<
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put};
+    use graph::Reader as _;
+    use graph::stand_in::StandInBatch;
 
     fn event<'a>(id: &'a str, depends_on: Option<&'a str>) -> DriftEvent<'a> {
         DriftEvent {
@@ -124,7 +130,7 @@ mod tests {
         }
     }
 
-    fn links_into(b: &Batch, id: &str) -> Vec<String> {
+    fn links_into(b: &StandInBatch, id: &str) -> Vec<String> {
         b.links_in(id, Some(names::link::DEPENDS_ON))
             .unwrap()
             .map(|l| l.unwrap().from)

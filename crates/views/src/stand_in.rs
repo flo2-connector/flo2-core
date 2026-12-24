@@ -43,7 +43,7 @@ use crate::chains::{ChainedTo, Chains};
 use crate::counts::{Count, Counts};
 use crate::network::{Network, NetworkDefinition};
 use crate::state::lock;
-use crate::{Derived, Kept, Neighbour, Results, ViewsError, Withdrawn, neighbours};
+use crate::{Definitions, Derived, Kept, Neighbour, Results, ViewsError, Withdrawn, neighbours};
 
 /// The kept results of whatever design `reader` reads, answering [`Kept`]. The module's own documentation says what
 /// it works out as `views` does and what it only stores.
@@ -241,10 +241,12 @@ impl Kept for StandInKept<'_> {
 
 /// The derived results of whatever view is asked about, answering [`Results`]: the kept results of a view are a
 /// [`StandInKept`] made over it at each ask, so nothing is attached to the view or held from one ask to the next, and
-/// a record's neighbours are read by `views`' own function. A count it was given is answered as given, of every view.
+/// a record's neighbours are read by `views`' own function. A count it was given is answered as given, of every view; and
+/// given the definitions of `kinds`, the withdrawn set, the network and the chains are worked out of every view.
 #[derive(Debug, Clone, Default)]
 pub struct StandInResults {
     records: BTreeMap<String, u64>,
+    definitions: Option<Definitions>,
 }
 
 impl StandInResults {
@@ -258,16 +260,26 @@ impl StandInResults {
         self.records.insert(record_type.to_string(), n);
         self
     }
+
+    /// These results worked out by `definitions`, as `Views` registered with them works them out.
+    pub fn with_definitions(mut self, definitions: Definitions) -> Self {
+        self.definitions = Some(definitions);
+        self
+    }
 }
 
 impl Results for StandInResults {
     fn kept_of<'a>(&'a self, view: &'a dyn CommitView) -> Box<dyn Kept + 'a> {
-        let kept = self
-            .records
-            .iter()
-            .fold(StandInKept::over(view), |kept, (record_type, n)| {
-                kept.with_count(Count::Records(record_type), *n)
-            });
+        let mut kept = StandInKept::over(view);
+        if let Some(definitions) = self.definitions.clone() {
+            kept = kept
+                .with_withdrawn_by(definitions.withdrawn)
+                .with_network(definitions.network)
+                .with_chains(definitions.chains);
+        }
+        for (record_type, n) in &self.records {
+            kept = kept.with_count(Count::Records(record_type), *n);
+        }
         Box::new(kept)
     }
 
@@ -286,7 +298,7 @@ mod tests {
     use graph::stand_in::{StandInDesign, StandInReader};
     use graph::{ReadCounter, ReadKind, StopSignal, props};
 
-    use crate::{Definitions, Views, keep, kept};
+    use crate::{Views, keep, kept};
 
     use super::*;
 

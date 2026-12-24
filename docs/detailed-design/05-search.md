@@ -25,7 +25,8 @@ It provides interface 15. It uses `graph` (interfaces 3 and 5) and `views` (inte
 
 ## 2. Its parts
 
-One crate, `search`, with no optional parts. It depends on Tantivy (choice T1).
+One crate, `search`, with one optional part, built for tests only: the stand-in for the one ask a kind makes
+(`stand_in.rs`, behind the `stand-in` feature; added 2026-12-23). It depends on Tantivy (choice T1).
 
 | File | Holds |
 |---|---|
@@ -35,6 +36,7 @@ One crate, `search`, with no optional parts. It depends on Tantivy (choice T1).
 | `rebuild.rs` | building the index again from a view, when it cannot be trusted (choices T2, T7); apart from that, writing every record with full-text properties to the index from any reader, and counting the records that belong in it (since 2026-12-16) |
 | `hits.rs` | a search: hits in order of score, each with its record and its linked records (choice T6), read from any reader (since 2026-12-16) |
 | `near.rs` | scoring text against the committed records with the batch's own records counted (choice T5) |
+| `stand_in.rs` | with the `stand-in` feature only: answers the same ask over any reader, with no index, for the tests of `kinds` (section 3; added 2026-12-23) |
 
 The public types:
 
@@ -45,6 +47,7 @@ The public types:
 | `Hit` | a record's id and type, its score, the record as read through the view, and its linked records |
 | `SearchResult` | the hits, the ids the index named that the view does not hold, the limit, and how many records were searched |
 | `BatchRecord` | a record of the open batch, given to `near.rs` as its type, id and full-text values |
+| `ReadsAlike` | a trait: the one ask a kind makes, which records read like a text. `Search` answers it, and so does the stand-in (added 2026-12-23) |
 | `SearchError` | the failures of section 5 |
 
 ```mermaid
@@ -201,6 +204,20 @@ fail or the reader stopped, an index in a folder of its own, and lists written b
 `graph`'s open design and `Views` answer them in the program, so no caller changed; the stand-ins the two modules ship
 answer them in the tests.
 
+**The ask of a kind, and its stand-in (2026-12-23, on the owner's word).** `kinds` asks one thing of `search`: which
+records read like the text of one about to be written. It takes whatever answers the trait `ReadsAlike`, which `Search`
+does by its own function of the same name. `StandInSearch` answers it in a test. It has no index: at each ask it reads the
+records of the types it was told through the reader it is handed, puts the batch's own in the place of the committed ones
+they replace, and works BM25 out over them with the index's two constants, its words and the weight the design's own id
+adds to every score. It differs from an index in three things, each because it reads and an index remembers:
+
+- a committed record the batch wrote again is weighed by its new words, where an index has the old ones until the commit;
+- a record the batch deleted is not named, where an index names it until the commit (`with_alike` names one, for a test of
+  what a kind then does);
+- the length of a text of more than 40 words is not rounded, so scores there differ a little.
+
+It can be told to fail at each ask, and to report that an index was built again.
+
 One thing follows from the read asks and is shown by a test, not changed: a stop signal ends a stream, and taking a
 list in reads each record by its type and id, with no stream. So a stopped reader does not end a list being taken
 in. A rebuild, which reads streams, does end.
@@ -296,6 +313,10 @@ RocksDB. Its own tests:
   take-in that panics on the worker's thread, and a design let go or already put together. `the_real_design.rs` holds
   the stand-ins and the real two in memory to one behaviour: 60 commits of the same random writes, the same words asked
   of both, and the same hits to the last bit of their scores, linked records, stale ids, index commits and rebuilds;
+- with the `stand-in` feature: the stand-in for a kind's ask and an index over the same records name as many records, and
+  the same ones, with scores within a thousandth, after each of 60 commits of short random texts, with and without records
+  of a batch, one of them in the place of a committed record; and it fails, and names a record that is not there, when told
+  to (`the_real_design.rs`; added 2026-12-23);
 - the crate's sources name `graph` and `views` and no other module. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema). Its tests also turn on the `stand-in` feature of `graph` and of `views` (added 2026-12-16), which are the same two modules and name no other.
 
 ## 9. Changes this asks of interface documents

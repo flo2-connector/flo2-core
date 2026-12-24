@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 
 use serde::Deserialize;
 
-use graph::{Batch, ById, Link, Properties, Reader, Value};
+use graph::{ById, Link, Properties, Reader, Value, Writer};
 
 use super::link_tools::Linked;
 use crate::Refused;
@@ -81,7 +81,7 @@ fn what_is_wrong_with<R: Reader + ?Sized>(
 
 /// A link from the step, keeping what it already holds, with the given properties laid over them.
 fn keeping(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     link_type: &str,
     (from, (to_type, to)): (&str, (&str, &str)),
     given: Option<(&str, Value)>,
@@ -111,7 +111,7 @@ fn keeping(
 /// A Capability PART_OF_FLOW a Flow, with one PUTS_TOGETHER to each part and one CLOSES to each join (reflow2's
 /// `part_of_flow_on` over `draw_flow_step`). The reply names every link to a part or join, drawn or already there,
 /// as it stood before the call.
-pub fn part_of_flow(batch: &mut Batch, a: PartOfFlow) -> Result<Linked, Refused> {
+pub fn part_of_flow(batch: &mut dyn Writer, a: PartOfFlow) -> Result<Linked, Refused> {
     let mut edges = Drawn::default();
     let mut seen = BTreeSet::new();
     for (relation, ids) in [
@@ -200,6 +200,8 @@ pub fn part_of_flow(batch: &mut Batch, a: PartOfFlow) -> Result<Linked, Refused>
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
+    use graph::stand_in::StandInDesign;
+    use search::stand_in::StandInSearch;
 
     fn step(capability: &str, flow: &str, parts: &[&str], joins: &[&str]) -> PartOfFlow {
         PartOfFlow {
@@ -211,7 +213,7 @@ mod tests {
         }
     }
 
-    fn the_design() -> (graph::Design, search::Search) {
+    fn the_design() -> (StandInDesign, StandInSearch) {
         let (d, s) = design();
         put(
             &d,

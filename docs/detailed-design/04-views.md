@@ -36,7 +36,7 @@ One crate, `views`, with one optional part, built for tests only: the stand-ins 
 | `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16). Since 2026-12-17 also whether a commit's list leaves the kept network as it was, and the count of links between two neighbours that tells it (`KeptNetwork`, private) |
 | `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11) |
 | `chains.rs` | the ids chained to a record, by the table of chains `kinds` hands in: built whole on the first ask for a record, and changed in place by each list of changes (section 3, "The ids chained to a record"; added 2026-12-17) |
-| `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16); and one that answers `Results`, for the tests of `search` (added 2026-12-23) |
+| `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16); and one that answers `Results`, for the tests of `search` and of `kinds` (added 2026-12-23) |
 
 The public types:
 
@@ -213,6 +213,12 @@ told still count: told some and given the definition, a record is withdrawn when
 Given the table of chains (`StandInKept::with_chains`, added 2026-12-17), it builds the ids chained to a record from
 its reader by `Chains::build`, the function `Views` uses, on the first ask for that record, and holds them. Given no
 table the ask fails as "could not be built", and so does a build that fails or is stopped, which holds nothing.
+
+**The results a module holds, worked out by the definitions (2026-12-23).** `kinds` asks the results it is handed how much
+of a component is built and whether a record is withdrawn, and both answers hang on the definitions it writes itself.
+`StandInResults::with_definitions` takes those definitions, and the kept results it makes over a view at each ask are then
+given the withdrawn rule, the network and the table of chains, by the three functions above. So `kinds` is tested on its
+own definitions with nothing real below it, and the building is still done by the functions `Views` uses.
 
 **How `views` reads (added 2026-12-16).** Every function of `views` that builds a result or moves one forward takes
 the read asks of `graph` as a trait (`&dyn graph::Reader`) and no view: the four slots of `ViewsState` (the withdrawn
@@ -432,6 +438,9 @@ tests:
 - given what withdraws a record, the stand-in works the withdrawn set out from its reader once, answers what `Views`
   answers on the same view, counts the ids it was told as well, and fails the ask by name when the build fails or
   is stopped (added 2026-12-16);
+- given the definitions of `kinds`, the stand-in for the results a module holds answers the built reading of a component
+  and whether a record is withdrawn as `Views` registered with them does (`crates/kinds/tests/the_real_design.rs`; added
+  2026-12-23);
 - on `graph`'s stand-in reader, with no store and no open design (unit tests in `state.rs` and `discontinued.rs`,
   added 2026-12-16): the withdrawn set built from a made-up design; the set moved forward by a list written by hand
   equal to the set built fresh from the reader after; every slot built once and held; a state moved forward equal

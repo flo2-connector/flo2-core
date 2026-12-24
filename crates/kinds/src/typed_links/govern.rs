@@ -10,7 +10,7 @@
 use schema::names;
 use serde::{Deserialize, Serialize};
 
-use graph::{Batch, ById, GraphError, Link, Reader};
+use graph::{ById, GraphError, Link, Reader, Writer};
 
 use crate::common::owners_word;
 use crate::common::prose::{
@@ -101,7 +101,7 @@ enum Effect {
     Never(Option<String>),
 }
 
-fn effect(batch: &Batch, ruling: &str) -> Result<Effect, GraphError> {
+fn effect(batch: &dyn Writer, ruling: &str) -> Result<Effect, GraphError> {
     if batch.record(names::record::DECISION, ruling)?.is_some() {
         return Ok(
             match prior_status(batch, names::record::DECISION, ruling)? {
@@ -121,7 +121,7 @@ fn effect(batch: &Batch, ruling: &str) -> Result<Effect, GraphError> {
 /// record's; a `parks` ruling that could never park is refused; the link keeps what it held, with the ruling and
 /// note laid over it when given. A link to an accepted decision has its record's prose read for a question still
 /// open.
-pub fn governed_by(batch: &mut Batch, args: GovernedBy) -> Result<Governed, Refused> {
+pub fn governed_by(batch: &mut dyn Writer, args: GovernedBy) -> Result<Governed, Refused> {
     let to_type = resolved(&*batch, args.to_type.as_deref(), &args.to_id, "to_type")?;
     let from_type = resolved(
         &*batch,
@@ -212,7 +212,7 @@ pub fn governed_by(batch: &mut Batch, args: GovernedBy) -> Result<Governed, Refu
 
 /// Record a record's author, reviewer or approver (reflow2's `authored_by`): the record's type is resolved, then the
 /// role (author when none is named) is added to the link's set, with its date when given.
-pub fn authored_by(batch: &mut Batch, args: AuthoredBy) -> Result<Link, Refused> {
+pub fn authored_by(batch: &mut dyn Writer, args: AuthoredBy) -> Result<Link, Refused> {
     let from_type = resolved(
         &*batch,
         args.from_type.as_deref(),

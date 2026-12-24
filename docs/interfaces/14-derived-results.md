@@ -152,7 +152,9 @@ What it asks is a trait of two asks, answered by `views` in the program: the kep
 the paragraph above, for that view), and a record's neighbours in anything that answers the read asks. `views` ships a
 stand-in for it, behind the same build switch `stand-in`: the kept results of a view are then the stand-in above, made
 over the view at each ask, neighbours are read by `views`' own function, and a count of records it is given is answered
-as given.
+as given. Given the definitions `kinds` hands in, it works out the withdrawn set, the network and the chains of whatever view
+it is asked about; `kinds` holds the results this way too, for a component's built reading and whether a record is
+withdrawn (both since 2026-12-23).
 
 **The list to start is the one above (decided 2026-12-05).** Interface 4, section 9, names one more that the
 rules need, which snapshot holds which earlier content; it is added when the rule that needs it is brought over.
@@ -297,7 +299,7 @@ same pull request.
 | The ids chained to a record (section 2): the table `kinds` writes, the ask, the answer and what can be asked of it, and what made it (added 2026-12-17) | `views::Chains`, `views::Views::chained_to`, `views::ChainedTo`, `views::ChainedTo::contains`, `views::ChainedTo::count`, `views::ChainedTo::ids`, `views::ChainedTo::made_by`, `views::MadeBy` |
 | The kept results of one view, asked with no view (section 2): the seven asks as a trait, what `views` answers them with for a view, and a kept result of one type asked through it (added 2026-12-16) | `views::Kept`, `views::Views::of`, `views::KeptOf`, `views::kept`, `views::keep` |
 | The results a module holds and asks about whichever view it reads (section 2; added 2026-12-23) | `views::Results` |
-| A stand-in for them, for tests only, behind the build switch `stand-in` (section 2; added 2026-12-23) | `views::stand_in::StandInResults`, `views::stand_in::StandInResults::new`, `views::stand_in::StandInResults::with_records` |
+| A stand-in for them, for tests only, behind the build switch `stand-in` (section 2; added 2026-12-23) | `views::stand_in::StandInResults`, `views::stand_in::StandInResults::new`, `views::stand_in::StandInResults::with_records`, `views::stand_in::StandInResults::with_definitions` |
 | A stand-in for the kept results, for tests only, behind the build switch `stand-in` (section 2): put over a reader, and given a network definition, the withdrawn ids, what withdraws a record, a count to answer, and since 2026-12-17 the table of chains (added 2026-12-16) | `views::stand_in::StandInKept`, `views::stand_in::StandInKept::over`, `views::stand_in::StandInKept::with_chains`, `views::stand_in::StandInKept::with_network`, `views::stand_in::StandInKept::with_withdrawn`, `views::stand_in::StandInKept::with_withdrawn_by`, `views::stand_in::StandInKept::with_count` |
 | A result could not be built, and which result (section 4) | `views::ViewsError`, `views::Derived`, `views::Derived::name` |
 | Read by a test: how many times a result was built from a view (section 8) | `views::Views::builds` |
@@ -361,5 +363,6 @@ views::stand_in::StandInKept::with_network(self, definition: NetworkDefinition) 
 views::stand_in::StandInKept::with_withdrawn(self, ids: &[&str]) -> Self
 views::stand_in::StandInKept::with_withdrawn_by(self, definition: Withdrawn) -> Self
 views::stand_in::StandInResults::new() -> Self
+views::stand_in::StandInResults::with_definitions(self, definitions: Definitions) -> Self
 views::stand_in::StandInResults::with_records(self, record_type: &str, n: u64) -> Self
 ```

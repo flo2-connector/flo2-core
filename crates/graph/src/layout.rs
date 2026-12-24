@@ -310,6 +310,29 @@ impl Layout {
         Some(key)
     }
 
+    /// Where the records of a type whose property holds `value` are found, or why they cannot be asked for: a
+    /// property the schema does not declare indexed, or a value of a kind the index does not hold.
+    pub(crate) fn asked_index(
+        &self,
+        record_type: &str,
+        property: &str,
+        value: &Value,
+    ) -> Result<Vec<u8>, GraphError> {
+        let code = self.record_code(record_type)?;
+        let not_indexed = |why: &str| GraphError::NotIndexed {
+            record_type: record_type.to_string(),
+            property: property.to_string(),
+            why: why.to_string(),
+        };
+        let declared = self.schema.indexed_properties(record_type);
+        if !declared.is_some_and(|names| names.iter().any(|n| n == property)) {
+            return Err(not_indexed("the schema does not declare it indexed"));
+        }
+        self.index_prefix(code, property, value).ok_or_else(|| {
+            not_indexed("only text, whole-number and true-or-false values are indexed")
+        })
+    }
+
     pub(crate) fn index_key(
         &self,
         code: [u8; CODE_LEN],

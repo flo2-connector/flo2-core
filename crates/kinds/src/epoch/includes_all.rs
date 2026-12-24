@@ -17,7 +17,7 @@
 use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Properties, Record, Value, Writer};
 use serde::{Deserialize, Serialize};
 
 use crate::Refused;
@@ -180,7 +180,7 @@ enum Kept {
 /// Put every artifact and component in release `args.release_id`'s manifest but those excluded and those already
 /// there, each artifact with its checksum frozen as shipped; and, on a release's first cut, keep the statuses it saw
 /// (reflow2's `release_includes_all`). Nothing is written unless `args.apply`.
-pub fn includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Refused> {
+pub fn includes_all(batch: &mut dyn Writer, args: IncludesAll) -> Result<Manifest, Refused> {
     let release_id = args.release_id;
     if batch.record(names::record::RELEASE, &release_id)?.is_none() {
         return Err(Refused::Refusal(not_found(
@@ -299,7 +299,7 @@ pub fn includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Re
 }
 
 /// The ids an accepted decision has withdrawn (reflow2's `discontinued_ids`), read from every withdrawing link.
-fn withdrawn(batch: &Batch) -> Result<BTreeSet<String>, Refused> {
+fn withdrawn(batch: &dyn Writer) -> Result<BTreeSet<String>, Refused> {
     let mut out = BTreeSet::new();
     for link in batch.links_of_type(names::link::OBSOLETES)? {
         let link = link?;
@@ -314,7 +314,7 @@ fn withdrawn(batch: &Batch) -> Result<BTreeSet<String>, Refused> {
 
 /// The status of every capability, decision, requirement and check, each marked when withdrawn (reflow2's
 /// `current_statuses`).
-fn current_statuses(batch: &Batch) -> Result<StatusMap, Refused> {
+fn current_statuses(batch: &dyn Writer) -> Result<StatusMap, Refused> {
     let gone = withdrawn(batch)?;
     let mut out = StatusMap::new();
     for ty in STATUS_SNAPSHOT_COVERS {
@@ -388,7 +388,7 @@ fn apply_payload(state: &mut StatusMap, payload: &Payload) {
 }
 
 /// The statuses release `release_id` keeps, its chain of deltas followed back to a whole snapshot.
-fn kept_statuses(batch: &Batch, release_id: &str) -> Result<Kept, Refused> {
+fn kept_statuses(batch: &dyn Writer, release_id: &str) -> Result<Kept, Refused> {
     let first = status_snapshot_id(release_id);
     let Some(node) = batch.record(names::record::SNAPSHOT, &first)? else {
         return Ok(Kept::Absent);
@@ -435,7 +435,7 @@ fn kept_statuses(batch: &Batch, release_id: &str) -> Result<Kept, Refused> {
 }
 
 /// The sequence of the first epoch a release is pinned to.
-fn release_epoch_sequence(batch: &Batch, release_id: &str) -> Result<Option<i64>, Refused> {
+fn release_epoch_sequence(batch: &dyn Writer, release_id: &str) -> Result<Option<i64>, Refused> {
     for link in batch.links_out(release_id, Some(names::link::AT_EPOCH))? {
         let link = link?;
         if let Some(epoch) = batch.record(names::record::DESIGN_EPOCH, &link.to)? {
@@ -446,7 +446,10 @@ fn release_epoch_sequence(batch: &Batch, release_id: &str) -> Result<Option<i64>
 }
 
 /// Every other release that keeps a status snapshot and is pinned to an epoch with a sequence, by sequence.
-fn releases_keeping_a_snapshot(batch: &Batch, except: &str) -> Result<Vec<(i64, String)>, Refused> {
+fn releases_keeping_a_snapshot(
+    batch: &dyn Writer,
+    except: &str,
+) -> Result<Vec<(i64, String)>, Refused> {
     let ids: Vec<String> = batch
         .records_of_type(names::record::RELEASE)?
         .map(|r| r.map(|r| r.id))
@@ -530,7 +533,7 @@ fn whole(release_id: &str, now: &StatusMap) -> Payload {
 /// What the call does about the status snapshot, worked out before anything is written (reflow2's
 /// `plan_status_snapshot`).
 fn plan_status_snapshot(
-    batch: &Batch,
+    batch: &dyn Writer,
     release_id: &str,
     manifest_was_empty: bool,
 ) -> Result<Plan, Refused> {
@@ -633,7 +636,7 @@ fn plan_status_snapshot(
 
 /// Write the planned snapshot when `apply`, and say what became of it (reflow2's `settle_status_snapshot`).
 fn settle_status_snapshot(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     release_id: &str,
     plan: Plan,
     apply: bool,
@@ -706,8 +709,10 @@ mod tests {
     use super::*;
     use crate::epoch::{AddRelease, add_release};
     use crate::testing::{batch, design, put, refusal};
+    use graph::Reader as _;
+    use graph::stand_in::StandInBatch;
 
-    fn release(b: &mut Batch, id: &str) {
+    fn release(b: &mut StandInBatch, id: &str) {
         add_release(
             b,
             AddRelease {

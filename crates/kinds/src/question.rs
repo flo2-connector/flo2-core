@@ -15,7 +15,7 @@
 //! The refusal of a call that names neither `gap_id` nor `question_id` is the handler's in `tools`, since its words
 //! name `open_questions` only while that tool is served (interface 10, rule 7).
 
-use graph::{Batch, Expect, Properties, Reader as _, Record, Value};
+use graph::{Expect, Properties, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
 
@@ -109,14 +109,19 @@ fn invalid(property: &str, message: String) -> Refused {
     ))
 }
 
-fn resolved(batch: &Batch, given: Option<&str>, id: &str, field: &str) -> Result<String, Refused> {
+fn resolved(
+    batch: &dyn Writer,
+    given: Option<&str>,
+    id: &str,
+    field: &str,
+) -> Result<String, Refused> {
     resolve(batch, given, id, field).map_err(|u| match u {
         Unresolved::Refusal(words) => Refused::Refusal(words),
         Unresolved::Failure(words) => Refused::Failure(words),
     })
 }
 
-fn contributor(batch: &Batch, id: &str, tool: &str, verb: &str) -> Result<(), Refused> {
+fn contributor(batch: &dyn Writer, id: &str, tool: &str, verb: &str) -> Result<(), Refused> {
     require_contributor(batch, id, tool, verb)?.map_err(Refused::Refusal)
 }
 
@@ -149,7 +154,7 @@ pub(crate) fn asked_question_id(gap_id: &str) -> String {
 
 /// The question a caller means, by either identifier: the id derived from a gap's first, then the id as given
 /// (reflow2's `resolve_question_id`).
-pub(crate) fn question_named(batch: &Batch, id: &str) -> Result<Option<String>, Refused> {
+pub(crate) fn question_named(batch: &dyn Writer, id: &str) -> Result<Option<String>, Refused> {
     let derived = asked_question_id(id);
     if batch.record(names::record::QUESTION, &derived)?.is_some() {
         return Ok(Some(derived));
@@ -161,7 +166,7 @@ pub(crate) fn question_named(batch: &Batch, id: &str) -> Result<Option<String>, 
 }
 
 /// Every question's id, in id order (reflow2's `known_question_ids`).
-pub(crate) fn known_question_ids(batch: &Batch) -> Result<Vec<String>, Refused> {
+pub(crate) fn known_question_ids(batch: &dyn Writer) -> Result<Vec<String>, Refused> {
     let mut ids = Vec::new();
     for record in batch.records_of_type(names::record::QUESTION)? {
         ids.push(record?.id);
@@ -170,7 +175,7 @@ pub(crate) fn known_question_ids(batch: &Batch) -> Result<Vec<String>, Refused> 
 }
 
 /// The refusal of a question nobody recorded, naming the ones that are (reflow2's `answer_question`).
-fn no_such_question(batch: &Batch, id: &str) -> Result<Refused, Refused> {
+fn no_such_question(batch: &dyn Writer, id: &str) -> Result<Refused, Refused> {
     let known = known_question_ids(batch)?;
     Ok(Refused::Refusal(if known.is_empty() {
         format!("no recorded question for {id}; this design has no questions at all")
@@ -184,7 +189,7 @@ fn no_such_question(batch: &Batch, id: &str) -> Result<Refused, Refused> {
 
 /// The next free number in `batch`: one past the highest any question in it carries (reflow2's
 /// `next_batch_position`), read by `batch`, an indexed property.
-fn next_batch_position(batch: &Batch, name: &str) -> Result<i64, Refused> {
+fn next_batch_position(batch: &dyn Writer, name: &str) -> Result<i64, Refused> {
     let mut highest = 0;
     for record in batch.records_by_property(
         names::record::QUESTION,
@@ -212,7 +217,7 @@ fn kept(prior: Option<&Record>, field: &str) -> Option<Value> {
 
 /// Put a question of the asker's own to a named person, about the records it concerns (reflow2's
 /// `ask_own_question`).
-pub fn ask(batch: &mut Batch, args: AskQuestion) -> Result<Asked, Refused> {
+pub fn ask(batch: &mut dyn Writer, args: AskQuestion) -> Result<Asked, Refused> {
     let question = args.question.trim();
     if question.is_empty() {
         return Err(invalid(
@@ -370,7 +375,10 @@ pub struct PutForFinding {
 /// the id made from the finding's, linked to its evidence and to the records the finding is about. Asked again, the
 /// wording is replaced and an answer already given is kept. Everything named is checked before anything is written.
 /// Answers the question's id.
-pub fn record_put_for_finding(batch: &mut Batch, put: &PutForFinding) -> Result<String, Refused> {
+pub fn record_put_for_finding(
+    batch: &mut dyn Writer,
+    put: &PutForFinding,
+) -> Result<String, Refused> {
     let id = asked_question_id(&put.gap_id);
     if let Some(who) = put.asked_of.as_deref() {
         contributor(batch, who, "asked_of", "put the question to")?;
@@ -473,7 +481,11 @@ pub fn record_put_for_finding(batch: &mut Batch, put: &PutForFinding) -> Result<
 
 /// Record what someone said in reply to a question, who said it and what record it became, closing it (reflow2's
 /// `answer_question` over `answer_question_by`). `named` is the id the call names the question by.
-pub fn answer(batch: &mut Batch, named: &str, args: AnswerQuestion) -> Result<Answered, Refused> {
+pub fn answer(
+    batch: &mut dyn Writer,
+    named: &str,
+    args: AnswerQuestion,
+) -> Result<Answered, Refused> {
     // Every record the answer became is typed before anything is written, so a missing one refuses the whole call.
     let record = match args.record.as_deref() {
         Some(id) => Some((
@@ -560,8 +572,10 @@ pub fn answer(batch: &mut Batch, named: &str, args: AnswerQuestion) -> Result<An
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
+    use graph::Reader as _;
+    use graph::stand_in::StandInDesign;
 
-    fn a_capability(d: &graph::Design) {
+    fn a_capability(d: &StandInDesign) {
         put(
             d,
             "Capability",

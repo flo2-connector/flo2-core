@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use schema::{PairedLink, PropertyDef, TwinEnd};
+use schema::{PairedLink, PropertyDef, Refusal, RefusalKind, TwinEnd, TypeKind};
 
 use crate::stamps::STAMP_NAMES;
 use crate::view::Ctx;
@@ -34,16 +34,59 @@ pub(crate) use schema::hints::widen_whole_numbers as widen;
 /// The properties a type declares as naming a record, with the id each names here, sorted (`schema::hints`).
 pub(crate) use schema::hints::declared_refs as named_ids;
 
+/// Refuse an id with a zero byte in it (interface 3, rule 12).
+pub(crate) fn check_id(id: &str) -> Result<(), GraphError> {
+    if id.as_bytes().contains(&0) {
+        return Err(GraphError::BadId { id: id.to_string() });
+    }
+    Ok(())
+}
+
+/// The refusal of a change that would remove a property the type requires.
+pub(crate) fn cannot_be_unset(record_type: &str, name: &str) -> GraphError {
+    GraphError::RefusedBySchema(Refusal {
+        kind: RefusalKind::MissingRequired,
+        on: TypeKind::Record,
+        type_name: record_type.to_string(),
+        property: Some(name.to_string()),
+        reason: format!(
+            "`{name}` is REQUIRED on {record_type} and cannot be unset: a null here would \
+             leave a node the schema cannot read. Omit the field to keep the stored value, \
+             or pass a value."
+        ),
+    })
+}
+
+/// What the two checks below read, uncounted: a batch's own writes over its view, or in a test the stand-in's.
+pub(crate) trait Held {
+    /// Whether any record of the design holds this id.
+    fn holds_id(&self, id: &str) -> Result<bool, GraphError>;
+
+    /// The properties of one record.
+    fn properties_of(&self, record_type: &str, id: &str) -> Result<Option<Properties>, GraphError>;
+}
+
+impl Held for Ctx<'_> {
+    fn holds_id(&self, id: &str) -> Result<bool, GraphError> {
+        Ok(!self.types_of(id)?.is_empty())
+    }
+
+    fn properties_of(&self, record_type: &str, id: &str) -> Result<Option<Properties>, GraphError> {
+        let code = self.layout.record_code(record_type)?;
+        Ok(self.raw_record(code, id)?.map(|(_, properties)| properties))
+    }
+}
+
 /// The first record-naming property that names no record this design holds, read through the batch (a record put
 /// earlier in the same batch counts).
 pub(crate) fn first_naming_nothing(
-    ctx: &Ctx<'_>,
+    held: &impl Held,
     type_name: &str,
     defs: &BTreeMap<String, PropertyDef>,
     properties: &Properties,
 ) -> Result<Option<GraphError>, GraphError> {
     for (property, id) in named_ids(defs, properties) {
-        if id.as_bytes().contains(&0) || ctx.types_of(&id)?.is_empty() {
+        if id.as_bytes().contains(&0) || !held.holds_id(&id)? {
             return Ok(Some(GraphError::NamesNoRecord {
                 type_name: type_name.to_string(),
                 property,
@@ -94,13 +137,14 @@ pub(crate) fn paired_ends<'s>(
 /// that still names its far end is refused; deleting a stray that disagrees with its property is allowed, since it
 /// is no property's copy.
 pub(crate) fn paired_refusal(
-    ctx: &Ctx<'_>,
+    held: &impl Held,
+    schema: &'static schema::Schema,
     link_type: &str,
     from: &str,
     to: &str,
     deleting: bool,
 ) -> Result<Option<GraphError>, GraphError> {
-    for pair in ctx.layout.schema().paired_links() {
+    for pair in schema.paired_links() {
         if pair.twin.edge != link_type {
             continue;
         }
@@ -108,8 +152,7 @@ pub(crate) fn paired_refusal(
             TwinEnd::Source => (to, from),
             TwinEnd::Target => (from, to),
         };
-        let code = ctx.layout.record_code(&pair.record_type)?;
-        let Some((_, owner)) = ctx.raw_record(code, owner_id)? else {
+        let Some(owner) = held.properties_of(&pair.record_type, owner_id)? else {
             // Not this pair's record type at that end, or a missing end, which the end check refuses in its own
             // words.
             continue;

@@ -19,7 +19,7 @@ use std::collections::BTreeSet;
 
 use serde::Deserialize;
 
-use graph::{Batch, Link, Properties, Reader, Value};
+use graph::{Link, Properties, Reader, Value, Writer};
 
 use super::govern::resolved;
 use crate::Refused;
@@ -88,7 +88,7 @@ fn stored<R: Reader + ?Sized>(
 /// Draw a link keeping every property it already holds, with the given ones laid over them (reflow2's
 /// `draw_edge_keeping`).
 fn keeping(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     link_type: &str,
     (from_type, from): (&str, &str),
     (to_type, to): (&str, &str),
@@ -109,7 +109,7 @@ fn keeping(
 
 /// Write a link with no properties of its own, as given (reflow2's `create_edge`).
 fn plain(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     link_type: &str,
     (from_type, from): (&str, &str),
     (to_type, to): (&str, &str),
@@ -143,7 +143,7 @@ pub struct Allocate {
 }
 
 /// `Capability ALLOCATED_TO Component`.
-pub fn allocate(batch: &mut Batch, a: Allocate) -> Result<Linked, Refused> {
+pub fn allocate(batch: &mut dyn Writer, a: Allocate) -> Result<Linked, Refused> {
     keeping(
         batch,
         names::link::ALLOCATED_TO,
@@ -169,7 +169,7 @@ pub struct Answers {
 }
 
 /// A design record ANSWERS a Question, with how.
-pub fn answers(batch: &mut Batch, a: Answers) -> Result<Linked, Refused> {
+pub fn answers(batch: &mut dyn Writer, a: Answers) -> Result<Linked, Refused> {
     let from_type = resolved(&*batch, a.from_type.as_deref(), &a.from_id, "from_type")?;
     keeping(
         batch,
@@ -199,7 +199,7 @@ pub struct CalibratedAgainst {
 
 /// A value was FITTED to a piece of evidence, so that evidence does not count as its validation. The evidence's
 /// type is resolved first, then the value's.
-pub fn calibrated_against(batch: &mut Batch, a: CalibratedAgainst) -> Result<Linked, Refused> {
+pub fn calibrated_against(batch: &mut dyn Writer, a: CalibratedAgainst) -> Result<Linked, Refused> {
     let evidence_type = resolved(
         &*batch,
         a.evidence_type.as_deref(),
@@ -237,7 +237,7 @@ pub struct CompliesWith {
 }
 
 /// An element COMPLIES_WITH an environment rule; `verified` only when given.
-pub fn complies_with(batch: &mut Batch, a: CompliesWith) -> Result<Linked, Refused> {
+pub fn complies_with(batch: &mut dyn Writer, a: CompliesWith) -> Result<Linked, Refused> {
     let element_type = resolved(
         &*batch,
         a.element_type.as_deref(),
@@ -290,7 +290,7 @@ pub struct Constrains {
 
 /// A Constraint (a DesignRule when the id says so) CONSTRAINS a record, drawn as `add_constraint` draws each of its
 /// targets: the target's type is resolved first, then the source's, and a contribution must be a finite number.
-pub fn constrains(batch: &mut Batch, a: Constrains) -> Result<Linked, Refused> {
+pub fn constrains(batch: &mut dyn Writer, a: Constrains) -> Result<Linked, Refused> {
     let target_type = resolved(
         &*batch,
         a.target_type.as_deref(),
@@ -343,7 +343,7 @@ pub struct Consumes {
 }
 
 /// A consumer (a Component unless the id says otherwise) CONSUMES an Interface.
-pub fn consumes(batch: &mut Batch, a: Consumes) -> Result<Linked, Refused> {
+pub fn consumes(batch: &mut dyn Writer, a: Consumes) -> Result<Linked, Refused> {
     let consumer_type = resolved_or(
         &*batch,
         a.from_type.as_deref(),
@@ -374,7 +374,7 @@ pub struct Contains {
 }
 
 /// A Project CONTAINS a record.
-pub fn contains(batch: &mut Batch, a: Contains) -> Result<Linked, Refused> {
+pub fn contains(batch: &mut dyn Writer, a: Contains) -> Result<Linked, Refused> {
     let child_type = resolved(&*batch, a.child_type.as_deref(), &a.child_id, "child_type")?;
     keeping(
         batch,
@@ -408,7 +408,7 @@ fn decomposition_refusal(message: String) -> Refused {
 /// A requirement DECOMPOSES its parent (reflow2's `decomposes`; the child is `from_id`). It never decomposes itself
 /// and never sits above its own parent; either end may be a reference to another design's requirement, and a
 /// requirement this design holds is marked `decomposed`.
-pub fn decomposes(batch: &mut Batch, a: Decomposes) -> Result<Linked, Refused> {
+pub fn decomposes(batch: &mut dyn Writer, a: Decomposes) -> Result<Linked, Refused> {
     let (child, parent) = (a.from_id.as_str(), a.to_id.as_str());
     if child == parent {
         return Err(decomposition_refusal(format!(
@@ -482,7 +482,7 @@ pub struct DependsOn {
 
 /// A record (a Component unless the id says otherwise) DEPENDS_ON another; a re-draw keeps what it leaves out, an
 /// argument an earlier call named included.
-pub fn depends_on(batch: &mut Batch, a: DependsOn) -> Result<Linked, Refused> {
+pub fn depends_on(batch: &mut dyn Writer, a: DependsOn) -> Result<Linked, Refused> {
     let from_type = resolved_or(
         &*batch,
         a.from_type.as_deref(),
@@ -520,7 +520,7 @@ pub struct DeployTo {
 }
 
 /// A Release DEPLOYED_TO an Environment, with the deployment's status when given.
-pub fn deploy_to(batch: &mut Batch, a: DeployTo) -> Result<Linked, Refused> {
+pub fn deploy_to(batch: &mut dyn Writer, a: DeployTo) -> Result<Linked, Refused> {
     keeping(
         batch,
         names::link::DEPLOYED_TO,
@@ -546,7 +546,7 @@ pub struct Documents {
 }
 
 /// An Artifact DOCUMENTS a record: both must be there, the file first.
-pub fn documents(batch: &mut Batch, a: Documents) -> Result<Linked, Refused> {
+pub fn documents(batch: &mut dyn Writer, a: Documents) -> Result<Linked, Refused> {
     let target_type = resolved(
         &*batch,
         a.target_type.as_deref(),
@@ -586,7 +586,7 @@ pub struct Imposes {
 }
 
 /// An Environment IMPOSES an environment rule.
-pub fn imposes(batch: &mut Batch, a: Imposes) -> Result<Linked, Refused> {
+pub fn imposes(batch: &mut dyn Writer, a: Imposes) -> Result<Linked, Refused> {
     plain(
         batch,
         names::link::IMPOSES,
@@ -618,7 +618,7 @@ pub struct Invalidates {
 }
 
 /// A change or record INVALIDATES a finding: the finding's type is resolved first, then the record's.
-pub fn invalidates(batch: &mut Batch, a: Invalidates) -> Result<Linked, Refused> {
+pub fn invalidates(batch: &mut dyn Writer, a: Invalidates) -> Result<Linked, Refused> {
     let finding_type = resolved(
         &*batch,
         a.finding_type.as_deref(),
@@ -647,7 +647,7 @@ pub struct OperatesIn {
 }
 
 /// A Project OPERATES_IN an Environment.
-pub fn operates_in(batch: &mut Batch, a: OperatesIn) -> Result<Linked, Refused> {
+pub fn operates_in(batch: &mut dyn Writer, a: OperatesIn) -> Result<Linked, Refused> {
     plain(
         batch,
         names::link::OPERATES_IN,
@@ -678,7 +678,7 @@ pub struct OwnedBy {
 
 /// A record OWNED_BY a Contributor, who must already be recorded: refused as `authored_by` refuses one, naming the
 /// item to send again.
-pub fn owned_by(batch: &mut Batch, a: OwnedBy) -> Result<Linked, Refused> {
+pub fn owned_by(batch: &mut dyn Writer, a: OwnedBy) -> Result<Linked, Refused> {
     let from_type = resolved(&*batch, a.from_type.as_deref(), &a.from_id, "from_type")?;
     owners_word::require_contributor(&*batch, &a.contributor_id, "owned_by", "own this")?
         .map_err(|words| Refused::Refusal(as_an_item(&words, "owned_by")))?;
@@ -712,7 +712,7 @@ pub struct PerformedIn {
 }
 
 /// A Verification PERFORMED_IN an Environment.
-pub fn performed_in(batch: &mut Batch, a: PerformedIn) -> Result<Linked, Refused> {
+pub fn performed_in(batch: &mut dyn Writer, a: PerformedIn) -> Result<Linked, Refused> {
     keeping(
         batch,
         names::link::PERFORMED_IN,
@@ -736,7 +736,7 @@ pub struct PinAtEpoch {
 }
 
 /// A record pinned AT_EPOCH a DesignEpoch.
-pub fn pin_at_epoch(batch: &mut Batch, a: PinAtEpoch) -> Result<Linked, Refused> {
+pub fn pin_at_epoch(batch: &mut dyn Writer, a: PinAtEpoch) -> Result<Linked, Refused> {
     let node_type = resolved(&*batch, a.node_type.as_deref(), &a.node_id, "node_type")?;
     plain(
         batch,
@@ -761,7 +761,7 @@ pub struct Precedes {
 }
 
 /// One DesignEpoch PRECEDES another.
-pub fn precedes(batch: &mut Batch, a: Precedes) -> Result<Linked, Refused> {
+pub fn precedes(batch: &mut dyn Writer, a: Precedes) -> Result<Linked, Refused> {
     plain(
         batch,
         names::link::PRECEDES,
@@ -785,7 +785,7 @@ pub struct Provides {
 }
 
 /// A Component PROVIDES an Interface.
-pub fn provides(batch: &mut Batch, a: Provides) -> Result<Linked, Refused> {
+pub fn provides(batch: &mut dyn Writer, a: Provides) -> Result<Linked, Refused> {
     keeping(
         batch,
         names::link::PROVIDES,
@@ -811,7 +811,7 @@ pub struct ReleaseIncludes {
 }
 
 /// A Release INCLUDES an Artifact or a Component, and nothing else, with the checksum it shipped at when given.
-pub fn release_includes(batch: &mut Batch, a: ReleaseIncludes) -> Result<Linked, Refused> {
+pub fn release_includes(batch: &mut dyn Writer, a: ReleaseIncludes) -> Result<Linked, Refused> {
     let target_type = resolved(
         &*batch,
         a.target_type.as_deref(),
@@ -848,7 +848,7 @@ pub struct RequireResource {
 }
 
 /// A record REQUIRES_RESOURCE a Resource, with how critical it is when given.
-pub fn require_resource(batch: &mut Batch, a: RequireResource) -> Result<Linked, Refused> {
+pub fn require_resource(batch: &mut dyn Writer, a: RequireResource) -> Result<Linked, Refused> {
     let from_type = resolved(&*batch, a.from_type.as_deref(), &a.from_id, "from_type")?;
     keeping(
         batch,
@@ -882,7 +882,7 @@ pub struct Satisfies {
 
 /// A record (a Capability unless the id says otherwise) SATISFIES a requirement (a Requirement unless it says
 /// otherwise); a re-draw keeps what it leaves out.
-pub fn satisfies(batch: &mut Batch, a: Satisfies) -> Result<Linked, Refused> {
+pub fn satisfies(batch: &mut dyn Writer, a: Satisfies) -> Result<Linked, Refused> {
     let from_type = resolved_or(
         &*batch,
         a.from_type.as_deref(),
@@ -933,7 +933,7 @@ pub struct ViolatesRule {
 
 /// An element VIOLATES_RULE an environment rule: a proposed violation, with who proposed it, how severe, the evidence
 /// and when it was seen, each when given.
-pub fn violates_rule(batch: &mut Batch, a: ViolatesRule) -> Result<Linked, Refused> {
+pub fn violates_rule(batch: &mut dyn Writer, a: ViolatesRule) -> Result<Linked, Refused> {
     let element_type = resolved(
         &*batch,
         a.element_type.as_deref(),

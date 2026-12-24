@@ -11,7 +11,7 @@
 //! in one carries when read ([`reasoning`]). [`register`] registers them,
 //! once, while a design is put together; those choice X2 names run on an import too.
 
-use graph::{Design, GraphError, Reader, Rule, Scope, Value};
+use graph::{GraphError, Reader, Rule, RunsRules, Scope, Value};
 use schema::names;
 
 pub mod acting;
@@ -65,7 +65,7 @@ pub fn reference_target<R: Reader + ?Sized>(
 /// reasoning-link rules run on an import too (choice X2); the step's name and the read note do not concern one. The
 /// rule that intent is settled only by a caller the server established runs on an import too, as reflow2 asks it at
 /// every record write (since build 7 of 8, step 4).
-pub fn register(design: &Design) -> Result<(), GraphError> {
+pub fn register(design: &dyn RunsRules) -> Result<(), GraphError> {
     design.register_rule(
         Rule::before_link_put(
             signature::SIGNATURE_RULE,
@@ -143,7 +143,9 @@ pub fn register(design: &Design) -> Result<(), GraphError> {
 mod tests {
     use super::reasoning::{NOTE, NOTE_FIELD};
     use super::*;
-    use graph::{Batch, Established, Expect, GraphError, Properties, WriterFacts};
+    use graph::Writer as _;
+    use graph::stand_in::{StandInBatch, StandInDesign};
+    use graph::{Established, Expect, GraphError, Properties, WriterFacts};
     use std::time::Duration;
 
     fn text(pairs: &[(&str, &str)]) -> Properties {
@@ -176,8 +178,8 @@ mod tests {
     /// A design in memory with every kind's rules registered, three people, an agent, a requirement and a line of
     /// reasoning: `st:p` is a premise of the step `inf:s`, which concludes `st:c`. That the rules run on an import
     /// is tested through the import itself (`tools`' `exchange_handlers`): only `exchange` opens an import batch.
-    fn design() -> Design {
-        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    fn design() -> StandInDesign {
+        let d = crate::testing::empty();
         crate::register_rules(&d).unwrap();
         let mut b = batch(&d, WriterFacts::nobody("a test"));
         for (id, name) in [
@@ -251,12 +253,12 @@ mod tests {
         d
     }
 
-    fn batch(d: &Design, facts: WriterFacts) -> Batch {
+    fn batch(d: &StandInDesign, facts: WriterFacts) -> StandInBatch {
         d.batch(Duration::from_secs(10), facts).unwrap()
     }
 
     fn sign(
-        b: &mut Batch,
+        b: &mut StandInBatch,
         from: &str,
         who: &str,
         properties: Properties,
@@ -612,7 +614,7 @@ mod tests {
                 .unwrap()
         );
         b.commit().unwrap();
-        let name = |d: &Design| {
+        let name = |d: &StandInDesign| {
             d.view()
                 .record(names::record::INFERENCE, "inf:s")
                 .unwrap()

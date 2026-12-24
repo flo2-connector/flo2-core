@@ -11,7 +11,7 @@
 //! finding's `steps` are checked against the names flo2-core serves by the handler in `tools`, before this unit is
 //! asked (choice S4; the owner's word of 2026-12-10), and come here checked.
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Properties, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
 
@@ -95,7 +95,12 @@ pub(crate) fn cause_not_found(cause_type: &str, cause_id: &str) -> String {
     )
 }
 
-fn resolved(batch: &Batch, given: Option<&str>, id: &str, field: &str) -> Result<String, Refused> {
+fn resolved(
+    batch: &dyn Writer,
+    given: Option<&str>,
+    id: &str,
+    field: &str,
+) -> Result<String, Refused> {
     resolve(batch, given, id, field).map_err(|u| match u {
         Unresolved::Refusal(words) => Refused::Refusal(words),
         Unresolved::Failure(words) => Refused::Failure(words),
@@ -111,7 +116,7 @@ fn text_of<'a>(record: Option<&'a Record>, field: &str) -> Option<&'a str> {
 /// Make or revise a finding through `batch` (reflow2's `record_finding`). `nulled` names the arguments the call sent
 /// as null.
 pub fn record(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: RecordFinding,
     nulled: &[String],
 ) -> Result<Recorded, Refused> {
@@ -271,6 +276,8 @@ pub fn record(
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
+    use graph::Reader as _;
+    use graph::stand_in::StandInDesign;
 
     fn finding(id: &str) -> RecordFinding {
         RecordFinding {
@@ -281,7 +288,7 @@ mod tests {
         }
     }
 
-    fn a_component(d: &graph::Design) {
+    fn a_component(d: &StandInDesign) {
         put(
             d,
             "Component",

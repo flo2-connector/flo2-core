@@ -17,8 +17,8 @@
 use schema::names;
 use serde::Deserialize;
 
-use graph::{Batch, GraphError, Properties, Reader, Record, Value};
-use search::Search;
+use graph::{GraphError, Properties, Reader, Record, Value, Writer};
+use search::ReadsAlike;
 
 use crate::common::drawn::Drawn;
 use crate::common::fields::{
@@ -223,7 +223,7 @@ pub fn landing_hint(
 
 /// Draw `artifact DOCUMENTS` the decision, keeping a stored `doc_kind` the entry leaves out (reflow2's core
 /// `documents`).
-fn documents(batch: &mut Batch, id: &str, d: &DocumentedBy) -> Result<(), Refused> {
+fn documents(batch: &mut dyn Writer, id: &str, d: &DocumentedBy) -> Result<(), Refused> {
     if batch
         .record(names::record::ARTIFACT, &d.artifact_id)?
         .is_none()
@@ -253,8 +253,8 @@ fn documents(batch: &mut Batch, id: &str, d: &DocumentedBy) -> Result<(), Refuse
 
 /// Record or revise a decision (reflow2's `add_decision`), in the design whose id is `this_design`.
 pub fn add(
-    batch: &mut Batch,
-    search: &Search,
+    batch: &mut dyn Writer,
+    search: &dyn ReadsAlike,
     this_design: &str,
     args: AddDecision,
     nulled: &[String],

@@ -138,11 +138,13 @@ fn one_of(found: Result<ById, GraphError>, id: &str, field: &str) -> Result<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use graph::{Design, Expect, WriterFacts, props};
+    use graph::Writer as _;
+    use graph::stand_in::StandInDesign;
+    use graph::{Expect, WriterFacts, props};
     use std::time::Duration;
 
-    fn design() -> Design {
-        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    fn design() -> StandInDesign {
+        let design = crate::testing::empty();
         let mut b = design
             .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
             .unwrap();
@@ -175,12 +177,13 @@ mod tests {
     fn a_given_type_is_used_and_one_holder_is_the_answer() {
         let design = design();
         let view = design.view();
+        let view = &*view;
         assert_eq!(
-            resolve(&view, Some("Decision"), "req:a", "from_type"),
+            resolve(view, Some("Decision"), "req:a", "from_type"),
             Ok("Decision".into())
         );
         assert_eq!(
-            resolve(&view, None, "req:a", "from_type"),
+            resolve(view, None, "req:a", "from_type"),
             Ok("Requirement".into())
         );
     }
@@ -189,11 +192,12 @@ mod tests {
     fn no_holder_and_several_holders_are_refused_naming_the_argument() {
         let design = design();
         let view = design.view();
-        let Err(Unresolved::Refusal(none)) = resolve(&view, None, "req:none", "to_type") else {
+        let view = &*view;
+        let Err(Unresolved::Refusal(none)) = resolve(view, None, "req:none", "to_type") else {
             panic!("an id no record holds is refused");
         };
         assert!(none.contains("`to_type` cannot be resolved"), "{none}");
-        let Err(Unresolved::Refusal(several)) = resolve(&view, None, "x:both", "from_type") else {
+        let Err(Unresolved::Refusal(several)) = resolve(view, None, "x:both", "from_type") else {
             panic!("an id records of two types hold is refused");
         };
         assert!(
@@ -206,12 +210,13 @@ mod tests {
     fn a_typed_helper_takes_its_usual_type_when_no_record_holds_the_id() {
         let design = design();
         let view = design.view();
+        let view = &*view;
         assert_eq!(
-            resolve_or(&view, None, "req:none", "to_type", "Requirement"),
+            resolve_or(view, None, "req:none", "to_type", "Requirement"),
             Ok("Requirement".into())
         );
         assert!(matches!(
-            resolve_or(&view, None, "x:both", "to_type", "Requirement"),
+            resolve_or(view, None, "x:both", "to_type", "Requirement"),
             Err(Unresolved::Refusal(_))
         ));
     }

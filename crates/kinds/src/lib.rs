@@ -3,7 +3,7 @@
 //! See `docs/modules.md` and `docs/detailed-design/` for what this module does and may use.
 
 use common::fields::NotUnset;
-use graph::GraphError;
+use graph::{GraphError, RunsRules};
 
 pub mod artifact;
 pub mod capability;
@@ -26,8 +26,9 @@ pub mod verification;
 
 /// Register every unit's rules with `graph`, once, while a design is put together and before it is sealed (detailed
 /// design 6, "Registering, once"; interface 4, rule 6). Units register in the module list's order; of today's
-/// units only the typed links register any.
-pub fn register_rules(design: &graph::Design) -> Result<(), GraphError> {
+/// units only the typed links register any. The design is whatever takes and runs a kind's rules: `graph`'s open design in
+/// the program, and in a test the stand-in `graph` ships.
+pub fn register_rules(design: &dyn RunsRules) -> Result<(), GraphError> {
     typed_links::register(design)
 }
 

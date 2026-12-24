@@ -11,7 +11,7 @@
 //! reflow2 replaced the whole link. Another, on the owner's word of 2026-12-23: `snapshot_before_change` takes the
 //! change's reason, `rationale`, as `add_change_event` does; reflow2's cannot be told one.
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Properties, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
 
@@ -144,7 +144,7 @@ pub(crate) fn parse_commits(raw: &str) -> Result<String, String> {
 /// `epoch_not_happened` and `epoch_is_planned`). An epoch that is not there passes here; its link refuses it.
 /// reflow2's refusal of a planned epoch names `set_epoch_status`, which flo2-core does not keep; it names
 /// `add_epoch`, which moves an epoch's status here (interface 10, rule 7).
-pub(crate) fn epoch_has_happened(batch: &Batch, epoch_id: &str) -> Result<(), Refused> {
+pub(crate) fn epoch_has_happened(batch: &dyn Writer, epoch_id: &str) -> Result<(), Refused> {
     let status = batch
         .record(names::record::DESIGN_EPOCH, epoch_id)?
         .and_then(|e| {
@@ -175,7 +175,7 @@ pub(crate) fn epoch_has_happened(batch: &Batch, epoch_id: &str) -> Result<(), Re
 /// Draw `CHANGED` from a change event to the record it changed with `action`. A link already there keeps every
 /// other property, such as an acceptance's (owner's word of 2026-12-08); reflow2 replaced it whole.
 pub fn changed(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     change_event_id: &str,
     target_type: &str,
     target_id: &str,
@@ -199,7 +199,7 @@ pub fn changed(
 
 /// Pin a record to an epoch (reflow2's `pin_at_epoch`).
 pub fn pin_at_epoch(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     epoch_id: &str,
@@ -252,7 +252,7 @@ pub struct Recorded {
 /// Record a change to a record in an epoch, taking a snapshot of the record as it stands first unless it is being
 /// added (reflow2's `snapshot_before_change` and `record_change`).
 pub fn snapshot_before_change(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: SnapshotBeforeChange,
 ) -> Result<Recorded, Refused> {
     parse_enum(&args.change_type, "change type", CHANGE_TYPES).map_err(Refused::Refusal)?;
@@ -442,7 +442,7 @@ pub struct ChangeAdded {
 /// null. The files' checksums are accepted through the artifact unit, as `design_updated` by this change: from the
 /// caller only (choice K6), every item tried (choice K8).
 pub fn add_change_event(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     mut args: AddChangeEvent,
     nulled: &[String],
 ) -> Result<ChangeAdded, Refused> {
@@ -532,7 +532,7 @@ pub fn add_change_event(
 }
 
 fn change_event_steps(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: AddChangeEvent,
     nulled: &[String],
     covered: &[String],
@@ -753,6 +753,8 @@ fn change_event_steps(
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
+    use graph::Reader as _;
+    use graph::stand_in::StandInDesign;
 
     fn args(action: &str) -> SnapshotBeforeChange {
         SnapshotBeforeChange {
@@ -766,7 +768,7 @@ mod tests {
         }
     }
 
-    fn setup(status: &str) -> graph::Design {
+    fn setup(status: &str) -> StandInDesign {
         let (d, _s) = design();
         put(
             &d,

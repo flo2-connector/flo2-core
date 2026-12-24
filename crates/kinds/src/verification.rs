@@ -17,7 +17,7 @@
 
 pub mod reconciled;
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Properties, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
 
@@ -42,7 +42,11 @@ pub const DOES_NOT_SHOW: &str = "does_not_show";
 /// Put what a call said a check did not show: the words, or, sent empty, nothing left, and the property is taken off. A
 /// call that says nothing leaves what stands, whatever its run's outcome: a run that does not speak of it has not shown
 /// it, and the reply says that it still stands ([`still_does_not_show`]).
-fn put_does_not_show(batch: &mut Batch, id: &str, said: Option<String>) -> Result<(), Refused> {
+fn put_does_not_show(
+    batch: &mut dyn Writer,
+    id: &str,
+    said: Option<String>,
+) -> Result<(), Refused> {
     let Some(said) = said else { return Ok(()) };
     let said = said.trim();
     let (mut set, mut unset) = (Properties::new(), Vec::new());
@@ -68,7 +72,7 @@ fn still_does_not_show(record: &Record, said: bool, recorded: Option<&str>) -> O
 /// "Marked as having answered"). `graph` writes the time whether or not the call changed anything of the check,
 /// so a run recorded with the values the check already holds still moves it: the check was run again. reflow2
 /// 0.105.0 keeps no such time; no property and no reply is touched.
-fn ran(batch: &mut Batch, id: &str, status: Option<&str>) -> Result<(), Refused> {
+fn ran(batch: &mut dyn Writer, id: &str, status: Option<&str>) -> Result<(), Refused> {
     if status.is_some_and(|s| RUN_OUTCOMES.contains(&s)) {
         batch.mark_answered(names::record::VERIFICATION, id)?;
     }
@@ -160,7 +164,12 @@ fn a_run_needs_its_status(stored: Option<&Record>) -> String {
     )
 }
 
-fn resolved(batch: &Batch, given: Option<&str>, id: &str, field: &str) -> Result<String, Refused> {
+fn resolved(
+    batch: &dyn Writer,
+    given: Option<&str>,
+    id: &str,
+    field: &str,
+) -> Result<String, Refused> {
     resolve(batch, given, id, field).map_err(|u| match u {
         Unresolved::Refusal(words) => Refused::Refusal(words),
         Unresolved::Failure(words) => Refused::Failure(words),
@@ -169,7 +178,11 @@ fn resolved(batch: &Batch, given: Option<&str>, id: &str, field: &str) -> Result
 
 /// Make or revise a check through `batch` (reflow2's `add_verification`). `nulled` names the arguments the call sent
 /// as null.
-pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Result<Added, Refused> {
+pub fn add(
+    batch: &mut dyn Writer,
+    args: AddVerification,
+    nulled: &[String],
+) -> Result<Added, Refused> {
     let id = args.id.clone();
     let prior = batch.record(names::record::VERIFICATION, &id)?;
     let required = required_text(prior.as_ref(), &[("name", args.name.as_deref())]);
@@ -298,7 +311,10 @@ pub struct StatusMoved {
 /// Record a check's run (reflow2's `set_verification_status`): the status is always set; `last_run_at` and
 /// `findings` only when given, so a check marked `failing` after a regression keeps the evidence that it ever ran.
 /// Every other property is kept.
-pub fn set_status(batch: &mut Batch, args: SetVerificationStatus) -> Result<StatusMoved, Refused> {
+pub fn set_status(
+    batch: &mut dyn Writer,
+    args: SetVerificationStatus,
+) -> Result<StatusMoved, Refused> {
     let id = args.verification_id;
     let prior = prior_status(&*batch, names::record::VERIFICATION, &id)?;
     if batch.record(names::record::VERIFICATION, &id)?.is_none() {
