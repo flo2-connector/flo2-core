@@ -391,7 +391,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   went in step and took 1.9. A record's place is held in 16 bits where the network has fewer than 65,535, which took
   an eighth off the time on four threads whose processors had other work.
 - **Fewer walks, and shorter ones, since 2026-12-23** (build 8, step 10). Sampled under the load, the measure was a
-  quarter of all the program did. It is still reflow2's, to the last bit; two things in how it is worked out changed.
+  quarter of all the program did. It is still reflow2's, to the last bit; three things in how it is worked out changed.
   *A record's neighbours are kept as sets of 64 places*, and so is what a walk has reached: of the links at a record a
   walk wants only those that lead one step on, or one step back, and one look at two sets leaves out the rest, 64 at a
   time. *A record linked to one other is no source of its own*: the walk from the other gives every record the same,
@@ -400,6 +400,10 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   last record that needs it has had it, in at most 40 MiB for the whole process, however many designs' measures are
   worked out at once; where there is no room it is made again. The test holds the numbers to reflow2's own way with no
   room, with little and with all it needs.
+  *Nor is a record with the same neighbours as the one just before it* (2026-12-24), as files of one release are: neither
+  lies on a path of the other's walk, and their first neighbour reaches the one or the other at the same place in the
+  order, so the walk of the one before is its own, as it is. Where another record stands between the two in that order,
+  sums would be added up in another order and last digits could move, so each then has a walk of its own.
   This takes the place of the 16-bit places above: a set names its 64 places in 12 bytes, whatever the network's size.
 - **A result its user keeps (added with build 5, step 11):** a slot per name beside the four, holding what a
   user of `views` worked out from the view (`checks`' finding sets, interface 6, section 8). `views` neither

@@ -88,7 +88,7 @@ const MOST_THREADS: usize = 4;
 /// Fewer sources than this are walked on the caller's thread alone: a network this small takes a few milliseconds.
 const SOURCES_FOR_ONE_THREAD: usize = 512;
 
-/// The bytes still free for walks kept for the records linked only to the one they set out from: 40 MiB for the whole
+/// The bytes still free for walks kept for the other records whose own are worked out from them: 40 MiB for the whole
 /// process, however many designs' measures are worked out at once. A walk there is no room to keep is made again when it
 /// is next wanted.
 static KEPT_FOR_LATER: AtomicUsize = AtomicUsize::new(40 * 1024 * 1024);
@@ -119,6 +119,8 @@ const KEPT_FOR_ONE_THREAD: usize = 2 * 1024 * 1024;
 /// - A record with one neighbour is no source of its own ([`Sums::of_source`]): the walk from the neighbour gives what a
 ///   walk from it would give, but for the neighbour itself. On a design of the everyday size a quarter of the records are
 ///   linked to one other, most of them checks.
+/// - Nor is a record with the same neighbours as the one just before it ([`same_as_the_one_before`]): the two walks give
+///   the same. Files of one release are such records.
 ///
 /// The sources are walked on several threads (build 8, step 10): each walk needs nothing of another. A thread takes a run
 /// of sources, keeps what each walk gave, and adds them when the walks of every source before the run have been added,
@@ -201,6 +203,9 @@ struct LaidOut {
     sets: Vec<u64>,
     /// The one neighbour of each record that has one and no other.
     only: Vec<Option<u32>>,
+    /// The record whose walk each record's is worked out from: its one neighbour, the first of those before it with the
+    /// same neighbours, or itself.
+    walks_from: Vec<u32>,
     /// The records with more neighbours than one, in order: the ones a walk from another can give anything.
     between: Vec<u32>,
 }
@@ -219,6 +224,14 @@ impl LaidOut {
             }
         }
         begins.push(blocks.len());
+        let mut walks_from: Vec<u32> = Vec::with_capacity(adjacency.len());
+        for (v, each) in adjacency.iter().enumerate() {
+            walks_from.push(match (&each[..], same_as_the_one_before(adjacency, v)) {
+                ([w], _) => *w as u32,
+                (_, Some(before)) => walks_from[before],
+                _ => v as u32,
+            });
+        }
         Self {
             begins,
             blocks,
@@ -230,6 +243,7 @@ impl LaidOut {
                     _ => None,
                 })
                 .collect(),
+            walks_from,
             between: (0..adjacency.len())
                 .filter(|v| adjacency[*v].len() > 1)
                 .map(|v| v as u32)
@@ -253,6 +267,24 @@ impl LaidOut {
     fn blocks(&self) -> usize {
         self.records().div_ceil(BLOCK)
     }
+}
+
+/// The record just before `v` among the neighbours of the first of `v`'s, when it has the same neighbours as `v`, and
+/// they are more than one.
+///
+/// The walks from the two then give every record the same, bit for bit. Each is two steps from the other, and nothing lies
+/// beyond it, so the one is given nothing in the other's walk, and gives their neighbours the same. All that differs
+/// between the walks is which of the two is reached; and as the first neighbour reaches it, among its own neighbours in
+/// order, and no other stands between the two there, it is reached at the same place in the order, so every sum is added up
+/// in the same order too. With another between them that would not be so, and each has a walk of its own.
+fn same_as_the_one_before(adjacency: &[Vec<usize>], v: usize) -> Option<usize> {
+    let near = &adjacency[v];
+    if near.len() < 2 {
+        return None;
+    }
+    let beside = &adjacency[near[0]];
+    let before = beside[beside.binary_search(&v).ok()?.checked_sub(1)?];
+    (adjacency[before] == *near).then_some(before)
 }
 
 /// The places a block's set names, the first first.
@@ -288,7 +320,7 @@ impl Drop for Gave<'_> {
 /// The sums the walks add to, each walk in its source's turn.
 struct Sums<'a> {
     network: &'a LaidOut,
-    /// The walk from each record, when a record linked only to it will ask for it too.
+    /// The walk from each record, when another's is worked out from it too.
     walks: Vec<Mutex<ForLater<'a>>>,
     /// How many bytes of walks may still be kept.
     room: &'a AtomicUsize,
@@ -311,8 +343,8 @@ impl<'a> Sums<'a> {
         let n = network.records();
         let mut walks: Vec<ForLater> = Vec::new();
         walks.resize_with(n, ForLater::default);
-        for (source, only) in network.only.iter().enumerate() {
-            walks[only.map_or(source, |w| w as usize)].asks += 1;
+        for from in &network.walks_from {
+            walks[*from as usize].asks += 1;
         }
         Self {
             network,
@@ -381,9 +413,11 @@ impl<'a> Sums<'a> {
     /// the source is the only one the walk from `w` reaches besides, and nothing lies beyond it. So each record but `w`
     /// is given the same, added up in the same order. To `w` itself every other neighbour gives, one step on and by one
     /// path, one and what it was given: the last reached first, as any walk adds them.
+    ///
+    /// A source with the neighbours of another just before it has that one's walk as it is ([`same_as_the_one_before`]).
     fn of_source(&self, source: usize, walk: &mut Walk, gave: &mut [f64]) {
         let network = self.network;
-        let from = network.only[source].map_or(source, |w| w as usize);
+        let from = network.walks_from[source] as usize;
         gave.fill(0.0);
         if network.of_record(from).len() == 0 {
             return;
@@ -422,7 +456,7 @@ impl<'a> Sums<'a> {
             }
         }
         drop(kept);
-        if from != source {
+        if network.only[source].is_some() {
             let mut through = 0.0;
             for (block, mut set) in network.of_record(from).rev() {
                 while set != 0 {
@@ -808,6 +842,47 @@ mod tests {
                 assert!(betweenness_on(threads, 4, &adjacency, true, &|| true).is_none());
             }
         }
+    }
+
+    /// Records with the same neighbours as others: files of one release, some standing together and some with another file
+    /// between them that is linked to one release more. Each has the numbers of a walk of its own, and only those with
+    /// nothing between have the walk of the one before.
+    #[test]
+    fn records_with_the_same_neighbours_give_the_same_numbers_as_walks_of_their_own() {
+        let mut shared = 0;
+        let mut own = 0;
+        for seed in 0..6 {
+            let mut adjacency = made_up(70, 160, 90 + seed);
+            for i in 0..120 {
+                let v = 70 + i;
+                let release = i / 12 * 5;
+                let mut near = vec![release, release + 1, release + 2];
+                // Paths of unlike counts and lengths meet at a release, so that the order of its sum shows in the last bit.
+                if i % 5 == 3 || (i / 12) % 2 == 1 && i % 2 == 1 {
+                    near.push(55 + i % 13);
+                }
+                adjacency.push(near.clone());
+                for w in near {
+                    adjacency[w].push(v);
+                }
+            }
+            let same = |v: usize| (0..v).any(|u| adjacency[u] == adjacency[v]);
+            let laid_out = LaidOut::of(&adjacency);
+            for v in 70..adjacency.len() {
+                let from = laid_out.walks_from[v] as usize;
+                assert_eq!(adjacency[from], adjacency[v]);
+                shared += usize::from(from != v);
+                own += usize::from(from == v && same(v));
+            }
+            let bits = |scores: &[f64]| scores.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+            let plain =
+                plain::betweenness_until(&adjacency, true, &|| false).expect("never stopped");
+            for (threads, run) in [(1, 1), (1, 7), (3, 4)] {
+                let ours = betweenness_on(threads, run, &adjacency, true, &|| false);
+                assert_eq!(bits(&ours.expect("never stopped")), bits(&plain));
+            }
+        }
+        assert!(shared > 100 && own > 50, "{shared} shared, {own} not");
     }
 
     /// Records linked to one other, in every place such a record can have: many on one record, before it and after it,
