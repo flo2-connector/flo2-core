@@ -9,6 +9,7 @@
 //! rule 7 and section 8).
 
 use super::common::{alternatives_for, has_review_relation, is_parked, linked_either_way, text};
+use super::stands::is_dropped;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -45,7 +46,7 @@ fn unlinked(view: &dyn graph::Reader) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
     for r in view.records_of_type(names::record::REQUIREMENT)? {
         let r = r?;
-        if matches!(text(&r.properties, "status"), Some("dropped" | "met")) {
+        if is_dropped(&r.properties) || text(&r.properties, "status") == Some("met") {
             continue;
         }
         if r.properties.contains_key("no_relation_note") || is_parked(view, &r.id)? {
@@ -95,7 +96,7 @@ impl Check for UnlinkedIntent {
         let (view, views) = (reading.view, reading.views);
         let mut total = live_records(view, views, names::record::REQUIREMENT)?
             .iter()
-            .filter(|r| !matches!(text(&r.properties, "status"), Some("dropped" | "met")))
+            .filter(|r| text(&r.properties, "status") != Some("met"))
             .count();
         total += live_records(view, views, names::record::DECISION)?
             .iter()

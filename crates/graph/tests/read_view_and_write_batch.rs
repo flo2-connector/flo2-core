@@ -779,6 +779,59 @@ fn the_far_ends_of_a_records_links_are_read_from_keys_alone_within_the_number_as
     b.discard();
 }
 
+/// Whether one record's indexed property holds a value is read from the one index key that says so: one stored item
+/// where it does, none where it does not or there is no such record. A batch says the same of its own writes.
+#[test]
+fn whether_a_record_holds_an_indexed_value_costs_one_stored_item_at_most() {
+    let design = design();
+    let mut b = batch(&design);
+    for (id, status) in [("req:gone", "dropped"), ("req:kept", "accepted")] {
+        let mut held = req("Held");
+        held.insert("status".into(), status.into());
+        b.put_record("Requirement", id, held, Expect::Either)
+            .unwrap();
+    }
+    b.commit().unwrap();
+    let view = design.view();
+    let dropped = graph::Value::from("dropped");
+    let holds = |id: &str| view.holds_value("Requirement", id, "status", &dropped);
+    // The first ask into the index learns whether it holds anything.
+    holds("req:kept").unwrap();
+    for (id, expected) in [
+        ("req:gone", true),
+        ("req:kept", false),
+        ("req:nobody", false),
+    ] {
+        let before = common::read_at_the_store(design.store_stats());
+        assert_eq!(holds(id).unwrap(), expected, "{id}");
+        let read = common::read_at_the_store(design.store_stats()) - before;
+        assert_eq!(read, u64::from(expected), "{id}");
+    }
+    // Neither an id that begins as another does, nor another type's record, is taken for it.
+    assert!(!holds("req:gon").unwrap());
+    assert!(
+        !view
+            .holds_value("Decision", "req:gone", "status", &dropped)
+            .unwrap()
+    );
+    // A property that is not indexed is refused, as it is for the records themselves.
+    assert!(
+        view.holds_value("Requirement", "req:gone", "statement", &dropped)
+            .is_err()
+    );
+
+    let mut b = batch(&design);
+    for (id, status) in [("req:gone", "accepted"), ("req:kept", "dropped")] {
+        let mut held = req("Held");
+        held.insert("status".into(), status.into());
+        b.put_record("Requirement", id, held, Expect::Either)
+            .unwrap();
+        let holds = Reader::holds_value(&b, "Requirement", id, "status", &dropped).unwrap();
+        assert_eq!(holds, status == "dropped", "{id}");
+    }
+    b.discard();
+}
+
 /// Three rules: two any ordinary write runs and an import does not, and one an import runs too, refusing a
 /// signature in someone else's name.
 fn register_three_rules(design: &Design) {

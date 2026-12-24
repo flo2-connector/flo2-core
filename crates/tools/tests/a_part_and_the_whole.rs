@@ -814,3 +814,135 @@ fn whatever_is_withdrawn_no_longer_counts_in_any_report() {
         "{closed}"
     );
 }
+
+/// Over the served tools, a requirement marked `dropped` reads as one that was withdrawn, by its own word, and
+/// comes back when it is marked back (the owner's word of 2026-12-23).
+#[test]
+fn what_is_marked_dropped_no_longer_counts_in_any_report() {
+    let mark = |open: &Assembled, id: &str, status: &str| {
+        ask(
+            open,
+            "set_requirement_status",
+            json!({"id": id, "status": status, "approver": "who:ann"}),
+        )
+    };
+    let outcome = |open: &Assembled| {
+        let arrival = report(open, "arrival_delta");
+        let mut items = arrival["items"].as_array().unwrap().iter();
+        let item = items.find(|i| i["item_id"] == "req:any-pump").unwrap();
+        item["outcome"].clone()
+    };
+    // One pump of two: the need is split, and only the first is shown.
+    let open = three_pumps();
+    draw(
+        &open,
+        "satisfies",
+        json!({"from_id": "cap:one", "to_id": "req:any-pump", "coverage": "planned"}),
+    );
+    for (id, name) in [
+        ("req:first", "The first pump can be taken out"),
+        ("req:second", "The second pump can be taken out"),
+    ] {
+        let others: Vec<&str> = ["req:any-pump", "req:first", "req:second"]
+            .into_iter()
+            .filter(|other| *other != id)
+            .collect();
+        ask(
+            &open,
+            "add_requirement",
+            json!({"id": id, "name": name, "statement": format!("{name} while the others run."), "status": "accepted",
+                   "priority": "high", "distinct_from": others, "approver": "who:ann"}),
+        );
+        draw(
+            &open,
+            "decomposes",
+            json!({"parent_id": "req:any-pump", "child_id": id}),
+        );
+    }
+    draw(
+        &open,
+        "satisfies",
+        json!({"from_id": "cap:one", "to_id": "req:first", "coverage": "full"}),
+    );
+    assert_eq!(outcome(&open), "outstanding", "the second is owed");
+    let named = |member: Value| {
+        let mut row =
+            json!({"requirement_id": "req:any-pump", "name": "Any one pump can be taken out"});
+        row["dropped_pieces"] = member;
+        json!([row])
+    };
+
+    // The second is given up: the whole stands without it, and every report says so by its own word.
+    mark(&open, "req:second", "dropped");
+    assert_eq!(outcome(&open), "delivered");
+    for tool in REPORTS {
+        let said = report(&open, tool)["delivery_standing"].clone();
+        let without = &said["delivered_without"];
+        assert_eq!(without["items"], named(json!(["req:second"])), "{tool}");
+        let say = without["say"].as_str().unwrap();
+        assert!(
+            say.contains("`dropped_pieces` were marked `dropped`"),
+            "{say}"
+        );
+        assert_eq!(said.get("dropped"), None, "{tool}");
+        assert_eq!(said.get("withdrawn"), None, "{tool}");
+    }
+
+    // So is the first: the need stands and nothing it was split into delivers it.
+    mark(&open, "req:first", "dropped");
+    assert_eq!(outcome(&open), "outstanding");
+    for tool in REPORTS {
+        let said = report(&open, tool)["delivery_standing"].clone();
+        let rows = &said["dropped"]["items"];
+        assert_eq!(*rows, named(json!(["req:first", "req:second"])), "{tool}");
+        assert_eq!(said.get("withdrawn"), None, "{tool}");
+    }
+
+    // The need itself: nothing is left to be done for it, and it holds the increment open no more.
+    mark(&open, "req:any-pump", "dropped");
+    assert!(report(&open, "graph_report")["delivery"].is_null());
+    let arrival = report(&open, "arrival_delta");
+    let item = arrival["items"].as_array().unwrap().iter();
+    let item = item.clone().find(|i| i["item_id"] == "req:any-pump");
+    let item = item.unwrap();
+    assert_eq!(item["outcome"], "discontinued");
+    assert_eq!(item["dropped"], true);
+    assert_eq!(item.get("withdrawn"), None);
+    for tool in REPORTS {
+        assert_eq!(report(&open, tool).get("delivery_standing"), None, "{tool}");
+    }
+    let row = report(&open, "loop_status")["open_increments"]["increments"][0].clone();
+    assert_eq!((&row["scheduled"], &row["dropped"]), (&json!(2), &json!(1)));
+    assert_eq!(row["signals"], json!(["done_but_not_closed"]), "{row}");
+
+    // Marked back, it is owed again; dropped, a close has nothing to answer for it.
+    mark(&open, "req:any-pump", "accepted");
+    assert_eq!(outcome(&open), "outstanding");
+    mark(&open, "req:any-pump", "dropped");
+    ask(
+        &open,
+        "add_verification",
+        json!({"id": "ver:one", "name": "Pump one is taken out", "method": "test", "status": "failing"}),
+    );
+    let next = ask(&open, "what_next", json!({}))["current_increment"].clone();
+    assert_eq!(
+        (&next["scheduled"], &next["dropped"]),
+        (&json!(2), &json!(1))
+    );
+    let mut close = json!({"epoch_id": "epoch:pumps", "how": "deferred", "approver": "who:ann",
+        "leftovers": [{"item_id": "cap:one", "fate": "stays"},
+                      {"item_id": "req:any-pump", "fate": "stays"}]});
+    let refused = replay::call(&open, "close_increment", &close)
+        .answer
+        .unwrap_err();
+    assert!(
+        refused.contains("'req:any-pump' is scheduled for 'epoch:pumps' but is marked `dropped`"),
+        "{refused}"
+    );
+    close["leftovers"].as_array_mut().unwrap().pop();
+    let closed = ask(&open, "close_increment", close);
+    assert_eq!(
+        (&closed["withdrawn"], &closed["dropped"]),
+        (&json!(0), &json!(1))
+    );
+}

@@ -1100,9 +1100,9 @@ them.
   increment's first unfinished item. It answers which increment is current, and nothing of what it read of it.
 - `unfinished_items` (`reports/arrival.rs`) reads one increment's plan whole, each item by `scheduled_item`, and
   answers the unfinished items, each as its type, its id and its claim's modality, with how many are delivered and
-  how many were withdrawn, a question by its status or any item by an accepted decision. An item of the plan as it
-  stands is still pointed at the increment, so of `arrival_delta`'s outcomes only three can arise: delivered,
-  discontinued for what was withdrawn, and outstanding.
+  how many were withdrawn, a question by its status or any item by an accepted decision, and which requirements are
+  marked `dropped`. An item of the plan as it stands is still pointed at the increment, so of `arrival_delta`'s
+  outcomes only three can arise: delivered, discontinued for what was withdrawn or dropped, and outstanding.
 - A test of `reports/increment.rs` holds that `any_unfinished` answers what the whole list says: true exactly when
   `unfinished_items` lists an item.
 - Delivery has a case for three of the five types a schedule link may leave from (`item_is_delivered`): a
@@ -1392,9 +1392,10 @@ what withdrawn means. Inside the module one private type (`Withdrawal`) holds wh
 reading itself is written once.
 
 **A withdrawn carrier carries nothing.** A capability that satisfies a requirement, a requirement another was split
-into, and a record an idea became, each answer for the record only while no accepted decision has withdrawn them. It
-is asked only of one that would otherwise answer, so a record nothing carries costs nothing more for it. A test
-holds it for a capability, for a split and for an heir.
+into, and a record an idea became, each answer for the record only while no accepted decision has withdrawn them,
+and a requirement only while it is not marked `dropped` (2026-12-23). It is asked only of one that would otherwise
+answer, so a record nothing carries costs nothing more for it. A test holds it for a capability, for a split and for
+an heir.
 
 **The two asks.**
 
@@ -1460,7 +1461,7 @@ one split into a withdrawn requirement; an idea whose heir is scheduled, is an a
 one and is withdrawn; a decision that is a choice, and decisions with no kind; the count whole and the list cut at
 `show`, in order of id; a name cut and a name left out; a design with no open increment, asked nothing after one ask
 of the index; what a write reads, kind by kind, for a bare requirement, a bare idea, a scheduled record and a record
-that is not accepted; that the whole design is found by three asks of the index with no type read through; time
+that is not accepted; that the whole design is found by four asks of the index with no type read through; time
 used, which counts nothing; and a read that fails, which fails the reading.
 
 ### What stands unanswered behind a source
@@ -1503,7 +1504,7 @@ then the one before, until the row's first step, whose far ends are the row's it
 | the source | its times, one ask | no words time: nothing more is read |
 | | its record, when the table tells sources of its kind apart by a value | not standing as a source: nothing more is read |
 | | whether it is withdrawn | withdrawn: nothing more is read |
-| a record on the path | whether it is withdrawn | withdrawn: not crossed. Otherwise the links into it for the next step |
+| a record on the path | whether it is withdrawn; and, of a record a decision governs, whether it is a requirement marked `dropped` (2026-12-23) | either: not crossed. Otherwise the links into it for the next step |
 | a record a row ends at | its times, as a record of the row's item type | no such record: no item (a governed requirement where a governed file is looked for; a link left with nothing at its end). Answered later than the words: not listed |
 | an item that would be listed | whether it is withdrawn; and its record, when the table names a standing that ends an item of its type | either: not listed |
 
@@ -1515,19 +1516,20 @@ An item reached by two rows is listed once. The items come in order of id.
 reply, where the reading must not grow with what stands behind the source. It is handed the source's type and id,
 what withdraws a record (`kinds`' definition, read from each record's own links, since after a write the kept set
 may not be built), and an allowance of stored items (`Allowance`), counted as the store counts what it reads: the
-values it copies out and the keys it passes over. Before each ask the walk reserves the most the ask can read,
-and an ask it cannot afford is not made; afterwards it takes off what the ask read: a record's times 1, a record
-1 when it is there, each far end of a link 1, and nothing for a record or a link that is not there. The links into
-a record are asked through `graph`'s limited ask (`Reader::ends_in`): the far ends only, read from the links' keys,
-at most the number asked for and one key more to tell whether there are more, and no value copied, so the walk
-asks for one end fewer than it has left. When the allowance ends the walk, the answer holds what was found by
-then, in order of id, and says so (`more`); a walk ended before its first item answers the source with no item and
-`more` set. What is left of the allowance is handed back, so one allowance is handed on from source to source and
-holds the readings of one write. Handed an allowance with nothing left it reads nothing and answers nothing, and
-the caller says the source was not read. So the store reads no more for one write's reading than the allowance
-held, whatever stands behind its sources: 1b's cap bounded what the walk took and not what the store read (one ask
-read links in chunks of 256, and the cap at each step let the asks grow with its square), and the allowance
-replaces it.
+values it copies out and the keys it passes over. Before each ask the walk reserves the most the ask can read, and
+an ask it cannot afford is not made; afterwards it takes off what the ask read: a record's times 1, a record 1 when
+it is there, each far end of a link 1, and nothing for a record or a link that is not there. Whether a requirement
+is dropped is read from the one index key that says so (`Reader::holds_value`): 1 when it is, and nothing when it is
+not, so with nothing dropped the walk reaches as far as before that was asked. The links into a record are asked
+through `graph`'s limited ask (`Reader::ends_in`): the far ends only, read from the links' keys, at most the number
+asked for and one key more to tell whether there are more, and no value copied, so the walk asks for one end fewer
+than it has left. When the allowance ends the walk, the answer holds what was found by then, in order of id, and
+says so (`more`); a walk ended before its first item answers the source with no item and `more` set. What is left of
+the allowance is handed back, so one allowance is handed on from source to source and holds the readings of one
+write. Handed an allowance with nothing left it reads nothing and answers nothing, and the caller says the source
+was not read. So the store reads no more for one write's reading than the allowance held, whatever stands behind its
+sources: 1b's cap bounded what the walk took and not what the store read (one ask read links in chunks of 256, and
+the cap at each step let the asks grow with its square), and the allowance replaces it.
 
 The whole-design reading asks the links through the same limited ask, with no number to stop at, since it never
 needed what a link says: what it reads of the store is the links' keys, where it read their values before.
@@ -1799,11 +1801,11 @@ the record's own links where there is none, in a batch and in the reading after 
 would otherwise count.
 
 **One place answers each question.** `gaps/stands.rs` (`Stands`) says whether a check passes and stands, whether a
-function is built by a file that stands, and which pieces of a split stand; no report and no check works it out
-itself. (How built a component reads is `kinds`' own, `component_build`, and left a withdrawn function, file and
-check out already.) `Deliveries` is made from it, and says whether a requirement is wanted: `standing` answers
-`Withdrawn` before it reads a link, a fifth answer beside delivered, not said, in part and not, so that every caller
-has to say what it does with one. What follows, in each:
+function is built by a file that stands, which pieces of a split stand, and whether a requirement is wanted at all
+(`not_wanted`, below); no report and no check works it out itself. (How built a component reads is `kinds`' own,
+`component_build`, and left a withdrawn function, file and check out already.) `Deliveries` is made from it, and
+says whether a requirement is wanted: `standing` answers `NotWanted` before it reads a link, a fifth answer beside
+delivered, not said, in part and not, so that every caller has to say what it does with one. What follows, in each:
 
 - **A function** is in no list of what the links into a requirement say (`said_by_its_links`), so in none of the
   eight steps.
@@ -1845,9 +1847,29 @@ what to do next. A whole that reads delivered only because a piece was withdrawn
 (`delivered_without`). `closure_report`'s hole names what was withdrawn. What was withdrawn is kept with whether the
 function is built and checked, so nothing is read again to say it.
 
-What is as it was: a requirement whose status is `dropped`, which is not a withdrawal; a function allocated to a
-part that was withdrawn; a budget's contributions; and what a change moves in an increment (`what_moves`,
-`touched`).
+What is as it was: a function allocated to a part that was withdrawn; a budget's contributions; and what a change
+moves in an increment (`what_moves`, `touched`).
+
+**A requirement marked `dropped` reads as a withdrawn one** (the owner's word of the same day). Until then each
+reading that left one out compared the status itself, and the readings of delivery, of an increment and of a split
+did not. `Stands::not_wanted` answers why a requirement is wanted by nobody, `Withdrawn` or `Dropped`, the first
+when it is both, and `Standing::NotWanted` carries it. Everything said above of a requirement, of a piece of a
+split, of a whole with no piece left and of an item of an increment holds for a dropped one through that one answer,
+and `shared::live_records`, which the gap checks go through, leaves it out as it leaves out a withdrawn one. The
+status is compared in one more place for this, the direct thread's table, which says such a requirement is no source
+([detailed design 6](06-kinds.md)). Three readings group `dropped` with other words and are as they were: the
+certainty of the requirements (`settled_out`), the decisions `what_next` lists as shaping the design, and
+`defects/duplicate.rs`.
+
+- **Where a report says why, it says `dropped`.** `Apart` and `Gone` hold the dropped pieces apart from the
+  withdrawn; an item of `arrival_delta` holds `dropped: true`, an increment counts `dropped`, and a close is told
+  their ids (`Unfinished::dropped`), since `kinds` works no delivery out. No sentence says that a decision withdrew
+  one.
+- **Marked back, it counts again.** Nothing is written when a requirement is dropped but its status, so nothing has
+  to be taken back.
+- **What it reads.** In a report the ids of the dropped requirements are asked of the index once and kept with the
+  view. Where nothing is kept, in a batch and after a write, the one index key of the requirement is asked.
+- Only a requirement has the status. `deferred` is another one, still wanted, and reads as it did.
 
 **The answer that several are all of it** is an acknowledgement, as the two answers in words are (above): its id is made
 of the requirement and of those functions, so it lapses when one is drawn or taken off. It is looked up only when one of
@@ -1901,6 +1923,8 @@ write; the median in seconds:
 **Its checks.** `crates/checks/tests/a_part_is_never_read_as_the_whole.rs`, on stand-ins: every report asked of each
 case, and held to the others, with a function withdrawn and without; and `what_is_withdrawn_no_longer_counts.rs`
 beside it, the same for a requirement, a piece, a check, a file and an item of an increment.
+`what_is_dropped_reads_as_withdrawn.rs`: a dropped requirement, a dropped piece, every piece dropped, a dropped
+item, the gap checks, the way to a decision and what an idea became; and each marked back.
 `crates/tools/tests/a_part_and_the_whole.rs`, through the served tools: the question, its answers and the writes;
 and, for the difference read in the recorded replies as they are, that it can still fail.
 `crates/host/tests/the_acceptance_pass.rs`: every recorded report of reflow2's asked again with each silent link

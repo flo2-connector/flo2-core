@@ -135,7 +135,7 @@ pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, 
     for r in view.records_of_type(names::record::REQUIREMENT)? {
         let r = r?;
         let status = text(&r.properties, "status");
-        if matches!(status, Some("dropped" | "deferred")) || views.is_withdrawn(&r.id)? {
+        if status == Some("deferred") || stands.not_wanted(&r.id)?.is_some() {
             continue;
         }
         live += 1;

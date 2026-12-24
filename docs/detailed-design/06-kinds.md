@@ -233,7 +233,7 @@ A planned increment is closed as `deferred` (still meant, later), `dropped` (no 
 `superseded` (by the increment `superseded_by` names). The close is the owner's word, so `approver` is required and
 must be a contributor of the design. Every item scheduled for the increment and not finished is answered for,
 once: it `moves` to another open increment, it is `dropped` from this one with its reason, or, on a deferral only,
-it `stays`. An item that is delivered, or a question that was withdrawn, needs no answer and is counted in the
+it `stays`. An item that is delivered, was withdrawn or is marked `dropped` needs no answer and is counted in the
 reply. Several increments are folded into one by superseding each with it and moving their items there.
 
 Every check runs before the first write, in this order: the way of closing and the approver; the increment (there,
@@ -263,7 +263,8 @@ and one change event of type `scope_change`, named `chg:<the increment's id with
 (numbered `-2`, `-3` when the increment was reopened and closed the same way again), whose summary says how it
 closed and what became of every unfinished item, with a `CHANGED` link to the increment, to each item that moved
 or was dropped and to each increment that took one. The reply names the increment, its new status, the change
-event, the snapshot when one was filed, how many scheduled items were delivered and withdrawn, and each answer.
+event, the snapshot when one was filed, how many scheduled items were delivered, withdrawn and marked `dropped`, and
+each answer.
 
 **Which items are unfinished is `checks`' reading.** Delivery is worked out in `checks`, which `kinds` may not
 use (the module list). The handler in `tools` asks `checks` for the increment's unfinished items

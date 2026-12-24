@@ -2390,12 +2390,17 @@ pub fn put_in_place(capture: &str, design: &str, label: &str, reply: &mut Value)
     put
 }
 
-/// `value` with `with` at the JSON pointer `at`, its objects made where missing; `null` takes the member out.
+/// `value` with `with` at the JSON pointer `at`, its objects made where missing; `null` takes the member, or the
+/// item of a list, out.
 fn set_at(value: &mut Value, at: &str, with: &Value) {
+    let at = &by_place(value, at);
     let (parent, name) = at.rsplit_once('/').expect("a JSON pointer");
     if parent.is_empty() || value.pointer(parent).is_some() {
         let parent = value.pointer_mut(parent).unwrap();
         match parent {
+            Value::Array(items) if with.is_null() => {
+                items.remove(name.parse::<usize>().unwrap());
+            }
             Value::Array(items) => items[name.parse::<usize>().unwrap()] = with.clone(),
             Value::Object(map) if with.is_null() => {
                 map.remove(name);
@@ -2409,6 +2414,27 @@ fn set_at(value: &mut Value, at: &str, with: &Value) {
     }
     set_at(value, parent, &json!({}));
     set_at(value, at, with);
+}
+
+/// The pointer `at` with each item of a list that it names by its `id` named by its place: a finding is listed in another
+/// place once one before it reads otherwise.
+fn by_place(value: &Value, at: &str) -> String {
+    let mut here = Some(value);
+    let mut place = String::new();
+    for name in at.split('/').skip(1) {
+        let name = match here {
+            Some(Value::Array(items)) if name.parse::<usize>().is_err() => items
+                .iter()
+                .position(|item| item["id"] == name)
+                .unwrap_or_else(|| panic!("{at}: no item has the id {name}"))
+                .to_string(),
+            _ => name.to_string(),
+        };
+        here = here.and_then(|value| value.pointer(&format!("/{name}")));
+        place.push('/');
+        place.push_str(&name);
+    }
+    place
 }
 
 /// Where two values first differ.

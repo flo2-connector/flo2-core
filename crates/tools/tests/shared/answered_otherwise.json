@@ -1,5 +1,5 @@
 {
-  "about": "The captured calls flo2-core answers otherwise than reflow2 0.105.0 on a decision, one row each, for the comparisons of crates/tools/tests/shared/as_here.rs. `capture`, `design` and `label` say which call (no `design` where the label is the capture's only one); `hosted` that it is so only behind the gateway, or, `false`, only elsewhere. `refuses`: flo2-core refuses, in words that start so. `answers`: it answers reflow2's reply with each value at a JSON pointer set, `null` taking it out. `whole`: the reply it gives. `why` is the reason, and `where` the document that decided it: a row of interface 10, section 8, by how it opens, or another document. A row with `found` names a difference no document had named when this was written; it is listed for the owner in docs/differences-from-reflow2.md.",
+  "about": "The captured calls flo2-core answers otherwise than reflow2 0.105.0 on a decision, one row each, for the comparisons of crates/tools/tests/shared/as_here.rs. `capture`, `design` and `label` say which call (no `design` where the label is the capture's only one); `hosted` that it is so only behind the gateway, or, `false`, only elsewhere. `refuses`: flo2-core refuses, in words that start so. `answers`: it answers reflow2's reply with each value at a JSON pointer set, `null` taking it out; an item of a list may be named by its `id` in place of its number. `whole`: the reply it gives. `why` is the reason, and `where` the document that decided it: a row of interface 10, section 8, by how it opens, or another document. A row with `found` names a difference no document had named when this was written; it is listed for the owner in docs/differences-from-reflow2.md.",
   "calls": [
     {
       "capture": "decisions_capabilities_constraints",
@@ -727,10 +727,186 @@
         {
           "at": "/items/0/evidence",
           "is": "Requirement 'req:g' is satisfied only through artifacts declared `audience: internal` (1 of them), with none declared `consumer` and 0 carrying no audience at all. An undeclared artifact is read as evidence of NEITHER side — unknown is a true answer and is never counted as internal."
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_ids",
+          "is": [
+            "req:bare",
+            "req:c",
+            "req:def",
+            "req:g",
+            "req:i",
+            "req:mix",
+            "req:u"
+          ]
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_total",
+          "is": 7
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/description",
+          "is": "Instances of one category are being encoded differently, or not at all. Decide ONCE how a Requirement of this kind is recorded — its `kind`, the edges every instance carries, its name pattern — as an accepted Decision the owner confirms, and draw governed_by from each instance to it, so every later capture cites the decision instead of re-deciding. An instance that carries its `kind` is encoded; one that carries nothing and cites nothing is what this names. If this design genuinely uses no `kind` on Requirement, say so once with acknowledge_gaps. First few: req:bare, req:c, req:def, req:g."
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/title",
+          "is": "7 Requirement(s) and none says what kind of need it is, under no encoding decision"
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/evidence",
+          "is": "7 live Requirement node(s): 0 state `kind`, 7 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision."
         }
       ],
-      "why": "the one file with no audience that the finding counts was withdrawn by an accepted decision, so it delivers nothing to anybody",
+      "why": "the one file with no audience that the finding counts was withdrawn by an accepted decision, so it delivers nothing to anybody; and a requirement marked `dropped` is not among those the finding on the kinds of need counts (section 8: A requirement whose `status` reads `dropped`)",
       "where": "section 8: Whatever else an accepted"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "intent",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_ids",
+          "is": [
+            "req:child",
+            "req:concl",
+            "req:deferred",
+            "req:eq1",
+            "req:eq2",
+            "req:met",
+            "req:noted",
+            "req:parent"
+          ]
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_total",
+          "is": 11
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_withheld",
+          "is": 3
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/description",
+          "is": "Instances of one category are being encoded differently, or not at all. Decide ONCE how a Requirement of this kind is recorded — its `kind`, the edges every instance carries, its name pattern — as an accepted Decision the owner confirms, and draw governed_by from each instance to it, so every later capture cites the decision instead of re-deciding. An instance that carries its `kind` is encoded; one that carries nothing and cites nothing is what this names. If this design genuinely uses no `kind` on Requirement, say so once with acknowledge_gaps. First few: req:child, req:concl, req:deferred, req:eq1."
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/title",
+          "is": "12 Requirement(s) and none says what kind of need it is, under no encoding decision"
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/evidence",
+          "is": "12 live Requirement node(s): 0 state `kind`, 12 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision."
+        },
+        {
+          "at": "/budget/note",
+          "is": "Full detail. 3 affected-node id(s) across 1 gap(s) were not listed: a gap carries at most 8 of them, and `affected_total` on each row says how many it really touches. Pass `budget_chars` higher to see the rest."
+        }
+      ],
+      "why": "a requirement marked `dropped` is not among those the finding counts",
+      "where": "section 8: A requirement whose `status` reads `dropped`"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "intent, below the floor",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_ids",
+          "is": [
+            "req:a",
+            "req:b",
+            "req:c",
+            "req:d",
+            "req:e"
+          ]
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_total",
+          "is": 5
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/title",
+          "is": "5 Requirement(s) and none says what kind of need it is, under no encoding decision"
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/evidence",
+          "is": "5 live Requirement node(s): 0 state `kind`, 5 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision."
+        }
+      ],
+      "why": "a requirement marked `dropped` is not among those the finding counts",
+      "where": "section 8: A requirement whose `status` reads `dropped`"
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "promotions",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:c324b38ba39ad80d",
+          "is": null
+        },
+        {
+          "at": "/by_source/encoding_undecided",
+          "is": null
+        },
+        {
+          "at": "/count",
+          "is": 30
+        },
+        {
+          "at": "/budget/listed",
+          "is": 30
+        },
+        {
+          "at": "/budget/of",
+          "is": 30
+        }
+      ],
+      "why": "a requirement marked `dropped` is one of the five the finding counted, and it is not raised of fewer than five",
+      "where": "section 8: A requirement whose `status` reads `dropped`"
+    },
+    {
+      "capture": "findings_unsatisfied_to_unit_sweep",
+      "design": "requirements",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_ids",
+          "is": [
+            "req:concl",
+            "req:crit",
+            "req:def",
+            "req:defc",
+            "req:given",
+            "req:held",
+            "req:low",
+            "req:met"
+          ]
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_total",
+          "is": 12
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/affected_withheld",
+          "is": 4
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/title",
+          "is": "13 Requirement(s) and none says what kind of need it is, under no encoding decision"
+        },
+        {
+          "at": "/items/gap:c324b38ba39ad80d/evidence",
+          "is": "13 live Requirement node(s): 0 state `kind`, 13 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision."
+        },
+        {
+          "at": "/budget/note",
+          "is": "Full detail. 6 affected-node id(s) across 2 gap(s) were not listed: a gap carries at most 8 of them, and `affected_total` on each row says how many it really touches. Pass `budget_chars` higher to see the rest."
+        }
+      ],
+      "why": "a requirement marked `dropped` is not among those the finding counts",
+      "where": "section 8: A requirement whose `status` reads `dropped`"
     }
   ]
 }

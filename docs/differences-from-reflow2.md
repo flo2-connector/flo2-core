@@ -50,8 +50,9 @@ flo2-core was accepted.)
 nothing; a withdrawn need is not among those to be delivered; a withdrawn piece of a split need is not needed for
 the whole; a withdrawn check does not pass, and a withdrawn file builds nothing. reflow2 leaves each out in some
 reports and counts it in the others. An item withdrawn from an increment stays on its list, marked, and the
-increment no longer waits for it. A need that reads as it does for a withdrawal says so. (The owner's word of
-2026-12-23, after flo2-core was accepted.)
+increment no longer waits for it. A need that reads as it does for a withdrawal says so. A need marked `dropped`
+reads the same way, and a report that says why says `dropped`; marked back to another status, it counts again. (The
+owner's word of 2026-12-23, after flo2-core was accepted.)
 
 **`loop_status` looks at the design alone.** It does not measure files on disk, nor say whether a saved copy is
 behind, and no copy is kept beside the store. `reconcile_artifacts` is told what was seen; reflow2, holding the
@@ -168,6 +169,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | A link that does not say how much of a requirement it covers is not read as all of it, in any report: the requirement reads as not said, is asked about once, and is counted apart. A write that draws such a link says so and is not refused, and `add_capability` takes `coverage`. | The owner's word of 2026-12-23. Where every link says how much it covers, nothing differs. | "A SATISFIES link that" |
 | A function that an accepted decision has withdrawn delivers no requirement and satisfies none, in any report, and the reports say so where that is why a requirement does not read delivered. | The owner's word of 2026-12-23. In reflow2 one report leaves it out and the others count it. | "A function an accepted" |
 | A requirement, a piece of a split, a check, a file or an item of an increment that an accepted decision has withdrawn counts in no report and no check, and the reports say so where that is why something reads as it does. | The owner's word of 2026-12-23. In reflow2 some reports leave each out and the others count it. | "Whatever else an accepted" |
+| A requirement marked `dropped` reads in every report and check as one an accepted decision has withdrawn, and a report that says why says `dropped`. | The owner's word of 2026-12-23. In reflow2 some reports leave it out and the others count it. | "A requirement whose `status` reads `dropped`" |
 | An increment's reading of what is delivered, and every other one, takes a function that covers a part, or is only promised, as `graph_report` does: it does not deliver the requirement. | The owner's word of 2026-12-23. In reflow2 one report says so and the others do not. | "`arrival_delta`, the open increments" |
 | A file whose only link is to its author is found to serve nothing. reflow2 counts that link as one that says what the file is for. | The owner's word of 2026-12-23. Records of other types are read as in reflow2. | "A file is found" |
 | An import keeps what it replaces, in a snapshot as every other write does, and names the records in `prior_state_preserved`. reflow2 keeps the earlier words nowhere. | The owner's word of 2026-12-23. | "An import over a" |

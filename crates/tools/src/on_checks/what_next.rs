@@ -87,10 +87,14 @@ fn current_increment(next: &NextInCurrent, held: Option<&str>) -> Value {
     let shown = scheduled.next.len();
     field.insert(
         "scheduled".into(),
-        (scheduled.delivered + scheduled.withdrawn + scheduled.unfinished).into(),
+        (scheduled.delivered + scheduled.withdrawn + scheduled.dropped + scheduled.unfinished)
+            .into(),
     );
     field.insert("delivered".into(), scheduled.delivered.into());
     field.insert("withdrawn".into(), scheduled.withdrawn.into());
+    if scheduled.dropped > 0 {
+        field.insert("dropped".into(), scheduled.dropped.into());
+    }
     field.insert("shown".into(), shown.into());
     field.insert(
         "not_shown".into(),
@@ -237,6 +241,7 @@ mod tests {
                 scheduled: Some(Scheduled {
                     delivered: 1,
                     withdrawn: 2,
+                    dropped: 1,
                     unfinished: 3,
                     next: vec![item("cap:c", "The third", false)],
                     circle: vec!["cap:a".into(), "cap:b".into()],
@@ -247,7 +252,7 @@ mod tests {
         assert_eq!(
             field,
             json!({"epoch_id": "epoch:one", "name": "The first", "by": "worked_out",
-                   "scheduled": 6, "delivered": 1, "withdrawn": 2, "shown": 1, "not_shown": 2,
+                   "scheduled": 7, "delivered": 1, "withdrawn": 2, "dropped": 1, "shown": 1, "not_shown": 2,
                    "items": [{"item_id": "cap:c", "item_type": "Capability", "name": "The third"}],
                    "needs_in_a_circle": circle})
         );

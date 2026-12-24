@@ -72,7 +72,6 @@ fn has_arrived(
         }
         names::record::REQUIREMENT => match status {
             Some("met") => true,
-            Some("dropped") => false,
             _ => deliveries.is_delivered(&n.id)?,
         },
         names::record::DESIGN_EPOCH => status == Some("arrived"),

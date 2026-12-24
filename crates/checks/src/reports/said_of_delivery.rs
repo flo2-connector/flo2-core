@@ -67,7 +67,8 @@ pub struct Less {
     pub requirements: Vec<String>,
 }
 
-/// A requirement that reads as it does for something an accepted decision has withdrawn.
+/// A requirement that reads as it does for something an accepted decision has withdrawn, or for a piece marked
+/// `dropped`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Withdrawn {
     /// The requirement.
@@ -84,6 +85,8 @@ pub struct Withdrawn {
     pub files: Vec<String>,
     /// The requirements it was split into that were withdrawn.
     pub pieces: Vec<String>,
+    /// The requirements it was split into that are marked `dropped`.
+    pub dropped_pieces: Vec<String>,
 }
 
 impl Withdrawn {
@@ -97,16 +100,23 @@ impl Withdrawn {
             checks: gone.checks,
             files: gone.files,
             pieces: gone.pieces,
+            dropped_pieces: gone.dropped_pieces,
         }
     }
 
-    /// Whether the requirement or one of what was withdrawn lies in `region`.
+    /// Whether the requirement or one of what no longer counts lies in `region`.
     fn touches(&self, region: &BTreeSet<String>) -> bool {
-        [&self.functions, &self.checks, &self.files, &self.pieces]
-            .into_iter()
-            .flatten()
-            .chain([&self.requirement])
-            .any(|id| region.contains(id))
+        [
+            &self.functions,
+            &self.checks,
+            &self.files,
+            &self.pieces,
+            &self.dropped_pieces,
+        ]
+        .into_iter()
+        .flatten()
+        .chain([&self.requirement])
+        .any(|id| region.contains(id))
     }
 }
 
@@ -124,11 +134,12 @@ pub struct SaidOfDelivery {
     pub in_part_through_pieces: BTreeSet<String>,
     /// The checks behind delivered requirements that say what they did not show, in order of id.
     pub shows_less: Vec<Less>,
-    /// The requirements, not delivered, deferred nor parked, that rested on something withdrawn: a built and checked
-    /// function, the check or the file that made a function so, or every requirement it was split into. In the same order.
+    /// The requirements, not delivered, deferred nor parked, that rested on something withdrawn: a built and
+    /// checked function, the check or the file that made a function so, or every requirement it was split into,
+    /// withdrawn or dropped. In the same order.
     pub withdrawn: Vec<Withdrawn>,
-    /// The requirements that read delivered by the pieces that stand, and would not if the withdrawn ones were still
-    /// needed. In the same order.
+    /// The requirements that read delivered by the pieces that stand, and would not if the withdrawn and the
+    /// dropped ones were still needed. In the same order.
     pub delivered_without: Vec<Withdrawn>,
     /// How many SATISFIES links into the requirements read say nothing of how much they cover.
     pub links_saying_nothing: usize,
@@ -224,8 +235,8 @@ impl Gathering<'_> {
         }
         let id = record.id.as_str();
         let standing = self.deliveries.standing(id)?;
-        // One that was withdrawn is not to be delivered, and nothing is asked or counted of it.
-        if standing == Standing::Withdrawn {
+        // One that was withdrawn or dropped is not to be delivered, and nothing is asked or counted of it.
+        if matches!(standing, Standing::NotWanted(_)) {
             return Ok(());
         }
         let said = self.deliveries.said_by_its_links(id)?;
@@ -237,12 +248,8 @@ impl Gathering<'_> {
         }
         match standing {
             Standing::Delivered(by) => {
-                let pieces = self.deliveries.delivered_without(id, &by)?;
-                if !pieces.is_empty() {
-                    let gone = Gone {
-                        pieces,
-                        ..Gone::default()
-                    };
+                let gone = self.deliveries.delivered_without(id, &by)?;
+                if !gone.is_empty() {
                     self.delivered_without
                         .insert(order_of(record), Withdrawn::of(record, gone));
                 }
@@ -267,29 +274,26 @@ impl Gathering<'_> {
                 self.pieces(&waiting)?;
             }
             Standing::Not => self.withdrawn(record, SPLIT_DEPTH)?,
-            Standing::Withdrawn => {}
+            Standing::NotWanted(_) => {}
         }
         Ok(())
     }
 
     /// Where a requirement does not read delivered, what it, or what it was split into, rested on and a decision
-    /// withdrew. One that is deferred, parked by a ruling or withdrawn itself waits for nothing now, and nothing is said
-    /// of it.
+    /// withdrew, or the pieces that were dropped. One that is deferred or parked by a ruling waits for nothing now, and
+    /// nothing is said of it; one that is withdrawn or dropped itself has been left out by how it stands, which is read
+    /// before this is asked.
     fn withdrawn(&mut self, record: &Record, depth: usize) -> Result<(), ChecksError> {
         if depth == 0
             || self.looked_at.contains(&record.id)
-            || matches!(
-                text(&record.properties, "status"),
-                Some("deferred" | "dropped")
-            )
+            || text(&record.properties, "status") == Some("deferred")
             || is_parked(self.view, &record.id)?
-            || self.deliveries.is_withdrawn(&record.id)?
         {
             return Ok(());
         }
         self.looked_at.insert(record.id.clone());
         let gone = self.deliveries.gone_from(&record.id)?;
-        if !gone.all().is_empty() {
+        if !gone.is_empty() {
             self.withdrawn
                 .insert(order_of(record), Withdrawn::of(record, gone));
         }
@@ -355,9 +359,9 @@ impl Gathering<'_> {
     }
 }
 
-/// What is not said of the delivery of the whole design: every requirement that is not dropped, read as `graph_report`'s
-/// delivery line reads it. Stopped when `until` is past, since a part of the answer would read as the whole. A whole
-/// answer is kept with the view, so the reports asked of one commit work it out once between them.
+/// What is not said of the delivery of the whole design: every requirement, read as `graph_report`'s delivery line
+/// reads it. Stopped when `until` is past, since a part of the answer would read as the whole. A whole answer is
+/// kept with the view, so the reports asked of one commit work it out once between them.
 pub fn in_the_design(
     view: &dyn Reader,
     kept: &dyn Kept,
@@ -371,10 +375,7 @@ pub fn in_the_design(
         if until.is_past() {
             return Err(ChecksError::Stopped);
         }
-        let record = record?;
-        if text(&record.properties, "status") != Some("dropped") {
-            gathering.read(&record)?;
-        }
+        gathering.read(&record?)?;
     }
     let found = Arc::new(gathering.done());
     views::keep(kept, KEPT, Arc::clone(&found));

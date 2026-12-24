@@ -43,11 +43,11 @@ impl DefectCheck for UnresolvedSetup {
             if follows_through(&deliveries, view, index, &e.to)? {
                 continue;
             }
-            // A requirement an accepted decision has withdrawn is not to be delivered, so nothing is to follow.
+            // A requirement that was withdrawn or dropped is not to be delivered, so nothing is to follow.
             if index
                 .get(&e.to)
                 .is_some_and(|t| t == names::record::REQUIREMENT)
-                && deliveries.is_withdrawn(&e.to)?
+                && deliveries.not_wanted(&e.to)?.is_some()
             {
                 continue;
             }
@@ -129,7 +129,6 @@ fn has_arrived(
         }
         names::record::REQUIREMENT => match st {
             Some("met") => true,
-            Some("dropped") => false,
             _ => deliveries.is_delivered(id)?,
         },
         names::record::DESIGN_EPOCH => st == Some("arrived"),

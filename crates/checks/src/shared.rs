@@ -14,6 +14,7 @@ use graph::{Properties, Reader, Record};
 use views::{Count, Kept};
 
 use crate::check::ChecksError;
+use crate::gaps::stands::is_dropped;
 
 /// The shared results a check may ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,15 +127,20 @@ impl Shared {
     }
 }
 
-/// The live records of a type: those no accepted decision has withdrawn (reflow2's `scan_live_nodes`).
+/// The live records of a type: those no accepted decision has withdrawn (reflow2's `scan_live_nodes`), but for the
+/// requirements marked `dropped`, which read as withdrawn ones do (the owner's word of 2026-12-23).
 pub(crate) fn live_records(
     view: &dyn Reader,
     views: &dyn Kept,
     record_type: &str,
 ) -> Result<Vec<Record>, ChecksError> {
     let mut live = Vec::new();
+    let requirements = record_type == names::record::REQUIREMENT;
     for record in view.records_of_type(record_type)? {
         let record = record?;
+        if requirements && is_dropped(&record.properties) {
+            continue;
+        }
         if !views.is_withdrawn(&record.id)? {
             live.push(record);
         }
@@ -207,17 +213,14 @@ fn is_a_reasoning_design(view: &dyn Reader, views: &dyn Kept) -> Result<bool, Ch
     Ok(false)
 }
 
-/// There is at least one live requirement not dropped, and each is a statement, takes part in the reasoning, or is
-/// joined by a contradiction to a record that does.
+/// There is at least one live requirement, and each is a statement, takes part in the reasoning, or is joined by a
+/// contradiction to a record that does.
 fn every_live_requirement_takes_part(
     view: &dyn Reader,
     views: &dyn Kept,
 ) -> Result<bool, ChecksError> {
     let mut any = false;
     for r in live_records(view, views, names::record::REQUIREMENT)? {
-        if r.properties.get("status").and_then(|v| v.as_str()) == Some("dropped") {
-            continue;
-        }
         any = true;
         if is_a_statement(&r.properties) || takes_part_in_reasoning(view, &r.id)? {
             continue;
