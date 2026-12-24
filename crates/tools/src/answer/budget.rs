@@ -95,6 +95,140 @@ pub fn hold_a_merged_search(reply: Value, budget: usize) -> Value {
     )
 }
 
+/// The size a reply of every design of a hub is held to when its tool takes none: under the 30,000 of a tool that does,
+/// by room for what a host puts round a reply it passes on.
+pub const EVERY_DESIGN_REPLY_CHARS: usize = 27_000;
+
+/// What a design's own reply says of itself when it was held to its share of a reply of every design.
+const HELD: &str = "held_to_a_share";
+
+/// The most characters one of `sizes` may take when all of them together may take `room`: what is smaller than its
+/// share is whole, and what it leaves goes to the others.
+#[must_use]
+pub fn fair_share(sizes: &[usize], room: usize) -> usize {
+    let mut sizes = sizes.to_vec();
+    sizes.sort_unstable();
+    let (mut left, mut designs) = (room, sizes.len());
+    for size in sizes {
+        let share = left / designs;
+        if size > share {
+            return share;
+        }
+        left -= size;
+        designs -= 1;
+    }
+    room
+}
+
+/// The reply of every design of a hub held to `budget` characters, whatever each design's own came to. A reply that
+/// fits is returned as it is. Over it, each design has a fair share: a design's reply that fits its share is whole, and
+/// another keeps whole fields, the smallest first, and says which it leaves out and the call that answers all of it. No
+/// number is changed and no list is cut short: a list is there, or its name with how many entries it has. Only a
+/// document (`text`) is cut, at the end of a line. No design is left out, so a budget too small for that is passed. A
+/// hub alone answers as its one design does, at that design's own least size.
+#[must_use]
+pub fn hold_every_design(mut reply: Value, budget: usize, tool: &str) -> Value {
+    if chars_of(&reply) <= budget {
+        return reply;
+    }
+    let alone = |parts: &Value| parts.as_object().is_none_or(|parts| parts.len() < 2);
+    if reply.get("by_design").is_none_or(alone) {
+        return reply;
+    }
+    let Some(Value::Object(mut parts)) = reply.get_mut("by_design").map(Value::take) else {
+        return reply;
+    };
+    if let Some(Value::String(note)) = reply.get_mut("view_note") {
+        note.push_str(&format!(
+            " The designs' replies together were over budget_chars {budget}, so each has a share of it. One that says \
+             `{HELD}` keeps whole fields only: `left_out` names each field that is not here, with how many entries a \
+             list has, and `call` answers all of it."
+        ));
+    }
+    // What stands round the replies: the rest of the reply, and each design's id with its quotes, colon and comma.
+    let round = chars_of(&reply) + parts.keys().map(|id| id.len() + 4).sum::<usize>();
+    let sizes: Vec<usize> = parts.values().map(chars_of).collect();
+    let share = fair_share(&sizes, budget.saturating_sub(round));
+    for (design, part) in &mut parts {
+        if chars_of(part) > share {
+            *part = held_to_a_share(part.take(), share, tool, design);
+        }
+    }
+    reply["by_design"] = Value::Object(parts);
+    reply
+}
+
+/// One design's reply in `share` characters, for [`hold_every_design`].
+fn held_to_a_share(part: Value, share: usize, tool: &str, design: &str) -> Value {
+    let full_chars = chars_of(&part);
+    let Value::Object(mut fields) = part else {
+        return part;
+    };
+    let text = match fields.get("text") {
+        Some(Value::String(text)) => Some(text.clone()),
+        _ => None,
+    };
+    let entries = |v: &Value| v.as_array().map_or(Value::Null, |list| json!(list.len()));
+    let mut left_out: serde_json::Map<String, Value> = fields
+        .iter()
+        .map(|(k, v)| (k.clone(), entries(v)))
+        .collect();
+    let said = |left_out: Value| {
+        json!({
+            "full_chars": full_chars,
+            "left_out": left_out,
+            "call": format!("{tool} with the same arguments and `member`: \"{design}\""),
+        })
+    };
+    let mut by_size: Vec<(usize, String)> = fields
+        .iter()
+        .map(|(k, v)| (chars_of(v), k.clone()))
+        .collect();
+    by_size.sort_unstable();
+
+    let mut kept = serde_json::Map::new();
+    kept.insert(HELD.into(), said(json!(left_out)));
+    if chars_of(&json!(kept)) > share {
+        // Not even the names of the fields fit: how many there are.
+        return json!({ HELD: said(json!(left_out.len())) });
+    }
+    for (_, name) in by_size {
+        let (Some(value), Some(was)) = (fields.remove(&name), left_out.remove(&name)) else {
+            continue;
+        };
+        let mut with_it = kept.clone();
+        with_it.insert(name.clone(), value);
+        with_it.insert(HELD.into(), said(json!(left_out)));
+        if chars_of(&json!(with_it)) > share {
+            left_out.insert(name, was);
+            break;
+        }
+        kept = with_it;
+    }
+    let Some(text) = text.filter(|_| left_out.contains_key("text")) else {
+        return Value::Object(kept);
+    };
+    // A document: as many of its first lines as there is room for.
+    let mut end = text.len().min(share);
+    while end > 0 {
+        end = text.floor_char_boundary(end);
+        end = text[..end].rfind('\n').unwrap_or(0);
+        let mut with_it = kept.clone();
+        with_it.insert("text".into(), json!(text[..end]));
+        left_out.insert(
+            "text".into(),
+            json!({"characters": text.len(), "shown": end}),
+        );
+        with_it.insert(HELD.into(), said(json!(left_out)));
+        let now = chars_of(&json!(with_it));
+        if now <= share {
+            return Value::Object(with_it);
+        }
+        end = end.saturating_sub(now - share);
+    }
+    Value::Object(kept)
+}
+
 /// Truncate every string longer than `limit`, recursively, leaving numbers,
 /// booleans, nulls and object KEYS untouched.
 ///
@@ -1304,6 +1438,116 @@ mod tests {
         let out = bound_reply(v, 500, "hint");
         assert!(out.get("items").is_some());
         assert_eq!(out["budget"]["applied"], true);
+    }
+
+    /// A hub's reply as `hub` puts it together: `designs` with these many entries in a list each.
+    fn every_design(entries: &[usize]) -> Value {
+        let by_design: serde_json::Map<String, Value> = entries
+            .iter()
+            .enumerate()
+            .map(|(n, many)| {
+                let items: Vec<Value> = (0..*many)
+                    .map(|i| json!({"id": format!("req:{i}"), "title": long(200)}))
+                    .collect();
+                let reply =
+                    json!({"count": many * 10, "clean": false, "items": items, "note": long(300)});
+                (format!("design-{n}"), reply)
+            })
+            .collect();
+        json!({"view": ["design-1"], "by_design": by_design, "unreachable": [], "view_note": "A VIEW."})
+    }
+
+    #[test]
+    fn a_share_is_what_the_small_ones_leave() {
+        assert_eq!(fair_share(&[10, 10, 10], 100), 100);
+        assert_eq!(fair_share(&[10, 500, 500], 110), 50);
+        assert_eq!(fair_share(&[500, 500], 100), 50);
+        assert_eq!(fair_share(&[], 100), 100);
+        assert_eq!(fair_share(&[1, 1], 0), 0);
+    }
+
+    #[test]
+    fn a_reply_of_every_design_that_fits_is_returned_as_it_is() {
+        let reply = every_design(&[2, 2]);
+        assert_eq!(hold_every_design(reply.clone(), 30_000, "t"), reply);
+    }
+
+    /// fact:root-cause-a-report-over-a-whole-hub-is-held-to-no-size-2026-12-24: twelve designs' reports were 153,497
+    /// characters to a budget of 29,267, and flo2.io refused them whole.
+    #[test]
+    fn a_reply_of_every_design_is_held_to_one_size_and_says_what_each_leaves_out() {
+        let reply = every_design(&[1, 40, 80, 0, 40, 40, 40, 40, 40, 40, 40, 40]);
+        assert!(chars_of(&reply) > 90_000);
+        for budget in [5_000, 10_000, 30_000, 90_000] {
+            let held = hold_every_design(reply.clone(), budget, "detect_gaps");
+            assert!(chars_of(&held) <= budget, "{budget}: {}", chars_of(&held));
+            let (parts, whole) = (held["by_design"].as_object().unwrap(), &reply["by_design"]);
+            assert_eq!(parts.len(), 12, "no design is left out");
+            for (design, part) in parts {
+                let Some(said) = part.get(HELD) else {
+                    assert_eq!(part, &whole[design]);
+                    continue;
+                };
+                assert_eq!(said["full_chars"], chars_of(&whole[design]));
+                assert!(said["call"].as_str().unwrap().contains(design.as_str()));
+                // Each field is here as it was, or named as left out.
+                for (name, value) in whole[design].as_object().unwrap() {
+                    match (part.get(name), said["left_out"].get(name)) {
+                        (Some(here), None) => assert_eq!(here, value),
+                        (None, Some(entries)) if name == "items" => {
+                            assert_eq!(entries, value.as_array().unwrap().len());
+                        }
+                        (None, Some(entries)) => assert_eq!(entries, &Value::Null),
+                        (None, None) => assert!(said["left_out"].is_number(), "{part}"),
+                        both => panic!("{name} is both here and left out: {both:?}"),
+                    }
+                }
+            }
+            assert!(held["view_note"].as_str().unwrap().contains(HELD));
+        }
+        // The counts are what is kept longest.
+        let held = hold_every_design(reply, 10_000, "detect_gaps");
+        assert_eq!(held["by_design"]["design-2"]["count"], 800);
+    }
+
+    #[test]
+    fn a_hub_with_no_other_design_answers_as_that_design_does() {
+        let reply = every_design(&[40]);
+        assert_eq!(hold_every_design(reply.clone(), 700, "loop_status"), reply);
+    }
+
+    /// The same at a size nothing fits: every design is still named, with the call that answers it, and the reply is
+    /// far under what a client takes.
+    #[test]
+    fn a_budget_too_small_for_every_design_still_names_each_with_its_call() {
+        let held = hold_every_design(every_design(&[40; 12]), 100, "loop_status");
+        let parts = held["by_design"].as_object().unwrap();
+        assert_eq!(parts.len(), 12);
+        assert!(
+            parts
+                .values()
+                .all(|p| p[HELD]["left_out"] == 4 && p[HELD]["call"].is_string())
+        );
+        assert!(chars_of(&held) < 5_000, "{}", chars_of(&held));
+    }
+
+    #[test]
+    fn a_document_of_every_design_is_cut_at_the_end_of_a_line() {
+        let text = "a line of the r\u{e9}port\n".repeat(400);
+        let by_design: serde_json::Map<String, Value> = (0..6)
+            .map(|n| (format!("d{n}"), json!({ "text": text })))
+            .collect();
+        let reply = json!({"by_design": by_design, "view_note": ""});
+        let held = hold_every_design(reply, 12_000, "graph_report");
+        assert!(chars_of(&held) <= 12_000);
+        for part in held["by_design"].as_object().unwrap().values() {
+            let shown = part["text"].as_str().unwrap();
+            assert!(shown.len() > 1_000 && shown.ends_with("port"), "{part}");
+            assert_eq!(
+                part[HELD]["left_out"]["text"],
+                json!({"characters": text.len(), "shown": shown.len()})
+            );
+        }
     }
 
     /// A SMALL REPLY HELD TO A BUDGET IS NEVER LARGER FOR IT. Measured

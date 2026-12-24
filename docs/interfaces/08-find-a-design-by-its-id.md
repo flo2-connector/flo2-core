@@ -158,6 +158,16 @@ that there is no hub.
 | One member | the member's reply, with each id it holds marked with the member's id, and a note saying which design answered (`view_note`). A refusal has the ids in its words marked, and no note |
 | Every readable member | the replies listed by design (`by_design`), the hub first; for `search_design`, one list of hits in order of score, each naming its design. A design that refused, or could not be opened, has its words in its place (`error`; in a search, `failed`); one not reached in time is named with whether its turn had begun and the call that reaches it alone (`not_reached`), beside the clock (`time_budget`); and a member the caller may not read is named (`unreachable`) and not asked. The sentence of text beside the reply says whose it is |
 
+**A reply of every readable member is held to one size** (since 2026-12-24): `budget_chars`, or 30,000 characters,
+or 27,000 for a tool that takes no size, such as `closure_report`. One that fits is as it was. Over it, each design
+has a fair share, and what a short reply leaves goes to the others. A design over its share is asked again at it,
+while there is time, so that its tool shortens its own reply by its own rules. What is still over keeps whole
+fields, the smallest first, and says so under `held_to_a_share`: `full_chars`, `left_out` (each field that is not
+here, with how many entries a list has) and the `call` that answers all of it. No design is left out, no number is
+changed and no list is cut short there; a document (`text`) is cut at the end of a line. A size too small to name
+every design is passed, and a hub with no other design answers as that design does. `get_instructions` is held only
+to a size the call names.
+
 **Which texts are ids** is reflow2's rule. By the name of the field: `id`, a name that ends in `_id`, each text of a
 list under a name that ends in `_ids`, and both ends of a link said as a sentence (`drawn`, `edges_drawn`,
 `edges_already_present`). And by what the member holds: any whole text that is the id of a record of its, or that

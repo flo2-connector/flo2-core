@@ -155,8 +155,8 @@ the call arrived; members are held one at a time (choice H3).
 
 Stage 10 runs once. When the call ran on the hub alone or on one member, the reply is measured with what the hub
 adds (the marks on ids and the note). If that is over the size, the design is asked again with a smaller size,
-at most four times, as reflow2 does. A read on every member is held by each design's own size, and the list of
-hits by `hub` (choice H5).
+at most four times, as reflow2 does. A read on every member is held to the size as one reply, and so is the list of
+hits (choice H5).
 
 **As built** (build 8, step 3, on 2026-12-22; `aim.rs`, with `stages.rs`):
 
@@ -183,6 +183,13 @@ hits by `hub` (choice H5).
   does: a design lists whole rows, so its reply sits anywhere up to a row below what it was asked, and lowering the
   ask would spend that room and change nothing. A write is never asked again. `get_instructions`, the one tool of
   the 74 whose reply is a whole document unless a size is named, is held to one only then.
+- **The reply of every design is one reply, and is held to one size** (since 2026-12-24; interface 8, section 3). Until
+  then each design was given the whole size and nothing held what they came to, so flo2.io refused `graph_report`,
+  `detect_gaps` and `loop_status` over a hub of twelve. The share of the size is not enough alone, for a report has a
+  least size it does not go below. So it is done in two steps, and only on a reply that is over: `ask_for_a_share` asks
+  each design that is over its share again, at the share less what the marks on its ids add, while the clock runs;
+  then `tools::answer::budget::hold_every_design` holds the whole, by leaving out whole fields. A tool that takes no
+  size, a document, and `propagate_from`, whose walk was carried over the hub once, are not asked again.
 - **`host` is told once a call aimed at a member has run on it** (interface 8, section 3), so what it keeps beside
   the store follows an import, as it does for the design a call came to.
 

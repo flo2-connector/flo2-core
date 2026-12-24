@@ -288,6 +288,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | A link into a pinned design is checked before the write begins, so of two faults another may be named first. | No other writer waits while a file is read. | "A link that names" |
 | A pinned design's `loop_status` counts the connection's own calls. | A call is counted where it was made. | "A pinned design's `loop_status`" |
 | A design pinned at a server is not asked for over the network: `not_observed`. | flo2-core makes no network call. | "A pinned design at" |
+| A read of every design of a hub is held to one size: each design has a fair share, and says which fields it leaves out and the call that answers them. reflow2 gives each design the whole size, and the reply can be many times over it. | The owner's word of 2026-12-24: a reply that is too long is refused whole. | "A read of every design of a hub" |
 | A read through a hub has 25 seconds, and no setting of the server changes it. | As for `loop_status`. | "A read through a" |
 | At the end of that time the design being read is stopped and named. reflow2 lets it finish, however long it takes. | One slow member would lose the whole answer. | "When the time of" |
 | `loop_status` on a member counts the connection's calls. | One connection is one caller. | "`loop_status`' `session` on a" |

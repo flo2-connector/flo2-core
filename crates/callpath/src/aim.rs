@@ -20,7 +20,7 @@
 //! `on_member`, `budget_for`, `within_budget`, `noted`, `reply_value`, `view_result`) and `service/tracked.rs` (`serve`,
 //! `route`, `search`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -36,7 +36,10 @@ use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::{Value, json};
 use tools::answer::Answer;
-use tools::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, chars_of, hold_a_merged_search};
+use tools::answer::budget::{
+    DEFAULT_REPLY_BUDGET_CHARS, EVERY_DESIGN_REPLY_CHARS, chars_of, fair_share,
+    hold_a_merged_search, hold_every_design,
+};
 use tools::list::Access;
 use tools::served::{Handler, Tool};
 
@@ -371,6 +374,8 @@ impl Program {
         let mut walks = walks(tool, facts, clock);
         let mut answers = Answers::new(name, members, clock);
         let nothing_passed = BTreeSet::new();
+        // How long each member's reply was before its ids were marked.
+        let mut own_sizes = BTreeMap::new();
         // One design's turn: the call's own signal, raised of itself too when the clock ends. `carried` is what its walk
         // was carried into, or why it has none, which is then its answer.
         let timed = facts.stop.with_time(clock.ends());
@@ -411,6 +416,9 @@ impl Program {
                     let facts = facts.on_a_member(member);
                     match turn(held.design(), facts, &timed, carried) {
                         Some(answer) => {
+                            if let Some(own) = size_of(tool, &answer) {
+                                own_sizes.insert(member.clone(), own);
+                            }
                             let answer = marked(answer, member, &nothing_passed, held.design());
                             answers.answered(member, part(answer));
                         }
@@ -420,7 +428,15 @@ impl Program {
             }
         }
         if name != SEARCH {
-            let (reply, sentence) = answers.by_design();
+            let (mut reply, sentence) = answers.by_design();
+            if let Some(size) = size_of_every_design(tool, call)
+                && chars_of(&reply) > size
+            {
+                self.ask_for_a_share(
+                    &mut reply, size, design, tool, call, facts, trace, clock, &own_sizes,
+                );
+                reply = hold_every_design(reply, size, name);
+            }
             return Ok(of_every_design(reply, &sentence));
         }
         let tracked = call.args.get(TRACKED).and_then(Value::as_bool);
@@ -430,6 +446,76 @@ impl Program {
         let reply = hold_a_merged_search(reply, size.map_or(DEFAULT_REPLY_BUDGET_CHARS, whole));
         let sentence = answers.search_sentence(&reply);
         Ok(of_every_design(reply, &sentence))
+    }
+
+    /// The designs whose replies are over their share of `size` asked again at that share, so that each shortens its own
+    /// reply by its own tool's rules before `hold_every_design` holds the whole. A tool that takes no size, and one whose
+    /// walk was carried over the hub, is not asked again; nor is anything once the clock has ended: what it answered
+    /// first stands, and is held all the same.
+    #[allow(clippy::too_many_arguments)]
+    fn ask_for_a_share(
+        &self,
+        reply: &mut Value,
+        size: usize,
+        design: &OpenDesign,
+        tool: &Tool,
+        call: &Checked,
+        facts: &CallFacts,
+        trace: &mut Trace,
+        clock: Clock,
+        own_sizes: &BTreeMap<String, usize>,
+    ) {
+        if !crate::stages::declares(tool, "budget_chars")
+            || matches!(tool.handler, Handler::ReadsCarried(_))
+        {
+            return;
+        }
+        let whole = chars_of(reply);
+        let Some(parts) = reply["by_design"].as_object_mut() else {
+            return;
+        };
+        if parts.len() < 2 {
+            return;
+        }
+        let sizes: Vec<usize> = parts.values().map(chars_of).collect();
+        let round = whole.saturating_sub(sizes.iter().sum());
+        let share = fair_share(&sizes, size.saturating_sub(round));
+        let stop = facts.stop.with_time(clock.ends());
+        for ((id, part), now) in parts.iter_mut().zip(sizes) {
+            // A refusal and a document are as long as they are, whatever size is asked for.
+            if now <= share || part.get("error").is_some() || part.get("text").is_some() {
+                continue;
+            }
+            if clock.spent() {
+                return;
+            }
+            // The marks on a member's ids are put on after the tool has held its reply, so it is asked for less by them.
+            let own = own_sizes.get(id).copied().unwrap_or(now);
+            let mut again = call.clone();
+            again.general.budget_chars = Some((share * own / now) as u64);
+            let answer = if own_sizes.contains_key(id) {
+                let Ok(held) = facts.finder.find(id, Some(clock.ends())) else {
+                    continue;
+                };
+                let mut facts = facts.on_a_member(id);
+                facts.stop = stop.clone();
+                let answer = self.run_on(held.design(), again, &facts, trace);
+                marked(answer, id, &BTreeSet::new(), held.design())
+            } else {
+                let mut facts = facts.clone();
+                facts.stop = stop.clone();
+                self.run_on(design, again, &facts, trace)
+            };
+            if stop.time_stopped_it() {
+                return;
+            }
+            if let Some(shorter) = answer.ok().and_then(|reply| reply.structured_content)
+                && shorter.is_object()
+                && chars_of(&shorter) < now
+            {
+                *part = shorter;
+            }
+        }
     }
 
     /// `search_design` on the design the call came to, then on each design it pins whose export reads, one after
@@ -679,6 +765,20 @@ fn of_every_design(reply: Value, sentence: &str) -> CallToolResult {
         tools::answer::structured_only()
     ))];
     result
+}
+
+/// The size the reply of every design together is held to: the one the call named, or the one every reply is held to. A
+/// tool that takes no size on one design has one here, for a hub's designs together have no end; and one that
+/// answers a document whole unless a size is named does so here too.
+fn size_of_every_design(tool: &Tool, call: &Checked) -> Option<usize> {
+    let named = call.general.budget_chars.map(whole);
+    match tool.entry.name.as_str() {
+        WHOLE_UNLESS_A_SIZE_IS_NAMED => named,
+        _ if crate::stages::declares(tool, "budget_chars") => {
+            Some(named.unwrap_or(DEFAULT_REPLY_BUDGET_CHARS))
+        }
+        _ => Some(EVERY_DESIGN_REPLY_CHARS),
+    }
 }
 
 fn whole(n: u64) -> usize {
