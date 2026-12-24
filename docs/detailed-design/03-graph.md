@@ -537,8 +537,11 @@ undone back to a mark taken at the start of that write.
   (2026-12-24; for a day it was 96 MiB for each). When what they hold takes more, the design least recently asked is let
   go of first, and answers from the store, the same, until a reading of the whole of it asks again. A design a call is
   reading keeps its place, since letting go of it would free nothing. Where the others are being read and what is left is too
-  little, a design's links alone are held; what it takes whole is remembered, so its records are read again when there is
-  room for all of them, and no other is let go of for nothing. Each piece held
+  little, a design's links alone are held, and where they do not fit either, nothing. What a design takes is remembered, its
+  links and the whole of it, so nothing is read or let go of for what will not fit, and more is read as soon as it does. A
+  design being read has the room it is known to take, so two are not begun where one fits; and links go before the records
+  still being read of another design, which give way, and have the last eighth of the room to themselves: they take less, and
+  to do without them costs a reading more. Each piece held
   carries its own weight and takes it off the count when it is freed: a piece two commits share is counted once, one that
   was written over or deleted no more, and the writes kept for the next reading are counted with the rest.
 - **Disk:** a link is three keys and one value; a record is one key and one value, plus one `id_types` key and one

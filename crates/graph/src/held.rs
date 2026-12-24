@@ -63,6 +63,10 @@ pub(crate) struct Room {
     /// One more each time a design is asked for what it holds: what says which was asked last.
     asks: AtomicU64,
     designs: Mutex<Vec<Weak<Held>>>,
+    /// Taken while it is settled how much of a design is read, so that two are not given the same room.
+    settling: Mutex<()>,
+    /// The bytes of the records now being read, of designs whose reading is not done.
+    records_coming: AtomicUsize,
 }
 
 impl Room {
@@ -78,20 +82,44 @@ impl Room {
             taken: AtomicUsize::new(0),
             asks: AtomicU64::new(0),
             designs: Mutex::default(),
+            settling: Mutex::default(),
+            records_coming: AtomicUsize::new(0),
         })
     }
 
     /// Whether what is held fits, once every design that has to be let go of for `asking` has been: the least recently
     /// asked first, and none that a call is reading, since that would free nothing.
     fn fits(&self, asking: &Held) -> bool {
-        while self.taken.load(Ordering::Relaxed) > self.most {
+        self.fits_in(self.most, asking)
+    }
+
+    /// Whether the records fit that are being read for `asking`. They leave the last of the room to links.
+    fn fits_records(&self, asking: &Held) -> bool {
+        self.fits_in(self.most - self.for_links(), asking)
+    }
+
+    /// The part of the room that no records are read into. With the room full of records, a call that comes for a design
+    /// no other is reading would have not even its links.
+    fn for_links(&self) -> usize {
+        self.most / 8
+    }
+
+    fn fits_in(&self, most: usize, asking: &Held) -> bool {
+        while self.taken.load(Ordering::Relaxed) > most {
             let mut others = self.others(asking);
             others.sort_by_key(|held| held.asked.load(Ordering::Relaxed));
             if !others.iter().any(|held| held.let_go_unless_in_use()) {
-                return self.taken.load(Ordering::Relaxed) <= self.most;
+                return self.taken.load(Ordering::Relaxed) <= most;
             }
         }
         true
+    }
+
+    /// Whether links fit that are being read for `asking`: they go before the records still being read of any design, which
+    /// give way, as [`Room::fits_records`] then says to their reader. Links take less, and to do without them costs more.
+    fn fits_links(&self, asking: &Held) -> bool {
+        let coming = self.records_coming.load(Ordering::Relaxed);
+        self.taken.load(Ordering::Relaxed).saturating_sub(coming) <= self.most || self.fits(asking)
     }
 
     #[cfg(test)]
@@ -99,12 +127,18 @@ impl Room {
         self.taken.load(Ordering::Relaxed)
     }
 
-    /// The most `asking` could take, were every design that no call is reading let go of.
+    /// The most `asking` could take besides, were every design let go of that no call is reading and that is not being
+    /// read from the store. One that is takes what it will when it is done.
     fn left_for(&self, asking: &Held) -> usize {
+        let takes = |held: &Held| {
+            let now = held.count.takes.load(Ordering::Relaxed);
+            let will = held.will_take.load(Ordering::Relaxed);
+            let stays = held.is_in_use() || will > 0;
+            if stays { now.max(will) } else { 0 }
+        };
         let others = self.others(asking);
-        let in_use = others.iter().filter(|held| held.is_in_use());
-        let taken = in_use.map(|held| held.count.takes.load(Ordering::Relaxed));
-        self.most.saturating_sub(taken.sum())
+        let taken = others.iter().map(|held| takes(held)).sum::<usize>() + takes(asking);
+        self.most.saturating_sub(taken)
     }
 
     fn others(&self, asking: &Held) -> Vec<Arc<Held>> {
@@ -119,6 +153,25 @@ impl Room {
 struct Count {
     room: Arc<Room>,
     takes: AtomicUsize,
+    /// The design's count, when this is the count of one reading of it: what is there from other readings, and is freed
+    /// while this one goes on, does not tell how large the design is.
+    of: Option<Arc<Count>>,
+}
+
+impl Count {
+    fn of_a_reading(design: &Arc<Count>) -> Arc<Count> {
+        Arc::new(Count {
+            room: Arc::clone(&design.room),
+            takes: AtomicUsize::new(0),
+            of: Some(Arc::clone(design)),
+        })
+    }
+
+    /// The numbers one piece is on.
+    fn all(&self) -> impl Iterator<Item = &AtomicUsize> {
+        let design = self.of.as_deref().map(|design| &design.takes);
+        [&self.takes, &self.room.taken].into_iter().chain(design)
+    }
 }
 
 /// The bytes one piece takes, on the design's count and the room's for as long as the piece is there.
@@ -129,8 +182,9 @@ struct Weight {
 
 impl Weight {
     fn new(count: &Arc<Count>, bytes: usize) -> Self {
-        count.takes.fetch_add(bytes, Ordering::Relaxed);
-        count.room.taken.fetch_add(bytes, Ordering::Relaxed);
+        for number in count.all() {
+            number.fetch_add(bytes, Ordering::Relaxed);
+        }
         Weight {
             count: Arc::clone(count),
             bytes,
@@ -146,11 +200,9 @@ impl Weight {
 
 impl Drop for Weight {
     fn drop(&mut self) {
-        self.count.takes.fetch_sub(self.bytes, Ordering::Relaxed);
-        self.count
-            .room
-            .taken
-            .fetch_sub(self.bytes, Ordering::Relaxed);
+        for number in self.count.all() {
+            number.fetch_sub(self.bytes, Ordering::Relaxed);
+        }
     }
 }
 
@@ -236,8 +288,12 @@ pub(crate) struct Held {
     count: Arc<Count>,
     /// When it was last asked, by the room's count of asks.
     asked: AtomicU64,
-    /// About how many bytes the whole design takes, held; nothing until it has been read once.
+    /// About how many bytes the design's links take, held, and about how many the whole of it; nothing until it has been
+    /// read once.
+    links: AtomicUsize,
     whole: AtomicUsize,
+    /// What it will take when the reading now under way is done; nothing when there is none.
+    will_take: AtomicUsize,
     /// Whether there is anything to ask for: looked at before any lock is taken.
     holds: AtomicBool,
     /// Taken by the one that reads the design or carries it to a later commit; another that wants it waits, so it is
@@ -255,7 +311,7 @@ struct Now {
     /// The design as of the last commits it was asked at, the earliest first.
     designs: Vec<(u64, Arc<HeldDesign>)>,
     /// What each commit after the earliest of them wrote, or after the one now being read.
-    written: VecDeque<(u64, Arc<Weighed<Written>>)>,
+    written: VecDeque<(u64, Arc<Weighed<OneCommits>>)>,
     /// The commit the design is being read at.
     reading: Option<u64>,
     /// The last commit made since the design was opened.
@@ -264,10 +320,51 @@ struct Now {
     written_since: usize,
 }
 
-/// What one commit wrote.
-struct Written(Vec<WrittenKey>);
+/// How much of a design is held, or is to be.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Much {
+    Nothing,
+    Links,
+    Whole,
+}
 
-impl Weighs for Written {
+/// How much of a design is to be read. The design has its room while this is there.
+struct Settled<'a> {
+    held: &'a Held,
+    much: Much,
+}
+
+impl Drop for Settled<'_> {
+    fn drop(&mut self) {
+        self.held.will_take.store(0, Ordering::Relaxed);
+    }
+}
+
+/// The records being read of one design, on the room's count of them until the reading is done.
+struct RecordsComing<'a> {
+    room: &'a Room,
+    bytes: usize,
+}
+
+impl RecordsComing<'_> {
+    fn are(&mut self, bytes: usize) {
+        let coming = &self.room.records_coming;
+        coming.fetch_add(bytes, Ordering::Relaxed);
+        coming.fetch_sub(self.bytes, Ordering::Relaxed);
+        self.bytes = bytes;
+    }
+}
+
+impl Drop for RecordsComing<'_> {
+    fn drop(&mut self) {
+        self.are(0);
+    }
+}
+
+/// What one commit wrote.
+struct OneCommits(Vec<WrittenKey>);
+
+impl Weighs for OneCommits {
     fn bytes(&self) -> usize {
         let in_each = self.0.iter().map(|(_, key, value)| {
             key.capacity() + value.as_ref().map_or(0, Vec::capacity) + 2 * AROUND
@@ -304,9 +401,12 @@ impl Held {
             count: Arc::new(Count {
                 room: Arc::clone(room),
                 takes: AtomicUsize::new(0),
+                of: None,
             }),
             asked: AtomicU64::new(0),
+            links: AtomicUsize::new(0),
             whole: AtomicUsize::new(0),
+            will_take: AtomicUsize::new(0),
             holds: AtomicBool::new(false),
             making: Mutex::default(),
             now: Mutex::default(),
@@ -346,8 +446,9 @@ impl Held {
         view: &(dyn StoreView + 'static),
     ) -> Option<InUse> {
         let making = lock(&self.making);
+        let settled = self.settle_how_much();
         if let Some(design) = self.carried(layout, commit)
-            && (design.is_whole() || !self.fits_whole())
+            && design.holds() >= settled.much
         {
             return Some(design);
         }
@@ -355,14 +456,15 @@ impl Held {
         if now.latest > commit {
             // An earlier commit than the last is read for the one that asks, and what is held stays as it is.
             drop((now, making));
-            let design = HeldDesign::read(layout, view, self).ok()?;
+            let design = HeldDesign::read(layout, view, self, settled.much).ok()?;
             return Some(self.used(&Arc::new(design)));
         }
         let gone = self.empty(&mut now);
         now.reading = Some(commit);
         drop(now);
         drop(gone);
-        let design = HeldDesign::read(layout, view, self).ok().map(Arc::new);
+        let design = HeldDesign::read(layout, view, self, settled.much);
+        let design = design.ok().map(Arc::new);
         let mut now = lock(&self.now);
         // Unless it was let go of while it was read, by a commit that wrote too much for it to be carried on.
         if now.reading.take() == Some(commit) {
@@ -392,7 +494,7 @@ impl Held {
         let kept = match written {
             Some(written) if !now.designs.is_empty() || now.reading.is_some() => {
                 now.written_since += written.len();
-                let written = Weighed::new(&self.count, Written(written));
+                let written = Weighed::new(&self.count, OneCommits(written));
                 now.written.push_back((commit, Arc::new(written)));
                 true
             }
@@ -456,6 +558,21 @@ impl Held {
         self.count.takes.load(Ordering::Relaxed)
     }
 
+    #[cfg(test)]
+    pub(crate) fn whole(&self) -> usize {
+        self.whole.load(Ordering::Relaxed)
+    }
+
+    /// As if so many bytes were being read of this design, `as_records` or not, while `meanwhile` is done.
+    #[cfg(test)]
+    pub(crate) fn while_reading(&self, bytes: usize, as_records: bool, meanwhile: impl FnOnce()) {
+        let _taken = Weight::new(&self.count, bytes);
+        let room = &self.count.room;
+        let mut coming = RecordsComing { room, bytes: 0 };
+        coming.are(if as_records { bytes } else { 0 });
+        meanwhile();
+    }
+
     fn is_asked(&self) {
         let ask = self.count.room.asks.fetch_add(1, Ordering::Relaxed);
         self.asked.store(ask + 1, Ordering::Relaxed);
@@ -468,11 +585,28 @@ impl Held {
         }
     }
 
-    /// Whether there may be room for the whole design, as far as it is known what that takes: its lists take an eighth more
-    /// while they are read. Asked before any other design is let go of for it, which would be for nothing.
-    fn fits_whole(&self) -> bool {
-        let whole = self.whole.load(Ordering::Relaxed);
-        whole == 0 || whole + whole / 8 <= self.count.room.left_for(self)
+    /// How much of the design there may be room for, as far as it is known what it takes: its lists take an eighth more while
+    /// they are read. Settled before any other design is let go of for it, which would be for nothing. The room is the
+    /// design's for as long as what is given back is there.
+    fn settle_how_much(&self) -> Settled<'_> {
+        let read = |takes: &AtomicUsize| {
+            let takes = takes.load(Ordering::Relaxed);
+            takes + takes / 8
+        };
+        let (links, whole) = (read(&self.links), read(&self.whole));
+        let _one = lock(&self.count.room.settling);
+        let left = self.count.room.left_for(self);
+        let for_links = self.count.room.for_links();
+        let (much, takes) = if whole <= left.saturating_sub(for_links) {
+            (Much::Whole, whole)
+        } else if links <= left {
+            (Much::Links, links)
+        } else {
+            (Much::Nothing, 0)
+        };
+        // One, where it is not known: that the design is being read is.
+        self.will_take.store(takes.max(1), Ordering::Relaxed);
+        Settled { held: self, much }
     }
 
     fn is_in_use(&self) -> bool {
@@ -553,65 +687,97 @@ pub(crate) struct HeldEnd {
 }
 
 impl HeldDesign {
-    /// Everything the view holds that there is room for: the links first, and then the records.
+    /// As `much` of what the view holds as was settled, and as there is room for: the links first, and then the records.
     fn read(
         layout: Layout,
         view: &(dyn StoreView + 'static),
         held: &Held,
+        much: Much,
     ) -> Result<Self, GraphError> {
-        let count = &held.count;
-        // Beside what is there already: a copy an earlier call still reads.
-        let beside = count.takes.load(Ordering::Relaxed);
-        let taken = || count.takes.load(Ordering::Relaxed).saturating_sub(beside);
+        let count = &Count::of_a_reading(&held.count);
+        let room = &held.count.room;
+        let taken = || count.takes.load(Ordering::Relaxed);
         let mut design = HeldDesign {
-            links: Some(HeldLinks::new(count)),
-            records: held.fits_whole().then(|| HeldRecords::new(count)),
+            links: None,
+            records: None,
         };
-        for space in [Space::Links, Space::Records] {
-            if let (Space::Records, None) = (space, &design.records) {
-                break;
-            }
-            let began = taken();
-            let mut stored = 0;
-            let mut items = view.scan_under(space, Vec::new(), true)?;
-            while let Some(item) = items.next() {
-                let (key, value) = item?;
-                let value = value.unwrap_or_default();
-                stored += value.len();
-                design.write(count, layout, space, &key, Some(&value))?;
-                if count.room.fits(held) {
-                    continue;
-                }
-                // What does not fit is let go. The rest is only measured, to know when it will: it takes as much more
-                // than it is stored in as what was read did.
-                let takes = taken();
-                design.records = None;
-                if let Space::Links = space {
-                    design.links = None;
-                }
-                let mut rest = 0;
-                for item in items {
-                    rest += item?.1.map_or(0, |value| value.len());
-                }
-                let more = takes.saturating_sub(began) as f64 / stored.max(1) as f64;
-                let whole = takes + (rest as f64 * more) as usize;
-                held.whole.store(whole, Ordering::Relaxed);
+        if much >= Much::Links {
+            design.links = Some(HeldLinks::new(count));
+            let fits = || room.fits_links(held);
+            if let Some(would_take) = design.fill(layout, view, count, Space::Links, fits)? {
+                design.links = None;
+                held.links.store(would_take, Ordering::Relaxed);
+                // What the records take is not known; at the least, it is not tried before there is as much for them.
+                held.whole.fetch_max(2 * would_take, Ordering::Relaxed);
                 return Ok(design);
             }
-            match (space, &mut design.links, &mut design.records) {
-                (Space::Links, Some(links), _) => links.settle(),
-                (_, _, Some(records)) => records.settle(),
-                _ => {}
-            }
+            design.links.iter_mut().for_each(HeldLinks::settle);
+            held.links.store(taken(), Ordering::Relaxed);
         }
-        if design.is_whole() {
+        if much == Much::Whole {
+            design.records = Some(HeldRecords::new(count));
+            let links = taken();
+            let mut coming = RecordsComing { room, bytes: 0 };
+            let fits = || {
+                coming.are(taken().saturating_sub(links));
+                room.fits_records(held)
+            };
+            if let Some(would_take) = design.fill(layout, view, count, Space::Records, fits)? {
+                design.records = None;
+                held.whole.store(links + would_take, Ordering::Relaxed);
+                return Ok(design);
+            }
+            design.records.iter_mut().for_each(HeldRecords::settle);
             held.whole.store(taken(), Ordering::Relaxed);
         }
         Ok(design)
     }
 
-    fn is_whole(&self) -> bool {
-        self.links.is_some() && self.records.is_some()
+    /// Read one key space from end to end for as long as what is read `fits`. When it does not, the rest is only measured,
+    /// and about how much all of it would take is given back: as much more than it is stored in as what was read took.
+    fn fill(
+        &mut self,
+        layout: Layout,
+        view: &(dyn StoreView + 'static),
+        count: &Arc<Count>,
+        space: Space,
+        mut fits: impl FnMut() -> bool,
+    ) -> Result<Option<usize>, GraphError> {
+        let taken = || count.takes.load(Ordering::Relaxed);
+        let (before, mut stored) = (taken(), 0);
+        let mut items = view.scan_under(space, Vec::new(), true)?;
+        while let Some(item) = items.next() {
+            let (key, value) = item?;
+            let value = value.unwrap_or_default();
+            stored += key.len() + value.len();
+            self.write(count, layout, space, &key, Some(&value))?;
+            if !fits() {
+                let takes = taken().saturating_sub(before);
+                let mut rest = 0;
+                for item in items {
+                    let (key, value) = item?;
+                    rest += key.len() + value.map_or(0, |value| value.len());
+                }
+                // The first of the lists take far more than the rest. Told from those alone, it is told too small and not
+                // too large, which would not be found out: it is tried again when as much as this fits.
+                let more = takes as f64 / stored.max(1) as f64;
+                let more = if rest / 8 > stored {
+                    more.min(1.0)
+                } else {
+                    more
+                };
+                return Ok(Some(takes + (rest as f64 * more) as usize));
+            }
+        }
+        Ok(None)
+    }
+
+    fn holds(&self) -> Much {
+        match (&self.links, &self.records) {
+            (Some(_), Some(_)) => Much::Whole,
+            (Some(_), None) => Much::Links,
+            _ => Much::Nothing,
+        }
     }
 
     /// Put on one key a commit wrote, or take off one it deleted.

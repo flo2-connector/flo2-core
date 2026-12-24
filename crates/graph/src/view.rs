@@ -2097,7 +2097,7 @@ mod tests {
     /// let go of, and it answers as before, from the store, and is read again when a reading of the whole of it asks.
     #[test]
     fn what_all_designs_hold_together_stays_in_one_room() {
-        let most = one_takes() * 7 / 2;
+        let most = one_takes() * 4;
         let room = Room::of(most);
         let designs: Vec<Design> = (0..5).map(|_| in_the_room(&room)).collect();
         let held = || designs.iter().map(|d| d.shared.held.takes() > 0);
@@ -2164,6 +2164,173 @@ mod tests {
             "the first is let go, and the second read"
         );
         assert_eq!(first.shared.held.takes(), 0);
+    }
+
+    /// A view of the store that does something once, as it is first read through.
+    struct AsItIsRead {
+        view: View,
+        does: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    }
+
+    impl std::fmt::Debug for AsItIsRead {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("AsItIsRead")
+        }
+    }
+
+    impl StoreView for AsItIsRead {
+        fn commit_number(&self) -> store::CommitNumber {
+            self.view.inner.store.store().commit_number()
+        }
+        fn get(&self, space: &str, key: &[u8]) -> Result<Option<Vec<u8>>, store::StoreError> {
+            self.view.inner.store.store().get(space, key)
+        }
+        fn get_many(
+            &self,
+            space: &str,
+            keys: &[Vec<u8>],
+        ) -> Result<Vec<Option<Vec<u8>>>, store::StoreError> {
+            self.view.inner.store.store().get_many(space, keys)
+        }
+        fn scan(
+            &self,
+            space: &str,
+            range: store::KeyRange,
+            direction: store::Direction,
+        ) -> Result<store::Scan, store::StoreError> {
+            let does = self.does.lock().unwrap().take();
+            if let Some(does) = does {
+                does();
+            }
+            self.view.inner.store.store().scan(space, range, direction)
+        }
+        fn scan_keys(
+            &self,
+            space: &str,
+            range: store::KeyRange,
+            direction: store::Direction,
+        ) -> Result<store::KeyScan, store::StoreError> {
+            let store = self.view.inner.store.store();
+            store.scan_keys(space, range, direction)
+        }
+        fn count(&self, space: &str, prefix: &[u8]) -> Result<u64, store::StoreError> {
+            self.view.inner.store.store().count(space, prefix)
+        }
+    }
+
+    /// While a design is read whole its room is its own: another that asks meanwhile is not read whole, for one of the two
+    /// would not fit and be read for nothing. And what the design takes is told by that reading alone, though a view of
+    /// what was held before is dropped meanwhile: told too small, it would be read again and again where it does not fit.
+    #[test]
+    fn a_design_being_read_has_its_room_and_weighs_what_it_weighs() {
+        let one = one_takes();
+        let room = Room::of(one * 2);
+        let (first, second) = (in_the_room(&room), Arc::new(in_the_room(&room)));
+        let hold = |design: &Design, store: &(dyn StoreView + 'static)| {
+            let view = design.view();
+            let (layout, commit) = (view.inner.layout, view.inner.commit.get());
+            design.shared.held.hold(layout, commit, store).unwrap()
+        };
+        let of_the_store = |design: &Design| hold(design, design.view().inner.store.store());
+        // The second is being read by a call, so of the first the links alone are held, and what it takes is known.
+        let reading = of_the_store(&second);
+        assert!(reading.records.is_some());
+        let links_alone = of_the_store(&first);
+        assert!(links_alone.records.is_none());
+        let about = first.shared.held.whole();
+        assert!(
+            (one * 3 / 4..one * 5 / 4).contains(&about),
+            "{about} of {one}"
+        );
+        drop(reading);
+        second.shared.held.let_go();
+
+        let asks = Arc::clone(&second);
+        let meanwhile = move || {
+            drop(links_alone);
+            let view = asks.view();
+            view.hold_links();
+            assert!(view.ctx().held.unwrap().records.is_none());
+        };
+        let store = AsItIsRead {
+            view: first.view(),
+            does: Mutex::new(Some(Box::new(meanwhile))),
+        };
+        assert!(hold(&first, &store).records.is_some());
+        assert!(store.does.lock().unwrap().is_none());
+        assert_eq!(first.shared.held.whole(), first.shared.held.takes());
+        assert!(room.taken() <= one * 2);
+        // And once it is read, the room is there for whoever asks.
+        assert!(read_whole(&second));
+
+        // Nor does what is held from before count, when it is still there after.
+        let design = in_the_room(&Room::of(usize::MAX));
+        let before = of_the_store(&design);
+        design.shared.held.let_go();
+        drop(of_the_store(&design));
+        drop(before);
+        assert_eq!(design.shared.held.whole(), design.shared.held.takes());
+    }
+
+    /// However many designs are asked for at once, and whatever they find held, records leave room for links: the last design
+    /// that comes has its links, where all of the room would have gone to those before it.
+    #[test]
+    fn the_last_of_the_room_is_left_to_links() {
+        let one = one_takes();
+        let room = Room::of(one * 2);
+        let designs: Vec<Design> = (0..2).map(|_| in_the_room(&room)).collect();
+        let views: Vec<View> = designs.iter().map(Design::view).collect();
+        let held = views.iter().map(|view| {
+            view.hold_links();
+            let held = view.ctx().held.unwrap();
+            (held.links.is_some(), held.records.is_some())
+        });
+        assert_eq!(held.collect::<Vec<_>>(), [(true, true), (true, false)]);
+        assert!(room.taken() <= one * 2 - one / 8);
+    }
+
+    /// A design is cut short after a few of its links: they take many times what the rest do, and what the design takes is not
+    /// told from them, for it would never be found out.
+    #[test]
+    fn what_a_design_takes_is_not_told_from_its_first_links() {
+        let one = one_takes();
+        let room = Room::of(one * 2);
+        let (first, second) = (in_the_room(&room), in_the_room(&room));
+        first.shared.held.while_reading(one * 2, false, || {
+            second.view().hold_links();
+        });
+        assert!(second.shared.held.whole() < one);
+        assert!(read_whole(&second));
+        assert_eq!(second.shared.held.whole(), second.shared.held.takes());
+    }
+
+    /// Links go before the records still being read of another design, whose reader then gives way. Where the room is taken for
+    /// good they do not fit, and that is not for always: they are read as soon as they do.
+    #[test]
+    fn links_go_before_the_records_another_design_is_still_reading() {
+        let one = one_takes();
+        let room = Room::of(one);
+        let (first, second) = (in_the_room(&room), in_the_room(&room));
+        let has_links = || {
+            let view = second.view();
+            view.hold_links();
+            assert_eq!(every_answer(&view.ctx()), from_the_store(&view));
+            let held = view.ctx().held.unwrap();
+            assert!(held.records.is_none());
+            held.links.is_some()
+        };
+        let most_of_it = one * 3 / 4;
+        first.shared.held.while_reading(most_of_it, true, || {
+            assert!(has_links(), "the records give way");
+        });
+        second.shared.held.let_go();
+        first.shared.held.while_reading(most_of_it, false, || {
+            assert!(!has_links(), "there is no room");
+            assert!(second.shared.held.whole() > one * 3 / 4);
+        });
+        first.shared.held.while_reading(one / 4, false, || {
+            assert!(has_links(), "there is room for them now");
+        });
     }
 
     /// What is held weighs what it holds: what an earlier commit shares with the next is counted once, and what was written
