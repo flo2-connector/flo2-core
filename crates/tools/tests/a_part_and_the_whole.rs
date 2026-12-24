@@ -946,3 +946,157 @@ fn what_is_marked_dropped_no_longer_counts_in_any_report() {
         (&json!(0), &json!(1))
     );
 }
+
+/// An acknowledgement that an accepted decision withdraws silences its finding no longer. A finding has one
+/// acknowledging id, so a second acknowledgement is refused while the first is withdrawn, in a check of the arguments
+/// as in the write, and nothing is written; once the withdrawal is taken back on the record, the finding is
+/// acknowledged.
+#[test]
+fn a_withdrawn_acknowledgement_silences_nothing_and_a_second_is_refused_until_it_is_taken_back() {
+    let open = three_pumps();
+    let asked = |id: &str| {
+        let items = report(&open, "detect_gaps")["items"].clone();
+        let mut ids = items
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|g| g["id"].as_str().unwrap().to_string());
+        ids.any(|g| g == id)
+    };
+    let first = report(&open, "detect_gaps")["items"][0].clone();
+    let gap = first["id"].as_str().unwrap().to_string();
+    let acknowledge = |more: Value| {
+        let mut args = json!({"gaps": [{"gap_id": gap, "approver": "who:ann", "affected_ids": first["affected_ids"],
+            "reason": "It is as we want it."}]});
+        for (k, v) in more.as_object().unwrap() {
+            args[k] = v.clone();
+        }
+        replay::call(&open, "acknowledge_gaps", &args).answer
+    };
+    let made = acknowledge(json!({})).unwrap();
+    assert!(!asked(&gap), "{made}");
+    let ack = gap.replacen("gap:", "decision:ack:", 1);
+    ask(
+        &open,
+        "add_decision",
+        json!({"id": "dec:look-again", "name": "Look again", "decision": "It is not as we want it.",
+               "rationale": "The valve leaks.", "status": "accepted", "approver": "who:ann", "kind": "choice"}),
+    );
+    ask(
+        &open,
+        "create_edge",
+        json!({"edge_type": "OBSOLETES", "from_id": "dec:look-again", "to_id": ack}),
+    );
+    assert!(asked(&gap), "what silenced it was withdrawn");
+
+    let held = || ask(&open, "get_node", json!({"id": ack}));
+    let before = held();
+    for more in [json!({}), json!({"check_only": true})] {
+        let said = match acknowledge(more.clone()) {
+            Ok(reply) => reply.to_string(),
+            Err(words) => words,
+        };
+        for word in [
+            ack.as_str(),
+            "dec:look-again",
+            "NOT recorded",
+            "set_decision_status",
+        ] {
+            assert!(said.contains(word), "{more}: {word} is not in {said}");
+        }
+    }
+    assert_eq!(held(), before);
+    assert!(asked(&gap));
+
+    ask(
+        &open,
+        "set_decision_status",
+        json!({"decision_id": "dec:look-again", "status": "superseded", "approver": "who:ann"}),
+    );
+    assert!(!asked(&gap), "the first stands again");
+    acknowledge(json!({})).unwrap();
+    assert!(!asked(&gap));
+}
+
+/// The part a function is allocated to is withdrawn, and the function was built and checked by what the part's file and
+/// check say: the need no longer reads delivered, and every report names the part.
+#[test]
+fn a_withdrawn_part_is_said_to_be_why_the_need_is_not_delivered() {
+    let open = three_pumps();
+    let make = |record_type: &str, id: &str, more: Value| {
+        let mut props = more;
+        props["name"] = id.into();
+        let node = json!({"node_type": record_type, "id": id, "props": props});
+        ask(&open, "create_nodes", json!({"nodes": [node]}));
+    };
+    let link = |t: &str, from: &str, to: &str, more: Value| {
+        let mut args = json!({"edge_type": t, "from_id": from, "to_id": to});
+        if more.as_object().is_some_and(|m| !m.is_empty()) {
+            args["props"] = more;
+        }
+        ask(&open, "create_edge", args);
+    };
+    make(
+        "Requirement",
+        "req:flow",
+        json!({"statement": "Water flows."}),
+    );
+    make(
+        "Capability",
+        "cap:flow",
+        json!({"description": "It moves water."}),
+    );
+    make(
+        "Component",
+        "comp:rig",
+        json!({"purpose": "Holds the pumps."}),
+    );
+    make(
+        "Artifact",
+        "art:rig",
+        json!({"location": "rig.txt", "artifact_type": "document"}),
+    );
+    make(
+        "Verification",
+        "ver:rig",
+        json!({"status": "passing", "method": "test"}),
+    );
+    link(
+        "SATISFIES",
+        "cap:flow",
+        "req:flow",
+        json!({"coverage": "full"}),
+    );
+    link("ALLOCATED_TO", "cap:flow", "comp:rig", json!({}));
+    link("REALIZES", "art:rig", "comp:rig", json!({}));
+    link("VERIFIES", "ver:rig", "cap:flow", json!({}));
+    let of = |tool: &str| report(&open, tool)["delivery_standing"]["withdrawn"].clone();
+    let whole = ["detect_gaps", "graph_report"];
+    for tool in whole {
+        assert_eq!(of(tool), Value::Null, "{tool}");
+    }
+    ask(
+        &open,
+        "add_decision",
+        json!({"id": "dec:no-rig", "name": "No rig", "decision": "The rig goes.", "rationale": "It rusts.",
+               "status": "accepted", "approver": "who:ann", "kind": "choice"}),
+    );
+    link("OBSOLETES", "dec:no-rig", "comp:rig", json!({}));
+    for tool in whole {
+        let said = of(tool);
+        assert_eq!(said["count"], 1, "{tool}: {said}");
+        assert_eq!(said["items"][0]["requirement_id"], "req:flow", "{tool}");
+        assert_eq!(
+            said["items"][0]["withdrawn_parts"],
+            json!(["comp:rig"]),
+            "{tool}"
+        );
+        assert!(
+            said["say"]
+                .as_str()
+                .unwrap()
+                .contains("the file or the part"),
+            "{tool}"
+        );
+    }
+}

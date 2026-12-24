@@ -25,9 +25,9 @@ pub enum SharedResult {
     ReasoningOnly,
 }
 
-/// How many records of each kind the checks compare against: reflow2's `Population`. A requirement, a function, a file
-/// or a check that is withdrawn, and a requirement that is dropped, is not counted (the owner's word of 2026-12-23);
-/// reflow2's `count_nodes` counts every record.
+/// How many records of each kind the checks compare against: reflow2's `Population`. A record that is withdrawn, and a
+/// requirement that is dropped, is not counted (the owner's word of 2026-12-23); reflow2's `count_nodes` counts every
+/// record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Population {
     /// Requirements.
@@ -57,6 +57,7 @@ pub struct Population {
 pub struct Shared {
     population: OnceLock<Population>,
     reasoning_only: OnceLock<bool>,
+    not_wanted: OnceLock<BTreeMap<&'static str, u64>>,
     index: OnceLock<BTreeMap<String, String>>,
 }
 
@@ -76,16 +77,8 @@ impl Shared {
             return Ok(*p);
         }
         let reasoning_only = self.reasoning_only(view, views)?;
-        let not_wanted = Stands::of(view, Some(views)).how_many_not_wanted(&[
-            names::record::REQUIREMENT,
-            names::record::CAPABILITY,
-            names::record::ARTIFACT,
-            names::record::VERIFICATION,
-        ])?;
-        let count = |t: &str| -> Result<u64, ChecksError> {
-            let not_wanted = not_wanted.get(t).copied().unwrap_or(0);
-            Ok(views.count(Count::Records(t))?.saturating_sub(not_wanted))
-        };
+        let not_wanted = self.not_wanted(view, views)?;
+        let count = |t: &'static str| how_many(views, not_wanted, t);
         let p = Population {
             requirements: count(names::record::REQUIREMENT)?,
             capabilities: count(names::record::CAPABILITY)?,
@@ -101,6 +94,32 @@ impl Shared {
             reasoning_only,
         };
         Ok(*self.population.get_or_init(|| p))
+    }
+
+    /// How many records of each of the types a design is compared by are wanted by nobody, counted once a run.
+    pub(crate) fn not_wanted(
+        &self,
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<&BTreeMap<&'static str, u64>, ChecksError> {
+        if let Some(n) = self.not_wanted.get() {
+            return Ok(n);
+        }
+        let n = Stands::of(view, Some(views)).how_many_not_wanted(&[
+            names::record::REQUIREMENT,
+            names::record::CAPABILITY,
+            names::record::ARTIFACT,
+            names::record::VERIFICATION,
+            names::record::COMPONENT,
+            names::record::INTERFACE,
+            names::record::FLOW,
+            names::record::RELEASE,
+            names::record::ENVIRONMENT,
+            names::record::RESOURCE,
+            names::record::DESIGN_RULE,
+            names::record::INFERENCE,
+        ])?;
+        Ok(self.not_wanted.get_or_init(|| n))
     }
 
     /// The type of every record, by id (reflow2's `node_type_index`): one pass over every record of every type the
@@ -132,7 +151,7 @@ impl Shared {
         if let Some(r) = self.reasoning_only.get() {
             return Ok(*r);
         }
-        let r = is_a_reasoning_design(view, views)?;
+        let r = is_a_reasoning_design(view, views, self.not_wanted(view, views)?)?;
         Ok(*self.reasoning_only.get_or_init(|| r))
     }
 }
@@ -175,6 +194,22 @@ pub fn takes_part_in_reasoning(view: &dyn Reader, id: &str) -> Result<bool, Chec
         .is_some())
 }
 
+/// [`takes_part_in_reasoning`], of the steps that no accepted decision has withdrawn.
+pub(crate) fn takes_part_in_a_step_that_stands(
+    stands: Stands<'_>,
+    id: &str,
+) -> Result<bool, ChecksError> {
+    if !stands
+        .far_ends(id, names::link::CONCLUDES)?
+        .stand
+        .is_empty()
+    {
+        return Ok(true);
+    }
+    let steps = stands.near_ends(id, names::link::PREMISE_OF)?;
+    Ok(!steps.stand.is_empty())
+}
+
 /// Whether a record says of itself that it is a statement of a line of reasoning: a `statement_kind`, or
 /// `taken_as_given`.
 pub fn is_a_statement(properties: &Properties) -> bool {
@@ -198,22 +233,29 @@ pub(crate) fn names_a_line_of_reasoning(domain: &str) -> bool {
         })
 }
 
-fn is_a_reasoning_design(view: &dyn Reader, views: &dyn Kept) -> Result<bool, ChecksError> {
-    let count = |t: &str| views.count(Count::Records(t));
-    if count(names::record::INFERENCE)? == 0
-        || count(names::record::COMPONENT)? > 0
-        || count(names::record::FLOW)? > 0
+/// How many records of the type are wanted, of what `not_wanted` counts.
+fn how_many(
+    views: &dyn Kept,
+    not_wanted: &BTreeMap<&'static str, u64>,
+    t: &'static str,
+) -> Result<u64, ChecksError> {
+    let not_wanted = not_wanted.get(t).copied().unwrap_or(0);
+    Ok(views.count(Count::Records(t))?.saturating_sub(not_wanted))
+}
+
+/// What was withdrawn is no step of reasoning, and nothing to build.
+fn is_a_reasoning_design(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    not_wanted: &BTreeMap<&'static str, u64>,
+) -> Result<bool, ChecksError> {
+    let how_many = |t: &'static str| how_many(views, not_wanted, t);
+    if how_many(names::record::INFERENCE)? == 0
+        || how_many(names::record::COMPONENT)? > 0
+        || how_many(names::record::FLOW)? > 0
+        || how_many(names::record::CAPABILITY)? > 0
     {
         return Ok(false);
-    }
-    // A withdrawn function is nothing to build. How many there are is asked only where there is one at all.
-    let functions = count(names::record::CAPABILITY)?;
-    if functions > 0 {
-        let capability = names::record::CAPABILITY;
-        let not_wanted = Stands::of(view, Some(views)).how_many_not_wanted(&[capability])?;
-        if functions > not_wanted.get(capability).copied().unwrap_or(0) {
-            return Ok(false);
-        }
     }
     if every_live_requirement_takes_part(view, views)? {
         return Ok(true);
@@ -237,10 +279,11 @@ fn every_live_requirement_takes_part(
     view: &dyn Reader,
     views: &dyn Kept,
 ) -> Result<bool, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut any = false;
     for r in live_records(view, views, names::record::REQUIREMENT)? {
         any = true;
-        if is_a_statement(&r.properties) || takes_part_in_reasoning(view, &r.id)? {
+        if is_a_statement(&r.properties) || takes_part_in_a_step_that_stands(stands, &r.id)? {
             continue;
         }
         let mut joined = false;
@@ -252,7 +295,7 @@ fn every_live_requirement_takes_part(
             others.push(l?.to);
         }
         for other in others {
-            if takes_part_in_reasoning(view, &other)? {
+            if takes_part_in_a_step_that_stands(stands, &other)? {
                 joined = true;
                 break;
             }

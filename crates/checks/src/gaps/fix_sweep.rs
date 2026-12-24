@@ -11,16 +11,19 @@ use schema::names;
 use std::collections::BTreeSet;
 
 use super::common::{into, name_of, out_of, record_by_id, text};
+use super::stands::Stands;
 use crate::check::ChecksError;
 use graph::{Link, Reader, Record};
 use views::Kept;
 
-/// Whether a finding is closed: a `valid_to`, or an INVALIDATES link from anything (reflow2's `finding_is_closed`).
-pub(crate) fn finding_is_closed(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError> {
+/// Whether a finding is closed: a `valid_to`, or an INVALIDATES link from anything (reflow2's `finding_is_closed`) that
+/// was not itself withdrawn (the owner's word of 2026-12-23).
+pub(crate) fn finding_is_closed(stands: Stands<'_>, fact: &Record) -> Result<bool, ChecksError> {
     if text(&fact.properties, "valid_to").is_some_and(|s| !s.is_empty()) {
         return Ok(true);
     }
-    Ok(!into(view, &fact.id, names::link::INVALIDATES)?.is_empty())
+    let closed_by = stands.far_ends(&fact.id, names::link::INVALIDATES)?;
+    Ok(!closed_by.stand.is_empty())
 }
 
 /// Whether a link still asserts what it says: not refuted, and not marked spurious (reflow2's `asserts_a_link`).
@@ -401,7 +404,11 @@ pub(super) fn changes_that_may_have_fixed(
         for file in shared {
             for l in into(view, &file, names::link::CHANGED)? {
                 let id = l.from;
-                if seen.contains(&id) || introduced.contains(&id) || !is_change(&id)? {
+                if seen.contains(&id)
+                    || introduced.contains(&id)
+                    || !is_change(&id)?
+                    || views.is_withdrawn(&id)?
+                {
                     continue;
                 }
                 let Some(c) = fix_candidate(view, &id, FixLink::ChangedTheSubject)? else {

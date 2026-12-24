@@ -6,13 +6,13 @@
 //! `open_follow_ups`), with its words. Every TemporalFact is read, as reflow2's scan reads them, a withdrawn one
 //! included.
 
-use graph::Reader;
 use schema::names;
 use serde::Serialize;
 
 use crate::ChecksError;
 use crate::gaps::common::text;
 use crate::gaps::fix_sweep::finding_is_closed;
+use crate::gaps::stands::Stands;
 
 /// The `fact_type` every follow-up carries, bare or tagged.
 pub(crate) const FOLLOW_UP_FACT_TYPE: &str = "follow_up";
@@ -69,17 +69,22 @@ fn settle_toward(tag: Option<&str>) -> String {
     }
 }
 
-/// The open follow-ups, oldest first, then by id.
-pub(crate) fn open_follow_ups(view: &dyn Reader) -> Result<Vec<FollowUp>, ChecksError> {
+/// The open follow-ups, oldest first, then by id: none that an accepted decision has withdrawn (the owner's word of
+/// 2026-12-23). One recorded against a record that was withdrawn stays: it is a person's own sentence, and what becomes
+/// of it is theirs to say.
+pub(crate) fn open_follow_ups(stands: Stands<'_>) -> Result<Vec<FollowUp>, ChecksError> {
     let mut out = Vec::new();
-    for n in view.records_of_type(names::record::TEMPORAL_FACT)? {
+    for n in stands
+        .view()
+        .records_of_type(names::record::TEMPORAL_FACT)?
+    {
         let n = n?;
         let prop = |k: &str| text(&n.properties, k).map(str::to_string);
         let fact_type = prop("fact_type").unwrap_or_default();
         let Some(tag) = follow_up_tag(&fact_type) else {
             continue;
         };
-        if finding_is_closed(view, &n)? {
+        if finding_is_closed(stands, &n)? || stands.is_withdrawn(&n.id)? {
             continue;
         }
         out.push(FollowUp {

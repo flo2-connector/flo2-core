@@ -628,18 +628,20 @@ fn what_a_write_reads_for_one_function_is_a_fixed_few_asks() {
     assert_eq!(design.counter().get(ReadKind::RecordsByProperty), 0);
     assert_eq!(design.counter().total(), 4);
 
-    // Under an open deferral: the index answers the marker, and the links that would invalidate it are asked.
+    // Under an open deferral: the index answers the marker, and the links that would invalidate or withdraw it are
+    // asked.
     let design = the_design();
     assert_eq!(one(&design, "cap:deferred"), 0);
     assert_eq!(design.counter().get(ReadKind::Record), 1);
-    assert_eq!(design.counter().get(ReadKind::LinksIn), 2);
+    assert_eq!(design.counter().get(ReadKind::LinksIn), 3);
     assert_eq!(design.counter().get(ReadKind::RecordsByProperty), 1);
-    assert_eq!(design.counter().total(), 5);
+    assert_eq!(design.counter().total(), 6);
 
-    // Acknowledged: as for a function nothing sets aside, and the last read finds the decision.
+    // Acknowledged: as for a function nothing sets aside; the last read finds the decision, and what withdraws it is
+    // asked.
     let design = the_design();
     assert_eq!(one(&design, "cap:acknowledged"), 0);
-    assert_eq!(design.counter().total(), 5);
+    assert_eq!(design.counter().total(), 6);
 
     // An id that has a space at an end is never a deferral's subject as a run reads one: the index is not asked.
     let design = the_design();

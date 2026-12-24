@@ -62,7 +62,7 @@ use crate::ChecksError;
 use crate::finding::{acknowledgement_id, is_an_acknowledgement};
 use crate::gaps::common::text;
 use crate::gaps::stands::Stands;
-use crate::run::{Until, acknowledgement_and_whether_held};
+use crate::run::{Until, acknowledgement_and_items_read};
 
 /// One item that has not answered since the words of the source it stands behind last changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -412,14 +412,15 @@ impl<'a> Walk<'a> {
         Ok(Some(ended))
     }
 
-    /// Whether an accepted acknowledgement is recorded under `gap_id`: one record read. `None` when the allowance
+    /// Whether an accepted acknowledgement that stands is recorded under `gap_id`: one record read, and what withdrew
+    /// it. `None` when the allowance
     /// would not pay for asking.
     fn is_answered_in_words(&mut self, gap_id: &str) -> Result<Option<bool>, ChecksError> {
         if !self.affords(1) {
             return Ok(None);
         }
-        let (accepted, held) = acknowledgement_and_whether_held(self.view, gap_id)?;
-        self.spent(usize::from(held));
+        let (accepted, items_read) = acknowledgement_and_items_read(self.view, gap_id)?;
+        self.spent(items_read);
         Ok(Some(accepted.is_some()))
     }
 

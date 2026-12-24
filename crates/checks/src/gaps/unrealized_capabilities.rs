@@ -7,7 +7,7 @@
 
 use schema::names;
 
-use super::common::{name_of, out_of, text};
+use super::common::{name_of, text};
 use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
@@ -40,9 +40,9 @@ impl Check for UnrealizedCapabilities {
         let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
-            let mut withdrawn = Vec::new();
-            if stands.is_built_but_for(&cap.id, &mut withdrawn)?
-                || a_component_says_it_is_built(view, &cap.id)?
+            let (mut withdrawn, mut parts) = (Vec::new(), Vec::new());
+            if stands.is_built_but_for(&cap.id, &mut withdrawn, &mut parts)?
+                || a_component_says_it_is_built(stands, &cap.id)?
             {
                 continue;
             }
@@ -58,7 +58,7 @@ impl Check for UnrealizedCapabilities {
                 format!(
                     "Capability '{}' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to{}; project has {} artifact(s).",
                     cap.id,
-                    match withdrawn.len() {
+                    match withdrawn.len() + parts.len() {
                         0 => String::new(),
                         n => format!(", but for {n} that an accepted decision withdrew"),
                     },
@@ -70,11 +70,14 @@ impl Check for UnrealizedCapabilities {
     }
 }
 
-/// Whether a component the capability is allocated to says it is built, `realized` or `verified` (reflow2's
-/// `owner_claims_built`).
-fn a_component_says_it_is_built(view: &dyn graph::Reader, cap: &str) -> Result<bool, ChecksError> {
-    for a in out_of(view, cap, names::link::ALLOCATED_TO)? {
-        if let Some(c) = view.record(names::record::COMPONENT, &a.to)?
+/// Whether a component that stands and the capability is allocated to says it is built, `realized` or `verified`
+/// (reflow2's `owner_claims_built`).
+pub(crate) fn a_component_says_it_is_built(
+    stands: Stands<'_>,
+    cap: &str,
+) -> Result<bool, ChecksError> {
+    for part in stands.near_ends(cap, names::link::ALLOCATED_TO)?.stand {
+        if let Some(c) = stands.view().record(names::record::COMPONENT, &part)?
             && matches!(text(&c.properties, "status"), Some("realized" | "verified"))
         {
             return Ok(true);

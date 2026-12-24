@@ -9,7 +9,6 @@
 //! write's reply holds read them the same way. The id of the finding for one function is [`finding_for`], for the
 //! same reason: an acknowledgement is found by it.
 
-use graph::Reader;
 use schema::names;
 
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -18,6 +17,7 @@ use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 
 use super::common::name_of;
+use super::stands::{Stands, that_stands};
 
 /// The record types whose presence makes the check ask: a design that holds a component or a flow.
 pub(crate) const PARTS: [&str; 2] = [names::record::COMPONENT, names::record::FLOW];
@@ -25,23 +25,28 @@ pub(crate) const PARTS: [&str; 2] = [names::record::COMPONENT, names::record::FL
 /// The link types that say a part provides a function: allocated to a component, or a step of a flow.
 pub(crate) const PROVIDED_BY: [&str; 2] = [names::link::ALLOCATED_TO, names::link::PART_OF_FLOW];
 
-/// Whether no part provides a function: no ALLOCATED_TO link and no PART_OF_FLOW link runs out of it. At most two
-/// narrow asks, each stopped at the first link. It reads the links and nothing of what they end at, as reflow2's
-/// check does.
+/// Whether no part provides a function: no ALLOCATED_TO link and no PART_OF_FLOW link runs out of it to a part that
+/// stands. At most two narrow asks, each stopped at the first such part, and of a part only whether an accepted
+/// decision has withdrawn it: a withdrawn part provides nothing (the owner's word of 2026-12-23), where reflow2's
+/// check reads the links and nothing of what they end at.
+///
+/// When none does, the parts that did and were withdrawn are in `withdrawn`.
 pub(crate) fn provided_by_no_part(
-    view: &dyn Reader,
+    stands: Stands<'_>,
     capability_id: &str,
+    withdrawn: &mut Vec<String>,
 ) -> Result<bool, ChecksError> {
+    let mut gone = Vec::new();
     for link_type in PROVIDED_BY {
-        if view
-            .links_out(capability_id, Some(link_type))?
-            .next()
-            .transpose()?
-            .is_some()
-        {
-            return Ok(false);
+        for link in stands.view().links_out(capability_id, Some(link_type))? {
+            let part = link?.to;
+            if !stands.is_withdrawn(&part)? {
+                return Ok(false);
+            }
+            gone.push(part);
         }
     }
+    withdrawn.append(&mut gone);
     Ok(true)
 }
 
@@ -50,17 +55,15 @@ pub(crate) fn asks_on(components: u64, flows: u64) -> bool {
     components > 0 || flows > 0
 }
 
-/// Whether the design holds a component or a flow, which is [`asks_on`] read without a count: at most one record of
-/// each of the two types is read, the first under its type.
-pub(crate) fn holds_a_part(view: &dyn Reader) -> Result<bool, ChecksError> {
+/// Whether the design holds a component or a flow that stands, which is [`asks_on`] read without a count: of each of
+/// the two types the records are read up to the first that no accepted decision has withdrawn, which is the first
+/// under its type wherever that one stands.
+pub(crate) fn holds_a_part(stands: Stands<'_>) -> Result<bool, ChecksError> {
     for record_type in PARTS {
-        if view
-            .records_of_type(record_type)?
-            .next()
-            .transpose()?
-            .is_some()
-        {
-            return Ok(true);
+        for part in stands.view().records_of_type(record_type)? {
+            if !stands.is_withdrawn(&part?.id)? {
+                return Ok(true);
+            }
         }
     }
     Ok(false)
@@ -98,9 +101,11 @@ impl Check for UnallocatedCapabilities {
         if !asks_on(pop.components, pop.flows) {
             return Ok(Ran::Findings(Vec::new()));
         }
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
-            if !provided_by_no_part(view, &cap.id)? {
+            let mut withdrawn = Vec::new();
+            if !provided_by_no_part(stands, &cap.id, &mut withdrawn)? {
                 continue;
             }
             let name = name_of(&cap);
@@ -115,8 +120,11 @@ impl Check for UnallocatedCapabilities {
                 vec![cap.id.clone()],
                 2,
                 format!(
-                    "Capability '{}' has 0 outgoing ALLOCATED_TO and 0 PART_OF_FLOW; project has {} component(s) and {} flow(s).",
-                    cap.id, pop.components, pop.flows
+                    "Capability '{}' has 0 outgoing ALLOCATED_TO and 0 PART_OF_FLOW{}; project has {} component(s) and {} flow(s).",
+                    cap.id,
+                    that_stands(withdrawn.len()),
+                    pop.components,
+                    pop.flows
                 ),
             ));
         }

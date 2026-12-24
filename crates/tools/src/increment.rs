@@ -380,6 +380,9 @@ fn ask(epoch: &str) -> String {
 fn not_taken(id: &str, reads: &NotOpen) -> String {
     let why = match reads {
         NotOpen::Gone => format!("'{id}' names no increment of this design."),
+        NotOpen::Withdrawn => format!(
+            "'{id}' was withdrawn by an accepted decision, and only an open increment is worked on."
+        ),
         NotOpen::Reads(status) => {
             format!("'{id}' reads `{status}`, and only an open increment (`planned`) is worked on.")
         }
@@ -392,6 +395,7 @@ fn not_taken(id: &str, reads: &NotOpen) -> String {
 pub(crate) fn no_longer(id: &str, reads: &NotOpen) -> String {
     let what = match reads {
         NotOpen::Gone => "is no longer in the design".to_string(),
+        NotOpen::Withdrawn => "was withdrawn by an accepted decision".to_string(),
         NotOpen::Reads(status) => format!("reads `{status}` now"),
     };
     format!(

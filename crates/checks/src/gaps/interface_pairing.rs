@@ -3,7 +3,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_interface_pairing`), with its words and severities.
 
-use super::common::{into, name_of, text};
+use super::common::{name_of, text};
+use super::stands::{Stands, that_stands_of};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -35,13 +36,16 @@ impl Check for InterfacePairing {
         if reading.shared.population(view, views)?.interfaces == 0 {
             return Ok(Ran::Findings(Vec::new()));
         }
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for iface in live_records(view, views, names::record::INTERFACE)? {
             if text(&iface.properties, "designation") == Some("required") {
                 continue;
             }
-            let providers = into(view, &iface.id, names::link::PROVIDES)?.len();
-            let consumers = into(view, &iface.id, names::link::CONSUMES)?.len();
+            // A withdrawn part supplies nothing and relies on nothing (the owner's word of 2026-12-23).
+            let provided = stands.far_ends(&iface.id, names::link::PROVIDES)?;
+            let consumed = stands.far_ends(&iface.id, names::link::CONSUMES)?;
+            let (providers, consumers) = (provided.stand.len(), consumed.stand.len());
             let name = name_of(&iface);
             if providers == 0 && consumers > 0 {
                 found.push(Finding::new(
@@ -55,8 +59,9 @@ impl Check for InterfacePairing {
                     vec![iface.id.clone()],
                     3,
                     format!(
-                        "Interface '{}' has 0 incoming PROVIDES and {consumers} incoming CONSUMES.",
-                        iface.id
+                        "Interface '{}' has 0 incoming PROVIDES{} and {consumers} incoming CONSUMES.",
+                        iface.id,
+                        that_stands_of(&provided)
                     ),
                 ));
             } else if consumers == 0 && providers > 0 {
@@ -71,8 +76,9 @@ impl Check for InterfacePairing {
                     vec![iface.id.clone()],
                     2,
                     format!(
-                        "Interface '{}' has {providers} incoming PROVIDES and 0 incoming CONSUMES.",
-                        iface.id
+                        "Interface '{}' has {providers} incoming PROVIDES and 0 incoming CONSUMES{}.",
+                        iface.id,
+                        that_stands_of(&consumed)
                     ),
                 ));
             }

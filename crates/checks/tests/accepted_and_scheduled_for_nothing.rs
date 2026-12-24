@@ -520,11 +520,13 @@ fn what_a_write_reads_for_one_record_is_a_fixed_few_asks() {
     assert_eq!(one(&design, "Requirement", "req:held"), 0);
     assert_eq!(design.counter().total(), 2);
 
-    // A record scheduled for a moment that is not among the open increments in hand: that moment is read, once.
+    // A record scheduled for a moment that is not among the open increments in hand: that moment is read, once, and
+    // what withdraws it.
     let design = the_design();
     assert_eq!(one(&design, "Requirement", "req:held-deferred"), 0);
     assert_eq!(design.counter().get(ReadKind::RecordById), 1);
-    assert_eq!(design.counter().total(), 3);
+    assert_eq!(design.counter().get(ReadKind::LinksIn), 1);
+    assert_eq!(design.counter().total(), 4);
 
     // A record that is not accepted, and a decision that is not an idea: the record, and nothing more.
     for (record_type, id) in [

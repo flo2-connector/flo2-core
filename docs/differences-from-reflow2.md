@@ -54,7 +54,10 @@ increment no longer waits for it. A need that reads as it does for a withdrawal 
 reads the same way, and a report that says why says `dropped`; marked back to another status, it counts again. The
 same holds where a report is about something else: what is withdrawn or dropped is in no list and no total, adds
 nothing to a budget, breaks nothing, and governs, answers and asks for nothing. So **a function whose every need was
-withdrawn or dropped reads as one nothing asks for**. (The owner's word of 2026-12-23, after flo2-core was accepted.)
+withdrawn or dropped reads as one nothing asks for**, and **a function whose only component was withdrawn reads as one
+no component provides**. It holds for a record of any type: a component, an interface, an increment, a finding, a
+release. A withdrawn acknowledgement no longer silences its finding, and a second one is refused, with the decision to
+take back first. (The owner's word of 2026-12-23, after flo2-core was accepted.)
 
 **`loop_status` looks at the design alone.** It does not measure files on disk, nor say whether a saved copy is
 behind, and no copy is kept beside the store. `reconcile_artifacts` is told what was seen; reflow2, holding the
@@ -173,6 +176,8 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | A requirement, a piece of a split, a check, a file or an item of an increment that an accepted decision has withdrawn counts in no report and no check, and the reports say so where that is why something reads as it does. | The owner's word of 2026-12-23. In reflow2 some reports leave each out and the others count it. | "Whatever else an accepted" |
 | A requirement marked `dropped` reads in every report and check as one an accepted decision has withdrawn, and a report that says why says `dropped`. | The owner's word of 2026-12-23. In reflow2 some reports leave it out and the others count it. | "A requirement whose `status` reads `dropped`" |
 | What is withdrawn or dropped counts for nothing where a report is about something else than delivery either: in no list, count, budget, breach or defect, and as nothing that governs, answers or asks for another record. | The owner's word of 2026-12-23. In reflow2 a list can name more than its own total, a withdrawn ruling still parks, and a withdrawn part still adds to a budget. | "What is withdrawn, and" |
+| A record of any other type that an accepted decision has withdrawn counts in no report and no check: a component, an interface, a flow, a release, an environment, an increment, a finding, a divergence, a reading, a step of reasoning, a contributor. A function whose only component was withdrawn reads as one no component provides. | The owner's word of 2026-12-23. In reflow2 each still counts, a withdrawn increment is still open, and a withdrawn deferral still sets its subject aside. | "Whatever other type an" |
+| An acknowledgement that was withdrawn no longer silences its finding, and a second acknowledgement of the finding is refused until the withdrawal is taken back. | The owner's word of 2026-12-23. In reflow2 the finding stays silenced, and the second is written over the first. | "An acknowledgement that an" |
 | An increment's reading of what is delivered, and every other one, takes a function that covers a part, or is only promised, as `graph_report` does: it does not deliver the requirement. | The owner's word of 2026-12-23. In reflow2 one report says so and the others do not. | "`arrival_delta`, the open increments" |
 | A file whose only link is to its author is found to serve nothing. reflow2 counts that link as one that says what the file is for. | The owner's word of 2026-12-23. Records of other types are read as in reflow2. | "A file is found" |
 | An import keeps what it replaces, in a snapshot as every other write does, and names the records in `prior_state_preserved`. reflow2 keeps the earlier words nowhere. | The owner's word of 2026-12-23. | "An import over a" |

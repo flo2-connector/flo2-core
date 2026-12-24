@@ -23,16 +23,16 @@ use schema::names;
 pub(crate) struct DecisionOvertakenByPromotion;
 
 /// Whether a finding has arrived: closed, answered by a change or an accepted decision, or led on to a decision, a
-/// change or a requirement (reflow2's `finding_arrival`). A decision or a requirement that was withdrawn or dropped
-/// answers nothing and is nothing it led to.
+/// change or a requirement (reflow2's `finding_arrival`). What was withdrawn or dropped answers nothing and is
+/// nothing it led to.
 pub(crate) fn finding_arrived(stands: Stands<'_>, fact: &Record) -> Result<bool, ChecksError> {
     let view = stands.view();
-    if finding_is_closed(view, fact)? {
+    if finding_is_closed(stands, fact)? {
         return Ok(true);
     }
     for l in into(view, &fact.id, names::link::MITIGATES)? {
         let answered = match type_of(view, &l.from)?.as_deref() {
-            Some(names::record::CHANGE_EVENT) => true,
+            Some(names::record::CHANGE_EVENT) => !stands.is_withdrawn(&l.from)?,
             Some(names::record::DECISION) => {
                 stands.decision_reading(&l.from, "accepted")?.is_some()
             }

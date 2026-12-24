@@ -10,8 +10,8 @@
 //! read out of the document, field for field; that after every write here the field names exactly the functions the
 //! write touched that `detect_gaps` lists as `unallocated_capability`, so the two never disagree; a function made
 //! with its module in the same write, a design that holds no module, a module link deleted with another left and
-//! with none left, a module deleted, a function made in a flow, an acknowledged finding, many functions in one
-//! write; and that a write which leaves no such function gets no field, so its reply is the handler's.
+//! with none left, a module deleted or withdrawn, a function made in a flow, an acknowledged finding, many functions
+//! in one write; and that a write which leaves no such function gets no field, so its reply is the handler's.
 //!
 //! The stage itself, on every tool that writes and through the program, is held in
 //! `crates/host/tests/the_current_increment.rs`, and what it reads beside the rest of a call in
@@ -526,4 +526,93 @@ fn a_write_that_touches_no_function_holds_no_field_and_reads_nothing() {
         assert_eq!(written.field, None, "{tool}");
         assert_eq!(written.read, 0, "{tool}");
     }
+}
+
+/// A module that an accepted decision withdraws delivers nothing: the write that withdraws it names each function it
+/// left with none, and the module, as `detect_gaps` lists them from then on. A function with another module that stands
+/// is not named, and neither is one that was withdrawn with its module. A decision that was only proposed withdraws
+/// when it is accepted, and the gap closes when the withdrawal is taken back.
+#[test]
+fn a_function_whose_only_module_is_withdrawn_is_named_with_the_module() {
+    let design = Design::with_two_modules();
+    design.put("Component", "comp:hull", "The hull");
+    design.put("Contributor", "who:tester", "The tester");
+    let decided = |id: &str, status: &str| {
+        let mut args = json!({"id": id, "name": id, "decision": "The frame goes.", "rationale": "It is too heavy.",
+            "status": status, "kind": "choice"});
+        if status == "accepted" {
+            args["approver"] = "who:tester".into();
+        }
+        design.write("add_decision", &args);
+    };
+    let withdraw = |by: &str, id: &str, touched: &[&str]| {
+        let link = json!({"edge_type": "OBSOLETES", "from_id": by, "to_id": id});
+        design.write_and_compare("create_edge", &link, touched)
+    };
+    for (id, module) in [
+        ("cap:both", "comp:frame"),
+        ("cap:frame", "comp:frame"),
+        ("cap:pump", "comp:pump"),
+    ] {
+        design.write("add_capability", &function(id, Some(module)));
+    }
+    design.write(
+        "draw_edges",
+        &json!({"edges": [{"tool": "allocate", "arguments": {"from_id": "cap:both", "to_id": "comp:pump"}}]}),
+    );
+    assert!(design.listed().is_empty());
+
+    decided("dec:no-frame", "accepted");
+    let touched = ["cap:both", "cap:frame"];
+    let written = withdraw("dec:no-frame", "comp:frame", &touched);
+    assert_eq!(ids(&written), BTreeSet::from(["cap:frame".to_string()]));
+    let field = written.field.unwrap();
+    assert_eq!(field["withdrawn_modules"], json!(["comp:frame"]));
+    assert!(
+        field["question"]
+            .as_str()
+            .unwrap()
+            .contains("`withdrawn_modules`")
+    );
+
+    // Made with the module that was withdrawn, a function has none either.
+    let late = design.write_and_compare(
+        "add_capability",
+        &function("cap:late", Some("comp:frame")),
+        &["cap:late"],
+    );
+    assert_eq!(
+        late.field.unwrap()["withdrawn_modules"],
+        json!(["comp:frame"])
+    );
+
+    // A proposal withdraws nothing until it is accepted.
+    decided("dec:no-pump", "proposed");
+    let drawn = withdraw("dec:no-pump", "comp:pump", &["cap:both", "cap:pump"]);
+    assert_eq!(drawn.field, None);
+    let accept = |id: &str, status: &str, touched: &[&str]| {
+        let args = json!({"decision_id": id, "status": status, "approver": "who:tester"});
+        design.write_and_compare("set_decision_status", &args, touched)
+    };
+    // `cap:pump` is withdrawn first, so nobody is asked who delivers it.
+    decided("dec:no-pumping", "accepted");
+    withdraw("dec:no-pumping", "cap:pump", &["cap:pump"]);
+    let accepted = accept("dec:no-pump", "accepted", &["cap:both", "cap:pump"]);
+    assert_eq!(ids(&accepted), BTreeSet::from(["cap:both".to_string()]));
+
+    // With the hull withdrawn too the design holds no module, and neither the field nor the gap asks of one.
+    decided("dec:no-hull", "accepted");
+    let hull = withdraw(
+        "dec:no-hull",
+        "comp:hull",
+        &["cap:both", "cap:frame", "cap:late"],
+    );
+    assert_eq!(hull.field, None);
+    assert!(design.listed().is_empty());
+
+    // Taken back, the frame delivers again. The field is said for what a write leaves with no module, and this leaves
+    // none.
+    let back = accept("dec:no-frame", "superseded", &[]);
+    assert_eq!(back.field, None);
+    assert!(design.listed().is_empty());
 }

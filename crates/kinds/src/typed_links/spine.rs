@@ -17,6 +17,7 @@ use graph::{Properties, Reader, Value, Writer};
 
 use crate::Refused;
 use crate::common::fields::not_found;
+use crate::common::near_match::withdrawn;
 
 /// The ladder a design has when its Project declares none, bottom first (reflow2's `DEFAULT_RUNGS`).
 pub const DEFAULT_RUNGS: [&str; 5] = [
@@ -64,12 +65,16 @@ pub struct Moved {
     pub history_note: Option<String>,
 }
 
-/// This design's ladder, bottom first: the first Project by id that declares `decomposition_levels`, or
-/// [`DEFAULT_RUNGS`] (reflow2's `decomposition_ladder`). The hierarchy gap check reads it too.
+/// This design's ladder, bottom first: the first Project by id that declares `decomposition_levels` and that no
+/// accepted decision has withdrawn, or [`DEFAULT_RUNGS`] (reflow2's `decomposition_ladder`, which asks no Project
+/// whether it stands). The hierarchy gap check reads it too.
 pub fn ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, graph::GraphError> {
     let mut projects = Vec::new();
     for project in reader.records_of_type(names::record::PROJECT)? {
-        projects.push(project?);
+        let project = project?;
+        if !withdrawn(reader, &project.id)? {
+            projects.push(project);
+        }
     }
     projects.sort_by(|a, b| a.id.cmp(&b.id));
     for project in projects {

@@ -83,6 +83,8 @@ pub struct Withdrawn {
     pub checks: Vec<String>,
     /// The files that were withdrawn, of a function that stands.
     pub files: Vec<String>,
+    /// The components that were withdrawn, by which a function that stands was built or checked.
+    pub parts: Vec<String>,
     /// The requirements it was split into that were withdrawn.
     pub pieces: Vec<String>,
     /// The requirements it was split into that are marked `dropped`.
@@ -99,6 +101,7 @@ impl Withdrawn {
             functions: gone.functions,
             checks: gone.checks,
             files: gone.files,
+            parts: gone.parts,
             pieces: gone.pieces,
             dropped_pieces: gone.dropped_pieces,
         }
@@ -110,6 +113,7 @@ impl Withdrawn {
             &self.functions,
             &self.checks,
             &self.files,
+            &self.parts,
             &self.pieces,
             &self.dropped_pieces,
         ]
@@ -135,8 +139,8 @@ pub struct SaidOfDelivery {
     /// The checks behind delivered requirements that say what they did not show, in order of id.
     pub shows_less: Vec<Less>,
     /// The requirements, not delivered, deferred nor parked, that rested on something withdrawn: a built and
-    /// checked function, the check or the file that made a function so, or every requirement it was split into,
-    /// withdrawn or dropped. In the same order.
+    /// checked function, the check, the file or the part that made a function so, or every requirement it was split
+    /// into, withdrawn or dropped. In the same order.
     pub withdrawn: Vec<Withdrawn>,
     /// The requirements that read delivered by the pieces that stand, and would not if the withdrawn and the
     /// dropped ones were still needed. In the same order.

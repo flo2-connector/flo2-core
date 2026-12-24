@@ -58,10 +58,11 @@ it covers (`coverage`) is asked about and not counted as delivered, a part close
 not show is recorded in `does_not_show`. What an accepted decision has withdrawn no longer counts, in any report or
 check: a requirement, a piece of a split, a function, a check, a file, an item of an increment. A requirement marked
 `dropped` reads as a withdrawn one, and a report that says why says `dropped`. Either is also in no list, total,
-budget or defect, and governs, answers and asks for nothing. One function decides how a
-requirement stands (`crates/checks/src/gaps/delivery.rs`), and one reading says which checks, files and pieces stand
-and whether a requirement is wanted (`crates/checks/src/gaps/stands.rs`); a report or a check asks them, and works
-nothing out itself.
+budget or defect, and governs, answers and asks for nothing. The same holds for a withdrawn record of any other type, an
+acknowledgement among them: a function whose only component was withdrawn is one no component provides. One function
+decides how a requirement stands (`crates/checks/src/gaps/delivery.rs`), and one reading says which checks, files and
+pieces stand and whether a requirement is wanted (`crates/checks/src/gaps/stands.rs`); a report or a check asks them,
+and works nothing out itself.
 
 **The build under way is build 8 of 8.** Each
 interface document and detailed design says, in the line under its status, whether its module holds code and which

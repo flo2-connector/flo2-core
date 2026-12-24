@@ -5,8 +5,9 @@
 //! one name: reflow2's says `release_report` answers with an empty manifest, and flo2-core does not keep
 //! `release_report` (the owner's word of 2026-12-12; interface 10, rule 7 and section 8).
 
-use super::common::{name_of, out_of};
-use super::releases_without_epoch::pinned;
+use super::common::name_of;
+use super::releases_without_epoch::{deployed, pinned};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -54,12 +55,13 @@ impl Check for ReleasesWithoutManifest {
         if with_manifest == 0 {
             return Ok(Ran::Findings(Vec::new()));
         }
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for rel in &releases {
-            if ships_something(view, &rel.id)? || !pinned(view, &rel.id)? {
+            if ships_something(view, &rel.id)? || !pinned(stands, &rel.id)? {
                 continue;
             }
-            if out_of(view, &rel.id, names::link::DEPLOYED_TO)?.is_empty() {
+            if !deployed(stands, &rel.id)? {
                 continue;
             }
             let name = name_of(rel);

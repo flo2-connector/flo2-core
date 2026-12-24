@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use graph::{Reader, Value};
 
 use crate::ChecksError;
-use crate::gaps::common::{into, out_of, text};
+use crate::gaps::common::{into, text};
 use crate::gaps::stands::Stands;
 use views::Kept;
 
@@ -27,14 +27,15 @@ struct ArtifactFacts {
     unresolved: bool,
 }
 
-/// What was recorded about an Artifact.
-fn artifact_facts(view: &dyn Reader, art: &str) -> Result<ArtifactFacts, ChecksError> {
+/// What was recorded about an Artifact. A divergence that was withdrawn is none.
+fn artifact_facts(stands: Stands<'_>, art: &str) -> Result<ArtifactFacts, ChecksError> {
+    let view = stands.view();
     let mut facts = ArtifactFacts {
         examined: false,
         unresolved: false,
     };
-    for l in into(view, art, names::link::DEPENDS_ON)? {
-        if let Some(ev) = view.record(names::record::DRIFT_EVENT, &l.from)? {
+    for from in stands.far_ends(art, names::link::DEPENDS_ON)?.stand {
+        if let Some(ev) = view.record(names::record::DRIFT_EVENT, &from)? {
             facts.examined = true;
             if !ev
                 .properties
@@ -119,8 +120,8 @@ pub fn confirmation(view: &dyn Reader, views: &dyn Kept) -> Result<Confirmation,
             continue;
         }
         let mut artifacts = stands.far_ends(&cap.id, names::link::REALIZES)?.stand;
-        for alloc in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
-            artifacts.extend(stands.far_ends(&alloc.to, names::link::REALIZES)?.stand);
+        for part in stands.near_ends(&cap.id, names::link::ALLOCATED_TO)?.stand {
+            artifacts.extend(stands.far_ends(&part, names::link::REALIZES)?.stand);
         }
         artifacts.sort();
         artifacts.dedup();
@@ -133,7 +134,7 @@ pub fn confirmation(view: &dyn Reader, views: &dyn Kept) -> Result<Confirmation,
             let f = match facts.get(art) {
                 Some(f) => *f,
                 None => {
-                    let f = artifact_facts(view, art)?;
+                    let f = artifact_facts(stands, art)?;
                     facts.insert(art.clone(), f);
                     f
                 }

@@ -216,8 +216,9 @@ fn what_the_session_said_is_taken_while_it_is_open_whatever_it_holds() {
     assert_eq!(found.scheduled, Some(Scheduled::default()));
     assert_eq!(
         design.counter().total() - before,
-        2,
-        "the index, and the schedule links into the one increment: no line and no other plan"
+        1 + 3 + 1,
+        "the index, whether each of the three it finds was withdrawn, and the schedule links into the one increment: no \
+         line and no other plan"
     );
     assert_eq!(design.counter().get(ReadKind::Stamps), 0);
     // An increment whose every item is delivered: the same, and the count says why nothing is listed.
@@ -593,8 +594,9 @@ fn the_current_increment_is_read_whole_once_and_no_later_one_is_read() {
     assert_eq!(index, 1, "the open increments, once");
     assert_eq!(stamps, 3, "the line: when each of the three was made");
     assert_eq!(
-        links_in, 2,
-        "the schedule links into the first and the second increment, and not the third's"
+        links_in,
+        3 + 2,
+        "what withdraws each of the three, and the schedule links into the first and the second, and not the third's"
     );
     assert_eq!(by_id, 4, "each scheduled item of those two looked up once");
     // The PRECEDES links out of each of the three epochs; the schedule links out of each of the three unfinished

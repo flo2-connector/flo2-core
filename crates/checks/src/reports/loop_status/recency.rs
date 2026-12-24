@@ -149,7 +149,13 @@ pub fn invalidated_verifications(
         let Some(n) = view.record(names::record::VERIFICATION, id)? else {
             continue;
         };
-        let claims = into(view, id, names::link::INVALIDATES)?;
+        // A claim that was itself withdrawn claims nothing (the owner's word of 2026-12-23).
+        let mut claims = Vec::new();
+        for l in into(view, id, names::link::INVALIDATES)? {
+            if !Stands::of(view, None).is_withdrawn(&l.from)? {
+                claims.push(l);
+            }
+        }
         if claims.is_empty() {
             continue;
         }

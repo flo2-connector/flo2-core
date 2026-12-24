@@ -7,7 +7,8 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use super::common::{out_of, text};
+use super::common::text;
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
@@ -83,13 +84,15 @@ fn mean(xs: &[f64]) -> Option<f64> {
 
 /// The trend of one record on one dimension, from the observations it HAS (reflow2's `dimension_drift`).
 fn drift(
-    view: &dyn graph::Reader,
+    stands: Stands<'_>,
     target_id: &str,
     dimension: &'static str,
 ) -> Result<Option<DimensionDrift>, ChecksError> {
+    let view = stands.view();
     let mut series: Vec<(String, f64)> = Vec::new();
-    for l in out_of(view, target_id, names::link::HAS_OBSERVATION)? {
-        let Some(obs) = view.record(names::record::DIMENSION_OBSERVATION, &l.to)? else {
+    let readings = stands.near_ends(target_id, names::link::HAS_OBSERVATION)?;
+    for id in readings.stand {
+        let Some(obs) = view.record(names::record::DIMENSION_OBSERVATION, &id)? else {
             continue;
         };
         if text(&obs.properties, "dimension") != Some(dimension) {
@@ -134,10 +137,10 @@ fn drift(
 }
 
 /// Every record's trend on every dimension it has readings on, the steepest fall first, then by record and dimension
-/// (reflow2's `dimension_drifts`).
-pub(crate) fn dimension_drifts(
-    view: &dyn graph::Reader,
-) -> Result<Vec<DimensionDrift>, ChecksError> {
+/// (reflow2's `dimension_drifts`). A record nobody wants any more has no trend, and a reading that was withdrawn is in
+/// none.
+pub(crate) fn dimension_drifts(stands: Stands<'_>) -> Result<Vec<DimensionDrift>, ChecksError> {
+    let view = stands.view();
     let mut seen: BTreeSet<(String, &'static str)> = BTreeSet::new();
     for obs in view.records_of_type(names::record::DIMENSION_OBSERVATION)? {
         let obs = obs?;
@@ -152,7 +155,10 @@ pub(crate) fn dimension_drifts(
     }
     let mut drifts = Vec::new();
     for (target_id, dimension) in seen {
-        if let Some(d) = drift(view, &target_id, dimension)? {
+        if stands.not_wanted(&target_id)?.is_some() {
+            continue;
+        }
+        if let Some(d) = drift(stands, &target_id, dimension)? {
             drifts.push(d);
         }
     }
@@ -180,7 +186,7 @@ impl Check for DecliningDimensions {
     }
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
-        let drifts = dimension_drifts(reading.view)?;
+        let drifts = dimension_drifts(Stands::of(reading.view, Some(reading.views)))?;
         let mut found = Vec::new();
         for d in drifts {
             // As reflow2 reads it: a slope that is not a number is neither improving nor declining.

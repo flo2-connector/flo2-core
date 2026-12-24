@@ -8,7 +8,7 @@
 
 use schema::names;
 
-use super::common::{component_label, deferred_subjects, is_parked, out_of};
+use super::common::{component_label, deferred_subjects, is_parked};
 use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
@@ -40,15 +40,15 @@ impl Check for UnallocatedComponents {
         }
         let mut unallocated: Vec<String> = Vec::new();
         let mut leaves = 0usize;
-        let deferred = deferred_subjects(view)?;
+        let stands = Stands::of(view, Some(views));
+        let deferred = deferred_subjects(stands)?;
         let mut parked = 0usize;
         let mut any_allocation = false;
-        let stands = Stands::of(view, Some(views));
         let mut withdrawn = 0usize;
         for cmp in live_records(view, views, names::record::COMPONENT)? {
             let mut has_child_component = false;
-            for l in out_of(view, &cmp.id, names::link::CONTAINS)? {
-                if view.record(names::record::COMPONENT, &l.to)?.is_some() {
+            for child in stands.near_ends(&cmp.id, names::link::CONTAINS)?.stand {
+                if view.record(names::record::COMPONENT, &child)?.is_some() {
                     has_child_component = true;
                     break;
                 }

@@ -35,6 +35,7 @@ use super::loop_status::open_increments::{
 };
 use super::loop_status::recency::{VerificationRecency, verification_recency};
 use crate::gaps::declining_dimensions::{DimensionDrift, dimension_drifts};
+use crate::gaps::stands::Stands;
 use crate::run::{Until, run_checks, set_acknowledged_apart};
 use crate::{ChecksError, Finding, NotComputed};
 
@@ -191,7 +192,7 @@ pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, 
     let surprising_truncated = surprising.len().saturating_sub(TOP_N);
     surprising.truncate(TOP_N);
 
-    let mut declining: Vec<DimensionDrift> = dimension_drifts(view)?
+    let mut declining: Vec<DimensionDrift> = dimension_drifts(Stands::of(view, Some(views)))?
         .into_iter()
         .filter(|d| d.direction == "declining")
         .collect();

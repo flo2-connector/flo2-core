@@ -71,8 +71,8 @@ const SAY: &str = "These checks pass and say what they did not show, and the req
 
 /// What is said of a requirement that rested on something a decision withdrew.
 const SAY_WITHDRAWN: &str = "Each of these rested on what the row names, and an accepted decision withdrew it: a built and \
-                             checked function, the check or the file that made a function so, or every requirement it was \
-                             split into. What is withdrawn no longer counts, so the requirement does not read delivered. \
+                             checked function, the check, the file or the part that made a function so, or every requirement \
+                             it was split into. What is withdrawn no longer counts, so the requirement does not read delivered. \
                              Say so. Where nothing is drawn in its place, ask what will deliver the need now, or whether \
                              the need goes too.";
 
@@ -216,6 +216,7 @@ fn withdrawn_row(of: &Withdrawn) -> Option<Value> {
             ("withdrawn_functions", &of.functions),
             ("withdrawn_checks", &of.checks),
             ("withdrawn_files", &of.files),
+            ("withdrawn_parts", &of.parts),
             ("withdrawn_pieces", &of.pieces),
         ],
     )

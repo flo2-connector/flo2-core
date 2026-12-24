@@ -297,24 +297,29 @@ impl<'a> Stands<'a> {
         Ok(false)
     }
 
-    /// Whether a check that passes and stands verifies the capability, or a component it is allocated to (reflow2's
-    /// `capability_verification` reading other than `Unchecked`).
+    /// Whether a check that passes and stands verifies the capability, or a component that stands and it is allocated
+    /// to (reflow2's `capability_verification` reading other than `Unchecked`).
     pub(crate) fn is_checked_somewhere(&self, capability: &str) -> Result<bool, ChecksError> {
-        self.is_checked_somewhere_but_for(capability, &mut Vec::new())
+        self.is_checked_somewhere_but_for(capability, &mut Vec::new(), &mut Vec::new())
     }
 
-    /// [`Self::is_checked_somewhere`]; when it is not, the checks that pass and were withdrawn are in `withdrawn`.
+    /// [`Self::is_checked_somewhere`]; when it is not, the checks that pass and were withdrawn are in `withdrawn`, and
+    /// the components that such a check covers and that were withdrawn themselves are in `parts`.
     pub(crate) fn is_checked_somewhere_but_for(
         &self,
         capability: &str,
         withdrawn: &mut Vec<String>,
+        parts: &mut Vec<String>,
     ) -> Result<bool, ChecksError> {
         if self.is_checked_but_for(capability, withdrawn)? {
             return Ok(true);
         }
         for part in out_of(self.view, capability, names::link::ALLOCATED_TO)? {
             if self.is_checked_but_for(&part.to, withdrawn)? {
-                return Ok(true);
+                if !self.is_withdrawn(&part.to)? {
+                    return Ok(true);
+                }
+                parts.push(part.to);
             }
         }
         Ok(false)
@@ -335,24 +340,29 @@ impl<'a> Stands<'a> {
         Ok(false)
     }
 
-    /// Whether the capability is built: a file that stands realizes it, or a component it is allocated to (reflow2's
-    /// `capability_is_realized`).
+    /// Whether the capability is built: a file that stands realizes it, or a component that stands and it is allocated
+    /// to (reflow2's `capability_is_realized`).
     pub(crate) fn is_built(&self, capability: &str) -> Result<bool, ChecksError> {
-        self.is_built_but_for(capability, &mut Vec::new())
+        self.is_built_but_for(capability, &mut Vec::new(), &mut Vec::new())
     }
 
-    /// [`Self::is_built`]; when it is not, the files that were withdrawn are in `withdrawn`.
+    /// [`Self::is_built`]; when it is not, the files that were withdrawn are in `withdrawn`, and the components that a
+    /// file realizes and that were withdrawn themselves are in `parts`.
     pub(crate) fn is_built_but_for(
         &self,
         capability: &str,
         withdrawn: &mut Vec<String>,
+        parts: &mut Vec<String>,
     ) -> Result<bool, ChecksError> {
         if self.has_a_file_but_for(capability, withdrawn)? {
             return Ok(true);
         }
         for part in out_of(self.view, capability, names::link::ALLOCATED_TO)? {
             if self.has_a_file_but_for(&part.to, withdrawn)? {
-                return Ok(true);
+                if !self.is_withdrawn(&part.to)? {
+                    return Ok(true);
+                }
+                parts.push(part.to);
             }
         }
         Ok(false)

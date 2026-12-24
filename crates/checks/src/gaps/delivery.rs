@@ -25,7 +25,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 
-use super::common::{into, out_of, text};
+use super::common::{into, text};
 use super::stands::{Apart, NotWanted, Stands};
 use crate::check::ChecksError;
 use crate::run::acknowledgement;
@@ -114,6 +114,8 @@ pub(crate) struct Done {
     pub checks: Vec<String>,
     /// The same of the files that realize it.
     pub files: Vec<String>,
+    /// The same of the components it is allocated to, which such a check covers or such a file realizes.
+    pub parts: Vec<String>,
 }
 
 /// What a requirement that is not delivered rested on and no longer counts, each list in order of id. All but the
@@ -126,6 +128,8 @@ pub(crate) struct Gone {
     pub checks: Vec<String>,
     /// The files that realize the functions that stand.
     pub files: Vec<String>,
+    /// The components the functions that stand are allocated to, which made them built or checked.
+    pub parts: Vec<String>,
     /// The requirements it was split into, when none of them stands: those that were withdrawn.
     pub pieces: Vec<String>,
     /// The others of them, marked `dropped`.
@@ -140,11 +144,17 @@ impl Gone {
 
     /// Every one an accepted decision has withdrawn, in the order above.
     pub(crate) fn withdrawn(&self) -> Vec<&str> {
-        [&self.functions, &self.checks, &self.files, &self.pieces]
-            .into_iter()
-            .flatten()
-            .map(String::as_str)
-            .collect()
+        [
+            &self.functions,
+            &self.checks,
+            &self.files,
+            &self.parts,
+            &self.pieces,
+        ]
+        .into_iter()
+        .flatten()
+        .map(String::as_str)
+        .collect()
     }
 }
 
@@ -220,23 +230,32 @@ impl<'a> Deliveries<'a> {
             return Ok(done.clone());
         }
         let mut found = Done::default();
-        let checked = self
-            .stands
-            .is_checked_somewhere_but_for(function, &mut found.checks)?;
+        let checked = self.stands.is_checked_somewhere_but_for(
+            function,
+            &mut found.checks,
+            &mut found.parts,
+        )?;
         if checked {
             found.checks.clear();
+            found.parts.clear();
         }
-        if checked || !found.checks.is_empty() {
-            let built = self.stands.is_built_but_for(function, &mut found.files)?;
+        if checked || !(found.checks.is_empty() && found.parts.is_empty()) {
+            let mut parts = Vec::new();
+            let built = self
+                .stands
+                .is_built_but_for(function, &mut found.files, &mut parts)?;
             if built {
                 found.files.clear();
-            } else if found.files.is_empty() {
+            } else if found.files.is_empty() && parts.is_empty() {
                 // Nothing was ever built for it: no withdrawal is why it is not done.
                 found.checks.clear();
+                found.parts.clear();
+            } else {
+                found.parts.append(&mut parts);
             }
             found.done = checked && built;
         }
-        for list in [&mut found.checks, &mut found.files] {
+        for list in [&mut found.checks, &mut found.files, &mut found.parts] {
             list.sort();
             list.dedup();
         }
@@ -268,10 +287,10 @@ impl<'a> Deliveries<'a> {
     }
 
     /// What an accepted decision has withdrawn that a requirement which is not delivered rested on: the functions
-    /// built and checked for it; the checks and the files that made a function that stands so; and its pieces, when
-    /// none of them stands, the dropped ones too. A function whose link says that it is a part, or a promise, is
-    /// passed over: it did not make the requirement read delivered. Whether a withdrawn function was built and
-    /// checked is read with whatever was withdrawn beside it.
+    /// built and checked for it; the checks, the files and the parts that made a function that stands so; and its
+    /// pieces, when none of them stands, the dropped ones too. A function whose link says that it is a part, or a
+    /// promise, is passed over: it did not make the requirement read delivered. Whether a withdrawn function was
+    /// built and checked is read with whatever was withdrawn beside it.
     pub(crate) fn gone_from(&self, id: &str) -> Result<Gone, ChecksError> {
         let mut gone = Gone::default();
         for l in into(self.view, id, names::link::SATISFIES)? {
@@ -279,7 +298,7 @@ impl<'a> Deliveries<'a> {
                 continue;
             }
             let of = self.done(&l.from)?;
-            if !of.done && of.checks.is_empty() && of.files.is_empty() {
+            if !of.done && of.checks.is_empty() && of.files.is_empty() && of.parts.is_empty() {
                 continue;
             }
             if self.is_withdrawn(&l.from)? {
@@ -287,6 +306,7 @@ impl<'a> Deliveries<'a> {
             } else {
                 gone.checks.extend(of.checks);
                 gone.files.extend(of.files);
+                gone.parts.extend(of.parts);
             }
         }
         let pieces = self.pieces(id)?;
@@ -298,6 +318,7 @@ impl<'a> Deliveries<'a> {
             &mut gone.functions,
             &mut gone.checks,
             &mut gone.files,
+            &mut gone.parts,
             &mut gone.pieces,
             &mut gone.dropped_pieces,
         ] {
@@ -514,8 +535,9 @@ impl<'a> Deliveries<'a> {
         let withdrawn = &mut Vec::new();
         let mut checks = self.stands.passing_checks(function, withdrawn)?;
         if checks.is_empty() {
-            for part in out_of(self.view, function, names::link::ALLOCATED_TO)? {
-                checks.extend(self.stands.passing_checks(&part.to, withdrawn)?);
+            let parts = self.stands.near_ends(function, names::link::ALLOCATED_TO)?;
+            for part in parts.stand {
+                checks.extend(self.stands.passing_checks(&part, withdrawn)?);
             }
         }
         let mut less = Vec::new();

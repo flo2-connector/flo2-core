@@ -14,7 +14,7 @@ use super::common::{into, out_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
-use crate::shared::SharedResult;
+use crate::shared::{SharedResult, live_records};
 use kinds::typed_links::spine::{DEFAULT_RUNGS, ladder};
 
 /// The hierarchy check.
@@ -49,11 +49,11 @@ fn severity_and_title(name: FindingName) -> (f64, &'static str) {
     }
 }
 
-/// reflow2's `hierarchy_issues`, sorted by kind and then by the parts named.
-fn issues(view: &dyn graph::Reader) -> Result<Vec<Issue>, ChecksError> {
+/// reflow2's `hierarchy_issues`, sorted by kind and then by the parts named. A part or a Project that an accepted
+/// decision withdrew is at no level, holds nothing and is in nothing (the owner's word of 2026-12-23).
+fn issues(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Issue>, ChecksError> {
     let mut levels: BTreeMap<String, String> = BTreeMap::new();
-    for c in view.records_of_type(names::record::COMPONENT)? {
-        let c = c?;
+    for c in live_records(view, views, names::record::COMPONENT)? {
         let lvl = text(&c.properties, "level")
             .unwrap_or(DEFAULT_RUNGS[0])
             .to_string();
@@ -137,8 +137,8 @@ fn issues(view: &dyn graph::Reader) -> Result<Vec<Issue>, ChecksError> {
         }
     }
     let mut projects: BTreeSet<String> = BTreeSet::new();
-    for p in view.records_of_type(names::record::PROJECT)? {
-        projects.insert(p?.id);
+    for p in live_records(view, views, names::record::PROJECT)? {
+        projects.insert(p.id);
     }
     for (id, lvl) in &levels {
         let Some(&lvl_rank) = ranked.get(id.as_str()) else {
@@ -247,7 +247,7 @@ impl Check for HierarchyGaps {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let mut found = Vec::new();
-        for issue in issues(reading.view)? {
+        for issue in issues(reading.view, reading.views)? {
             let (severity, title) = severity_and_title(issue.name);
             let mut key = issue.components.clone();
             if let Some(rel) = issue.relation {

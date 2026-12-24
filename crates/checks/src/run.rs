@@ -25,6 +25,7 @@ use views::{Count, Kept};
 
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{self, Finding, acknowledgement_id};
+use crate::gaps::stands::Stands;
 use crate::not_computed::NotComputed;
 use crate::shared::Shared;
 
@@ -169,25 +170,27 @@ pub struct Acknowledgement {
     pub reason: String,
 }
 
-/// The accepted acknowledgement of the finding `id`, if one exists (reflow2's `gap_acknowledgement`).
+/// The accepted acknowledgement of the finding `id`, if one exists (reflow2's `gap_acknowledgement`) and no accepted
+/// decision has withdrawn it (the owner's word of 2026-12-23).
 pub fn acknowledgement(
     view: &dyn Reader,
     id: &str,
 ) -> Result<Option<Acknowledgement>, ChecksError> {
-    Ok(acknowledgement_and_whether_held(view, id)?.0)
+    Ok(acknowledgement_and_items_read(view, id)?.0)
 }
 
-/// The accepted acknowledgement of the finding `id`, if one exists, and whether the design holds a record under
-/// the acknowledging id at all, accepted or not: a reading that counts the stored items it reads counts one for a
-/// record that is there and none for one that is not.
-pub(crate) fn acknowledgement_and_whether_held(
+/// The accepted acknowledgement of the finding `id`, if one stands, and how many stored items were read to say so,
+/// for a reading that counts them: none where the design holds no record under the acknowledging id, one where it
+/// does, accepted or not, and two more, a link and the decision it leaves, where that decision withdrew it.
+pub(crate) fn acknowledgement_and_items_read(
     view: &dyn Reader,
     id: &str,
-) -> Result<(Option<Acknowledgement>, bool), ChecksError> {
+) -> Result<(Option<Acknowledgement>, usize), ChecksError> {
     Ok(match accepted_acknowledgement(view, id)? {
-        Held::Nothing => (None, false),
-        Held::NotAccepted => (None, true),
-        Held::Accepted(acknowledgement) => (Some(acknowledgement), true),
+        Held::Nothing => (None, 0),
+        Held::NotAccepted => (None, 1),
+        Held::Accepted(a) if Stands::of(view, None).is_withdrawn(&a.decision_id)? => (None, 3),
+        Held::Accepted(acknowledgement) => (Some(acknowledgement), 1),
     })
 }
 

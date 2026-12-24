@@ -194,7 +194,7 @@ pub fn choices_in_doubt(view: &dyn Reader, views: &dyn Kept) -> Result<DoubtRepo
     }
     for f in view.records_of_type(names::record::TEMPORAL_FACT)? {
         let f = f?;
-        if prop(&f.properties, "fact_type") != Some("defect") || finding_is_closed(view, &f)? {
+        if prop(&f.properties, "fact_type") != Some("defect") || finding_is_closed(stands, &f)? {
             continue;
         }
         let Some(subject) = prop(&f.properties, "subject_id") else {
@@ -215,8 +215,8 @@ pub fn choices_in_doubt(view: &dyn Reader, views: &dyn Kept) -> Result<DoubtRepo
     let mut reached: BTreeSet<String> = BTreeSet::new();
     let mut counted: BTreeSet<(&'static str, String)> = BTreeSet::new();
     for (kind, id, says, anchor) in news {
-        // News about something nobody wants any more stands behind no choice.
-        if stands.not_wanted(&anchor)?.is_some() {
+        // News that was itself withdrawn, or is about something nobody wants any more, stands behind no choice.
+        if stands.is_withdrawn(&id)? || stands.not_wanted(&anchor)?.is_some() {
             continue;
         }
         if counted.insert((kind, id.clone())) {

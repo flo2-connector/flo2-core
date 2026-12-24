@@ -1312,6 +1312,72 @@
       "why": "the design's one requirement is marked `dropped`, so it has none: the design as a whole is asked what it is for, and not the function what it serves; hosted, the marking was refused, for nobody was named on it, and both answer alike",
       "where": "section 8: What is withdrawn, and a requirement marked `dropped`, still counts",
       "hosted": false
+    },
+    {
+      "capture": "findings_undeclared_seams_to_incomplete_published_contracts",
+      "design": "seams",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/budget/note",
+          "is": "Full detail. 11 affected-node id(s) across 3 gap(s) were not listed: a gap carries at most 8 of them, and `affected_total` on each row says how many it really touches. Pass `budget_chars` higher to see the rest."
+        },
+        {
+          "at": "/items/gap:9a6b79ede0990ebc/evidence",
+          "is": "Capability 'cap:x' has 0 outgoing ALLOCATED_TO and 0 PART_OF_FLOW; project has 12 component(s) and 0 flow(s)."
+        },
+        {
+          "at": "/items/gap:29071c77a6906784/evidence",
+          "is": "12 of 12 leaf Component(s) carry 0 incoming ALLOCATED_TO (12 total component(s), 1 capability(ies)). Parents are excluded: a component holding child components is allocated through them. Sample: cmp:a, cmp:b, cmp:bare, cmp:c, cmp:x1."
+        },
+        {
+          "at": "/items/gap:f384097e7d8b01b0/affected_ids",
+          "is": [
+            "cmp:b",
+            "cmp:bare",
+            "cmp:c",
+            "cmp:x1",
+            "cmp:x2",
+            "cmp:x3",
+            "cmp:x4",
+            "cmp:x5"
+          ]
+        },
+        {
+          "at": "/items/gap:f384097e7d8b01b0/affected_total",
+          "is": 11
+        },
+        {
+          "at": "/items/gap:f384097e7d8b01b0/affected_withheld",
+          "is": 3
+        },
+        {
+          "at": "/items/gap:f384097e7d8b01b0/description",
+          "is": "Part cmp:b ↔ Part cmp:c; Part cmp:bare ↔ Part cmp:c; Part cmp:x1 ↔ Part cmp:x2; Part cmp:x2 ↔ Part cmp:x3; Part cmp:x3 ↔ Part cmp:x4; Part cmp:x4 ↔ Part cmp:x5, and 3 more — each of these pairs is coupled in the design, and nothing records what passes between them. What is the contract on each: what crosses the boundary, in which direction, over what? Record it with add_interface plus the `draw_edges` items `provides` and `consumes`, or acknowledge that these boundaries are held somewhere other than the design."
+        },
+        {
+          "at": "/items/gap:f384097e7d8b01b0/evidence",
+          "is": "Component pairs with a DEPENDS_ON edge and no Interface carrying BOTH a PROVIDES and a CONSUMES between them (9 of 10 coupling(s)): cmp:b ↔ cmp:c, cmp:bare ↔ cmp:c, cmp:x1 ↔ cmp:x2, cmp:x2 ↔ cmp:x3, cmp:x3 ↔ cmp:x4, cmp:x4 ↔ cmp:x5, cmp:x5 ↔ cmp:x6, cmp:x6 ↔ cmp:x7, cmp:x7 ↔ cmp:x8."
+        },
+        {
+          "at": "/items/gap:f384097e7d8b01b0/title",
+          "is": "9 pair(s) of parts depend on each other with no contract written down"
+        },
+        {
+          "at": "/items/gap:b71699b15436f3d1/evidence",
+          "is": "1 capability(ies) + 12 component(s) exist; 0 Requirements."
+        },
+        {
+          "at": "/items/gap:3c1047d61967bbf1/evidence",
+          "is": "12 Component(s) exist; 0 Artifacts."
+        },
+        {
+          "at": "/items/gap:3c0d949e1e45b37d/evidence",
+          "is": "12 component(s) + 0 artifact(s) exist; 0 Release/Environment/Resource."
+        }
+      ],
+      "why": "one component of the design is withdrawn by an accepted decision: it is in no count of components, and it couples nothing, so the pair it was in asks for no contract",
+      "where": "section 8: Whatever other type an accepted decision has withdrawn"
     }
   ]
 }
