@@ -920,7 +920,7 @@ is set beside the rule of the [module list](modules.md) or the row of an interfa
 
 **Two readings.** The first was made on 2026-12-02, before any code, by the agent that also wrote the module list and
 the interface documents. The second was made on 2026-12-24 by another agent, which had written none of them, against
-the documents and the code as they were then. It changed the status of twelve rows and the words of some twenty more,
+the documents and the code as they were then. With it the status of 14 rows changed and the words of 22 more,
 and what it found was checked in the code before it was written here. Two rows had said what was not so: that a
 handler returns its hints as data (row 31), and that a search hit's links are not read type by type (row 65).
 
