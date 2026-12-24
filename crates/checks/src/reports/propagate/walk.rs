@@ -317,6 +317,8 @@ pub fn propagate_from(
     seeds: &[String],
     max_depth: usize,
 ) -> Result<BlastRadius, ChecksError> {
+    // The walk asks for the links at each record it reaches, and the centrality for every link there is.
+    view.hold_links();
     let Walked {
         mut types,
         unknown_seeds,
