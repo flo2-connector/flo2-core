@@ -11,6 +11,11 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
 
+#[path = "shared/a_client.rs"]
+#[allow(dead_code)]
+mod a_client;
+use a_client::{Folder, RunFolder};
+
 struct Session {
     child: Child,
     input: ChildStdin,
@@ -34,6 +39,7 @@ impl Session {
         let mut child = Command::new(env!("CARGO_BIN_EXE_flo2-core"))
             .current_dir(folder)
             .env("FLO2_CORE_HOLDER_IDLE", "1")
+            .env("XDG_RUNTIME_DIR", RunFolder::path())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
@@ -125,12 +131,11 @@ fn links(document: &Value) -> Vec<(String, String, String)> {
 
 #[test]
 fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_restart() {
-    let folder = std::env::temp_dir().join(format!("flo2-core-over-stdio-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
+    let kept = Folder::new("over-stdio");
+    let folder = &kept.0;
     let place = folder.join(".flo2").join("graph");
 
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let listed = session.ask("tools/list", json!({}));
     let names: Vec<&str> = listed["result"]["tools"]
         .as_array()
@@ -325,7 +330,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
     session.stop();
 
     // A new program process: the design is as it was left.
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let read = session.call("get_node", json!({"id": "req:found-after-a-restart"}));
     let node = &read["result"]["structuredContent"]["node"];
     assert_eq!(
@@ -369,19 +374,16 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
     .unwrap();
     assert_eq!(identity["graph_id"], graph_id);
     assert_eq!(identity["origin"], "minted");
-    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// Build 2 of 8 over the input and output: a design imported into an empty folder takes the file's id, a link is
 /// drawn with `create_edge` and read back, the design is exported to a file, and all of it is found after a restart.
 #[test]
 fn a_client_imports_draws_a_link_and_exports_and_finds_it_after_a_restart() {
-    let folder =
-        std::env::temp_dir().join(format!("flo2-core-over-stdio-b2-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
+    let kept = Folder::new("over-stdio-b2");
+    let folder = &kept.0;
 
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let imported = session.call(
         "import_graph",
         json!({"document": {"graph_id": "abcdabcdabcdabcd", "nodes": [
@@ -436,7 +438,7 @@ fn a_client_imports_draws_a_link_and_exports_and_finds_it_after_a_restart() {
     .unwrap();
     assert_eq!(identity["graph_id"], "abcdabcdabcdabcd");
     assert_eq!(identity["origin"], "adopted");
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let read = session.call("get_node", json!({"id": "req:a"}));
     assert_eq!(
         read["result"]["structuredContent"]["node"]["discontinued"],
@@ -455,19 +457,16 @@ fn a_client_imports_draws_a_link_and_exports_and_finds_it_after_a_restart() {
         "{again}"
     );
     session.stop();
-    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// Build 3 of 8 over the input and output: a record's links read with `get_node`, a bad `include_edges` refused
 /// before it runs, a type listed with `scan_nodes`, and the vocabulary and one tool asked of `describe_schema`.
 #[test]
 fn a_client_reads_a_records_links_lists_a_type_and_asks_the_vocabulary() {
-    let folder =
-        std::env::temp_dir().join(format!("flo2-core-over-stdio-b3-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
+    let kept = Folder::new("over-stdio-b3");
+    let folder = &kept.0;
 
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let imported = session.call(
         "import_graph",
         json!({"document": {"graph_id": "bcdebcdebcdebcde", "nodes": [
@@ -555,7 +554,6 @@ fn a_client_reads_a_records_links_lists_a_type_and_asks_the_vocabulary() {
     );
     assert_eq!(mixed["error"]["code"], -32602, "{mixed}");
     session.stop();
-    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// Build 3 of 8 over the input and output, on a design set up by import: `search_design` finds a record by its
@@ -563,14 +561,10 @@ fn a_client_reads_a_records_links_lists_a_type_and_asks_the_vocabulary() {
 /// reflow2's words, writes nothing, and lets it through once `distinct_from` names what was read.
 #[test]
 fn a_client_searches_the_design_and_is_refused_a_near_duplicate_until_it_names_what_it_read() {
-    let folder = std::env::temp_dir().join(format!(
-        "flo2-core-over-stdio-b3-search-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
+    let kept = Folder::new("over-stdio-b3-search");
+    let folder = &kept.0;
 
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let imported = session.call(
         "import_graph",
         json!({"document": {"graph_id": "cdefcdefcdefcdef", "nodes": [
@@ -634,7 +628,6 @@ fn a_client_searches_the_design_and_is_refused_a_near_duplicate_until_it_names_w
         "{added}"
     );
     session.stop();
-    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// Build 4 of 8 over the input and output: a write names who it is for in the call's metadata. One for a
@@ -642,12 +635,10 @@ fn a_client_searches_the_design_and_is_refused_a_near_duplicate_until_it_names_w
 /// before any batch is opened, in reflow2's words in a reply marked as an error, and nothing is written.
 #[test]
 fn a_write_credits_the_contributor_it_is_for_and_one_for_nobody_known_is_refused() {
-    let folder =
-        std::env::temp_dir().join(format!("flo2-core-over-stdio-b4-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
+    let kept = Folder::new("over-stdio-b4");
+    let folder = &kept.0;
 
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let imported = session.call(
         "import_graph",
         json!({"document": {"graph_id": "b4b4b4b4b4b4b4b4", "nodes": [
@@ -704,7 +695,6 @@ fn a_write_credits_the_contributor_it_is_for_and_one_for_nobody_known_is_refused
             "who:ann".to_string()
         )]
     );
-    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// The second step after build 5, over the input and output: `plan_epoch` is listed with the argument flo2-core
@@ -714,12 +704,10 @@ fn a_write_credits_the_contributor_it_is_for_and_one_for_nobody_known_is_refused
 /// after a restart.
 #[test]
 fn a_client_plans_an_increment_with_its_steps_and_finds_the_plan_after_a_restart() {
-    let folder =
-        std::env::temp_dir().join(format!("flo2-core-over-stdio-steps-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
+    let kept = Folder::new("over-stdio-steps");
+    let folder = &kept.0;
 
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let listed = session.ask("tools/list", json!({}));
     let entry = listed["result"]["tools"]
         .as_array()
@@ -896,7 +884,7 @@ fn a_client_plans_an_increment_with_its_steps_and_finds_the_plan_after_a_restart
     session.stop();
 
     // A new program process: the plan is as it was left, and a call with no steps says what the increment holds.
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     let document = session.call("export_graph", json!({}));
     assert_eq!(
         document["result"]["structuredContent"]["content_hash"],
@@ -917,7 +905,6 @@ fn a_client_plans_an_increment_with_its_steps_and_finds_the_plan_after_a_restart
         ])
     );
     session.stop();
-    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// Interface 10, section 11, and interface 9, section 2: over the program's input and output, every write's reply
@@ -926,12 +913,8 @@ fn a_client_plans_an_increment_with_its_steps_and_finds_the_plan_after_a_restart
 /// from the increment the design works out, with nothing counted.
 #[test]
 fn a_client_is_told_the_current_increment_on_every_write_and_is_asked_once() {
-    let folder = std::env::temp_dir().join(format!(
-        "flo2-core-over-stdio-increment-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
+    let kept = Folder::new("over-stdio-increment");
+    let folder = &kept.0;
     let apart = [
         (
             "req:a-door-locks",
@@ -975,7 +958,7 @@ fn a_client_is_told_the_current_increment_on_every_write_and_is_asked_once() {
         reply["result"]["structuredContent"].clone()
     };
 
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     // The list a client is sent shows the argument on a tool that writes, and on none that reads.
     let listed = session.ask("tools/list", json!({}));
     let shows = |tool: &str| -> bool {
@@ -1070,10 +1053,9 @@ fn a_client_is_told_the_current_increment_on_every_write_and_is_asked_once() {
     session.stop();
 
     // A new connection: what the last one said is gone, and nothing is counted from before.
-    let mut session = Session::start(&folder);
+    let mut session = Session::start(folder);
     assert_eq!(outside(&mut session, 5, None)["increment"], with(false));
     session.stop();
-    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// A small design, with records and a link, for the checks below.
@@ -1186,8 +1168,8 @@ fn as_compared(reply: &Value, folders: &[&Path]) -> Value {
 /// `current_increment`.
 #[test]
 fn the_same_call_gives_the_same_reply_after_a_hundred_calls_as_on_a_new_connection() {
-    let base = std::env::temp_dir().join(format!("flo2-core-over-stdio-d2-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&base);
+    let kept = Folder::new("over-stdio-d2");
+    let base = &kept.0;
     // Both project folders have one name, which a design is labelled by.
     let (one, other) = (base.join("1").join("pump"), base.join("2").join("pump"));
     std::fs::create_dir_all(&one).unwrap();
@@ -1257,7 +1239,6 @@ fn the_same_call_gives_the_same_reply_after_a_hundred_calls_as_on_a_new_connecti
             "{tool}: the reply after a hundred calls, and on a new connection"
         );
     }
-    let _ = std::fs::remove_dir_all(&base);
 }
 
 /// Interface 10, sections 3, 8 and 9: the reply has one shape for every client, whatever name it gives in
@@ -1268,11 +1249,9 @@ fn the_same_call_gives_the_same_reply_after_a_hundred_calls_as_on_a_new_connecti
 /// too; and every reply with data carries one sentence of text beside it, never the data again and never nothing.
 #[test]
 fn the_reply_has_one_shape_whatever_name_the_client_gives() {
-    let folder =
-        std::env::temp_dir().join(format!("flo2-core-over-stdio-e5-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
-    let mut first = Session::start(&folder);
+    let kept = Folder::new("over-stdio-e5");
+    let folder = &kept.0;
+    let mut first = Session::start(folder);
     the_first_writes(&mut first);
     first.stop();
 
@@ -1289,7 +1268,7 @@ fn the_reply_has_one_shape_whatever_name_the_client_gives() {
         "opencode",
         "a-client-nobody-has-measured",
     ] {
-        let mut session = Session::start_as(&folder, client);
+        let mut session = Session::start_as(folder, client);
         let mut replies = vec![as_compared(&session.opened, &[]), {
             let listed = session.ask("tools/list", json!({}));
             as_compared(&listed, &[])
@@ -1328,7 +1307,6 @@ fn the_reply_has_one_shape_whatever_name_the_client_gives() {
             );
         }
     }
-    let _ = std::fs::remove_dir_all(&folder);
 }
 
 /// Interface 9, section 8, and rule 7: a call the client cancels writes nothing. Over the program's input and
@@ -1339,11 +1317,9 @@ fn the_reply_has_one_shape_whatever_name_the_client_gives() {
 /// the read counter in `the_stages.rs`.
 #[test]
 fn a_write_the_client_cancels_writes_nothing() {
-    let folder =
-        std::env::temp_dir().join(format!("flo2-core-over-stdio-d4-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
-    let mut session = Session::start(&folder);
+    let kept = Folder::new("over-stdio-d4");
+    let folder = &kept.0;
+    let mut session = Session::start(folder);
     the_first_writes(&mut session);
 
     let nodes: Vec<Value> = (0..2_000)
@@ -1399,5 +1375,4 @@ fn a_write_the_client_cancels_writes_nothing() {
         "{listed}"
     );
     session.stop();
-    let _ = std::fs::remove_dir_all(&folder);
 }
