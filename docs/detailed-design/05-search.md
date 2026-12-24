@@ -232,7 +232,7 @@ release reflow2 0.105.0 builds with, stands, and `search` is built on 0.27.0.
 
 | # | Choice | Ways it could go | Recommendation | Why |
 |---|---|---|---|---|
-| T1 | Which library holds the index | Tantivy, the release reflow2 0.105.0 builds with (0.26); Tantivy's latest; SQLite's full-text tables; BM25 written over the store's own keys | **Tantivy 0.26, with reflow2's document shape and analyzer unchanged**; a newer release is a later step of its own, after the acceptance check passes | Interface 15's check asks for the same hits in the same order as reflow2 for real designs. Only the same library, analyzer and document shape give the same scores. The order the full-text values are joined in does not change a score, so schema's sorted names (choice S4) cost nothing here |
+| T1 | Which library holds the index | Tantivy, the release reflow2 0.105.0 builds with (0.26); Tantivy's latest; SQLite's full-text tables; BM25 written over the store's own keys | **Tantivy 0.26, with reflow2's document shape and analyzer unchanged**; a newer release is a later step of its own, after the acceptance check passes | Interface 15's check asks for the same hits in the same order as reflow2 for real designs. Only the same library, analyzer and document shape give the same scores. The order the full-text values are joined in does not change a score, so schema's sorted names (choice S4) cost nothing here. *Changed 2026-12-23:* the index keeps no word's position, which reflow2's does; no score reads one (section 6, "What merging costs") |
 | T2 | Where the index is kept, and how it knows it matches the store | reflow2's voucher (a random anchor written into the store, a voucher in the index's commit, a separate file saying what fields it was built over, and a trust record in memory); the commit number, carried in each index commit | **One index per design, in its own directory beside the design's store (in memory for the in-memory store). Each index commit carries the commit number it is at, the design's id, the full-text mark and the document format.** At open, if all four match, the lists after that number are replayed; anything else is a rebuild, reported | Interface 5 already keeps every list until the index confirms it (rule 6), so the commit number is all the index needs to know where it stands. A store restored from an older backup holds commit numbers behind the index's, which interface 5 rule 7 turns into a rebuild. It replaces reflow2's voucher, store anchor, trust record and built-over file. One index per design drops reflow2's design-id field from each document, which changes no score. *Changed on the owner's word of 2026-12-07:* the field is kept, and every search requires it, as in reflow2. It changes every score by the weight of a term every document holds, ln(1 + 0.5 / (N + 0.5)) for N documents, and that was the only difference in score from reflow2 on flo2.io's 82 designs |
 | T3 | When lists are taken in | only before an ask; a thread per open design; one worker thread for the process, and before an ask | **One worker thread for the process, taking in each design's ready lists together with one index commit; and on the caller's thread before an ask if the worker is behind.** The number of workers is set by the 100-at-once run | Only before an ask, a design written and never searched would pile up lists to the 1,000 limit and then rebuild (decided 2026-12-05, choice G7). A thread per design does not scale with many open designs. An index commit writes to disk, so taking several lists in under one commit is the saving reflow2 could not have, because it committed on every write |
 | T4 | The index's writer | held for the whole time a design is open, with Tantivy's default threads (reflow2: a 50 MB budget, which Tantivy splits over 3 indexing threads, for every open design); opened only while lists are taken in, with one indexing thread | **Opened only while lists are taken in or a rebuild runs, with one indexing thread and reflow2's 50 MB budget to start**; the budget and the cost of opening a writer are measured in the 100-at-once run | With one worker (T3), at most one writer is open at a time, so the budget is held once and not once per open design. The writer's budget is already a point the 100-at-once run reads (decided 2026-12-02). Tantivy's thread count is read from its source (`Index::writer`, 0.26.2) |
@@ -263,7 +263,35 @@ this design keeps that (section 9).
 - **Disk:** one index directory per design, beside its store. Its size is not measured yet; flo2.io's largest
   export is about 51 MB, which bounds the prose it holds.
 - **Set by measurement:** the number of workers (T3), the writer's budget and the cost of opening a writer (T4),
-  and how long a rebuild of flo2.io's largest design takes.
+  and how long a rebuild of flo2.io's largest design takes. Opening a writer and letting it go takes 0.6 ms of
+  processor time (measured 2026-12-23), so choice T4 stands on it.
+
+### What merging costs (measured 2026-12-23)
+
+Each index commit that holds a document adds a segment, and Tantivy merges eight segments of one layer into one. Its
+rule puts every segment of fewer than 10,000 documents in the same layer, so a design smaller than that is written
+again whole at every seventh such commit. On a made-up design of 9,506 records, 210 commits, most of one record,
+started 28 merges, and those wrote 267,574 documents.
+
+| Of one commit on that design | Processor time |
+|---|---|
+| as it was | 65.6 ms |
+| with no positions kept | 44.8 ms |
+| a commit that changes no document, as after a link is written | 1.1 ms |
+
+Under the load of 100 callers for two minutes (`tools/load`), the index's own threads were seen running 4,595 times in
+25,528 samples of the processor as it was, and 2,676 times in 18,201 with no positions kept. The index of the largest
+design took 9.9 MB on the disk, and takes 4.3.
+
+- **The index keeps no positions of words.** Only a search for a phrase reads them, and none is made here. The scores
+  are the same to the last bit: BM25 reads how many documents there are, how long each is, and how often each holds
+  the word. An index made with positions is opened as it is and keeps them until it is built again. It is not built
+  again for this, because that would change its scores: the documents deleted since would no longer count. A program
+  from before that day finds other fields in a new index, and builds it again.
+- **When segments merge is left as it was, because the scores depend on it.** A deleted document counts in a search's
+  scores until its segment is merged. The same 210 commits under a rule that seldom writes the largest segment again
+  took 8.1 ms where today's rule took 40.0 in the same run (both with positions), and gave other scores, by up to 2.8
+  in a hundred; in 500 of 1,118 asks the records named or their order differed.
 
 ## 7. What comes from reflow2 0.105.0
 
@@ -291,6 +319,9 @@ RocksDB. Its own tests:
   for a set of queries, on an index built fresh in both; among equal scores the order here is by record id
   (changed 2026-12-07), and the comparison reads hits of equal score as a group;
 - the near-match check on a replay of real captures names the same records as reflow2 did (T5);
+- an index that keeps positions, as those made before 2026-12-23 do, is opened as it is, and after the same 60
+  commits, merges among them, answers the same words with the same documents and scores, to the last bit, as one
+  without (added 2026-12-23);
 - killed between the store's commit and the index commit, the next open replays the missing lists and rebuilds
   nothing; with an index from an older backup it rebuilds, and says so;
 - many lists taken in make one index commit (T3);
