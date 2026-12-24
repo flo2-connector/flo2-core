@@ -1,8 +1,9 @@
 # The load run on flo2.io's own server: how it is done
 
-**Status: ready to be done, not done.** It waits for the owner's word on the day (decided on 2026-12-22). What it
-measures, and when it passes, is in [the checks](checks.md), section 5, "The load that '100 people at once' means",
-with what the rehearsal on the test machine measured. This page is for whoever runs it, with the owner there.
+**Status: done on 2026-12-23, when the pass mark was not met, and on 2026-12-24, when it was.** Each run waits for the
+owner's word on the day (decided on 2026-12-22), and so does another. What it measures, when it passes, and what the
+rehearsal and both runs measured are in [the checks](checks.md), section 5, "The load that '100 people at once' means"
+and the part after it. This page is for whoever runs it, with the owner there.
 
 It never touches the engine or the designs that serve people. A second program, with 25 made-up designs of its own in
 a folder of its own, runs beside them for about forty minutes and is then removed. Nothing in flo2.io's settings is
@@ -72,8 +73,8 @@ Run from `/srv/b8-load`, each looked at before the next. `load.py` is `python3 -
 
 5. **The run with 8 designs open**, which is how flo2-core was planned to start there, only if the first
    passed and the owner says to go on. The container is removed (`docker rm -f b8-load`), started again as in 2 with
-   `--registry-max-open 8`, and 4 is made again into `out-8` with `--seed 2`. In the rehearsal this one is at the edge
-   of the pass mark.
+   `--registry-max-open 8`, and 4 is made again into `out-8` with `--seed 2`. In the rehearsal this one was at the edge
+   of the pass mark. On 2026-12-24 the rule on the box's load (section 5) stopped it after five minutes.
 
 The first four steps were gone through as they are written here, but for the names, on the test machine on 2026-12-23,
 with the stop of section 5 and the removal of section 6.
