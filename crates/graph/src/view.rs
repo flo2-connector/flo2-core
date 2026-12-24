@@ -17,7 +17,7 @@ use store::{Direction, KeyRange, StoreView};
 
 use crate::changes::{ConsumerId, DerivedState};
 use crate::checks::check_id;
-use crate::held::{Held, HeldDesign, HeldEnd, HeldLinks, HeldRecords};
+use crate::held::{Held, HeldDesign, HeldEnd, HeldLinks, HeldRecords, InUse};
 use crate::layout::{CODE_LEN, Kind, Layout, META_KEY, Space};
 use crate::rules::{Fields, RuleSet};
 use crate::runs::Runs;
@@ -405,27 +405,23 @@ pub(crate) struct Based {
     /// Held while a key space is looked at for the first time, so that a second reader waits for what the first
     /// finds. A read of a space already looked at does not take it.
     looking: Arc<Mutex<()>>,
-    /// The records and links, when a reading of the whole design has said it will ask for them (`held.rs`).
+    /// The place for the records and links when a reading of the whole design has said it will ask for them, which
+    /// every view of the design shares (`held.rs`).
     pub(crate) held: Arc<Held>,
 }
 
 impl Based {
-    pub(crate) fn new(view: Arc<dyn StoreView>, held: Held) -> Self {
+    pub(crate) fn new(view: Arc<dyn StoreView>, held: Arc<Held>) -> Self {
         Based {
             view,
             empty: Arc::new(Default::default()),
             looking: Arc::new(Mutex::new(())),
-            held: Arc::new(held),
+            held,
         }
     }
 
-    pub(crate) fn store(&self) -> &dyn StoreView {
+    pub(crate) fn store(&self) -> &(dyn StoreView + 'static) {
         self.view.as_ref()
-    }
-
-    /// The design held in memory, when a reading of the whole design has asked for that.
-    fn held(&self, layout: Layout) -> Option<&HeldDesign> {
-        self.held.design(layout, self.view.as_ref())
     }
 
     /// Whether the view holds no key in this key space: at most one key read, once for each space.
@@ -1139,7 +1135,7 @@ impl Iterator for HeldEnds<'_> {
             link_type,
             from,
             to,
-            properties: held.properties.clone(),
+            properties: held.kept.properties().clone(),
         }))
     }
 }
@@ -1336,6 +1332,9 @@ pub struct View {
     pub(crate) inner: Arc<ViewInner>,
     counter: Option<ReadCounter>,
     stop: Option<StopSignal>,
+    /// The design held in memory, once this copy has asked for anything when it is. Only a copy handed out has it, and
+    /// never the one the design keeps: what is let go of is then freed when the last call that reads it ends.
+    held: OnceLock<InUse>,
 }
 
 impl fmt::Debug for View {
@@ -1354,7 +1353,18 @@ impl View {
             inner,
             counter: None,
             stop: None,
+            held: OnceLock::new(),
         }
+    }
+
+    /// The design held in memory, when a reading of the whole design has asked for that.
+    fn held(&self) -> Option<&HeldDesign> {
+        if let Some(held) = self.held.get() {
+            return Some(held);
+        }
+        let (layout, commit) = (self.inner.layout, self.inner.commit.get());
+        let held = self.inner.store.held.take(layout, commit)?;
+        Some(self.held.get_or_init(|| held))
     }
 
     /// This view, with a read counter put around it: every ask through the copy answered is counted.
@@ -1452,7 +1462,7 @@ impl View {
     pub(crate) fn ctx(&self) -> Ctx<'_> {
         Ctx {
             src: &self.inner.store,
-            held: self.inner.store.held(self.inner.layout),
+            held: self.held(),
             layout: self.inner.layout,
             counter: self.counter.as_ref(),
             stop: self.stop.as_ref(),
@@ -1546,7 +1556,15 @@ impl Reader for View {
     }
 
     fn hold_links(&self) {
-        self.inner.store.held.hold();
+        let (inner, commit) = (&self.inner, self.inner.commit.get());
+        let held = &inner.store.held;
+        held.is_wanted();
+        // What this view reads already it goes on reading, whatever has been written since.
+        if self.held.get().is_none()
+            && let Some(held) = held.hold(inner.layout, commit, inner.store.store())
+        {
+            let _ = self.held.set(held);
+        }
     }
 }
 
@@ -1556,6 +1574,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::held::Room;
     use crate::{Design, Expect, WriterFacts, props};
 
     /// A source that counts what the store hands over: each key a scan, a get or a "get many" reads, and each value
@@ -1882,29 +1901,29 @@ mod tests {
             read() > before,
             "not told, a view goes to the store each time"
         );
-        let everything = Held::at_most(usize::MAX);
-        everything.hold();
-        let held = everything.design(view.inner.layout, view.inner.store.view.as_ref());
-        let takes = held.unwrap().takes;
-        // Each limit: everything fits, the links alone do, nothing does.
+        let (layout, commit) = (view.inner.layout, view.inner.commit.get());
+        let hold_in = |most| {
+            let held = Held::in_room(&Room::of(most));
+            let in_use = held.hold(layout, commit, view.inner.store.store()).unwrap();
+            (held, in_use)
+        };
+        let takes = hold_in(usize::MAX).0.takes();
+        // Each room: for everything, for the links alone, for nothing.
         for (most, links, records) in [
-            (takes, true, true),
-            (takes - 1, true, false),
+            (2 * takes, true, true),
+            (takes * 3 / 4, true, false),
             (4096, false, false),
         ] {
-            let store = Based {
-                held: Arc::new(Held::at_most(most)),
-                ..view.inner.store.clone()
-            };
-            store.held.hold();
-            let held = store.held(view.inner.layout).unwrap();
+            let (place, in_use) = hold_in(most);
+            assert!(place.takes() <= most);
+            let held: &HeldDesign = &in_use;
             assert_eq!(
                 (held.links.is_some(), held.records.is_some()),
                 (links, records),
                 "{most}"
             );
             let ctx = Ctx {
-                src: &store,
+                src: &view.inner.store,
                 held: Some(held),
                 ..view.ctx()
             };
@@ -2029,6 +2048,221 @@ mod tests {
         assert_eq!(every_answer(&first.ctx()), first_answers);
     }
 
+    /// The design in a room of its own test, which no other test's designs are in.
+    fn in_the_room(room: &Arc<Room>) -> Design {
+        let mut design =
+            Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        let shared = Arc::get_mut(&mut design.shared).unwrap();
+        shared.held = Held::in_room(room);
+        *crate::open::lock(&shared.current) = shared.fresh_view().unwrap();
+        hub(&design);
+        design
+    }
+
+    /// Write this many of the hub's requirements anew, each with a statement of so many letters.
+    fn write_anew(design: &Design, records: usize, letters: usize) {
+        let mut b = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        let commit = design.view().inner.commit.get();
+        for i in 0..records {
+            let named =
+                props! {"name" => format!("Dep {commit}"), "statement" => "S".repeat(letters)};
+            let id = format!("req:dep{i:03}");
+            b.put_record("Requirement", &id, named, Expect::Existing)
+                .unwrap();
+        }
+        b.commit().unwrap();
+    }
+
+    /// Have a reading of the whole design ask for it: whether it was read from the store, its answers being the store's.
+    fn read_whole(design: &Design) -> bool {
+        let view = design.view();
+        let before = design.store_stats().values_copied_out;
+        view.hold_links();
+        let read = design.store_stats().values_copied_out > before;
+        assert_eq!(every_answer(&view.ctx()), from_the_store(&view));
+        read
+    }
+
+    /// What one design of the hub takes, held.
+    fn one_takes() -> usize {
+        let room = Room::of(usize::MAX);
+        let design = in_the_room(&room);
+        assert!(read_whole(&design));
+        design.shared.held.takes()
+    }
+
+    /// More designs than there is room for: what they hold between them stays in the room, the one least recently asked is
+    /// let go of, and it answers as before, from the store, and is read again when a reading of the whole of it asks.
+    #[test]
+    fn what_all_designs_hold_together_stays_in_one_room() {
+        let most = one_takes() * 7 / 2;
+        let room = Room::of(most);
+        let designs: Vec<Design> = (0..5).map(|_| in_the_room(&room)).collect();
+        let held = || designs.iter().map(|d| d.shared.held.takes() > 0);
+        let are_held = |which: [bool; 5]| {
+            assert!(room.taken() <= most, "{} of {most}", room.taken());
+            assert_eq!(held().collect::<Vec<_>>(), which);
+        };
+        for design in &designs[..3] {
+            assert!(read_whole(design));
+        }
+        are_held([true, true, true, false, false]);
+        // The first is asked for one record, so the second is the one least recently asked.
+        let ask = |design: &Design| design.view().record("Requirement", "req:hub").unwrap();
+        assert!(ask(&designs[0]).is_some());
+        assert!(read_whole(&designs[3]));
+        are_held([true, false, true, true, false]);
+        let view = designs[1].view();
+        assert!(view.ctx().held.is_none());
+        assert_eq!(
+            every_answer(&view.ctx()),
+            every_answer(&designs[0].view().ctx())
+        );
+        // Held, the design is not read again; let go of, it is.
+        for (which, read) in [(3, false), (4, true), (1, true), (4, false)] {
+            assert_eq!(read_whole(&designs[which]), read, "{which}");
+        }
+        are_held([false, true, false, true, true]);
+        drop(view);
+        drop(designs);
+        assert_eq!(room.taken(), 0, "a design closed takes nothing");
+    }
+
+    /// A design a call is reading keeps its place: another is read as far as there is room, answers the same, and is held
+    /// whole once the call has ended.
+    #[test]
+    fn a_design_a_call_is_reading_is_not_let_go_for_another() {
+        let room = Room::of(one_takes() * 7 / 4);
+        let (first, second) = (in_the_room(&room), in_the_room(&room));
+        let reading = first.view();
+        reading.hold_links();
+        let is_whole = |design: &Design| {
+            let view = design.view();
+            view.hold_links();
+            let held = view.ctx().held.unwrap();
+            held.links.is_some() && held.records.is_some()
+        };
+        assert!(!is_whole(&second));
+        let before = second.store_stats().values_copied_out;
+        assert!(!is_whole(&second));
+        assert_eq!(
+            second.store_stats().values_copied_out,
+            before,
+            "not tried again before there is room"
+        );
+        assert_eq!(
+            every_answer(&second.view().ctx()),
+            from_the_store(&second.view())
+        );
+        assert!(is_whole(&first));
+        assert!(room.taken() <= one_takes() * 7 / 4);
+        drop(reading);
+        assert!(
+            is_whole(&second),
+            "the first is let go, and the second read"
+        );
+        assert_eq!(first.shared.held.takes(), 0);
+    }
+
+    /// What is held weighs what it holds: what an earlier commit shares with the next is counted once, and what was written
+    /// over or deleted no more, so a design written again and again takes what it takes read anew. And what is let go of
+    /// is freed, though the design's own view was asked by a consumer in step.
+    #[test]
+    fn what_is_held_weighs_no_more_for_being_written_again() {
+        struct Asks;
+        impl crate::InStepConsumer for Asks {
+            fn name(&self) -> &str {
+                "asks"
+            }
+            fn move_forward(
+                &self,
+                _: &crate::Changes,
+                before: &dyn Reader,
+                after: &dyn Reader,
+                state: &DerivedState,
+            ) -> Result<DerivedState, String> {
+                for view in [before, after] {
+                    assert!(view.record("Requirement", "req:hub").unwrap().is_some());
+                }
+                Ok(Arc::clone(state))
+            }
+        }
+        let room = Room::of(usize::MAX);
+        let mut design =
+            Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        Arc::get_mut(&mut design.shared).unwrap().held = Held::in_room(&room);
+        design
+            .shared
+            .current
+            .lock()
+            .unwrap()
+            .clone_from(&design.shared.fresh_view().unwrap());
+        let consumer = design.register_in_step(Arc::new(Asks)).unwrap();
+        hub(&design);
+        design.view().attach_derived(consumer, Arc::new(()));
+        assert!(read_whole(&design));
+        let anew = room.taken();
+        for _ in 0..500 {
+            write_anew(&design, 2, 1);
+            assert!(!read_whole(&design), "carried, and not read again");
+        }
+        // Three commits are kept, and differ by the lists the two records stand in.
+        let takes = room.taken();
+        assert!(takes < anew * 5 / 4, "{takes}, and {anew} read anew");
+        design.shared.held.let_go();
+        assert_eq!(room.taken(), 0, "a view the design keeps holds on to it");
+        assert!(read_whole(&design));
+        assert!(room.taken().abs_diff(anew) < anew / 50);
+    }
+
+    /// The commits kept for the next reading are counted, by their bytes: past the room they are let go of, with what
+    /// they were to be put on.
+    #[test]
+    fn what_is_written_and_not_yet_asked_for_has_to_fit_too() {
+        let one = one_takes();
+        let room = Room::of(one * 2);
+        let design = in_the_room(&room);
+        assert!(read_whole(&design));
+        let before = room.taken();
+        write_anew(&design, 1, one / 2);
+        assert!(room.taken() >= before + one / 2, "it is counted");
+        write_anew(&design, 1, one / 2);
+        assert_eq!(room.taken(), 0, "past the room, all of it is let go");
+        assert!(read_whole(&design));
+    }
+
+    /// A call that began before a write, and says after it that it will ask for everything, is answered from memory as of
+    /// its own commit.
+    #[test]
+    fn what_is_held_answers_for_the_commits_just_before_the_last() {
+        let design = in_the_room(&Room::of(usize::MAX));
+        assert!(read_whole(&design));
+        let earlier = design.view();
+        write_anew(&design, 1, 1);
+        assert!(!read_whole(&design));
+        let before = design.store_stats().values_copied_out;
+        earlier.hold_links();
+        let answers = every_answer(&earlier.ctx());
+        assert_eq!(design.store_stats().values_copied_out, before);
+        assert_eq!(answers, from_the_store(&earlier));
+        assert_ne!(answers, from_the_store(&design.view()));
+        // One too far back is read by itself, and what is held stays.
+        for _ in 0..4 {
+            write_anew(&design, 1, 1);
+            assert!(!read_whole(&design));
+        }
+        let far_back = View::new(Arc::clone(&earlier.inner));
+        far_back.hold_links();
+        assert_eq!(every_answer(&far_back.ctx()), answers);
+        assert!(!read_whole(&design));
+        // Told again, as each check of a report tells it, a view that holds it reads nothing more.
+        let before = design.store_stats().values_copied_out;
+        far_back.hold_links();
+        assert_eq!(design.store_stats().values_copied_out, before);
+    }
+
     /// A design written on and on with no reading of the whole of it lets go of what an earlier view held, though each
     /// view is asked for a record; and it is read anew when a reading asks.
     #[test]
@@ -2036,7 +2270,7 @@ mod tests {
         let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         hub(&design);
         let view = design.view();
-        assert!(!view.inner.store.held.is_carried_past(100));
+        assert!(!design.shared.held.is_carried_past(100));
         assert!(view.ctx().held.is_none(), "a view not told holds nothing");
         view.hold_links();
         assert!(view.ctx().held.is_some());

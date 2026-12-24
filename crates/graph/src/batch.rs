@@ -1332,8 +1332,7 @@ impl Batch {
         // The records and links written, for the next view to put on what this one holds, when it holds any.
         let ours = |space: &Space| matches!(space, Space::Records | Space::Links);
         let count = sent.iter().filter(|(space, ..)| ours(space)).count();
-        let held = &writes.base.held;
-        let written = held.is_carried_past(count).then(|| {
+        let written = shared.held.is_carried_past(count).then(|| {
             let written = sent.iter().filter(|(space, ..)| ours(space));
             written.cloned().collect::<Vec<_>>()
         });
@@ -1434,7 +1433,8 @@ impl Batch {
         }
 
         // The view after, with each in-step consumer's state moved forward.
-        let after_view = shared.fresh_view(writes.base.held.after(written))?;
+        shared.held.after(after.get(), written);
+        let after_view = shared.fresh_view()?;
         let mut consumer_failures = Vec::new();
         if let Some(sealed) = shared.sealed.get() {
             let handed = Changes::handed_on(&list);
@@ -1459,7 +1459,8 @@ impl Batch {
                 }
             }
         }
-        *lock(&shared.current) = after_view;
+        // The design keeps the view and nothing a consumer read of it in memory.
+        *lock(&shared.current) = View::new(after_view.inner);
         drop(guard);
         if let Some(sealed) = shared.sealed.get() {
             for bell in &sealed.bells {
