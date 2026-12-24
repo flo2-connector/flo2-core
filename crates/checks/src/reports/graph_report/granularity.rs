@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use graph::Reader;
 use serde::Serialize;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
@@ -69,15 +70,22 @@ fn median(sorted: &[usize]) -> f64 {
 }
 
 /// The granularity reading (reflow2's `granularity_report`).
-pub(crate) fn granularity(view: &dyn Reader) -> Result<Granularity, ChecksError> {
+pub(crate) fn granularity(view: &dyn Reader, views: &dyn Kept) -> Result<Granularity, ChecksError> {
     let mut capability_ids: BTreeSet<String> = BTreeSet::new();
     for cap in view.records_of_type(names::record::CAPABILITY)? {
-        capability_ids.insert(cap?.id);
+        let id = cap?.id;
+        if !views.is_withdrawn(&id)? {
+            capability_ids.insert(id);
+        }
     }
     let mut per_artifact: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut names: BTreeMap<String, (Option<String>, Option<String>)> = BTreeMap::new();
     for art in view.records_of_type(names::record::ARTIFACT)? {
         let art = art?;
+        // What an accepted decision withdrew, a function or a file, is built and distinguished no more.
+        if views.is_withdrawn(&art.id)? {
+            continue;
+        }
         let mut caps: Vec<String> = out_of(view, &art.id, names::link::REALIZES)?
             .into_iter()
             .map(|l| l.to)

@@ -3,7 +3,9 @@
 //! whether any such run reported a failure. It states the fact and judges no check.
 //!
 //! Drawn from reflow2 0.105.0's `loop_closure.rs` (`LoopClosureState`, `LoopClosure`, `loop_closure`), with its
-//! words. Every Verification and DriftEvent is read, a withdrawn one included, as reflow2's scan reads them.
+//! words. Every Verification and DriftEvent is read, a withdrawn one included, as reflow2's scan reads them: whether a run
+//! ever came back is what happened, and a decision made since does not undo it. A withdrawn check claims no outcome now
+//! (the owner's word of 2026-12-23).
 
 use graph::{Properties, Reader, Value};
 use schema::names;
@@ -13,6 +15,7 @@ use super::kept_record::{ByLocation, computed_with_a_kept_record};
 use crate::ChecksError;
 use crate::gaps::common::out_of;
 use crate::run::Until;
+use views::Kept;
 
 /// Where a design stands on feeding real results back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -35,7 +38,7 @@ pub struct LoopClosure {
     pub state: LoopClosureState,
     /// The checks that are not superseded.
     pub checks: usize,
-    /// Of those, how many claim `passing` or `failing`.
+    /// Of those, how many claim `passing` or `failing` and stand.
     pub claiming_an_outcome: usize,
     /// How many a real run was compared against.
     pub compared_to_a_run: usize,
@@ -55,7 +58,11 @@ fn str_prop(p: &Properties, k: &str) -> Option<String> {
 }
 
 /// The reading, asking before each check whether the call was stopped or its time used.
-pub(crate) fn loop_closure(view: &dyn Reader, until: Until) -> Result<LoopClosure, ChecksError> {
+pub(crate) fn loop_closure(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    until: Until,
+) -> Result<LoopClosure, ChecksError> {
     let mut mismatched = std::collections::BTreeSet::new();
     for ev in view.records_of_type(names::record::DRIFT_EVENT)? {
         let ev = ev?;
@@ -80,7 +87,7 @@ pub(crate) fn loop_closure(view: &dyn Reader, until: Until) -> Result<LoopClosur
         }
         checks += 1;
         let claims = status == "passing" || status == "failing";
-        if claims {
+        if claims && !views.is_withdrawn(&v.id)? {
             claiming += 1;
         }
         let outcome = str_prop(&v.properties, "last_reconciled_outcome");

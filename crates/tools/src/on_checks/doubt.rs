@@ -14,7 +14,7 @@ const CUT_HINT: &str =
 
 /// `choices_in_doubt`: which earlier choices bad news now puts in doubt.
 pub(crate) fn choices_in_doubt(given: &Given<'_>, view: &graph::View) -> Answer {
-    let full = match report(view) {
+    let full = match report(view, &given.views.of(view)) {
         Ok(r) => match serde_json::to_value(&r) {
             Ok(v) => v,
             Err(e) => return Answer::Failure(e.to_string()),

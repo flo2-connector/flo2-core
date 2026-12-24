@@ -27,8 +27,9 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::budget::{self, Verdict};
 use crate::gaps::common::{into, is_parked, out_of, text};
-use crate::gaps::delivery::{Deliveries, Standing, Waiting, decomposed_children};
+use crate::gaps::delivery::{Deliveries, Standing, Waiting};
 use crate::gaps::quantity_provenance::sweep;
+use crate::gaps::stands::Stands;
 use crate::gaps::undeclared_seams::seam_sets;
 use crate::shared::live_records;
 
@@ -387,7 +388,8 @@ fn why_not_delivered(deliveries: &Deliveries<'_>, id: &str) -> Result<Option<Str
         false => waiting.functions.join(", "),
     };
     Ok(match deliveries.standing(id)? {
-        Standing::Delivered(_) => None,
+        // One that was withdrawn is not swept.
+        Standing::Delivered(_) | Standing::Withdrawn => None,
         Standing::NotSaid(waiting) => Some(format!(
             "'{id}' is not said to be covered: nothing says whether {} is all of it",
             by(&waiting)
@@ -397,7 +399,8 @@ fn why_not_delivered(deliveries: &Deliveries<'_>, id: &str) -> Result<Option<Str
             by(&waiting)
         )),
         Standing::Not => {
-            let withdrawn = deliveries.withdrawn_from(id)?;
+            let gone = deliveries.gone_from(id)?;
+            let withdrawn = gone.all();
             Some(match withdrawn.is_empty() {
                 true => format!("'{id}' has no capability that is built and currently checked"),
                 false => format!(
@@ -410,9 +413,9 @@ fn why_not_delivered(deliveries: &Deliveries<'_>, id: &str) -> Result<Option<Str
 }
 
 /// Why a requirement is not traced for the design phase, or nothing when it is: a capability satisfies it that is
-/// not withdrawn, is allocated to a part and has a check planned, on it or on the requirement. A requirement split
-/// into others is traced when every one of them is. One another design holds is traced there (reflow2's
-/// `design_trace_gap_within`).
+/// not withdrawn, is allocated to a part and has a check planned, on it or on the requirement, that is not withdrawn
+/// either. A requirement split into others is traced when every one of them that stands is. One another design holds is
+/// traced there (reflow2's `design_trace_gap_within`).
 fn design_trace_gap(
     view: &dyn Reader,
     views: &dyn Kept,
@@ -425,19 +428,16 @@ fn design_trace_gap(
     if kinds::typed_links::reference_target(view, requirement_id)?.is_some() {
         return Ok(None);
     }
-    let requirement_checked = !into(view, requirement_id, names::link::VERIFIES)?.is_empty();
+    let stands = Stands::of(view, Some(views));
+    let planned = |id: &str| -> Result<bool, ChecksError> {
+        Ok(!stands.far_ends(id, names::link::VERIFIES)?.stand.is_empty())
+    };
+    let requirement_checked = planned(requirement_id)?;
     let mut first_miss: Option<String> = None;
-    let mut caps: Vec<String> = into(view, requirement_id, names::link::SATISFIES)?
-        .into_iter()
-        .map(|l| l.from)
-        .collect();
-    caps.sort();
-    for cap in &caps {
-        if views.is_withdrawn(cap)? {
-            continue;
-        }
+    let functions = stands.far_ends(requirement_id, names::link::SATISFIES)?;
+    for cap in &functions.stand {
         let allocated = !out_of(view, cap, names::link::ALLOCATED_TO)?.is_empty();
-        let checked = requirement_checked || !into(view, cap, names::link::VERIFIES)?.is_empty();
+        let checked = requirement_checked || planned(cap)?;
         let miss = match (allocated, checked) {
             (true, true) => return Ok(None),
             (false, false) => format!(
@@ -454,7 +454,7 @@ fn design_trace_gap(
             first_miss = Some(miss);
         }
     }
-    let children = decomposed_children(view, requirement_id)?;
+    let children = stands.pieces(requirement_id)?.stand;
     if !children.is_empty() {
         for child in &children {
             if let Some(why) = design_trace_gap(view, views, child, depth - 1)? {
@@ -627,6 +627,8 @@ fn decisions(
     let mut epochs = live_records(view, views, names::record::DESIGN_EPOCH)?;
     epochs.sort_by(|a, b| a.id.cmp(&b.id));
     let mut items: BTreeSet<String> = BTreeSet::new();
+    // What an accepted decision has withdrawn is not to be decided about any more; it is said beside the count.
+    let mut withdrawn: BTreeSet<String> = BTreeSet::new();
     let mut planned = 0usize;
     for ep in &epochs {
         if text(&ep.properties, "status").unwrap_or("arrived") != "planned" {
@@ -634,7 +636,10 @@ fn decisions(
         }
         planned += 1;
         for l in into(view, &ep.id, names::link::SCHEDULED_FOR)? {
-            items.insert(l.from);
+            match views.is_withdrawn(&l.from)? {
+                true => withdrawn.insert(l.from),
+                false => items.insert(l.from),
+            };
         }
     }
     let mut closed = 0usize;
@@ -671,9 +676,13 @@ fn decisions(
         }
     }
     let note = format!(
-        "decisions: {} item(s) scheduled into {} planned increment(s)",
+        "decisions: {} item(s) scheduled into {} planned increment(s){}",
         items.len(),
-        planned
+        planned,
+        match withdrawn.len() {
+            0 => String::new(),
+            n => format!(", and {n} withdrawn"),
+        }
     );
     Ok(leg(phase, "decisions", items.len(), closed, note, worst))
 }

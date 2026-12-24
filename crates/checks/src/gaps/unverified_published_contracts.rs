@@ -5,7 +5,8 @@
 //! of its words. reflow2's say to mark a boundary with `set_interface_designation`; flo2-core does not keep it, so
 //! the designation is set with `create_node` (interface 10, rule 7 and section 8).
 
-use super::common::{has_passing_verification, into, name_of, text};
+use super::common::{into, name_of, text};
+use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -73,9 +74,11 @@ impl Check for UnverifiedPublishedContracts {
                 ),
             )]));
         }
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for n in published {
-            if has_passing_verification(view, &n.id)? {
+            let mut withdrawn = Vec::new();
+            if stands.is_checked_but_for(&n.id, &mut withdrawn)? {
                 continue;
             }
             let name = name_of(n);
@@ -102,9 +105,10 @@ impl Check for UnverifiedPublishedContracts {
                     )
                 } else {
                     format!(
-                        "Interface '{}' has {attached} incoming VERIFIES, none of them passing; a check that has not \
+                        "Interface '{}' has {attached} incoming VERIFIES, none of them passing{}; a check that has not \
                          passed shows nothing.",
-                        n.id
+                        n.id,
+                        that_stands(withdrawn.len())
                     )
                 },
             ));

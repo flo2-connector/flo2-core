@@ -6,7 +6,8 @@
 use graph::Value;
 use schema::names;
 
-use super::common::{has_passing_verification, into, name_of};
+use super::common::{into, name_of};
+use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -35,6 +36,7 @@ impl Check for UnverifiedEnforcedRules {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         let mut unstated = Vec::new();
         for rule in live_records(view, views, names::record::DESIGN_RULE)? {
@@ -45,7 +47,8 @@ impl Check for UnverifiedEnforcedRules {
                 }
                 continue;
             }
-            if has_passing_verification(view, &rule.id)? {
+            let mut withdrawn = Vec::new();
+            if stands.is_checked_but_for(&rule.id, &mut withdrawn)? {
                 continue;
             }
             let name = name_of(&rule);
@@ -57,9 +60,10 @@ impl Check for UnverifiedEnforcedRules {
                 )
             } else {
                 format!(
-                    "DesignRule '{}' has enforced=true and {attached} incoming VERIFIES, none of them passing; a \
+                    "DesignRule '{}' has enforced=true and {attached} incoming VERIFIES, none of them passing{}; a \
                      check that has not passed cannot detect anything.",
-                    rule.id
+                    rule.id,
+                    that_stands(withdrawn.len())
                 )
             };
             found.push(Finding::new(

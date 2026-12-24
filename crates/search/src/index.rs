@@ -16,7 +16,13 @@
 //! | `graph_id` | not tokenized, stored | the design's id: a clause of every search, as in reflow2 |
 //! | `node_type` | not tokenized, stored | the record's type: a search narrowed to one type, and the type a hit names |
 //! | `node_id` | not tokenized, stored | the record's id |
-//! | `text` | Tantivy's default analyzer, with frequencies and positions | every full-text value of the record, joined by a line break |
+//! | `text` | Tantivy's default analyzer, with frequencies and no positions | every full-text value of the record, joined by a line break |
+//!
+//! Until 2026-12-23 `text` kept each word's positions too, as reflow2's does. Only a search for a phrase reads them, and
+//! none is made here; no score reads them. They were a third of the processor time of keeping the index in step, since
+//! each merge writes them all again. An index made with them is opened as it is and goes on keeping them until it is built
+//! again: its scores are the same to the last bit, where building it again would drop the deleted documents its scores
+//! still count.
 //!
 //! reflow2 joined its design's id and the record's id in `uid`; two records of different types may share an id here
 //! (interface 3, "one record, type not known"), so the type takes the design's place. `uid` is never scored.
@@ -28,15 +34,21 @@ use serde::{Deserialize, Serialize};
 use tantivy::collector::TopDocs;
 use tantivy::directory::{Directory as _, INDEX_WRITER_LOCK, MmapDirectory};
 use tantivy::query::{BooleanQuery, Occur, Query, TermQuery};
-use tantivy::schema::{Field, IndexRecordOption, STORED, STRING, Schema, TEXT, Value as _};
+use tantivy::schema::{
+    Field, IndexRecordOption, STORED, STRING, Schema, TEXT, TextFieldIndexing, TextOptions,
+    Value as _,
+};
 use tantivy::tokenizer::TokenStream as _;
-use tantivy::{Index, IndexReader, IndexWriter, ReloadPolicy, Searcher, TantivyDocument, Term};
+use tantivy::{
+    Index, IndexReader, IndexWriter, ReloadPolicy, Searcher, TantivyDocument, TantivyError, Term,
+};
 
 use crate::{IndexPlace, SearchError};
 
 /// The version of how a document is made from a record: its fields, how the values are joined, the analyzer. An
-/// index committed under another number is rebuilt (choice T2). Raise it with any change to the document.
-/// 2 (2026-12-07): the design-id field.
+/// index committed under another number is rebuilt (choice T2). Raise it with any change to the document that a search
+/// can tell. 2 (2026-12-07): the design-id field. Leaving out the positions of words did not raise it: an index with
+/// them answers the same ([`Text::WithPositions`]).
 pub(crate) const FORMAT: u32 = 2;
 
 /// The writer's memory budget: reflow2's 50 MB, to start (choice T4). Set again from the 100-at-once run.
@@ -70,13 +82,28 @@ pub(crate) struct Fields {
     pub(crate) text: Field,
 }
 
-fn document_schema() -> (Schema, Fields) {
+/// What the `text` field keeps of each word beside the documents that hold it. The two answer every search the same.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Text {
+    /// How often each document holds it: what BM25 reads, and what a new index is made with.
+    Frequencies,
+    /// Where in each document it stands too: what an index was made with before 2026-12-23.
+    WithPositions,
+}
+
+fn document_schema(text: Text) -> (Schema, Fields) {
+    let text = match text {
+        Text::Frequencies => TextOptions::default().set_indexing_options(
+            TextFieldIndexing::default().set_index_option(IndexRecordOption::WithFreqs),
+        ),
+        Text::WithPositions => TEXT,
+    };
     let mut builder = Schema::builder();
     let uid = builder.add_text_field("uid", STRING);
     let graph_id = builder.add_text_field("graph_id", STRING | STORED);
     let node_type = builder.add_text_field("node_type", STRING | STORED);
     let node_id = builder.add_text_field("node_id", STRING | STORED);
-    let text = builder.add_text_field("text", TEXT);
+    let text = builder.add_text_field("text", text);
     (
         builder.build(),
         Fields {
@@ -93,7 +120,7 @@ fn uid(record_type: &str, id: &str) -> String {
     format!("{record_type}{UID_SEP}{id}")
 }
 
-pub(crate) fn failed(e: tantivy::TantivyError) -> SearchError {
+pub(crate) fn failed(e: TantivyError) -> SearchError {
     SearchError::Index(e.to_string())
 }
 
@@ -121,7 +148,7 @@ impl TextIndex {
     /// rebuilt and that reported (detailed design 5, section 5). An index another program is writing is refused,
     /// and never taken from it.
     pub(crate) fn open(place: &IndexPlace) -> Result<(TextIndex, Option<String>), SearchError> {
-        let (schema, fields) = document_schema();
+        let (schema, fields) = document_schema(Text::Frequencies);
         let (index, set_aside, folder) = match place {
             IndexPlace::Memory => (Index::create_in_ram(schema), None, None),
             IndexPlace::Folder(dir) => {
@@ -179,12 +206,10 @@ impl TextIndex {
             .index
             .writer_with_num_threads::<TantivyDocument>(WRITER_THREADS, WRITER_BUDGET)
             .map_err(|e| match (&self.folder, &e) {
-                (Some(dir), tantivy::TantivyError::LockFailure(..)) => {
-                    SearchError::HeldByAnotherProgram {
-                        directory: dir.clone(),
-                        why: e.to_string(),
-                    }
-                }
+                (Some(dir), TantivyError::LockFailure(..)) => SearchError::HeldByAnotherProgram {
+                    directory: dir.clone(),
+                    why: e.to_string(),
+                },
                 _ => failed(e),
             })?;
         Ok(Writing {
@@ -199,7 +224,14 @@ fn open_folder(dir: &Path, schema: &Schema) -> Result<(Index, Option<String>), S
     let open = || -> Result<Index, String> {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         let directory = MmapDirectory::open(dir).map_err(|e| e.to_string())?;
-        Index::open_or_create(directory, schema.clone()).map_err(|e| e.to_string())
+        match Index::open_or_create(directory.clone(), schema.clone()) {
+            // Made with other fields: as they were with positions, whose fields have the same numbers, or not ours.
+            Err(TantivyError::SchemaError(_)) => {
+                Index::open_or_create(directory, document_schema(Text::WithPositions).0)
+            }
+            opened => opened,
+        }
+        .map_err(|e| e.to_string())
     };
     match open() {
         Ok(index) => Ok((index, None)),
@@ -733,6 +765,92 @@ pub(crate) mod tests {
         assert_eq!(index.stamp(), Some(stamp(7)));
         drop(index);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// An index made before 2026-12-23 keeps the positions of its words, and a new one does not. The older one is opened
+    /// as it is, with nothing set aside, and after the same writes, merges among them, both hold the same segments and
+    /// answer the same words with the same documents and the same scores, to the last bit.
+    #[test]
+    fn an_index_that_keeps_positions_is_opened_as_it_is_and_scores_the_same_as_one_without() {
+        let folder = |name: &str| {
+            let dir =
+                std::env::temp_dir().join(format!("search-index-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            dir
+        };
+        let (older, newer) = (folder("with-positions"), folder("without-positions"));
+        Index::create_in_dir(&older, document_schema(Text::WithPositions).0).unwrap();
+        let open = |dir: &PathBuf| {
+            let (index, set_aside) = TextIndex::open(&IndexPlace::Folder(dir.clone())).unwrap();
+            assert_eq!(set_aside, None, "{}", dir.display());
+            index
+        };
+        let keeps_positions = |index: &TextIndex| {
+            let schema = index.index.schema();
+            let options = schema.get_field_entry(index.fields.text).field_type();
+            options.get_index_record_option().unwrap().has_positions()
+        };
+
+        let mut n = 5u64;
+        let mut below = |most: usize| {
+            n = n
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            ((n >> 33) as usize) % most
+        };
+        let types = ["Requirement", "Decision", "Capability"];
+        let mut text = |most: usize| {
+            let words: Vec<String> = (0..1 + below(most))
+                .map(|_| {
+                    let common = below(60);
+                    format!("w{}", below(1 + common))
+                })
+                .collect();
+            words.join(" ")
+        };
+        let mut indexes = [open(&older), open(&newer)];
+        let (mut merges, mut found) = (0, 0);
+        for commit in 1..=60u64 {
+            // Ten documents, so most writes replace one, and the deleted ones count until they are merged away.
+            let record_type = types[(commit % 3) as usize];
+            let (id, words) = (format!("r{}", commit * 7 % 10), text(80));
+            let before = indexes[1].index.searchable_segment_ids().unwrap().len();
+            for index in &indexes {
+                let w = index.writer(TEST_DESIGN).unwrap();
+                w.put(record_type, &id, &[&words]).unwrap();
+                w.remove("Requirement", &format!("r{}", commit % 23));
+                w.commit(&stamp(commit)).unwrap();
+            }
+            if indexes[1].index.searchable_segment_ids().unwrap().len() + 1 < before {
+                merges += 1;
+            }
+            if commit % 20 == 0 {
+                drop(indexes);
+                indexes = [open(&older), open(&newer)];
+            }
+            assert!(keeps_positions(&indexes[0]) && !keeps_positions(&indexes[1]));
+            assert_eq!(indexes[0].stamp(), Some(stamp(commit)));
+            for of in [None, Some("Requirement"), Some("Decision")] {
+                for _ in 0..5 {
+                    let asked = text(6);
+                    let said = |index: &TextIndex| -> Vec<(String, String, u32)> {
+                        let hits = index.reading(TEST_DESIGN).search(&asked, of, 10).unwrap();
+                        hits.into_iter()
+                            .map(|f| (f.record_type, f.id, f.score.to_bits()))
+                            .collect()
+                    };
+                    let hits = said(&indexes[1]);
+                    assert_eq!(said(&indexes[0]), hits, "commit {commit}: {asked}, {of:?}");
+                    found += hits.len();
+                }
+            }
+        }
+        assert!(merges > 0 && found > 500, "{merges} merges, {found} found");
+        drop(indexes);
+        for dir in [older, newer] {
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
     }
 
     #[test]
