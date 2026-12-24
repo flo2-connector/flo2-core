@@ -2428,6 +2428,9 @@ mod tests {
 
     /// The commits kept for the next reading are counted, by their bytes: past the room they are let go of, with what
     /// they were to be put on.
+    ///
+    /// The same design takes up to one part in 200 more or less each time it is held, for its maps are laid out by a seed of
+    /// their own: so what is written goes well past the room, and not just up to it.
     #[test]
     fn what_is_written_and_not_yet_asked_for_has_to_fit_too() {
         let one = one_takes();
@@ -2435,9 +2438,10 @@ mod tests {
         let design = in_the_room(&room);
         assert!(read_whole(&design));
         let before = room.taken();
-        write_anew(&design, 1, one / 2);
-        assert!(room.taken() >= before + one / 2, "it is counted");
-        write_anew(&design, 1, one / 2);
+        let written = one * 3 / 5;
+        write_anew(&design, 1, written);
+        assert!(room.taken() >= before + written, "it is counted");
+        write_anew(&design, 1, written);
         assert_eq!(room.taken(), 0, "past the room, all of it is let go");
         assert!(read_whole(&design));
     }
