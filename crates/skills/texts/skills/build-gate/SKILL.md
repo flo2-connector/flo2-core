@@ -51,9 +51,9 @@ surprise people, because nothing else mentions them:
 
 What `loop_status` holds in `unanswered`, the files and checks that have not answered since the
 words of a requirement, an accepted decision or an interface changed, prints as **UNANSWERED**,
-a note, with the first sources and the ids that answer each in words. It does not fail the build
-while `clean` is reflow2's reading, until flo2-core is through build 8. `carriers_overdue` is not
-read: a design just imported reads as never carried back, whatever was done before.
+a note, with the first sources and the ids that answer each in words. It does not fail the build:
+a person answers it, not a commit. `carriers_overdue` is not read: a design just imported reads as
+never carried back, whatever was done before.
 
 Phase nudges and sub-threshold gaps print as notes and never gate. Exit 2 means the gate could
 not run (no export, no flo2-core program) — also loud, never a silent pass.

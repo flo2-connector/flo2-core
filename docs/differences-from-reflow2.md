@@ -132,9 +132,9 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | The four tools that accept a requirement or a decision take `scheduled_for`, and a write that accepts one scheduled for nothing asks where it goes. | The owner's accepted requirement. | "`set_requirement_status`, `add_requirement`, `set_decision_status` and" |
 | `loop_status` and `graph_report` count what is accepted and scheduled for nothing. | The net behind that question. | "`loop_status` lists the open" |
 | A write that changes the words of a requirement, an accepted decision or an interface names the files and checks behind it that have not answered since, in `left_unanswered`. | The owner's increment "a change leaves something owed". | "A write's reply says" |
-| `detect_gaps` and `loop_status` count what stands unanswered over the whole design, and `export_graph` says when a file leaves that out. | The same. | "`detect_gaps`, `loop_status` and `export_graph`" |
+| `detect_gaps` and `loop_status` count what stands unanswered over the whole design, and `export_graph` says when a file leaves that out. While anything does, `loop_status`'s `clean` is false. | The same. | "`detect_gaps`, `loop_status` and `export_graph`" |
 | `acknowledge_gaps` given one of those ids records the answer in words and says so, in `recorded_answers`. | The same. | "`acknowledge_gaps` records each acknowledgement" |
-| `loop_status` says when the files or the test results have not been fed back for more than ten changes, in `carriers_overdue`. | The same. | "`loop_status` says nothing of" |
+| `loop_status` says when the files or the test results have not been fed back for more than ten changes, in `carriers_overdue`, and its `clean` is then false. | The same. | "`loop_status` says nothing of" |
 | Two times more are kept beside each record: when its words last changed and when it last answered. | They are what the four lines above are read from. | "A record keeps two" |
 | `export_graph` takes `words_and_answer_stamps`, which carries those two times in the file. | Off unless asked, since reflow2 does not know the two names. | "`export_graph` with `stamps` writes" |
 | A write of a property under one of those two names is refused. | A caller could otherwise mark its own work as answered. | "A write that sets" |

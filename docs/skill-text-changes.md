@@ -2617,8 +2617,8 @@ are written as decided; a change a question covers says so.
 +   recording, for more than `limit` recorded changes: each row says how many were made since
 +   (`changes_since`), or that it never ran here (`never_ran`). `loop_closure` says whether a
 +   result ever came back; this says whether one came back since the design last moved. Its
-+   `reads_clean` is false: the design does not read clean while a carrier is overdue, though
-+   `clean` is reflow2's reading and does not count it until flo2-core is through build 8.
++   `reads_clean` is false, and so is `clean`: the design does not read clean while a tool is
++   overdue.
 + - `loop_status` → `unanswered` — **what a change of words left owed.** There only when
 +   something stands unanswered: files and checks behind a requirement, an accepted decision or
 +   an interface whose words changed, that have not answered since. `source_count` and
@@ -2627,7 +2627,7 @@ are written as decided; a change a question covers says so.
 +   the reading ended: say it was not read, never that nothing is owed.
 ```
 
-> `loop_status` holds both fields as interface 10, section 11 sets them out, and while flo2-core is not through build 8 its `clean` stays reflow2's and each field says the design does not read clean (the owner's settled choices of 2026-12-17 and 2026-12-16). The entry for `loop_closure` is reflow2's. The entry for `open_increments` after it, and the one the change at line 74 adds, are not touched.
+> `loop_status` holds both fields as interface 10, section 11 sets them out, and its `clean` is false while either is there (the owner's settled choices of 2026-12-17 and 2026-12-16, built on 2026-12-24). The entry for `loop_closure` is reflow2's. The entry for `open_increments` after it, and the one the change at line 74 adds, are not touched.
 
 **Line 74** · `loop_status` · an entry added for `accepted_unscheduled` · added 2026-12-17 (increment "increments have teeth", step 7) · rule 5
 
@@ -3103,12 +3103,12 @@ proposed here, and agreed by the owner on 2026-12-18.
 +
 + What `loop_status` holds in `unanswered`, the files and checks that have not answered since the
 + words of a requirement, an accepted decision or an interface changed, prints as **UNANSWERED**,
-+ a note, with the first sources and the ids that answer each in words. It does not fail the build
-+ while `clean` is reflow2's reading, until flo2-core is through build 8. `carriers_overdue` is not
-+ read: a design just imported reads as never carried back, whatever was done before.
++ a note, with the first sources and the ids that answer each in words. It does not fail the build:
++ a person answers it, not a commit. `carriers_overdue` is not read: a design just imported reads as
++ never carried back, whatever was done before.
 ```
 
-> The owner's settled choice of 2026-12-17: until flo2-core is through build 8, `loop_status`'s `clean` stays exactly as reflow2 gives it, and the field beside it says that something is owed (interface 10, section 9). The gate follows the same line: it reports and does not fail. An import clears the marks of the two carriers (interface 10, section 11, "`loop_status`: the reply field `carriers_overdue`"), so on the script's new store the field would always speak; the session that carries the build back reads it, not the gate.
+> The gate reports what stands unanswered and does not fail on it, though `loop_status`'s `clean` is false while it does (interface 10, section 9): whether a file still holds after a change of words is a person's answer, and a push cannot wait for it. An import clears the marks of the two carriers (interface 10, section 11, "`loop_status`: the reply field `carriers_overdue`"), so on the script's new store the field would always speak; the session that carries the build back reads it, not the gate.
 
 **Line 55** · the exit for a gate that could not run
 

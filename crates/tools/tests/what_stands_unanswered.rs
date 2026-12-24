@@ -9,8 +9,7 @@
 //! comparisons, which take the fields off by name and are made on designs where nothing stands unanswered. What is
 //! held here is flo2-core's own: the interface's worked example, read out of the document, field for field; that a
 //! reply holds the field when something stands unanswered and none when nothing does; that an answer in words, given
-//! with the ids a row carries, clears the row; that `clean` is reflow2's while the field says the design does not
-//! read clean; the export's count, without the times and not with them; a link drawn behind a source whose words did
+//! with the ids a row carries, clears the row; that `clean` is false while the field is there; the export's count, without the times and not with them; a link drawn behind a source whose words did
 //! not change; the cut to a share of `budget_chars`; a scoped list; and a reading out of time.
 
 use std::path::PathBuf;
@@ -18,8 +17,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use checks::Until;
-use checks::reports::loop_status::loop_status_for;
 use graph::{Expect, Properties, Reader, Value as GraphValue, WriterFacts};
 use serde_json::{Value, json};
 use tools::assemble::{Assembled, key_spaces, put_together};
@@ -412,10 +409,9 @@ fn an_answer_in_words_given_with_a_rows_ids_clears_it() {
     assert_eq!(field["item_count"], 2);
 }
 
-/// `clean` is the one reflow2's reading gives, whatever stands unanswered, while the field beside it says the
-/// design does not read clean. The reading is asked of `checks` directly here, as reflow2's report is.
+/// `clean` is false while something stands unanswered, and `next` is as it was.
 #[test]
-fn clean_is_reflow2s_while_the_field_says_the_design_does_not_read_clean() {
+fn clean_is_false_while_something_stands_unanswered() {
     let design = the_examples_design();
     design.at("2026-12-18T09:00:10.000000Z");
     design.call(
@@ -423,17 +419,13 @@ fn clean_is_reflow2s_while_the_field_says_the_design_does_not_read_clean() {
         &json!({"node_id": "req:hive", "field": "statement", "old": "ten", "new": "twelve"}),
     );
     let reply = design.call("loop_status", &json!({}));
-    let view = design.open().design().view();
-    let reflow2s = loop_status_for(&view, &design.open().views().of(&view), None, Until::none())
-        .unwrap()
-        .clean;
-    assert_eq!(reply["clean"], reflow2s);
+    assert_eq!(reply["clean"], false);
     assert_eq!(reply[FIELD]["reads_clean"], false);
     assert!(
         reply[FIELD]["clean_note"]
             .as_str()
             .unwrap()
-            .contains("until flo2-core is through build 8")
+            .contains("`clean` is false")
     );
     // Nothing of reflow2's reply moved: no line of `next` names what stands unanswered.
     assert!(

@@ -34,8 +34,8 @@ pub(crate) const CHECKS_RECONCILED: &str = "reconcile_verification";
 pub(crate) const CHANGES_BEFORE_OVERDUE: u64 = 10;
 
 /// What the field says beside `clean`.
-const CLEAN_NOTE: &str = "A carrier back from the build is overdue, so the design does not read clean. `clean` is \
-                          reflow2's reading and does not count it until flo2-core is through build 8.";
+const CLEAN_NOTE: &str = "A tool that brings back what the build found is overdue, so the design does not read \
+                          clean: `clean` is false, whatever `next` lists.";
 
 /// What the field says of its rows.
 const HOW: &str = "Each row is a tool that brings back what the build found: `reconcile_artifacts` compares the \

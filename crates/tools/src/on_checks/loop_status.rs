@@ -18,11 +18,11 @@
 //!
 //! A second field is flo2-core's own, `unanswered`: what stands unanswered behind the design's sources, and that the
 //! design does not read clean while anything does (interface 10, section 11; `crate::unanswered`). It is put on
-//! last, so the reply without it is the reply as it was, and `clean` is reflow2's.
+//! last, and `clean` is false while it is there: the one member of reflow2's reply it moves.
 //!
 //! A third is flo2-core's own, `carriers_overdue`: whether the comparison of the registered files with the design or
-//! the feeding back of test results has not run for more than ten change records (`crate::carriers`). It too says
-//! the design does not read clean, and is absent when neither is overdue.
+//! the feeding back of test results has not run for more than ten change records (`crate::carriers`). It too makes
+//! `clean` false, and is absent when neither is overdue.
 //!
 //! A fourth is flo2-core's own, `delivery_standing`: the requirements that read as not said or as covered in part, and the
 //! checks behind delivered ones that say what they did not show (`crate::delivery_standing`). It is absent when there is
@@ -277,8 +277,8 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
         }
     }
     // What stands unanswered (interface 10, section 11): flo2-core's own field, put on last, with what is left of
-    // the call's time. It says the design does not read clean; reflow2's `clean` is left as reflow2 gives it until
-    // flo2-core is through build 8, the owner's word. When nothing stands unanswered the field is absent.
+    // the call's time. The design does not read clean while it is there. When nothing stands unanswered the field is
+    // absent.
     match unanswered::on_a_report(
         view,
         &given.views.of(view),
@@ -297,6 +297,14 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
         Ok(field) => unanswered::put_on(&mut reply, crate::carriers::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // Either one keeps the design from reading clean (the owner's settled choice, 2026-12-17), a reading the call's
+    // time did not reach included, as reflow2 has it for its own. `next` is left as it is: the field says what is owed.
+    if [unanswered::FIELD, crate::carriers::FIELD]
+        .iter()
+        .any(|field| reply.get(field).is_some())
+    {
+        reply["clean"] = json!(false);
+    }
     // What is not said of how much is delivered (interface 10, section 11): flo2-core's own field, with what is left of
     // the call's time. It adds no line to `next` and is not counted against `clean`: nothing is broken, a question waits.
     match crate::delivery_standing::on_a_report(
@@ -314,7 +322,9 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
 }
 
 /// The one line saying what the loop is owed, for an empty read (reflow2's `read_debt_summary`).
-pub(crate) fn read_debt_summary(s: &LoopStatus) -> String {
+///
+/// `ours` is what flo2-core counts beside reflow2's: what stands unanswered, and a carrier that is overdue.
+pub(crate) fn read_debt_summary(s: &LoopStatus, ours: Vec<&str>) -> String {
     let mut parts = Vec::new();
     let mut add = |n: usize, label: &str| {
         if n > 0 {
@@ -342,6 +352,7 @@ pub(crate) fn read_debt_summary(s: &LoopStatus) -> String {
         "built capability(ies) never checked",
     );
     add(s.breaches_open, "open breach(es)");
+    parts.extend(ours.into_iter().map(str::to_string));
     for n in &s.not_computed {
         parts.push(format!("{} not computed this call", n.what));
     }
@@ -349,6 +360,28 @@ pub(crate) fn read_debt_summary(s: &LoopStatus) -> String {
         "loop owes: {} — run loop_status for the ordered to-do list",
         parts.join(", ")
     )
+}
+
+/// What keeps the design from reading clean beside reflow2's own reading, in words for the one line: the two fields
+/// that make `loop_status`' `clean` false.
+fn owed_beside_reflow2s(
+    given: &Given<'_>,
+    view: &graph::View,
+    until: Until,
+) -> Result<Vec<&'static str>, String> {
+    let kept = given.views.of(view);
+    let mut owed = Vec::new();
+    let stands = unanswered::on_a_report(view, &kept, Report::Loop, None, usize::MAX, until);
+    if stands.map_err(|e| e.to_string())?.is_some() {
+        owed.push("what a change of words left unanswered");
+    }
+    if crate::carriers::on_the_loop(view)
+        .map_err(|e| e.to_string())?
+        .is_some()
+    {
+        owed.push("an overdue comparison with the build");
+    }
+    Ok(owed)
 }
 
 /// `open_questions`: the questions put and not settled, all of them or one addressee's batch.
@@ -403,14 +436,18 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
             Ok(status) => status,
             Err(e) => return refused(e),
         };
-        let hint = if status.clean {
+        let ours = match owed_beside_reflow2s(given, view, time.until()) {
+            Ok(ours) => ours,
+            Err(e) => return Answer::Failure(e),
+        };
+        let hint = if status.clean && ours.is_empty() {
             "nothing here, and the loop is owed nothing else either — this is an all-clear, \
              not an empty list"
                 .to_string()
         } else {
             format!(
                 "nothing here, but that is not an all-clear — {}",
-                read_debt_summary(&status)
+                read_debt_summary(&status, ours)
             )
         };
         let mut reply = reply;

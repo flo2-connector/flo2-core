@@ -21,8 +21,8 @@ The build FAILS (exit 1) on any of seven, each printed with its name first:
     GAP         an open anchored gap at or above --gap-threshold (detect_gaps)
     GAPS        the gap list came back shorter than the number of open gaps
 
-What `loop_status` holds in `unanswered` prints as UNANSWERED, a note: it does not fail the build while flo2-core's
-`clean` is reflow2's reading, until flo2-core is through build 8. Phase nudges and gaps below the threshold print
+What `loop_status` holds in `unanswered` prints as UNANSWERED, a note: it does not fail the build, since a person
+answers it and not a commit. Phase nudges and gaps below the threshold print
 as notes. Exit codes: 0 the design and the build agree, 1 the gate failed, 2 the gate could not run (no export, no
 flo2-core program, or a fault of its own), never a silent pass.
 
@@ -367,8 +367,7 @@ def main() -> int:
         unanswered = loop.get("unanswered") or {}
         if unanswered.get("item_count"):
             notes.append(f"UNANSWERED  {unanswered['item_count']} item(s) behind {unanswered.get('source_count')} "
-                         f"source(s) stand unanswered since the source's words changed; a note, not a failure, "
-                         f"until flo2-core is through build 8")
+                         f"source(s) stand unanswered since the source's words changed; a note, not a failure")
         for source in unanswered.get("sources") or []:
             items = ", ".join(f"{i.get('id')} (looked, no change: {i.get('gap_id')})" for i in source.get("items", []))
             notes.append(f"UNANSWERED  {source.get('source')}: {source.get('count')} — {items}; wording only: "

@@ -858,9 +858,9 @@ asks `unanswered::on_a_report` and puts the field on: `detect_gaps` with the reg
 `loop_status` last, with what is left of the call's time. A source's row is made by the function that makes a
 write's row in `left_unanswered.rs`, so a row carries the ids of the two answers in words and reads the same in all
 three replies. Five sources are listed at most, each with its first five items, and the field takes at most a
-quarter of `budget_chars`, its sources cut last first until it fits; the counts are whole. On `loop_status` it also
-says that the design does not read clean, while reflow2's `clean` is left as reflow2 gives it until flo2-core is
-through build 8. When nothing stands unanswered the field is absent, so the reply is reflow2's.
+quarter of `budget_chars`, its sources cut last first until it fits; the counts are whole. On `loop_status` `clean`
+is false while the field is there (since 2026-12-24). When nothing stands unanswered the field is absent, so the
+reply is reflow2's.
 
 **What reads the field next.** No skill text and no session-end reminder is served yet: the skill texts come in
 build 6, and the reminder is not carried (detailed design 7, choice C4). The skill texts that will read it are named
@@ -869,11 +869,11 @@ in interface 10.
 Its tests: `crates/tools/tests/what_stands_unanswered.rs`, nine tests through the served tools, on a design in a
 store on disk when built with the `rocksdb` feature: the worked example of interface 10 read out of the document,
 field for field; each field there while something stands unanswered and gone when nothing does; an answer in words
-given with a row's ids clearing it; `clean` as reflow2's reading gives it while the field says the design does not
-read clean; the export's count without the times, on the document and on the receipt of a file written, and none
-with them; a link drawn behind a source whose words did not change, absent from the write's own field and listed by
-the gap list; the cut to a quarter of `budget_chars`; a scoped list; and a loop reading out of time. The unit test
-of `unanswered.rs` holds its four sentences to interface 10's words.
+given with a row's ids clearing it; `clean` false while the field is there; the export's count without the times, on
+the document and on the receipt of a file written, and none with them; a link drawn behind a source whose words did
+not change, absent from the write's own field and listed by the gap list; the cut to a quarter of `budget_chars`; a
+scoped list; and a loop reading out of time. The unit test of `unanswered.rs` holds its four sentences to interface
+10's words.
 
 ### What a link covers, and what a check did not show
 
@@ -926,13 +926,14 @@ the files and checks of what it brought were not compared here; the marks are no
 neither carries nor brings them. (5) The mark is written by the commit, after the run's own records, so the change
 records a run records itself are not counted against it.
 
-Its tests: `crates/tools/tests/carriers_overdue.rs`, six tests through the served tools, on a design in a store on
+Its tests: `crates/tools/tests/carriers_overdue.rs`, seven tests through the served tools, on a design in a store on
 disk when built with the `rocksdb` feature: the worked example of interface 10 read out of the document, field for
 field; a carrier that never ran, overdue at 11 change records held and not at 10; each carrier marking a complete,
 recording run, an empty one included, and a look, a partial sweep and a refused run not; overdue past 10 change
-records made since a run and not at 10, a run clearing only its own row; `clean` as reflow2's reading gives it while
-the field says the design does not read clean; and an import clearing the marks. The unit test of `carriers.rs`
-holds its two sentences and its limit to interface 10's words, and the tests of `graph`'s `runs.rs` the marks.
+records made since a run and not at 10, a run clearing only its own row; `clean` false while the field is there; no
+open question, which is then not called an all-clear; and an import clearing the marks. The unit test of
+`carriers.rs` holds its two sentences and its limit to interface 10's words, and the tests of `graph`'s `runs.rs`
+the marks.
 
 ### Who acted, beside a writer shown
 

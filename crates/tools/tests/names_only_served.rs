@@ -1821,10 +1821,6 @@ const ABOUT_REFLOW2: &[(&str, &str)] = &[
         "which belongs to reflow2, so I'm recording it in reflow2",
         "an example of a fact of reflow2's, recorded in reflow2's design",
     ),
-    (
-        "`clean` is reflow2's reading",
-        "what reflow2 reads as clean, beside flo2-core's own additions",
-    ),
     // Versions and files.
     (
         "written by reflow2 {written_by}",
