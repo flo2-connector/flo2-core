@@ -2,13 +2,16 @@
 //! shows built, worked out when it is read and never written.
 //!
 //! Restated from reflow2 0.105.0 `crates/reflow2-core/tests/built_work_reads_as_built.rs`, calling flo2-core's
-//! `kinds::artifact` over a design in memory. reflow2's fifth test there (`understated_status_agrees_with_the_
+//! `kinds::artifact` over the stand-in design and results (since 2026-12-23). reflow2's fifth test there (`understated_status_agrees_with_the_
 //! reading`) reads gap detection, which comes with `checks`, and is not restated here. Hand-made fixtures only.
 
 use std::time::Duration;
 
-use graph::{Design, Expect, Properties, Reader as _, Value, WriterFacts, props};
+use graph::stand_in::{StandInDesign, StandInReader};
+use graph::{Expect, Properties, Reader as _, Value, Writer as _, WriterFacts, props};
 use kinds::artifact::{BuildState, built_reading, component_build};
+use views::Results as _;
+use views::stand_in::StandInResults;
 
 /// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
 fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
@@ -19,16 +22,17 @@ fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
 }
 
 struct Fixture {
-    design: Design,
-    views: views::Views,
+    design: StandInDesign,
+    results: StandInResults,
 }
 
 fn fixture() -> Fixture {
-    let design =
-        Design::in_memory(schema::the_schema(), "6666666666666666", "built reading").unwrap();
-    let views =
-        views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
-    Fixture { design, views }
+    let nothing = StandInReader::new().with_schema(schema::the_schema());
+    let definitions = kinds::common::definitions::view_definitions();
+    Fixture {
+        design: StandInDesign::new("6666666666666666", nothing),
+        results: StandInResults::new().with_definitions(definitions),
+    }
 }
 
 type Row = (&'static str, String, Properties);
@@ -54,7 +58,7 @@ impl Fixture {
 
     fn build(&self, id: &str) -> kinds::artifact::ComponentBuild {
         let view = self.design.view();
-        component_build(&self.views.of(&view), &view, id).unwrap()
+        component_build(&*self.results.kept_of(&*view), &*view, id).unwrap()
     }
 
     fn stored_status(&self, id: &str) -> Option<String> {
@@ -122,7 +126,7 @@ fn a_component_whose_capabilities_are_all_realized_reads_built_and_its_status_is
     assert_eq!(build.capabilities_allocated, ["cap:a", "cap:b"]);
     assert_eq!(build.capabilities_built, ["cap:a", "cap:b"]);
 
-    let reading = built_reading(&f.views, &f.design.view(), "cmp:engine").unwrap();
+    let reading = built_reading(&f.results, &*f.design.view(), "cmp:engine").unwrap();
     assert_eq!(reading.reads_as, BuildState::Built);
     assert_eq!(reading.capabilities_allocated, 2);
     assert_eq!(reading.capabilities_built, 2);

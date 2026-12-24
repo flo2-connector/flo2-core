@@ -26,7 +26,8 @@ It provides interfaces 3, 4 and 5. It uses interfaces 1 and 2.
 ## 2. Its parts
 
 One crate, `graph`, with one optional part, built for tests only: the stand-in reader and, since 2026-12-23, the
-stand-in design (`stand_in.rs` and `stand_in/design.rs`, behind the `stand-in` feature; added 2026-12-16).
+stand-in design and its batch (`stand_in.rs`, `stand_in/design.rs` and `stand_in/batch.rs`, behind the `stand-in`
+feature; added 2026-12-16).
 
 | File | Holds |
 |---|---|
@@ -36,14 +37,16 @@ stand-in design (`stand_in.rs` and `stand_in/design.rs`, behind the `stand-in` f
 | `view.rs` | a read view: every read ask of interface 3, the read counter, the stop signal |
 | `held.rs` | the links of a design held in memory for a view told that nearly all of them will be asked for (section 6; added 2026-12-23) |
 | `batch.rs` | a write batch: the writes made so far, marks, reading through the batch, commit and discard |
-| `rules.rs` | where a kind's rules are registered, and the points at which they run (interface 4) |
+| `writer.rs` | the write asks a kind makes of a batch, and what takes a kind's rules, as traits (interfaces 3 and 4; added 2026-12-23) |
+| `rules.rs` | where a kind's rules are registered, and the points at which they run (interface 4); running them, the same function for a batch and for its stand-in (2026-12-23) |
 | `checks.rs` | the checks every ordinary write passes that belong to no kind: the schema check, a record-naming property, a link's ends, a link to itself, a paired link (section 3) |
 | `runs.rs` | the runs marked in `meta` and the count of records each type's commits made, as a view reads them (added 2026-12-18; interface 3, rule 14) |
 | `stamps.rs` | the times written on a record, and which kind of batch wrote them (choice G2); since 2026-12-17 the two newer times too, and the one function that gives a time later than every one before it |
 | `changes.rs` | building the list of changes, keeping it, and telling the consumers (interface 5); and what each consumer asks of the open design and of a view, as three traits (since 2026-12-23) |
 | `clean.rs` | the cleaning of hidden instructions out of incoming text, offered with the batch |
 | `hash.rs` | a record's content hash (choice G8), and the 8-byte hash of an id (choice G1) |
-| `stand_in.rs` | with the `stand-in` feature only: a design held in memory that answers the read asks with no store and no schema, for the tests of a module that reads through the trait (section 3, "Reading"; added 2026-12-16) |
+| `stand_in.rs` | with the `stand-in` feature only: a design held in memory that answers the read asks with no store, for the tests of a module that reads through the trait (section 3, "Reading"; added 2026-12-16) |
+| `stand_in/batch.rs` | with the same feature only: the write batch of the stand-in design, for the tests of `kinds` (section 3, "The write asks, and the stand-in batch"; added 2026-12-23) |
 | `stand_in/design.rs` | with the same feature only: a design held in memory that commits and tells its consumers, for the tests of `views` and `search` (section 3, "The consumers' traits, and the stand-in design"; added 2026-12-23) |
 
 The public types:
@@ -215,6 +218,18 @@ each type's full-text properties it was given (`with_fulltext`, added 2026-12-16
 index is filled from them). The ask answers names that live as long as the program, as the schema's do, so the
 names given are kept until the test program ends; a type given none answers none, and the full-text mark stays
 empty.
+
+**The write asks, and the stand-in batch (added 2026-12-23, on the owner's word).** The asks a kind makes of a batch are the
+trait `Writer` (`writer.rs`), which `Batch` answers by its own functions of the same names, and `kinds` takes it as
+`&mut dyn Writer`. `RunsRules` is its fellow for registering a rule. A batch passed where the trait is asked for is taken as
+one, so no caller of `kinds` changed. *One stand-in and not two.* The stand-in design had a commit handed the whole design as it
+is to stand; its batch (`stand_in/batch.rs`) is a second way to write into the same design, and both end in one commit
+that works the list of changes out from what differs. A stand-in writer of its own beside the design would have had to say
+again what a commit is, and a rule, a kept result and an index would each have been tested on another design than the
+write. What the batch shares with the real one is `graph`'s own functions, so they cannot drift: the checks of `checks.rs`
+(which read through a small trait, `Held`, since then), the running of rules (`rules.rs`), the times (`stamps.rs`), the
+schema's checks and the layout's order of links. What it says again is the order of those steps, a paired link's keeping,
+and the undo, and `tests/the_stand_in_batch.rs` holds those to the real batch.
 
 **The consumers' traits, and the stand-in design (added 2026-12-23).** What a consumer of the lists of changes asks is
 written in `changes.rs` as three traits beside `InStepConsumer`, each holding one asker's asks: `TellsInStep`
@@ -583,6 +598,11 @@ store, and the ones that count reads at the store run against RocksDB as well. I
   and on RocksDB; added 2026-12-23): 160 random commits, some that change nothing, some with no entry and some that
   delete a record with its links, a consumer that fails, a confirmation, a list over the limit, and a consumer that
   comes too late. A third test holds what only the stand-in does: failing, being mended, and being opened again;
+- with the `stand-in` feature: the stand-in batch and the real one, given the same writes, answer and hold the same, times
+  and lists of changes among it (interface 3, section 8; `crates/graph/tests/the_stand_in_batch.rs`, on `store`'s
+  stand-in and on RocksDB; added 2026-12-23); given a schema, the stand-in reader refuses what a view refuses, in its
+  words, and orders links as it does; one batch at a time, and a rule only before the first; and a time given after the
+  stand-in was opened again is later than every one before;
 - a link ends at records, and is found from both its ends, after every commit of the generated write sequences
   (designed 2026-12-16, built 2026-12-17). The rule is interface 3's rule 7, and until then it was held case by
   case: a link to a missing end refused, an imported one skipped, a record's links deleted with it. The

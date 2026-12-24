@@ -36,7 +36,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use graph::{Batch, Expect, Properties, Reader as _, Record, Value};
+use graph::{Expect, Properties, Record, Value, Writer};
 use schema::names;
 use serde::{Deserialize, Serialize};
 
@@ -163,7 +163,7 @@ fn nonblank(s: Option<&str>) -> Option<&str> {
 /// nothing written, unless every unfinished item is answered for exactly once and every name given resolves.
 /// `unfinished` is what `checks` reads as scheduled for `args.epoch_id` and not finished.
 pub fn close(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: CloseIncrement,
     unfinished: &Unfinished,
 ) -> Result<Closed, Refused> {
@@ -531,7 +531,7 @@ pub fn close(
 /// numbered: the first close is history and is never written over.
 #[allow(clippy::too_many_arguments)]
 fn write_close_record(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     epoch: &Record,
     how: &str,
     reason: Option<&str>,
@@ -646,12 +646,14 @@ fn write_close_record(
 mod tests {
     use super::*;
     use crate::testing::{batch, refusal};
-    use graph::{Design, props};
+    use graph::Reader as _;
+    use graph::props;
+    use graph::stand_in::StandInDesign;
 
     /// A design with the rules registered, so a delete of a schedule link meets the plan's guard as it does when
     /// served: the owner, an arrived epoch, two planned ones, and three requirements scheduled for the first.
-    fn farm() -> Design {
-        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    fn farm() -> StandInDesign {
+        let d = crate::testing::empty();
         crate::register_rules(&d).unwrap();
         let mut b = batch(&d);
         b.put_record(

@@ -274,6 +274,21 @@ pub(crate) fn encode_properties(properties: &Properties) -> Result<Vec<u8>, Grap
         .map_err(|e| GraphError::Storage(format!("a link's properties do not write: {e}")))
 }
 
+/// Whether a record's words differ between two property maps: the values of its type's full-text properties, as
+/// `schema` names them. `graph` names none.
+pub(crate) fn words_changed(
+    schema: &schema::Schema,
+    record_type: &str,
+    before: &Properties,
+    after: &Properties,
+) -> bool {
+    schema
+        .fulltext_properties(record_type)
+        .unwrap_or_default()
+        .iter()
+        .any(|property| before.get(property) != after.get(property))
+}
+
 /// The stamps an ordinary write gives a record, from what it had (`old`) and whether its properties changed.
 /// `words` is the time for its words, given when the write makes the record or changes one of its full-text
 /// properties ([`later_than`]), and not otherwise.

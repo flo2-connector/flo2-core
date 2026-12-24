@@ -18,7 +18,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value as Json;
 
-use graph::Batch;
+use graph::Writer;
 
 use super::flow_step::part_of_flow;
 use super::govern::{AuthoredBy, Governed, GovernedBy, authored_by, governed_by};
@@ -105,7 +105,7 @@ pub struct Drawn {
 /// refusal of its arguments the call path's argument check gave, which stands in for running it. A failure below
 /// the checks (the store) ends the call.
 pub fn draw_edges(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     items: &[Item],
     unfit: &[Option<String>],
     check_only: bool,
@@ -157,7 +157,7 @@ fn parse<T: DeserializeOwned>(tool: &str, arguments: &Json) -> Result<T, Refused
 }
 
 /// Run one typed link tool's own body (reflow2's `run_helper`).
-pub fn draw_one(batch: &mut Batch, tool: &str, arguments: &Json) -> Result<Drew, Refused> {
+pub fn draw_one(batch: &mut dyn Writer, tool: &str, arguments: &Json) -> Result<Drew, Refused> {
     let linked = |r: Result<Linked, Refused>| r.map(Drew::Linked);
     let moved = |r: Result<super::spine::Moved, Refused>| r.map(|m| Drew::Linked(Linked::Moved(m)));
     match tool {

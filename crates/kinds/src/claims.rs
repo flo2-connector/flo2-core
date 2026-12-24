@@ -20,7 +20,7 @@
 //! made a claim is still running is worked out from its seat and the facts the handler hands in
 //! ([`seat_liveness`]), never stored.
 
-use graph::{Batch, Reader as _, Value};
+use graph::{Value, Writer};
 use schema::names;
 use serde::Serialize;
 
@@ -163,7 +163,7 @@ pub struct Claim {
 /// the region is not asked: an overlap is allowed. The claim is answered with the liveness `liveness` gives its
 /// seat.
 pub fn claim_region(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     claim: &ClaimRegion<'_>,
     liveness: impl FnOnce(&str) -> Liveness,
 ) -> Result<Claim, Refused> {
@@ -222,7 +222,7 @@ pub fn claim_region(
 
 /// Let a region go (reflow2's `release_claim`): `true` when a claim was there to release.
 pub fn release_claim(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     contributor_id: &str,
     seed_id: &str,
 ) -> Result<bool, Refused> {
@@ -232,6 +232,7 @@ pub fn release_claim(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use graph::Reader as _;
 
     #[test]
     fn a_seat_names_the_machine_and_the_process_and_eight_hexadecimal_characters() {

@@ -13,7 +13,7 @@
 //! something owed", step 1): a time `graph` keeps beside the record, outside its properties, written on every
 //! pass. So the second pass does commit, that time alone.
 
-use graph::{Batch, Properties, Reader as _, Value};
+use graph::{Properties, Value, Writer};
 use schema::names;
 
 use crate::Refused;
@@ -26,7 +26,7 @@ const RAN: [&str; 2] = ["passed", "failed"];
 /// does not clear it. The check's `status`, the design's claim, is not touched. Answers whether the check is there
 /// to stamp. A check the run passed or failed is also marked as having answered, on every pass.
 pub fn stamp_compared(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     verification_id: &str,
     outcome: &str,
     at: Option<&str>,
@@ -62,7 +62,7 @@ pub fn stamp_compared(
 /// Mark a drift event resolved: a later run reached the check it is about and no longer shows its divergence.
 /// Nothing else of the event is changed, and one already resolved is not written again. Answers whether the event
 /// is there to mark.
-pub fn mark_drift_resolved(batch: &mut Batch, event_id: &str) -> Result<bool, Refused> {
+pub fn mark_drift_resolved(batch: &mut dyn Writer, event_id: &str) -> Result<bool, Refused> {
     let Some(event) = batch.record(names::record::DRIFT_EVENT, event_id)? else {
         return Ok(false);
     };
@@ -78,9 +78,11 @@ pub fn mark_drift_resolved(batch: &mut Batch, event_id: &str) -> Result<bool, Re
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put};
+    use graph::Reader as _;
+    use graph::stand_in::StandInBatch;
 
     fn stamps(
-        b: &Batch,
+        b: &StandInBatch,
         id: &str,
     ) -> (
         Option<String>,

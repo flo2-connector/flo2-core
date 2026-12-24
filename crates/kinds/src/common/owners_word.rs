@@ -19,7 +19,7 @@
 //! same unit's registered rules (`crate::typed_links::signature`, since build 7 of 8, step 4), and
 //! [`approver_must_exist`] asks that rule before a handler's first write, as reflow2's does.
 
-use graph::{Batch, Established, GraphError, Properties, Reader, Value, WriterFacts};
+use graph::{Established, GraphError, Properties, Reader, Value, Writer, WriterFacts};
 use schema::names;
 
 /// Whether this call can give the design owner's word (reflow2's `call_can_give_the_owners_word`): with no writer
@@ -27,7 +27,7 @@ use schema::names;
 /// a writer named can when the design names no owner, or names them. Behind the trusted gateway, the owners it
 /// named on the call are the design's owners when it named any; otherwise the design's own `OWNED_BY` is read.
 /// Advisory: nothing is refused on it; `add_decision`'s and `replace_text`'s hints are worded by it.
-pub fn owner_can_settle(batch: &Batch) -> Result<bool, GraphError> {
+pub fn owner_can_settle(batch: &dyn Writer) -> Result<bool, GraphError> {
     let facts = batch.writer_facts();
     let Some(who) = facts
         .writes_for
@@ -333,7 +333,7 @@ pub fn require_contributor<R: Reader + ?Sized>(
 /// the rule the batch applies where the signature is written, before anything is (reflow2's `may_sign`; since
 /// build 7 of 8, step 4).
 pub fn approver_must_exist(
-    batch: &Batch,
+    batch: &dyn Writer,
     approver: Option<&str>,
     tool: &str,
 ) -> Result<Result<(), String>, GraphError> {
@@ -453,7 +453,7 @@ pub(crate) fn normalize(props: &mut Properties) {
 /// `acted_at` is given; the acting agent, when one is named and is not `who`, in the role's `_via` list. A role
 /// outside [`AUTHORED_ROLES`] and a contributor who does not exist are refused in reflow2's words.
 pub fn authored_by(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     from_type: &str,
     from_id: &str,
     who: &str,
@@ -510,7 +510,7 @@ pub fn authored_by(
 
 /// The owner's signature on a record: the author link with the role `approver` (reflow2's `sign_as_approver`).
 pub fn sign_as_approver(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     approver: Option<&str>,

@@ -13,7 +13,7 @@
 use schema::names;
 use serde::Deserialize;
 
-use graph::{Batch, Properties, Reader, Value};
+use graph::{Properties, Reader, Value, Writer};
 
 use crate::Refused;
 use crate::common::fields::not_found;
@@ -140,7 +140,7 @@ fn level_note(rungs: &[String], parent: (&str, &str), child: (&str, &str)) -> Op
 
 /// Put `child_id` under `new_parent_id` on the spine, detaching every other parent it has, whatever type holds it
 /// (reflow2's `move_component`). Both must be Components; a component never contains itself.
-pub fn move_component(batch: &mut Batch, a: MoveComponent) -> Result<Moved, Refused> {
+pub fn move_component(batch: &mut dyn Writer, a: MoveComponent) -> Result<Moved, Refused> {
     let (child_id, new_parent_id) = (a.child_id, a.new_parent_id);
     if child_id == new_parent_id {
         return Err(Refused::Refusal(format!(
@@ -217,7 +217,7 @@ pub fn move_component(batch: &mut Batch, a: MoveComponent) -> Result<Moved, Refu
 
 /// A parent Component CONTAINS a child, any other parent of the child detached (reflow2's `contain_component_on`,
 /// which moves the child under the parent).
-pub fn contain_component(batch: &mut Batch, a: ContainComponent) -> Result<Moved, Refused> {
+pub fn contain_component(batch: &mut dyn Writer, a: ContainComponent) -> Result<Moved, Refused> {
     move_component(
         batch,
         MoveComponent {
@@ -231,8 +231,9 @@ pub fn contain_component(batch: &mut Batch, a: ContainComponent) -> Result<Moved
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
+    use graph::stand_in::StandInDesign;
 
-    fn component(d: &graph::Design, id: &str, level: Option<&str>) {
+    fn component(d: &StandInDesign, id: &str, level: Option<&str>) {
         let mut fields = vec![("name", id), ("purpose", id)];
         if let Some(level) = level {
             fields.push(("level", level));

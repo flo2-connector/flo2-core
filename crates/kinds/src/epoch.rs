@@ -10,7 +10,7 @@
 //! read it not at all. One addition, of 2026-12-16: `plan_epoch` takes an increment's steps ([`plan`]), which
 //! reflow2 does not.
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Properties, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
 
@@ -84,7 +84,7 @@ fn validation(record_type: &str, property: &str, message: String) -> Refused {
 /// reflow2's refusal when an epoch is made without a sequence, naming the highest one held so the caller can
 /// place it (`refuse_without_a_sequence_hint`). Every epoch is read, and only here: one of the whole-type reads
 /// detailed design 6 allows (choice K4).
-fn refuse_without_a_sequence(batch: &Batch, args: &AddEpoch) -> Result<(), Refused> {
+fn refuse_without_a_sequence(batch: &dyn Writer, args: &AddEpoch) -> Result<(), Refused> {
     if args.sequence.is_some()
         || batch
             .record(names::record::DESIGN_EPOCH, &args.id)?
@@ -190,7 +190,7 @@ fn stored_status(record: &Record) -> String {
 /// status. `nulled` names the arguments the call sent as null. The checks and then the write, one after the other
 /// ([`check`], [`write`]).
 pub fn add(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: AddEpoch,
     nulled: &[String],
     planned: bool,
@@ -216,7 +216,7 @@ pub(crate) struct Checked {
 /// Every check [`add`] makes before it writes, in reflow2's order and words. Nothing is written. Apart from `add`
 /// only [`plan::plan`] calls it, which checks an increment's steps between the two halves.
 pub(crate) fn check(
-    batch: &Batch,
+    batch: &dyn Writer,
     args: AddEpoch,
     nulled: &[String],
     planned: bool,
@@ -337,7 +337,7 @@ pub(crate) fn check(
 /// Write what [`check`] passed: the epoch's fields, a reopening's clearing of its close, and the fields a null
 /// unsets.
 pub(crate) fn write(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     checked: Checked,
     nulled: &[String],
 ) -> Result<Written, Refused> {
@@ -357,7 +357,7 @@ pub(crate) fn write(
 }
 
 fn written(
-    batch: &Batch,
+    batch: &dyn Writer,
     record_type: &str,
     id: &str,
     unset: Vec<String>,
@@ -399,7 +399,7 @@ pub struct AddRelease {
 /// Make or revise a release through `batch` (reflow2's `add_release`): a new one lands `planned`, the schema's
 /// default. `nulled` names the arguments the call sent as null.
 pub fn add_release(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: AddRelease,
     nulled: &[String],
 ) -> Result<Written, Refused> {
@@ -441,6 +441,8 @@ pub fn add_release(
 mod tests {
     use super::*;
     use crate::testing::{batch, design, refusal};
+    use graph::Reader as _;
+    use graph::stand_in::StandInBatch;
 
     fn epoch(id: &str, sequence: Option<i64>) -> AddEpoch {
         AddEpoch {
@@ -452,7 +454,7 @@ mod tests {
         }
     }
 
-    fn status(b: &Batch, id: &str) -> Option<String> {
+    fn status(b: &StandInBatch, id: &str) -> Option<String> {
         b.record(names::record::DESIGN_EPOCH, id)
             .unwrap()
             .unwrap()

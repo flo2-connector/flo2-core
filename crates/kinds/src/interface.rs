@@ -8,9 +8,9 @@
 //! An interface's near-match check never refuses: what reads alike is reported in the reply and the interface is
 //! written, as in reflow2.
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Properties, Record, Value, Writer};
 use schema::names;
-use search::Search;
+use search::ReadsAlike;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -70,8 +70,8 @@ const SIDES: [&str; 2] = ["provided_by", "consumed_by"];
 /// Make or revise an interface through `batch` (reflow2's `add_interface`). `nulled` names the arguments the call
 /// sent as null.
 pub fn add(
-    batch: &mut Batch,
-    search: &Search,
+    batch: &mut dyn Writer,
+    search: &dyn ReadsAlike,
     args: AddInterface,
     nulled: &[String],
 ) -> Result<Added, Refused> {
@@ -224,7 +224,7 @@ pub struct SetInterfaceSpec {
 /// reflow2's tool has words of its own for an `auth` outside its list (a role where a mechanism belongs). No call
 /// reaches them: the tool's published arguments list the mechanisms, so the call is refused before it runs, there
 /// and here. The schema's own check stands behind that one here.
-pub fn set_spec(batch: &mut Batch, args: SetInterfaceSpec) -> Result<Record, Refused> {
+pub fn set_spec(batch: &mut dyn Writer, args: SetInterfaceSpec) -> Result<Record, Refused> {
     let ty = names::record::INTERFACE;
     let id = args.interface_id;
     let schema = schema::the_schema();
@@ -271,9 +271,10 @@ pub fn set_spec(batch: &mut Batch, args: SetInterfaceSpec) -> Result<Record, Ref
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
-    use graph::Design;
+    use graph::Reader as _;
+    use graph::stand_in::StandInDesign;
 
-    fn parts(d: &Design) {
+    fn parts(d: &StandInDesign) {
         put(
             d,
             "Component",

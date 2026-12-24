@@ -11,9 +11,9 @@
 //! reflow2's reply ends with a hint to run its defect report when the batch lands. flo2-core does not keep that
 //! tool, so a part is written with no hint (interface 10, rule 7 and section 8).
 
-use graph::{Batch, Properties, Reader as _, Record, Value};
+use graph::{Properties, Record, Value, Writer};
 use schema::names;
-use search::Search;
+use search::ReadsAlike;
 use serde::Deserialize;
 
 use crate::common::drawn::Drawn;
@@ -69,8 +69,8 @@ const PURPOSE: &str = "purpose";
 /// Make or revise a part through `batch` (reflow2's `add_component`). `nulled` names the arguments the call sent
 /// as null.
 pub fn add(
-    batch: &mut Batch,
-    search: &Search,
+    batch: &mut dyn Writer,
+    search: &dyn ReadsAlike,
     args: AddComponent,
     nulled: &[String],
 ) -> Result<Added, Refused> {
@@ -179,6 +179,7 @@ pub fn add(
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
+    use graph::Reader as _;
 
     const NAME: &str = "Feed pump";
     const DESCRIPTION: &str =

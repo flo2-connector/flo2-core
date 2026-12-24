@@ -22,7 +22,7 @@ use schema::names;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use graph::{
-    Batch, Expect, Fields, GraphError, LinkPut, Reader, Record, Value, WriterFacts, Written,
+    Expect, Fields, GraphError, LinkPut, Reader, Record, Value, Writer, WriterFacts, Written,
 };
 
 /// The statement kind of a route recorded as tried and failing.
@@ -110,7 +110,7 @@ fn support_path(
 
 /// Before a premise or conclusion link is put (reflow2's `refuse_an_unsound_step_link`): no circle, and one
 /// conclusion for a step. A link already stored is never refused.
-pub(crate) fn check_step_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
+pub(crate) fn check_step_link(batch: &dyn Writer, put: &LinkPut<'_>) -> Result<(), GraphError> {
     let (link_type, from, to) = (
         put.link.link_type.as_str(),
         put.link.from.as_str(),
@@ -162,7 +162,10 @@ fn is_a_failed_route(reader: &dyn Reader, id: &str) -> Result<bool, GraphError> 
 
 /// Before a premise, conclusion or contradiction link is put (reflow2's `refuse_a_failed_route_link`): a failed
 /// route supports, concludes and objects to nothing. A link already stored is never refused.
-pub(crate) fn check_failed_route_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
+pub(crate) fn check_failed_route_link(
+    batch: &dyn Writer,
+    put: &LinkPut<'_>,
+) -> Result<(), GraphError> {
     let (link_type, from, to) = (
         put.link.link_type.as_str(),
         put.link.from.as_str(),
@@ -201,7 +204,7 @@ pub(crate) fn check_failed_route_link(batch: &Batch, put: &LinkPut<'_>) -> Resul
 /// ("all of 2 premise(s) support X") is rewritten with the count that stands now. A name the step was given is
 /// left as it is.
 pub(crate) fn refresh_step_name(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     written: &Written,
     _: &WriterFacts,
 ) -> Result<Fields, GraphError> {

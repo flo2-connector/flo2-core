@@ -48,6 +48,13 @@ It provides interface 13, and the rules side of interface 4. It uses `graph` (in
 
 One crate, `kinds`. One module per unit of the module list, and a shared part that several units call.
 
+**What a unit writes and reads through (2026-12-23, on the owner's word).** No function of `kinds` names an open design, its
+batch, a read view, the held results or the text index. A write takes `&mut dyn graph::Writer`, a check that only reads the
+batch `&dyn graph::Writer`, a reading any `graph::Reader`; the near-match check takes `&dyn search::ReadsAlike`; a component's
+built reading and "is this record withdrawn" take `&dyn views::Results` and the view they are of. The program hands in the real
+ones, which answer those traits, so no caller changed. The rules a unit registers are functions of a `Writer` too, kept by
+`graph` as a list of boxed functions, which is why the trait is taken as `dyn` and not as a type argument.
+
 | Unit | Tools it does the work for | Rules it registers with `graph` (interface 4, section 7) |
 |---|---|---|
 | project start | `genesis`, `set_closure_criterion` | none |
@@ -123,7 +130,9 @@ flowchart TB
 
 ### Registering, once
 
-While a design is put together, `tools` asks `Units::register`. Each unit registers its rules, in a fixed order
+While a design is put together, `tools` asks `kinds::register_rules` (`Units::register` when this was agreed), and gives it
+whatever takes and runs a kind's rules: the open design, or in a test its stand-in (2026-12-23). Each unit registers its
+rules, in a fixed order
 (interface 4, rule 6), and `tools` asks `Units::definitions` and hands them to `views` and `search` when it
 attaches them. It hands the table of which stored values settle intent to `exchange` for each import (added
 2026-12-08). After that the set never changes (interface 4, rule 1).
@@ -856,8 +865,17 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 ## 8. Tests
 
-The planned checks of interfaces 4 and 13 run against `kinds` on `graph`, `views` and `search` with the
-in-memory store. Its own tests:
+**With nothing real below it (2026-12-23).** The units' own tests, beside the code, run on the stand-ins the three modules
+below ship: the stand-in design of `graph` and its batch, checked by the program's schema; the stand-in results of `views`; and
+the stand-in for the one ask of `search`. `src/testing.rs` makes them. `tests/common/mod.rs` asks the functions the units'
+own tests did not, twelve groups of checks written once over the traits: `tests/alone.rs` runs them on the stand-ins, with
+what only a stand-in can be told (an index that fails, one that names a record no longer there, a read that fails), and
+`tests/the_real_design.rs` runs them on an open design in memory with its results and its index as well, and holds the two
+to the same records, times and links after each. So every function `kinds` offers is asked with nothing real below it, which
+`crates/host/tests/tested_alone.rs` reads from these files.
+
+The planned checks of interfaces 4 and 13 run in `tools` and `host` too, against `kinds` on the real `graph`, `views` and
+`search`. Its own tests:
 
 - reflow2 0.105.0's server tests that call only the 33 tools, restated against the units, with reflow2's
   refusal words (except the two of K8);

@@ -17,7 +17,7 @@
 use schema::names;
 use serde::{Deserialize, Serialize};
 
-use graph::{Batch, Expect, Properties, Reader, Value};
+use graph::{Expect, Properties, Reader, Value, Writer};
 use schema::{PropertyDef, ValueKind};
 
 use crate::Refused;
@@ -237,7 +237,7 @@ fn check_properties(l: &Relation) -> Result<(), Refused> {
 
 /// A property that differs from what the stored link says is refused, never reported as already present (reflow2's
 /// `check_against_stored`).
-fn check_against_stored(batch: &Batch, node_id: &str, l: &Relation) -> Result<(), Refused> {
+fn check_against_stored(batch: &dyn Writer, node_id: &str, l: &Relation) -> Result<(), Refused> {
     if l.properties.is_empty() {
         return Ok(());
     }
@@ -279,7 +279,7 @@ fn check_against_stored(batch: &Batch, node_id: &str, l: &Relation) -> Result<()
 }
 
 /// A link to a record in this design, its other end resolved (reflow2's handler, before the core).
-pub(crate) fn local(batch: &Batch, l: ReviewLink) -> Result<Relation, Refused> {
+pub(crate) fn local(batch: &dyn Writer, l: ReviewLink) -> Result<Relation, Refused> {
     let other_type = resolved(batch, l.other_type.as_deref(), &l.other_id, "other_type")?;
     let properties = l.properties();
     Ok(Relation {
@@ -295,7 +295,7 @@ pub(crate) fn local(batch: &Batch, l: ReviewLink) -> Result<Relation, Refused> {
 /// A link into another design, drawn to the reference this design keeps for the far record (reflow2's
 /// `cross_design_links`).
 pub(crate) fn across(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     this_design: &str,
     l: ReviewLink,
 ) -> Result<Relation, Refused> {
@@ -328,7 +328,11 @@ pub(crate) fn goes_across(l: &ReviewLink) -> bool {
 /// Review a record's relations (reflow2's `review_relations`), in the design whose id is `this_design`: each local
 /// link's other end is resolved, then the reviewed record's type, then each link into another design gets its
 /// reference.
-pub fn review(batch: &mut Batch, this_design: &str, args: Review) -> Result<Reviewed, Refused> {
+pub fn review(
+    batch: &mut dyn Writer,
+    this_design: &str,
+    args: Review,
+) -> Result<Reviewed, Refused> {
     let node_id = args.node_id;
     let mut links: Vec<Relation> = Vec::new();
     let mut far: Vec<ReviewLink> = Vec::new();
@@ -349,7 +353,7 @@ pub fn review(batch: &mut Batch, this_design: &str, args: Review) -> Result<Revi
 /// The review itself (reflow2's core `review_relations`): the record must exist; a review needs links or a note;
 /// every link is checked before any is drawn; the note is kept only when nothing was drawn or found.
 pub(crate) fn relate(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     node_type: &str,
     node_id: &str,
     links: &[Relation],

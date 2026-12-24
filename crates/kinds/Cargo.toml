@@ -17,3 +17,11 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+# For the tests only: the stand-ins the three modules below ship (each one's `stand-in` feature), so that every unit is
+# tested with nothing real below it. They are the modules `kinds` uses already; only the feature is the tests' own, and
+# no program is built with it.
+graph = { path = "../graph", features = ["stand-in"] }
+views = { path = "../views", features = ["stand-in"] }
+search = { path = "../search", features = ["stand-in"] }

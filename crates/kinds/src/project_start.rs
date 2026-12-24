@@ -12,7 +12,7 @@
 //! kept, as reflow2 put it. The next steps `genesis` hands back name other tools, so they are written by its handler
 //! in `tools`, which names each only while it is served (interface 10, rule 7).
 
-use graph::{Batch, Expect, Properties, Reader as _, Record, Value};
+use graph::{Expect, Properties, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
 
@@ -75,7 +75,7 @@ pub struct SetClosureCriterion {
 /// Start the design through `batch` (reflow2's `genesis`): the Project, then the genesis epoch when there is none.
 /// A design that already holds a Project is left as it is unless `rescan` is asked for; then the mode reported is
 /// that of the first Project in id order.
-pub fn genesis(batch: &mut Batch, args: Genesis) -> Result<Started, Refused> {
+pub fn genesis(batch: &mut dyn Writer, args: Genesis) -> Result<Started, Refused> {
     if !args.rescan && batch.count_records(Some(names::record::PROJECT))? > 0 {
         let first = batch
             .records_of_type(names::record::PROJECT)?
@@ -132,7 +132,7 @@ pub fn genesis(batch: &mut Batch, args: Genesis) -> Result<Started, Refused> {
 /// Record on the Project which legs of closure count and the share of each that must close (reflow2's
 /// `set_closure_criterion`), keeping everything else the Project holds. The Project as stored is returned.
 pub fn set_closure_criterion(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     args: SetClosureCriterion,
 ) -> Result<Record, Refused> {
     let id = args.project_id;
@@ -194,7 +194,7 @@ fn mode_of(project: &Record) -> String {
         .to_string()
 }
 
-fn stored(batch: &Batch, id: &str, tool: &str) -> Result<Record, Refused> {
+fn stored(batch: &dyn Writer, id: &str, tool: &str) -> Result<Record, Refused> {
     batch.record(names::record::PROJECT, id)?.ok_or_else(|| {
         Refused::Failure(format!(
             "{tool}: the {} '{id}' was written and is not there",
@@ -214,6 +214,7 @@ fn invalid(property: &str, message: String) -> Refused {
 mod tests {
     use super::*;
     use crate::testing::{batch, design, refusal};
+    use graph::Reader as _;
 
     fn starting(id: &str, name: &str) -> Genesis {
         Genesis {

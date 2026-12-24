@@ -7,9 +7,9 @@
 //! capability is scored by the near-match check before it is written (choice K2), so a refusal needs no undo. The
 //! near-match refusal comes before the thread's, as in reflow2.
 
-use graph::{Batch, Link, Properties, Reader as _, Record, Value};
+use graph::{Link, Properties, Record, Value, Writer};
 use schema::names;
-use search::Search;
+use search::ReadsAlike;
 use serde::Deserialize;
 
 use crate::common::drawn::Drawn;
@@ -82,8 +82,8 @@ pub const WIRE_SATISFIES_HINT: &str = "loop: wire SATISFIES to the requirement t
 /// Make or revise a capability through `batch` (reflow2's `add_capability`). `nulled` names the arguments the call
 /// sent as null.
 pub fn add(
-    batch: &mut Batch,
-    search: &Search,
+    batch: &mut dyn Writer,
+    search: &dyn ReadsAlike,
     args: AddCapability,
     nulled: &[String],
 ) -> Result<Added, Refused> {
@@ -290,7 +290,10 @@ pub struct StatusMoved {
 /// Move a capability's status (reflow2's `set_capability_status`): any of the schema's statuses may follow any
 /// other, and `realized` or `verified` needs no check here (`loop_status` reports a claim no passing check
 /// supports). Every other property is kept; no link, no signature, no snapshot.
-pub fn set_status(batch: &mut Batch, args: SetCapabilityStatus) -> Result<StatusMoved, Refused> {
+pub fn set_status(
+    batch: &mut dyn Writer,
+    args: SetCapabilityStatus,
+) -> Result<StatusMoved, Refused> {
     let id = args.capability_id;
     let prior = prior_status(&*batch, names::record::CAPABILITY, &id)?;
     if batch.record(names::record::CAPABILITY, &id)?.is_none() {
@@ -316,7 +319,8 @@ pub fn set_status(batch: &mut Batch, args: SetCapabilityStatus) -> Result<Status
 mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
-    use graph::Design;
+    use graph::Reader as _;
+    use graph::stand_in::StandInDesign;
 
     const NAME: &str = "Readings survive a lost message";
     const DESCRIPTION: &str = "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.";
@@ -330,7 +334,7 @@ mod tests {
         }
     }
 
-    fn a_requirement(d: &Design) {
+    fn a_requirement(d: &StandInDesign) {
         put(
             d,
             "Requirement",

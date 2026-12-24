@@ -49,11 +49,12 @@ mod open;
 mod rules;
 mod runs;
 mod stamps;
-/// Stand-ins for a read view and for an open design that commits, for the tests of a module that reads through
-/// [`Reader`] or follows the lists of changes. Built only with the `stand-in` feature.
+/// Stand-ins for a read view, for an open design that commits and for its write batch, for the tests of a module that reads
+/// through [`Reader`], writes through [`Writer`] or follows the lists of changes. Built only with the `stand-in` feature.
 #[cfg(feature = "stand-in")]
 pub mod stand_in;
 mod view;
+mod writer;
 
 use std::fmt;
 use std::time::Duration;
@@ -76,6 +77,7 @@ pub use stamps::{
     StampOrigin, Stamps, format_stamp_time,
 };
 pub use view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream, View};
+pub use writer::{RunsRules, Writer};
 
 /// The value of a property, and the properties of a record or link, handed on from `schema` so that a module that
 /// may use `graph` and not `schema` still reads them (interface 2, section 3). Calendar arithmetic and the hash an
