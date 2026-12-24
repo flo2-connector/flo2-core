@@ -35,9 +35,9 @@ impl Check for StatusContradictions {
         let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
-            let mut withdrawn = Vec::new();
+            let (mut withdrawn, mut parts) = (Vec::new(), Vec::new());
             if text(&cap.properties, "status") != Some("verified")
-                || stands.is_checked_somewhere_but_for(&cap.id, &mut withdrawn)?
+                || stands.is_checked_somewhere_but_for(&cap.id, &mut withdrawn, &mut parts)?
                 || is_concluded(view, &cap.id)?
             {
                 continue;
@@ -56,7 +56,7 @@ impl Check for StatusContradictions {
                 format!(
                     "Capability '{}' has status=verified and no incoming VERIFIES from a Verification with status=passing{}.",
                     cap.id,
-                    that_stands(withdrawn.len())
+                    that_stands(withdrawn.len() + parts.len())
                 ),
             ));
         }

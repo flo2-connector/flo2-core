@@ -39,10 +39,11 @@ pub(super) fn groups(net: &Network) -> Vec<Vec<usize>> {
     out
 }
 
-/// How many groups of two records or more the network holds, leaving out the record at `masked` when one is named.
-pub(super) fn groups_of_two_or_more(net: &Network, masked: Option<usize>) -> usize {
+/// How many groups of two records or more the network holds, leaving out the ones `gone` says, by index, and the record
+/// at `masked` when one is named.
+pub(super) fn groups_of_two_or_more(net: &Network, gone: &[bool], masked: Option<usize>) -> usize {
     let n = net.len();
-    let mut seen = vec![false; n];
+    let mut seen = gone.to_vec();
     if let Some(m) = masked
         && m < n
     {
@@ -73,8 +74,9 @@ pub(super) fn groups_of_two_or_more(net: &Network, masked: Option<usize>) -> usi
     count
 }
 
-/// The records whose loss splits the group they are in, by index, in order (reflow2's `cut_structure`).
-pub(super) fn cut_records(net: &Network) -> Vec<usize> {
+/// The records whose loss splits the group they are in, by index, in order (reflow2's `cut_structure`), in the network
+/// without the ones `gone` says, by index.
+pub(super) fn cut_records(net: &Network, gone: &[bool]) -> Vec<usize> {
     const UNVISITED: usize = usize::MAX;
     struct Frame {
         node: usize,
@@ -87,7 +89,7 @@ pub(super) fn cut_records(net: &Network) -> Vec<usize> {
     let mut cut = vec![false; n];
     let mut timer = 0usize;
     for start in 0..n {
-        if disc[start] != UNVISITED {
+        if disc[start] != UNVISITED || gone[start] {
             continue;
         }
         disc[start] = timer;
@@ -106,7 +108,7 @@ pub(super) fn cut_records(net: &Network) -> Vec<usize> {
             if top.next < neighbours.len() {
                 let v = neighbours[top.next];
                 top.next += 1;
-                if v == parent {
+                if v == parent || gone[v] {
                     continue;
                 }
                 if disc[v] == UNVISITED {

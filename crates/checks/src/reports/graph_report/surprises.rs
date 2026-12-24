@@ -17,6 +17,7 @@ use crate::ChecksError;
 use crate::communities::{leiden, weighted_links};
 use crate::gaps::common::into;
 use crate::gaps::stands::Stands;
+use crate::shared::live_records;
 
 /// The link types that couple two parts sideways.
 const LATERAL_COUPLING: [&str; 2] = [names::link::DEPENDS_ON, names::link::PART_OF_FLOW];
@@ -130,8 +131,7 @@ pub(crate) fn surprising_connections(
             });
         }
     }
-    for iface in view.records_of_type(names::record::INTERFACE)? {
-        let iface = iface?;
+    for iface in live_records(view, views, names::record::INTERFACE)? {
         let providers = into(view, &iface.id, names::link::PROVIDES)?;
         let consumers = into(view, &iface.id, names::link::CONSUMES)?;
         for consumer in &consumers {

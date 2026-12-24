@@ -11,7 +11,7 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use super::common::{into, name_of, out_of, text};
+use super::common::{into, name_of, text};
 use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
@@ -62,9 +62,9 @@ impl Check for UnverifiedCapabilities {
                 continue;
             }
             let mut carrier = None;
-            for l in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
-                if stands.is_checked(&l.to)? {
-                    carrier = Some(l.to);
+            for part in stands.near_ends(&cap.id, names::link::ALLOCATED_TO)?.stand {
+                if stands.is_checked(&part)? {
+                    carrier = Some(part);
                     break;
                 }
             }

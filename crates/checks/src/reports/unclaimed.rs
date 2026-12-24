@@ -15,6 +15,7 @@ use serde::Serialize;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, text};
+use crate::gaps::stands::Stands;
 
 /// One open finding a changed record reached.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -45,6 +46,7 @@ pub fn unclaimed_findings_near(
     view: &dyn Reader,
     change_event_ids: &[&str],
 ) -> Result<UnclaimedFindings, ChecksError> {
+    let stands = Stands::of(view, None);
     let mut unknown_events = Vec::new();
     let mut subjects: BTreeSet<String> = BTreeSet::new();
     for id in change_event_ids {
@@ -89,7 +91,10 @@ pub fn unclaimed_findings_near(
             let Some(n) = open_facts.get(&fact_id) else {
                 continue;
             };
-            if !into(view, &fact_id, names::link::INVALIDATES)?.is_empty() {
+            // One that was withdrawn is no finding, and a claim that was withdrawn is none (the owner's word of
+            // 2026-12-23).
+            let claimed = stands.far_ends(&fact_id, names::link::INVALIDATES)?;
+            if !claimed.stand.is_empty() || stands.is_withdrawn(&fact_id)? {
                 continue;
             }
             let entry = candidates

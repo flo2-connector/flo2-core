@@ -86,6 +86,7 @@ impl Check for UnderstatedStatuses {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
+        let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
 
         for cap in live_records(view, views, names::record::CAPABILITY)? {
@@ -284,6 +285,11 @@ impl Check for UnderstatedStatuses {
                     .filter(|l| text(&l.properties, "status") != Some("planned"))
                     .map(|l| l.to)
                     .collect();
+            // An environment that was withdrawn is one it is deployed to no more.
+            let gone = stands
+                .near_ends(&rel.id, names::link::DEPLOYED_TO)?
+                .withdrawn;
+            deployed_to.retain(|environment| !gone.contains(environment));
             if deployed_to.is_empty() {
                 continue;
             }

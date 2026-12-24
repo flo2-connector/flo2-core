@@ -58,7 +58,7 @@ handler file uses one module below it.
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
-| `with_no_module.rs` | a function no module delivers: the one function `callpath`'s stage 12 asks for the field `with_no_module`, the field's shape and its one sentence (added 2026-12-18, with step 7 of the increment "a change leaves something owed") | none: flo2-core's own |
+| `with_no_module.rs` | a function no module delivers: the one function `callpath`'s stage 12 asks for the field `with_no_module`, the field's shape and its sentence, with the one in its place where a module was withdrawn (added 2026-12-18, with step 7 of the increment "a change leaves something owed"; the second sentence 2026-12-24) | none: flo2-core's own |
 | `carriers.rs` | whether a carrier back from the build is overdue: the names the two that write mark their runs under, the limit of 10 change records (`CHANGES_BEFORE_OVERDUE`), the field `carriers_overdue` of `loop_status`, its shape and its two sentences, each once. Built on 2026-12-18 with step 6 of the increment "a change leaves something owed" | none: reflow2 0.105.0 keeps no mark of a run |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
@@ -463,26 +463,29 @@ is said on a design with no open increment (interface 10, choice 96), and so it 
 `with_no_module.rs`, public for `callpath` as `left_unanswered.rs` is. Its one function,
 `with_no_module::after_a_write`, is handed a view and what the write changed and hands the list's entries to
 `checks` (`checks::reports::functions::with_no_module`, beside `built_with_no_requirement`, as choice 90 planned),
-which answers the ids of the functions the write left with no module, read with the gap check's own functions
+which answers the ids of the functions the write left with no module, and since 2026-12-24 those of the modules that
+delivered them and were withdrawn, read with the gap check's own functions
 ([detailed design 7](07-checks.md), "A function no module delivers"). It makes the field from them: the count, the
-first five ids and the question. `tools` reads no record for it. An import and a list of more than 10,000 changes
-are not read and hold no field; a reading that fails holds `not_read` alone, and the write stands. Its reads are
-held within the bound on what a call reads outside its handler, and not counted apart. The sentence names
-`allocate` as an item of `draw_edges`, which `names_only_served.rs` lists for `with_no_module.rs` with that reason,
-as it does for `functions.rs` and `satisfies`.
+first five ids, the first five withdrawn modules when there are any, and the question. `tools` reads no record for
+it. An import and a list of more than 10,000 changes are not read and hold no field; a reading that fails holds
+`not_read` alone, and the write stands. Its reads are held within the bound on what a call reads outside its
+handler, and not counted apart. Each sentence names `allocate` as an item of `draw_edges`, which
+`names_only_served.rs` lists for `with_no_module.rs` with that reason, as it does for `functions.rs` and
+`satisfies`.
 
-Its tests: `crates/tools/tests/a_function_with_no_module.rs`, seven tests on a design in a store on disk when built
+Its tests: `crates/tools/tests/a_function_with_no_module.rs`, eight tests on a design in a store on disk when built
 with the `rocksdb` feature, each write made as the call path makes it and the field asked of the one function: the
 worked example of interface 10 read out of the document, field for field; after every write, the field set beside
 what `detect_gaps` lists as `unallocated_capability`, so that of the functions the write touched the two name the
 same; a function made with its module and one made on a design that holds no module, which get no field; a function
-in a flow; a module link deleted with another left and with none, and a module deleted; an acknowledged finding;
-seven functions in one write, counted, with the first five named and what the field read counted at the store; and
-writes that touch no function, which hold no field and read nothing for it. Four unit tests in the unit hold the
-sentence to interface 10's words, every tool it names to a served one, the field's shape, and that nothing and an
-import hold no field. In `host`'s tests: `the_current_increment.rs` takes the field off with `left_unanswered`, and
-`reads_do_not_grow.rs` makes calls that leave a function with no module and holds them to the bound
-([detailed design 12](12-callpath.md), section 3, "Stage 12: a function no module delivers").
+in a flow; a module link deleted with another left and with none, and a module deleted; a module withdrawn, by a
+decision accepted when the link is drawn and by one accepted later, and the withdrawal taken back; an acknowledged
+finding; seven functions in one write, counted, with the first five named and what the field read counted at the
+store; and writes that touch no function, which hold no field and read nothing for it. Four unit tests in the unit
+hold the sentence to interface 10's words, every tool it names to a served one, the field's shape, and that nothing
+and an import hold no field. In `host`'s tests: `the_current_increment.rs` takes the field off with
+`left_unanswered`, and `reads_do_not_grow.rs` makes calls that leave a function with no module and holds them to the
+bound ([detailed design 12](12-callpath.md), section 3, "Stage 12: a function no module delivers").
 
 ### An added field on the reply of a tool that reads
 

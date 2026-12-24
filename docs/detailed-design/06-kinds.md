@@ -531,8 +531,8 @@ The other five, which do more of their own, were added the same day, so `draw_ed
 - `move_component` and `contain_component` (`typed_links::spine`) put a component under one parent on the
   containment spine, detaching every other parent it had (a Project included) and naming each, with a note that
   the old containment is design history when one came off. The note on the levels ranks both ends on the design's
-  own ladder (the first Project by id that declares `decomposition_levels`, or reflow2's five rungs), and says it,
-  never refusing.
+  own ladder (the first Project by id that stands and declares `decomposition_levels`, or reflow2's five rungs), and
+  says it, never refusing.
 - `part_of_flow` (`typed_links::flow_step`) makes a capability a step of a flow, with a link to each part it puts
   together and each join it makes. Every id is checked first and each wrong one named, with what it is, in one
   refusal; the reply names each link to a part or join, drawn or already there, and `draw_edges` counts them among

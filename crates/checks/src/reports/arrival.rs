@@ -389,11 +389,17 @@ fn scheduled_item(
         elsewhere.sort();
         if elsewhere.iter().any(|t| t == target_id) {
             ScheduleOutcome::Outstanding
-        } else if elsewhere.is_empty() {
-            ScheduleOutcome::Discontinued
         } else {
-            ScheduleOutcome::Deferred {
-                now_due_at: elsewhere,
+            // An item moved to a moment that was withdrawn is due nowhere (the owner's word of 2026-12-23).
+            let mut now_due_at = Vec::new();
+            for moment in elsewhere {
+                if !deliveries.stands().is_withdrawn(&moment)? {
+                    now_due_at.push(moment);
+                }
+            }
+            match now_due_at.is_empty() {
+                true => ScheduleOutcome::Discontinued,
+                false => ScheduleOutcome::Deferred { now_due_at },
             }
         }
     };

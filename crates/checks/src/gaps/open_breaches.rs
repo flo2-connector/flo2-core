@@ -98,7 +98,7 @@ fn breaches(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Bre
         if prop("fact_type").as_deref() != Some("defect") {
             continue;
         }
-        if finding_is_closed(view, &fact)? || is_parked(view, &fact.id)? {
+        if finding_is_closed(stands, &fact)? || is_parked(view, &fact.id)? {
             continue;
         }
         let subject_id = prop("subject_id").filter(|s| !s.is_empty());

@@ -1,17 +1,19 @@
 //! One requirement on its thread, on stand-ins, and every report that says how it reads, each held to the others:
 //! for the tests of what no longer counts, `what_is_withdrawn_no_longer_counts.rs` and
-//! `what_is_dropped_reads_as_withdrawn.rs`.
+//! `what_is_dropped_reads_as_withdrawn.rs`; and the small designs the other readings are asked of, for
+//! `what_nobody_wants_is_in_no_report.rs` and `what_is_withdrawn_of_every_type_is_in_no_report.rs`.
 #![allow(dead_code)]
 
+use checks::defects::{self, Category, run_defects};
 use checks::reports::arrival::{ArrivalDelta, ScheduleOutcome, arrival_delta, unfinished_items};
-use checks::reports::closure::closure_report;
+use checks::reports::closure::{ClosureLeg, closure_report};
 use checks::reports::graph_report::{GraphReport, graph_report};
 use checks::reports::increment::next_in_current;
 use checks::reports::loop_status::{loop_status_for, open_increments};
 use checks::reports::said_of_delivery::{Withdrawn, in_the_design};
 use checks::{Finding, FindingName, Until, run_checks};
-use graph::props;
 use graph::stand_in::StandInReader;
+use graph::{Properties, props};
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
 
@@ -239,7 +241,13 @@ pub fn said(d: &StandInReader) -> (Vec<Gone>, Vec<Gone>) {
     let rows = |rows: &[Withdrawn]| {
         rows.iter()
             .map(|row| {
-                let all = [&row.functions, &row.checks, &row.files, &row.pieces];
+                let all = [
+                    &row.functions,
+                    &row.checks,
+                    &row.files,
+                    &row.parts,
+                    &row.pieces,
+                ];
                 let all = all.into_iter().flatten().cloned();
                 let dropped = row.dropped_pieces.iter().map(|id| format!("dropped {id}"));
                 (row.requirement.clone(), all.chain(dropped).collect())
@@ -252,4 +260,74 @@ pub fn said(d: &StandInReader) -> (Vec<Gone>, Vec<Gone>) {
 pub fn row(requirement: &str, gone: &[&str]) -> Vec<Gone> {
     let gone = gone.iter().map(ToString::to_string).collect();
     vec![(requirement.to_string(), gone)]
+}
+
+pub fn new() -> StandInReader {
+    StandInReader::new()
+}
+
+pub fn named(d: StandInReader, t: &str, id: &str, more: Properties) -> StandInReader {
+    let mut properties = props! {"name" => id.to_string()};
+    properties.extend(more);
+    d.with_record(t, id, properties)
+}
+
+pub fn decision(d: StandInReader, id: &str, status: &str) -> StandInReader {
+    named(
+        d,
+        record::DECISION,
+        id,
+        props! {"status" => status.to_string()},
+    )
+}
+
+pub fn functions(mut d: StandInReader, ids: &[&str]) -> StandInReader {
+    for id in ids {
+        d = named(d, record::CAPABILITY, id, props! {});
+    }
+    d
+}
+
+pub fn parts(mut d: StandInReader, ids: &[&str]) -> StandInReader {
+    for id in ids {
+        d = named(d, record::COMPONENT, id, props! {});
+    }
+    d
+}
+
+/// `read` answers `stands` of the design as it is, and `gone` once `id` is withdrawn, or is dropped where it is a
+/// requirement.
+#[track_caller]
+pub fn each<T: PartialEq + std::fmt::Debug>(
+    build: impl Fn() -> StandInReader,
+    id: &str,
+    read: impl Fn(&StandInReader) -> T,
+    stands: T,
+    gone: T,
+) {
+    assert_eq!(read(&build()), stands, "{id} stands");
+    assert_eq!(read(&without(build(), &[id])), gone, "{id} is withdrawn");
+    if id.starts_with("req:") {
+        let dropped = marked(build(), &[id], "dropped");
+        assert_eq!(read(&dropped), gone, "{id} is dropped");
+    }
+}
+
+/// How many findings of the name there are.
+pub fn asked(name: FindingName) -> impl Fn(&StandInReader) -> usize {
+    move |d| findings(d, name).len()
+}
+
+/// What the defects of the category are about.
+pub fn broken(category: Category) -> impl Fn(&StandInReader) -> Vec<Vec<String>> {
+    move |d| {
+        let run = run_defects(d, &kept(d), defects::ALL, Until::none(), "loop_status").unwrap();
+        let of = run.defects.into_iter().filter(|f| f.category == category);
+        of.map(|f| f.affected_ids).collect()
+    }
+}
+
+pub fn leg(d: &StandInReader, name: &str) -> ClosureLeg {
+    let report = closure_report(d, &kept(d)).unwrap();
+    report.legs.into_iter().find(|l| l.leg == name).unwrap()
 }

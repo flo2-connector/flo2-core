@@ -9,8 +9,11 @@ use graph::dates::{ClaimAge, claim_age as dated};
 use graph::{GraphError, Reader, Record};
 use schema::names;
 
+use super::near_match::withdrawn;
+
 /// The age of `record`'s claim as of `today` (`YYYY-MM-DD`), with the first record that INVALIDATES it by id, so
-/// the answer does not depend on the order links are read in.
+/// the answer does not depend on the order links are read in. One that an accepted decision withdrew overturns nothing
+/// (the owner's word of 2026-12-23; reflow2 names it).
 pub fn claim_age<R: Reader + ?Sized>(
     reader: &R,
     record: &Record,
@@ -19,7 +22,10 @@ pub fn claim_age<R: Reader + ?Sized>(
     let mut age = dated(&record.properties, today);
     let mut invalidators = Vec::new();
     for link in reader.links_in(&record.id, Some(names::link::INVALIDATES))? {
-        invalidators.push(link?.from);
+        let from = link?.from;
+        if !withdrawn(reader, &from)? {
+            invalidators.push(from);
+        }
     }
     invalidators.sort();
     age.superseded_by = invalidators.into_iter().next();

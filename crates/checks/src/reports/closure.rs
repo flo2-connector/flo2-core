@@ -29,7 +29,7 @@ use crate::gaps::budget::{self, Verdict};
 use crate::gaps::common::{into, is_parked, out_of, text};
 use crate::gaps::delivery::{Deliveries, Standing, Waiting};
 use crate::gaps::quantity_provenance::sweep;
-use crate::gaps::stands::{NotWanted, Stands};
+use crate::gaps::stands::{NotWanted, Stands, that_stands_of};
 use crate::gaps::undeclared_seams::seam_sets;
 use crate::shared::live_records;
 
@@ -214,7 +214,7 @@ fn reading(
     let mut legs = vec![
         traceability(view, views, phase)?,
         budgets(view, views, phase)?,
-        seams(view, phase)?,
+        seams(view, views, phase)?,
         decisions(view, views, phase)?,
         provenance(view, views, phase)?,
     ];
@@ -444,15 +444,17 @@ fn design_trace_gap(
     let mut first_miss: Option<String> = None;
     let functions = stands.far_ends(requirement_id, names::link::SATISFIES)?;
     for cap in &functions.stand {
-        let allocated = !out_of(view, cap, names::link::ALLOCATED_TO)?.is_empty();
+        let parts = stands.near_ends(cap, names::link::ALLOCATED_TO)?;
+        let allocated = !parts.stand.is_empty();
+        let but_for = that_stands_of(&parts);
         let checked = requirement_checked || planned(cap)?;
         let miss = match (allocated, checked) {
             (true, true) => return Ok(None),
             (false, false) => format!(
-                "'{cap}' satisfies it but is not allocated to any part and has no check planned"
+                "'{cap}' satisfies it but is not allocated to any part{but_for} and has no check planned"
             ),
             (false, true) => format!(
-                "'{cap}' satisfies it and has a check planned, but is not allocated to any part"
+                "'{cap}' satisfies it and has a check planned, but is not allocated to any part{but_for}"
             ),
             (true, false) => {
                 format!("'{cap}' satisfies it and is allocated, but has no check planned")
@@ -608,8 +610,12 @@ fn budget_closes(
 }
 
 /// The seams leg (reflow2's `leg_seams`).
-fn seams(view: &dyn Reader, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
-    let (couplings, declared) = seam_sets(view)?;
+fn seams(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    phase: ClosurePhase,
+) -> Result<ClosureLeg, ChecksError> {
+    let (couplings, declared) = seam_sets(Stands::of(view, Some(views)))?;
     let covered = couplings.intersection(&declared).count();
     let worst = couplings
         .difference(&declared)

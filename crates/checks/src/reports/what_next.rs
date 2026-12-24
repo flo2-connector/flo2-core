@@ -192,7 +192,8 @@ pub fn what_next(
                 continue;
             }
             governs += 1;
-            if !out_of(view, &l.from, names::link::SCHEDULED_FOR)?.is_empty() {
+            let moments = stands.near_ends(&l.from, names::link::SCHEDULED_FOR)?;
+            if !moments.stand.is_empty() {
                 blocks_scheduled += 1;
             }
         }

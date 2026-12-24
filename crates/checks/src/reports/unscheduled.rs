@@ -114,6 +114,8 @@ impl<'a> Looked<'a> {
             }
             _ => false,
         };
+        // What was to happen at a moment that was withdrawn is scheduled for nothing.
+        let coming = coming && !self.withdrawn(moment)?;
         self.moments.insert(moment.to_string(), coming);
         Ok(coming)
     }

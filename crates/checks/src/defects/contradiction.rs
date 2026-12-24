@@ -18,7 +18,7 @@ use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::text;
 use crate::gaps::stands::Stands;
-use crate::shared::{is_a_statement, takes_part_in_reasoning};
+use crate::shared::{is_a_statement, takes_part_in_a_step_that_stands};
 use schema::names;
 
 /// The contradiction check.
@@ -82,8 +82,8 @@ impl DefectCheck for Contradiction {
             let states_its_reason =
                 text(&e.properties, "evidence").is_some_and(|s| !s.trim().is_empty());
             if states_its_reason
-                && (in_a_line_of_reasoning(view, index, &e.from)?
-                    || in_a_line_of_reasoning(view, index, &e.to)?)
+                && (in_a_line_of_reasoning(stands, index, &e.from)?
+                    || in_a_line_of_reasoning(stands, index, &e.to)?)
             {
                 continue;
             }
@@ -100,15 +100,15 @@ impl DefectCheck for Contradiction {
     }
 }
 
-/// Whether the record is in a line of reasoning: a step concludes it, it is a premise of one, or it is a statement
-/// (reflow2's `is_in_a_line_of_reasoning`).
+/// Whether the record is in a line of reasoning: a step that stands concludes it, it is a premise of one, or it is a
+/// statement (reflow2's `is_in_a_line_of_reasoning`).
 fn in_a_line_of_reasoning(
-    view: &dyn graph::Reader,
+    stands: Stands<'_>,
     index: &std::collections::BTreeMap<String, String>,
     id: &str,
 ) -> Result<bool, ChecksError> {
-    if takes_part_in_reasoning(view, id)? {
+    if takes_part_in_a_step_that_stands(stands, id)? {
         return Ok(true);
     }
-    Ok(record_in(view, index, id)?.is_some_and(|r| is_a_statement(&r.properties)))
+    Ok(record_in(stands.view(), index, id)?.is_some_and(|r| is_a_statement(&r.properties)))
 }

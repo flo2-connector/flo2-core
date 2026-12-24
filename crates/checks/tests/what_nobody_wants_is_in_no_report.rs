@@ -8,87 +8,16 @@
 #[path = "shared/one_thread.rs"]
 mod one_thread;
 
-use checks::defects::{self, Category, run_defects};
-use checks::reports::closure::{ClosureLeg, closure_report};
+use checks::defects::Category;
 use checks::reports::doubt::choices_in_doubt;
 use checks::reports::functions::built_with_no_requirement;
 use checks::reports::loop_status::loop_status_for;
 use checks::reports::what_next::{DEFAULT_LIMIT, what_next};
 use checks::{FindingName, Until};
 use graph::stand_in::StandInReader;
-use graph::{Change, Properties, props};
+use graph::{Change, props};
 use one_thread::*;
 use schema::names::{link, record};
-
-fn new() -> StandInReader {
-    StandInReader::new()
-}
-
-fn named(d: StandInReader, t: &str, id: &str, more: Properties) -> StandInReader {
-    let mut properties = props! {"name" => id.to_string()};
-    properties.extend(more);
-    d.with_record(t, id, properties)
-}
-
-fn decision(d: StandInReader, id: &str, status: &str) -> StandInReader {
-    named(
-        d,
-        record::DECISION,
-        id,
-        props! {"status" => status.to_string()},
-    )
-}
-
-fn functions(mut d: StandInReader, ids: &[&str]) -> StandInReader {
-    for id in ids {
-        d = named(d, record::CAPABILITY, id, props! {});
-    }
-    d
-}
-
-fn parts(mut d: StandInReader, ids: &[&str]) -> StandInReader {
-    for id in ids {
-        d = named(d, record::COMPONENT, id, props! {});
-    }
-    d
-}
-
-/// `read` answers `stands` of the design as it is, and `gone` once `id` is withdrawn, or is dropped where it is a
-/// requirement.
-#[track_caller]
-fn each<T: PartialEq + std::fmt::Debug>(
-    build: impl Fn() -> StandInReader,
-    id: &str,
-    read: impl Fn(&StandInReader) -> T,
-    stands: T,
-    gone: T,
-) {
-    assert_eq!(read(&build()), stands, "{id} stands");
-    assert_eq!(read(&without(build(), &[id])), gone, "{id} is withdrawn");
-    if id.starts_with("req:") {
-        let dropped = marked(build(), &[id], "dropped");
-        assert_eq!(read(&dropped), gone, "{id} is dropped");
-    }
-}
-
-/// How many findings of the name there are.
-fn asked(name: FindingName) -> impl Fn(&StandInReader) -> usize {
-    move |d| findings(d, name).len()
-}
-
-/// What the defects of the category are about.
-fn broken(category: Category) -> impl Fn(&StandInReader) -> Vec<Vec<String>> {
-    move |d| {
-        let run = run_defects(d, &kept(d), defects::ALL, Until::none(), "loop_status").unwrap();
-        let of = run.defects.into_iter().filter(|f| f.category == category);
-        of.map(|f| f.affected_ids).collect()
-    }
-}
-
-fn leg(d: &StandInReader, name: &str) -> ClosureLeg {
-    let report = closure_report(d, &kept(d)).unwrap();
-    report.legs.into_iter().find(|l| l.leg == name).unwrap()
-}
 
 /// The list of what is joined to nothing is as long as its total says, never longer: both are read from the records
 /// that stand.
@@ -971,6 +900,7 @@ fn a_coupling_of_what_nobody_wants_surprises_nobody() {
     each(by_contract, "cap:a0", count, 2, 1);
     each(by_contract, "cmp:a", count, 2, 1);
     each(by_contract, "cmp:b", count, 2, 1);
+    each(by_contract, "if:x", count, 2, 1);
 }
 
 /// Where the last requirement, file or check is withdrawn, the design reads as one that has none: the question about

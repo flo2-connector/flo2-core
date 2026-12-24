@@ -59,6 +59,8 @@ use crate::reports::questions::open_questions_among;
 use crate::reports::what_next::{AssignedDecision, link_has_role};
 use crate::run::{Until, run_checks, set_acknowledged_apart};
 
+use crate::gaps::unresolved_drift::is_of_nothing_wanted;
+use crate::shared::live_records;
 use awaiting::{AwaitingKind, AwaitingWord};
 use follow_ups::FollowUp;
 use loop_closure::{LoopClosure, LoopClosureState};
@@ -426,13 +428,14 @@ pub fn loop_status_for(
             .get("resolved")
             .and_then(graph::Value::as_bool)
             .unwrap_or(false)
+            && !is_of_nothing_wanted(stands, &d.id)?
         {
             undispositioned_drift += 1;
         }
     }
-    let follow_ups = follow_ups::open_follow_ups(view)?;
+    let follow_ups = follow_ups::open_follow_ups(stands)?;
     let follow_ups_open = follow_ups.len();
-    let deferrals = open_deferrals(view)?;
+    let deferrals = open_deferrals(stands)?;
     let deferrals_open = deferrals.len();
     let mut breaches = open_breaches(view, views)?;
     let breaches_open = breaches.len();
@@ -456,7 +459,7 @@ pub fn loop_status_for(
         Ok(Ok(confirm::unexamined(view, views)?))
     })?;
     let reasoning = section(&mut not_computed, &SECTION_REASONING, view, until, || {
-        let steps = view.records_of_type(names::record::INFERENCE)?.count();
+        let steps = live_records(view, views, names::record::INFERENCE)?.len();
         Ok(Ok((steps > 0).then_some(ReasoningReading {
             steps,
             note: REASONING_NOTE,

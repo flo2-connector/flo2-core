@@ -18,9 +18,10 @@ use serde::Serialize;
 use views::Kept;
 
 use crate::ChecksError;
-use crate::gaps::common::{into, out_of, text};
+use crate::gaps::common::{into, text};
 use crate::gaps::delivery::{Deliveries, Standing};
 use crate::gaps::stands::Stands;
+use crate::gaps::unrealized_capabilities::a_component_says_it_is_built;
 use crate::shared::live_records;
 
 /// How firmly the requirements stand, from each one's status and provenance (reflow2's `CertaintyBreakdown`).
@@ -185,8 +186,8 @@ pub(crate) fn verification_coverage(
             }
             continue;
         }
-        for l in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
-            if stands.is_checked(&l.to)? {
+        for part in stands.near_ends(&cap.id, names::link::ALLOCATED_TO)?.stand {
+            if stands.is_checked(&part)? {
                 v.capabilities_component_verified += 1;
                 break;
             }
@@ -199,20 +200,6 @@ pub(crate) fn verification_coverage(
         }
     }
     Ok(v)
-}
-
-/// Whether a component the capability is allocated to is marked realized or verified (reflow2's
-/// `owner_claims_built`).
-fn owner_claims_built(view: &dyn Reader, cap: &str) -> Result<bool, ChecksError> {
-    for l in out_of(view, cap, names::link::ALLOCATED_TO)? {
-        if view
-            .record(names::record::COMPONENT, &l.to)?
-            .is_some_and(|c| matches!(text(&c.properties, "status"), Some("realized" | "verified")))
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 /// The realization coverage (reflow2's `realization_coverage`).
@@ -230,7 +217,7 @@ pub(crate) fn realization_coverage(
         c.capabilities += 1;
         if stands.is_built(&cap.id)? {
             c.realized += 1;
-        } else if owner_claims_built(view, &cap.id)? {
+        } else if a_component_says_it_is_built(stands, &cap.id)? {
             c.built_but_unmodelled += 1;
         }
     }

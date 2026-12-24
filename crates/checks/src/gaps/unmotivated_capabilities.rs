@@ -69,7 +69,7 @@ impl Check for UnmotivatedCapabilities {
             return Ok(Ran::Findings(Vec::new()));
         }
         let stands = Stands::of(view, Some(views));
-        let deferred = deferred_subjects(view)?;
+        let deferred = deferred_subjects(stands)?;
         let mut found = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
             if views.is_withdrawn(&cap.id)? || deferred.contains(&cap.id) {

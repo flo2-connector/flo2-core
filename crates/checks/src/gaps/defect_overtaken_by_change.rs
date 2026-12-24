@@ -7,6 +7,7 @@
 
 use super::common::{is_parked, name_of, record_by_id, text};
 use super::fix_sweep::{changes_that_may_have_fixed, finding_is_closed};
+use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -21,6 +22,7 @@ pub(crate) struct DefectOvertakenByChange;
 
 /// The findings, one for each open defect a change may have fixed. The open breaches check reads them too.
 pub(super) fn findings(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<Finding>, ChecksError> {
+    let stands = Stands::of(view, Some(views));
     let mut found = Vec::new();
     for fact in live_records(view, views, names::record::TEMPORAL_FACT)? {
         let prop = |k: &str| text(&fact.properties, k);
@@ -30,7 +32,8 @@ pub(super) fn findings(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<Findin
         let Some(subject) = prop("subject_id").filter(|s| !s.is_empty()) else {
             continue;
         };
-        if finding_is_closed(view, &fact)? {
+        // A defect of something nobody wants any more is no question, as it is no open breach.
+        if finding_is_closed(stands, &fact)? || stands.not_wanted(subject)?.is_some() {
             continue;
         }
         if is_parked(view, &fact.id)? {

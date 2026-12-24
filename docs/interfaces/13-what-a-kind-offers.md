@@ -151,7 +151,9 @@ public for the handler. The two of the verification unit are built too (step 13,
    records it there (built with build 7, step 5). A requirement `hub` makes meets the registered rules every write
    meets, and not the near-match check, as in reflow2 (decided on 2026-12-05,
    [detailed design 9](../detailed-design/09-hub.md), choice H1, changing the 2026-12-04 wording that named the
-   near-match check).
+   near-match check). An acknowledgement whose id an accepted decision has withdrawn is refused, and nothing is
+   written: it would answer nothing, and the refusal names the decision to take back first (2026-12-24, on the owner's
+   word of the day before).
 7. **The near-match check is the constructor's.** It asks `search` ([interface 15](15-text-search.md)) and also
    compares against the records the batch has made so far (interface 4, section 9).
 8. **A unit does not scan.** Where it needs more than a key, a record's links or an indexed property give, it
@@ -251,6 +253,9 @@ For step 4.
   (`crates/host/tests/over_http.rs::an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does`,
   31 calls captured from reflow2, with each acknowledgement as stored; and the decision unit's own test,
   `served_for_others_an_acknowledgement_is_signed_by_the_caller_or_by_nobody`).
+- A second acknowledgement of a finding is refused while the first is withdrawn, writes nothing, and is recorded once
+  the withdrawal is taken back (the decision unit's
+  `a_second_acknowledgement_is_refused_while_the_first_is_withdrawn`).
 - No source of `hub` writes a requirement, a decision or another kind's record straight through the batch (read
   from the crate).
 - A file whose checksum is accepted, or which is given its first, is marked as having answered, and the same

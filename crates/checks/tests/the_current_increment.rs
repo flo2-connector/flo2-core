@@ -305,8 +305,8 @@ fn what_a_session_said_is_taken_while_it_is_open_whatever_it_holds() {
     assert_eq!((found.sent_not_open, found.held_not_open), (None, None));
     assert_eq!(
         design.counter().total() - before,
-        1,
-        "the one ask of the index"
+        1 + 2,
+        "the one ask of the index, and whether each of the two it finds was withdrawn"
     );
     // Held by the session from an earlier call: the same.
     let found = current(&design, None, Some("epoch:empty")).unwrap();

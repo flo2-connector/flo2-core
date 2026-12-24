@@ -18,6 +18,7 @@ use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
 use crate::gaps::stands::Stands;
 use crate::gaps::undeclared_seams::seam_sets;
+use crate::shared::live_records;
 
 /// One band of the trajectory (reflow2's `MaturityBand`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -151,15 +152,18 @@ pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, 
     let mut assured = 0usize;
     for c in view.records_of_type(names::record::CAPABILITY)? {
         let c = c?;
-        // What an accepted decision withdrew counts in no band: a requirement, a function, a check or a file (the
-        // owner's word of 2026-12-23).
+        // What an accepted decision withdrew counts in no band, whatever its type (the owner's word of 2026-12-23).
         if views.is_withdrawn(&c.id)? {
             continue;
         }
         for l in out_of(view, &c.id, names::link::SATISFIES)? {
             satisfied.insert(l.to);
         }
-        if !out_of(view, &c.id, names::link::ALLOCATED_TO)?.is_empty() {
+        if !stands
+            .near_ends(&c.id, names::link::ALLOCATED_TO)?
+            .stand
+            .is_empty()
+        {
             allocated += 1;
         }
         let mut built = false;
@@ -177,14 +181,17 @@ pub fn maturity(view: &dyn Reader, views: &dyn Kept) -> Result<MaturityProfile, 
         }
         caps += 1;
     }
-    let (couplings, declared) = seam_sets(view)?;
+    let (couplings, declared) = seam_sets(stands)?;
     let covered = couplings.intersection(&declared).count();
     let mut releases = 0usize;
     let mut deployed = 0usize;
-    for r in view.records_of_type(names::record::RELEASE)? {
-        let r = r?;
+    for r in live_records(view, views, names::record::RELEASE)? {
         releases += 1;
-        if !out_of(view, &r.id, names::link::DEPLOYED_TO)?.is_empty() {
+        if !stands
+            .near_ends(&r.id, names::link::DEPLOYED_TO)?
+            .stand
+            .is_empty()
+        {
             deployed += 1;
         }
     }

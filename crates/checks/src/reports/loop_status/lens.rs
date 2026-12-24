@@ -4,8 +4,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `claims.rs` (`ReaderLens`, `reader_lens`) and `skills.rs` (`lens_line`), with its
 //! words (the owner's word of 2026-12-13: carried now, before the skills come). A contributor of kind
-//! `automated_agent` is counted apart; one with no kind is a person. Every Contributor is read, a withdrawn one
-//! included, as reflow2's scan reads them.
+//! `automated_agent` is counted apart; one with no kind is a person. A Contributor that an accepted decision has
+//! withdrawn is not among them (the owner's word of 2026-12-23), where reflow2's scan reads every one.
 
 use schema::names;
 use std::collections::BTreeMap;
@@ -14,6 +14,7 @@ use graph::Reader;
 
 use crate::ChecksError;
 use crate::gaps::common::text;
+use crate::gaps::stands::Stands;
 
 /// What the design records of who contributed.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -31,8 +32,12 @@ pub struct ReaderLens {
 /// The design's contributors, sorted into those four.
 pub fn reader_lens(view: &dyn Reader) -> Result<ReaderLens, ChecksError> {
     let mut lens = ReaderLens::default();
+    let stands = Stands::of(view, None);
     for c in view.records_of_type(names::record::CONTRIBUTOR)? {
         let c = c?;
+        if stands.is_withdrawn(&c.id)? {
+            continue;
+        }
         if text(&c.properties, "kind") == Some("automated_agent") {
             lens.agents.push(c.id);
             continue;

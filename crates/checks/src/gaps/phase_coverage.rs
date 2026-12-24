@@ -5,7 +5,6 @@
 
 use schema::names;
 
-use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -37,16 +36,17 @@ impl Check for PhaseCoverage {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let pop = reading.shared.population(reading.view, reading.views)?;
-        let stands = Stands::of(reading.view, Some(reading.views));
         // What there is none of may be there and withdrawn: the evidence says so, and "0" is never read as "none was
         // ever recorded".
-        let but_for = |t: &'static str| -> Result<String, ChecksError> {
-            Ok(match stands.how_many_not_wanted(&[t])?.get(t) {
-                Some(n) if t == names::record::REQUIREMENT => {
+        let but_for = |types: &[&'static str]| -> Result<String, ChecksError> {
+            let not_wanted = reading.shared.not_wanted(reading.view, reading.views)?;
+            let of = types.iter().filter_map(|t| not_wanted.get(t));
+            Ok(match of.sum::<u64>() {
+                0 => String::new(),
+                n if types.contains(&names::record::REQUIREMENT) => {
                     format!(" that stand ({n} withdrawn or marked dropped)")
                 }
-                Some(n) => format!(" that stand ({n} that an accepted decision withdrew)"),
-                None => String::new(),
+                n => format!(" that stand ({n} that an accepted decision withdrew)"),
             })
         };
         let mut found = Vec::new();
@@ -77,7 +77,7 @@ impl Check for PhaseCoverage {
                     "{} capability(ies) + {} component(s) exist; 0 Requirements{}.",
                     pop.capabilities,
                     pop.components,
-                    but_for(names::record::REQUIREMENT)?
+                    but_for(&[names::record::REQUIREMENT])?
                 ),
             );
         }
@@ -93,8 +93,11 @@ impl Check for PhaseCoverage {
                 "Concept defined, but no structure yet",
                 "You've defined what it does, but nothing about how it's structured into buildable parts.",
                 format!(
-                    "{} requirement(s) + {} capability(ies) exist; 0 Components, 0 Flows.",
-                    pop.requirements, pop.capabilities
+                    "{} requirement(s) + {} capability(ies) exist; 0 Components{}, 0 Flows{}.",
+                    pop.requirements,
+                    pop.capabilities,
+                    but_for(&[names::record::COMPONENT])?,
+                    but_for(&[names::record::FLOW])?
                 ),
             );
         }
@@ -108,7 +111,7 @@ impl Check for PhaseCoverage {
                 format!(
                     "{} Component(s) exist; 0 Artifacts{}.",
                     pop.components,
-                    but_for(names::record::ARTIFACT)?
+                    but_for(&[names::record::ARTIFACT])?
                 ),
             );
         }
@@ -123,7 +126,7 @@ impl Check for PhaseCoverage {
                     "{} artifact(s) + {} capability(ies) exist; 0 Verifications{}.",
                     pop.artifacts,
                     pop.capabilities,
-                    but_for(names::record::VERIFICATION)?
+                    but_for(&[names::record::VERIFICATION])?
                 ),
             );
         }
@@ -137,10 +140,11 @@ impl Check for PhaseCoverage {
                  rule, a review step, a house style — but the design records none of them. \
                  Which ones has it adopted, and should breaking any of them stop the build?",
                 format!(
-                    "{} artifact(s) exist; 0 DesignRules. Note `enforced` defaults to TRUE, so a \
+                    "{} artifact(s) exist; 0 DesignRules{}. Note `enforced` defaults to TRUE, so a \
                      rule recorded without a word about enforcement is claiming to be \
                      gate-blocking.",
-                    pop.artifacts
+                    pop.artifacts,
+                    but_for(&[names::record::DESIGN_RULE])?
                 ),
             );
         }
@@ -152,8 +156,14 @@ impl Check for PhaseCoverage {
                 "No plan to deploy and operate it",
                 "You have a concept and design — but nothing about how to deploy and operate it.",
                 format!(
-                    "{} component(s) + {} artifact(s) exist; 0 Release/Environment/Resource.",
-                    pop.components, pop.artifacts
+                    "{} component(s) + {} artifact(s) exist; 0 Release/Environment/Resource{}.",
+                    pop.components,
+                    pop.artifacts,
+                    but_for(&[
+                        names::record::RELEASE,
+                        names::record::ENVIRONMENT,
+                        names::record::RESOURCE
+                    ])?
                 ),
             );
         }

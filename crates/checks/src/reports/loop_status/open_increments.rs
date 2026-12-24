@@ -26,6 +26,7 @@ use crate::ChecksError;
 use crate::gaps::common::{into, out_of, record_by_id, text};
 use crate::gaps::delivery::{Deliveries, Standing};
 use crate::reports::arrival::item_is_delivered;
+use crate::shared::live_records;
 
 /// How many open increments `loop_status` lists.
 pub const OPEN_INCREMENTS_LISTED: usize = 10;
@@ -345,9 +346,9 @@ fn created_stamps(
 /// Every open increment (reflow2's `open_increments`).
 pub fn open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncrements, ChecksError> {
     let deliveries = Deliveries::of(view, Some(kept));
-    let epochs: Vec<Record> = view
-        .records_of_type(names::record::DESIGN_EPOCH)?
-        .collect::<Result<_, _>>()?;
+    let stands = deliveries.stands();
+    // One that an accepted decision withdrew is not open, and overtakes none (the owner's word of 2026-12-23).
+    let epochs = live_records(view, kept, names::record::DESIGN_EPOCH)?;
     let arrived: HashSet<&str> = epochs
         .iter()
         .filter(|e| status(e).unwrap_or("arrived") == "arrived")
@@ -469,8 +470,8 @@ pub fn open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncreme
             changes_since_it_moved,
             or_more,
             why_never,
-            precedes: out_of(view, id, names::link::PRECEDES)?.len(),
-            preceded_by: into(view, id, names::link::PRECEDES)?.len(),
+            precedes: stands.near_ends(id, names::link::PRECEDES)?.stand.len(),
+            preceded_by: stands.far_ends(id, names::link::PRECEDES)?.stand.len(),
         });
     }
     Ok(report)

@@ -72,10 +72,12 @@ fn reaches(design: &StandInReader, seeds: &[&str], depth: usize) -> Vec<String> 
 }
 
 /// What the reading asked of the design the first time, with nothing kept: every ask, and those of them for the
-/// links into an id. It asks for the links out of none: nothing is asked of a record of the radius. And asked again
-/// of the same kept results, it answers the same and asks the index and nothing else: a plan is read once.
+/// links into an id, but for the one ask of each open increment that says whether it was withdrawn. It asks for the
+/// links out of none: nothing is asked of a record of the radius. And asked again of the same kept results, it
+/// answers the same and asks the index and nothing else: a plan is read once.
 fn asks_of(design: &StandInReader, radius: &BlastRadius) -> (u64, u64) {
     let kept = kept_of(design);
+    let open = current(design, None, None).unwrap().open.len() as u64;
     let (all, into, out) = (
         design.counter().total(),
         design.counter().get(ReadKind::LinksIn),
@@ -83,15 +85,16 @@ fn asks_of(design: &StandInReader, radius: &BlastRadius) -> (u64, u64) {
     );
     let first = increments_reached(design, &kept, radius).unwrap();
     let asked = (
-        design.counter().total() - all,
-        design.counter().get(ReadKind::LinksIn) - into,
+        design.counter().total() - all - open,
+        design.counter().get(ReadKind::LinksIn) - into - open,
     );
     let again = increments_reached(design, &kept, radius).unwrap();
     assert_eq!(again, first, "asked again, the answer is the same");
     assert_eq!(
-        design.counter().total() - all - asked.0,
-        1,
-        "asked again, the index is asked and no plan is read a second time"
+        design.counter().total() - all - open - asked.0,
+        1 + open,
+        "asked again, the index is asked, and whether each increment it finds was withdrawn, and no plan is read a \
+         second time"
     );
     assert_eq!(
         design.counter().get(ReadKind::LinksOut),

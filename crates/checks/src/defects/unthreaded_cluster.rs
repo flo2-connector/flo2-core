@@ -18,6 +18,7 @@ use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::{into, out_of};
 use crate::gaps::stands::Stands;
+use crate::shared::live_records;
 
 /// The island check.
 #[derive(Debug)]
@@ -44,10 +45,8 @@ impl DefectCheck for UnthreadedCluster {
         let stands = Stands::of(view, Some(reading.views));
         let total_nodes = index.len();
         let swept = net.len();
-        let structure_declared = view
-            .records_of_type(names::record::COMPONENT)?
-            .next()
-            .is_some();
+        let structure_declared =
+            !live_records(view, reading.views, names::record::COMPONENT)?.is_empty();
         let mut clusters: Vec<Vec<usize>> =
             groups(&net).into_iter().filter(|g| g.len() >= 2).collect();
         let mut found = Vec::new();

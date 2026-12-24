@@ -19,6 +19,7 @@ use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of};
+use crate::gaps::stands::Stands;
 
 /// The ending of a calculator's record.
 pub(crate) const CALC_RECORD_SUFFIX: &str = ".calc.json";
@@ -122,15 +123,15 @@ fn records_of_check(
         out.push(CheckRecord {
             location: str_prop(&a.properties, "location").map(str::to_string),
             pinned: str_prop(&a.properties, "checksum").is_some(),
-            drifted: record_has_drifted(view, &id)?,
+            drifted: record_has_drifted(Stands::of(view, Some(views)), &id)?,
         });
     }
     Ok(out)
 }
 
-fn record_has_drifted(view: &dyn Reader, artifact_id: &str) -> Result<bool, ChecksError> {
-    for l in into(view, artifact_id, names::link::DEPENDS_ON)? {
-        let Some(d) = view.record(names::record::DRIFT_EVENT, &l.from)? else {
+fn record_has_drifted(stands: Stands<'_>, artifact_id: &str) -> Result<bool, ChecksError> {
+    for from in stands.far_ends(artifact_id, names::link::DEPENDS_ON)?.stand {
+        let Some(d) = stands.view().record(names::record::DRIFT_EVENT, &from)? else {
             continue;
         };
         let resolved = d
