@@ -79,6 +79,23 @@ struct Differences {
     past_the_depth: usize,
     /// On our side: a radius of another design says which open increments it reaches.
     increments: usize,
+    /// A read of every design is held to its size as one reply; reflow2 holds each design's own (since 2026-12-24).
+    held: usize,
+}
+
+/// A read of every design at a size its reply is over: which designs answered, and not what is left of each here, which
+/// `reflow2_hub.rs` holds. The words the reply says of it are taken off.
+fn held_as_one(data: &mut Value) {
+    let designs: Vec<Value> = data["by_design"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(|id| json!(id))
+        .collect();
+    data["by_design"] = json!({ "designs": designs });
+    let note = data["view_note"].as_str().unwrap();
+    let ours = note.find(" The designs' replies together were over");
+    data["view_note"] = json!(note[..ours.unwrap_or(note.len())]);
 }
 
 /// Each design's own part of a reply: the reply itself, or each under `by_design`.
@@ -118,6 +135,14 @@ fn as_kept(answer: &Result<CallToolResult, ErrorData>, met: &mut Differences) ->
     } else {
         json!(["<the data>"])
     };
+    if result["structuredContent"]["view_note"]
+        .as_str()
+        .is_some_and(|note| note.contains("held_to_a_share"))
+    {
+        met.held += 1;
+        held_as_one(&mut result["structuredContent"]);
+        return json!({ "result": result });
+    }
     for part in parts(&mut result["structuredContent"]) {
         for radius in radii(part) {
             let field = radius.as_object_mut().unwrap().remove(FIELD);
@@ -139,6 +164,13 @@ fn as_answered_here(theirs: &Value, met: &mut Differences) -> Value {
     let Some(data) = answer.pointer_mut("/result/structuredContent") else {
         return answer;
     };
+    let size = theirs["args"]["budget_chars"].as_u64();
+    if data.get("by_design").is_some()
+        && size.is_some_and(|size| data.to_string().len() as u64 > size)
+    {
+        held_as_one(data);
+        return answer;
+    }
     for part in parts(data) {
         let rows = part.get("across_designs").and_then(Value::as_array);
         if theirs["args"]["max_depth"] == json!(1)
@@ -220,6 +252,7 @@ fn a_change_through_a_hub_reaches_what_it_reaches_in_reflow2() {
             evaluated: 2,
             past_the_depth: 1,
             increments: 26,
+            held: 1,
         }
     );
 }

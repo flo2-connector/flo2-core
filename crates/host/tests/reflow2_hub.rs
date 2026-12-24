@@ -505,6 +505,29 @@ impl Hub {
         facts(&self.folder, "gateway", &meta).with_increments(self.session.increments.clone())
     }
 
+    /// `a` sent as a write to `design` for nobody named, so that it needs no contributor there.
+    fn put_in(&self, design: &str, tool: &str, mut a: Value, facts: &CallFacts) {
+        let nobody = CallFacts {
+            writes_for: CallFacts::nobody_named().writes_for,
+            ..facts.clone()
+        };
+        a["member"] = json!(design);
+        let (made, _) = self.call(tool, a, &nobody);
+        assert_eq!(made["isError"], false, "{design}: {made}");
+    }
+
+    /// 150 requirements in `design`, so that its reports are long.
+    fn fill(&self, design: &str, facts: &CallFacts) {
+        let nodes: Vec<Value> = (0..150)
+            .map(|n| {
+                json!({"node_type": "Requirement", "id": format!("req:long-{n}"), "props": {
+                    "name": format!("Need {n} of many, said in a name of some length so that a list of them is long"),
+                    "statement": "The part holds what it is given. ".repeat(12)}})
+            })
+            .collect();
+        self.put_in(design, "create_nodes", json!({ "nodes": nodes }), facts);
+    }
+
     fn call(&self, tool: &str, a: Value, facts: &CallFacts) -> (Value, Trace) {
         let connection = connection(WayOfRunning::Hosted {
             gateway: Some("flo2.io".into()),
@@ -716,6 +739,88 @@ fn a_member_that_cannot_be_opened_now_is_named_with_why() {
     );
     let (aimed, _) = hub.call("get_node", json!({"id": "req:a1", "member": VALVE}), &facts);
     assert_eq!(aimed, json!({"code": -32603, "message": why}));
+}
+
+/// The root cause of 2026-12-24: over a hub of twelve designs flo2.io refused `graph_report`, `detect_gaps` and
+/// `loop_status` whole, because each design was given the whole size and nothing held them together. Every read of every
+/// design is held to one size, whichever tool it is and whatever its designs hold; no design is left out; and a design
+/// whose reply is not whole says which fields are not here and the call that answers them.
+#[test]
+fn a_read_of_every_design_is_held_to_one_size_whatever_the_tool() {
+    let hub = Hub::new(Hub::program());
+    let facts = hub.facts(&[VALVE, TANK]);
+    for design in [HUB, VALVE, TANK] {
+        hub.fill(design, &facts);
+    }
+    let mut held_back = 0;
+    for (tool, a, sizes) in [
+        ("graph_report", json!({}), vec![4_000, 12_000]),
+        ("detect_gaps", json!({}), vec![4_000, 12_000, 30_000]),
+        ("loop_status", json!({}), vec![4_000, 12_000]),
+        (
+            "scan_nodes",
+            json!({"node_type": "Requirement", "limit": 150}),
+            vec![4_000, 30_000],
+        ),
+        // Two that take no size on one design.
+        ("closure_report", json!({}), vec![27_000]),
+        ("what_next", json!({}), vec![27_000]),
+    ] {
+        for size in sizes {
+            let mut a = a.clone();
+            if size != 27_000 {
+                a["budget_chars"] = json!(size);
+            }
+            let (answer, _) = hub.call(tool, a, &facts);
+            let data = &answer["structuredContent"];
+            let chars = data.to_string().len();
+            assert!(chars <= size, "{tool} at {size}: {chars}");
+            let parts = data["by_design"].as_object().unwrap();
+            assert_eq!(parts.len(), 3, "{tool} at {size}");
+            for (design, part) in parts {
+                assert!(part.get("error").is_none(), "{tool} at {size}: {part}");
+                let Some(said) = part.get("held_to_a_share") else {
+                    continue;
+                };
+                held_back += 1;
+                assert!(said["call"].as_str().unwrap().contains(design.as_str()));
+                assert!(
+                    data["view_note"]
+                        .as_str()
+                        .unwrap()
+                        .contains("held_to_a_share")
+                );
+            }
+        }
+    }
+    assert!(held_back > 0, "no reply was long enough to say anything");
+}
+
+/// The same, on a call that runs out of time: a design is asked again only while there is time, and what it answered
+/// first is held all the same. An export through a hub is the hub's own design, whole: it is never held to a size.
+#[test]
+fn a_design_is_not_asked_again_out_of_time_and_an_export_is_always_whole() {
+    for (allowed, asks) in [(Duration::from_secs(25), 2), (Duration::ZERO, 0)] {
+        let hub = Hub::new(Hub::program().allowing_every_design(allowed));
+        let facts = hub.facts(&[VALVE]);
+        for design in [HUB, VALVE] {
+            hub.fill(design, &facts);
+        }
+        hub.asked();
+        let (answer, _) = hub.call(
+            "scan_nodes",
+            json!({"node_type": "Requirement", "limit": 150, "budget_chars": 5_000}),
+            &facts,
+        );
+        assert_eq!(hub.asked().len(), asks);
+        let data = &answer["structuredContent"];
+        assert!(data.to_string().len() <= 5_000, "{data}");
+        assert!(data["by_design"][HUB].is_object());
+        let (export, _) = hub.call("export_graph", json!({}), &facts);
+        let whole = &export["structuredContent"];
+        assert!(whole["nodes"].as_array().unwrap().len() >= 150);
+        assert!(whole.to_string().len() > 40_000 && whole.get("by_design").is_none());
+    }
 }
 
 /// Interface 8, rule 3: where a call runs on a member, the finder its tool is handed is the call's own, on a design
