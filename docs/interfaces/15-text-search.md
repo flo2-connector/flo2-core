@@ -119,7 +119,7 @@ holds, as an index does until it has taken a delete in.
 |---|---|---|
 | The text index is committed on every write outside a batch, and before a search inside one | it follows behind and catches up when a search needs it | interface 5, section 7 |
 | The index is trusted at open only if a marker written at close matches; otherwise it is rebuilt by scanning | the lists not yet confirmed are replayed; no marker | interface 5, section 7 |
-| A hit's linked records cost about 27 link scans for each hit | read from `views` | interface 5, section 7 |
+| A hit's linked records cost about 27 link scans for each hit | kept, decided on 2026-12-24: asked of `views`, 28 reads each narrowed by its key | interface 5, section 7 |
 | The near-match check commits the index so that a search sees the batch | the check searches the index as of the last commit, with the batch's own records scored as if they were in it | interface 4, section 8; section 6 below |
 | Among equal scores, hits come in the order their documents were written in the index | in order of record id, then type, so which tied hits a limit keeps is the same on every index of the design | section 6, decided 2026-12-07 |
 
