@@ -392,9 +392,15 @@ pub(crate) fn unfinished_by(
 ) -> Result<Unfinished, ChecksError> {
     let mut unfinished = Unfinished::default();
     for (item_type, item_id, modality) in &live_plan(view, epoch_id)? {
-        match scheduled_item(deliveries, view, (epoch_id, item_type, item_id), modality)?.outcome {
+        let item = scheduled_item(deliveries, view, (epoch_id, item_type, item_id), modality)?;
+        match item.outcome {
             ScheduleOutcome::Delivered => unfinished.delivered += 1,
-            ScheduleOutcome::Discontinued => unfinished.withdrawn += 1,
+            ScheduleOutcome::Discontinued => {
+                unfinished.withdrawn += 1;
+                if item.withdrawn {
+                    unfinished.by_a_decision.insert(item_id.clone());
+                }
+            }
             _ => {
                 if item_type == names::record::REQUIREMENT
                     && matches!(deliveries.standing(item_id)?, Standing::NotSaid(_))

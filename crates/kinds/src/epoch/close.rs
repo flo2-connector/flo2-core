@@ -34,14 +34,13 @@
 //! names `set_epoch_status`; and an item still owed in an increment that arrived is moved with a `draw_edges` item
 //! `schedule_for`, where reflow2 names the tool `schedule_for`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use graph::{Expect, Properties, Record, Value, Writer};
 use schema::names;
 use serde::{Deserialize, Serialize};
 
 use super::is_closed_status;
-use crate::common::definitions::withdrawn_definition;
 use crate::common::fields::not_found;
 use crate::common::keep_prior::snapshot_state;
 use crate::common::owners_word::{approver_must_exist, authored_by};
@@ -93,6 +92,8 @@ pub struct Unfinished {
     pub items: Vec<(String, String, String)>,
     pub delivered: usize,
     pub withdrawn: usize,
+    /// Which of the withdrawn an accepted decision has withdrawn, by id; the others are withdrawn questions.
+    pub by_a_decision: BTreeSet<String>,
     /// Which of the unfinished items would be delivered if what satisfies them were all of it, and nobody has said so
     /// (flo2-core's own reading; interface 10, section 8).
     pub not_said: Vec<String>,
@@ -306,7 +307,7 @@ pub fn close(
         if !owed.contains_key(id) {
             problems.push(if !scheduled_here.contains(id) {
                 format!("'{id}' is not scheduled for '{epoch_id}'")
-            } else if withdrawn_definition().is_withdrawn_in(batch, id)? {
+            } else if unfinished.by_a_decision.contains(id) {
                 format!(
                     "'{id}' is scheduled for '{epoch_id}' but was withdrawn by an accepted decision, so there is \
                      nothing to answer for it; leave it out"
@@ -718,6 +719,7 @@ mod tests {
             delivered: 0,
             not_said: Vec::new(),
             withdrawn: 0,
+            by_a_decision: BTreeSet::new(),
         }
     }
 

@@ -1291,6 +1291,9 @@ impl AsHere {
             "export_graph" if b["stamp"].is_object() => self.met("the file says who wrote it"),
             _ => {}
         }
+        if tool == "search_design" {
+            an_age_is_counted_to_today(&mut a, &mut b, today());
+        }
         [&mut a, &mut b]
             .into_iter()
             .for_each(|reply| neutral(tool, reply));
@@ -2210,6 +2213,48 @@ fn without_members(value: &mut Value, members: &[String]) {
         }
         Value::Array(items) => items.iter_mut().for_each(|v| without_members(v, members)),
         _ => {}
+    }
+}
+
+/// The day it is, counted from 1970-01-01, in UTC as the program counts.
+fn today() -> i64 {
+    let since = std::time::UNIX_EPOCH
+        .elapsed()
+        .expect("the clock is after 1970");
+    i64::try_from(since.as_secs() / 86_400).expect("a day fits")
+}
+
+/// The day a `YYYY-MM-DD` names, counted from 1970-01-01.
+fn day_of(date: &str) -> Option<i64> {
+    let mut parts = date.splitn(3, '-').map(|n| n.parse::<i64>().ok());
+    let (year, month, day) = (parts.next()??, parts.next()??, parts.next()??);
+    // Years counted from March, so that a leap day is the last of its year.
+    let (year, month) = match month {
+        1 | 2 => (year - 1, month + 9),
+        _ => (year, month - 3),
+    };
+    let leaps = year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400);
+    Some(year * 365 + leaps + (month * 153 + 2) / 5 + day - 1 - 719_468)
+}
+
+/// A hit's `age_days` grows by one each day, so a recorded reply holds the age of the day it was recorded. Ours is held
+/// to its own `as_of` and to `today`, and theirs to nothing: an age that is right is taken off, and one that is not stays
+/// and is a difference. A reply given just before midnight may be read just after it.
+pub fn an_age_is_counted_to_today(ours: &mut Value, theirs: &mut Value, today: i64) {
+    for hit in rows_mut(ours, "hits") {
+        let from = hit["as_of"].as_str().and_then(day_of);
+        let given = hit["age_days"]
+            .as_i64()
+            .zip(from)
+            .map(|(age, from)| from + age);
+        if given.is_some_and(|given| given == today || given == today - 1) {
+            hit["age_days"] = json!("<to today>");
+        }
+    }
+    for hit in rows_mut(theirs, "hits") {
+        if hit["age_days"].is_i64() {
+            hit["age_days"] = json!("<to today>");
+        }
     }
 }
 
