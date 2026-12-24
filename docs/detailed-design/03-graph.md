@@ -539,11 +539,11 @@ undone back to a mark taken at the start of that write.
   reading keeps its place, since letting go of it would free nothing. Where the others are being read and what is left is too
   little, a design's links alone are held, and where they do not fit either, nothing. What a design takes is remembered, its
   links and the whole of it, so nothing is read or let go of for what will not fit, and more is read as soon as it does. A
-  design being read has the room it is known to take, so two are not begun where one fits; and links go before the records
-  still being read of another design, which give way, and have the last eighth of the room to themselves: they take less, and
-  to do without them costs a reading more. Each piece held
-  carries its own weight and takes it off the count when it is freed: a piece two commits share is counted once, one that
-  was written over or deleted no more, and the writes kept for the next reading are counted with the rest.
+  design being read has the room it is known to take, so two are not begun where one fits. Links go before
+  records, since they take less and to do without them costs a reading more: the records still being read of another
+  design give way to them, and the last eighth of the room is kept for links. Each piece held carries its own weight and
+  takes it off the count when it is freed: a piece two commits share is counted once, one that was written over or
+  deleted no more, and the writes kept for the next reading are counted with the rest.
 - **Disk:** a link is three keys and one value; a record is one key and one value, plus one `id_types` key and one
   `index` key per indexed property; a commit adds one list to `changes` until it is confirmed.
 - **Set by measurement:** the key layout (G1), the list limits (G7), and how long a batch is waited for, which is
