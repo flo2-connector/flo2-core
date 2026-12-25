@@ -183,8 +183,10 @@ fn every_reply_carries_reflow2s_hints() {
         .map(|e| e.unwrap().path())
         .collect();
     // The answers kept whole are compared with their hints as the program sends them, by `host`'s acceptance pass.
+    // `reasoning/` holds answers flo2-core does not give yet: a folder is not one of the files.
     files.retain(|file| {
-        !WHOLE_ANSWERS.contains(&file.file_name().unwrap().to_string_lossy().as_ref())
+        file.is_file()
+            && !WHOLE_ANSWERS.contains(&file.file_name().unwrap().to_string_lossy().as_ref())
     });
     files.sort();
     let (mut with_a_block, mut with_none, mut not_compared, mut text_taken_out) = (0, 0, 0, 0);

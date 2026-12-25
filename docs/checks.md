@@ -500,6 +500,10 @@ header.
   did on 2026-12-15, and is about 50 MB written as reflow2 writes an export, as that one is, with shorter ids; the
   second is the second largest's size, four are over 4 MiB, and the rest run down to some fifty records. The words
   are made up, and drawn as often as words are in real text.
+- **One more, of reasoning alone**, which `load.py reasoning` writes and no run makes its calls on, so that a run on the
+  twenty-five compares with the runs before it: 600 claims with their steps, some objected to and some answered, 40
+  circles of objections with 60 claims laid over them, and one chain of 2,000 steps. It is there to time how a line of
+  reasoning is worked out.
 - **The callers.** A hundred connections, each with a session, a person, a seat and an acting agent the header
   names, each making a call every 5 seconds: 12,000 in all, dealt by the shares of the table above, and every one of
   the 74 tools at least once. A write that needs another first (a claim to release, a question to answer) makes it,
