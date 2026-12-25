@@ -20,7 +20,8 @@ flo2-core has already left out the tools and skills that write and report a line
 
 - `add_inference` (writes a step), `reasoning_report` and `detect_defects` are not among the 66 kept tools
   (`reasoning_report`, but for its map of a proof search, and `add_inference` are kept since 2026-12-25);
-- the three proof and argument skills are left out.
+- the three proof and argument skills are left out (they and design-a-phenomenon are served since 2026-12-25, on the
+  owner's word: [the skill text changes](skill-text-changes.md), section 11).
 
 **Three kept skills still have a step that writes one.** In reflow2 0.105.0 the brainstorm skill, the
 intent-capture skill and the root-cause skill each tell the agent to record a consequential "this follows from

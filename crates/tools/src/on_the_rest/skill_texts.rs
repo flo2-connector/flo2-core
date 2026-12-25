@@ -4,7 +4,7 @@
 //! Drawn from reflow2 0.105.0's `crates/reflow2-mcp/src/tools/skills_tools.rs` (`get_skill`, `get_instructions`), in
 //! its words, with what flo2-core says otherwise named in interface 10, section 8:
 //!
-//! - The skills served are the sixteen kept, build-gate among them since step 9 of build 6, which built its script
+//! - The skills served are the twenty kept, build-gate among them since step 9 of build 6, which built its script
 //!   (interface 16, section 2). A name that is not one of them is refused as reflow2 refuses it, listing those
 //!   served.
 //! - A skill reads its hosted or its local line by the way of running (reflow2's `Served::for_rule`): hosted, where
@@ -281,7 +281,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_skills_served_are_the_sixteen_kept() {
+    fn the_skills_served_are_the_twenty_kept() {
         let served: Vec<&str> = served_skills().map(|s| s.name).collect();
         assert_eq!(served, skills::NAMES);
         for asked in ["build-gate", "/build-gate", "ci-gate", "/ci-gate"] {

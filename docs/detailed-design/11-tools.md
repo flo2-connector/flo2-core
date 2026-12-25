@@ -1373,7 +1373,7 @@ the tool's arguments as they are listed and checked. Its handler hands the check
 (`reports::reasoning::Readings`, asked of the batch), because `kinds` may not use `checks`, and puts what was written of
 the test in the reply as `hypothesis_test_recorded`.
 `record_finding`'s handler checks a finding's `steps` before it asks the finding unit (detailed design 10, choice
-S4), against the kept skills (`skills::NAMES`, sixteen since step 2 of build 6) and the 76 kept tools, served yet or
+S4), against the kept skills (`skills::NAMES`, twenty since 2026-12-25) and the 76 kept tools, served yet or
 not, as the owner decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`
 (rule 7).
 

@@ -72,10 +72,11 @@ design, and the first write makes one.
 and nothing is fetched over the network or opened by a path. A read over a hub ends at its 25 seconds and says which
 designs it did not come to; reflow2 waits for the one it is on.
 
-**16 skills are served of reflow2's 36**, each from the text the owner read, and no text, description or reply names
-one of the others. What was changed in them since is set out in [the skill text changes](skill-text-changes.md),
-sections 5 to 10. The skill that starts a design asks two questions reflow2's does not: what worries the person, and
-whether missing a need would sink the project. The second is asked in reflow2 by a skill that is not served here.
+**20 skills are served of reflow2's 36**, each in a text the owner agreed to: the last four, on arguments and proofs,
+on 2026-12-25. No text, description or reply names a skill that is
+not served. What was changed in each is set out in [the skill text changes](skill-text-changes.md), sections 5 to 11.
+The skill that starts a design asks two questions reflow2's does not: what worries the person, and whether missing a
+need would sink the project. The second is asked in reflow2 by a skill that is not served here.
 
 **It calls itself flo2-core.** Until it was accepted its texts still said reflow2, as they were carried. Since
 2026-12-23 each says flo2-core where it means the program the reader is talking to, and reflow2 only where it means
@@ -243,14 +244,14 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `mint_seat` does not name `claim_report`. | Not here. | "`mint_seat` says a minted" |
 | `claim_region` with an unknown contributor says to record them first. | `add_contributor` is not here. | "`claim_region`'s refusal of a" |
 | What a reply says of a replaced record, and of a type that cannot say what it replaces, names no skill; the second says what to draw instead. | The skill it named is not served. | "`replaces`, saying what still" |
-| Four of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's own descriptions, of which four" |
+| Three of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's own descriptions, of which three" |
 | The schema's descriptions name no tool that is not here, and promise nothing such a tool worked out: with the four above, and the one on a link that states no `coverage`, 71 of them are said otherwise, naming the kept way where there is one. What `find_tools` and a refused link quote of them says the same. | Those tools are not kept, nor what they worked out. No type, property, value or rule differs. | "`describe_schema` gives the schema's own descriptions, many of which" |
 
 ### Skills and the text a session opens with
 
 | Here | Why | Row of section 8 |
 |---|---|---|
-| `get_skill` serves 16 skills of reflow2's 36, with texts edited to match the 76 tools. The refusal of another name lists the 16. | Each text was read by the owner before it was served. | "`get_skill` serves 36 skills" |
+| `get_skill` serves 20 skills of reflow2's 36, with texts edited to match the 76 tools. The refusal of another name lists the 20. | Each text was agreed by the owner before it was served. | "`get_skill` serves 36 skills" |
 | A finding's `steps` may name only those skills and the 76 tools. | A lesson is given where its step is read. | "A finding's `steps` must" |
 | `get_instructions` has no section on reaching reflow2 through a terminal command. | That way in is reflow2's own. | "`get_instructions` lists a section" |
 | The text a new connection is given does not speak of a reminder at the end of a session, and lists the skills served here. | flo2-core installs no such reminder. | "The text a new" |

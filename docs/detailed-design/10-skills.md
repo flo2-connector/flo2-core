@@ -10,7 +10,8 @@ It uses no other module.
 Since step 2 of build 6 `skills` holds the sixteen texts, the opening instructions, the pointer and the build's
 check of them; since step 3 `tools` serves them with `get_skill` and `get_instructions`, with the line on each
 served skill in the text a new connection is given; and since step 9 build-gate is served too, with its script
-beside its text.
+beside its text. On 2026-12-25 the four skills on arguments and proofs joined them, which makes twenty
+(section 4, S8), and where this document says sixteen it speaks of the day it names.
 
 It is built on interface 16; on the `skills` entry of the [module list](../modules.md); on the decisions that keep
 fourteen skills (the owner's thirteen of 2026-12-02 and the hub skill, with the three proof and argument skills
@@ -24,7 +25,7 @@ themselves: `getting-started/skills/<name>/SKILL.md`, `getting-started/AGENTS.md
 
 ## 1. What `skills` is for
 
-The sixteen kept skill texts and the opening instructions, as data fixed when the program is built, the same for
+The twenty kept skill texts and the opening instructions, as data fixed when the program is built, the same for
 every design and every caller. It provides interface 16 and uses no module.
 
 ## 2. Its parts
@@ -33,21 +34,21 @@ One crate, `skills`, and the texts beside it in the repository:
 
 | Part | Holds | Drawn from |
 |---|---|---|
-| `texts/skills/<name>/SKILL.md` (16) | adopt, brainstorm, capture-intent, capture-session, detect-and-ask, genesis, hub, jot, link-artifacts, optimize, plan-increments, revise-design, root-cause, where-am-i; and, from 2026-12-18, where-does-it-go and build-gate | reflow2 0.105.0's kit, edited (choice S1); where-does-it-go from reflow2's onboarding and build-gate from its ci-gate, each a proposal the owner read and agreed on 2026-12-18 (S5, S6) |
+| `texts/skills/<name>/SKILL.md` (20) | adopt, brainstorm, capture-intent, capture-session, detect-and-ask, genesis, hub, jot, link-artifacts, optimize, plan-increments, revise-design, root-cause, where-am-i; from 2026-12-18, where-does-it-go and build-gate; and, from 2026-12-25, design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole | reflow2 0.105.0's kit, edited (choice S1); where-does-it-go from reflow2's onboarding and build-gate from its ci-gate, each a proposal the owner read and agreed on 2026-12-18 (S5, S6); the last four each a proposal that waits for the owner (S8) |
 | build-gate's script, beside its text | the small script build-gate sets up: it starts flo2-core on a new store, imports the committed export and calls flo2-core's tools (S6) | written for flo2-core in step 9 of build 6, in place of reflow2's `reflow2_check.py`: `texts/skills/build-gate/build_gate.py`, Python's standard library only, as built below |
 | `texts/AGENTS.md` | the opening instructions, about 36 KB, in sections | reflow2's `getting-started/AGENTS.md`, edited (S1) |
 | `texts/POINTER.md` | the short file a project with no instruction file is given, served as its own section | reflow2's, edited (S1) |
 | `build.rs` | embeds every text when the program is built; refuses to build if a skill folder has no text, or a text names a tool that is not listed, apart from the names `draw_edges` takes as items (S2) | reflow2's `build.rs`, with the check added |
 | `lib.rs` | a skill by its name or its slash command (reflow2's aliases: `gaps` is detect-and-ask, `req` is capture-intent, and so on; `onboarding` is where-does-it-go, S5, and `ci-gate` is build-gate, S6); the hosted or local version of a line that differs (reflow2's marking, kept); the opening instructions whole or by section; the names in a fixed order | `skills.rs`, `skill_variants.rs` |
 | `src/variants.rs`, `src/check.rs` | the marking of hosted and local lines; the build's checks, of the marking and of S2. `build.rs` reads both files too, so the build and the program read them alike | `skill_variants.rs`; the check of S2 is new |
-| `tests/reflow2-0.105.0/` | reflow2 0.105.0's sixteen texts, its `AGENTS.md` and its `POINTER.md`, as `git show v0.105.0:getting-started/...` gives them, so that the test of section 8 needs no copy of reflow2 | reflow2's `getting-started/` |
+| `tests/reflow2-0.105.0/` | reflow2 0.105.0's twenty texts, its `AGENTS.md` and its `POINTER.md`, as `git show v0.105.0:getting-started/...` gives them, so that the test of section 8 needs no copy of reflow2 | reflow2's `getting-started/` |
 
 ### Settled when the texts were built (step 2 of build 6)
 
 - **Where they are.** Every path in the table above is in `crates/skills`. The texts are files, read by a person as
   they are served, and embedded when the program is built.
 - **How a text is made, and held to the document.** Each text is reflow2 0.105.0's with the changes of
-  [the skill text changes](../skill-text-changes.md), sections 5 and 6, and nothing more. A test,
+  [the skill text changes](../skill-text-changes.md), sections 5 to 11, and nothing more. A test,
   `crates/skills/tests/the_documented_changes.rs`, makes every text from reflow2's by those changes and compares it
   with the file, so the document and the texts cannot drift apart. It reads the document as written: a heading
   names the text, "from reflow2's onboarding" names the skill it is made from, and in each change's block a line
@@ -74,10 +75,10 @@ One crate, `skills`, and the texts beside it in the repository:
   is held by `crates/tools/tests/names_only_served.rs`, which reads both: a backquoted tool name in a text is
   served, a `draw_edges` item, or listed there by name, a kept tool with the step that serves it or an argument's
   name, each with how many times each text names it. Since 2026-12-22 the same file holds that no text names a skill
-  of reflow2's 36 that is not among the sixteen; none of these texts did.
+  of reflow2's 36 that is not among the kept ones; none of these texts did.
 - **The order of the names.** The fourteen of 2026-12-05 in the order of their names, then where-does-it-go and
-  build-gate. Every text is embedded from step 2, build-gate's too; which are served, and from when, is the step
-  that serves them (section 3).
+  build-gate, then the four of 2026-12-25. Every text is embedded from step 2, build-gate's too; which are served, and
+  from when, is the step that serves them (section 3).
 - **The other names.** reflow2's for the skills kept: `req`, `gaps`, `where`, `note` and `log-issue`; `onboarding`
   and `ci-gate` (S5, S6). `debt`, `decisions` and `next` answer no skill, and the sentence for their refusal names
   the kept tool to call, in reflow2's words. reflow2's other names for skills not kept are not carried.
@@ -95,7 +96,7 @@ One crate, `skills`, and the texts beside it in the repository:
 - **The opening instructions:** the whole text and a list of its sections with their sizes, or one section, as
   reflow2's `get_instructions` does. `tools` also hands them to `callpath` for a new connection (decided
   2026-12-04).
-- **The names:** the sixteen, in a fixed order, each from the step that builds its text.
+- **The names:** the twenty, in a fixed order, each from the step that builds its text.
 
 ## 4. Choices
 
@@ -116,6 +117,12 @@ Decided by the owner on 2026-12-18, for build 6 of 8. These are his words, not r
 | S6 | Whether a build gate is kept | **build-gate is kept**, a sixteenth skill, with a small script that calls flo2-core directly, in place of reflow2's checker. Its text and script come in step 9 of build 6; its changes were written first as a proposal ([the skill text changes](../skill-text-changes.md), section 6), and the owner read and agreed them on 2026-12-18, with `ci-gate` as a second name ("Yes, both names") |
 | S7 | Which tools a served text may name | The tools listed, which are the tools built: 70 in build 6 (the 66 served before it, and `get_skill`, `get_instructions`, `find_tools` and `mint_seat`), each checked against reflow2 0.105.0's published arguments; `claim_region` and `release_claim` in build 7; `external_dependency` and `upstream_status` in build 8, the full 74. No tool is listed before it works, so the build check of S2 reads the tools served, and a text served in build 6 names none of the four still to come |
 
+Decided on 2026-12-25, on the owner's word ("Yes, make the two corrections and merge all four skills"):
+
+| # | Choice | Decided |
+|---|---|---|
+| S8 | Whether the four skills on arguments and proofs are served, and in what words | **All four are served**: design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole, each reflow2 0.105.0's text with the changes of [the skill text changes](../skill-text-changes.md), section 11. The corrections are two: a principle that is silent on a case has its record, and a claim 64 or more steps above the start of its line reads unproven. A text left out later goes with its folder, its name in `skills::NAMES`, and each pointer to it in the other three, which section 11 lists |
+
 ## 5. Failures
 
 | Failure | When | What it carries |
@@ -129,7 +136,8 @@ Decided by the owner on 2026-12-18, for build 6 of 8. These are his words, not r
 No threads, no state, no disk at run time: the texts are in the program, about 305 KB in all (the fourteen skills
 about 245 KB, the two kept on 2026-12-18 about 20 KB, the opening instructions about 37 KB, the pointer 3 KB, before
 editing). As built in step 2, after editing: about 312 KB, the sixteen skills 275 KB, the opening instructions 34 KB,
-the pointer 3 KB. build-gate's script is not in the program: it is a file the skill tells a project to run.
+the pointer 3 KB. The four of 2026-12-25 add 95 KB. build-gate's script is not in the program: it is a file the skill
+tells a project to run.
 
 ## 7. What comes from reflow2 0.105.0
 
@@ -139,13 +147,14 @@ the pointer 3 KB. build-gate's script is not in the program: it is a file the sk
 | fourteen `SKILL.md` texts, `AGENTS.md`, `POINTER.md` | copied and edited (S1) |
 | `onboarding` and `ci-gate` | copied and edited as where-does-it-go and build-gate, each a proposal first, agreed on 2026-12-18 (S5, S6) |
 | `tools/reflow2_check.py`, which ci-gate sets up | not carried: build-gate's own small script takes its place (S6) |
-| the other 20 skills | not carried (decided 2026-12-02 and 2026-12-03; 22 until 2026-12-18) |
+| `design-an-argument`, `design-a-proof`, `design-a-phenomenon` and `work-a-proof-hole` | copied and edited (S8) |
+| the other 16 skills | not carried (decided 2026-12-02 and 2026-12-03; 22 until 2026-12-18, 20 until 2026-12-25) |
 | `reflow2.instructions.md` (the terminal route) | not carried (S3) |
 | the lessons and the reply's size, in `get_skill`'s handler | `tools`' (decided 2026-12-03) |
 
 ## 8. Tests
 
-- each of the sixteen is served under its name, its slash commands and its other name (`onboarding` for
+- each of the twenty is served under its name, its slash commands and its other name (`onboarding` for
   where-does-it-go, `ci-gate` for build-gate), hosted and local, with the right line of each marked pair;
 - the build fails on a text naming a tool that is not served, and passes on the name of a `draw_edges` item (S2);
 - `get_instructions` returns the whole text and each section, and its list of sections;
@@ -179,8 +188,8 @@ answered on 2026-12-18 on two designs, one with no lessons and one with people a
 - `get_instructions` answers each captured call as reflow2 did: the whole text, each section, the pointer, a section
   that is not there, and the whole text held to five sizes, reading nothing of the design, with the differences of
   interface 10, section 8;
-- `record_finding` takes each of the sixteen as a step, and refuses `onboarding` and a step that is no skill or tool
-  in reflow2's words, writing nothing (S4); a lesson filed under all sixteen is given at each skill served;
+- `record_finding` takes each of the twenty as a step, and refuses `onboarding` and a step that is no skill or tool
+  in reflow2's words, writing nothing (S4); a lesson filed under all twenty is given at each skill served;
 - the fixed part of the text a new connection is given is reflow2's less what is not carried, and lists the skills
   served (`crates/tools/src/opening.rs`, and `crates/callpath/src/opening.rs` for the lines put in front of it).
 

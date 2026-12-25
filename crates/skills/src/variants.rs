@@ -12,7 +12,7 @@
 //! <!-- reflow2:end -->
 //! ```
 //!
-//! A text with no marked block is served as it is, byte for byte. Of the sixteen texts only build-gate holds one, as
+//! A text with no marked block is served as it is, byte for byte. Of the twenty texts only build-gate holds one, as
 //! reflow2's ci-gate does: how the committed export is made, on a person's own machine and on a server run for
 //! others.
 //! `build.rs` reads this file too, and refuses a malformed marking (`crate::check::problems`).

@@ -63,6 +63,10 @@ reflow2's ci-gate. Each was set out in section 6 as a proposal, and the owner re
 Two of the added fields, `unanswered_left_out` and `words_and_answer_stamps`, belong where a text tells how to
 export a design, and only build-gate does; they are read there.
 
+**Added on 2026-12-25: four more skills, agreed by the owner that day.** design-an-argument, design-a-proof,
+design-a-phenomenon and work-a-proof-hole are set out in section 11, 60 changes in all, three of them corrections he
+agreed to with the texts.
+
 ## 1. What was read, and how far to trust it
 
 - **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its
@@ -231,6 +235,9 @@ capture-intent three at 59, 84 and 180; root-cause 261), and five stay with refl
 name (brainstorm 199, capture-intent 58) or for the two links named as items of `draw_edges` (AGENTS.md 280, brainstorm
 209, capture-intent 59). So 133 of the 169 changes stand, and the texts counted here differ from reflow2 0.105.0's by 250
 changes: the 265 above less these 15.
+
+**Since 2026-12-25, for the four skills on arguments and proofs.** 60 changes, set out in section 11 and counted apart:
+10 in design-an-argument, 13 in design-a-proof, 12 in design-a-phenomenon and 25 in work-a-proof-hole.
 
 ## 3. The rules applied
 
@@ -4232,3 +4239,656 @@ line is the text's as it was served before them.
 
 > As in adopt. A later passing run that says nothing of it is answered with `still_does_not_show`, whose line says what to
 > do, so no sentence here does; nor of `coverage_not_said`, but where the link is first taught.
+
+## 11. The four skills on arguments and proofs, on 2026-12-25
+
+**Agreed by the owner on 2026-12-25** ("Yes, make the two corrections and merge all four skills"). design-an-argument,
+design-a-proof, design-a-phenomenon and work-a-proof-hole were left out of the kept skills while no line of reasoning
+was written or read back here. `reasoning_report` and `add_inference` are served since 2026-12-25, so the four are set
+out here as they are served, each reflow2 0.105.0's text with the changes below and nothing more. They were built on a
+branch, so that every check of the skill texts ran on them, and merged on the owner's word ([interface
+16](interfaces/16-the-skill-texts.md), rule 7).
+
+The changes follow section 3: a link tool becomes an item of `draw_edges` (rule 1); a tool, an argument or a report
+flo2-core does not serve is replaced by the kept way, or its sentence is taken out (rule 3); the program calls itself
+by its own name (section 7). Each text was then followed step by step on a made-up subject against the program itself,
+and a sentence was mended where the program did not answer as it says; the note beside each such change says so.
+Nothing else was improved but two things put to the owner with the texts: design-an-argument contradicted itself on a
+principle that is silent on a case, and design-a-proof did not say how far up a line is read. The line is the line of
+reflow2's text.
+
+| Text | Changes | Its own name | A tool, argument or report not served | Mended after the trial | Corrected on the owner's word |
+|---|---:|---:|---:|---:|---:|
+| design-an-argument | 10 | 3 | 1 | 4 | 2 |
+| design-a-proof | 13 | 8 | 4 | 0 | 1 |
+| design-a-phenomenon | 12 | 7 | 2 | 3 | 0 |
+| work-a-proof-hole | 25 | 4 | 21 | 0 | 0 |
+| **All** | **60** | **22** | **28** | **7** | **3** |
+
+What a reader loses, beside the changes themselves:
+
+- **The map of a proof search.** reflow2 gives a long search on one page: its holes, their routes, which holes could close
+  the target, the rounds since progress and the branches to go back to. Here the reader puts it together from four
+  readings, and the count of rounds is their own.
+- **The refresh of a mirrored judgement.** No tool here makes or refreshes a mirror.
+- **One report for a family's α.** `detect_gaps` says when the family is over, not how much is left while it is within.
+
+The four name each other: design-an-argument names design-a-proof and design-a-phenomenon; design-a-proof names
+work-a-proof-hole three times; design-a-phenomenon names the first two; work-a-proof-hole names design-a-proof. The schema
+names work-a-proof-hole once, on a route's `refuter`. If one is left out, the pointers to it go too (rule 7 of interface 10).
+
+### design-an-argument (`texts/skills/design-an-argument/SKILL.md`)
+
+A question people disagree about, laid out: cases, principles, positions, objections, replies. Served under its own name
+and as `/design-an-argument`.
+
+**Line 11** · its own name
+
+```diff
+- too. reflow2 checks the STRUCTURE: which positions a step supports and under which principle, which
++ too. flo2-core checks the STRUCTURE: which positions a step supports and under which principle, which
+```
+
+**Line 25** · mended: the words that find a tool
+
+```diff
+- Ask `find_tools` with your own word — "objection", "premise", "counterexample", "position" — and
+- it ranks the tool that writes it. Search before you add any record: `search_design` with its own
++ Ask `find_tools` with your own word — "premise", "counterexample", "proposition" — and
++ it ranks the tool that writes it. "Objection" and "position" find none: sections 3 and 4 say how
++ each is written. Search before you add any record: `search_design` with its own
+```
+
+> `find_tools` weighs a word over the descriptions of the tools listed. In the trial "objection" found none, and
+> "position" found only a tool that uses the word of something else; "counterexample" finds `review_relations`,
+> which draws an objection.
+
+**Line 77** · corrected on the owner's word: a silent principle has its record
+
+```diff
+- - A principle that gives no verdict on a case gets no step. Say so in the case's or the
+-   principle's text; there is no record for "silent" yet.
++ - A principle that gives no verdict on a case gets no step: the case goes in the principle's
++   `silent_on` (section 2), and the read-back shows it beside the principle.
+```
+
+> reflow2's text says at line 36 that the case goes in `silent_on`, and here that there is no record for it. The first is
+> right: `add_constraint` takes it, and `reasoning_report` gives it back with the principle.
+
+**Line 101** · mended: a reply counts once it holds
+
+```diff
+- `concedes`.
++ `concedes`. A reply counts only once it holds itself: take it as given (`taken_as_given`), or
++ derive it by a step of its own.
+```
+
+> In the trial a reply that nothing established left the objection standing, and one that grants an objection left
+> the step contested. Taken as given, the first reads `answered` and the second `conceded`, as the text says.
+
+**Line 126** · mended: what two lines share and stay independent
+
+```diff
+- `shared_premises` unless `independent_except` names it.
++ `shared_premises` unless `independent_except` names it. One that both last steps take up
++ themselves is named in `shared_setting` instead, and leaves the two independent.
+```
+
+> In the trial two steps that take up the same case read independent, with the case in `shared_setting`; a case
+> shared further beneath reads in `shared_premises`. design-a-proof, section 3, already says so.
+
+**Line 128** · a mirror is made or refreshed by no tool here
+
+```diff
+- **A judgment mirrored from another design** that a refreshed mirror no longer finds is KEPT and
+- marked superseded, never deleted (`mirror_surface` refuses until you pass `accept_withdrawal`,
+- naming every edge of yours that touches it). What rested on it reads reason-lost:
++ **A judgment mirrored from another design** is here only when the design came in with it: no tool of
++ flo2-core's makes or refreshes a mirror. One its own design no longer held is KEPT and marked
++ superseded, never deleted. What rested on it reads reason-lost:
+```
+
+> `mirror_surface` is not kept. What a design brought in with it still reads as the text says.
+
+**Line 179** · its own name
+
+```diff
+- their subject rather than reflow2's:
++ their subject rather than flo2-core's:
+```
+
+**Line 202** · its own name
+
+```diff
+- - reflow2 does not establish that a position is right, that a principle is true, that an
++ - flo2-core does not establish that a position is right, that a principle is true, that an
+```
+
+**Line 204** · corrected on the owner's word: a silent principle has its record
+
+```diff
+- - There is no record yet for a principle that is silent on a case: say it in the record's own
+-   words.
++ - A principle's `silent_on` is what the person said of it: no check finds a case it is silent on
++   and does not name.
+```
+
+> As at line 77.
+
+**Line 211** · mended: the words that find a tool
+
+```diff
+- - Find each tool by your own word first (find_tools: "objection", "position", "premise").
++ - Find each tool by your own word first (find_tools: "premise", "counterexample", "proposition").
+```
+
+> As at line 25.
+
+### design-a-proof (`texts/skills/design-a-proof/SKILL.md`)
+
+A proof recorded step by step and read back. Served under its own name and as `/design-a-proof`.
+
+**Line 10** · its own name
+
+```diff
+- records between them, and reflow2 checks the FORM: that each step's rule holds over its premises,
++ records between them, and flo2-core checks the FORM: that each step's rule holds over its premises,
+```
+
+**Line 25** · its own name
+
+```diff
+- The vocabulary is reflow2's, and each field carries its mathematics: ask `find_tools` with the
++ The vocabulary is flo2-core's, and each field carries its mathematics: ask `find_tools` with the
+```
+
+**Line 93** · a link tool is an item of `draw_edges`
+
+```diff
+-    and draw DOCUMENTS from it to the citation (`documents`). It then reads
++    and draw DOCUMENTS from it to the citation (a `documents` item of `draw_edges`). It then reads
+```
+
+**Line 160** · its own name
+
+```diff
+- primes", the step concluding "P(k) implies P(k+1)" — names it in `discharges`; reflow2 refuses a
++ primes", the step concluding "P(k) implies P(k+1)" — names it in `discharges`; flo2-core refuses a
+```
+
+**Line 199** · its own name
+
+```diff
+-    checker's (a computed check through its kept record), never yours and never reflow2's. Until
++    checker's (a computed check through its kept record), never yours and never flo2-core's. Until
+```
+
+**Line 226** · its own name
+
+```diff
+- A hypothesis test is evidence, not proof. flo2-calc computes it and keeps it as a record; reflow2
++ A hypothesis test is evidence, not proof. flo2-calc computes it and keeps it as a record; flo2-core
+```
+
+**Line 255** · its own name
+
+```diff
+- check. reflow2 cannot see a change made outside the design.
++ check. flo2-core cannot see a change made outside the design.
+```
+
+**Line 263** · the budget of a family of tests
+
+```diff
+- 3. `budget_report` then says whether the family is within. A test added later is in the sum.
++ 3. `detect_gaps` then names the family when the α its tests spent come to more than the limit, with
++    the sum; while it names nothing, the family is within. A test added later is in the sum.
+```
+
+> `budget_report` is not kept. In the trial `detect_gaps` named nothing while the shares came to less than 0.05, and
+> named the family with its sum, 0.0665, once they came to more.
+
+**Line 290** · the count of defects
+
+```diff
+- deliberate objection that states its reason is never a contradiction for `detect_defects` to
+- heal. Anything you need the owner to settle —
++ deliberate objection that states its reason is never counted among the defects
++ (`structural_defects` in `loop_status`). Anything you need the owner to settle —
+```
+
+> `detect_defects` is not kept; `loop_status` counts what it finds. In the trial the count did not move for an
+> objection with its reason, and rose by one for a contradiction with none.
+
+**Line 351** · the map of a long search is not served
+
+```diff
+- **A long search is read from its map.** `reasoning_report` with `claim` the target and `map: true`
+- gives one page at any size: each hole under the claim it serves with its routes (open with its
+- refuter, failed with where and why, waiting with its promise), whether closing each hole could
+- close the target along the path, each closed result in one line, the rounds since progress
+- toward the target, and the untried branches, most promising first. The arguments are fetched by
+- id. Working the search round by round is work-a-proof-hole.
++ Working a long search round by round is work-a-proof-hole.
+```
+
+> `map` is an argument flo2-core's `reasoning_report` does not take (interface 10, section 8).
+
+**Line 369** · its own name
+
+```diff
+- words of their mathematics rather than reflow2's, what the proof shows and what it does not, using
++ words of their mathematics rather than flo2-core's, what the proof shows and what it does not, using
+```
+
+**Line 392** · added on the owner's word: how far up a line is read
+
+```diff
+- - `unproven`: no line holds for another reason, or a counterexample that holds refutes it.
++ - `unproven`: no line holds for another reason, or a counterexample that holds refutes it. A claim
++   64 or more steps above what its line starts from always reads so, its truth `unknown`, however
++   sound the steps are: say that the line is longer than flo2-core reads, never that the proof
++   fails, and read the claims nearer the start for what is shown.
+```
+
+> The owner's ruling of 2026-12-24 (interface 10, section 8). In a line of 70 steps the 63rd claim reads `shown`, and the
+> 64th and every one above it `unproven`, with a reason that does not name the depth.
+
+**Line 414** · its own name
+
+```diff
+- - reflow2 does not establish that a step is valid: a step whose rule holds over premises that hold
++ - flo2-core does not establish that a step is valid: a step whose rule holds over premises that hold
+```
+
+### design-a-phenomenon (`texts/skills/design-a-phenomenon/SKILL.md`)
+
+An observation, the model that explains it, and the experiment that tells rival explanations apart. Served under its own
+name and as `/design-a-phenomenon`.
+
+**Line 11** · its own name
+
+```diff
+- the experiments and the results are records, and the steps between them are records too. reflow2
++ the experiments and the results are records, and the steps between them are records too. flo2-core
+```
+
+**Line 27** · mended: the words that find a tool
+
+```diff
+- Ask `find_tools` with your own word — "assumption", "prediction", "evidence", "measurement",
+- "hypothesis" — and it ranks the tool that writes it. Search before you add any record:
++ Ask `find_tools` with your own word — "hypothesis", "evidence", "observation" — and it ranks the
++ tool that writes it. "Assumption" and "prediction" find none: sections 2 and 3 say how each is
++ written. Search before you add any record:
+```
+
+> `find_tools` weighs a word over the descriptions of the tools listed. In the trial "assumption" and "prediction"
+> found none, and "measurement" put a tool that writes no measurement first.
+
+**Line 122** · a link tool is an item of `draw_edges`
+
+```diff
+- Artifact with its checksum and draw `documents` from it to the constant: it then reads
++ Artifact with its checksum and draw a `documents` item of `draw_edges` from it to the constant: it
++ then reads
+```
+
+> Rule 1.
+
+**Line 126** · its own name
+
+```diff
+- **With no calculator connected** (a plain reflow2 install), state the number with its source in
++ **With no calculator connected** (a plain flo2-core install), state the number with its source in
+```
+
+**Line 146** · its own name
+
+```diff
+- the Decision to the owner. reflow2 stamps each record with the time it was created and last
++ the Decision to the owner. flo2-core stamps each record with the time it was created and last
+```
+
+**Line 156** · a link tool is an item of `draw_edges`
+
+```diff
+- data (the file, the run log) as an Artifact with its checksum and draw `documents` from it to the
+- result. Then say what it bears on, and no more:
++ data (the file, the run log) as an Artifact with its checksum and draw a `documents` item of
++ `draw_edges` from it to the result. Then say what it bears on, and no more:
+```
+
+> Rule 1.
+
+**Line 177** · mended: who may sign, and where it is refused
+
+```diff
+-   themselves). Never accept it for them; a signature naming anyone else is refused. While it is
++   themselves). Never accept it for them; on a hosted design a signature naming anyone else is
++   refused. While it is
+```
+
+> In the trial a design held on one's own machine, where nobody signs in, took the acceptance under any name it
+> holds; a hosted design refuses one that is not the caller's.
+
+**Line 197** · its own name
+
+```diff
+- the result. Then tell the person, in the words of their field rather than reflow2's:
++ the result. Then tell the person, in the words of their field rather than flo2-core's:
+```
+
+**Line 233** · its own name
+
+```diff
+- - reflow2 does not establish that a model is right, a derivation correct, an idealization valid
++ - flo2-core does not establish that a model is right, a derivation correct, an idealization valid
+```
+
+**Line 238** · its own name
+
+```diff
+- - reflow2 never judges where a failed prediction's miss lies: a result refutes only on the
++ - flo2-core never judges where a failed prediction's miss lies: a result refutes only on the
+```
+
+**Line 242** · its own name
+
+```diff
+-   written before reflow2 stamped its writes reads "order not recorded", and one carried in by an
++   written before flo2-core stamped its writes reads "order not recorded", and one carried in by an
+```
+
+**Line 251** · mended: the words that find a tool
+
+```diff
+- - Find each tool by your own word first (find_tools: "assumption", "prediction", "evidence").
++ - Find each tool by your own word first (find_tools: "hypothesis", "evidence", "observation").
+```
+
+> As at line 27.
+
+### work-a-proof-hole (`texts/skills/work-a-proof-hole/SKILL.md`)
+
+One gap in a proof, worked route by route. Served under its own name and as `/work-a-proof-hole`. It leans on the map of a
+proof search, which is not served, so more of it changes than of the other three.
+
+**Line 3** · the description names no map
+
+```diff
+- description: Use when a proof recorded in the design has a HOLE to close, and when it will not close, to learn why — "work this hole", "close the gap in this proof", "find a route to this lemma", "why does this step not go through", "attack this open step", "try to prove the missing case", and one round of a longer proof search. Works ONE hole, refute-first, from the map of the search. States the hole and whether closing it closes, narrows or restates the claim it serves, searches for precedent, charts every candidate at its fork as a waiting branch, sieves each through the known tight examples, keeps no more than three open, spends a fifth of each round on quick kills, names each route's refuter before working it, records every failed route with where and why and every turn with what forced it, goes back to the most promising untried branch after N rounds in which no claim on the target's path moved, and never lets a step read proven on the agent's own word. To record a whole proof step by step, use design-a-proof.
++ description: Use when a proof recorded in the design has a HOLE to close, and when it will not close, to learn why — "work this hole", "close the gap in this proof", "find a route to this lemma", "why does this step not go through", "attack this open step", "try to prove the missing case", and one round of a longer proof search. Works ONE hole, refute-first, from what the design holds of the search. States the hole and whether closing it closes, narrows or restates the claim it serves, searches for precedent, charts every candidate at its fork as a waiting branch, sieves each through the known tight examples, keeps no more than three open, spends a fifth of each round on quick kills, names each route's refuter before working it, records every failed route with where and why and every turn with what forced it, goes back to the most promising untried branch after N rounds in which no claim on the target's path moved, and never lets a step read proven on the agent's own word. To record a whole proof step by step, use design-a-proof.
+```
+
+**Line 22** · an open conjecture, and no map
+
+```diff
+- on the Aaronson–Ambainis conjecture, both arms spent their late rounds on holes whose closing could
++ on an open conjecture, both arms spent their late rounds on holes whose closing could
+  not close the target, every round passed its gates, and the candidate nearest the known proof sat
+- charted and unopened for eleven rounds. So each round starts from a map of the whole search, every
++ charted and unopened for eleven rounds. So each round starts from the whole search as the
++ design holds it, every
+```
+
+> The conjecture is called after people who are living, so its name is not carried.
+
+**Line 51** · the heading of the round's first step
+
+```diff
+- ## ⓪ Start each round from the map of the search
++ ## ⓪ Start each round from what the design holds of the search
+```
+
+**Line 53** · the map is not served: four readings in its place
+
+```diff
+- A round is one session of a longer search. Before anything else, read the map:
+- `reasoning_report` with `claim` the target (the theorem or conjecture the whole search is for) and
+- `map: true`. It is one reply at any size: the target and how it reads, every hole under the claim
+- it serves with its routes (open with its refuter, failed with where and why, waiting with its
+- promise), each closed result in one line, the rounds since progress, and the branches to go back to.
+- It holds no arguments: fetch a step's warrant or a route's whole record by id (`get_node`) only
+- when you need it.
++ A round is one session of a longer search. No one reply shows the whole search: before anything
++ else, read it from four:
+```
+
+> `map` is an argument flo2-core's `reasoning_report` does not take. Each of the four readings was made in the
+> trial.
+
+**Line 61** · what each of the four readings gives
+
+```diff
+- Read four things from it and say them:
++ - **The target**: `reasoning_report` with `claim` the target (the theorem or conjecture the whole
++   search is for). It gives how the target reads, the claims under it, and each claim's failed routes
++   with where and why.
++ - **The holes**: `scan_nodes` for `Decision`. The decision points of the search are those with a
++   `hole`; each says the claim it `serves` and what `closing_it` does to that claim (step ①).
++ - **The routes under each hole**: `get_node` on its decision point, with `include_edges` set to
++   `{"edge_types": ["GOVERNED_BY"], "direction": "in"}`, names them, and `scan_nodes` for `Artifact` gives
++   each one's `waiting`, `refuter`, `promise` and `promise_rank`: waiting, open with its refuter, or,
++   when a failed route carries its slug, failed.
++ - **The rounds so far**: `get_node` on the target, with `include_edges` set to
++   `{"edge_types": ["HAS_TEMPORAL_FACT"]}`, names the findings step ⑩ records, one for each round.
++   `get_node` on one gives its statement.
+```
+
+**Line 63** · what the reader works out
+
+```diff
+- - **Where the search stands**: the target's reading, and each hole's `can_close_target`.
+- - **`rounds.since_progress`**: the ended rounds since the last one that moved a claim on the path
++ Work four things out from them and say them:
++
++ - **Where the search stands**: the target's reading, and for each hole whether closing it could close
++   the target. It could when the hole, and every hole on the way up to the target, `closes` or
++   `restates` the claim it serves. One that `narrows`, or says nothing, breaks the path.
++ - **The rounds since progress**: the ended rounds since the last one that moved a claim on the path
+    to the target. A claim on the path is the target, or the claim of a hole whose every link up to
+-   the target closes or restates the claim it serves (the map reads its `can_close_target` as yes).
++   the target closes or restates the claim it serves.
+```
+
+> The map works these out; here the reader does, by the rules reflow2's map follows.
+
+**Line 71** · the count is the reader's own
+
+```diff
+-   count either. `rounds.last_progress` names the round and the claims it moved. `null` means it
+-   cannot be counted, and `rounds.reads` says why; `at_least` means the count stopped at a round
+-   the record cannot judge, so the true count is this or more.
+- - **`forks_with_an_untried_branch`**: the forks that hold a waiting branch, highest first.
+- - **`untried_branches_by_promise`**: the waiting branches anywhere on the chart, most promising
++   count either. Count from what each round's finding says each claim on the path read when it
++   ended, never from memory. A round nobody recorded cannot be counted: say so.
++ - **The forks with an untried branch**: the decision points that hold a waiting route, highest first.
++ - **The untried branches by promise**: the waiting branches anywhere on the chart, most promising
+```
+
+**Line 79** · the convergence rule, without the map's names
+
+```diff
+- **THE CONVERGENCE RULE.** When `since_progress` reaches **N = 3** (a starting guess, to be measured,
++ **THE CONVERGENCE RULE.** When the rounds since progress reach **N = 3** (a starting guess, to be measured,
+  because a route can look stalled just before it breaks through), the round does not go on with the
+- path it was on. It goes back and works the first branch of `untried_branches_by_promise`: the most
++ path it was on. It goes back and works the first of the untried branches by promise: the most
+  promising untried branch anywhere on the chart. With no ranks stated that is the highest fork with
+  an untried branch whose closing could close the target. Record the turn (step ⑧) with its cause:
+- draw `CAUSES` to it from the last round's `search_round` finding, with `evidence` saying "no
++ draw `CAUSES` to it from the last round's finding, with `evidence` saying "no
+```
+
+**Line 89** · its own name
+
+```diff
+- nothing in reflow2 refuses a round that ignores them, and the record shows it.
++ nothing in flo2-core refuses a round that ignores them, and the record shows it.
+```
+
+**Line 122** · no map shows it
+
+```diff
+- A hole that only narrows is worth working when it can seed the general proof; the map shows it
+- as such, and it is never hidden. Say which it is to the reader before working it.
++ A hole that only narrows is worth working when it can seed the general proof; it is
++ never hidden. Say which it is to the reader before working it.
+```
+
+**Line 140** · `alternatives_for` is not served
+
+```diff
+- - **What is already open.** `alternatives_for` the decision point lists the routes registered under
+-   it.
++ - **What is already open.** `get_node` on the decision point, with `include_edges`, lists the routes
++   registered under it.
+```
+
+> A route is registered by its `governed_by` link, so the links of the decision point are the list.
+
+**Line 195** · `register_alternative` is not served
+
+```diff
+- `register_alternative` for each candidate: `decision_id` the hole's decision point, `artifact_id`
+- `alt:route-<slug>`, `name` the route in one line, and `location` where the route's records are
+- kept (in this design: say so, and give the route's own records ids that carry `route-<slug>`).
++ `add_artifact` for each candidate: `id` `alt:route-<slug>`, `name` the route in one line,
++ `artifact_type` `model`, `status` `planned`, and `location` where the route's records are kept (in
++ this design: say so, and give the route's own records ids that carry `route-<slug>`). Then a
++ `governed_by` item of `draw_edges` from it to the hole's decision point: that link is what registers
++ it there.
+```
+
+> reflow2's tool writes the same file record and the same link in one call. It also drew a contradiction between the
+> routes of one decision; none is drawn here.
+
+**Line 212** · the branch to open next
+
+```diff
+-   one worked one. When a place frees, open the first branch of the map's
+-   `untried_branches_by_promise`, not the one nearest to hand.
++   one worked one. When a place frees, open the first of the untried branches by
++   promise (step ⓪), not the one nearest to hand.
+```
+
+**Line 229** · where the refuter is written
+
+```diff
+- Write each refuter on the route BEFORE it is worked: `refuter` on `register_alternative`, or on
+- `add_artifact` when you open a waiting branch. The map shows it beside the open route, and the
+- route's record carries when it was written, so a later reader can see the refuter came first.
++ Write each refuter on the route BEFORE it is worked: `refuter` on `add_artifact`, when you register
++ the route or when you open a waiting branch. The route's record carries when it was written, so a
++ later reader can see the refuter came first.
+```
+
+**Line 311** · `collapse_decision` is not served
+
+```diff
+- - **Do not settle the decision point yourself.** `collapse_decision` accepts it and retires the
+-   other routes, and accepting is the owner's word: put the route to them with `ask_question`, and
+-   they collapse it with themselves as `approver`.
++ - **Do not settle the decision point yourself.** Accepting it is the owner's word: put the route to
++   them with `ask_question`, and they accept it (`set_decision_status`, `accepted`, `chose` naming the
++   route, with themselves as `approver`). Then draw `OBSOLETES` from the route that won to each other
++   one (`review_relations`), which retires them on the record.
+```
+
+> reflow2's tool accepts the decision and draws the same links. `detect_gaps`, in its question on an open decision
+> point, says the same two steps.
+
+**Line 318** · its own name
+
+```diff
+-   steps it takes. Which to keep is the owner's call. reflow2 does not compute the most efficient
++   steps it takes. Which to keep is the owner's call. flo2-core does not compute the most efficient
+```
+
+**Line 325** · `register_alternative` is not served
+
+```diff
+- is charted under the fork it belongs to (`register_alternative` with `waiting: true`, one line
++ is charted under the fork it belongs to (step ④, with `waiting: true`, one line
+```
+
+**Line 329** · a round is recorded as a finding
+
+```diff
+- `search_round`, a `name` such as "Round 7 of the search on <target>", and a `statement` saying in
+- one line what the round did. This is what the map counts rounds by: a round is the records made
+- since the previous `search_round` finding, ordered by when the server stored them. A round not
+- recorded is not counted, and the map says so. **Record it when the round ends, never later**:
+- reflow2 writes into the finding's `value` how each claim on the path reads at that moment, and the
+- next rounds are compared with it. Never pass `value` on it; it is refused.
++ `finding`, a `name` such as "Round 7 of the search on <target>", and a `statement` saying in
++ one line what the round did, and then how each claim on the path to the target reads now, by its id
++ and in the words `reasoning_report` serves. This is what the next round counts by, and it is your
++ own account: flo2-core does not check it. A round not recorded cannot be counted. **Record it when
++ the round ends, never later**: the next rounds are compared with it.
+```
+
+> `record_finding` refuses `search_round` here, since what reflow2 writes with it is read off the map. The reader
+> writes how each claim reads, which the server does not check.
+
+**Line 336** · the read-back, without the map
+
+```diff
+- Read the record back, never your memory of the session: `reasoning_report` with `claim` the target
+- and `map: true`, `reasoning_report` with `claim` the hole, `alternatives_for` the decision point,
+- then `loop_status`. Tell the reader, in the words of their mathematics rather than reflow2's:
++ Read the record back, never your memory of the session: `reasoning_report` with `claim` the target,
++ `reasoning_report` with `claim` the hole, `get_node` on the decision point with `include_edges`,
++ then `loop_status`. Tell the reader, in the words of their mathematics rather than flo2-core's:
+```
+
+**Line 351** · the branch to go back to
+
+```diff
+- - **The next route**, with its refuter: the open route to carry on with, or, at N, the first of
+-   `untried_branches_by_promise`.
++ - **The next route**, with its refuter: the open route to carry on with, or, at N, the first of the
++   untried branches by promise.
+```
+
+**Line 354** · what the next round starts from
+
+```diff
+- The map is what the next round starts from, so a fresh agent given only the design finds where to
++ The next round starts from the design alone, so a fresh agent given only the design finds where to
+  start without this session's transcript. Write the next route into the decision point too (revise
+- its `decision`) when it is not already the map's first branch.
++ its `decision`).
+```
+
+**Line 360** · its own name
+
+```diff
+- - **This cannot make a route correct.** reflow2 checks the form of a step (its rule over its
++ - **This cannot make a route correct.** flo2-core checks the form of a step (its rule over its
+```
+
+**Line 365** · its own name
+
+```diff
+- - **The cap and the order are discipline, not enforcement.** Nothing in reflow2 refuses a fourth
++ - **The cap and the order are discipline, not enforcement.** Nothing in flo2-core refuses a fourth
+```
+
+**Line 370** · what is the reader's own judgement
+
+```diff
+-   judged closing a hole would do; reflow2 reads the links along the path, never the mathematics.
++   judged closing a hole would do, and the count of rounds is yours: flo2-core works out neither.
+```
+
+> The map read the links along the path; here nothing does.
+
+**Line 387** · the summary names no map
+
+```diff
+- - Start each round from the map of the search (reasoning_report with `map: true` on the target), and say the rounds since progress toward it.
++ - Start each round from what the design holds of the search (the target read back, its holes, their routes and the rounds recorded), and say the rounds since progress toward it.
+```
