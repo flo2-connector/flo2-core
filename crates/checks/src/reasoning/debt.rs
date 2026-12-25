@@ -240,10 +240,10 @@ impl ReasoningDebt {
         if self.confirmation_owed() {
             next.push(format!(
                 concat!(
-"THE REASONING OWES: {} unconfirmed step(s) of {}, {} uncited premise(s), {} claim(s) shown but not \
+                    "THE REASONING OWES: {} unconfirmed step(s) of {}, {} uncited premise(s), {} claim(s) shown but not \
                  proven, {} unverified citation(s). Not counted against `clean` — confirming a step is the owner's \
                  word — but say it when reporting status; ", ours!(reads), " each one."
-),
+                ),
                 self.unconfirmed_steps,
                 self.steps,
                 self.uncited_premises,
@@ -254,11 +254,11 @@ impl ReasoningDebt {
         if self.not_as_stated() {
             next.push(format!(
                 concat!(
-"THE REASONING IS NOT AS STATED: {} assumption(s) never discharged, {} generalization(s) that do not \
+                    "THE REASONING IS NOT AS STATED: {} assumption(s) never discharged, {} generalization(s) that do not \
                  hold (a variable something beneath fixes, or an assumption still open names), {} stated \
                  independence(s) the lines do not bear out, {} case split(s) nothing declares exhaustive, {} \
                  inconsistenc(ies). Each is a `reasoning_not_as_stated` gap; ", ours!(reads), " them."
-),
+                ),
                 self.undischarged_assumptions,
                 self.generalizations_not_holding,
                 self.independence_not_borne_out,
@@ -269,10 +269,10 @@ impl ReasoningDebt {
         if self.reasons_lost_now() {
             next.push(format!(
                 concat!(
-"WHAT HAS LOST ITS REASON NOW: {} requirement(s) whose reason to exist is lost or stands on its \
+                    "WHAT HAS LOST ITS REASON NOW: {} requirement(s) whose reason to exist is lost or stands on its \
                  Decision's acceptance alone ({}), {} accepted decision(s) no line of whose chain holds ({}), {} stale \
                  check(s) whose conditions no longer hold ({}). ", ours!(reads), " each one."
-),
+                ),
                 self.reasons_lost,
                 self.reason_lost_ids.join(", "),
                 self.decisions_without_a_holding_chain,
@@ -284,7 +284,7 @@ impl ReasoningDebt {
         if self.awaiting_the_owners_word > 0 {
             next.push(format!(
                 concat!(
-                "WHAT AWAITS THE OWNER'S WORD: {} requirement(s), capabilit(ies) or interface(s) a \
+                    "WHAT AWAITS THE OWNER'S WORD: {} requirement(s), capabilit(ies) or interface(s) a \
                  design choice rests on as its owner's intent, which nobody has accepted ({}). What \
                  rests on them does not hold until the owner accepts them; ", ours!(reads), " each choice."
                 ),
