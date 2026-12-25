@@ -80,6 +80,11 @@ impl<'a> Readings<'a> {
         Ok(OfARecord(self.0.record_reading(record)?))
     }
 
+    /// What the claim reads as the design stands, in a sentence.
+    pub fn of_a_claim(&self, id: &str) -> Result<String, ChecksError> {
+        Ok(self.0.truth(id)?.why)
+    }
+
     /// What the claim the link names in `argued_by` reads; none for a link that names none.
     pub fn of_a_link(&self, link: &Link) -> Result<Option<OfALink>, ChecksError> {
         Ok(self.0.argument_for(link)?.map(OfALink))

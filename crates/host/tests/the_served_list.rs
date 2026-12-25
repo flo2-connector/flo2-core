@@ -31,10 +31,10 @@ use store::{OpenMode, Place, Store};
 #[allow(dead_code)]
 mod captures;
 
-/// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-23 with the 74
+/// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-25 with the 74
 /// tools, each calling the program flo2-core (detailed design 11, "The tool list").
-const PLAIN_BYTES: usize = 294_326;
-const ON_A_HUB_BYTES: usize = 340_012;
+const PLAIN_BYTES: usize = 295_225;
+const ON_A_HUB_BYTES: usize = 340_911;
 
 /// The 74 kept tools, in reflow2's order, from the captured list.
 fn the_74() -> Vec<String> {

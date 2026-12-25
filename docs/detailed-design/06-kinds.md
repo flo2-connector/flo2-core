@@ -574,8 +574,8 @@ check runs. `set_verification_status` records a run, keeping `last_run_at` and `
 moved by `graph`; a cause needs its evidence, is never the finding itself, and must be there. Differences, each
 decided:
 
-- `hypothesis_block` is not taken (decided 2026-12-03), and `computed` is recorded and nothing more: the kept-record
-  rule comes with build 5's checks (the owner's word of 2026-12-10).
+- `computed` is recorded here and nothing more: the kept-record rule is in `checks`, which reads it (the owner's word of
+  2026-12-10).
 - A `search_round` finding is refused (K7). A round brought in with a design may still be revised, but not its
   `value`, which is the round's reading.
 - A cause that is not there is refused saying nothing was written (K8).
@@ -586,6 +586,29 @@ decided:
 - A finding's `steps` are checked by the handler in `tools` (detailed design 10, S4) against the fourteen kept
   skills and the 74 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
   pointer to `list_skills`, which is not kept (rule 7).
+
+**A statistical test in one block** (`add_verification`'s `hypothesis_block`, since 2026-12-25; from reflow2 0.105.0's
+`hypothesis.rs`, in its words and its order). The block is the record flo2-calc keeps of the test. Two files hold it:
+`verification/hypothesis_test.rs` reads a record and the lock of its criteria, from values alone, and `checks` reads
+both there too, so a block that is taken is one that reads; `verification/record_test.rs` writes it.
+
+- The block is read after the check's name and before anything else. One that lacks what a reading needs refuses the
+  whole call, naming where in the block, and nothing is written.
+- It is recorded last, once the call's status, date, place and VERIFIES links are in place. The check keeps the block
+  as JSON text, the names in order at every depth, and is marked `computed`.
+- Each assumption is a Constraint, `con:<the check's own part of its id>-assumption-<n>`, a proposition taken as given,
+  and the check DEPENDS_ON it, so that an objection can attack it.
+- The Constraint the record names for its level (`alpha.source.design_node`) CONSTRAINS the check. A link that is there
+  is kept with its share. One that is not is drawn, with the level the test was run at as its share when the Constraint
+  has a `limit`. With no such Constraint nothing is drawn, and the reply says why (`alpha_note`).
+- The first record takes the lock of the criteria (`criteria_at_data`): the date the call gave, the test's own criteria,
+  and the deciding fields of what the level comes from, of what the check verifies and of the decisions that govern it.
+- A second record of the same check replaces the block, writes its assumptions over those of the same number, and lets go
+  of the ones the first had more of: they stay in the design, and the check no longer rests on them. The first lock
+  stands, so a criterion changed since is reported and is not hidden by recording the test again.
+- The reply's `hypothesis_test_recorded` says what was written and, in `reads`, what the check reads then. The unit asks
+  that of its caller, since no unit here evaluates a line of reasoning. As in reflow2 it is asked before a null in the
+  same call takes a field off the check.
 
 ### Marking a file or a check as having answered
 
@@ -860,7 +883,8 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | `measure.rs` (a file's checksum from disk) | not carried, to start (K6) |
 | the far design's export, read for a link to another design | not carried (K5) |
 | the refutation watch and `now_refuted` | the handlers of the seven writes ask `checks` for it since 2026-12-24 ([detailed design 7](07-checks.md), "How a line of reasoning reads") |
-| `add_verification`'s `hypothesis_block`; the search-round number | not carried (decided 2026-12-03; K7) |
+| `hypothesis.rs`: the record of a statistical test, its lock, and writing both | the check unit (`verification/hypothesis_test.rs`, `verification/record_test.rs`), since 2026-12-25; what a test reads is in `checks` |
+| the search-round number | not carried (decided 2026-12-03; K7) |
 | the usage file read for the cue blocks | not here: the hints table is `callpath`'s (decided 2026-12-03) |
 | `mint_seat`'s seat (machine, process and a short hash) and its liveness | kept in the claims unit; the machine name and process are handed in by the handler, and liveness is read from what the caller's facts say this way of running allows, as reflow2 reads a seat minted on a shared server. Built on 2026-12-18 (build 6 of 8, step 5) as `claims.rs`: `mint_seat` is handed the machine's name and the process's number, what to make the eight hexadecimal characters from (reflow2 hashes the time and a place in memory; here the handler hands when the call arrived and a count of the process's mints, so no clock is read below `callpath`), and whether the serving process serves other sessions too ([interface 9](../interfaces/09-a-session.md), section 2); it answers the seat and whether a claim carrying it can be followed |
 | `claims.rs` (`Claim`, `claim_region`, `release_claim`) and `identity.rs` (`Liveness`, `seat_liveness`): a claim and whether the session that made it still runs | kept in the claims unit, built on 2026-12-21 (build 7 of 8, step 6). `claim_region` refuses a Contributor that is not there, in reflow2's words but for the pointer to `add_contributor`, not kept (the words say to record the Contributor), and a seed no record holds, as "Node not found: any"; it writes a CLAIMS link from the Contributor to the seed with the depth, the seat and, when given, the time and a note, which replaces the link's properties when the seed is claimed again, and answers reflow2's `Claim`. `release_claim` deletes the link and answers whether one was there. `seat_liveness` is reflow2's, handed what it asked of the system and of its register: the machine's name, the process's number, whether the process serves other sessions too, the session's own seat, the register of the seats the call path made for its connections, and how to ask whether another process of this machine runs, which the handler asks as reflow2 does (`crates/tools/tests/reflow2_claims.rs`) |

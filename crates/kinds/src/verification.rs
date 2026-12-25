@@ -6,20 +6,25 @@
 //! kept; every one is made before anything is written (detailed design 6, section 3), so a refusal needs no undo.
 //! `add_verification` runs no near-match check, as in reflow2.
 //!
-//! Not carried: `hypothesis_block`, which waits for a step of its own (decided 2026-12-03; interface 10,
-//! section 8), so the argument is not offered. The kept-record rule (a computed check counts only through its kept
-//! record) comes with build 5's checks, which are its first readers (the owner's word of 2026-12-10); here `computed`
-//! is recorded and nothing more.
+//! A statistical test comes in one block, `hypothesis_block`: it is read before anything is written
+//! ([`hypothesis_test`]) and recorded last, once all else the call says of the check is in place ([`record_test`]). What
+//! the check then reads is asked of the caller, since no unit here evaluates a line of reasoning (docs/modules.md).
+//!
+//! The kept-record rule (a computed check counts only through its kept record) is in `checks`, which reads it (the owner's
+//! word of 2026-12-10); here `computed` is recorded and nothing more.
 //!
 //! flo2-core's own, on the owner's word of 2026-12-23: what a check did not show has a field of its own,
 //! [`DOES_NOT_SHOW`], taken by both tools (interface 10, section 11). reflow2 0.105.0 keeps it in the prose of
 //! `findings`, which nothing reads.
 
+pub mod hypothesis_test;
 pub mod reconciled;
+pub mod record_test;
 
-use graph::{Properties, Record, Value, Writer};
+use graph::{Properties, Reader, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
+use serde_json::{Map, Value as Json};
 
 use crate::Refused;
 use crate::common::drawn::Drawn;
@@ -29,6 +34,8 @@ use crate::common::fields::{
 };
 use crate::common::prose::{ProseCurrency, prior_status, prose_currency};
 use crate::common::resolve::{Unresolved, resolve};
+use hypothesis_test::HypothesisTest;
+use record_test::TestRecorded;
 
 /// The statuses that are a run's outcome: the check ran and gave its verdict. A write that records one marks the
 /// check as having answered ([`ran`]); `planned`, `blocked`, `skipped` and `superseded` say no run gave a verdict.
@@ -89,7 +96,7 @@ pub struct VerifyTarget {
 }
 
 /// `add_verification`'s arguments, decoded after `tools` has taken out the ones sent as null (reflow2's
-/// `VerificationReq`, read through `Nullable`, without `hypothesis_block`).
+/// `VerificationReq`, read through `Nullable`).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AddVerification {
@@ -118,6 +125,9 @@ pub struct AddVerification {
     pub variables: Option<Vec<String>>,
     #[serde(default)]
     pub fixes: Option<Vec<String>>,
+    /// A statistical test's record, as flo2-calc writes it under a tested value.
+    #[serde(default)]
+    pub hypothesis_block: Option<Map<String, Json>>,
     /// What its run did not show. flo2-core's own argument (interface 10, section 11).
     #[serde(default)]
     pub does_not_show: Option<String>,
@@ -131,6 +141,8 @@ pub struct Added {
     pub drawn: Drawn,
     /// The ids the call named in `verifies`, in its order, for the reply's `verifies`.
     pub verifies: Vec<String>,
+    /// What recording a statistical test wrote, when the call sent one.
+    pub test: Option<TestRecorded>,
     /// The fields a null unset.
     pub unset: Vec<String>,
     /// What the check still says it did not show, when the call recorded a passing run and said nothing of it.
@@ -177,11 +189,13 @@ fn resolved(
 }
 
 /// Make or revise a check through `batch` (reflow2's `add_verification`). `nulled` names the arguments the call sent
-/// as null.
+/// as null; `reads` answers what a check reads in the design as it stands, and is asked once a statistical test is
+/// recorded on it, before a null takes anything off, as reflow2 asks it.
 pub fn add(
     batch: &mut dyn Writer,
     args: AddVerification,
     nulled: &[String],
+    reads: &dyn Fn(&dyn Reader, &str) -> Result<String, Refused>,
 ) -> Result<Added, Refused> {
     let id = args.id.clone();
     let prior = batch.record(names::record::VERIFICATION, &id)?;
@@ -199,6 +213,15 @@ pub fn add(
             &["name"],
         )));
     }
+    // A block that cannot be read refuses the whole call.
+    let block = args.hypothesis_block.map(Json::Object);
+    let test = block
+        .as_ref()
+        .map(|block| HypothesisTest::from_block(block, "hypothesis_block"))
+        .transpose()
+        .map_err(|why| {
+            Refused::Refusal(format!("`add_verification`: {why}. Nothing was written."))
+        })?;
     // Every target is resolved before the check is written, so an unknown or ambiguous one refuses the whole call.
     let mut targets: Vec<(String, String)> = Vec::new();
     for t in args.verifies.iter().flatten() {
@@ -214,6 +237,7 @@ pub fn add(
     let mut set = Properties::new();
     set.insert("name".into(), Value::String(required.get("name").into()));
     let recorded = args.status.clone();
+    let ran_at = args.last_run_at.clone();
     // A run's `last_run_at` and `findings` come only with its status (refused above without it).
     let text = [
         ("method", args.method),
@@ -263,6 +287,12 @@ pub fn add(
             Properties::new(),
         )?;
     }
+    // Last, so that the lock it may take holds what the check verifies.
+    let test = block
+        .as_ref()
+        .zip(test)
+        .map(|test| record_test::record_test(batch, &id, test, ran_at.as_deref(), reads))
+        .transpose()?;
     let mut unset = unset_nulled(batch, names::record::VERIFICATION, &id, nulled)?;
     if taken_off {
         unset.push(DOES_NOT_SHOW.to_string());
@@ -278,6 +308,7 @@ pub fn add(
         record,
         drawn,
         verifies: targets.into_iter().map(|(_, id)| id).collect(),
+        test,
         unset,
     })
 }
@@ -357,6 +388,11 @@ mod tests {
     use super::*;
     use crate::testing::{batch, design, put, refusal};
 
+    /// For the calls that record no test: what a check reads is not asked.
+    fn unread(_: &dyn Reader, id: &str) -> Result<String, Refused> {
+        panic!("what {id} reads was asked")
+    }
+
     fn check(id: &str) -> AddVerification {
         AddVerification {
             id: id.into(),
@@ -380,14 +416,14 @@ mod tests {
             target_type: None,
             target_id: "cap:a".into(),
         }]);
-        let added = add(&mut b, a.clone(), &[]).unwrap();
+        let added = add(&mut b, a.clone(), &[], &unread).unwrap();
         assert_eq!(
             added.record.properties["status"],
             Value::String("planned".into())
         );
         assert_eq!(added.drawn.drawn, vec!["ver:a VERIFIES cap:a".to_string()]);
         assert_eq!(added.verifies, vec!["cap:a".to_string()]);
-        let again = add(&mut b, a, &[]).unwrap();
+        let again = add(&mut b, a, &[], &unread).unwrap();
         assert!(again.drawn.drawn.is_empty());
         assert_eq!(
             again.drawn.already_present,
@@ -403,7 +439,7 @@ mod tests {
         let (d, _) = design();
         let ver = names::record::VERIFICATION;
         let mut b = batch(&d);
-        add(&mut b, check("ver:a"), &[]).unwrap();
+        add(&mut b, check("ver:a"), &[], &unread).unwrap();
         assert_eq!(answered(&b, ver, "ver:a"), None, "planned: no run yet");
         let blocked = SetVerificationStatus {
             verification_id: "ver:a".into(),
@@ -443,7 +479,7 @@ mod tests {
         again.status = Some("passing".into());
         again.last_run_at = Some("2026-12-17".into());
         again.findings = Some("It held.".into());
-        add(&mut b, again, &[]).unwrap();
+        add(&mut b, again, &[], &unread).unwrap();
         let third = answered(&b, ver, "ver:a").unwrap();
         assert!(third > second);
         assert!(b.commit().unwrap().changes.entries.is_empty());
@@ -457,7 +493,7 @@ mod tests {
 
         // A revise that states no status leaves the time.
         let mut b = batch(&d);
-        add(&mut b, check("ver:a"), &[]).unwrap();
+        add(&mut b, check("ver:a"), &[], &unread).unwrap();
         assert_eq!(answered(&b, ver, "ver:a"), Some(fourth));
     }
 
@@ -468,10 +504,10 @@ mod tests {
         let mut a = check("ver:a");
         a.status = Some("passing".into());
         a.last_run_at = Some("2026-12-01".into());
-        add(&mut b, a, &[]).unwrap();
+        add(&mut b, a, &[], &unread).unwrap();
         let mut again = check("ver:a");
         again.findings = Some("It held.".into());
-        let words = refusal(add(&mut b, again, &[]));
+        let words = refusal(add(&mut b, again, &[], &unread));
         assert!(
             words.contains("already holds `passing` from its run of 2026-12-01"),
             "{words}"
@@ -487,7 +523,7 @@ mod tests {
         a.status = Some("passing".into());
         a.last_run_at = Some("2026-12-01".into());
         a.findings = Some("Started in 2 s.".into());
-        add(&mut b, a, &[]).unwrap();
+        add(&mut b, a, &[], &unread).unwrap();
         let moved = set_status(
             &mut b,
             SetVerificationStatus {

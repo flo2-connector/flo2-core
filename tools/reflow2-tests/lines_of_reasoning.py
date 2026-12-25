@@ -208,14 +208,19 @@ TODAY = re.compile(
 )
 
 
+def with_stand_ins(text):
+    """A text with each name a test takes from the world replaced by the made-up one."""
+    for real, made_up in STAND_INS:
+        for one, other in ((real, made_up), (real.lower(), made_up.lower())):
+            text = text.replace(one, other)
+    return text
+
+
 def plain(export, stamps=False):
     """An export with the names replaced, and without what the program wrote of the moment it was made at, unless its
     `stamps` are the design's own."""
     export = {part: export[part] for part in ("graph_id", "nodes", "edges") if part in export}
-    text = compact(export if stamps else without(export, lambda name: name.startswith("server_")))
-    for real, made_up in STAND_INS:
-        for one, other in ((real, made_up), (real.lower(), made_up.lower())):
-            text = text.replace(one, other)
+    text = with_stand_ins(compact(export if stamps else without(export, lambda name: name.startswith("server_"))))
     return json.loads(TODAY.sub(lambda at: "2026-06-01" + "T12:00:00Z" * ("T" in at.group(0)), text))
 
 

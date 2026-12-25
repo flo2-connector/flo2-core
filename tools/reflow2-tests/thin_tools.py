@@ -863,13 +863,11 @@ for t in (
     c(f"{t}: nothing sent", t)
     c(f"{t}: an argument it does not take", t, colour="green")
 L = json.loads((REPOSITORY / "crates/tools/list.json").read_text())["tools"]
-NOTTAKEN = {("add_verification", "hypothesis_block")}
 c = Design("what each tool refuses of its arguments")
 for t in L:
     s = t["inputSchema"]
     p = s.get("properties", {})
     defs = s.get("$defs", {})
-    p = {k: v for k, v in p.items() if (t["name"], k) not in NOTTAKEN}
 
     def types(v):
         x = v.get("type")
@@ -939,7 +937,7 @@ for t in L:
     if t["name"] in AT:
         k, i = AT[t["name"]]
         for f in t["inputSchema"]["properties"]:
-            if f in (k, "echo") or (t["name"], f) in NOTTAKEN:
+            if f in (k, "echo"):
                 continue
             c.raw(f"{t['name']}: {f} is null", t["name"], {k: i, f: None})
         read(c, i, f"{t['name']}: read back")

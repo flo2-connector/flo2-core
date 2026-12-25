@@ -9,13 +9,14 @@
 use std::collections::BTreeSet;
 
 use graph::{Record, Value};
+use kinds::verification::hypothesis_test::{AlphaSpent, CriteriaLock, HypothesisTest};
 use schema::names::{link, record};
 
 use super::links::Reasoning;
 use super::rules::Truth;
 use super::says::text;
 use crate::check::ChecksError;
-use crate::gaps::hypothesis::{CriterionChange, HypothesisTest, criteria_changes, locked_criteria};
+use crate::gaps::hypothesis::{CriterionChange, criteria_changes};
 
 /// What the reading means, carried with it.
 const WHAT_IT_MEANS: &str = "A hypothesis test is read from the block of its kept flo2-calc record, never re-computed. \
@@ -33,16 +34,6 @@ pub(crate) struct AssumptionReading {
     pub text: Option<String>,
     pub truth: Truth,
     pub why: String,
-}
-
-/// What a test spends of the budget its record names for its level.
-#[derive(Debug, Clone, serde::Serialize)]
-pub(crate) struct AlphaSpent {
-    pub constraint_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub contribution: Option<f64>,
-    /// `kept`: the link is there, and a read draws none.
-    pub edge: &'static str,
 }
 
 /// A test, read.
@@ -119,6 +110,7 @@ impl Reasoning<'_> {
         Ok((!self.is_withdrawn(budget)?).then(|| AlphaSpent {
             constraint_id: budget.to_string(),
             contribution: l.properties.get("contribution").and_then(Value::as_f64),
+            // The link is there, and a read draws none.
             edge: "kept",
         }))
     }
@@ -126,7 +118,7 @@ impl Reasoning<'_> {
     /// The criteria the test has now that its lock does not hold: the record its level comes from, what it verifies, and
     /// the decisions that govern it. None when it holds no lock.
     fn not_locked(&self, of: &Record, test: &HypothesisTest) -> Result<Vec<String>, ChecksError> {
-        let Some(locked) = locked_criteria(&of.properties) else {
+        let Some(locked) = CriteriaLock::of(&of.properties).map(|lock| lock.records()) else {
             return Ok(Vec::new());
         };
         let mut criteria: BTreeSet<String> = test.alpha_node.iter().cloned().collect();

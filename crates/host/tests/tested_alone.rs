@@ -199,6 +199,8 @@ const ALONE: &[Alone] = &[
             "src/typed_links/schedule.rs",
             "src/typed_links/spine.rs",
             "src/verification.rs",
+            "src/verification/hypothesis_test.rs",
+            "src/verification/record_test.rs",
             "src/verification/reconciled.rs",
         ],
         not_asked: &[],
@@ -422,6 +424,11 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::pin::Pin",
             "kinds::epoch::close::Unfinished",
             "kinds::typed_links::schedule::Plan",
+            // A statistical test and the lock of its criteria, read from a check's own values and from nothing else.
+            "kinds::verification::hypothesis_test::AlphaSpent",
+            "kinds::verification::hypothesis_test::CriteriaLock",
+            "kinds::verification::hypothesis_test::HypothesisTest",
+            "kinds::verification::hypothesis_test::LockedField",
         ],
     ),
 ];

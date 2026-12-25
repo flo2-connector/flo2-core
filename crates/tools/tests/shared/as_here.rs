@@ -727,7 +727,7 @@ impl AsHere {
     }
 
     /// The list of what a tool takes, in the refusal of an argument it does not, with what flo2-core adds to that tool
-    /// at its place, and without the one argument it does not take.
+    /// at its place.
     fn what_a_tool_takes(&self, words: &str) -> String {
         const LISTS: &str = " is not a parameter of this tool; it takes ";
         const REFUSED: &str = "` was refused before it ran";
@@ -740,15 +740,11 @@ impl AsHere {
                 let start = said[..end].rfind('`')?;
                 Some(said[start + 1..end].to_string())
             });
-            let (all, left) = quoted_names(after, ", ");
+            let (mut all, left) = quoted_names(after, ", ");
             rest = left;
             if all.is_empty() {
                 continue;
             }
-            let mut all: Vec<&str> = all
-                .into_iter()
-                .filter(|name| *name != "hypothesis_block")
-                .collect();
             for added in tool
                 .and_then(|tool| self.adds.get(&tool))
                 .into_iter()
@@ -1631,7 +1627,6 @@ impl AsHere {
                     };
                     let mut takes: BTreeSet<String> =
                         names(&theirs["parameters"]).into_iter().collect();
-                    takes.remove("hypothesis_block");
                     let adds = name
                         .as_str()
                         .and_then(|n| self.adds.get(n))

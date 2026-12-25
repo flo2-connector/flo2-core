@@ -309,6 +309,7 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | The unit of a Question: `ask_question`, `answer_question`, and the question that records a finding was put to someone | `kinds::question::AnswerQuestion`, `kinds::question::AnswerQuestion::named`, `kinds::question::Answered`, `kinds::question::AskQuestion`, `kinds::question::Asked`, `kinds::question::PutForFinding`, `kinds::question::answer`, `kinds::question::ask`, `kinds::question::record_put_for_finding` |
 | The unit of a finding: `record_finding` | `kinds::finding::RecordFinding`, `kinds::finding::Recorded`, `kinds::finding::record` |
 | The unit of a Verification: `add_verification`, `set_verification_status` | `kinds::verification::AddVerification`, `kinds::verification::Added`, `kinds::verification::SetVerificationStatus`, `kinds::verification::StatusMoved`, `kinds::verification::VerifyTarget`, `kinds::verification::DOES_NOT_SHOW`, `kinds::verification::add`, `kinds::verification::set_status` |
+| A statistical test on a Verification, as its record is read and as it is written; `checks` reads the first | `kinds::verification::hypothesis_test::AlphaSpent`, `kinds::verification::hypothesis_test::CriteriaLock`, `kinds::verification::hypothesis_test::CriteriaLock::attached_at`, `kinds::verification::hypothesis_test::CriteriaLock::fields`, `kinds::verification::hypothesis_test::CriteriaLock::holds_its_own`, `kinds::verification::hypothesis_test::CriteriaLock::its_own`, `kinds::verification::hypothesis_test::CriteriaLock::of`, `kinds::verification::hypothesis_test::CriteriaLock::records`, `kinds::verification::hypothesis_test::CriteriaLock::shown`, `kinds::verification::hypothesis_test::HypothesisTest`, `kinds::verification::hypothesis_test::HypothesisTest::is_held`, `kinds::verification::hypothesis_test::HypothesisTest::level`, `kinds::verification::hypothesis_test::HypothesisTest::n_shown`, `kinds::verification::hypothesis_test::HypothesisTest::named`, `kinds::verification::hypothesis_test::HypothesisTest::not_rejected`, `kinds::verification::hypothesis_test::HypothesisTest::of`, `kinds::verification::hypothesis_test::HypothesisTest::own_criteria`, `kinds::verification::hypothesis_test::HypothesisTest::p_shown`, `kinds::verification::hypothesis_test::HypothesisTest::supported`, `kinds::verification::hypothesis_test::LockedField`, `kinds::verification::hypothesis_test::EVIDENCE_NOT_PROOF`, `kinds::verification::record_test::AssumptionWritten`, `kinds::verification::record_test::TestRecorded` |
 | What a comparison with the outside stamps on a Verification and marks on a drift, for `reconcile` ([interface 17](17-the-design-compared-with-what-the-outside-reports.md)) | `kinds::verification::reconciled::mark_drift_resolved`, `kinds::verification::reconciled::stamp_compared` |
 | How built a Component is, read from its files and checks, as `checks` and `views` ask it (section 2) | `kinds::artifact::BuildState`, `kinds::artifact::BuiltReading`, `kinds::artifact::ComponentBuild`, `kinds::artifact::ComponentBuild::has_evidence`, `kinds::artifact::ComponentBuild::reading`, `kinds::artifact::ComponentBuild::state`, `kinds::artifact::built_reading`, `kinds::artifact::component_build`, `kinds::artifact::is_built_status` |
 | The unit of an Artifact: `add_artifact`, `link_artifact`, `realizes` | `kinds::artifact::register::AddArtifact`, `kinds::artifact::register::Added`, `kinds::artifact::register::InputArg`, `kinds::artifact::register::LINK_LOOP_HINT`, `kinds::artifact::register::LinkArtifact`, `kinds::artifact::register::Linked`, `kinds::artifact::register::Realizes`, `kinds::artifact::register::RecordedInput`, `kinds::artifact::register::add_artifact`, `kinds::artifact::register::link_artifact`, `kinds::artifact::register::realizes` |
@@ -519,7 +520,23 @@ kinds::typed_links::schedule::snapshot_plan(snapshot: &Record) -> Result<Plan, S
 kinds::typed_links::spine::contain_component(batch: &mut dyn Writer, a: ContainComponent) -> Result<Moved, Refused>
 kinds::typed_links::spine::ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, graph::GraphError>
 kinds::typed_links::spine::move_component(batch: &mut dyn Writer, a: MoveComponent) -> Result<Moved, Refused>
-kinds::verification::add(batch: &mut dyn Writer, args: AddVerification, nulled: &[String]) -> Result<Added, Refused>
+kinds::verification::add(batch: &mut dyn Writer, args: AddVerification, nulled: &[String], reads: &dyn Fn(&dyn Reader, &str) -> Result<String, Refused>) -> Result<Added, Refused>
+kinds::verification::hypothesis_test::CriteriaLock::attached_at(&self) -> Option<&str>
+kinds::verification::hypothesis_test::CriteriaLock::fields(&self) -> Vec<LockedField>
+kinds::verification::hypothesis_test::CriteriaLock::holds_its_own(&self) -> bool
+kinds::verification::hypothesis_test::CriteriaLock::its_own(&self, criterion: &str) -> Option<String>
+kinds::verification::hypothesis_test::CriteriaLock::of(properties: &Properties) -> Option<Self>
+kinds::verification::hypothesis_test::CriteriaLock::records(&self) -> BTreeSet<String>
+kinds::verification::hypothesis_test::CriteriaLock::shown(value: Option<&Value>) -> Option<String>
+kinds::verification::hypothesis_test::HypothesisTest::is_held(properties: &Properties) -> bool
+kinds::verification::hypothesis_test::HypothesisTest::level(&self) -> Option<f64>
+kinds::verification::hypothesis_test::HypothesisTest::n_shown(&self) -> String
+kinds::verification::hypothesis_test::HypothesisTest::named(&self) -> String
+kinds::verification::hypothesis_test::HypothesisTest::not_rejected(&self) -> String
+kinds::verification::hypothesis_test::HypothesisTest::of(properties: &Properties) -> Option<Result<Self, String>>
+kinds::verification::hypothesis_test::HypothesisTest::own_criteria(&self) -> BTreeMap<&'static str, Option<String>>
+kinds::verification::hypothesis_test::HypothesisTest::p_shown(&self) -> String
+kinds::verification::hypothesis_test::HypothesisTest::supported(&self) -> String
 kinds::verification::reconciled::mark_drift_resolved(batch: &mut dyn Writer, event_id: &str) -> Result<bool, Refused>
 kinds::verification::reconciled::stamp_compared(batch: &mut dyn Writer, verification_id: &str, outcome: &str, at: Option<&str>) -> Result<bool, Refused>
 kinds::verification::set_status(batch: &mut dyn Writer, args: SetVerificationStatus) -> Result<StatusMoved, Refused>

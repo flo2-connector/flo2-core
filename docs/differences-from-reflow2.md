@@ -83,13 +83,13 @@ reflow2.
 
 ## What was compared, and what was found
 
-reflow2 0.105.0's answers to 7,832 calls are kept in the repository: every one of the 74 tools, on made-up designs,
+reflow2 0.105.0's answers to 8,215 calls are kept in the repository: every one of the 74 tools, on made-up designs,
 and among them the calls reflow2's own server tests make. On every change they are made again on the program, over
 its input and output, and hosted over HTTP behind a stand-in for the gateway, where reflow2 was asked again hosted
 too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.
 
 Of reflow2's 1,600 server tests, 1,062 call a tool that is kept. Each is
-[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 682 are held here, 378 ask
+[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 686 are held here, 374 ask
 something this list or another document names as different, and two assert nothing a client sees.
 
 **Four differences were found that no document had named, and the owner settled each on 2026-12-23.** In two flo2-core
@@ -149,7 +149,6 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | Here | Why | Row of section 8 |
 |---|---|---|
 | `reasoning_report`, which reads a whole argument, and `add_inference`, which writes a step, are not served. Where reflow2's words point to one, the words here say what can be done now: `get_node` reads a claim or a step whole, and `create_node` with links writes one. | They come with later steps of the same plan. A text names only a tool that is served. | "`reasoning_report` reads a whole" |
-| `add_verification` does not take `hypothesis_block`. | A later step of the same plan. | "`add_verification` takes a `hypothesis_block`" |
 | `record_finding` refuses a round of a proof search. | A round recorded without its reading would be wrong if the map were added later. | "`record_finding` takes a round" |
 
 ### Three rules of the owner's for a line of reasoning

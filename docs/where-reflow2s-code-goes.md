@@ -115,8 +115,9 @@ go.
 
 **Changed on 2026-12-24.** The evaluator came over, as one unit of `checks` (`reasoning/`), and the replies read it:
 a record says how it reads, a write what it refuted, a report what the reasoning owes. The note is gone. What of the
-8,308 lines is still not here is `reasoning_report`, `add_inference`, a statistical test's own record as it is
-written, the map of a proof search, and a premise held in another design.
+8,308 lines is still not here is `reasoning_report`, `add_inference`, the map of a proof search, and a premise held in
+another design. A statistical test is written since 2026-12-25, by the check unit of `kinds`
+(`verification/hypothesis_test.rs`, `verification/record_test.rs`).
 
 The table keeps the eleven files together under one heading. Four of them have a part that is carried, and their
 rows say how many lines.

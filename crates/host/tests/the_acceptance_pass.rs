@@ -73,18 +73,18 @@ struct Whole {
 }
 
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
-    designs: 1334,
-    calls: 6998,
-    rows: 63,
+    designs: 1361,
+    calls: 7381,
+    rows: 62,
     not_met: &[],
     not_named: &[],
 };
 
 /// Without the design asked of a program started for reading only: one program serves every design here, for writing.
 const HOSTED: Whole = Whole {
-    designs: 1333,
-    calls: 6983,
-    rows: 64,
+    designs: 1360,
+    calls: 7366,
+    rows: 63,
     not_met: &[
         (
             "a step of the batch is said once",
@@ -103,7 +103,7 @@ const HOSTED: Whole = Whole {
 };
 
 /// The edits of the schema's descriptions (`crates/schema/src/said_otherwise.rs`) that no answer meets, by reflow2's words,
-/// and why. Every other one, 123 of the 124, is met on the way in the answers of `describe_schema`.
+/// and why. Every other one, 116 of the 117, is met on the way in the answers of `describe_schema`.
 const IN_NO_ANSWER: &[(&str, &str)] = &[(
     "flow_report reads it as who performs a step of an assembly flow",
     "the note on what a value makes of a link, which neither program gives in any answer",

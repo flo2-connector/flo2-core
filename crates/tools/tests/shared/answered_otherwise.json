@@ -129,13 +129,6 @@
     },
     {
       "capture": "checks_and_findings",
-      "label": "v hypothesis",
-      "refuses": "`add_verification` was refused before it ran: its arguments do not fit its published input schema",
-      "why": "the argument is not taken",
-      "where": "section 8: `add_verification` takes a `hypothesis_block`"
-    },
-    {
-      "capture": "checks_and_findings",
       "label": "f steps unknown",
       "refuses": "`steps` names \"frobnicate\", which this server serves as neither a skill nor a tool — so nothing would ever deliver the lesson there. Nearest served names: ",
       "why": "the names it is nearest to are of the skills and tools here",
