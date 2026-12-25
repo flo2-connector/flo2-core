@@ -2238,8 +2238,9 @@ are in no count and no list. A design whose every step was withdrawn has no debt
 concluded is a premise nobody cited.
 
 **Its checks.** `a_whole_design_owes_what_reflow2_said_it_did` holds it to what reflow2 answered on the 133 designs:
-126 debts field for field and their 162 lines, 197 findings, 253 contradictions left as defects and four single
-points, each whole with its id, how many requirements are delivered, and which is the first that is not. It names
+126 debts field for field and their 162 lines, 197 findings and four single points, each whole with its id, which
+253 contradictions are left as defects, by their text, since two claims that object to each other share an id, how
+many requirements are delivered, and which is the first that is not. It names
 the 38 parts, in six designs, that differ: 18 by the rule of delivery, 14 by what is withdrawn or dropped, two by
 both, and four by the bound of 64 levels. That the passes find what each record says of itself when it is read alone
 is held on the same designs.
