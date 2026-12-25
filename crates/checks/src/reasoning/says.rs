@@ -73,6 +73,11 @@ pub(super) fn is_cited_result(properties: &Properties) -> bool {
     kind(properties).is_some_and(|k| CITED_KINDS.contains(&k)) && is_taken_as_given(properties)
 }
 
+/// Whether a person or a checker confirmed the step.
+pub(super) fn is_confirmed(step: &Properties) -> bool {
+    matches!(text(step, "confirmed_how"), Some("person" | "checker"))
+}
+
 /// The named party who claims it.
 pub(super) fn claimed_by(properties: &Properties) -> Option<&str> {
     trimmed(properties, "claimed_by")

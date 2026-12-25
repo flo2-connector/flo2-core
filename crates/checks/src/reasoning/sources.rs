@@ -35,7 +35,7 @@ const EVIDENCE_UNVERIFIED: &str = ", unverified: no pinned source documents it, 
 impl Reasoning<'_> {
     /// The files that check what the record says, in order of id: for a check, its records that carry a checksum; for
     /// any other, the files that document it and that somebody read, pinned and not weakly graded.
-    fn pinned_sources(&self, id: &str) -> Result<Vec<String>, ChecksError> {
+    pub(super) fn pinned_sources(&self, id: &str) -> Result<Vec<String>, ChecksError> {
         if let Some(check) = self.get(record::VERIFICATION, id)? {
             let records = self.records_of(&check)?;
             return Ok(records

@@ -2,17 +2,17 @@
 //! first attached, with how each reads now. The criteria-changed check asks for the second, the evaluator of a line of
 //! reasoning for both.
 //!
-//! Drawn from reflow2 0.105.0's `hypothesis.rs` (`HypothesisTest`, `criteria_lock`, `criteria_changes`, `changes_to`,
-//! `hypothesis_test_of`, `own_criteria`, `shown`), with its words. Not carried: a change's dates and epoch, the
-//! criteria not locked, and writing a test.
+//! Drawn from reflow2 0.105.0's `hypothesis.rs` (`HypothesisTest`, `ChangeWhen`, `criteria_lock`, `criteria_changes`,
+//! `locked_nodes`, `changes_to`, `hypothesis_test_of`, `own_criteria`, `shown`), with its words. Not carried: writing a
+//! test.
 
 use schema::names;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use graph::{Properties, Reader, Value};
 use serde_json::Value as Json;
 
-use super::common::{into, text};
+use super::common::{into, out_of, text};
 use crate::check::ChecksError;
 
 /// Where a test keeps the lock of its criteria, taken when its data were first attached.
@@ -21,6 +21,7 @@ const CRITERIA_AT_DATA: &str = "criteria_at_data";
 const HYPOTHESIS_TEST: &str = "hypothesis_test";
 
 /// One criterion that differs from the lock.
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct CriterionChange {
     /// The record the criterion lives in: the test itself, or a record its lock names.
     pub criterion: String,
@@ -30,8 +31,28 @@ pub struct CriterionChange {
     pub at_data: Option<String>,
     /// What it says now.
     pub now: Option<String>,
+    /// The date the lock gives the data, when it gives one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attached_at: Option<String>,
+    /// The recorded changes to the record the criterion lives in, in order of id.
+    pub changed_when: Vec<ChangeWhen>,
     /// The sentence saying so.
     pub says: String,
+}
+
+/// A recorded change to a criterion.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ChangeWhen {
+    /// The record of the change.
+    pub change_event: String,
+    /// Its date, when it has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detected_at: Option<String>,
+    /// The epoch it was made in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub epoch: Option<String>,
+    /// Whether its date is the day of the data or later: none when either has no date.
+    pub after_the_data: Option<bool>,
 }
 
 fn field<'a>(block: &'a Json, path: &str) -> Option<&'a Json> {
@@ -60,22 +81,34 @@ pub(crate) const EVIDENCE_NOT_PROOF: &str = "evidence, not proof: a statistical 
 
 /// A statistical test, read from the record flo2-calc keeps of it: the fields read here. The record itself is kept
 /// whole on the check.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct HypothesisTest {
     /// The named test.
     test: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     h0: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     h1: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     alternative: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     variance: Option<String>,
     /// The significance level as the record writes it.
     pub alpha: String,
+    /// The record the significance level is said to come from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alpha_node: Option<String>,
     p_value: String,
     /// Each sample's size.
     n: Vec<String>,
+    /// The decision at that level, in the record's words.
+    decision: String,
     /// Whether it rejected H0 at that level.
     pub reject_h0: bool,
+    /// The premises the result stands on, in the record's words.
+    assumptions: Vec<String>,
 }
 
 /// Whether the check holds the record of a statistical test.
@@ -116,7 +149,7 @@ impl HypothesisTest {
             "the significance level fixed in advance",
         )?;
         let p_value = needed(block, "p_value.value", "the test's p-value")?;
-        needed(
+        let decision = needed(
             block,
             "decision",
             "the decision at α, in the record's words",
@@ -146,18 +179,22 @@ impl HypothesisTest {
                 ));
             }
         };
-        match field(block, "assumptions") {
-            None => {}
-            Some(Json::Array(items)) => {
-                let sentence = |v: &Json| v.as_str().is_some_and(|s| !s.trim().is_empty());
-                if let Some(i) = items.iter().position(|v| !sentence(v)) {
-                    return Err(format!(
-                        "`{ARG}.assumptions[{i}]` is not a sentence: each is a premise the result stands on"
-                    ));
-                }
-            }
+        let assumptions = match field(block, "assumptions") {
+            None => Vec::new(),
+            Some(Json::Array(items)) => items
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let sentence = v.as_str().map(str::trim).filter(|s| !s.is_empty());
+                    sentence.map(str::to_string).ok_or_else(|| {
+                        format!(
+                            "`{ARG}.assumptions[{i}]` is not a sentence: each is a premise the result stands on"
+                        )
+                    })
+                })
+                .collect::<Result<_, _>>()?,
             Some(_) => return Err(format!("`{ARG}.assumptions` must be a list of sentences")),
-        }
+        };
         if number(&alpha).is_none_or(|a| !(a > 0.0 && a < 1.0)) {
             return Err(format!(
                 "`{ARG}.alpha.value` is `{alpha}`: a significance level is a number strictly between 0 and 1"
@@ -176,9 +213,12 @@ impl HypothesisTest {
             alternative: text_at(block, "alternative"),
             variance: text_at(block, "variance"),
             alpha,
+            alpha_node: text_at(block, "alpha.source.design_node"),
             p_value,
             n,
+            decision,
             reject_h0,
+            assumptions,
         })
     }
 
@@ -283,8 +323,14 @@ fn quoted(v: &Option<String>) -> String {
     }
 }
 
-/// The recorded changes to a record, each with its date when it has one, in order of their ids.
-fn changes_to(view: &dyn Reader, id: &str) -> Result<Vec<(String, Option<String>)>, ChecksError> {
+/// The recorded changes to a record, in order of their ids, each with its date and epoch when it has them and whether it
+/// came on the day of the data or later.
+fn changes_to(
+    view: &dyn Reader,
+    id: &str,
+    attached_at: Option<&str>,
+) -> Result<Vec<ChangeWhen>, ChecksError> {
+    let day = |date: &str| date.chars().take(10).collect::<String>();
     let mut out = Vec::new();
     for l in into(view, id, names::link::CHANGED)? {
         let Some(ce) = view.record(names::record::CHANGE_EVENT, &l.from)? else {
@@ -293,22 +339,45 @@ fn changes_to(view: &dyn Reader, id: &str) -> Result<Vec<(String, Option<String>
         let detected_at = text(&ce.properties, "detected_at")
             .filter(|s| !s.is_empty())
             .map(str::to_string);
-        out.push((l.from, detected_at));
+        let epochs = out_of(view, &l.from, names::link::AT_EPOCH)?;
+        out.push(ChangeWhen {
+            change_event: l.from,
+            epoch: epochs.into_iter().next().map(|l| l.to),
+            after_the_data: detected_at
+                .as_deref()
+                .zip(attached_at)
+                .map(|(changed, attached)| day(changed) >= day(attached)),
+            detected_at,
+        });
     }
-    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out.sort_by(|a, b| a.change_event.cmp(&b.change_event));
     Ok(out)
 }
 
-/// Each criterion of test `id` that differs from its lock (reflow2's `criteria_changes`, without the criteria not
-/// locked). A test with no lock, or one that does not read as JSON, has none.
+/// The lock of a test's criteria: none when it holds none, or one that does not read as JSON.
+fn lock_of(properties: &Properties) -> Option<Json> {
+    serde_json::from_str(text(properties, CRITERIA_AT_DATA)?).ok()
+}
+
+/// The records the lock of a test's criteria names: none when it holds no lock.
+pub(crate) fn locked_criteria(properties: &Properties) -> Option<BTreeSet<String>> {
+    let lock = lock_of(properties)?;
+    let named = lock.get("nodes").and_then(Json::as_array);
+    let id_of = |n: &Json| {
+        n.get("type").and_then(Json::as_str)?;
+        n.get("id").and_then(Json::as_str).map(str::to_string)
+    };
+    Some(named.into_iter().flatten().filter_map(id_of).collect())
+}
+
+/// Each criterion of test `id` that differs from its lock (reflow2's `criteria_changes`; the criteria not
+/// locked are read apart, by [`locked_criteria`]). A test with no lock, or one that does not read as JSON, has none.
 pub fn criteria_changes(
     view: &dyn Reader,
     id: &str,
     properties: &Properties,
 ) -> Result<Vec<CriterionChange>, ChecksError> {
-    let Some(lock) =
-        text(properties, CRITERIA_AT_DATA).and_then(|s| serde_json::from_str::<Json>(s).ok())
-    else {
+    let Some(lock) = lock_of(properties) else {
         return Ok(Vec::new());
     };
     let attached_at = lock
@@ -337,6 +406,8 @@ pub fn criteria_changes(
                     ),
                     at_data: v_then,
                     now: v_now.clone(),
+                    attached_at: attached_at.clone(),
+                    changed_when: Vec::new(),
                 });
             }
         }
@@ -363,7 +434,7 @@ pub fn criteria_changes(
             if then == now && current.is_some() {
                 continue;
             }
-            let changed_when = changes_to(view, cid)?;
+            let changed_when = changes_to(view, cid, attached_at.as_deref())?;
             let dated = if changed_when.is_empty() {
                 " No ChangeEvent records when it changed: the design shows only that it differs from the lock."
                     .to_string()
@@ -372,9 +443,9 @@ pub fn criteria_changes(
                     " Changed by {}.",
                     changed_when
                         .iter()
-                        .map(|(c, d)| match d {
-                            Some(d) => format!("{c} ({d})"),
-                            None => format!("{c} (undated)"),
+                        .map(|c| match &c.detected_at {
+                            Some(d) => format!("{} ({d})", c.change_event),
+                            None => format!("{} (undated)", c.change_event),
                         })
                         .collect::<Vec<_>>()
                         .join(", ")
@@ -397,6 +468,8 @@ pub fn criteria_changes(
                 field: f.to_string(),
                 at_data: then,
                 now,
+                attached_at: attached_at.clone(),
+                changed_when,
                 says,
             });
         }

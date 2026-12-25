@@ -228,7 +228,7 @@ fn a_design_of_fifty_six_steps_is_read_within_a_count_of_reads() {
 }
 
 /// A chain of `steps` steps from a given ground to `req:000`.
-fn chain(steps: usize) -> StandInReader {
+pub(super) fn chain(steps: usize) -> StandInReader {
     let mut design = Design::new().given(&format!("req:{steps:03}"), "axiom");
     for i in 0..steps {
         let (id, next) = (format!("req:{i:03}"), format!("req:{:03}", i + 1));
@@ -302,7 +302,7 @@ fn a_chain_past_the_bound_is_unknown_whatever_is_asked_first() {
 }
 
 /// Run it on the two megabytes of stack a thread is given.
-fn on_a_threads_stack(run: impl FnOnce() + Send + 'static) {
+pub(super) fn on_a_threads_stack(run: impl FnOnce() + Send + 'static) {
     let thread = std::thread::Builder::new().stack_size(2 << 20);
     thread.spawn(run).unwrap().join().unwrap();
 }

@@ -30,6 +30,9 @@ pub(crate) trait Outside {
         steps: &mut dyn AsksSteps,
     ) -> Result<Standing, ChecksError>;
 
+    /// The requirements this one was split into that are wanted, in order of id.
+    fn pieces(&self, requirement: &str) -> Result<Vec<String>, ChecksError>;
+
     /// Whether the function is built and a passing check covers it.
     fn is_built_and_checked(&self, function: &str) -> Result<bool, ChecksError>;
 
@@ -70,6 +73,10 @@ impl Outside for TheDesign<'_> {
         steps: &mut dyn AsksSteps,
     ) -> Result<Standing, ChecksError> {
         self.deliveries.standing_with(requirement, steps)
+    }
+
+    fn pieces(&self, requirement: &str) -> Result<Vec<String>, ChecksError> {
+        Ok(self.deliveries.pieces(requirement)?.stand)
     }
 
     fn is_built_and_checked(&self, function: &str) -> Result<bool, ChecksError> {

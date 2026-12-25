@@ -77,6 +77,10 @@ pub(super) fn design(export: &Json) -> Design {
 pub(super) fn in_our_name(of: &Json) -> Json {
     let text = of.to_string();
     let text = text.replace("reflow2 computes no truth", "flo2-core computes no truth");
+    let text = text.replace(
+        "reflow2 cannot see a change",
+        "flo2-core cannot see a change",
+    );
     serde_json::from_str(&text).unwrap()
 }
 

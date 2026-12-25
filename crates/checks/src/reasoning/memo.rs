@@ -21,7 +21,7 @@
 //! on what was asked first; here it cannot. And how delivery reads, and what a contradiction is derived under, are
 //! kept by the same rule, since each is part of the same circles.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use super::reading::Read;
@@ -88,13 +88,13 @@ pub(super) struct Tables {
     pub(super) deliveries: Table<Standing>,
 }
 
-/// What is kept for a whole view: the readings with nothing lost, the numbers of the ids, and which records some step
-/// discharges.
+/// What is kept for a whole view: the readings with nothing lost, the numbers of the ids, and which steps discharge each
+/// record that some step does.
 #[derive(Debug, Default)]
 pub(super) struct Known {
     numbers: Mutex<HashMap<String, u32>>,
     pub(super) tables: Arc<Tables>,
-    pub(super) discharged: OnceLock<BTreeSet<String>>,
+    pub(super) discharged: OnceLock<BTreeMap<String, Vec<String>>>,
 }
 
 impl Known {

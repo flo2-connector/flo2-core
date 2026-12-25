@@ -438,7 +438,7 @@ impl Reasoning<'_> {
     }
 
     /// Whether the line rests on evidence, and otherwise only on what is held on purpose: a model or a principle.
-    fn is_supported_given(&self, line: &Condition) -> Result<bool, ChecksError> {
+    pub(super) fn is_supported_given(&self, line: &Condition) -> Result<bool, ChecksError> {
         if line.evidential.is_empty()
             || line.assumes.is_empty()
             || !line.unverified.is_empty()

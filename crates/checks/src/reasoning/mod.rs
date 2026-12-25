@@ -13,25 +13,35 @@
 //! - what a step yields ([`Reasoning::step`]), and what a claim's chain does beside its owner's word
 //!   ([`Reasoning::chain`]);
 //! - what stands against a claim, and how a check stands to the claims it was run against;
-//! - how a requirement stands with the steps that conclude it read too ([`Reasoning::standing`]).
+//! - how a requirement stands with the steps that conclude it read too ([`Reasoning::standing`]);
+//! - all that one record says of its part in a line of reasoning ([`Reasoning::record_reading`]), and what the argument
+//!   for a link reads ([`Reasoning::argument_for`]);
+//! - what a write turned refuted ([`Reasoning::watch_refutations`], [`Reasoning::refuted_since`]).
 //!
 //! The parts, each saying what it is drawn from in reflow2 0.105.0: the values and the rules ([`rules`]), what a claim
 //! holds under ([`lines`]), what a reading says ([`reading`]), what a record's properties say ([`says`]), the
 //! structure read off the links ([`links`]), the memory that reads a circle once ([`memo`]), a claim ([`truth`],
 //! [`own`], [`intent`], [`sources`], [`checks`]), a step ([`step`], [`gates`], [`independence`], [`circular`],
-//! [`periods`]), and what stands against either ([`objections`], [`rulings`]).
+//! [`periods`]), and what stands against either ([`objections`], [`rulings`]). What one record says ([`one_record`]) has
+//! its parts too: the walks to the ground ([`beneath`]), foundations, proof status, statements, failed routes, reasons to
+//! exist and tests ([`foundations`], [`proof`], [`statement`], [`failed_route`], [`reason_to_exist`], [`tested`]).
+//! [`argued`] reads a link's argument, and [`refuted`] what a write turned refuted.
 //!
 //! Two differences from reflow2 are the owner's. A requirement that a step rests on as delivered reads by this
 //! program's own rule of delivery, so that a part is never taken for the whole. And what an accepted decision has
 //! withdrawn counts nowhere: a step, an objection, a reply, a ruling.
 //!
-//! Not here yet, and nothing stands in for any of it: what a statement or a proof reads as a whole, its foundations,
-//! its failed routes, the walk a change makes through it, and the findings on it. A premise that stands for a record
+//! Not here yet, and nothing stands in for any of it: the walk a change makes through a line of reasoning, and the
+//! findings on it. A premise that stands for a record
 //! of another design reads unknown and says so. No report, gap, defect or reply asks this unit yet; a test holds the
 //! list of those that do, which is empty.
 
+mod argued;
+mod beneath;
 mod checks;
 mod circular;
+mod failed_route;
+mod foundations;
 mod gates;
 mod independence;
 mod intent;
@@ -39,15 +49,21 @@ mod lines;
 mod links;
 mod memo;
 mod objections;
+mod one_record;
 pub(crate) mod outside;
 mod own;
 mod periods;
+mod proof;
 mod reading;
+mod reason_to_exist;
+mod refuted;
 pub(crate) mod rules;
 mod rulings;
 mod says;
 mod sources;
+mod statement;
 mod step;
+mod tested;
 #[cfg(test)]
 mod tests;
 mod truth;
