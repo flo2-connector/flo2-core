@@ -27,13 +27,27 @@ pub(crate) const CALC_RECORD_SUFFIX: &str = ".calc.json";
 /// The Artifacts by their location, read once for a call.
 pub(crate) type ByLocation = HashMap<String, Vec<String>>;
 
-struct CheckRecord {
+/// One Artifact a check names as its record, and how it stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CheckRecord {
+    pub id: String,
     location: Option<String>,
-    pinned: bool,
+    /// Whether a checksum pins the version that was kept.
+    pub pinned: bool,
     drifted: bool,
+    /// What the check's own link to it says its result was (`pass`, `fail`, `partial`, `error`).
+    pub outcome: Option<String>,
 }
 
-fn str_prop<'a>(props: &'a Properties, key: &str) -> Option<&'a str> {
+impl CheckRecord {
+    /// Whether it is pinned, and nothing says the file moved since.
+    pub(crate) fn is_kept(&self) -> bool {
+        self.pinned && !self.drifted
+    }
+}
+
+/// A text property that is not blank, as it is written.
+pub(crate) fn str_prop<'a>(props: &'a Properties, key: &str) -> Option<&'a str> {
     props
         .get(key)
         .and_then(Value::as_str)
@@ -73,48 +87,50 @@ pub(crate) fn artifacts_by_location(view: &dyn Reader) -> Result<ByLocation, Che
     Ok(index)
 }
 
-fn records_of_check(
-    view: &dyn Reader,
-    views: &dyn Kept,
+/// Every Artifact a check names as its record, in order of id. `at` answers the Artifacts that are at a location; it is
+/// asked only when the check's own names none by id.
+pub(crate) fn records_of_check(
+    stands: Stands<'_>,
     check_id: &str,
     check: &Properties,
-    by_location: &mut Option<ByLocation>,
+    mut at: impl FnMut(&str) -> Result<Vec<String>, ChecksError>,
 ) -> Result<Vec<CheckRecord>, ChecksError> {
-    let mut named: BTreeMap<String, ()> = BTreeMap::new();
+    let view = stands.view();
+    let mut named: BTreeMap<String, Option<String>> = BTreeMap::new();
     for l in into(view, check_id, names::link::DOCUMENTS)? {
-        named.insert(l.from, ());
+        named.entry(l.from).or_default();
     }
     for l in out_of(view, check_id, names::link::PRODUCES)? {
-        named.insert(l.to, ());
+        let outcome = l.properties.get("outcome").and_then(Value::as_str);
+        let outcome = outcome.map(str::to_string);
+        let said = named.entry(l.to).or_default();
+        if outcome.is_some() {
+            *said = outcome;
+        }
     }
     if let Some(loc) = str_prop(check, "location") {
         let mut found = false;
         for id in artifact_ids_in(loc) {
             if view.record(names::record::ARTIFACT, &id)?.is_some() {
-                named.insert(id, ());
+                named.entry(id).or_default();
                 found = true;
             }
         }
         if !found {
-            if by_location.is_none() {
-                *by_location = Some(artifacts_by_location(view)?);
-            }
-            let index = by_location.as_ref().expect("just read");
             let path = location_path(loc);
-            let keys = [Some(loc), (path != loc).then_some(path)];
-            for id in keys
+            for key in [Some(loc), (path != loc).then_some(path)]
                 .into_iter()
                 .flatten()
-                .filter_map(|k| index.get(k))
-                .flatten()
             {
-                named.insert(id.clone(), ());
+                for id in at(key)? {
+                    named.entry(id).or_default();
+                }
             }
         }
     }
     let mut out = Vec::with_capacity(named.len());
-    for id in named.into_keys() {
-        if views.is_withdrawn(&id)? {
+    for (id, outcome) in named {
+        if stands.is_withdrawn(&id)? {
             continue;
         }
         let Some(a) = view.record(names::record::ARTIFACT, &id)? else {
@@ -123,7 +139,9 @@ fn records_of_check(
         out.push(CheckRecord {
             location: str_prop(&a.properties, "location").map(str::to_string),
             pinned: str_prop(&a.properties, "checksum").is_some(),
-            drifted: record_has_drifted(Stands::of(view, Some(views)), &id)?,
+            drifted: record_has_drifted(stands, &id)?,
+            outcome,
+            id,
         });
     }
     Ok(out)
@@ -147,7 +165,8 @@ fn record_has_drifted(stands: Stands<'_>, artifact_id: &str) -> Result<bool, Che
     Ok(false)
 }
 
-fn check_is_computed(props: &Properties, records: &[CheckRecord]) -> bool {
+/// Whether a check says it was made by computation, or names a calculator's record.
+pub(crate) fn check_is_computed(props: &Properties, records: &[CheckRecord]) -> bool {
     if props.get("computed").and_then(Value::as_bool) == Some(true) {
         return true;
     }
@@ -167,8 +186,15 @@ pub(crate) fn computed_with_a_kept_record(
     props: &Properties,
     by_location: &mut Option<ByLocation>,
 ) -> Result<bool, ChecksError> {
-    let records = records_of_check(view, views, check_id, props, by_location)?;
-    Ok(check_is_computed(props, &records) && records.iter().any(|r| r.pinned && !r.drifted))
+    let at = |location: &str| {
+        if by_location.is_none() {
+            *by_location = Some(artifacts_by_location(view)?);
+        }
+        let index = by_location.as_ref().expect("just read");
+        Ok(index.get(location).cloned().unwrap_or_default())
+    };
+    let records = records_of_check(Stands::of(view, Some(views)), check_id, props, at)?;
+    Ok(check_is_computed(props, &records) && records.iter().any(CheckRecord::is_kept))
 }
 
 #[cfg(test)]

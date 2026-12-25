@@ -10,6 +10,10 @@ mod finding;
 pub mod gaps;
 mod names;
 mod not_computed;
+// Nothing asks it yet: the reports, the gaps and the record page do from the next steps of its plan on. Without this one
+// line every item of it, and what it alone uses of the others, would be named as dead.
+#[allow(dead_code)]
+mod reasoning;
 pub mod reports;
 mod run;
 mod shared;
