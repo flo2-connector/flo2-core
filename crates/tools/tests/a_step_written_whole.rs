@@ -1,9 +1,8 @@
 //! `add_inference` beside the ways a step was written before it, and beside what a read says of the step it wrote (interface
 //! 10; detailed design 6). What it answers and refuses, word for word, is reflow2 0.105.0's, but that it says what it turned
-//! refuted, and is held by the acceptance pass
-//! on `captured/steps_written.json` (`tools/reflow2-tests/steps_written.py`); the same calls are made here for what a
-//! comparison of replies does not show: that a refused call leaves the design as it was, and that the reading in the reply is
-//! the one `get_node` gives.
+//! refuted, and is held by the acceptance pass on `captured/steps_written.json` (`tools/reflow2-tests/steps_written.py`);
+//! the same calls are made here for what a comparison of replies does not show: that a refused call leaves the design as it
+//! was, and that the reading in the reply is the one `get_node` gives.
 
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
@@ -260,14 +259,18 @@ fn what_writing_a_step_costs() {
                 times[0], times[1], times[2]
             );
         }
-        // The dearest to say what it turned refuted of: a step that makes an objection to the last claim hold.
-        for claim in [needs.first(), concluded.last()].into_iter().flatten() {
+        // The dearest to say what it turned refuted of: a step that makes an objection hold, to a claim in the middle of the
+        // steps and to a new one.
+        for claim in [concluded.get(concluded.len() / 2), None] {
             let open = imported(&json!(null), &export);
-            let objection =
-                json!({"id": "req:timed", "name": "Timed", "statement": "It is timed."});
-            ok(&open, "add_requirement", objection);
+            for (id, given) in [("timed", false), ("ground", true), ("claim", true)] {
+                let id = format!("req:{id}");
+                let of = json!({"id": id, "name": id, "statement": "It is timed.", "taken_as_given": given});
+                ok(&open, "add_requirement", of);
+            }
+            let claim = claim.map_or("req:claim", String::as_str);
             objected(&open, "req:timed", claim);
-            let step = json!({"id": "inf:timed", "rule": "all", "premises": [needs[0]], "conclusion": "req:timed"});
+            let step = json!({"id": "inf:timed", "rule": "all", "premises": ["req:ground"], "conclusion": "req:timed"});
             let from = std::time::Instant::now();
             let reply = ok(&open, TOOL, step);
             println!(

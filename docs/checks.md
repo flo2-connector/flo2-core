@@ -395,14 +395,21 @@ The report reads 500 claims at most, so a claim far up a chain is the dearest re
 ### A step of an argument written whole
 
 `add_inference` has no limit of its own; the everyday writes are given 1 second. Measured on 2026-12-25 on the test
-machine, a release build, open in memory, another build running beside it; each step concludes a new claim, on a design
-nothing was read of but for the `add_requirement` that wrote that claim:
+machine, a release build, open in memory, before and after the reply said what the step turned refuted: three runs of
+each in turn in one job, the middle one given. Each step concludes a new claim, on a design nothing was read of but
+for the `add_requirement` that wrote that claim; the last row of each design is a step that makes an objection hold:
 
-| Design | The step rests on | First, seconds | The same step again | `add_requirement` before it |
-|---|---|---:|---:|---:|
-| reasoning alone, 6,004 records and 6,930 links | a claim taken as given | 0.021 | under 0.001 | 0.013 |
-| the same | a claim in the middle of a chain of 2,000 steps, and the last of it | 0.028 and 0.041 | 0.006 and 0.005 | 0.013 and 0.022 |
-| the largest of the load's, 9,506 records and 83,050 links | a requirement, and two claims steps conclude | 0.10 to 0.11 | under 0.002 | 0.025 |
+| Design | The step | First, seconds: before, after | The same step again: before, after |
+|---|---|---:|---:|
+| reasoning alone, 6,004 records and 6,930 links | on a claim taken as given | 0.015, 0.015 | under 0.001, under 0.001 |
+| the same | on a claim in the middle of a chain of 2,000 steps | 0.016, 0.018 | 0.003, 0.003 |
+| the same | on a claim that rivals object to | 0.025, 0.046 | 0.012, 0.03 to 0.06 |
+| the same | refutes a claim in the middle of the chain | 0.017, 0.023 | not measured |
+| the largest of the load's, 9,506 records and 83,050 links | on a requirement, and on two claims steps conclude | 0.07 to 0.08, 0.07 to 0.08 | under 0.002, under 0.002 |
+| the same | refutes a claim a step concludes | 0.097, 0.097 | not measured |
+
+What is added is the reading of the claims the call names that something objects to, once before the write and once
+after it; a claim nothing objects to is read no further.
 
 A design with no reasoning pays nothing for the tool: what no step is on is asked nothing more. `cargo test -p tools
 --release --test a_step_written_whole -- --ignored --nocapture`
