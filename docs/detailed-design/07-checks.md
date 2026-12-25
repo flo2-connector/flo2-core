@@ -2090,6 +2090,10 @@ design is unknown and says that no other design is read here.
 kind of premise, objections, replies and rulings, circles asked in every order, a chain past the bound on a thread
 of two megabytes of stack, what was withdrawn, and delivery in part. Those that carry a case of reflow2's library
 tests name it.
+`every_step_and_every_ground_reads_as_reflow2_read_it` puts the unit's readings beside what reflow2 0.105.0 answered on
+133 designs (docs/checks.md): all 735 steps whole, 790 records that claims rest on, eight checks' conditions and ten
+arguments for a link, text for text. It names the 16 records that differ: 13 by the rule of delivery, one by a withdrawn
+step, and two that stand for a record of another design. One named that no longer differs fails it too.
 
 ### As built, build 5 of 8
 

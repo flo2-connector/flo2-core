@@ -4,6 +4,7 @@
 //!
 //! A test that carries a case of one of reflow2 0.105.0's library tests names that test.
 
+mod captured;
 mod circles;
 mod delivery;
 mod objections;

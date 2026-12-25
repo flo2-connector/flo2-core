@@ -709,8 +709,9 @@ of every record that takes part, and the whole answers of `loop_status`, `detect
 `graph_report`, `closure_report`, `reasoning_report` and `propagate_from`, the last from each premise (from a few of
 them on two designs of very many). `index.json` names each design with the rules it is there for.
 `tools/reflow2-tests/lines_of_reasoning.py` makes the files. `count_reasoning.py` beside it counts how many answers
-hold each value a worked-out field can take, and fails when a value is in none and no reason is given. No test reads
-these files yet.
+hold each value a worked-out field can take, and fails when a value is in none and no reason is given. The evaluator's
+own test reads them (detailed design 7, "How a line of reasoning reads"); the replies are held to them when they come
+to rest on it.
 
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 

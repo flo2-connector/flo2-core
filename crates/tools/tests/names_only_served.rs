@@ -222,6 +222,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
+        "checks/src/reasoning/tests/reflow2s_answers.rs",
+        "a field of the captured file its test reads, no text of the program",
+        &[("answers", 1)],
+    ),
+    (
         "checks/src/reports/closure.rs",
         "the word, in why a requirement is not traced for the design: \"'<capability>' satisfies it\", three \
          times, and \"no capability satisfies it\"",
@@ -1731,6 +1736,15 @@ const READ_BY_PROGRAMS: &[(&str, &str)] = &[
 /// Words that name reflow2 because they are about reflow2, each in the sentence it stands in, with a line break read as a
 /// space: the words, and why the name stays.
 const ABOUT_REFLOW2: &[(&str, &str)] = &[
+    // The test that holds the evaluator to reflow2's answers, no text of the program.
+    (
+        "reflow2 computes no truth",
+        "the words of reflow2's captured answers, which the test puts flo2-core's name in",
+    ),
+    (
+        "reflow2s_reasoning_tests.json",
+        "the name of a captured file",
+    ),
     // Either program's.
     (
         "flo2-core or reflow2",
