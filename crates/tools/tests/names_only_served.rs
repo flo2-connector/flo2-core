@@ -246,6 +246,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
+        "checks/src/reasoning/tests/reflow2s_changes.rs",
+        "a field of the captured file its test reads, no text of the program",
+        &[("answers", 1)],
+    ),
+    (
         "checks/src/reasoning/tests/reflow2s_records.rs",
         "a field of the captured file its test reads, no text of the program",
         &[("answers", 1)],

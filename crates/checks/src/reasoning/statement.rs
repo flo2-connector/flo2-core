@@ -8,6 +8,8 @@
 //! `assumptions` what is said of one) and `failed_route.rs` (`failed_route_statement`), with their words. What differs is
 //! the second named difference of this unit: a withdrawn step assumes and discharges nothing.
 
+use std::collections::BTreeSet;
+
 use schema::names::{link, record};
 
 use super::lines::Condition;
@@ -200,7 +202,7 @@ impl Reasoning<'_> {
             return Ok(Some(("contested", read.why.clone())));
         }
         if read.truth != Truth::Holds {
-            let parties = self.claimants_of(id)?;
+            let parties = self.claimants_of(id, &BTreeSet::new())?;
             if !parties.is_empty() {
                 return Ok(Some(("claimed", claimed_said(&parties))));
             }

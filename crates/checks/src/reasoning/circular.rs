@@ -14,7 +14,10 @@ use crate::check::ChecksError;
 
 impl Reasoning<'_> {
     /// The statements recorded equivalent to this one, either way round, each with the biconditional its link names.
-    fn equivalent_to(&self, id: &str) -> Result<Vec<(String, Option<String>)>, ChecksError> {
+    pub(super) fn equivalent_to(
+        &self,
+        id: &str,
+    ) -> Result<Vec<(String, Option<String>)>, ChecksError> {
         let by = |l: &graph::Link| trimmed(&l.properties, "by").map(str::to_string);
         let from_here = self.out_of(id, link::EQUIVALENT_TO)?;
         let to_here = self.into(id, link::EQUIVALENT_TO)?;

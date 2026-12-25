@@ -2043,6 +2043,10 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `reason_to_exist.rs`, `argued.rs` | the decisions that govern a requirement; what the argument for a link reads | `reason_to_exist.rs`; `reasoning.rs` `ClaimTruth` |
 | `tested.rs` | a statistical test, read | `hypothesis.rs` `test_reading` |
 | `refuted.rs` | what a write turned refuted | `inference.rs` `watch_refutations`, `refuted_since` |
+| `change.rs` | what a change does to the lines of reasoning, as one value: its parts, the checks gone stale, the rulings lost, the equivalents reached | `propagate.rs` `BlastRadius`; `inference.rs` `InferenceWalk`; `inference_ruling.rs` `rulings_lost`; `equivalence.rs` `equivalents_of` |
+| `walk.rs`, `what_if.rs` | how far the change reaches, round by round, and the objections it brings back; the design as it reads with some records lost | `inference.rs` `inference_walk_full`, `walk_read`, `without_dropped` |
+| `impact.rs` | what it does to each step reached and leaves its claim with | `inference.rs` `InferenceImpact` |
+| `reason_lost.rs`, `whole.rs` | the reasons to exist and the arguments it costs; what is read off a whole design once for its commit | `reason_to_exist.rs` |
 
 **The two differences.** A requirement that a step rests on as delivered reads by this module's own rule ("What a
 link covers"): one delivered in part, or not said to be delivered, is unknown and names what it waits on, where
@@ -2088,9 +2092,42 @@ read of every step. A table's lock is never held while anything is worked out. T
 is read with records counted as lost, are kept by the one asker. A design whose count of steps is zero is asked for
 none.
 
-**Not here yet**, and no stand-in answers for it: the walk a change makes, what a line of reasoning owes, its findings,
+**Not here yet**, and no stand-in answers for it: what a line of reasoning owes, its findings,
 `reasoning_report`, `add_inference`, and writing a statistical test. A premise that stands for a record of another
 design is unknown and says that no other design is read here.
+
+**What a change does to it.** `Reasoning::change` answers what happens to the lines of reasoning when the records
+handed in no longer hold, which is the question to ask before an edit (2026-12-24, half of the second step). It
+answers one value with seven parts, each left out when there is none of it, under the names and in the fields
+reflow2's `propagate_from` serves them by:
+
+- `inferences`: each step reached, with what the change does to the step (`weakened`, `unsupported`, `broken`,
+  `unknown`), what the claim it concludes read before and is left with, the other steps that still hold that claim,
+  those the change does not touch, and which of its premises are lost;
+- `reasons_to_exist_lost` and `arguments_lost`: the requirements governed by a decision left without support, and the
+  links whose `argued_by` names a claim left without it;
+- `objections_returning`: the objections a lost reply had answered;
+- `checks_gone_stale`: the checks run against a condition that no longer holds;
+- `rulings_lost`: the owner's rulings on results that lose their force, with what of each was taken;
+- `equivalents_reached`: what is recorded as equivalent to something the change touches, which does not move by it.
+
+The walk goes in rounds, as reflow2's does. It reaches the steps that rest on what is lost, reads what they conclude
+with everything lost so far, counts as lost each claim that held and holds no more, and goes on from there until a
+round finds nothing. It stops where a claim stands on another line. A claim that holds only under an assumption that
+was dropped is reached and not lost, so a step that discharges the assumption keeps what it concludes.
+
+What counts nowhere is not in it: a withdrawn step is not reached, and a withdrawn reply, ruling, check, decision,
+statement or requirement is not listed; nor is a requirement marked `dropped`, which every report reads as withdrawn.
+The present `propagate_from` is not changed and does not ask this yet: a later step puts these parts in its reply.
+
+**What a change costs.** From a seed that takes no part in a line of reasoning the walk goes nowhere: the seed is
+asked for a few lists of its own links. What no link of a record says is read off the whole design, once for its
+commit: which steps name it as their rule, which decisions rule on a result, and which links it argues for, so every
+step and every link of three types. A design with no step reads no step. A walk reads each record and each list of
+links once however many claims it asks about, held by tests that count reads: a change to every claim of a chain, on
+100 and 500 steps, takes a number of reads that grows with the chain, and so it does where every claim has a second
+route and somebody claims the ground. The list of steps is by its nature as long as what the change reaches. In a
+chain that is at most the 64 levels of the bound, for a claim past them did not hold before.
 
 **Its checks** are in the unit (`reasoning/tests/`), on stand-ins, since nothing outside the crate can name it: each
 kind of premise, objections, replies and rulings, circles asked in every order, a chain past the bound on a thread
@@ -2100,6 +2137,12 @@ tests name it.
 133 designs (docs/checks.md): all 735 steps whole, 790 records that claims rest on, eight checks' conditions and ten
 arguments for a link, text for text. It names the 16 records that differ: 13 by the rule of delivery, one by a withdrawn
 step, and two that stand for a record of another design. One named that no longer differs fails it too.
+`every_change_does_to_the_reasoning_what_reflow2_said_it_does` does the same for a change: the 556 captured answers of
+`propagate_from`, the seven parts whole. It names the 13 that differ. Eight are the rule of delivery, and each reads as
+reflow2 read it once its links are said to cover the whole. One is a withdrawn step and one a withdrawn decision. Three
+are changes in a chain longer than the bound, where reflow2's walk hands a reading kept at one depth to an ask at
+another and says that claims past the bound held, which its own reading of the same steps, asked alone, gives as
+unknown.
 
 #### What one record says
 

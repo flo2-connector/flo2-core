@@ -231,7 +231,7 @@ impl Reasoning<'_> {
             return Ok((ProofStatus::Withdrawn, withdrawn.why, by_its_steps.2));
         }
         if status == ProofStatus::Unproven && read.truth != Truth::Fails {
-            let parties = self.claimants_of(id)?;
+            let parties = self.claimants_of(id, &BTreeSet::new())?;
             if !parties.is_empty() {
                 return Ok((ProofStatus::Claimed, claimed_said(&parties), by_its_steps.2));
             }
