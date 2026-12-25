@@ -863,10 +863,12 @@ for t in (
     c(f"{t}: nothing sent", t)
     c(f"{t}: an argument it does not take", t, colour="green")
 L = json.loads((REPOSITORY / "crates/tools/list.json").read_text())["tools"]
+# The one argument of reflow2's that flo2-core does not take: what is said of its type is not asked.
+NOT_TAKEN = ("reasoning_report", "map")
 c = Design("what each tool refuses of its arguments")
 for t in L:
     s = t["inputSchema"]
-    p = s.get("properties", {})
+    p = {k: v for k, v in s.get("properties", {}).items() if (t["name"], k) != NOT_TAKEN}
     defs = s.get("$defs", {})
 
     def types(v):
@@ -897,6 +899,34 @@ for t in L:
             t["name"],
             {k: [{"bogus": 1}] for k in items},
         )
+REASONED = {
+    "nodes": WORK
+    + [
+        record("Requirement", "req:oil", name="The oil is fresh", statement="The oil is this year's."),
+        record("Requirement", "req:quiet-stones", name="Oiled stones run quiet", statement="Oiled stones run quiet."),
+        record("Inference", "inf:quiet", name="Oil quiets the stones", rule="all", warrant="Oil keeps stone off stone."),
+        record("Requirement", "req:creak", name="They creaked", statement="The stones creaked.",
+               statement_kind="objection"),
+    ],
+    "edges": [
+        link("PREMISE_OF", "req:oil", "inf:quiet"),
+        link("CONCLUDES", "inf:quiet", "req:quiet-stones"),
+        link("CONTRADICTS", "req:creak", "req:quiet-stones"),
+    ],
+}
+c = Design("a line of reasoning read back", REASONED)
+c("the whole of it", "reasoning_report")
+c("under one claim", "reasoning_report", claim="req:quiet-stones")
+c("under a claim nobody argues for", "reasoning_report", claim="req:grind")
+c("under a step", "reasoning_report", claim="inf:quiet")
+c("under a claim that is not there", "reasoning_report", claim="req:none")
+c("one claim a page", "reasoning_report", limit=1)
+c("the next page", "reasoning_report", limit=1, offset=1)
+c("past the end", "reasoning_report", offset=99)
+c("a page of none", "reasoning_report", limit=0)
+c("held to a size", "reasoning_report", budget_chars=2500)
+c("a claim's parts", "reasoning_report", claim="req:quiet-stones", part_offset=1)
+c("the map of a proof search", "reasoning_report", claim="req:quiet-stones", map=True)
 c = Design("a null for each field", MILL)
 AT = {
     "add_requirement": ("id", "req:quiet"),

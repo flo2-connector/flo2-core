@@ -195,7 +195,7 @@ impl Reasoning<'_> {
     }
 
     /// How an equivalence stands by the statement that shows it.
-    fn equivalence_reads(&self, by: Option<&str>) -> Result<&'static str, ChecksError> {
+    pub(super) fn equivalence_reads(&self, by: Option<&str>) -> Result<&'static str, ChecksError> {
         let Some(by) = by else {
             return Ok("asserted");
         };

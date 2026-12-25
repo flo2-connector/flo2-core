@@ -22,12 +22,12 @@ use super::says;
 use crate::check::ChecksError;
 
 /// What a cited result reads with no pinned source.
-pub(super) const CITED_UNVERIFIED: &str = "cited, unverified: a result from elsewhere that no pinned source documents \
+pub const CITED_UNVERIFIED: &str = "cited, unverified: a result from elsewhere that no pinned source documents \
      (recalled, or named only in its `source` text), so what rests on it holds only if it says what it is recalled to \
      say. Register the source that was read as an Artifact with its checksum, and draw DOCUMENTS from it";
 
 /// What a piece of evidence reads with none, after `evidence` and its grade.
-const EVIDENCE_UNVERIFIED: &str = ", unverified: no pinned source documents it, so it is named only in its `source` \
+pub const EVIDENCE_UNVERIFIED: &str = ", unverified: no pinned source documents it, so it is named only in its `source` \
      text. What rests on it holds only if the report says what it is recalled to say — conditional on it, as on a \
      recalled citation — until its source is documented; then it is supported, never proven. Register the report that \
      was read as an Artifact with its checksum, and draw DOCUMENTS from it";

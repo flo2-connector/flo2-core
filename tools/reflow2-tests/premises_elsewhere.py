@@ -185,9 +185,17 @@ def calls():
     asked = [(f"what {name} comes to", "get_node", {"node_id": name, **here}, whole) for name in claims]
     big = {"budget_chars": ROOM}
     reports = [("loop_status", {"budget_chars": ROOM, "time_budget_ms": 60_000}), ("detect_gaps", big),
-               ("graph_report", big), ("closure_report", {})]
+               ("graph_report", big), ("closure_report", {}), ("reasoning_report", {**big, "limit": 500})]
     asked += [(f"{tool} of the hub", tool, {**args, **here}, whole) for tool, args in reports]
     asked += [(f"{tool} of every design", tool, args, whole) for tool, args in reports[1:]]
+    for label, args in (
+        ("a page of the reasoning of every design", {"budget_chars": ROOM, "limit": 3}),
+        ("the reasoning under a claim one design holds, asked of every design", {"claim": "req:proven"}),
+        ("the reasoning under a claim that rests on another design's", {"claim": "req:further", **here}),
+        ("the reasoning of the field", {"member": FIELD}),
+        ("the reasoning under a claim no design holds", {"claim": "req:nowhere", **here}),
+    ):
+        asked.append((label, "reasoning_report", args, whole))
     for name in ("req:there-is-seed", "req:there-is-straw", f"xref:{BAKERY}:req:both"):
         asked.append((f"what the field's {name} comes to", "get_node", {"node_id": name, "member": FIELD}, whole))
     asked.append(("a member that rests on nothing elsewhere", "get_node",
@@ -215,6 +223,7 @@ def calls():
         aimed = here if "reflow2/view_graph_ids" in sent else {}
         asked += [(f"{name}, {words}", "get_node", {"node_id": name, **aimed}, sent) for name in some]
         asked.append((f"a walk, {words}", "propagate_from", {"seed_ids": ["req:the-oven-is-hot"], **aimed}, sent))
+        asked.append((f"the reasoning, {words}", "reasoning_report", {"budget_chars": ROOM, "limit": 500, **aimed}, sent))
     # Held to a size, and a change, whose answer says what it refutes.
     asked.append(("the gaps held to a size", "detect_gaps", {"budget_chars": 3000, **here}, whole))
     asked.append(("a check that fails", "set_verification_status",
@@ -250,6 +259,7 @@ def main():
     alone = [(f"what {name} comes to", "get_node", {"node_id": name}, meta([BAKERY, *MEMBERS]))
              for name in ("req:by-proven", "req:by-kept-shut", "req:further", f"xref:{MILL}:req:proven")]
     alone.append(("a walk", "propagate_from", {"seed_ids": ["req:the-oven-is-hot"]}, meta([BAKERY, *MEMBERS])))
+    alone.append(("the reasoning", "reasoning_report", {"budget_chars": ROOM, "limit": 500}, meta([BAKERY, *MEMBERS])))
     runs, exports, stamp = [], {}, None
     for name, way, asked in (("hub", "gateway", everything), ("no gateway", "nobody", alone)):
         with Folder() as folder:

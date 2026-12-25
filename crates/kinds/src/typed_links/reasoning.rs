@@ -10,9 +10,9 @@
 //! `support_path`, `conclusion_of`, `premises_of`, `refresh_generated_step_name`,
 //! `EQUIVALENCES`), `crates/reflow2-core/src/failed_route.rs`
 //! (`refuse_a_failed_route_link`, `is_a_failed_route`, `failed_route_refusal`) and `crates/reflow2-core/src/graph.rs`
-//! (where the guards run: every link put, and a premise's delete), in reflow2's words, with two departures for
+//! (where the guards run: every link put, and a premise's delete), in reflow2's words, with one departure for
 //! interface 10's rule 7 (a reply names no tool that is not served): a second conclusion's refusal does not
-//! name `add_inference`, and a failed route's does not name `reasoning_report`.
+//! name `add_inference`.
 
 use schema::names;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -182,8 +182,9 @@ pub(crate) fn check_failed_route_link(
         format!(
             "'{route}' is a failed route (statement_kind `failed_route`): a record of a route that was tried and \
              fails. It supports nothing and refutes nothing, so it is never {as_what}. What the route rested on \
-             goes in its `route_rests_on`; the claim it tried to reach in its `route_to`. If what blocks the \
-             route also tells against a claim, record that as an objection of its own"
+             goes in its `route_rests_on`; the claim it tried to reach in its `route_to`, where \
+             reasoning_report reads it. If what blocks the route also tells against a claim, record that as an \
+             objection of its own"
         ),
     ))
 }

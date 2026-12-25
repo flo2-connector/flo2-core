@@ -1,7 +1,7 @@
 //! No reply points to a tool that is not served, and no description names a tool flo2-core does not keep
 //! (interface 10, rule 7 and sections 8 and 10; the owner's word of 2026-12-09).
 //!
-//! reflow2 0.105.0 serves 200 tools, whose names `captured/reflow2_tool_names.json` holds. flo2-core keeps 74 and
+//! reflow2 0.105.0 serves 200 tools, whose names `captured/reflow2_tool_names.json` holds. flo2-core keeps 75 and
 //! serves them build by build. Two things are read here:
 //!
 //! - Every string literal in the crates' own code (comments and test modules left out), for a name among the 200
@@ -52,6 +52,17 @@ type Counted = &'static [(&'static str, usize)];
 /// The names among the 200 found in the crates' code where no tool is pointed to, file by file: why, then each
 /// name and how many times it is found.
 const ALLOWED: &[(&str, &str, Counted)] = &[
+    (
+        "checks/src/reasoning/says.rs",
+        "the word: a source too weakly graded \"to check a citation against, so what it documents reads no stronger than \
+         unverified\"",
+        &[("documents", 1)],
+    ),
+    (
+        "tools/src/on_checks/reasoning_report/page.rs",
+        "the word: a size \"below the least this read answers\"",
+        &[("answers", 1)],
+    ),
     (
         "checks/src/reasoning/tests/captured.rs",
         "a test's: the field `answers` of a file of captured replies",
@@ -725,6 +736,11 @@ const COMMANDS_OF_SKILLS_NOT_SERVED: &[(&str, &str)] = &[
 /// times it is found there.
 const NOT_A_SKILL: &[(&str, &str, Counted)] = &[
     (
+        "the code tools/src/on_checks/reasoning_report/said_once.rs",
+        "the field `why` of a premise's row, which the note on `premise_whys` tells of",
+        &[("why", 2)],
+    ),
+    (
         "the code checks/src/defects/untriaged_report.rs",
         "the work: \"it was never triaged (run the triage, and draw the edge as part of it)\" says to triage the \
          report, and how",
@@ -1058,7 +1074,7 @@ fn what_is_left_out_until_served_is_put_back_once_it_is() {
     let files = sources();
     for (file, tool) in PENDING {
         assert!(files.contains_key(*file), "{file} is not a source file");
-        assert!(kept.contains(*tool), "`{tool}` is not one of the 74");
+        assert!(kept.contains(*tool), "`{tool}` is not one of the 75");
         assert!(
             !served(tool),
             "`{tool}` is served now: put back reflow2's words naming it in {file}, and take the entry out of \

@@ -182,7 +182,7 @@ hits (choice H5).
 - **Stage 10 through a hub** asks a design again from what it answered, and not from what it was asked, as reflow2
   does: a design lists whole rows, so its reply sits anywhere up to a row below what it was asked, and lowering the
   ask would spend that room and change nothing. A write is never asked again. `get_instructions`, the one tool of
-  the 74 whose reply is a whole document unless a size is named, is held to one only then.
+  the 75 whose reply is a whole document unless a size is named, is held to one only then.
 - **The reply of every design is one reply, and is held to one size** (since 2026-12-24; interface 8, section 3). Until
   then each design was given the whole size and nothing held what they came to, so flo2.io refused `graph_report`,
   `detect_gaps` and `loop_status` over a hub of twelve. The share of the size is not enough alone, for a report has a

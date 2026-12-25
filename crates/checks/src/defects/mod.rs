@@ -1,6 +1,6 @@
 //! The defect checks (detailed design 7; interface 6, section 8): what reflow2 0.105.0 calls structural defects,
 //! one unit for each kind, each giving defects with reflow2's fields (decided 2026-12-02). No kept tool lists them
-//! alone (`detect_defects` is not one of the 74): `loop_status` counts the open ones and says which touch new ground,
+//! alone (`detect_defects` is not one of the 75): `loop_status` counts the open ones and says which touch new ground,
 //! and `graph_report` counts them.
 //!
 //! Drawn from reflow2 0.105.0's `heal.rs`: `HealCategory`, `HealSeverity`, `HealIssue`, `HubMembership`, `issue_id`,

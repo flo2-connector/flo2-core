@@ -192,6 +192,9 @@ class Caller:
     def closure_report(self):
         self.call("closure_report", {})
 
+    def reasoning_report(self):
+        self.call("reasoning_report", {})
+
     def mint_seat(self):
         self.call("mint_seat", {})
 

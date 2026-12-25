@@ -33,9 +33,7 @@ const OWES: &str = concat!(
      taken as given (`taken_as_given`). A result cited from elsewhere is checked against its source by registering that \
      source with a checksum and drawing DOCUMENTS from it; until then it reads `cited_unverified` and what rests on it \
      reads conditional. A claim reads `proven` only when every step under one holding line is confirmed. \
-     ",
-    ours!(reads),
-    " each one."
+     reasoning_report reads each one."
 );
 
 /// The status by which a record of this type says that it holds, when it does.

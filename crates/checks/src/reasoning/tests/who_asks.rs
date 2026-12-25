@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 /// The files of `checks` outside the unit that ask it, from the crate's `src` folder.
-const WHO_ASKS: [&str; 8] = [
+const WHO_ASKS: [&str; 10] = [
     "defects/contradiction.rs",
     "defects/single_point_of_failure.rs",
     "far.rs",
@@ -14,6 +14,8 @@ const WHO_ASKS: [&str; 8] = [
     "lib.rs",
     "reports/loop_status/awaiting.rs",
     "reports/reasoning.rs",
+    "reports/reasoning_report.rs",
+    "reports/reasoning_report/lists.rs",
 ];
 
 /// The files that name the reading of delivery by the links alone: where it is, the one that adds the steps, and the

@@ -566,10 +566,17 @@
     },
     {
       "capture": "thin_tools",
+      "label": "the map of a proof search",
+      "refuses": "`reasoning_report` was refused before it ran: its arguments do not fit its published input schema",
+      "why": "the argument is not taken",
+      "where": "section 8: `reasoning_report` takes `map`"
+    },
+    {
+      "capture": "thin_tools",
       "design": "a tool there is not",
       "label": "asked for 'set_node'",
       "refuses": "tool not found: no tool named `set_node` is served.",
-      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "why": "the nearest names are the ones of the 75, and not of about 200",
       "where": "section 8: A name nothing serves is"
     },
     {
@@ -577,7 +584,7 @@
       "design": "a tool there is not",
       "label": "asked for 'add_temporal_fact'",
       "refuses": "tool not found: no tool named `add_temporal_fact` is served.",
-      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "why": "the nearest names are the ones of the 75, and not of about 200",
       "where": "section 8: A name nothing serves is"
     },
     {
@@ -585,7 +592,7 @@
       "design": "a tool there is not",
       "label": "asked for 'record_fact'",
       "refuses": "tool not found: no tool named `record_fact` is served.",
-      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "why": "the nearest names are the ones of the 75, and not of about 200",
       "where": "section 8: A name nothing serves is"
     },
     {
@@ -593,7 +600,7 @@
       "design": "a tool there is not",
       "label": "asked for 'add_fact'",
       "refuses": "tool not found: no tool named `add_fact` is served.",
-      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "why": "the nearest names are the ones of the 75, and not of about 200",
       "where": "section 8: A name nothing serves is"
     },
     {
@@ -601,7 +608,7 @@
       "design": "a tool there is not",
       "label": "asked for ''",
       "refuses": "tool not found: no tool named `` is served.",
-      "why": "the nearest names are the ones of the 74, and not of about 200",
+      "why": "the nearest names are the ones of the 75, and not of about 200",
       "where": "section 8: A name nothing serves is"
     },
     {

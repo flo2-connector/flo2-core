@@ -665,7 +665,7 @@ mod tests {
                 "which Flo2-Core wrote this file",
             ),
         ] {
-            let (mut a, mut b) = (found(theirs, 74), found(ours, 74));
+            let (mut a, mut b) = (found(theirs, 75), found(ours, 75));
             assert!(a["count"].as_u64().unwrap() > 0);
             for reply in [&mut a, &mut b] {
                 reply["query"] = Value::Null;

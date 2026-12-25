@@ -12,7 +12,7 @@ pub mod budget;
 /// (interface 10, section 9: one shape for every client).
 ///
 /// reflow2 0.105.0's sentence (`STRUCTURED_ONLY`) also names `list_skills`, which is not one of the
-/// 74, and tells the reader to start the server with `--content-policy duplicate`, a flag that
+/// 75, and tells the reader to start the server with `--content-policy duplicate`, a flag that
 /// shapes replies by client and is not carried. Both parts are taken out here, and every other word
 /// is reflow2's (interface 10, section 8; confirmed on the owner's word of 2026-12-15).
 ///
@@ -182,7 +182,7 @@ mod tests {
             .collect();
         for name in named {
             if name.chars().all(|c| c.is_ascii_lowercase() || c == '_') && name.contains('_') {
-                assert!(kept.contains(name), "`{name}` is not one of the 74");
+                assert!(kept.contains(name), "`{name}` is not one of the 75");
             }
         }
         assert!(crate::writers::names_only_served(structured_only()));

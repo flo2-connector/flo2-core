@@ -1,5 +1,5 @@
 {
- "about": "What each tool's share of the load's calls is: the calls counted in flo2.io's call log for the 66 tools kept first (docs/checks.md, section 5), and nought for the eight added since, each of which is called once. A tool whose share comes to less than one call is called once.",
+ "about": "What each tool's share of the load's calls is: the calls counted in flo2.io's call log for the 66 tools kept first (docs/checks.md, section 5), and nought for the nine added since, each of which is called once. A tool whose share comes to less than one call is called once.",
  "designs": {
   "about": "The connections on each design. measured: the busiest design had 23.5% of the calls counted there, the busiest 5 had 60.9% and the busiest 25 had 89.6% (section 12), so of 100 connections on 25 designs 26 are on the busiest, 42 on the next four and 32 on the other twenty. even: four on each.",
   "measured": [26, 11, 11, 10, 10, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -78,6 +78,7 @@
   "choices_in_doubt": 0,
   "close_increment": 0,
   "coverage_report": 0,
+  "reasoning_report": 0,
   "reconcile_verification": 0,
   "repair_report": 0,
   "set_interface_spec": 0

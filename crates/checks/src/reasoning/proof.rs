@@ -241,7 +241,10 @@ impl Reasoning<'_> {
 
     /// The lightest line that rests on evidence and otherwise only on what is held on purpose, for a claim that would
     /// else be conditional.
-    fn supported_given<'r>(&self, read: &'r Read) -> Result<Option<&'r Condition>, ChecksError> {
+    pub(super) fn supported_given<'r>(
+        &self,
+        read: &'r Read,
+    ) -> Result<Option<&'r Condition>, ChecksError> {
         if !read.lightest().is_conditional() {
             return Ok(None);
         }
@@ -254,7 +257,7 @@ impl Reasoning<'_> {
     }
 
     /// Each premise held on purpose, with how it is held.
-    fn held_said(&self, ids: &[String]) -> Result<String, ChecksError> {
+    pub(super) fn held_said(&self, ids: &[String]) -> Result<String, ChecksError> {
         let mut said = Vec::new();
         for id in ids {
             said.push(match self.held_on_purpose_as(id)? {

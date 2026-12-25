@@ -110,7 +110,7 @@ fn each_added_reply_field_names_a_kept_tool_once_and_says_why() {
     let mut seen = BTreeSet::new();
     assert!(!added_fields().is_empty());
     for (tool, field, why) in added_fields() {
-        assert!(kept.contains(tool.as_str()), "{tool} is not one of the 74");
+        assert!(kept.contains(tool.as_str()), "{tool} is not one of the 75");
         assert!(
             seen.insert((tool, field)),
             "`{field}` of {tool} is listed twice"
@@ -646,7 +646,7 @@ fn each_member_beside_a_writer_names_kept_tools_and_says_why() {
             "{member}"
         );
         for tool in tools {
-            assert!(kept.contains(tool.as_str()), "{tool} is not one of the 74");
+            assert!(kept.contains(tool.as_str()), "{tool} is not one of the 75");
         }
         assert!(
             !added_fields().iter().any(|(_, field, _)| field == member)

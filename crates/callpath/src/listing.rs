@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn every_captured_entry_reaches_the_client_exactly_as_reflow2_served_it() {
         let listing = Listing::new(tools::list::captured()).unwrap();
-        assert_eq!(listing.tools().len(), 74);
+        assert_eq!(listing.tools().len(), 75);
         for (tool, entry) in listing.tools().iter().zip(tools::list::captured()) {
             assert_eq!(
                 serde_json::to_value(tool).unwrap(),
@@ -77,7 +77,7 @@ mod tests {
         let listing = Listing::new(tools::list::captured()).unwrap();
         let on_a_hub = serde_json::to_value(listing.result_on_a_hub()).unwrap();
         let on_a_hub = on_a_hub["tools"].as_array().unwrap();
-        assert_eq!(on_a_hub.len(), 74);
+        assert_eq!(on_a_hub.len(), 75);
         for (tool, entry) in on_a_hub.iter().zip(tools::list::captured()) {
             assert_eq!(tool, &entry.as_served_on_a_hub(), "{}", entry.name);
         }

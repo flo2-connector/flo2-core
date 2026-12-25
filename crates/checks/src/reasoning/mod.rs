@@ -16,6 +16,9 @@
 //! - how a requirement stands with the steps that conclude it read too ([`Reasoning::standing`]);
 //! - all that one record says of its part in a line of reasoning ([`Reasoning::record_reading`]), and what the argument
 //!   for a link reads ([`Reasoning::argument_for`]);
+//! - what a whole line of reasoning reads, a claim at a time: which claims a read goes through ([`Reasoning::walked`]), each
+//!   read whole ([`Reasoning::claim`]), and what they assume, predict and fail at ([`assumptions`], [`prediction_order`],
+//!   [`routes`]);
 //! - what a write turned refuted ([`Reasoning::watch_refutations`], [`Reasoning::refuted_since`]);
 //! - what a change to some records does to all of it ([`Reasoning::change`]);
 //! - what the reasoning of the whole design still owes ([`Reasoning::debt`]), and the findings made of it
@@ -48,10 +51,12 @@
 //! Where this program says a text of reflow2's in other words, both are in [`words`] and nowhere else.
 
 pub(crate) mod argued;
+pub(crate) mod assumptions;
 mod beneath;
 pub(crate) mod change;
 mod checks;
-mod circular;
+pub(crate) mod circular;
+pub(crate) mod claim;
 pub(crate) mod debt;
 mod delivered;
 mod failed_route;
@@ -63,7 +68,7 @@ mod ground_up;
 mod impact;
 mod independence;
 mod intent;
-mod lines;
+pub(crate) mod lines;
 mod links;
 mod memo;
 mod not_as_stated;
@@ -73,11 +78,14 @@ pub(crate) mod outside;
 mod owed;
 mod own;
 mod periods;
-mod proof;
-mod reading;
+pub(crate) mod prediction_order;
+pub(crate) mod proof;
+mod read_back;
+pub(crate) mod reading;
 mod reason_lost;
 mod reason_to_exist;
 pub(crate) mod refuted;
+pub(crate) mod routes;
 pub(crate) mod rules;
 mod rulings;
 mod says;
@@ -98,8 +106,10 @@ use schema::names::record;
 
 pub(crate) use delivered::Through;
 pub(crate) use links::Reasoning;
+pub(crate) use read_back::{NOTHING_TO_READ, WHAT_THIS_MEANS};
 pub(crate) use reading::{Read, StepReading};
 use rules::DEPTH;
+pub use sources::{CITED_UNVERIFIED, EVIDENCE_UNVERIFIED};
 pub use words::REASONING_SAID_OTHERWISE;
 
 use crate::check::ChecksError;

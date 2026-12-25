@@ -23,8 +23,7 @@
 //! a tool flo2-core does not keep, they are reworded to the kept way or the pointer is left out (the owner's choice
 //! of 2026-12-13; interface 10, rule 7 and section 8): the defects line names no tool, a follow-up or deferral is
 //! closed with a `draw_edges` item `invalidates`, the deferral line does not point to `frontier`, and a section's
-//! own call, where reflow2 names `confirmation_ledger`, `reasoning_report` or `detect_defects`, is `loop_status`
-//! with more time. The pointers to `reconcile_artifacts` on the claims never checked, to `reconcile_verification` on
+//! own call, where reflow2 names `confirmation_ledger` or `detect_defects`, is `loop_status` with more time. The pointers to `reconcile_artifacts` on the claims never checked, to `reconcile_verification` on
 //! the line that no real result ever came back and to `repair_report` on the repairs line were left out until
 //! build 5 steps 10, 13 and 15 served them, and are reflow2's again.
 
@@ -113,7 +112,7 @@ const SECTION_REASONING: LoopSection = LoopSection {
     key: "reasoning",
     what: "what the reasoning owes",
     fields: &["reasoning"],
-    call: NO_OTHER_CALL,
+    call: "reasoning_report",
     checkpoint: "loop_status:reasoning",
 };
 const SECTION_LOOP_CLOSURE: LoopSection = LoopSection {

@@ -15,6 +15,7 @@ pub mod loop_status;
 pub mod propagate;
 pub mod questions;
 pub mod reasoning;
+pub mod reasoning_report;
 pub mod repair;
 pub mod said_of_delivery;
 pub mod unclaimed;

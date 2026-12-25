@@ -3,8 +3,8 @@
 //!
 //! reflow2 0.105.0 keeps what it publishes for each tool in `tools/toolsnaps/<tool>.json`, one file per tool, checked
 //! by its own build against the running program: the tool's name, title, description, marks, settling declaration
-//! and arguments, and for `search_design` the shape of its reply, as a client's `tools/list` is sent them. The 74 files of the tools flo2-core keeps are copied byte
-//! for byte from reflow2's tag `v0.105.0` into `reflow2-0.105.0/toolsnaps/`, and each entry flo2-core lists is
+//! and arguments, and for `search_design` the shape of its reply, as a client's `tools/list` is sent them. The 75 files of the tools flo2-core keeps are copied
+//! byte for byte from reflow2's tag `v0.105.0` into `reflow2-0.105.0/toolsnaps/`, and each entry flo2-core lists is
 //! compared with its file by program, tool by tool and argument by argument.
 //!
 //! Every difference is named here with its reason, and only those: an argument flo2-core does not take, an argument
@@ -14,7 +14,8 @@
 //! reflow2's file with exactly those differences laid over it, and must then be the entry flo2-core lists, whole.
 //!
 //! The list served is the tools built: 70 of the 74 in build 6, 72 from build 7, step 6, and the 74, which
-//! are the whole product, from build 8, step 2, which serves `external_dependency` and `upstream_status`.
+//! are the whole product, from build 8, step 2, which serves `external_dependency` and `upstream_status`; `reasoning_report` is the 75th,
+//! on the owner's word of 2026-12-24.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -22,6 +23,9 @@ use std::path::PathBuf;
 use kinds::typed_links::draw::RUNS;
 use serde_json::{Map, Value};
 use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, EDITS, OWN_NAME, captured};
+
+/// Arguments of reflow2's flo2-core does not take: the tool, the argument, why.
+const NOT_TAKEN: &[(&str, &str, &str)] = &[("reasoning_report", "map", NO_MAP)];
 
 /// Arguments flo2-core adds to one tool: the tool, the argument, why. Each is optional and its words end with
 /// `ADDED_MARK` (interface 10, rule 8 and section 11).
@@ -103,8 +107,8 @@ const SKILLS: [&str; 5] = [
     "retire-from-design",
     "why",
 ];
-const NOT_SERVED_YET: &str = "a tool of reflow2's that reads a whole line of reasoning, which a later step serves \
-     (interface 10, section 8)";
+const NO_MAP: &str = "the map of a proof search, which flo2-core does not take (interface 10, section 8; the owner's \
+     word)";
 
 const NOT_DONE: &str = "what reflow2 does here and flo2-core does not: it measures no file, asks no server over the \
      network, reads no setting for `loop_status`' time, and stores no hidden character nor loses what a node held in an \
@@ -116,7 +120,7 @@ const SAYS_WHERE_A_FIELD_IS: &str = "a field of flo2-core's own that the descrip
 /// Each place where flo2-core's words differ from reflow2's in a tool's entry: the tool; the place (its
 /// `description`, an `argument`, one of `$defs`, or the shape of its reply, `outputSchema`); the tools and skills of
 /// reflow2's the words leave out; and why: they are skills it does not serve, tools it does not keep, links it draws
-/// only as `draw_edges` items, some of each, a tool a later step serves, or the words say what
+/// only as `draw_edges` items, some of each, the map of a proof search, or the words say what
 /// flo2-core does not do. Each difference is made by one or more rows of `tools::list::EDITS`. A place that differs in
 /// the program's name alone is not here: it is read from `tools::list::OWN_NAME` ([`its_own_name`]).
 const REWORDED: &[(&str, &str, &[&str], &str)] = &[
@@ -182,12 +186,6 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
     ),
     (
         "add_constraint",
-        "argument taken_as_given",
-        &["reasoning_report"],
-        NOT_SERVED_YET,
-    ),
-    (
-        "add_constraint",
         "argument unit",
         &["budget_report"],
         NOT_KEPT,
@@ -210,12 +208,7 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
         &["documents"],
         AS_AN_ITEM,
     ),
-    (
-        "add_decision",
-        "argument hole",
-        &["reasoning_report"],
-        NOT_SERVED_YET,
-    ),
+    ("add_decision", "argument hole", &[], NO_MAP),
     (
         "add_decision",
         "$defs DocumentedByReq",
@@ -234,18 +227,6 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
         "argument description",
         &["add_project"],
         NOT_KEPT,
-    ),
-    (
-        "add_requirement",
-        "argument route_to",
-        &["reasoning_report"],
-        NOT_SERVED_YET,
-    ),
-    (
-        "add_requirement",
-        "argument taken_as_given",
-        &["reasoning_report"],
-        NOT_SERVED_YET,
     ),
     ("arrival_delta", "description", &[], SAYS_WHERE_A_FIELD_IS),
     ("claim_region", "description", &["claim_report"], NOT_KEPT),
@@ -378,12 +359,6 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
         NOT_KEPT,
     ),
     (
-        "search_design",
-        "outputSchema",
-        &["reasoning_report"],
-        NOT_SERVED_YET,
-    ),
-    (
         "set_decision_status",
         "argument chose",
         &["collapse_decision"],
@@ -427,6 +402,7 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
         NOT_DONE,
     ),
     ("reconcile_artifacts", "description", &[], NOT_DONE),
+    ("reasoning_report", "description", &[], NO_MAP),
     (
         "upstream_status",
         "description",
@@ -524,8 +500,8 @@ fn object(value: Option<&Value>) -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-/// Each difference between flo2-core's entry and reflow2's, as `(place, what)`: `what` is `added` or `reworded`; an
-/// argument that is `not taken`, or a difference anywhere else, which is `other`, no row may name.
+/// Each difference between flo2-core's entry and reflow2's, as `(place, what)`: `what` is `not taken`, `added` or
+/// `reworded`; a difference anywhere else, which is `other`, no row may name.
 fn differences(ours: &Value, theirs: &Value) -> Vec<(String, &'static str)> {
     let mut found = Vec::new();
     let keys = |v: &Value| -> BTreeSet<String> { object(Some(v)).keys().cloned().collect() };
@@ -583,6 +559,11 @@ fn differences(ours: &Value, theirs: &Value) -> Vec<(String, &'static str)> {
 /// What each row of this file names, as `(tool, place) -> what`, for one tool.
 fn named(tool: &str, writes: bool) -> BTreeMap<String, &'static str> {
     let mut out = BTreeMap::new();
+    for (t, argument, _) in NOT_TAKEN {
+        if *t == tool {
+            out.insert(format!("argument {argument}"), "not taken");
+        }
+    }
     for (t, argument, _) in ADDED_TO_ONE_TOOL {
         if *t == tool {
             out.insert(format!("argument {argument}"), "added");
@@ -631,7 +612,7 @@ fn its_own_name(tool: &str) -> BTreeSet<String> {
 }
 
 #[test]
-fn reflow2s_published_entries_are_read_for_the_74_kept_tools() {
+fn reflow2s_published_entries_are_read_for_the_75_kept_tools() {
     let folder = manifest().join("tests/reflow2-0.105.0/toolsnaps");
     let files: BTreeSet<String> = std::fs::read_dir(&folder)
         .unwrap_or_else(|e| panic!("{}: {e}", folder.display()))
@@ -643,7 +624,7 @@ fn reflow2s_published_entries_are_read_for_the_74_kept_tools() {
         .collect();
     assert_eq!(
         files, kept,
-        "one file of reflow2's for each of the 74 kept tools, and no other"
+        "one file of reflow2's for each of the 75 kept tools, and no other"
     );
     for entry in captured() {
         assert_eq!(reflow2s(&entry.name)["name"], entry.name.as_str());
@@ -659,7 +640,7 @@ fn the_served_list_is_exactly_the_tools_built() {
     // Every kept tool, in reflow2's order, since build 8, step 2.
     let kept: Vec<&str> = captured().iter().map(|e| e.name.as_str()).collect();
     assert_eq!(served, kept);
-    assert_eq!(served.len(), 74);
+    assert_eq!(served.len(), 75);
     // Each served tool's entry is its captured entry, as it is listed.
     for tool in tools::served::served() {
         let captured = tools::list::captured_entry(&tool.entry.name).unwrap();
@@ -727,6 +708,10 @@ fn each_entry_is_reflow2s_with_exactly_the_named_differences_laid_over_it() {
             }
         }
         let schema = made["inputSchema"].as_object_mut().unwrap();
+        for (_, argument, _) in NOT_TAKEN.iter().filter(|(t, _, _)| *t == tool) {
+            let offered = schema["properties"].as_object_mut().unwrap();
+            assert!(offered.remove(*argument).is_some(), "{tool}: {argument}");
+        }
         // The arguments added, as flo2-core lists them: optional, and in words that say they are its own.
         let mut added: Vec<&str> = ADDED_TO_ONE_TOOL
             .iter()
@@ -787,16 +772,19 @@ fn each_reworded_place_leaves_out_the_tools_it_names_and_nothing_flo2_core_serve
         // Why is read from the names: skills not served, links `draw_edges` draws, tools not kept, or some of each.
         let items = left_out.iter().filter(|n| RUNS.contains(*n)).count();
         let skills_named = left_out.iter().filter(|n| SKILLS.contains(*n)).count();
-        let expected = match (*why == NOT_SERVED_YET, skills_named, items) {
-            (true, _, _) => NOT_SERVED_YET,
+        let expected = match (skills_named, items) {
             // The ones that say what is not done name no tool: nothing is left out but the claim.
+            _ if left_out.is_empty() && *why == NO_MAP => {
+                assert!(theirs.contains("`map: true`") && !ours.contains("`map: true`"));
+                NO_MAP
+            }
             _ if left_out.is_empty() && *why == SAYS_WHERE_A_FIELD_IS => SAYS_WHERE_A_FIELD_IS,
             _ if left_out.is_empty() => NOT_DONE,
-            (false, 0, 0) => NOT_KEPT,
-            (false, 0, n) if n == left_out.len() => AS_AN_ITEM,
-            (false, 0, _) => SOME_AS_ITEMS,
-            (false, n, _) if n == left_out.len() => SKILL_NOT_KEPT,
-            (false, _, _) => TOOL_AND_SKILL,
+            (0, 0) => NOT_KEPT,
+            (0, n) if n == left_out.len() => AS_AN_ITEM,
+            (0, _) => SOME_AS_ITEMS,
+            (n, _) if n == left_out.len() => SKILL_NOT_KEPT,
+            _ => TOOL_AND_SKILL,
         };
         assert_eq!(*why, expected, "{tool}: {place}");
         for name in *left_out {
@@ -829,7 +817,7 @@ fn each_reworded_place_leaves_out_the_tools_it_names_and_nothing_flo2_core_serve
     let rows: BTreeSet<&str> = ADDED_ON_EVERY_WRITE_HERE.iter().map(|(a, _)| *a).collect();
     let listed: BTreeSet<&str> = ADDED_ON_EVERY_WRITE.iter().map(|(a, _)| *a).collect();
     assert_eq!(rows, listed);
-    for (_, _, why) in ADDED_TO_ONE_TOOL {
+    for (_, _, why) in NOT_TAKEN.iter().chain(ADDED_TO_ONE_TOOL) {
         assert!(!why.is_empty());
     }
 }

@@ -204,7 +204,7 @@ impl Compared {
             self.found.join("\n")
         );
         assert_eq!(self.differing, COUNT_WHAT_IS_DROPPED, "named as differing");
-        let counted = [("hub", 151), ("no gateway", 5), ("own machine", 5)];
+        let counted = [("hub", 163), ("no gateway", 6), ("own machine", 6)];
         assert_eq!(
             self.calls,
             BTreeMap::from(counted.map(|(run, n)| (run.to_string(), n)))
@@ -319,6 +319,7 @@ fn a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call() {
         ("graph_report", json!({"budget_chars": big})),
         ("closure_report", json!({})),
         ("loop_status", json!({"budget_chars": big})),
+        ("reasoning_report", json!({"budget_chars": big})),
     ] {
         for (member, wanted) in [
             (APART, vec![APART]),
@@ -341,6 +342,37 @@ fn a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call() {
     let (_, asked) = hub.ask("describe_schema", schema, &facts);
     assert_eq!(asked, Vec::<String>::new());
     assert_eq!(hub.folder.most_held.load(Ordering::SeqCst), 1);
+}
+
+/// A line of reasoning read back from every design of a hub keeps to the size asked for, as every read of a hub does, and
+/// each design's page holds whole claims and says where the rest begins.
+#[test]
+fn the_reasoning_of_every_design_keeps_to_the_size_asked_for() {
+    let hub = Hub::new();
+    let facts = hub.may_read(&VIEW);
+    let (whole, _) = hub.ask(
+        "reasoning_report",
+        json!({"budget_chars": 20_000_000}),
+        &facts,
+    );
+    let (held, _) = hub.ask("reasoning_report", json!({"budget_chars": 40_000}), &facts);
+    let (whole, held) = (&whole["by_design"], held);
+    assert!(held.to_string().chars().count() <= 40_000);
+    let mut cut = 0;
+    for (design, part) in held["by_design"].as_object().unwrap() {
+        let of = whole[design]["claims"].as_array().unwrap();
+        let shown = part["claims"].as_array().unwrap();
+        assert!(!shown.is_empty(), "{design}");
+        for (claim, whole) in shown.iter().zip(of) {
+            assert_eq!(claim["id"], whole["id"], "{design}");
+            assert_eq!(claim["why"], whole["why"], "{design}");
+        }
+        if shown.len() < of.len() {
+            assert_eq!(part["next_offset"], json!(shown.len()), "{design}");
+            cut += 1;
+        }
+    }
+    assert!(cut > 0, "a design's page was cut");
 }
 
 /// What one call read of another design is not there for the next, whichever way round they come: two callers who may read

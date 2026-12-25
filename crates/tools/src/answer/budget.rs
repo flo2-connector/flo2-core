@@ -570,8 +570,6 @@ pub(crate) fn bound_reply_sampling_only(
 /// fact:the-zero-rung-blanks-every-name-over-80-characters-so-a-reasoning-summary-reads-as-dots-2026-10-25).
 /// Lists give rows after that, as in [`bound_reply_sampling`].
 #[must_use]
-// Not called yet: carried from reflow2 for a tool of a later build.
-#[allow(dead_code)]
 pub(crate) fn bound_reply_sampling_floor(
     full: Value,
     budget: usize,

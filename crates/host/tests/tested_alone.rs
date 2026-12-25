@@ -370,6 +370,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::RecordPut",
             "graph::Rule",
             "graph::Scope",
+            "graph::StampOrigin",
+            "graph::Stamps",
             "graph::StopSignal",
             "graph::Stream",
             "graph::Value",

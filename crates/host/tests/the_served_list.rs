@@ -1,9 +1,10 @@
 //! The list a client is sent (build 6, step 6; interface 10, rule 3 and section 10; detailed design 11, "The tool
 //! list" and choice L2; requirement 1 of the checks).
 //!
-//! - It holds exactly the tools built, in reflow2's order: of the 74 kept tools captured in
+//! - It holds exactly the tools built, in reflow2's order: of the 75 kept tools captured in
 //!   `crates/tools/list.json`, every one the call path runs, and no other: 70 in build 6, 72 from build 7, step 6,
-//!   and all 74 from build 8, step 2, which builds `external_dependency` and `upstream_status`.
+//!   74 from build 8, step 2, which builds `external_dependency` and `upstream_status`, and 75 since
+//!   `reasoning_report`.
 //! - A hub's list is the plain list with `member` on every tool, and nothing else differs.
 //! - Listing reads no stored record: the counter at the storage boundary stands still while both forms are made into
 //!   the reply, on a design that holds records.
@@ -31,13 +32,13 @@ use store::{OpenMode, Place, Store};
 #[allow(dead_code)]
 mod captures;
 
-/// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-25 with the 74
+/// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-25 with the 75
 /// tools, each calling the program flo2-core (detailed design 11, "The tool list").
-const PLAIN_BYTES: usize = 295_225;
-const ON_A_HUB_BYTES: usize = 340_911;
+const PLAIN_BYTES: usize = 298_828;
+const ON_A_HUB_BYTES: usize = 345_131;
 
-/// The 74 kept tools, in reflow2's order, from the captured list.
-fn the_74() -> Vec<String> {
+/// The 75 kept tools, in reflow2's order, from the captured list.
+fn the_75() -> Vec<String> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tools/list.json");
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let file: Value = serde_json::from_str(&text).unwrap();
@@ -113,11 +114,11 @@ fn document() -> Value {
 fn the_list_holds_exactly_the_tools_built_in_reflow2s_order() {
     let program = Program::new(callpath::VERSION).expect("the call path");
     let listed = names(&serde_json::to_value(program.list_tools()).unwrap());
-    assert_eq!(listed, the_74());
+    assert_eq!(listed, the_75());
     assert_eq!(
         listed.len(),
-        74,
-        "all the kept tools, since build 8, step 2"
+        75,
+        "all the kept tools, `reasoning_report` among them since 2026-12-25"
     );
     for name in &listed {
         assert!(program.writes(name).is_some(), "the call path runs {name}");

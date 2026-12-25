@@ -503,7 +503,8 @@ or a tool), as reflow2 guards it in its graph. Built on 2026-12-09, with `add_de
 
 Under interface 10's rule 7 the words name no tool flo2-core does not keep or does not serve yet: where reflow2
 says to call `add_contributor`, they say to record the person as a contributor first; the refusal of a step's
-second conclusion no longer names `add_inference`, nor a failed route's `reasoning_report`; `add_decision`'s
+second conclusion no longer names `add_inference` (a failed route's names
+`reasoning_report` again since that tool is served, 2026-12-25); `add_decision`'s
 landing hint names `ask_question` once it is served; a link type is offered with the served tools that draw it.
 `review_relations` writes a link to another design's record unchecked (K5). What a write newly refutes is asked of
 `checks` by its handler, not here. `add_decision` makes every check before any write; a refused call writes
@@ -584,7 +585,7 @@ decided:
   reply can say it still stands; sent empty it is taken off. It is not declared by the schema, whose files are reflow2's,
   so `graph` names it as undeclared and keeps it.
 - A finding's `steps` are checked by the handler in `tools` (detailed design 10, S4) against the fourteen kept
-  skills and the 74 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
+  skills and the 75 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
   pointer to `list_skills`, which is not kept (rule 7).
 
 **A statistical test in one block** (`add_verification`'s `hypothesis_block`, since 2026-12-25; from reflow2 0.105.0's
@@ -1013,20 +1014,20 @@ The same day he had the rest swept in one change, with a check that reads for ev
 refused, and the three refusals say plainly that flo2-core does not close an increment without its arrival yet,
 where reflow2 names `close_increment`. The refusals of a person or an agent a write cannot be credited to name only
 the request's `_meta` keys, not reflow2's `writes_for` tool. A `source` on a record in a line of reasoning says to
-draw DOCUMENTS with `create_edge`, without `documents` or `reasoning_report`; a replaced requirement's satisfiers
-are drawn the same way, without `satisfies`; and the capability hint says to wire SATISFIES. The hints of the
-requirement, capability and constraint units name `detect_gaps` and `loop_status`, so, like `link_artifact`'s, they
-are given only once every tool they name is served. Three places wait for a kept tool to be served before reflow2's
-words naming it come back: the note on an accepted decision whose name still reads open (`what_next`,
-`replace_text`), the words when a null would unset a check's status (`set_verification_status`), and the import's
-notes (`create_nodes`, `delete_edge`); the check fails once one is served, until its words are back. The words on a
-check's status came back on 2026-12-10, when `set_verification_status` was served, the import's offer to write the
-edits with `create_nodes` on 2026-12-11, when it was, the import's pointer to `delete_edge` for a link from a
-record to itself later that day, when it was, and the note's offer to rename the decision with `replace_text` the
-same day, when it was; the note waits now for `what_next` alone. Whether a call can give the owner's word, which
-`add_decision`'s hint reads, moved into `common/owners_word.rs` that day, where `replace_text`'s hint reads it too.
-The three refusals of a closing status are reflow2's words again, naming `close_increment`, since 2026-12-16, when
-it was served.
+draw DOCUMENTS with `create_edge`, without `documents` (that `reasoning_report` lists it as uncited until then is
+said again since 2026-12-25); a replaced requirement's satisfiers are drawn the same way, without `satisfies`; and
+the capability hint says to wire SATISFIES. The hints of the requirement, capability and constraint units name
+`detect_gaps` and `loop_status`, so, like `link_artifact`'s, they are given only once every tool they name is
+served. Three places wait for a kept tool to be served before reflow2's words naming it come back: the note on an
+accepted decision whose name still reads open (`what_next`, `replace_text`), the words when a null would unset a
+check's status (`set_verification_status`), and the import's notes (`create_nodes`, `delete_edge`); the check fails
+once one is served, until its words are back. The words on a check's status came back on 2026-12-10, when
+`set_verification_status` was served, the import's offer to write the edits with `create_nodes` on 2026-12-11, when
+it was, the import's pointer to `delete_edge` for a link from a record to itself later that day, when it was, and
+the note's offer to rename the decision with `replace_text` the same day, when it was; the note waits now for
+`what_next` alone. Whether a call can give the owner's word, which `add_decision`'s hint reads, moved into
+`common/owners_word.rs` that day, where `replace_text`'s hint reads it too. The three refusals of a closing status
+are reflow2's words again, naming `close_increment`, since 2026-12-16, when it was served.
 
 The question tools, built on 2026-12-11, follow the same rule. `ask_question`'s refusal of a question in other words
 says to withdraw the old one without naming `withdraw_question`, which is not kept. Where reflow2 says to draw

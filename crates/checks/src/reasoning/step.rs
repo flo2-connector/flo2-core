@@ -207,6 +207,7 @@ impl Evaluation<'_, '_> {
         reading.premises.push(PremiseReading {
             node_type: self.of.type_of(&premise.id)?,
             id: premise.id,
+            name: None,
             truth: read.truth,
             why: read.why,
             role: premise.assumed.then_some("assumed"),

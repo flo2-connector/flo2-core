@@ -131,14 +131,31 @@ pub(super) fn grade(properties: &Properties) -> Option<String> {
 /// Whether a source file checks what it documents: a checksum pins the version, somebody read it, and its grade is
 /// not one of D to F or 4 to 6.
 pub(super) fn is_a_pinned_source(file: &Properties) -> bool {
-    let first = |key: &str| {
-        text(file, key)
-            .and_then(|s| s.trim().chars().next())
+    text(file, "checksum").is_some_and(|c| !c.is_empty())
+        && !is_not_read(file)
+        && too_weakly_graded(file).is_none()
+}
+
+/// Why the grade of a source is too weak for it to check what it documents: its reliability is D to F, or its credibility
+/// 4 to 6. None for one with a better grade, or with none.
+pub(super) fn too_weakly_graded(file: &Properties) -> Option<String> {
+    let said = |key: &str| text(file, key).map(str::trim);
+    let (reliability, credibility) = (said("source_reliability"), said("information_credibility"));
+    let first = |of: Option<&str>| {
+        of.and_then(|s| s.chars().next())
             .map(|c| c.to_ascii_uppercase())
     };
-    let weak = matches!(first("source_reliability"), Some('D' | 'E' | 'F'))
-        || matches!(first("information_credibility"), Some('4' | '5' | '6'));
-    text(file, "checksum").is_some_and(|c| !c.is_empty()) && !is_not_read(file) && !weak
+    let is_weak = matches!(first(reliability), Some('D' | 'E' | 'F'))
+        || matches!(first(credibility), Some('4' | '5' | '6'));
+    let mut grade: Vec<String> = Vec::new();
+    grade.extend(reliability.map(|r| format!("source reliability {r}")));
+    grade.extend(credibility.map(|c| format!("information credibility {c}")));
+    is_weak.then(|| {
+        format!(
+            "graded {}: too weak to check a citation against, so what it documents reads no stronger than unverified",
+            grade.join(", ")
+        )
+    })
 }
 
 /// Whether the source is named and nobody read it.

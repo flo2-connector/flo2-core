@@ -105,7 +105,7 @@ def without_added(reply, added):
 
 
 OTHER_CALL = "loop_status with a larger `time_budget_ms` (no other call computes it)"
-SECTION_CALLS = {"confirmation_ledger": OTHER_CALL, "reasoning_report": OTHER_CALL, "detect_defects": OTHER_CALL}
+SECTION_CALLS = {"confirmation_ledger": OTHER_CALL, "detect_defects": OTHER_CALL}
 
 # reflow2's blocks on other designs, each of whose findings it appends to `next`.
 OTHER_DESIGNS = ["received_waiting", "cross_design_links", "members_unlinked", "upstream_moved"]

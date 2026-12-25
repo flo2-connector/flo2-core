@@ -40,6 +40,11 @@ pub(super) fn concedes(l: &Link) -> bool {
     text(&l.properties, "alignment") == Some("conceding")
 }
 
+/// Whether a CONTRADICTS link corroborates what it points at.
+pub(super) fn supports(l: &Link) -> bool {
+    text(&l.properties, "alignment") == Some("supporting")
+}
+
 /// How an objection of this truth stands, nothing else counted.
 fn standing_of(truth: Truth) -> &'static str {
     match truth {

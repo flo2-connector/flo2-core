@@ -31,7 +31,8 @@ pub(crate) type ByLocation = HashMap<String, Vec<String>>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckRecord {
     pub id: String,
-    location: Option<String>,
+    /// Where to open it, as the record says.
+    pub location: Option<String>,
     /// Whether a checksum pins the version that was kept.
     pub pinned: bool,
     drifted: bool,
