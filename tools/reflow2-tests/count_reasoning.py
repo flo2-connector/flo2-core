@@ -121,8 +121,7 @@ def main():
         seen = set()
         for holder, name, value in told(answer):
             if isinstance(value, (str, int)):
-                value = str(value)
-                seen.add((f"{holder}.{name}", value))
+                seen.add((f"{holder}.{name}", str(value)))
                 if name == "note" and holder in ("inference_reading", "support"):
                     seen.update(("note", words) for words in NOTES if words in value)
             if holder in ("inference_reading", "support") and name in WARNINGS and value:
