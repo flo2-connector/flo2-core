@@ -2047,6 +2047,11 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `walk.rs`, `what_if.rs` | how far the change reaches, round by round, and the objections it brings back; the design as it reads with some records lost | `inference.rs` `inference_walk_full`, `walk_read`, `without_dropped` |
 | `impact.rs` | what it does to each step reached and leaves its claim with | `inference.rs` `InferenceImpact` |
 | `reason_lost.rs`, `whole.rs` | the reasons to exist and the arguments it costs; what is read off a whole design once for its commit | `reason_to_exist.rs` |
+| `ground_up.rs` | every step of a design, read once, and the passes over all of them | new here |
+| `debt.rs`, `owed.rs` | what the reasoning still owes, as `loop_status` serves it, and the lines it says of it; how each part is worked out | `reasoning.rs` `ReasoningDebt`, `reasoning_debt_computed`; `report.rs` `loop_status` |
+| `not_as_stated.rs`, `findings.rs` | the finding that reasoning is not as stated; those of a status that claims too much and of steps nobody confirmed | `inference.rs` `assumptions`, `generalizations_that_do_not_hold`; `equivalence.rs` `circular_steps`; `detect.rs` |
+| `single_points.rs` | the records every line of a claim rests on | `inference.rs` `reasoning_single_points`; `heal.rs` |
+| `delivered.rs` | what delivers a requirement and in which way, and what that comes down to | `report.rs` `requirement_delivered_by`; `awaiting.rs` |
 
 **The two differences.** A requirement that a step rests on as delivered reads by this module's own rule ("What a
 link covers"): one delivered in part, or not said to be delivered, is unknown and names what it waits on, where
@@ -2092,9 +2097,9 @@ read of every step. A table's lock is never held while anything is worked out. T
 is read with records counted as lost, are kept by the one asker. A design whose count of steps is zero is asked for
 none.
 
-**Not here yet**, and no stand-in answers for it: what a line of reasoning owes, its findings,
-`reasoning_report`, `add_inference`, and writing a statistical test. A premise that stands for a record of another
-design is unknown and says that no other design is read here.
+**Not here yet**, and no stand-in answers for it: `reasoning_report`, `add_inference`, and writing a statistical
+test. What a whole design owes and its findings are here as values, and no reply gives them yet. A premise that
+stands for a record of another design is unknown and says that no other design is read here.
 
 **What a change does to it.** `Reasoning::change` answers what happens to the lines of reasoning when the records
 handed in no longer hold, which is the question to ask before an edit (2026-12-24, half of the second step). It
@@ -2186,6 +2191,58 @@ foundations, 712 proof statuses, 540 statements, 83 sentences on foundations and
 reasons to exist, eight checks' conditions, and 11 arguments for a link. It names the 28 parts, of 19 records, that
 differ: 20 by the rule of delivery, six by a withdrawn step, two that stand for a record of another design. No
 captured answer holds what a write turned refuted; its tests carry the cases of reflow2's own server tests.
+
+#### What a whole design owes on its reasoning
+
+What is asked of all the reasoning at once, as values that no reply gives yet (the third of the nine steps):
+
+- `Reasoning::debt` is what `loop_status` serves as `reasoning`: how many steps nobody has confirmed, premises
+  nobody cited, claims shown and not proven, places where the reasoning is not as it says it is, and what has lost
+  its reason, each with the first twenty ids. `ReasoningDebt::next` gives the lines said of it. A design with no
+  step that stands has no debt, which is not a debt of nothing.
+- `conclusion_does_not_follow`, `unconfirmed_reasoning` and `reasoning_not_as_stated` give the findings of those
+  names. They are not in `gaps::ALL`: the next step puts them there.
+- `single_points` gives each record that every line of a claim rests on, as the defect `single_point_of_failure`,
+  and `is_no_defect` says which contradictions are the reasoning at work: an objection that is answered or conceded,
+  that refutes, or that stands with its reason given. The checks for defects do not ask either yet.
+- `delivered` says what delivers a requirement, by which way: functions, steps or pieces. The way is told because
+  what a report says of a function, that it is built and checked, is not true of a step.
+  `delivered_and_awaiting_word` lists the delivered requirements still `proposed`, and `comes_down_to` the functions
+  and the checks beneath a delivery, through its steps and pieces, which is where a report must ask what the checks
+  did not show.
+
+**One pass, not a walk from each claim.** reflow2 walks down from every claim for most of these. Here each step is
+read once, with what it concludes and takes up, and what lies far beneath a claim is found for all claims together:
+up from the unconfirmed steps to all that rests on one, up from what another design withdrew, over the recorded
+equivalences once to number the classes they make. The debt and the finding of what is not as stated are made of one
+reading, kept for the commit.
+
+What is still walked is walked for few: down from each step that discharges an assumption, from both ends of a
+stated independence, and from each step that generalizes. For the single points a claim must be read again with a
+record lost to know that it falls. Each record that the lines of some claim share is lost once, and every claim that
+shares it is read then, so that what lies beneath them is read once for the record and not once for each claim.
+
+**What it costs.** Timed in a release build with the machine to itself, on RocksDB, for the debt and the three
+findings together: a chain of 500 steps takes 0.16 seconds, of 1,000 steps 0.35, and of 2,000 steps 0.75, and the
+same where every claim says it is met. Nearly all of it is the rule of the 64 levels: a claim past them is worked
+out over all of them again. With a second line to every claim, 4,000 steps, it is 1.3 seconds. The made-up design of
+`load.py reasoning`, with its long chain and its circles, takes 0.86. The dearest are a design of 2,000 steps each
+of which generalizes over a variable, 3.0 seconds, and one of 2,000 each of which states an independence, 5.9, since
+each of those is a walk of its own. The single points take under a millisecond where no claim has two lines, and 1.2
+seconds on 2,000 steps in ladders 60 rungs high, in which every claim has two lines and shares all that lies beneath
+it. No test times anything: the reads are counted, on 80 and 400 steps, and grow with the chain. A design with no
+step is asked for nothing at all.
+
+**Where the two differences show.** A withdrawn step, premise, claim or check, and a requirement marked `dropped`,
+are in no count and no list. A design whose every step was withdrawn has no debt. A claim that only a withdrawn step
+concluded is a premise nobody cited.
+
+**Its checks.** `a_whole_design_owes_what_reflow2_said_it_did` holds it to what reflow2 answered on the 133 designs:
+126 debts field for field and their 162 lines, 197 findings, 253 contradictions left as defects and four single
+points, each whole with its id, how many requirements are delivered, and which is the first that is not. It names
+the 38 parts, in six designs, that differ: 18 by the rule of delivery, 14 by what is withdrawn or dropped, two by
+both, and four by the bound of 64 levels. That the passes find what each record says of itself when it is read alone
+is held on the same designs.
 
 ### As built, build 5 of 8
 
