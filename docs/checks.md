@@ -837,7 +837,7 @@ was of words, for the 66 tools kept then.
 
 | Sorted | Tests | What holds it |
 |---|---|---|
-| Covered | 688 | 501 by recorded calls, the rest by a test of flo2-core |
+| Covered | 688 | 499 by recorded calls, the rest by a test of flo2-core |
 | A named difference | 372 | the row of interface 10, section 8, or the document that names it. Most ask a tool that is not kept |
 | Not covered | 2 | neither asserts anything a client sees: one is of a build of reflow2 with no storage on disk, one is a measurement that is not run with the others |
 
