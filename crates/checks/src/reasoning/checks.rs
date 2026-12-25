@@ -67,7 +67,11 @@ impl Evaluation<'_, '_> {
     }
 
     /// The claims that constrain the check and belong to a line of reasoning, each as it reads now.
-    fn conditions(&mut self, id: &str, depth: usize) -> Result<Vec<ConditionReading>, ChecksError> {
+    pub(super) fn conditions(
+        &mut self,
+        id: &str,
+        depth: usize,
+    ) -> Result<Vec<ConditionReading>, ChecksError> {
         let from = self.of.into(id, link::CONSTRAINS)?;
         let ids: BTreeSet<String> = from.into_iter().map(|l| l.from).collect();
         let mut out = Vec::new();

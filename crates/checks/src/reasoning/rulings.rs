@@ -8,7 +8,7 @@
 //! Drawn from reflow2 0.105.0's `inference_ruling.rs` (`is_result`, `approvers_of`, `rulings_on`, `ruling_roots`,
 //! `held_beneath`, `hypotheses_of`, `ruling_state`, `ruling_of_result`, `ruling_on_hypothesis`), with its words. What
 //! differs is the second named difference of this unit: a decision or a result an accepted decision has withdrawn
-//! rules on nothing. What a change takes the force of is not here yet.
+//! rules on nothing. What a change takes the force of is in [`super::change`].
 
 use std::collections::{BTreeSet, VecDeque};
 use std::rc::Rc;
@@ -60,7 +60,12 @@ impl Evaluation<'_, '_> {
     }
 
     /// Whether the decision's ruling on the result is in force.
-    fn ruled(&mut self, decision: &str, result: &str, depth: usize) -> Result<Ruled, ChecksError> {
+    pub(super) fn ruled(
+        &mut self,
+        decision: &str,
+        result: &str,
+        depth: usize,
+    ) -> Result<Ruled, ChecksError> {
         // By its status, not by its reading: a decision a chain concludes reads as the chain whatever its status, and
         // a ruling is its owner's word.
         if let Some(why) = self.of.not_accepted(decision)? {

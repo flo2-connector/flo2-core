@@ -95,6 +95,7 @@ pub(super) struct Known {
     numbers: Mutex<HashMap<String, u32>>,
     pub(super) tables: Arc<Tables>,
     pub(super) discharged: OnceLock<BTreeMap<String, Vec<String>>>,
+    pub(super) whole: super::whole::Whole,
 }
 
 impl Known {

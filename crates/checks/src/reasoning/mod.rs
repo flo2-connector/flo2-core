@@ -17,6 +17,7 @@
 //! - all that one record says of its part in a line of reasoning ([`Reasoning::record_reading`]), and what the argument
 //!   for a link reads ([`Reasoning::argument_for`]);
 //! - what a write turned refuted ([`Reasoning::watch_refutations`], [`Reasoning::refuted_since`]).
+//! - what a change to some records does to all of it ([`Reasoning::change`]).
 //!
 //! The parts, each saying what it is drawn from in reflow2 0.105.0: the values and the rules ([`rules`]), what a claim
 //! holds under ([`lines`]), what a reading says ([`reading`]), what a record's properties say ([`says`]), the
@@ -25,24 +26,26 @@
 //! [`periods`]), and what stands against either ([`objections`], [`rulings`]). What one record says ([`one_record`]) has
 //! its parts too: the walks to the ground ([`beneath`]), foundations, proof status, statements, failed routes, reasons to
 //! exist and tests ([`foundations`], [`proof`], [`statement`], [`failed_route`], [`reason_to_exist`], [`tested`]).
-//! [`argued`] reads a link's argument, and [`refuted`] what a write turned refuted.
+//! [`argued`] reads a link's argument, and [`refuted`] what a write turned refuted. So has what a change does
+//! ([`change`], [`walk`], [`what_if`], [`impact`], [`reason_lost`], [`whole`]).
 //!
 //! Two differences from reflow2 are the owner's. A requirement that a step rests on as delivered reads by this
 //! program's own rule of delivery, so that a part is never taken for the whole. And what an accepted decision has
 //! withdrawn counts nowhere: a step, an objection, a reply, a ruling.
 //!
-//! Not here yet, and nothing stands in for any of it: the walk a change makes through a line of reasoning, and the
-//! findings on it. A premise that stands for a record
-//! of another design reads unknown and says so. No report, gap, defect or reply asks this unit yet; a test holds the
-//! list of those that do, which is empty.
+//! Not here yet, and nothing stands in for it: the findings on a line of reasoning. A premise that stands for a record of
+//! another design reads unknown and says so. No report, gap, defect or reply asks this unit yet; a test holds the list
+//! of those that do, which is empty.
 
 mod argued;
 mod beneath;
+pub(crate) mod change;
 mod checks;
 mod circular;
 mod failed_route;
 mod foundations;
 mod gates;
+mod impact;
 mod independence;
 mod intent;
 mod lines;
@@ -55,6 +58,7 @@ mod own;
 mod periods;
 mod proof;
 mod reading;
+mod reason_lost;
 mod reason_to_exist;
 mod refuted;
 pub(crate) mod rules;
@@ -67,6 +71,9 @@ mod tested;
 #[cfg(test)]
 mod tests;
 mod truth;
+mod walk;
+mod what_if;
+mod whole;
 
 use std::collections::BTreeSet;
 

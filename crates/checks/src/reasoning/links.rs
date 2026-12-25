@@ -47,7 +47,7 @@ pub(crate) struct Reasoning<'a> {
     pub(super) outside: &'a dyn Outside,
     pub(super) known: Arc<Known>,
     /// Whether the design may hold a step at all.
-    has_steps: bool,
+    pub(super) has_steps: bool,
     records: RefCell<HashMap<String, Option<Rc<Record>>>>,
     links: RefCell<LinksRead>,
     /// The steps that conclude each record and the premises of each step, of those asked about.
