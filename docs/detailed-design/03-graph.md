@@ -35,6 +35,7 @@ feature; added 2026-12-16).
 | `layout.rs` | the key spaces, and how a record, a link, an index entry and a list of changes become keys and values (choice G1) |
 | `open.rs` | an open design: opening, the design's identity, the schema version check (choice G4), the current view |
 | `view.rs` | a read view: every read ask of interface 3, the read counter, the stop signal |
+| `beside.rs` | what a call puts beside a view or a batch, for a module that reads through it: a value `graph` neither looks at nor keeps (interface 3, section 3; added 2026-12-25) |
 | `held.rs` | the records and links of a design held in memory, decoded, for a view told that nearly all of them will be asked for, and carried to the view of the next commit; and the one room all open designs share for it (section 6; added 2026-12-23) |
 | `batch.rs` | a write batch: the writes made so far, marks, reading through the batch, commit and discard |
 | `writer.rs` | the write asks a kind makes of a batch, and what takes a kind's rules, as traits (interfaces 3 and 4; added 2026-12-23) |

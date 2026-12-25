@@ -43,6 +43,7 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use crate::beside::Beside;
 use crate::changes::{CommitView, ConsumerId, DerivedState, ListsAfter};
 use crate::checks::{Held, check_id};
 use crate::layout::Layout;
@@ -88,6 +89,7 @@ pub struct StandInReader {
     stop: StopSignal,
     /// The ask at which the stop signal is raised, counted from 1; 0 when no ask raises it.
     stop_from: AtomicU64,
+    beside: Option<Beside>,
 }
 
 /// What a stand-in reader holds of a design.
@@ -114,6 +116,7 @@ impl Default for StandInReader {
             counter: ReadCounter::new(),
             stop: StopSignal::new(),
             stop_from: AtomicU64::new(0),
+            beside: None,
         }
     }
 }
@@ -246,7 +249,16 @@ impl StandInReader {
         }
     }
 
-    /// The same design, commit, derived state and counter, with a stop signal of its own that nothing raises yet.
+    /// A copy of this reader with `beside` put beside it, as a view with something beside it.
+    pub fn with_beside(&self, beside: Beside) -> Self {
+        StandInReader {
+            beside: Some(beside),
+            ..self.copy()
+        }
+    }
+
+    /// The same design, commit, derived state and counter, and what is beside it, with a stop signal of its own that
+    /// nothing raises yet.
     fn copy(&self) -> Self {
         StandInReader {
             held: Arc::clone(&self.held),
@@ -259,6 +271,7 @@ impl StandInReader {
             counter: self.counter.clone(),
             stop: StopSignal::new(),
             stop_from: AtomicU64::new(0),
+            beside: self.beside.clone(),
         }
     }
 
@@ -559,6 +572,10 @@ impl Reader for StandInReader {
 
     fn is_stopped(&self) -> bool {
         self.stop.is_raised()
+    }
+
+    fn beside(&self) -> Option<&Beside> {
+        self.beside.as_ref()
     }
 }
 

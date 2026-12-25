@@ -375,6 +375,7 @@ impl Program {
             refused_before: counts.refused(),
             stands_alone: stands_alone(connection),
             carried: None,
+            beside: None,
         })
     }
 
@@ -452,7 +453,12 @@ impl Program {
             refused_before: _,
             stands_alone,
             carried,
+            beside,
         } = ready;
+        let on = On {
+            design,
+            beside: beside.as_ref(),
+        };
         session.seat = facts.seat.clone();
         // This session's own seat, made once for the connection, as reflow2 makes one for each session; none where
         // each call stands alone.
@@ -489,7 +495,7 @@ impl Program {
         };
         let check_only = general.check_only;
         let carried = carried.as_deref();
-        let ran = run_the_handler(design, tool, &given, carried, facts, check_only, trace);
+        let ran = run_the_handler(on, tool, &given, carried, facts, check_only, trace);
         let (answer, wrote) = match ran {
             Ok(answered) => answered,
             Err(answer) => return (answer, Vec::new()),
@@ -510,7 +516,7 @@ impl Program {
         };
         let answer = if writes && self.keeps(StepFour::Increment) {
             let said = &general.working_on;
-            the_increment(design, tool, answer, &wrote, said, facts, trace)
+            the_increment(on, tool, answer, &wrote, said, facts, trace)
         } else {
             answer
         };
@@ -689,12 +695,36 @@ fn check_the_far_ends(
     }
 }
 
+/// The open design a call runs on, and what was read of other designs for it before it ran, when its reasoning rests on
+/// any.
+#[derive(Clone, Copy)]
+struct On<'a> {
+    design: &'a OpenDesign,
+    beside: Option<&'a graph::Beside>,
+}
+
+impl On<'_> {
+    /// The design as it stands, with what was read of others beside it.
+    fn view(&self) -> graph::View {
+        view_with(self.design, self.beside)
+    }
+}
+
+/// The design as it stands, with `beside` beside it where anything was read for it.
+pub(crate) fn view_with(design: &OpenDesign, beside: Option<&graph::Beside>) -> graph::View {
+    let view = design.design().view();
+    match beside {
+        Some(beside) => view.with_beside(beside.clone()),
+        None => view,
+    }
+}
+
 /// Stages 5 to 7: a view or a batch, the handler, then the credit and the commit, or the discard. A check-only call
 /// is always discarded (interface 7, rule 5). With the answer comes what a write changed, for stage 12: the list of
 /// changes of its commit, nothing for a discard or a read, and "not read" for an import, whose commit is
 /// `exchange`'s own.
 fn run_the_handler(
-    design: &OpenDesign,
+    on: On<'_>,
     tool: &Tool,
     given: &Given<'_>,
     carried: Option<&hub::walk::Carried>,
@@ -704,34 +734,32 @@ fn run_the_handler(
 ) -> Result<(Answer, Wrote), Answered> {
     let name = tool.entry.name.as_str();
     match tool.handler {
-        Handler::Reads(handler) => Ok(a_read(design, facts, trace, |view| handler(given, view))),
-        Handler::Writes(handler) => a_write(design, name, facts, check_only, trace, |batch| {
+        Handler::Reads(handler) => Ok(a_read(on, facts, trace, |view| handler(given, view))),
+        Handler::Writes(handler) => a_write(on, name, facts, check_only, trace, |batch| {
             handler(given, batch)
         }),
         // A change's walk is handed what it was carried into, found before it ran (build 8, step 4).
-        Handler::ReadsCarried(handler) => Ok(a_read(design, facts, trace, |view| {
+        Handler::ReadsCarried(handler) => Ok(a_read(on, facts, trace, |view| {
             handler(given, view, carried)
         })),
         // The tools of `hub` are handed the call's finder beside the view or the batch, and no other tool is
         // (interface 7, section 3; build 8, step 1).
-        Handler::ReadsAcross(handler) => Ok(a_read(design, facts, trace, |view| {
+        Handler::ReadsAcross(handler) => Ok(a_read(on, facts, trace, |view| {
             handler(given, view, &facts.others())
         })),
-        Handler::WritesAcross(handler) => {
-            a_write(design, name, facts, check_only, trace, |batch| {
-                handler(given, batch, &facts.others())
-            })
-        }
+        Handler::WritesAcross(handler) => a_write(on, name, facts, check_only, trace, |batch| {
+            handler(given, batch, &facts.others())
+        }),
         // An import opens its own batch, in `exchange`, and commits or lets it go there. It credits nobody
         // (detailed design 8, choice X1). The call's stop signal goes with it, and `exchange` puts it around that
         // batch and the view it writes over: stopped before its commit, an import or a check writes nothing and
         // ends as "stopped" (interface 9, rule 7).
         Handler::Imports(handler) => {
             trace.ran(6);
-            match measured(design, trace, || {
+            match measured(on.design, trace, || {
                 handler(
                     given,
-                    design.design(),
+                    on.design.design(),
                     writer_facts(facts),
                     facts.stop.signal(),
                 )
@@ -747,7 +775,7 @@ fn run_the_handler(
 
 /// Stages 5 and 6 of a tool that reads: a view, and the handler run on it.
 fn a_read(
-    design: &OpenDesign,
+    on: On<'_>,
     facts: &CallFacts,
     trace: &mut Trace,
     handler: impl FnOnce(&graph::View) -> Answer,
@@ -755,15 +783,18 @@ fn a_read(
     trace.ran(5);
     // The call's stop signal around its view: once raised, the next pull on any of its streams ends as
     // "stopped" (interface 9, rule 7).
-    let view = design.design().view().with_stop(facts.stop.signal());
+    let view = on.view().with_stop(facts.stop.signal());
     trace.ran(6);
-    (measured(design, trace, || handler(&view)), Wrote::Nothing)
+    (
+        measured(on.design, trace, || handler(&view)),
+        Wrote::Nothing,
+    )
 }
 
 /// Stages 5 to 7 of a tool that writes: a batch, the handler run on it, then the credit and the commit, or the
 /// discard.
 fn a_write(
-    design: &OpenDesign,
+    on: On<'_>,
     name: &str,
     facts: &CallFacts,
     check_only: bool,
@@ -771,15 +802,18 @@ fn a_write(
     handler: impl FnOnce(&mut graph::Batch) -> Answer,
 ) -> Result<(Answer, Wrote), Answered> {
     trace.ran(5);
-    let mut batch = match design.design().batch(WRITE_WAIT, writer_facts(facts)) {
+    let mut batch = match on.design.design().batch(WRITE_WAIT, writer_facts(facts)) {
         Ok(batch) => batch,
         Err(e @ graph::GraphError::Busy { .. }) => return Err(busy(name, &e)),
         Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
     };
     // And around its batch, and the view the batch writes over (interface 9, rule 7).
     batch.set_stop(facts.stop.signal());
+    if let Some(beside) = on.beside {
+        batch.set_beside(beside.clone());
+    }
     trace.ran(6);
-    let answer = measured(design, trace, || handler(&mut batch));
+    let answer = measured(on.design, trace, || handler(&mut batch));
     trace.ran(7);
     // A call stopped before its commit writes nothing: the client has cancelled it or gone, and is not
     // there to be told what a commit made (interface 9, section 8).
@@ -872,7 +906,7 @@ fn records_in(wrote: &Wrote) -> u64 {
 /// `with_no_module`, read within the bound on what a call reads outside its handler (2026-12-18). No write fails
 /// here: a reading that fails is said in its field.
 fn the_increment(
-    design: &OpenDesign,
+    on: On<'_>,
     tool: &Tool,
     answer: Answer,
     wrote: &Wrote,
@@ -884,18 +918,18 @@ fn the_increment(
         return answer;
     };
     trace.ran(12);
-    let before = store_reads(design);
-    let field = facts.increments.on_design(&design.id(), |held| {
-        let view = design.design().view();
+    let before = store_reads(on.design);
+    let field = facts.increments.on_design(&on.design.id(), |held| {
+        let view = on.view();
         tools::increment::after_a_write(&view, &tool.entry.name, wrote, said, held)
     });
-    trace.increment_reads += store_reads(design).saturating_sub(before);
+    trace.increment_reads += store_reads(on.design).saturating_sub(before);
     if let Some(field) = field {
         reply.insert(tools::increment::FIELD.into(), Value::Object(field));
     }
     // What the write left unanswered, read within an allowance of its own and counted apart, by what it took.
     let (left, took) = {
-        let view = design.design().view();
+        let view = on.view();
         tools::left_unanswered::after_a_write(&view, wrote)
     };
     trace.left_unanswered_reads += took;
@@ -905,7 +939,7 @@ fn the_increment(
     // A function the write left with no module delivering it, read within the bound on what a call reads outside
     // its handler, and not apart.
     let with_no_module = {
-        let view = design.design().view();
+        let view = on.view();
         tools::with_no_module::after_a_write(&view, wrote)
     };
     if let Some(with_no_module) = with_no_module {
@@ -979,6 +1013,9 @@ pub(crate) struct Checked {
     /// On a call through a hub, for the one tool whose walk goes on into its other designs: the walk of this design and
     /// what it was carried into (`aim.rs`).
     pub(crate) carried: Option<std::sync::Arc<hub::walk::Carried>>,
+    /// What the design's reasoning rests on in other designs, read before the call runs (`aim.rs`): put beside each view
+    /// and batch the call reads through, and gone with the call.
+    pub(crate) beside: Option<graph::Beside>,
 }
 
 impl Checked {
@@ -987,6 +1024,16 @@ impl Checked {
         self.session.read_only = true;
         self.files = Files::ReadOnly;
         self
+    }
+
+    /// The same call, with what its walk was carried into.
+    pub(crate) fn carrying(self, carried: Option<std::sync::Arc<hub::walk::Carried>>) -> Self {
+        Self { carried, ..self }
+    }
+
+    /// The name of the tool.
+    pub(crate) fn tool_name(&self) -> &'static str {
+        &self.tool.entry.name
     }
 
     /// When the call arrived.

@@ -10,7 +10,7 @@ use serde_json::{Value as Json, json};
 use super::captured::{apart, captured, design, in_our_words};
 
 /// The records whose reading differs from reflow2's, by design and id, under why. Each must differ.
-const DIFFER: [(&str, &[&str]); 3] = [
+const DIFFER: [(&str, &[&str]); 2] = [
     (
         "a requirement read as delivered reads by this program's rule: a function that covers a part of it, covers it \
          on a plan, or does not say how much, does not make the whole of it delivered",
@@ -33,13 +33,6 @@ const DIFFER: [(&str, &[&str]); 3] = [
     (
         "a step an accepted decision has withdrawn concludes nothing: the claim reads as if it were not there",
         &["withdrawn_and_replaced | inf:above-withdrawn"],
-    ),
-    (
-        "a record of another design is not read yet, and the words that say so are this program's own",
-        &[
-            "premises_from_elsewhere | inf:mill-open",
-            "premises_from_elsewhere | req:flour-by-friday",
-        ],
     ),
 ];
 

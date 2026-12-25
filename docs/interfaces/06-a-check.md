@@ -88,6 +88,21 @@ is the stand-in each of `graph` and `views` ships for tests, with no store and n
 |---|---|---|
 | A shared result | which one | the result, worked out on first ask from the view and kept for the rest of the run; or read from `views` when it is one the design keeps current |
 
+### Asked of `checks` for another design (added 2026-12-25)
+
+A step may rest on a record of another design, by a reference to it. `checks` opens no design and does not use `hub`.
+It says which references to read, reads a record for another design's sake, and finds what was read beside the view it
+is handed (interface 3, section 3). `hub` asks both, through `tools`
+([interface 8](08-find-a-design-by-its-id.md), section 3, "What a design's reasoning rests on elsewhere").
+
+| Ask | Given | Answer |
+|---|---|---|
+| Which references does its reasoning rest on | a read view, and the kept results of it; what `kinds` says of the references a design keeps | each reference that is a premise of a step, what a step concludes, or either end of a contradiction: its id here, the other design's id and the record's id there |
+| What do these records read, for a reference to them in another design | a read view of the design that holds them, and the kept results of it; its id; the records' ids | one reading each: whether it was read, is no longer there (stale) or could not be read (unreachable); holds, fails or unknown, and why; how far it is shown there; and what it holds only under there, each marked with the design |
+
+A reference none of the readings covers is unknown, and never holds. Where a call was handed readings, what is worked out
+from them is kept with them and not with the view.
+
 ### Asked of `checks` by a handler
 
 | Ask | Given | Answer |
@@ -294,6 +309,7 @@ is written out whole, and only the parts `tools` or a test names are here.
 | For `loop_status`: what the loop owes, its five sections, and why it could not be given | `checks::reports::loop_status::loop_status_for`, `checks::reports::loop_status::LoopStatus`, `checks::reports::loop_status::LoopStatusError`, `checks::reports::loop_status::LoopScope`, `checks::reports::loop_status::LoopSection`, `checks::reports::loop_status::LOOP_SECTIONS`, `checks::reports::loop_status::GapOnOwnedGround`, `checks::reports::loop_status::QuestionPutTo` |
 | For `loop_status` and `graph_report`: the digest of the design's checks, the open increments, and the reader's lens; and the sentence on the lens `get_skill` gives beside a skill's text (since build 6, step 3) | `checks::reports::loop_status::digest`, `checks::reports::loop_status::attention_ids`, `checks::reports::loop_status::needing_attention`, `checks::reports::loop_status::invalidated_verifications`, `checks::reports::loop_status::open_increments`, `checks::reports::loop_status::OPEN_INCREMENTS_LISTED`, `checks::reports::loop_status::reader_lens`, `checks::reports::loop_status::lens_field`, `checks::reports::loop_status::lens_line` |
 | For the reads and writes that say something of a line of reasoning: what a record says of its part in one, what a claim reads in a sentence, what the claim that argues for a link reads, what a change does to it, what the design's still owes, and which claims a write turned refuted; each is put in a reply as it serializes | `checks::reports::reasoning::Readings`, `checks::reports::reasoning::Readings::of`, `checks::reports::reasoning::Readings::of_a_claim`, `checks::reports::reasoning::Readings::of_a_record`, `checks::reports::reasoning::Readings::of_a_link`, `checks::reports::reasoning::OfARecord`, `checks::reports::reasoning::OfALink`, `checks::reports::reasoning::OfAChange`, `checks::reports::reasoning::OfAChange::steps_and_conclusions`, `checks::reports::reasoning::OfTheDesign`, `checks::reports::reasoning::Attack`, `checks::reports::reasoning::Watched`, `checks::reports::reasoning::Watched::by_attacks`, `checks::reports::reasoning::Watched::by_links`, `checks::reports::reasoning::Watched::turned`, `checks::reports::reasoning::TurnedRefuted` |
+| What a design's reasoning rests on in others (section 3): the references it rests on, what a record reads for another design, and those readings put beside what a call reads through, or beside a view of one more design | `checks::far::references`, `checks::far::Reference`, `checks::far::read_for_another`, `checks::far::FarReading`, `checks::far::FarReading::unreachable`, `checks::far::FarState`, `checks::far::FarReadings`, `checks::far::FarReadings::of`, `checks::far::FarReadings::beside`, `checks::far::beside_another_design` |
 | Where a text about a line of reasoning is said in other words than reflow2's: its words and ours, for the comparisons | `checks::REASONING_SAID_OTHERWISE` |
 | For `open_questions` | `checks::reports::questions::open_questions_for`, `checks::reports::questions::AskedRecord`, `checks::reports::questions::EvidenceLink` |
 | For `what_next` | `checks::reports::what_next::what_next`, `checks::reports::what_next::WhatNext`, `checks::reports::what_next::RankedDecision`, `checks::reports::what_next::AssignedDecision`, `checks::reports::what_next::ShapingDecision`, `checks::reports::what_next::DEFAULT_LIMIT` |
@@ -341,6 +357,12 @@ checks::defects::DefectCheck::name(&self) -> &'static str
 checks::defects::DefectCheck::run(&self, reading: &Reading<'_>) -> Result<Vec<Defect>, ChecksError>
 checks::defects::open(view: &dyn Reader, defects: Vec<Defect>) -> Result<Vec<Defect>, ChecksError>
 checks::defects::run_defects(view: &dyn Reader, views: &dyn Kept, checks: &[&dyn DefectCheck], until: Until, call: &str) -> Result<FoundDefects, ChecksError>
+checks::far::FarReading::unreachable(design: &str, record: &str, why: String) -> Self
+checks::far::FarReadings::beside(self) -> Beside
+checks::far::FarReadings::of(readings: impl IntoIterator<Item = (String, FarReading)>) -> Self
+checks::far::beside_another_design(beside: &Beside) -> Option<Beside>
+checks::far::read_for_another(view: &dyn Reader, kept: &dyn Kept, design: &str, records: &[String]) -> Result<Vec<FarReading>, ChecksError>
+checks::far::references(view: &dyn Reader, kept: &dyn Kept, every_reference: fn(&dyn Reader) -> Result<Vec<Reference>, GraphError>) -> Result<Arc<Vec<Reference>>, ChecksError>
 checks::is_a_statement(properties: &Properties) -> bool
 checks::reports::arrival::arrival_delta(view: &dyn Reader, kept: &dyn Kept, target_type: &str, target_id: &str) -> Result<ArrivalDelta, ChecksError>
 checks::reports::arrival::unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished, ChecksError>

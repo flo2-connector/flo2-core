@@ -382,6 +382,10 @@ impl Finder<OpenDesign> for Late {
     fn is_here(&self, id: &str) -> bool {
         self.lists.is_here(id)
     }
+
+    fn may_read(&self, id: &str) -> Option<bool> {
+        self.lists.may_read(id)
+    }
 }
 
 /// Choices H2 and H3: a walk has one clock whatever design the call was aimed at. A design it did not come to in time is
@@ -488,6 +492,10 @@ impl Finder<OpenDesign> for NoPlace {
 
     fn is_here(&self, id: &str) -> bool {
         self.lists.is_here(id)
+    }
+
+    fn may_read(&self, id: &str) -> Option<bool> {
+        self.lists.may_read(id)
     }
 }
 

@@ -49,11 +49,12 @@ def call_of(tool, args, meta=None):
 
 
 class Session:
-    """A design held in memory, over the program's input and output."""
+    """A design held in memory, or in a folder, over the program's input and output."""
 
-    def __init__(self, program, folder, *flags):
+    def __init__(self, program, folder, *flags, kept_in=None):
+        where = ["--graph-path", kept_in] if kept_in else ["--ephemeral"]
         self.process = subprocess.Popen(
-            [program, "--ephemeral", *flags],
+            [program, *where, *flags],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -131,10 +132,10 @@ class AtAddress:
 
 
 class Hosted:
-    """The program serving each of `documents` at its own address, behind the gateway it trusts. A design's id is its
-    place in the list."""
+    """The program serving each of `documents` at its own address, behind the gateway it trusts, or with none named. A
+    design's id is its place in the list."""
 
-    def __init__(self, program, folder, documents):
+    def __init__(self, program, folder, documents, gateway=True):
         self.root = f"{folder.path}/designs"
 
         def make(numbered):
@@ -158,7 +159,7 @@ class Hosted:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,
-            env=dict(folder.settings, REFLOW2_TRUSTED_GATEWAY=GATEWAY, RUST_LOG="info"),
+            env=dict(folder.settings, RUST_LOG="info", **({"REFLOW2_TRUSTED_GATEWAY": GATEWAY} if gateway else {})),
         )
         for line in self.process.stderr:
             listening = re.search(r"http://127\.0\.0\.1:(\d+)", line)

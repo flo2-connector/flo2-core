@@ -5,9 +5,10 @@
 use std::path::{Path, PathBuf};
 
 /// The files of `checks` outside the unit that ask it, from the crate's `src` folder.
-const WHO_ASKS: [&str; 7] = [
+const WHO_ASKS: [&str; 8] = [
     "defects/contradiction.rs",
     "defects/single_point_of_failure.rs",
+    "far.rs",
     "gaps/deliveries.rs",
     "gaps/lines_of_reasoning.rs",
     "lib.rs",
@@ -21,6 +22,15 @@ const WITHOUT_STEPS: [&str; 3] = [
     "gaps/deliveries.rs",
     "gaps/delivery.rs",
     "reasoning/outside.rs",
+];
+
+/// The files that keep a result with the view itself. Each of these is read off the design alone; one that rests on the
+/// reasoning may rest on what a call read of another design, and is kept through `crate::far`, which keeps it with the call.
+const KEEPS_WITH_THE_VIEW: [&str; 4] = [
+    "far.rs",
+    "gaps/delivery.rs",
+    "gaps/stands.rs",
+    "reports/behind.rs",
 ];
 
 fn files_under(folder: &Path, out: &mut Vec<PathBuf>) {
@@ -65,6 +75,17 @@ fn delivery_without_the_steps_is_asked_by_nothing_that_reports_it() {
     let mut naming = files_with(names_it);
     naming.retain(|file| !file.starts_with("reasoning/tests/"));
     assert_eq!(naming, WITHOUT_STEPS);
+}
+
+#[test]
+fn what_may_rest_on_another_design_is_not_kept_with_the_view() {
+    let keeps = |line: &str| {
+        let code = line.split("//").next().unwrap_or("");
+        code.contains("views::kept") || code.contains("views::keep") || code.contains("kept_any")
+    };
+    let mut keeping = files_with(keeps);
+    keeping.retain(|file| !file.starts_with("reasoning/tests/"));
+    assert_eq!(keeping, KEEPS_WITH_THE_VIEW);
 }
 
 /// The files of the crate with such a line, by their paths from `src`, sorted.

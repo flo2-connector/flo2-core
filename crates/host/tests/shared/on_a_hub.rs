@@ -104,6 +104,8 @@ pub fn in_memory(program: &Program, document: &Value) -> OpenDesign {
 pub struct Lists {
     folder: Arc<Folder>,
     here: String,
+    /// Whether a trusted gateway sent the lists.
+    behind: bool,
     view: Option<Vec<String>>,
     readable: Option<Vec<String>>,
 }
@@ -168,6 +170,10 @@ impl Finder<OpenDesign> for Lists {
     fn is_here(&self, id: &str) -> bool {
         id == self.here
     }
+
+    fn may_read(&self, id: &str) -> Option<bool> {
+        self.behind.then(|| self.not_readable(id).is_none())
+    }
 }
 
 #[derive(Debug)]
@@ -231,6 +237,7 @@ pub fn facts(folder: &Arc<Folder>, way: &str, meta: &Value) -> CallFacts {
     .with_finder(Arc::new(Lists {
         folder: Arc::clone(folder),
         here: HUB.into(),
+        behind,
         view: view.filter(|_| behind),
         readable: ids("reflow2/readable_graph_ids").filter(|_| behind),
     }))

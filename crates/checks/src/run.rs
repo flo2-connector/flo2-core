@@ -24,6 +24,7 @@ use graph::Reader;
 use views::{Count, Kept};
 
 use crate::check::{Check, ChecksError, Ran, Reading};
+use crate::far;
 use crate::finding::{self, Finding, acknowledgement_id};
 use crate::gaps::stands::Stands;
 use crate::not_computed::NotComputed;
@@ -67,7 +68,7 @@ pub fn run_checks(
     call: &str,
 ) -> Result<Found, ChecksError> {
     let every_check = std::ptr::eq(checks, crate::gaps::ALL);
-    if every_check && let Some(kept) = views::kept::<Found>(views, KEPT) {
+    if every_check && let Some(kept) = far::kept::<Found>(view, views, KEPT) {
         return Ok(Found::clone(&kept));
     }
     if every_check {
@@ -75,7 +76,7 @@ pub fn run_checks(
     }
     let found = run_now(view, views, checks, until, call)?;
     if every_check && found.not_computed.is_empty() {
-        views::keep(views, KEPT, Arc::new(found.clone()));
+        far::keep(view, views, KEPT, Arc::new(found.clone()));
     }
     Ok(found)
 }

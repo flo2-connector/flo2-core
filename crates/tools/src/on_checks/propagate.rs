@@ -142,10 +142,6 @@ fn walked(
 
 /// What the walk of a hub's other designs asks of an open one.
 impl Walkable for Assembled {
-    fn view(&self) -> graph::View {
-        self.design().view()
-    }
-
     fn walk(
         &self,
         view: &graph::View,

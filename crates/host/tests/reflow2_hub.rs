@@ -639,6 +639,10 @@ impl Finder<OpenDesign> for Late {
     fn is_here(&self, id: &str) -> bool {
         self.lists.is_here(id)
     }
+
+    fn may_read(&self, id: &str) -> Option<bool> {
+        self.lists.may_read(id)
+    }
 }
 
 /// Interface 8, section 9: a call to every member that runs out of time names the members not reached and still
@@ -713,6 +717,10 @@ impl Finder<OpenDesign> for Full {
 
     fn is_here(&self, id: &str) -> bool {
         self.lists.is_here(id)
+    }
+
+    fn may_read(&self, id: &str) -> Option<bool> {
+        self.lists.may_read(id)
     }
 }
 
@@ -895,6 +903,10 @@ fn host_is_told_that_a_call_has_run_on_the_member_it_was_aimed_at() {
         }
         fn is_here(&self, id: &str) -> bool {
             self.0.is_here(id)
+        }
+
+        fn may_read(&self, id: &str) -> Option<bool> {
+            self.0.may_read(id)
         }
     }
     let finder = Arc::new(CannotFollow(Arc::clone(&facts.finder)));

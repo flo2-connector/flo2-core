@@ -115,9 +115,10 @@ go.
 
 **Changed on 2026-12-24.** The evaluator came over, as one unit of `checks` (`reasoning/`), and the replies read it:
 a record says how it reads, a write what it refuted, a report what the reasoning owes. The note is gone. What of the
-8,308 lines is still not here is `reasoning_report`, `add_inference`, the map of a proof search, and a premise held in
-another design. A statistical test is written since 2026-12-25, by the check unit of `kinds`
-(`verification/hypothesis_test.rs`, `verification/record_test.rs`).
+8,308 lines is still not here is `reasoning_report`, `add_inference` and the map of a proof search. Two parts came on
+2026-12-25: a statistical test is written by the check unit of `kinds` (`verification/hypothesis_test.rs`,
+`verification/record_test.rs`), and a premise held in another design is read by `far.rs` of `checks`, with what the
+server reads before a call in `hub`.
 
 The table keeps the eleven files together under one heading. Four of them have a part that is carried, and their
 rows say how many lines.
@@ -523,7 +524,7 @@ not be caught by it, so others may exist.
 | `kept_record.rs` | 225 of 225 | `kinds` | decided | shared 96% | A computed fact counts only through its kept record. Decided on 2026-12-03: kept. 137 of the reached lines are carried, to the verification unit of `kinds`; the rest needs the evaluator and is not carried, to start. |
 | `inference/memo.rs` | 180 of 210 | `kinds` | decided | shared 92% | Remembers a reading while one call lasts. Decided on 2026-12-03: 22 of the reached lines are carried, with the question "does this record take part in a line of reasoning"; the rest is not carried, to start. |
 | `equivalence.rs` | 158 of 158 |  | decided | shared 85% | Two statements proven equivalent, and the check for a circular line. Decided on 2026-12-03: not carried, to start. |
-| `far.rs` | 113 of 124 |  | decided | `checks` 71% | A premise held in another design. Decided on 2026-12-03: not carried, to start. |
+| `far.rs` | 113 of 124 |  | decided | `checks` 71% | A premise held in another design. Decided on 2026-12-03: not carried, to start. Carried since 2026-12-25. |
 
 ### Not carried, to start
 

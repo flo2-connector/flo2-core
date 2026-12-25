@@ -89,7 +89,7 @@ its input and output, and hosted over HTTP behind a stand-in for the gateway, wh
 too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.
 
 Of reflow2's 1,600 server tests, 1,062 call a tool that is kept. Each is
-[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 686 are held here, 374 ask
+[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 688 are held here, 372 ask
 something this list or another document names as different, and two assert nothing a client sees.
 
 **Four differences were found that no document had named, and the owner settled each on 2026-12-23.** In two flo2-core

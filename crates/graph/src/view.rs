@@ -15,6 +15,7 @@ use std::time::Instant;
 
 use store::{Direction, KeyRange, StoreView};
 
+use crate::beside::Beside;
 use crate::changes::{ConsumerId, DerivedState};
 use crate::checks::check_id;
 use crate::held::{Held, HeldDesign, HeldEnd, HeldLinks, HeldRecords, InUse};
@@ -303,6 +304,12 @@ pub trait Reader: fmt::Debug {
     /// between steps and ends as "stopped".
     fn is_stopped(&self) -> bool {
         false
+    }
+
+    /// What was put beside this reader for the length of a call; none for a reader that has nothing beside it, which is
+    /// what a reader answers unless it says otherwise. It reads nothing.
+    fn beside(&self) -> Option<&Beside> {
+        None
     }
 
     /// Say that nearly every record and link of the design is about to be asked for, and many of them again and again, as
@@ -1364,6 +1371,7 @@ pub struct View {
     pub(crate) inner: Arc<ViewInner>,
     counter: Option<ReadCounter>,
     stop: Option<StopSignal>,
+    beside: Option<Beside>,
     /// The design held in memory, once this copy has asked for anything when it is. Only a copy handed out has it, and
     /// never the one the design keeps: what is let go of is then freed when the last call that reads it ends.
     held: OnceLock<InUse>,
@@ -1385,6 +1393,7 @@ impl View {
             inner,
             counter: None,
             stop: None,
+            beside: None,
             held: OnceLock::new(),
         }
     }
@@ -1411,6 +1420,14 @@ impl View {
     pub fn with_stop(&self, stop: StopSignal) -> View {
         View {
             stop: Some(stop),
+            ..self.clone()
+        }
+    }
+
+    /// This view, with `beside` put beside it for whoever reads through the copy.
+    pub fn with_beside(&self, beside: Beside) -> View {
+        View {
+            beside: Some(beside),
             ..self.clone()
         }
     }
@@ -1595,6 +1612,10 @@ impl Reader for View {
 
     fn is_stopped(&self) -> bool {
         View::is_stopped(self)
+    }
+
+    fn beside(&self) -> Option<&Beside> {
+        self.beside.as_ref()
     }
 
     fn hold_links(&self) {

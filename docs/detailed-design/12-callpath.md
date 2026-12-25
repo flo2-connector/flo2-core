@@ -54,7 +54,7 @@ One crate, `callpath`.
 | `opening.rs` | the answer to a new connection: the program's name and version, the protocol versions answered, the opening text (the fixed part from `tools`, and the lines that vary) | `service.rs` `get_info` and `handshake_instructions`; `handshake.rs`; `caller.rs` `handshake_note` |
 | `listing.rs` | the tool list in one of `tools`' two fixed forms, in the protocol's own types, both made once at start (choice P6) | `service.rs` `list_tools`; `service/view.rs` `declare_member`; `tool_listing.rs` |
 | `stages.rs` | a call: the stages in order, each its own function, each handing the next what it found; stage 12 is one of them (added 2026-12-16), and reflow2 0.105.0 has no such stage | `service.rs` `call_tool`, `call_tool_unshaped` |
-| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5); does the same on a person's own machine for the designs one pins (added 2026-12-22, build 8, step 12; `service/tracked.rs`); and carries a change's spread on through `hub`, before the handler runs (added 2026-12-22, build 8, step 4) | `service/view.rs` `serve`, `route`, `on_one`; `service/far.rs` `carry_walk_on` |
+| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5); does the same on a person's own machine for the designs one pins (added 2026-12-22, build 8, step 12; `service/tracked.rs`); and carries a change's spread on through `hub`, before the handler runs (added 2026-12-22, build 8, step 4); and has `hub` read what the design's reasoning rests on in others, before that (added 2026-12-25) | `service/view.rs` `serve`, `route`, `on_one`; `service/far.rs` `carry_walk_on`, `far_readings` |
 | `general.rs` | stage 2's own part: the general arguments taken out after `tools` has checked them (`member`, `echo`, `budget_chars`, `check_only`, `time_budget_ms`), each tool taking the ones its entry declares | `receipt.rs` (`echo`); `service.rs` |
 | `clean.rs` | stage 3: `graph`'s cleaning function run over a write's text; an id that holds a hidden character refused; the cleaned-text note | `write_sanitize.rs` |
 | `caller.rs` | stage 4: who is calling, as this way of running allows; for a write, the read-only refusal and `kinds`' check of the writer and the acting agent; the held-back hints read from the table | `caller.rs`; `service.rs` `writes_for_precheck`, `acting_agent_precheck`, `write_lock` |
@@ -192,6 +192,19 @@ hits (choice H5).
   size, a document, and `propagate_from`, whose walk was carried over the hub once, are not asked again.
 - **`host` is told once a call aimed at a member has run on it** (interface 8, section 3), so what it keeps beside
   the store follows an import, as it does for the design a call came to.
+
+### What a design's reasoning rests on elsewhere
+
+Built on 2026-12-25, in `aim.rs`, for each design a call runs on, before stage 5
+([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 3; [detailed design 9](09-hub.md), "A premise
+another design holds"). `hub` is asked what the design's reasoning rests on in others, and the answer is kept in the
+call (`Checked::beside`). Every view and batch the stages open on that design is given it: the handler's, and those of
+stage 12, which read the design as the write left it. Nothing is asked for `describe_schema`, `find_tools`,
+`get_instructions`, `get_skill` and `search_design`, whose replies say nothing of any reasoning.
+
+A member is let go while the others are read, and found again; the design the call came to is `host`'s, and stays open.
+What was read for a design is kept for the call, so a reply made again to fit its size reads nothing twice. A call to
+every design reads under its clock; one aimed at a design has none, but for its walk.
 
 ### A change's spread carried on
 
@@ -713,7 +726,7 @@ Interface 7, section 6, and interface 9, section 5, with the shapes of interface
 | `service.rs` `writes_for_precheck`, `acting_agent_precheck`; reflow2-core `require_contributor` | `kinds`' check of the writer (section 9, change 3), asked by `caller.rs`; the name hint read by an index, not a scan |
 | `service/unit.rs`: the lock taken at a handler's first write, with no limit on the wait | `batch.rs`: the batch opened before the handler, waited for up to 10 seconds (P1) |
 | reflow2-core `attribution.rs`: the credit drawn when the call lets go, a failure only printed | `kinds`' credit before the commit; a failure fails the batch (decided 2026-12-05) |
-| `service/far.rs`: before every call behind a gateway, the design's references to other designs read, and each far design read | not carried yet: a premise held in another design reads as not known here (decided 2026-12-03; it comes with a later step of the plan that brought the evaluator) |
+| `service/far.rs`: before every call behind a gateway, the design's references to other designs read, and each far design read | kept since 2026-12-25: `hub`'s to do (`hub::far`) and `aim.rs`'s to ask for, but for the five tools that say nothing of any reasoning; what was read stands beside the view or the batch, and not on the thread the call runs on (section 3, "What a design's reasoning rests on elsewhere") |
 | `cues.rs`: the usage file's last 256 KB read and parsed before every write; the block chosen and attached | `offered.rs`: the table in its place (P2, P3); the choosing and the block kept; the ranks in `tools`' `hints.rs` |
 | `usage.rs`: a line about every call, written on the call's own thread | not carried (decided 2026-12-03) |
 | `handshake.rs`: the client's name in a file beside the store, and a usage line, when a connection opens | not carried (P4) |

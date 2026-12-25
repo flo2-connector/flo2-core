@@ -11,14 +11,15 @@ on top of `graph`, `kinds`, `checks` and `exchange` as their detailed designs ([
 `hub` holds the two writes of intent handed between designs (`flowdown.rs`) and, built on 2026-12-22, the finder's
 shape (`finder.rs`; build 8, step 1), the pins (`pins.rs`; step 2), where a call on a hub is aimed, its clock and
 its replies put together (`aim.rs`, `clock.rs`, `together.rs`; step 3), and a change's spread carried from one
-design into the others (`walk.rs`; step 4). Since step 12 of the same day `pins.rs`, `aim.rs` and `together.rs` also
+design into the others (`walk.rs`; step 4). Since 2026-12-25 it also reads what a design's reasoning rests on in others
+(`far.rs`). Since step 12 of the same day `pins.rs`, `aim.rs` and `together.rs` also
 hold what a design that pins others does on a person's own machine (section 3, "A design that pins others").
 
 It is built on those documents; on the `hub` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: the handlers of `external_dependency`, `upstream_status`, `receive_from_design`
 and `send_to_design` (`reflow2-mcp/src/tools/built.rs`, `capture.rs`), `upstream.rs`, `service/view.rs` (the hub
 view: aiming, routing, putting replies together, the merged search), `service/far.rs` (carrying a change's spread
-into other designs), and the library files `depends.rs`, `flowdown.rs` and `crosslink.rs`.
+into other designs, and reading a premise held in one), and the library files `depends.rs`, `flowdown.rs` and `crosslink.rs`.
 
 ## 1. What `hub` is for
 
@@ -237,6 +238,36 @@ design that is not open, its opening. Measured on 2026-12-22 on made-up designs:
 more of the everyday size the first time, and 0.02 again; sixty designs of 1,000 records asked and none entered,
 0.01.
 
+### A premise another design holds
+
+A step may rest on a record another design holds, by a reference to it. Built on 2026-12-25, in `far.rs`: before a call
+runs on a design, each such record is read in its own design, and what it reads is put beside what the call reads
+through. The rules a client sees are interface 8's (section 3, "What a design's reasoning rests on elsewhere").
+
+- **Three modules have a part, and none learns of one it may not use.** `checks` says which references the reasoning
+  rests on and what a record reads for another design, on a view and nothing else, and finds the readings beside the
+  view it is handed. `hub` groups the references by design, finds each through the finder, lets it go, and says why one
+  was not read; it names neither the open design nor `views`, so it asks through a trait, `AnswersForOthers`, which
+  `tools` answers. `callpath` has it done for each design a call runs on, and puts the answer beside the view or batch.
+- **Why beside the view.** The readings could have been an argument of every handler and every report, or a view of a
+  kind of its own. As it is, `checks` is tested alone, with readings a test makes and a stand-in reader; a write's
+  batch and the fields put on its reply after the commit read by them too; and no handler can forget to hand them on,
+  which would give a claim two readings in two replies.
+- **What is kept with the view is not mixed with it.** A view keeps what is worked out for its commit, for every
+  later call. What rests on a reading of another design is not that commit's: it changes when the other design does,
+  and with who asks. So where readings stand beside the view, the evaluator's tables and every result of the whole
+  reasoning are kept with the readings, by the commit and the result's name, and go with the call. What is read off
+  the design alone, the list of its references among it, stays with the view. A test names the four files of `checks`
+  that keep with the view themselves, so that a new one has to say which it is. The readings of one design are never put
+  beside another: a walk that hands them on hands on a copy with nothing kept.
+- **In a walk** the design entered is compared before and after the change, so what it rests on is read first. reflow2
+  reads that inside the call the walk is part of, where the readings of the design it set out from are in force; so a
+  record of that design, which an entered one rests on, is read there with what it rests on itself. That is kept, and it
+  is seen in reflow2's answers: a claim of the field on the bakery's, in the test's designs, is unknown when asked for
+  alone, and is said to have held when the change comes from the bakery.
+- **It costs** what each design rested on takes to read, on every call, since nothing of it is kept. Section 5 of
+  [docs/checks.md](../checks.md) has it measured. A design that rests on none reads one index once for its commit.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
@@ -287,7 +318,7 @@ Interface 8, section 6, as written, with reflow2's words. Also:
 | `upstream.rs`: reading a pinned export file from disk | kept on a person's own machine since 2026-12-22 (build 8, step 12): the file is opened by `host`, and what it says is judged here. Not hosted, where in reflow2 a pin that already held a path would still have been read from the server's disk |
 | `flowdown.rs`, `crosslink.rs` | the writes, by functions of the kind's units (H1) |
 | `service/far.rs` `walk_on` | kept, each design's references read once (H2). `carry_walk_on`, which puts what it found on the reply, is the handler's in `tools` |
-| `service/far.rs` `far_readings` (before every call, the reading of each premise held in another design) | not carried yet: such a premise reads as not known here (it comes with a later step of the plan that brought the evaluator) |
+| `service/far.rs` `far_readings`, `read_far_ends`, `refusal_words` (before every call, the reading of each premise held in another design) | kept since 2026-12-25, in `far.rs`. `FarScoped`, which hands the readings on by the thread a call runs on, is not: they stand beside the view or the batch |
 | `service/tracked.rs` (a local design searching its pins' export files, and a read aimed at one) | kept since 2026-12-22 (build 8, step 12; not carried until then, decided 2026-12-02): the pins, the aim and the merged reply here, the stages run by `callpath`, the files read and kept by `host`. reflow2 keeps nothing of a file between calls |
 | `service/composed.rs` (one composed check over a design and those it pins) | not carried: `compose_and_analyse` is not kept (decided 2026-12-02) |
 

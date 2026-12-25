@@ -6,10 +6,11 @@
 //! reached (step 1); the pins: a design declared as one this depends on, whether it has moved, and which pinned
 //! designs a search did not look in ([`pins`]; step 2); and where a call on a hub is aimed ([`aim`]), its one clock
 //! ([`clock`]) and its replies put together ([`together`]; step 3); and a change's spread carried from one design into
-//! the others ([`walk`]; step 4).
+//! the others ([`walk`]; step 4). What a design's reasoning rests on in other designs is read there ([`far`]).
 
 pub mod aim;
 pub mod clock;
+pub mod far;
 pub mod finder;
 pub mod flowdown;
 pub mod pins;

@@ -28,7 +28,7 @@ const RECORDS: usize = 1936;
 const ARGUMENTS: usize = 11;
 
 /// The parts that differ from reflow2's, by design, id and part, under why. Each must differ.
-const DIFFER: [(&str, &[&str]); 3] = [
+const DIFFER: [(&str, &[&str]); 2] = [
     (
         "a requirement read as delivered reads by this program's rule: a function that covers a part of it, covers it \
          on a plan, or does not say how much, does not make the whole of it delivered, and a claim that rests on it as \
@@ -66,13 +66,6 @@ const DIFFER: [(&str, &[&str]); 3] = [
             "withdrawn_and_replaced | req:the-ladder-reaches-withdrawn | proof_status",
             "withdrawn_and_replaced | req:the-roof-can-be-mended-withdrawn | foundations",
             "withdrawn_and_replaced | req:the-roof-can-be-mended-withdrawn | foundations_and_proof",
-        ],
-    ),
-    (
-        "a record of another design is not read yet, and the words that say so are this program's own",
-        &[
-            "premises_from_elsewhere | inf:mill-open | inference_reading",
-            "premises_from_elsewhere | req:flour-by-friday | foundations",
         ],
     ),
 ];

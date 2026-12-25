@@ -2066,6 +2066,7 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `statement.rs`, `failed_route.rs` | how a statement reads by its kind; a route that failed, whole | `inference.rs` `statement_reading`; `failed_route.rs` |
 | `reason_to_exist.rs`, `argued.rs` | the decisions that govern a requirement; what the argument for a link reads | `reason_to_exist.rs`; `reasoning.rs` `ClaimTruth` |
 | `tested.rs` | a statistical test, read; its record and its lock are read by the check unit of `kinds`, which writes them | `hypothesis.rs` `test_reading` |
+| `far.rs` | a premise another design holds, and what a record here reads for a reference to it in another | `far.rs`; `inference.rs` `far_read` |
 | `refuted.rs` | what a write turned refuted | `inference.rs` `watch_refutations`, `refuted_since` |
 | `change.rs` | what a change does to the lines of reasoning, as one value: its parts, the checks gone stale, the rulings lost, the equivalents reached | `propagate.rs` `BlastRadius`; `inference.rs` `InferenceWalk`; `inference_ruling.rs` `rulings_lost`; `equivalence.rs` `equivalents_of` |
 | `walk.rs`, `what_if.rs` | how far the change reaches, round by round, and the objections it brings back; the design as it reads with some records lost | `inference.rs` `inference_walk_full`, `walk_read`, `without_dropped` |
@@ -2125,8 +2126,17 @@ read of every step. A table's lock is never held while anything is worked out. T
 is read with records counted as lost, are kept by the one asker. A design whose count of steps is zero is asked for
 none.
 
-**Not here yet**, and no stand-in answers for it: `reasoning_report` and `add_inference`. A premise that
-stands for a record of another design is unknown and says that no other design is read here.
+**Not here yet**, and no stand-in answers for it: `reasoning_report` and `add_inference`.
+
+**A premise another design holds** (2026-12-25). It reads as it reads there, by a reading the call was handed beside its
+view (`far.rs` of the crate; [detailed design 9](09-hub.md), "A premise another design holds"): it holds, fails or is
+unknown as it does there, a claim that rests on it is no more proven than it is there, and what it holds only under
+there is carried as a citation nobody verified here. A reference no reading was handed for is unknown, with why. The
+unit opens nothing and says which references to read (`checks::far::references`), and what a record of this design reads
+for one in another (`checks::far::read_for_another`).
+
+What rests on such a reading is this call's and no other's, so where a call was handed any, what the paragraph above
+says is kept with the view is kept with the readings instead, by the commit and the name, and goes when they do.
 
 **What a change does to it.** `Reasoning::change` answers what happens to the lines of reasoning when the records
 handed in no longer hold, which is the question to ask before an edit (2026-12-24, half of the second step). It
@@ -2167,8 +2177,8 @@ of two megabytes of stack, what was withdrawn, and delivery in part. Those that 
 tests name it.
 `every_step_and_every_ground_reads_as_reflow2_read_it` puts the unit's readings beside what reflow2 0.105.0 answered on
 133 designs (docs/checks.md): all 735 steps whole, 790 records that claims rest on, eight checks' conditions and ten
-arguments for a link, text for text. It names the 16 records that differ: 13 by the rule of delivery, one by a withdrawn
-step, and two that stand for a record of another design. One named that no longer differs fails it too.
+arguments for a link, text for text. It names the 14 records that differ: 13 by the rule of delivery and one by a withdrawn
+step. One named that no longer differs fails it too.
 `every_change_does_to_the_reasoning_what_reflow2_said_it_does` does the same for a change: the 556 captured answers of
 `propagate_from`, the seven parts whole. It names the 13 that differ. Eight are the rule of delivery, and each reads as
 reflow2 read it once its links are said to cover the whole. One is a withdrawn step and one a withdrawn decision. Three
@@ -2215,8 +2225,8 @@ walks keep a list of their own, so no length of chain takes more stack.
 **Its checks.** `every_record_says_what_reflow2_said_of_it` compares each part whole with what reflow2 answered for
 1,936 records of the 133 designs, and fails where one of the two serves a part the other does not: 735 steps, 719
 foundations, 712 proof statuses, 540 statements, 83 sentences on foundations and proof, 31 failed routes, 31 tests, 19
-reasons to exist, eight checks' conditions, and 11 arguments for a link. It names the 28 parts, of 19 records, that
-differ: 20 by the rule of delivery, six by a withdrawn step, two that stand for a record of another design. No
+reasons to exist, eight checks' conditions, and 11 arguments for a link. It names the 26 parts, of 17 records, that
+differ: 20 by the rule of delivery and six by a withdrawn step. No
 captured answer holds what a write turned refuted; its tests carry the cases of reflow2's own server tests.
 
 #### What a whole design owes on its reasoning

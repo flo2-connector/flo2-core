@@ -10,6 +10,7 @@ use std::sync::{Arc, PoisonError};
 
 use schema::{End, Refusal, RefusalKind};
 
+use crate::beside::Beside;
 use crate::changes::{
     Change, ChangeList, Changes, ConsumerFailure, ConsumerId, DerivedState, LISTS_KEPT,
     links_before_their_records, prefixes_covering,
@@ -270,6 +271,11 @@ impl Batch {
     pub fn set_stop(&mut self, stop: StopSignal) {
         self.base = self.base.with_stop(stop.clone());
         self.stop = Some(stop);
+    }
+
+    /// Put `beside` beside the batch, and beside the view it writes over, for whoever reads through either.
+    pub fn set_beside(&mut self, beside: Beside) {
+        self.base = self.base.with_beside(beside);
     }
 
     // ---- marks ----------------------------------------------------------------------------------------------
@@ -1635,5 +1641,9 @@ impl Reader for Batch {
 
     fn is_stopped(&self) -> bool {
         self.stop.as_ref().is_some_and(StopSignal::is_raised)
+    }
+
+    fn beside(&self) -> Option<&Beside> {
+        self.base.beside()
     }
 }
