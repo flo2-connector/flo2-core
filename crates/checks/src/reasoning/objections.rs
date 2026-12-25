@@ -13,6 +13,8 @@
 
 use std::collections::BTreeSet;
 
+use std::rc::Rc;
+
 use graph::Link;
 use schema::names::{link, record};
 
@@ -62,46 +64,49 @@ struct Stands {
 }
 
 /// Who grants an objection, and where the argument moves.
-struct Granted {
+#[derive(Debug, Clone)]
+pub(super) struct Granted {
     by: String,
     moves_to: Option<String>,
 }
 
 impl Evaluation<'_, '_> {
-    /// The objections against `id`, in order of id, each judged against the lines its target holds under.
+    /// The objections against `id`, in order of id, each judged against the lines its target holds under. `said` when
+    /// why each reads as it does is served: else only how it stands is asked, and its words are not to be used.
     pub(super) fn objections(
         &mut self,
         id: &str,
         depth: usize,
         lines: &[Condition],
+        said: bool,
     ) -> Result<Vec<ObjectionReading>, ChecksError> {
         let mut out = Vec::new();
         // What every line of the target holds under: a claim that holds under S on one line and outside it on another
         // is not inside S.
         let scope = Condition::common(lines);
-        for l in self.of.into(id, link::CONTRADICTS)? {
-            if is_an_attack(&l) && !self.of.is_withdrawn(&l.from)? {
-                out.push(self.objection(l, depth, &scope)?);
-            }
+        for l in self.of.attacks_on(id)?.iter() {
+            out.push(self.objection(l, depth, &scope, said)?);
         }
         out.sort_by(|a, b| a.id.cmp(&b.id));
         Ok(out)
     }
 
-    fn objection(
+    pub(super) fn objection(
         &mut self,
-        l: Link,
+        l: &Link,
         depth: usize,
         scope: &Condition,
+        said: bool,
     ) -> Result<ObjectionReading, ChecksError> {
-        let read = self.truth(&l.from, depth.saturating_sub(1))?;
+        self.objections_deep += 1;
+        let read = self.asked(&l.from, depth.saturating_sub(1), said)?;
         let truth = read.truth;
         let mut stands = self.of.stands_by_itself(&l.from, read, scope)?;
         // A result is settled by the owner's signed ruling and by nothing else: while one is in force it counts as if
         // it held, and one that is not in force leaves it contesting.
         let mut ruling = None;
         if self.of.is_result(&l.from)? {
-            match self.ruling_on(&l.from, depth)? {
+            match self.ruling_on(&l.from, depth, said)? {
                 Some(Ruled::InForce(r)) => ruling = Some(*r),
                 Some(Ruled::NotInForce(why)) => stands.why = format!("{}; {why}", stands.why),
                 None => {}
@@ -114,6 +119,7 @@ impl Evaluation<'_, '_> {
             }),
             None => self.concession(&l.from, depth)?,
         };
+        self.objections_deep -= 1;
         self.of.as_an_objection(l, truth, stands, ruling, granted)
     }
 
@@ -123,9 +129,9 @@ impl Evaluation<'_, '_> {
         objection: &str,
         depth: usize,
     ) -> Result<Option<Granted>, ChecksError> {
-        for reply in self.of.concessions(objection)? {
-            if self.truth(&reply.by, depth.saturating_sub(1))?.truth == Truth::Holds {
-                return Ok(Some(reply));
+        for reply in self.of.concessions(objection)?.iter() {
+            if self.comes_to(&reply.by, depth.saturating_sub(1))?.truth == Truth::Holds {
+                return Ok(Some(reply.clone()));
             }
         }
         Ok(None)
@@ -133,9 +139,30 @@ impl Evaluation<'_, '_> {
 }
 
 impl Reasoning<'_> {
+    /// The links of what attacks the record and was not withdrawn, in the links' order.
+    pub(super) fn attacks_on(&self, id: &str) -> Result<Rc<Vec<Link>>, ChecksError> {
+        if let Some(attacks) = self.attacks.borrow().get(id) {
+            return Ok(Rc::clone(attacks));
+        }
+        let mut attacks = Vec::new();
+        for l in self.into(id, link::CONTRADICTS)? {
+            if is_an_attack(&l) && !self.is_withdrawn(&l.from)? {
+                attacks.push(l);
+            }
+        }
+        let attacks = Rc::new(attacks);
+        self.attacks
+            .borrow_mut()
+            .insert(id.to_string(), Rc::clone(&attacks));
+        Ok(attacks)
+    }
+
     /// The replies that grant the objection, in order. A decision that concedes a result is a ruling and is read as
     /// one only: unsigned or not accepted, it grants nothing.
-    fn concessions(&self, objection: &str) -> Result<Vec<Granted>, ChecksError> {
+    fn concessions(&self, objection: &str) -> Result<Rc<Vec<Granted>>, ChecksError> {
+        if let Some(granted) = self.concessions.borrow().get(objection) {
+            return Ok(Rc::clone(granted));
+        }
         let mut replies = Vec::new();
         for l in self.into(objection, link::CONTRADICTS)? {
             if concedes(&l) && !self.is_withdrawn(&l.from)? {
@@ -153,6 +180,10 @@ impl Reasoning<'_> {
                 granted.push(Granted { by, moves_to });
             }
         }
+        let granted = Rc::new(granted);
+        self.concessions
+            .borrow_mut()
+            .insert(objection.to_string(), Rc::clone(&granted));
         Ok(granted)
     }
 
@@ -223,7 +254,7 @@ impl Reasoning<'_> {
 
     fn as_an_objection(
         &self,
-        l: Link,
+        l: &Link,
         truth: Truth,
         stands: Stands,
         ruling: Option<RulingReading>,
@@ -266,7 +297,7 @@ impl Reasoning<'_> {
             conceded_by,
             moves_to,
             ruling,
-            id: l.from,
+            id: l.from.clone(),
         })
     }
 
@@ -275,13 +306,13 @@ impl Reasoning<'_> {
         let mut evaluation = Evaluation::new(self);
         // The record is being read, so an objection that comes back to it reads as its truth reads it: unknown.
         let key = evaluation.key(id, Stack::Claim);
-        evaluation.track.push(key);
+        evaluation.track.begin_at(key);
         // Its own reading is the scope an objection is judged against.
         let own = match self.held(id)? {
             Some(record) => evaluation.own(&record, DEPTH)?,
             None => Read::unknown(""),
         };
-        evaluation.objections(id, DEPTH, &own.lines)
+        evaluation.objections(id, DEPTH, &own.lines, true)
     }
 
     /// How `objection` stands against `target`, which it attacks.

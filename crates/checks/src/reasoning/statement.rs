@@ -135,7 +135,8 @@ impl Reasoning<'_> {
     /// Whether an objection to the record of a failed route stands. Asked of the objections themselves: a claim is
     /// contested only where its own support holds, and such a record never has any.
     fn is_disputed(&self, id: &str) -> Result<bool, ChecksError> {
-        let against = Evaluation::new(self).objections(id, DEPTH, &[Condition::default()])?;
+        let against =
+            Evaluation::new(self).objections(id, DEPTH, &[Condition::default()], false)?;
         Ok(against.iter().any(|o| o.standing == "stands"))
     }
 

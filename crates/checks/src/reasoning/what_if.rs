@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use super::lines::Condition;
 use super::links::Reasoning;
-use super::memo::{Tables, Tracker};
+use super::memo::Tables;
 use super::reading::{ConditionReading, Read, StepReading};
 use super::rules::{DEPTH, Truth};
 use super::rulings::Ruled;
@@ -87,11 +87,7 @@ impl<'r, 'a> WhatIf<'r, 'a> {
 
     /// One question, on a stack of its own.
     fn evaluation(&self) -> Evaluation<'_, 'a> {
-        Evaluation {
-            of: self.of,
-            lost: &self.lost,
-            track: Tracker::new(Arc::clone(&self.tables)),
-        }
+        Evaluation::with(self.of, &self.lost, Arc::clone(&self.tables))
     }
 
     pub(super) fn truth(&self, id: &str) -> Result<Truth, ChecksError> {

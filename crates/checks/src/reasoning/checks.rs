@@ -34,6 +34,12 @@ use crate::reports::loop_status::kept_record::{
 impl Evaluation<'_, '_> {
     /// A check that nothing concludes.
     pub(super) fn check(&mut self, of: &Record, depth: usize) -> Result<Read, ChecksError> {
+        let read = self.check_read(of, depth)?;
+        self.may_fail_once_it_is_known();
+        Ok(read)
+    }
+
+    fn check_read(&mut self, of: &Record, depth: usize) -> Result<Read, ChecksError> {
         match text(&of.properties, "status") {
             Some("passing") => {}
             Some("failing") => return Ok(Read::plain(Truth::Fails, "the check is failing")),

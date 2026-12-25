@@ -48,7 +48,7 @@ impl Evaluation<'_, '_> {
         // Outside its argument, a hypothesis is refuted by the owner's ruling on what it predicted. Inside it is held
         // whatever its truth.
         if kind == Some("hypothesis")
-            && let Some(ruling) = self.ruling_on_hypothesis(id, depth)?
+            && let Some(ruling) = self.ruling_that_refutes(id, depth)?
         {
             return Ok(Read::plain(
                 Truth::Fails,
@@ -72,9 +72,14 @@ impl Evaluation<'_, '_> {
             }
         }
         if says::is_falsum(properties) {
-            return self.falsum(of, depth);
+            let read = self.falsum(of, depth);
+            self.is_so_whatever_is_beneath();
+            return read;
         }
         if let Some(chain) = self.concluded(id, &of.record_type, depth)? {
+            if self.of.is_accepted(of) {
+                self.is_so_whatever_is_beneath();
+            }
             return Ok(match kind {
                 _ if self.of.is_accepted(of) => Read::plain(
                     Truth::Holds,
@@ -179,6 +184,13 @@ impl Evaluation<'_, '_> {
     /// supposition, never on its being true, so it holds when a step that derives it does, under the same assumptions,
     /// and is unknown while nothing derives it. Kept as a claim's reading is, which reflow2 does not.
     pub(super) fn derivation(&mut self, id: &str, depth: usize) -> Result<Read, ChecksError> {
+        if self.round.is_some() {
+            let node = self.key(id, Stack::Derivation);
+            return match self.answer_in_a_round(node, id, depth) {
+                Some(read) => Ok(read),
+                None => self.ask_outside(node, depth, |e| e.derivation(id, depth), Read::clone),
+            };
+        }
         let key = self.key(id, Stack::Claim);
         if self.track.is_on(key) {
             return Ok(Read::unknown(
@@ -188,11 +200,20 @@ impl Evaluation<'_, '_> {
         if let Some(read) = self.track.recall(key, depth, |t| &t.derivations) {
             return Ok(read);
         }
+        if self.of.held(id)?.is_none() {
+            return Ok(Read::unknown("no single node of the design holds this id"));
+        }
+        self.track.open(key, depth);
+        let read = self.derived(id, depth)?;
+        self.track.close(key, depth, &read, |t| &t.derivations);
+        Ok(read)
+    }
+
+    pub(super) fn derived(&mut self, id: &str, depth: usize) -> Result<Read, ChecksError> {
         let Some(record) = self.of.held(id)? else {
             return Ok(Read::unknown("no single node of the design holds this id"));
         };
-        self.track.open(key, depth);
-        let read = match self.concluded(id, &record.record_type, depth)? {
+        Ok(match self.concluded(id, &record.record_type, depth)? {
             Some(d) if d.truth == Truth::Holds => Read::with_lines(
                 Truth::Holds,
                 format!("a falsum (⊥), derived: {}", d.why),
@@ -206,9 +227,7 @@ impl Evaluation<'_, '_> {
             None => Read::unknown(
                 "a falsum (⊥) nothing derives: there is no contradiction to rest on yet",
             ),
-        };
-        self.track.close(key, depth, &read, |t| &t.derivations);
-        Ok(read)
+        })
     }
 }
 

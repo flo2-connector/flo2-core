@@ -7,9 +7,10 @@ use schema::names::{link, record};
 use views::stand_in::StandInKept;
 
 use super::super::Reasoning;
+use super::super::circles::WALKS_FIRST;
 use super::super::outside::TheDesign;
 use super::super::rules::DEPTH;
-use super::super::rules::Truth::{Holds, Unknown};
+use super::super::rules::Truth::{Fails, Holds, Unknown};
 use super::Design;
 use crate::check::ChecksError;
 
@@ -150,6 +151,104 @@ fn a_fan_of_circles_is_worked_out_once() {
         large < small * 4,
         "{small} reads for 12 layers, {large} for 24"
     );
+}
+
+/// Claims that each go against every other, as the first letters of what is made of them say: some with a step of their
+/// own under a supposition, some refuted from outside, all but one of them so, or granted by a reply that rests on
+/// another.
+fn rivals(many: usize, made: &str) -> Design {
+    let id = |i: usize| format!("req:rival-{i:03}");
+    let mut design = Design::new();
+    for i in 0..many {
+        design = design.given(&id(i), "proposition");
+        let others = (0..many).filter(|j| *j != i);
+        design = others.fold(design, |design, j| design.objects(&id(i), &id(j)));
+        let (step, by) = (format!("inf:{i:03}"), format!("req:by-{i:03}"));
+        design = match made {
+            "argued" => {
+                let supposed = format!("req:supposed-{i:03}");
+                design
+                    .statement(&supposed, "hypothesis")
+                    .given(&by, "axiom")
+                    .step(&step, "all", &[&by], &id(i))
+                    .assumes(&step, &supposed)
+            }
+            "refuted" if i % 3 == 0 => design.given(&by, "proposition").objects(&by, &id(i)),
+            "one left" if i > 0 => design.given(&by, "proposition").objects(&by, &id(i)),
+            "granted" => design
+                .statement(&by, "proposition")
+                .step(&step, "any", &[&id((i + 1) % many)], &by)
+                .concedes(&by, &id(i), None),
+            _ => design,
+        };
+    }
+    design
+}
+
+/// Claims that all go against each other read each other round in as many ways as there are orders of them, and what one
+/// of them reads could depend on which of the others are being read. It is worked out in a number of readings that
+/// grows no faster than the cube of theirs, and where nothing decides one of them, than the square: counted, never
+/// timed. Walked, 30 of them take more than the age of the universe.
+#[test]
+fn rivals_are_read_in_time() {
+    let worked_out = |many: usize, made: &str| {
+        let design = rivals(many, made).0;
+        let outside = TheDesign::of(&design, None);
+        let r = Reasoning::of(&design, None, &outside).unwrap();
+        for i in 0..many {
+            let id = format!("req:rival-{i:03}");
+            let reads = match made {
+                "refuted" if i % 3 == 0 => Fails,
+                "one left" if i > 0 => Fails,
+                "one left" => Holds,
+                _ => Unknown,
+            };
+            assert_eq!(read(&r, &id).truth, reads, "{made} {id}");
+            r.objections_to(&id).unwrap();
+        }
+        (r.worked_out.get(), design.counter().total())
+    };
+    for (made, power) in [
+        ("plain", 2),
+        ("argued", 2),
+        ("granted", 2),
+        ("refuted", 3),
+        ("one left", 3),
+    ] {
+        let (few, reads_for_few) = worked_out(10, made);
+        let (many, reads_for_many) = worked_out(40, made);
+        assert!(many < few * 4_usize.pow(power), "{made}: {few}, {many}");
+        assert!(
+            reads_for_many <= reads_for_few * 5,
+            "{made}: {reads_for_few}, {reads_for_many}"
+        );
+    }
+}
+
+/// Circles beneath circles, each found and gone over while the one above it is, as deep as the bound lets it, on the two
+/// megabytes of stack a thread is given.
+#[test]
+fn circles_beneath_circles_fit_a_threads_stack() {
+    on_a_threads_stack(|| {
+        for first in [0, WALKS_FIRST] {
+            let (one, other) = (|i| format!("req:{i:03}a"), |i| format!("req:{i:03}b"));
+            let mut design = Design::new();
+            for i in 0..DEPTH + 10 {
+                design = design
+                    .given(&one(i), "proposition")
+                    .given(&other(i), "proposition")
+                    .objects(&one(i), &other(i))
+                    .objects(&other(i), &one(i))
+                    .objects(&one(i + 1), &one(i));
+            }
+            let outside = TheDesign::of(&design.0, None);
+            let mut r = Reasoning::of(&design.0, None, &outside).unwrap();
+            r.walks_first = Some(first);
+            for id in [one(0), other(30)] {
+                assert_eq!(read(&r, &id).truth, Unknown, "{id}");
+            }
+        }
+    });
 }
 
 /// Where the fan closes on every claim of a layer, what a claim reads depends on the whole way it was reached, by the

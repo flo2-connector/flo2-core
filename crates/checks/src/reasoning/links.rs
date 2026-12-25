@@ -20,8 +20,10 @@ use schema::names::{link, record};
 use views::Kept;
 
 use super::beneath::Beneath;
+use super::circles::WALKS_FIRST;
 use super::gates::Fixed;
 use super::memo::{Known, Tables};
+use super::objections::Granted;
 use super::outside::Outside;
 use super::rules::held_as;
 use super::rulings::Grounds;
@@ -37,6 +39,10 @@ const KEPT: &str = "checks: how each claim of the reasoning reads";
 /// How many records a structural walk reads before it stops (reflow2's `WALK_CAP`).
 pub(super) const WALK_CAP: usize = 4096;
 
+/// How many readings the tests' plain walk of one design may take.
+#[cfg(test)]
+const WALK_AT_MOST: usize = 10_000;
+
 /// The links read so far, by the record, their type, and whether they run into it.
 type LinksRead = HashMap<(String, &'static str, bool), Vec<Link>>;
 
@@ -51,8 +57,17 @@ pub(crate) struct Reasoning<'a> {
     pub(super) known: Arc<Known>,
     /// Whether the design may hold a step at all.
     pub(super) has_steps: bool,
+    /// After how many readings of one record its circle is looked for. None for the tests alone: every claim is then
+    /// walked and nothing is kept, which is the rule that what is kept is held to.
+    pub(super) walks_first: Option<usize>,
+    /// How many readings were worked out, for the tests that hold how they grow.
+    #[cfg(test)]
+    pub(super) worked_out: std::cell::Cell<usize>,
     records: RefCell<HashMap<String, Option<Rc<Record>>>>,
     links: RefCell<LinksRead>,
+    /// What attacks each record, and the replies that grant each objection, of those asked about.
+    pub(super) attacks: RefCell<HashMap<String, Rc<Vec<Link>>>>,
+    pub(super) concessions: RefCell<HashMap<String, Rc<Vec<Granted>>>>,
     /// The steps that conclude each record and the premises of each step, of those asked about.
     concluding: RefCell<HashMap<String, Vec<String>>>,
     premises: RefCell<HashMap<String, Vec<Premise>>>,
@@ -118,8 +133,13 @@ impl<'a> Reasoning<'a> {
             outside: Rc::new(outside),
             known,
             has_steps,
+            walks_first: Some(WALKS_FIRST),
+            #[cfg(test)]
+            worked_out: std::cell::Cell::default(),
             records: RefCell::default(),
             links: RefCell::default(),
+            attacks: RefCell::default(),
+            concessions: RefCell::default(),
             concluding: RefCell::default(),
             premises: RefCell::default(),
             withdrawn: RefCell::default(),
@@ -130,6 +150,16 @@ impl<'a> Reasoning<'a> {
             against: RefCell::default(),
             beneath_numbered: RefCell::default(),
         })
+    }
+
+    /// Count a reading worked out, for the tests: the plain walk is stopped past [`WALK_AT_MOST`] of them.
+    #[cfg(test)]
+    pub(super) fn count_one_worked_out(&self) -> Result<(), ChecksError> {
+        self.worked_out.set(self.worked_out.get() + 1);
+        if self.walks_first.is_none() && self.worked_out.get() > WALK_AT_MOST {
+            return Err(ChecksError::Stopped);
+        }
+        Ok(())
     }
 
     /// The readings kept with these records counted as lost.
