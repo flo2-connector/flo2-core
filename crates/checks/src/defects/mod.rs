@@ -31,6 +31,7 @@ use serde::Serialize;
 use views::Kept;
 
 use crate::check::{ChecksError, Reading};
+use crate::far;
 use crate::not_computed::NotComputed;
 use crate::run::{Until, acknowledgement};
 use crate::shared::Shared;
@@ -269,7 +270,7 @@ pub fn run_defects(
     call: &str,
 ) -> Result<FoundDefects, ChecksError> {
     let every_check = std::ptr::eq(checks, ALL);
-    if every_check && let Some(kept) = views::kept::<FoundDefects>(views, KEPT) {
+    if every_check && let Some(kept) = far::kept::<FoundDefects>(view, views, KEPT) {
         return Ok(FoundDefects::clone(&kept));
     }
     if every_check {
@@ -277,7 +278,7 @@ pub fn run_defects(
     }
     let found = run_now(view, views, checks, until, call)?;
     if every_check && found.not_computed.is_empty() {
-        views::keep(views, KEPT, std::sync::Arc::new(found.clone()));
+        far::keep(view, views, KEPT, std::sync::Arc::new(found.clone()));
     }
     Ok(found)
 }

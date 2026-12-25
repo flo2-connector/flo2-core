@@ -6,6 +6,7 @@
 mod check;
 mod communities;
 pub mod defects;
+pub mod far;
 mod finding;
 pub mod gaps;
 mod names;

@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use common::{all, batch, design, design_and_store, design_named, req};
 use graph::{
-    Design, Expect, GraphError, Identity, Properties, ReadCounter, ReadKind, Reader, StopSignal,
-    Value, WriterFacts, content_hash, key_spaces, props,
+    Beside, Design, Expect, GraphError, Identity, Properties, ReadCounter, ReadKind, Reader,
+    StopSignal, Value, WriterFacts, content_hash, key_spaces, props,
 };
 use store::stand_in::StandInStore;
 use store::{Direction, KeyRange, OpenStore as _};
@@ -383,6 +383,28 @@ fn a_read_counter_counts_each_ask_and_a_stop_signal_stops_a_stream() {
     assert!(stream.next().unwrap().is_ok());
     stop.raise();
     assert!(matches!(stream.next(), Some(Err(GraphError::Stopped))));
+}
+
+/// What a call puts beside a view or a batch is met by whoever reads through it, and by nobody who reads the design
+/// another way, before or after; nothing of it is written.
+#[test]
+fn what_is_put_beside_a_view_or_a_batch_is_that_ones_alone() {
+    let design = design();
+    let said = |reader: &dyn Reader| reader.beside().and_then(|b| b.get::<u8>().copied());
+    let view = design.view().with_beside(Beside::of(7_u8));
+    assert_eq!(said(&view), Some(7));
+    assert_eq!(said(&view.with_stop(StopSignal::new())), Some(7));
+    assert_eq!(view.beside().unwrap().get::<u16>(), None, "of another type");
+    assert_eq!(said(&design.view()), None);
+    let mut b = batch(&design);
+    assert_eq!(said(&b), None);
+    b.set_beside(Beside::of(8_u8));
+    b.put_record("Requirement", "req:1", req("R"), Expect::New)
+        .unwrap();
+    assert_eq!(said(&b), Some(8));
+    b.commit().unwrap();
+    assert_eq!(said(&design.view()), None);
+    assert_eq!(said(&batch(&design)), None);
 }
 
 /// A stop signal with a time of its own (interface 3, section 3): it is raised of itself once the time has passed and

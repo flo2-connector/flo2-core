@@ -551,6 +551,13 @@ impl hub::finder::Finder<OpenDesign> for Finder {
     fn is_here(&self, id: &str) -> bool {
         id == self.here
     }
+
+    /// By the list alone, before anything is opened; and nothing with no gateway to say it (reflow2's
+    /// `reaches_other_designs`, then `not_readable`).
+    fn may_read(&self, id: &str) -> Option<bool> {
+        self.behind_the_gateway
+            .then(|| self.not_readable(id).is_none())
+    }
 }
 
 #[cfg(test)]

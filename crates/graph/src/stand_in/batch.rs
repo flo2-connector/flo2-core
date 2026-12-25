@@ -30,6 +30,7 @@ use schema::{End, Refusal, RefusalKind};
 use super::design::{Key, OneWriter, StandInDesign, key_of};
 use super::{Contents, StandInReader};
 use crate::batch::{Mark, Receipt, WriteOutcome};
+use crate::beside::Beside;
 use crate::changes::{Changes, ConsumerId, DerivedState, links_before_their_records};
 use crate::checks::{self, check_id, text_of};
 use crate::layout::Layout;
@@ -124,6 +125,11 @@ impl StandInBatch {
     pub fn set_stop(&mut self, stop: StopSignal) {
         self.base = Arc::new(self.base.with_stop(stop.clone()));
         self.now.stop = stop;
+    }
+
+    /// Put `beside` beside the batch, and beside the view it writes over.
+    pub fn set_beside(&mut self, beside: Beside) {
+        self.base = Arc::new(self.base.with_beside(beside));
     }
 
     /// Nothing is written, and the next batch can be opened. Letting the batch go does the same.
@@ -700,5 +706,9 @@ impl Reader for StandInBatch {
 
     fn is_stopped(&self) -> bool {
         self.now.is_stopped()
+    }
+
+    fn beside(&self) -> Option<&Beside> {
+        self.base.beside()
     }
 }

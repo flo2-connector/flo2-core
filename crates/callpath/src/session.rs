@@ -245,6 +245,10 @@ impl Finder<OpenDesign> for OnAMember {
         id == self.member
     }
 
+    fn may_read(&self, id: &str) -> Option<bool> {
+        self.finder.may_read(id)
+    }
+
     /// A pinned design may pin others by their exports, and says of those what this one says of its own. No call is
     /// aimed from it: it is asked for no pins.
     fn exports(&self) -> Option<&dyn Exports> {
@@ -287,6 +291,10 @@ impl Finder<graph::View> for ReadOnly {
 
     fn is_here(&self, id: &str) -> bool {
         self.finder.is_here(id)
+    }
+
+    fn may_read(&self, id: &str) -> Option<bool> {
+        self.finder.may_read(id)
     }
 
     fn exports(&self) -> Option<&dyn Exports> {

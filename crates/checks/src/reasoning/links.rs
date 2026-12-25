@@ -27,6 +27,7 @@ use super::rules::held_as;
 use super::rulings::Grounds;
 use super::says::{self, text};
 use crate::check::ChecksError;
+use crate::far;
 use crate::gaps::common;
 use crate::gaps::deliveries::holds_a_step;
 
@@ -40,7 +41,8 @@ pub(super) const WALK_CAP: usize = 4096;
 type LinksRead = HashMap<(String, &'static str, bool), Vec<Link>>;
 
 /// The reasoning of one design, asked claim by claim. What it works out with nothing counted as lost is kept with the
-/// view, for every other that is asked of the same commit; the records it has read, and what it works out with
+/// view, for every other that is asked of the same commit, or with the call when it was handed readings of other designs
+/// ([`crate::far`]); the records it has read, and what it works out with
 /// records counted as lost, are its own.
 pub(crate) struct Reasoning<'a> {
     pub(super) view: &'a dyn Reader,
@@ -103,9 +105,9 @@ impl<'a> Reasoning<'a> {
         let (known, has_steps) = match kept {
             None => (Arc::default(), holds_a_step(view, None)?),
             Some(kept) => (
-                match views::kept::<Known>(kept, KEPT) {
+                match far::kept::<Known>(view, kept, KEPT) {
                     Some(known) => known,
-                    None => views::keep(kept, KEPT, Arc::new(Known::default())),
+                    None => far::keep(view, kept, KEPT, Arc::new(Known::default())),
                 },
                 holds_a_step(view, Some(kept))?,
             ),

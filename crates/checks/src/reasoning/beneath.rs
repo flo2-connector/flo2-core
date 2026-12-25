@@ -182,7 +182,8 @@ impl Reasoning<'_> {
     }
 
     /// The steps on the lines of the claim that these steps, which conclude it and hold, end. Whether a line is
-    /// confirmed is judged for each by itself, a step it shares with another among its own.
+    /// confirmed is judged for each by itself, a step it shares with another among its own; one that rests on a record of
+    /// another design that is not proven there is not.
     pub(super) fn steps_on_lines(
         &self,
         claim: &str,
@@ -214,6 +215,7 @@ impl Reasoning<'_> {
                 }
                 for (premise, _) in beneath.premises(self, step)?.iter() {
                     if premises_seen.first(*premise) {
+                        all_confirmed &= !self.is_unproven_elsewhere(&beneath.id(*premise));
                         to_read.extend(beneath.concluding(self, *premise)?.iter());
                     }
                 }

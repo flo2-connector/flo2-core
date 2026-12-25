@@ -34,6 +34,11 @@ macro_rules! ours {
     (how_a_hypothesis_is_taken_up) => {
         "(its PREMISE_OF link says `role: assumed`)"
     };
+    (no_other_design_is_reached) => {
+        "flo2-core reads another design's truth only where the server can reach that design — a registry serving both, \
+         behind a host that hands over what the caller may read — and on this call it could not, so it is \
+         unknown (unreachable), never read as holding"
+    };
 }
 pub(super) use ours;
 
@@ -120,6 +125,10 @@ pub const REASONING_SAID_OTHERWISE: &[(&str, &str)] = &[
     ),
     // The program's name.
     ("reflow2 computes no truth", "flo2-core computes no truth"),
+    (
+        "reflow2 reads another design's truth only",
+        "flo2-core reads another design's truth only",
+    ),
     (
         "reflow2 cannot see a change",
         "flo2-core cannot see a change",

@@ -38,6 +38,14 @@ pub trait Finder<D>: Debug + Send + Sync {
     /// Whether this is the design the call came to.
     fn is_here(&self, id: &str) -> bool;
 
+    /// Whether the caller may read the design `id`, as the host said on this call: asked before a design is looked for
+    /// whose name the caller did not give, so that what is said of one they may not read is only that. `None` where no
+    /// other design is reached by its id, whatever a call says: on a person's own machine, and with no trusted gateway.
+    fn may_read(&self, id: &str) -> Option<bool> {
+        let _ = id;
+        None
+    }
+
     /// The designs the one the call came to pins, which a call may be aimed at and a search may be over (interface 8,
     /// section 3, "A design that pins others"): on a person's own machine, where [`Finder::find`] gives each from its
     /// export. `None` where no pin is a way to another design, which is every hosted call; or why they could not be

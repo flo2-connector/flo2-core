@@ -352,7 +352,8 @@ already left out, and no test that calls only kept tools looks for it.
 **What it does.** When a step in one design of a hub names a premise held in another, reads how that far record
 stands, and lists the references a design's reasoning makes into other designs.
 
-**When it runs.** In the hub's routing, when `propagate_from` follows links into another design.
+**When it runs.** Before every call on a design whose reasoning names a record of another, and when `propagate_from`
+follows links into another design.
 
 **Size.** 6 entry points; pulls 4,699 lines of the reasoning files,
 80 of them pulled by nothing else; 52 of the 66 tools reach it. Reading the far record needs the evaluator; listing the references does not.
@@ -364,8 +365,9 @@ stands, and lists the references a design's reasoning makes into other designs.
 **Without it.** A link into another design is still stored, shown and followed by the hub. The far record's
 standing in a line of reasoning is not worked out.
 
-**Decided: not carried, to start.** The evaluator came on 2026-12-24 (section 5); this comes with a later step of
-the same plan.
+**Decided: not carried, to start.** The evaluator came on 2026-12-24 (section 5), and this on 2026-12-25, as a later
+step of the same plan: such a premise reads as it reads in its own design, by reflow2's rules and in its words
+([interface 8](interfaces/08-find-a-design-by-its-id.md), section 3, "What a design's reasoning rests on elsewhere").
 
 ## 5. The ruling
 
@@ -443,7 +445,7 @@ name. They were put to the owner by name, and the owner took both.
 Settled by the owner on 2026-12-03:
 
 - the evaluator and every group that needs it are not carried, to start (4.3 to 4.8, 4.11; until 2026-12-24, section
-  5);
+  5, and 4.11 until 2026-12-25);
 - the guards on a link, the small questions and the kept-record rule are kept (4.1, 4.2, 4.9);
 - the value of a round of a proof search is left out (4.10);
 - a read and an import each say that a line of reasoning is stored and not evaluated (until 2026-12-24, section 5);

@@ -53,6 +53,8 @@ two disagree, the design is right and this document is out of date.
 | | | A call on a hub's address answers as reflow2 0.105.0 answers it: aimed at one member, or run on every design the caller may read. Built on 2026-12-22 (build 8, step 3): `crates/host/tests/reflow2_hub.rs::every_call_on_a_hub_is_answered_as_reflow2_answers_it` | test, acceptance | on five made-up designs, 157 calls of 27 tools that reflow2 answered over HTTP behind a stand-in for the gateway, 47 of them refused, are answered alike: every way of aiming a call, reads of every design, searches in one list, replies held to a size, writes, an import into a member, a member not readable, one not served, no time left, and no hub served; but for the differences section 8 of interface 10 names, each counted; and each design holds the same records and links afterwards |
 | | | A call through a hub holds one member at a time, under one clock, and names each design it did not reach with why. Built on 2026-12-22 (build 8, step 3): the other tests of `crates/host/tests/reflow2_hub.rs`, the unit tests of `hub`'s `aim.rs`, `clock.rs` and `together.rs`, `crates/graph/tests/graph_own.rs::a_stop_signal_with_a_time_stops_a_stream_once_it_has_passed_and_says_whether_it_did`, and `crates/host/tests/over_http.rs::a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read` | test, integration | each of stages 1 to 3 walks the arguments once whichever designs a call runs on; a read the end of the clock stops is named as not reached and never read as empty; a member that cannot be opened now is named with why; over HTTP, with room for two open designs, a hub's three members are read, and one not listed as readable is not |
 | | | A change's spread is carried into a hub's other designs as reflow2 0.105.0 carries it. Built on 2026-12-22 (build 8, step 4): `crates/host/tests/reflow2_hub_walk.rs::a_change_through_a_hub_reaches_what_it_reaches_in_reflow2` | test, acceptance | on nine made-up designs, 72 calls of `propagate_from` that reflow2 answered, 6 of them refused, are answered alike: two designs in a row, a circle, a design that refers only to one come to later, pins of both kinds, a member not readable and one not served, a recorded change, `arriving_from` and `interfaces`, a change that reaches nothing, replies held to a size, and no hub served; but for the differences section 8 of interface 10 names, each counted |
+| | | A claim that rests on a record of another design comes to what it comes to in reflow2 0.105.0, and says why where that design may not or cannot be read. Built on 2026-12-25: `crates/host/tests/reflow2_premises_elsewhere.rs::a_claim_on_another_designs_record_comes_to_what_it_comes_to_in_reflow2` and `::over_the_protocol_it_comes_to_the_same` | test, acceptance | on five made-up designs, 161 calls that reflow2 answered are answered alike, each reply whole: a record that holds there, fails, is contested, gone, withdrawn, conditional or evidence alone; one in a design the caller may not read, one that is not served, and two designs that rest on each other; the reports, walks and writes that read them; callers who may read more or less; no gateway, and a person's own machine. Two differ, in what is marked dropped, which counts nowhere here |
+| | | What was read of another design goes with the call, tells a caller nothing of a design they may not read, and is asked for only where a claim rests on it. Built on 2026-12-25: the other tests of `crates/host/tests/reflow2_premises_elsewhere.rs`, `crates/checks/src/reasoning/tests/far.rs` and `who_asks.rs`, and `crates/graph/tests/graph_own.rs::what_is_put_beside_a_view_or_a_batch_is_that_ones_alone` | test, integration | two callers ask by turns of one commit and each reads their own; a design that is served and one that is not read alike to a caller who may read neither, and neither is looked for; the finds are counted: none for a design that rests on no other, one for each design rested on; one design is held at a time |
 | | | A change's spread is carried with one design held at a time, each design's references read once, under one clock, and a design it did not reach is named with why. Built on 2026-12-22 (build 8, step 4): the other tests of `crates/host/tests/reflow2_hub_walk.rs`, `crates/tools/tests/through_tools_alone_and_proposals_apart.rs::every_served_tool_is_handed_only_what_its_access_says`, and `crates/host/tests/over_http.rs::a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read` | test, integration | the finds a call makes are counted, and are the same when its reply is made again to fit a size; a design read and not walked in time says where the change goes on in it; `propagate_from` is handed no finder; over HTTP, with one place beside the hub, a change in one member is carried into another and into the hub |
 | | | `claim_region` and `release_claim` answer as reflow2 0.105.0 answered them. Built on 2026-12-21 (build 7, step 6): `crates/tools/tests/reflow2_claims.rs::claim_region_and_release_claim_answer_as_reflow2_does` makes again the 33 calls reflow2 was captured answering on two designs (`crates/tools/tests/captured/claims.json`), `mint_seat` first, and holds every reply, refusal and stored claim to reflow2's; `a_claim_offers_no_hint_and_a_seat_points_to_claim_region`, `a_claim_carries_the_seat_passed_else_the_sessions_own_and_never_the_gateways` and `a_seat_this_process_handed_out_reads_unknown_where_it_serves_many` in the same file, and `crates/kinds/src/claims.rs`' own tests, hold the seat and its liveness; `crates/host/tests/reads_do_not_grow.rs` holds each tool's reads the same on a design ten times larger | test, acceptance | for the two claim tools, the same replies and the same stored claims as reflow2 0.105.0, apart from the refusal of a Contributor that is not there, which says to record it where reflow2 names `add_contributor` ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8) |
 | | | No text names a skill that is not served. Built on 2026-12-22: `crates/tools/tests/names_only_served.rs::no_text_names_a_skill_that_is_not_served` | test, unit | every tool's entry and `draw_edges` item as served, the skill texts, the opening instructions and the pointer, the schema as described and every string in the code are read for a skill of reflow2's 36, or its slash command, that `get_skill` does not serve; a word that reads as one and is none is listed with why |
@@ -348,6 +350,29 @@ six, the call's own among them; the box was not timed with this. Asked again, th
 out kept.
 
 `cargo test -p host --release --test reflow2_hub_walk -- --ignored --nocapture`
+
+### A premise another design holds
+
+`get_node`'s limit is 1 second. What a design's reasoning rests on in others is read before every call on it that may say
+something of its reasoning, and nothing of it is kept, so it costs each time. Measured on 2026-12-25 on the test
+machine, a release build, on made-up designs open in memory: a hub and a mill of the everyday size, each with twenty
+claims ten steps above their ground, and twenty designs of about 1,000 records with one such claim each. The hub rests
+on forty records in those 21 designs.
+
+| What | First, seconds | Again |
+|---|---:|---:|
+| `get_node` on a claim resting on one of the hub's own, or on twenty, where nothing rests elsewhere | 0.003 and 0.013 | under 0.001 and 0.005 |
+| the same two, on the hub that rests on 21 designs | 0.028 and 0.038 | 0.009 and 0.017 |
+| on a claim resting on one record of the mill; on twenty of the mill's; on one in each of twenty designs | 0.028 to 0.030 | 0.008 to 0.009 |
+| on a claim resting on one record of the mill, by a caller who may read the mill alone | 0.004 to 0.005 | 0.004 |
+| `loop_status`, where nothing rests elsewhere | 0.64 | 0.06 |
+| `loop_status`, on the hub that rests on 21 designs | 0.68 | 0.47 |
+
+So a claim pays for all its design rests on and not for its own premises alone, about 0.4 thousandths of a second for
+each design rested on once it is open and was asked before. What a whole design owes on its reasoning is worked out again
+at each call where some of it rests elsewhere. Opening a design that is not open is not in these numbers.
+
+`cargo test -p host --release --test reflow2_premises_elsewhere -- --ignored --nocapture`
 
 ### The load that "100 people at once" means
 
@@ -719,9 +744,13 @@ them on two designs of very many). `index.json` names each design with the rules
 hold each value a worked-out field can take, and fails when a value is in none and no reason is given. The evaluator's
 own tests read them (detailed design 7, "How a line of reasoning reads"), and since 2026-12-24
 `crates/tools/tests/reflow2_reasoning.rs` asks the six of these tools that are served again, each through its own
-handler, and compares 3,024 replies whole. 62 differ, each named there with the owner's word it comes from; the 36 that
+handler, and compares 3,024 replies whole. 60 differ, each named there with the owner's word it comes from; the 36 that
 come from the rule of delivery alone are asked again of the design with every link saying that it covers the whole, where
 they are reflow2's, but for one that counts the links that say a part.
+
+**The answers on a premise another design holds.** `crates/host/tests/captured/premises_elsewhere.json` holds five
+made-up designs and the 161 calls reflow2 0.105.0 answered on them, as the members of a hub, with no gateway, and on a
+person's own machine (2026-12-25). `tools/reflow2-tests/premises_elsewhere.py` makes it.
 
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 
@@ -730,7 +759,8 @@ answers side by side: 7,381 calls on 1,361 designs over its input and output, an
 behind a stand-in for the trusted gateway. Each design is set up by importing the document reflow2 answered on.
 Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 874
 answers that differ are kept and compared there (`served_for_others.json`). The calls on a hub and on designs that
-pin others are made on the program by `reflow2_hub.rs`, `reflow2_hub_walk.rs` and `reflow2_local_pins.rs`. 99 calls,
+pin others are made on the program by `reflow2_hub.rs`, `reflow2_hub_walk.rs`,
+`reflow2_premises_elsewhere.rs` and `reflow2_local_pins.rs`. 99 calls,
 whose pinned designs come and go between one call and the next, are not made there; the pass names them and where
 they are made. On four processors the two ways, one after the other, take under three minutes.
 
@@ -807,8 +837,8 @@ was of words, for the 66 tools kept then.
 
 | Sorted | Tests | What holds it |
 |---|---|---|
-| Covered | 686 | 499 by recorded calls, the rest by a test of flo2-core |
-| A named difference | 374 | the row of interface 10, section 8, or the document that names it. Most ask a tool that is not kept |
+| Covered | 688 | 501 by recorded calls, the rest by a test of flo2-core |
+| A named difference | 372 | the row of interface 10, section 8, or the document that names it. Most ask a tool that is not kept |
 | Not covered | 2 | neither asserts anything a client sees: one is of a build of reflow2 with no storage on disk, one is a measurement that is not run with the others |
 
 `crates/host/tests/reflow2s_tests_are_sorted.rs` holds that every capture, test, row and sentence the list points to

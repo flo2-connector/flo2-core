@@ -341,9 +341,11 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::TellsFollowers",
             "graph::TellsInStep",
             "graph::Writer",
-            // Values. A bell is a function the module below is handed, a read counter a count a test begins at zero, and a
-            // rule a name, a type and a function, which does nothing until a batch runs it.
+            // Values. A bell is a function the module below is handed, a read counter a count a test begins at zero, a rule
+            // a name, a type and a function, which does nothing until a batch runs it, and what is put beside a reader
+            // whatever a test puts there.
             "graph::Bell",
+            "graph::Beside",
             "graph::ById",
             "graph::Change",
             "graph::ChangeList",

@@ -102,6 +102,7 @@ it.
 | The full-text mark | nothing | the short text that changes whenever any full-text property is added or dropped (handed on from `schema` in the same way; added 2026-12-05, detailed design 5, choice T2) |
 | A derived result | which one | what `views` attached to this view (interface 5) |
 | Whether it is stopped | nothing | whether a stop signal put around it has been raised; "no" from anything that has none. A write batch answers it from the signal put around the batch (since 2026-12-20, below). It reads nothing (one of the read asks since 2026-12-16; a view was asked it before, as said below) |
+| What was put beside it | nothing | what whoever holds it put there for the length of one call (below), or nothing. It reads nothing (added 2026-12-25) |
 | Hold the design | nothing | nothing. A reading that is about to ask for nearly every record and link of the design, many of them again and again, says so first; a read view then reads them once and answers from memory, the same records and links in the same order, for as long as it lasts, and the view of the next commit starts from what this one held, unless other open designs needed the room; anything else that answers these asks does nothing (added 2026-12-23, build 8, step 10; [detailed design 3](../detailed-design/03-graph.md), section 6) |
 
 Asked of a read view only, and none of the read asks the trait holds: **the runs marked** (rule 14). Given nothing,
@@ -109,7 +110,7 @@ it answers the commit at which each run named last ran, and how many records of 
 made since then; a run never marked answers none. It reads one stored item, the design's `meta` as the view's commit
 holds it, and the read counter does not count it (added 2026-12-18).
 
-Two things can be put around a view by whoever holds it:
+Two things can be put around a view by whoever holds it, and one beside it (below):
 
 - **A read counter**: it counts each kind of ask. Step 4 uses it to hold a tool to a number of reads, which does
   not change from one machine to the next the way a duration does.
@@ -122,6 +123,13 @@ A stop signal can be put around a write batch too, by whoever holds it (added 20
 put a served call's signal there; interface 9, rule 7). Once it is raised, the next pull on any stream of the batch,
 and of the view the batch writes over, ends with "stopped", and the batch answers that it is stopped. Whether the
 batch is then committed is its holder's to say: `callpath` discards it.
+
+**What a call found elsewhere is put beside its view or its batch (added 2026-12-25).** A call may hold something that a
+module reading through the view needs, and that no module between them has a use for: what the design's reasoning
+rests on in other designs ([interface 8](08-find-a-design-by-its-id.md), section 3). Whoever holds the view or the batch
+puts it there, whole, as a value `graph` neither looks at nor keeps, and the module that knows its type asks the reader
+for it. A view that has something beside it is a copy: the design's own view of the same commit has nothing, so it is
+gone when the call is, and no result kept for a commit can come to hold it.
 
 **The read asks can be handed over alone (added 2026-12-16).** The asks of the table above are one trait in the
 code, answered alike by a view and by a batch. A module that only reads may take that trait and no view: `checks`
@@ -448,10 +456,11 @@ with.
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
 | A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20); and the same signal raised of itself too at a time, for one design's part of a call to every design of a hub, with whether that time stopped a reader (since 2026-12-22) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::StopSignal::with_time`, `graph::StopSignal::time_stopped_it`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
-| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16); a record or a link taken out of it, and a counter or a stop signal put around a copy (added 2026-12-23) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::without_record`, `graph::stand_in::StandInReader::without_link`, `graph::stand_in::StandInReader::with_counter`, `graph::stand_in::StandInReader::with_stop`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::with_schema`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
+| What a call puts beside a view or a batch, and what is found there (section 3; added 2026-12-25) | `graph::Beside`, `graph::Beside::of`, `graph::Beside::get`, `graph::View::with_beside`, `graph::Batch::set_beside` |
+| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16); a record or a link taken out of it, and a counter or a stop signal put around a copy (added 2026-12-23) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::without_record`, `graph::stand_in::StandInReader::without_link`, `graph::stand_in::StandInReader::with_counter`, `graph::stand_in::StandInReader::with_stop`, `graph::stand_in::StandInReader::with_beside`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::with_schema`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
 | The write asks a kind makes of a batch, answered alike by a batch and by its stand-in (section 3; added 2026-12-23) | `graph::Writer` |
-| A stand-in batch, for tests only, behind the build switch `stand-in` (section 3; added 2026-12-23), which the stand-in design opens (interface 5) | `graph::stand_in::StandInBatch`, `graph::stand_in::StandInBatch::commit`, `graph::stand_in::StandInBatch::discard`, `graph::stand_in::StandInBatch::set_counter`, `graph::stand_in::StandInBatch::set_stop` |
+| A stand-in batch, for tests only, behind the build switch `stand-in` (section 3; added 2026-12-23), which the stand-in design opens (interface 5) | `graph::stand_in::StandInBatch`, `graph::stand_in::StandInBatch::commit`, `graph::stand_in::StandInBatch::discard`, `graph::stand_in::StandInBatch::set_counter`, `graph::stand_in::StandInBatch::set_stop`, `graph::stand_in::StandInBatch::set_beside` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
 | Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
 | Mark a point and go back to it | `graph::Batch::mark`, `graph::Mark`, `graph::Batch::go_back` |
@@ -487,6 +496,7 @@ graph::Batch::put_imported_record(&mut self, record_type: &str, id: &str, proper
 graph::Batch::put_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<WriteOutcome, GraphError>
 graph::Batch::put_record(&mut self, record_type: &str, id: &str, properties: Properties, expect: Expect) -> Result<WriteOutcome, GraphError>
 graph::Batch::records_named(&self) -> &[(String, String)]
+graph::Batch::set_beside(&mut self, beside: Beside)
 graph::Batch::set_counter(&mut self, counter: ReadCounter)
 graph::Batch::set_id(&mut self, id: impl Into<String>) -> Result<(), GraphError>
 graph::Batch::set_name(&mut self, name: impl Into<String>)
@@ -494,6 +504,8 @@ graph::Batch::set_stop(&mut self, stop: StopSignal)
 graph::Batch::view_before_writes(&self) -> &View
 graph::Batch::writer_facts(&self) -> &WriterFacts
 graph::ById::one(self) -> Option<Record>
+graph::Beside::get<T: Any + Send + Sync>(&self) -> Option<&T>
+graph::Beside::of<T: Any + Send + Sync>(what: T) -> Self
 graph::CommitNumber::get(self) -> u64
 graph::CommitNumber::new(n: u64) -> Self
 graph::Design::batch(&self, wait: Duration, facts: WriterFacts) -> Result<Batch, GraphError>
@@ -515,6 +527,7 @@ graph::Identity::new(id: impl Into<String>, name: impl Into<String>) -> Self
 graph::ReadCounter::get(&self, kind: ReadKind) -> u64
 graph::ReadCounter::new() -> Self
 graph::ReadCounter::total(&self) -> u64
+graph::Reader::beside(&self) -> Option<&Beside>
 graph::Reader::commit_number(&self) -> CommitNumber
 graph::Reader::content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError>
 graph::Reader::count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError>
@@ -548,6 +561,7 @@ graph::StopSignal::time_stopped_it(&self) -> bool
 graph::StopSignal::with_time(&self, ends: Instant) -> Self
 graph::View::is_stopped(&self) -> bool
 graph::View::runs(&self) -> Result<Runs, GraphError>
+graph::View::with_beside(&self, beside: Beside) -> View
 graph::View::with_counter(&self, counter: ReadCounter) -> View
 graph::View::with_stop(&self, stop: StopSignal) -> View
 graph::Writer::before_writes(&self) -> &dyn Reader
@@ -569,6 +583,7 @@ graph::key_spaces() -> Vec<KeySpace>
 graph::sanitize_text(input: &str) -> (Cow<'_, str>, SanitizeReport)
 graph::stand_in::StandInBatch::commit(self) -> Result<Receipt, GraphError>
 graph::stand_in::StandInBatch::discard(self)
+graph::stand_in::StandInBatch::set_beside(&mut self, beside: Beside)
 graph::stand_in::StandInBatch::set_counter(&mut self, counter: ReadCounter)
 graph::stand_in::StandInBatch::set_stop(&mut self, stop: StopSignal)
 graph::stand_in::StandInReader::counter(&self) -> &ReadCounter
@@ -576,6 +591,7 @@ graph::stand_in::StandInReader::failing(self, read: ReadKind, type_name: Option<
 graph::stand_in::StandInReader::new() -> Self
 graph::stand_in::StandInReader::stop(&self)
 graph::stand_in::StandInReader::stopped_from_read(self, n: u64) -> Self
+graph::stand_in::StandInReader::with_beside(&self, beside: Beside) -> Self
 graph::stand_in::StandInReader::with_counter(&self, counter: ReadCounter) -> Self
 graph::stand_in::StandInReader::with_fulltext(self, record_type: &str, names: &[&str]) -> Self
 graph::stand_in::StandInReader::with_link(self, link_type: &str, from: &str, to: &str, properties: Properties) -> Self

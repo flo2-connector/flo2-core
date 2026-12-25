@@ -101,6 +101,7 @@ the empty finder.
 | The members | nothing | the hub's own id, and the ids of its members as the host named them, in its order, each once, the hub itself left out: all of them, those the caller may read, and those the caller may not. Or that the design is no hub: the call named no member list. A hub whose list is empty is a hub still |
 | Find a design | its id; and when the call's clock ends, for a call that has one (rule 5) | an open design (interface 3), which stays open while it is held; "not here"; "cannot be opened now"; or "not in time". Each refusal carries its words |
 | Is this the design the call came to | an id | yes or no |
+| May the caller read this design | an id | yes or no, as the host said with the call; or that no other design is reached by its id at all, whatever a call says: on a person's own machine, and where no gateway is trusted. Asked before a design is looked for whose name the caller did not give, so that all that is said of one they may not read is that. Added 2026-12-25 |
 | The designs this one pins | nothing | on a person's own machine, the id of the design the call came to and the designs it pins by their ids, each once, by the first pin that names it, with where each could be read; or why they could not be read. Nothing hosted, where a pin is no way to another design. Added 2026-12-22 (build 8, step 12) |
 | The export files pins name | nothing; then a path, as a pin writes it | on a person's own machine, what the file there holds, or the folder of one file for each record and link: its design's id, its content hash as worked out from it, and the ids of its records; or why it was not read. Nothing hosted: no path is ever opened there, whatever a pin says. Added 2026-12-22 (build 8, step 12) |
 
@@ -133,6 +134,7 @@ declaration and a link therefore ask what the file holds; a read and a search as
 | The clock of a call to every design | when the call arrived; the time it gave its tool, if it gave one | when the clock ends, and whether it has |
 | Mark a member's reply | the member; a view of it; the ids the call passed with its mark | the reply, or the words of a refusal, with the member's ids marked |
 | Put these replies together | each design's reply, or why it has none, or that it was not reached in time; and, of a search over the designs one pins, those it did not search, with why | one reply, and the sentence of text beside it |
+| Read what a design's reasoning rests on elsewhere | the finder, the clock if the call has one, and the stop signal; the design, which the finder gave or the call came to | what to put beside the view or batch the call reads through; nothing, where its reasoning rests on no other design |
 | Carry a change's spread on | the finder, the clock and the stop signal of the call; the walk of the design the call runs on, made before (`propagate_from`'s alone) | what the walk came to in the hub's other designs |
 
 | Aim | When | What `callpath` then does |
@@ -173,6 +175,37 @@ list under a name that ends in `_ids`, and both ends of a link said as a sentenc
 `edges_already_present`). And by what the member holds: any whole text that is the id of a record of its, or that
 the call passed with its mark, whatever it stands under. Never a design's own id, a name, prose, an id of another
 design's that the same object names, or what a change's spread carried from another design.
+
+### What a design's reasoning rests on elsewhere (added 2026-12-25)
+
+A step may take as its premise a reference, the record `xref:<design>:<record>` that stands for a record of another
+design. Before a call runs on a design, each such record is read in its own design, by that design's own reasoning, and
+the readings are put beside what the call reads through (interface 3, section 3). So every reply that says something of the
+reasoning reads them, a write's too, and no handler is handed a way to another design. This is what reflow2 0.105.0
+does, in its words.
+
+| The record | What the reference reads |
+|---|---|
+| was read | what it reads there: it holds, fails or is unknown, with why. A claim here is no more proven than what it rests on there, and what that holds only under is named with its design |
+| is not there any more | unknown: the reference is stale |
+| is in a design the caller may not read | unknown: the design is not among those the call may read. It is not looked for, so whether it is served is not said, nor anything it holds |
+| is in a design that is not served, or could not be opened or read | unknown, with why |
+
+- **Where.** Behind a trusted gateway alone, by the list of designs it says the caller may read, at a hub's address or
+  any other design's. On a person's own machine, and where no gateway is trusted, no other design is reached and the
+  reference says so.
+- **One step away.** A design read for another is handed no readings of its own: what it rests on elsewhere is unknown
+  there. So two designs that rest on each other are each read once, and it ends. In a change's spread carried on, what an
+  entered design rests on is read with the readings of the design the walk set out from, as in reflow2.
+- **What it costs.** A design whose reasoning rests on no other asks for none. Otherwise each other design is found once
+  for a design the call runs on, and each record read once, however often the reply is made again for its size. Nothing
+  is read for the five tools whose replies say nothing of any reasoning: `describe_schema`, `find_tools`,
+  `get_instructions`, `get_skill` and `search_design`.
+- **One design is held at a time** (choice H3): the one the call runs on is let go while the others are read, unless it is
+  the one the call came to, which `host` holds.
+- **No clock of its own.** A call to every design, and a walk carried on, have the clock of rule 5, and a design whose
+  turn it ends is not reached in time. A call aimed at one design has none, as in reflow2.
+- **Nothing is kept past the call**, and nothing read across is written into either design.
 
 ### A change's spread carried on
 
@@ -516,6 +549,18 @@ Built with a change's spread on 2026-12-22 (build 8, step 4), in `crates/host/te
   the hub (`crates/host/tests/over_http.rs`,
   `a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read`).
 
+Built with a premise another design holds on 2026-12-25, in `crates/host/tests/reflow2_premises_elsewhere.rs`:
+
+- 161 calls that reflow2 0.105.0 answered on five made-up designs, over HTTP behind a stand-in for the gateway, with no
+  gateway and on a person's own machine, are answered alike through the call path and over the protocol, but for two
+  reports that count what is marked dropped;
+- a design whose reasoning rests on no other is the only one found for a call on it; one whose reasoning does has each
+  design it rests on found once; and one design is held at a time
+  (`a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call`);
+- what one call read is not there for the next (`what_was_read_of_another_design_is_not_kept_past_the_call`);
+- a design the caller may not read is not looked for, and reads as one that is not served does
+  (`nothing_of_a_design_the_caller_may_not_read_is_said`).
+
 Built with the first two tools on 2026-12-22 (build 8, step 2), in `crates/tools/tests/reflow2_pins.rs`: both tools,
 and a search on a design with pins, answer as reflow2 0.105.0 answered 90 captured calls, on the same pinned designs,
 but for the differences interface 10, section 8, names, and never hold two designs at once; what the finder does not
@@ -580,6 +625,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | What a call is told where there is no hub, and where one is not served (section 6) | `hub::aim::no_hub`, `hub::aim::hub_not_served`, `hub::aim::alone` |
 | The marks on a member's reply, and the notes on it (section 3) | `hub::together::Its`, `hub::together::Its::new`, `hub::together::Its::mark`, `hub::together::Its::mark_words`, `hub::together::ran_on`, `hub::together::read_from_its_export`, `hub::together::held_to` |
 | The replies of every design put together (section 3), and what a search through a hub says of `tracked_designs` | `hub::together::Answers`, `hub::together::Answers::new`, `hub::together::Answers::answered`, `hub::together::Answers::not_reached`, `hub::together::Answers::by_design`, `hub::together::Answers::merged_search`, `hub::together::Answers::over_pins`, `hub::together::Answers::search_sentence`, `hub::together::Part`, `hub::together::TRACKED_DESIGNS` |
+| What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
 | `upstream_status`: what it answers, its findings, how each pinned design stands to this one, and what the pass had no room for (section 5) | `hub::pins::upstream_status`, `hub::pins::UpstreamReport`, `hub::pins::UpstreamFinding`, `hub::pins::MemberRelation`, `hub::pins::NotRead` |
@@ -609,10 +655,18 @@ hub::clock::Clock::allowing(self, allowed: Duration) -> Self
 hub::clock::Clock::ends(&self) -> Instant
 hub::clock::Clock::spent(&self) -> bool
 hub::clock::Clock::start(arrived: Instant, asked_ms: Option<u64>) -> Self
+hub::far::AnswersForOthers::read_for_another(&self, view: &View, records: &[String]) -> Result<Vec<FarReading>, ChecksError>
+hub::far::AnswersForOthers::references(&self, view: &View) -> Result<Arc<Vec<Reference>>, ChecksError>
+hub::far::AnswersForOthers::view(&self) -> View
+hub::far::far_ends_of_a_call<D>(finder: &dyn Finder<D>) -> FarEnds<'_, D>
+hub::far::known<D: AnswersForOthers>(far: &FarEnds<'_, D>, id: &str) -> Option<Beside>
+hub::far::read_for_one_held<D: AnswersForOthers>(far: &mut FarEnds<'_, D>, id: &str, held: Box<dyn Held<D>>, until: &Until) -> Result<Box<dyn Held<D>>, NotFound>
+hub::far::read_for_the_one_here<D: AnswersForOthers>(far: &mut FarEnds<'_, D>, id: &str, design: &D, until: &Until) -> Result<Option<Beside>, NotFound>
 hub::finder::Exports::read(&self, path: &str) -> Result<Arc<Exported>, Unread>
 hub::finder::Finder::exports(&self) -> Option<&dyn Exports>
 hub::finder::Finder::find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<D>>, NotFound>
 hub::finder::Finder::is_here(&self, id: &str) -> bool
+hub::finder::Finder::may_read(&self, id: &str) -> Option<bool>
 hub::finder::Finder::members(&self) -> Option<Members>
 hub::finder::Finder::pins(&self) -> Option<Result<Pins, String>>
 hub::finder::Held::design(&self) -> &D
@@ -646,8 +700,7 @@ hub::together::held_to(note: &str, size: usize, asked: usize) -> String
 hub::together::ran_on(member: &str) -> String
 hub::together::read_from_its_export(design: &str, path: &str) -> String
 hub::walk::Carried::starting(from: Reached) -> Self
-hub::walk::Walkable::view(&self) -> View
 hub::walk::Walkable::walk(&self, view: &View, seeds: &[String], max_depth: usize) -> Result<Reached, ChecksError>
-hub::walk::carry_on<D: Walkable>(walks: &mut Walks<'_, D>, start: &mut Carried)
+hub::walk::carry_on<D: Walkable>(walks: &mut Walks<'_, D>, far: &mut FarEnds<'_, D>, start: &mut Carried)
 hub::walk::walks_of_a_call<D>(finder: &dyn Finder<D>, clock: Clock, stop: StopSignal) -> Option<Walks<'_, D>>
 ```

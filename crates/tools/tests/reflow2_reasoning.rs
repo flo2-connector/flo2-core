@@ -169,7 +169,7 @@ const COMPARED: [(&str, usize); 6] = [
 
 /// The replies that differ from reflow2's, by design, tool and what it was asked of, under why. Each must differ. What the
 /// evaluator itself says otherwise is listed part by part in `checks`' own tests (`reasoning/tests/reflow2s_*.rs`).
-const DIFFER: [(&str, &[&str]); 5] = [
+const DIFFER: [(&str, &[&str]); 4] = [
     (
         BY_DELIVERY,
         &[
@@ -248,13 +248,6 @@ const DIFFER: [(&str, &[&str]); 5] = [
             "a_chain_past_the_depth | propagate_from req:link-000",
             "a_chain_past_the_depth | propagate_from req:link-006",
             "a_chain_past_the_depth | propagate_from req:link-035",
-        ],
-    ),
-    (
-        "a record of another design is not read yet, and the words that say so are this program's own",
-        &[
-            "premises_from_elsewhere | get_node inf:mill-open",
-            "premises_from_elsewhere | get_node req:flour-by-friday",
         ],
     ),
 ];

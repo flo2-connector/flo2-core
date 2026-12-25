@@ -16,26 +16,25 @@
 //! (choice H2). The walk has a clock whatever the call was aimed at: a design it did not come to in time is named.
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/far.rs` (`walk_on`, `reached`, `not_walked`,
-//! `refusal_words`) and `crates/reflow2-core/src/far.rs` (`references_into`), in its words. Its readings of the
-//! premises another design holds (`far_readings`) are not carried yet: such a premise reads as not known here.
+//! `refusal_words`) and `crates/reflow2-core/src/far.rs` (`references_into`), in its words. The walk in each design
+//! compares what its reasoning reads before the change and after, so what that rests on in other designs is read first
+//! ([`crate::far`]).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use checks::ChecksError;
 use checks::reports::propagate::{BlastRadius, IncrementsReached};
-use graph::{StopSignal, View};
+use graph::{Beside, StopSignal, View};
 use kinds::common::design_reference::kept_references;
 use serde_json::{Value, json};
 
 use crate::clock::Clock;
+use crate::far::{AnswersForOthers, FarEnds, Until};
 use crate::finder::{Finder, Held, NotFound};
 use crate::together::Its;
 
 /// What a walk asks of an open design.
-pub trait Walkable {
-    /// A view of it as it stands.
-    fn view(&self) -> View;
-
+pub trait Walkable: AnswersForOthers {
     /// What a change to `seeds` reaches in it, to `max_depth` links, read through `view`.
     fn walk(&self, view: &View, seeds: &[String], max_depth: usize)
     -> Result<Reached, ChecksError>;
@@ -144,13 +143,18 @@ pub fn walks_of_a_call<D>(
 }
 
 /// Carry `start` on from its design into every other of the hub that keeps a reference to a record it reached, and on
-/// from there. The design it set out from is let go before this is called.
-pub fn carry_on<D: Walkable>(walks: &mut Walks<'_, D>, start: &mut Carried) {
-    walks.carry_on(start);
+/// from there. The design it set out from is let go before this is called. `far` reads what each design entered rests on
+/// in others.
+pub fn carry_on<D: Walkable>(
+    walks: &mut Walks<'_, D>,
+    far: &mut FarEnds<'_, D>,
+    start: &mut Carried,
+) {
+    walks.carry_on(far, start);
 }
 
 impl<D: Walkable> Walks<'_, D> {
-    fn carry_on(&mut self, start: &mut Carried) {
+    fn carry_on(&mut self, far: &mut FarEnds<'_, D>, start: &mut Carried) {
         // What could not be read is asked again by each walk; a design's references are not.
         self.known
             .retain(|_, known| matches!(known, Known::Keeps(_)));
@@ -188,7 +192,7 @@ impl<D: Walkable> Walks<'_, D> {
                 entered.insert(design.clone());
                 let entered_at: Vec<String> =
                     into.iter().map(|id| format!("{design}:{id}")).collect();
-                match self.walk_in(&design, held, &into, max_depth) {
+                match self.walk_in(&design, held, far, &radius.design, &into, max_depth) {
                     Ok((there, radius)) => {
                         across.crossings.extend(entered_at.iter().cloned());
                         across.entries.push(Entry {
@@ -257,21 +261,26 @@ impl<D: Walkable> Walks<'_, D> {
         }
         self.finder
             .find(design, Some(self.clock.ends()))
-            .map_err(|why| match why {
-                NotFound::NotHere(_) if self.finder.is_here(design) => Known::Keeps(Vec::new()),
-                NotFound::NotHere(_) => {
-                    Known::NotRead(format!("no design {design} is served here"))
-                }
-                NotFound::NotNow(why) | NotFound::NotRead { why, .. } => Known::NotRead(why),
-                NotFound::NotInTime(_) => Known::NotInTime { begun: true },
-            })
+            .map_err(|why| self.instead(design, why))
     }
 
-    /// The walk in `design` from its references `into`, and its summary with every id marked.
+    fn instead(&self, design: &str, why: NotFound) -> Known {
+        match why {
+            NotFound::NotHere(_) if self.finder.is_here(design) => Known::Keeps(Vec::new()),
+            NotFound::NotHere(_) => Known::NotRead(format!("no design {design} is served here")),
+            NotFound::NotNow(why) | NotFound::NotRead { why, .. } => Known::NotRead(why),
+            NotFound::NotInTime(_) => Known::NotInTime { begun: true },
+        }
+    }
+
+    /// The walk in `design` from its references `into`, and its summary with every id marked. What its reasoning rests on
+    /// in others is read first, with what the design the walk set out `from` rests on.
     fn walk_in(
         &self,
         design: &str,
         held: Option<Box<dyn Held<D>>>,
+        far: &mut FarEnds<'_, D>,
+        from: &str,
         into: &[String],
         max_depth: usize,
     ) -> Result<(Reached, Value), Known> {
@@ -279,7 +288,17 @@ impl<D: Walkable> Walks<'_, D> {
             Some(held) => held,
             None => self.found(design)?,
         };
-        let view = held.design().view().with_stop(self.stop.clone());
+        let until = Until {
+            by: Some(self.clock.ends()),
+            stop: self.stop.clone(),
+        };
+        let held = far
+            .for_one_within(design, held, Some(from), &until)
+            .map_err(|why| self.instead(design, why))?;
+        let view = reads_with(
+            held.design().view().with_stop(until.stop),
+            far.known_within(design, Some(from)),
+        );
         let there = held
             .design()
             .walk(&view, into, max_depth)
@@ -316,6 +335,14 @@ impl<D: Walkable> Walks<'_, D> {
             );
         }
         across.not_reached.push(named);
+    }
+}
+
+/// The view, with what was read of other designs beside it where anything was.
+fn reads_with(view: View, beside: Option<Beside>) -> View {
+    match beside {
+        Some(beside) => view.with_beside(beside),
+        None => view,
     }
 }
 

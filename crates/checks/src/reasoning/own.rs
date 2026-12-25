@@ -6,14 +6,13 @@
 //! is false, always, and says what its derivation shows. A type no truth is worked out for reads unknown and says so.
 //!
 //! Drawn from reflow2 0.105.0's `inference.rs` (`own_truth`, `falsum_truth`, `falsum_derivation`, `finding_truth`,
-//! `constraint_truth`), `failed_route.rs` (`failed_route_claim`, `failed_route_truth`) and `far.rs`
-//! (`NOT_REACHED_HERE`), with their words, but for the program's name. What differs:
+//! `constraint_truth`) and `failed_route.rs` (`failed_route_claim`, `failed_route_truth`), with their words, but for the
+//! program's name. A record that stands for one in another design is read by [`super::far`]. What differs:
 //!
 //! - a requirement reads delivered by flo2-core's own rule, and one that is delivered in part, or is not said to be,
 //!   says which ([`crate::gaps::delivery`]);
 //! - what an accepted decision has withdrawn invalidates no finding and violates no constraint, as in every other
-//!   reading of this module ([`crate::gaps::stands`]);
-//! - a record that stands for one in another design reads unknown and says why: no design is reached from here.
+//!   reading of this module ([`crate::gaps::stands`]).
 
 use graph::{Properties, Record, Value};
 use schema::names::{link, record};
@@ -224,20 +223,6 @@ impl Reasoning<'_> {
         Ok(self
             .get(record::DECISION, id)?
             .is_some_and(|r| self.is_accepted(&r)))
-    }
-
-    /// What a record that stands for one in another design reads: unknown, since that design is not read from here.
-    fn elsewhere(&self, of: &Record) -> Result<Option<Read>, ChecksError> {
-        if of.record_type != record::RESOURCE {
-            return Ok(None);
-        }
-        let far = kinds::typed_links::reference_target(self.view, &of.id)?;
-        Ok(far.map(|(design, id)| {
-            Read::unknown(format!(
-                "it stands for {id} in design {design}, and no other design is read here, so it is unknown \
-                 (unreachable), never read as holding"
-            ))
-        }))
     }
 
     /// The claim the record of a failed route is read under: what it was a route to, or what that step concludes. None

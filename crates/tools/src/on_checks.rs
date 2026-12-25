@@ -5,6 +5,7 @@
 pub mod arrival;
 pub mod closure;
 pub mod doubt;
+mod far;
 pub mod gaps;
 pub mod graph_report;
 pub mod loop_status;

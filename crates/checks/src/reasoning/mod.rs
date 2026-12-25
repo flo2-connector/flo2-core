@@ -42,8 +42,8 @@
 //! counts nowhere: a step, an objection, a reply, a ruling. And a claim more than 64 steps above its ground always reads
 //! unknown, whatever was asked first (2026-12-24); in reflow2 it holds when a claim nearer the ground was read before it.
 //!
-//! Not here yet, and nothing stands in for it: a premise that stands for a record of another design reads unknown and
-//! says so. Who asks this unit is a list, which a test holds.
+//! A premise that stands for a record of another design reads as it reads there, by a reading the call was handed
+//! ([`far`], [`crate::far`]); with none it is unknown and says so. Who asks this unit is a list, which a test holds.
 //!
 //! Where this program says a text of reflow2's in other words, both are in [`words`] and nowhere else.
 
@@ -55,6 +55,7 @@ mod circular;
 pub(crate) mod debt;
 mod delivered;
 mod failed_route;
+mod far;
 mod findings;
 mod foundations;
 mod gates;

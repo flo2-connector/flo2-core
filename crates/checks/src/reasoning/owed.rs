@@ -146,7 +146,14 @@ impl Reasoning<'_> {
             return Ok(conclusions);
         }
         let steps = self.steps()?;
-        let unconfirmed = (0..steps.all.len()).filter(|s| !steps.all[*s].confirmed);
+        let unconfirmed = (0..steps.all.len()).filter(|s| {
+            let step = &steps.all[*s];
+            !step.confirmed
+                || step
+                    .premises
+                    .iter()
+                    .any(|p| self.is_unproven_elsewhere(&p.id))
+        });
         let over_unconfirmed = steps.and_above(unconfirmed);
         let mut found = Conclusions::default();
         for claim in &steps.conclusions {
@@ -163,7 +170,8 @@ impl Reasoning<'_> {
     }
 
     /// Whether the claim reads `shown` ([`super::proof`]): it holds outright on a line, and on every line that holds a step
-    /// is unconfirmed. Which steps rest on an unconfirmed one was found for all of them in one pass.
+    /// is unconfirmed, or rests on what is not proven in its own design. Which steps rest on such a one was found for all of
+    /// them in one pass.
     fn is_shown(
         &self,
         claim: &str,

@@ -20,6 +20,7 @@ use schema::names;
 use views::Kept;
 
 use crate::ChecksError;
+use crate::far;
 use crate::gaps::common::{is_parked, priority_bump, text};
 use crate::gaps::deliveries::Deliveries;
 use crate::gaps::delivery::{Gone, SPLIT_DEPTH, ShowsLess, Standing, Waiting, together_id};
@@ -370,7 +371,7 @@ pub fn in_the_design(
     kept: &dyn Kept,
     until: Until,
 ) -> Result<Arc<SaidOfDelivery>, ChecksError> {
-    if let Some(found) = views::kept::<SaidOfDelivery>(kept, KEPT) {
+    if let Some(found) = far::kept::<SaidOfDelivery>(view, kept, KEPT) {
         return Ok(found);
     }
     let mut gathering = gathering(view, kept);
@@ -381,7 +382,7 @@ pub fn in_the_design(
         gathering.read(&record?)?;
     }
     let found = Arc::new(gathering.done());
-    views::keep(kept, KEPT, Arc::clone(&found));
+    far::keep(view, kept, KEPT, Arc::clone(&found));
     Ok(found)
 }
 

@@ -39,6 +39,7 @@
 // meaning, rewritten for views and batches (detailed design 3, section 7). Each file says what it carries.
 
 mod batch;
+mod beside;
 mod changes;
 mod checks;
 mod clean;
@@ -62,6 +63,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 pub use batch::{Batch, ImportFault, ImportReport, ImportWrite, Mark, Receipt, WriteOutcome};
+pub use beside::Beside;
 pub use changes::{
     Bell, Change, ChangeList, Changes, CommitView, ConsumerFailure, ConsumerId, DerivedState,
     FollowerId, InStepConsumer, LIST_LIMIT, LISTS_KEPT, ListsAfter, TellsFollowers, TellsInStep,

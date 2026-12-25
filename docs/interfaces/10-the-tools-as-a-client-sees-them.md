@@ -381,7 +381,9 @@ Decided on 2026-12-03:
 - **A line of reasoning is read by reflow2's rules** (since 2026-12-24; from 2026-12-03 until then it was stored
   and not evaluated, and a read said so). `get_node` and a full `scan_nodes` carry what a record says of its part in
   one; seven writes name what they turned refuted (`now_refuted`); `propagate_from`, `loop_status`, `detect_gaps`,
-  `graph_report` and `closure_report` read it as [the reasoning rules](../reasoning-rules.md) say.
+  `graph_report` and `closure_report` read it as [the reasoning rules](../reasoning-rules.md) say. Since 2026-12-25 a
+  premise that stands for a record of another design reads as it reads there, where the call may read that design, and is
+  unknown with the reason where it may not ([interface 8](08-find-a-design-by-its-id.md), section 3).
   `add_verification` records a statistical test sent in one block, its `hypothesis_block`, and says what the check
   then reads (`hypothesis_test_recorded`). `reasoning_report` and `add_inference` come with later steps of the same
   plan.
