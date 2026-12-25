@@ -197,9 +197,29 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("verifies", 1)],
     ),
     (
+        "checks/src/reasoning/debt.rs",
+        "the word \"no pinned source documents\" a result; and what the reasoning owes points to `reasoning_report`, as \
+         reflow2 does. No reply carries it yet: the unit is asked by none, and the tool is served by a later step of the \
+         same plan, when its name must come out here",
+        &[("documents", 1), ("reasoning_report", 5)],
+    ),
+    (
+        "checks/src/reasoning/findings.rs",
+        "what is owed is paid by `add_inference` and read by `reasoning_report`, as reflow2 says it. No reply carries it \
+         yet: the unit is asked by none, and the tools are served by later steps of the same plan, when this entry must \
+         come out",
+        &[("add_inference", 1), ("reasoning_report", 1)],
+    ),
+    (
         "checks/src/reasoning/intent.rs",
         "the word, in how a function reads as wanted: \"it satisfies no requirement\"",
         &[("satisfies", 1)],
+    ),
+    (
+        "checks/src/reasoning/not_as_stated.rs",
+        "how a step says what it was found not to, by `add_inference`, as reflow2 says it. No reply carries it yet: the \
+         unit is asked by none, and the tool is served by a later step of the same plan, when this entry must come out",
+        &[("add_inference", 3)],
     ),
     (
         "checks/src/reasoning/objections.rs",
@@ -254,6 +274,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "checks/src/reasoning/tests/reflow2s_records.rs",
         "a field of the captured file its test reads, no text of the program",
         &[("answers", 1)],
+    ),
+    (
+        "checks/src/reasoning/tests/reflow2s_whole.rs",
+        "a field of the captured file its test reads, and one of the tools whose answers it holds, no text of the \
+         program",
+        &[("answers", 1), ("detect_defects", 1)],
     ),
     (
         "checks/src/reports/closure.rs",
@@ -1773,6 +1799,14 @@ const ABOUT_REFLOW2: &[(&str, &str)] = &[
     (
         "reflow2 cannot see a change",
         "the same, of a statistical test's reading",
+    ),
+    (
+        "reflow2 leaves every status",
+        "the same, of a status that claims more than its steps",
+    ),
+    (
+        "or a checker's, never reflow2's",
+        "the same, of a proof by cases",
     ),
     (
         "reflow2s_reasoning_tests.json",

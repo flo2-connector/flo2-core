@@ -96,8 +96,8 @@ const DIFFER: [(&str, &[&str]); 6] = [
         ],
     ),
     (
-        "a claim past 64 steps reads unknown here whatever was asked first, and in reflow2 it holds when a claim \
-         nearer the ground was read before it",
+        "a claim past 64 steps reads unknown here whatever was asked first, and there it holds when a claim nearer \
+         the ground was read before it",
         &[
             "a_chain_past_the_depth | debt.shown_not_proven",
             "a_chain_past_the_depth | next",
@@ -105,8 +105,8 @@ const DIFFER: [(&str, &[&str]); 6] = [
         ],
     ),
     (
-        "the bound again: reflow2 gives a requirement's own reading one level of the 64, so its closure report \
-         counts one fewer delivered along the chain than its graph report, and here both read one bound",
+        "the bound again: there a requirement's own reading takes one level of the 64, so the closure report counts \
+         one fewer delivered along the chain than the graph report, and here both read one bound",
         &["a_chain_past_the_depth | undelivered requirements"],
     ),
 ];
