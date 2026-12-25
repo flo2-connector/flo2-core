@@ -8,7 +8,7 @@ Each test function that calls a kept tool is followed on the program (`follow.py
 their answers, by design. A call of a tool flo2-core does not keep cannot be made there, so where one wrote to the design
 the calls after it are kept as on another design, which starts from the export of what the first had become.
 
-What is left out: the tests that ask for a line of reasoning to be judged, which flo2-core does not do; a design whose
+What is left out: the tests that ask for a line of reasoning to be judged, which `lines_of_reasoning.py` takes; a design whose
 every call was answered alike on another; the few designs of hundreds of records, whose size the reports' own
 captures hold; and the few that hold a real person's words. Whatever would be said twice is said once.
 Where a test names a real person, a made-up one is put in the name's place before it is followed.
