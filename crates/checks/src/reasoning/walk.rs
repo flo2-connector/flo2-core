@@ -23,7 +23,7 @@ use super::what_if::WhatIf;
 use crate::check::ChecksError;
 
 /// An objection the change brings back: the reply that answered it is lost.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct ObjectionReturning {
     pub objection: String,
     /// The reply the change takes away.

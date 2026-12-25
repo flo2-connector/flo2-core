@@ -66,13 +66,12 @@ pub struct WouldWrite {
     pub edges: usize,
 }
 
-/// The steps of a line of reasoning a file holds, which flo2-core stores and does not evaluate (decided
-/// 2026-12-03; interface 11, section 4, rule 6).
+/// The steps of a line of reasoning a file holds (interface 11, section 4, rule 6).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ReasoningSteps {
     /// How many records of the step type the file holds.
     pub count: usize,
-    /// What that means here.
+    /// What became of them, and what reads them.
     pub note: String,
 }
 
@@ -139,7 +138,7 @@ pub struct ImportReport {
     /// The hidden characters taken out of the document's texts, and from which fields.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hidden_characters: Option<HiddenCharacters>,
-    /// The steps of a line of reasoning the file holds, stored and not evaluated.
+    /// The steps of a line of reasoning the file holds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reasoning_steps: Option<ReasoningSteps>,
     /// Records the import moved into settled intent that carry nobody's signature (reflow2's `SettleWatch`), for
@@ -412,8 +411,8 @@ fn reasoning_steps(doc: &ExportDocument, check_only: bool) -> Option<ReasoningSt
         count,
         note: format!(
             "This document holds {count} step(s) of a line of reasoning (records of type {}). They \
-             {stored} as the document holds them. flo2-core stores a line of reasoning and does not \
-             evaluate it: no reply works out whether a record it concludes reads as supported or refuted.", names::record::INFERENCE
+             {stored} as the document holds them. get_node on a step, or on what one concludes, says how it \
+             reads, and loop_status what the reasoning still owes.", names::record::INFERENCE
         ),
     })
 }

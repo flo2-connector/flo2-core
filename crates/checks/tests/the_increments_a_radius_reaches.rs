@@ -22,6 +22,7 @@ use checks::reports::propagate::{
     BlastRadius, DEFAULT_DEPTH, ImpactDirection, ImpactedNode, IncrementsReached,
     increments_reached, propagate_from,
 };
+use checks::reports::reasoning::OfAChange;
 use graph::stand_in::StandInReader;
 use graph::{Properties, ReadKind, Value, props};
 use schema::names::{link, record};
@@ -390,6 +391,7 @@ fn radius_of(seeds: &[&str], reached: &[(String, usize)], max_depth: usize) -> B
         design: "a-design".into(),
         interfaces_reached: Vec::new(),
         continue_in: Vec::new(),
+        reasoning: OfAChange::default(),
         redo_list: None,
     }
 }

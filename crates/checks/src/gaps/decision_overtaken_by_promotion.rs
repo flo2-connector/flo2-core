@@ -3,11 +3,11 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_decision_overtaken_by_promotion`,
 //! `ideas_whose_promotion_landed`) and `arrival.rs` (`arrival`, `promotion_has_landed`, `finding_arrival`), with its
-//! words and severity. Whether a requirement has arrived by being delivered is read through its satisfying and
-//! decomposing links only (`delivery`; detailed design 7, choice C1, a named difference).
+//! words and severity. Whether a requirement has arrived by being delivered is read as every report reads it
+//! (`deliveries`).
 
 use super::common::{into, is_parked, name_of, out_of, text};
-use super::delivery::Deliveries;
+use super::deliveries::Deliveries;
 use super::fix_sweep::{asserts_a_link, finding_is_closed, type_of};
 use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};

@@ -10,9 +10,10 @@
 use graph::{Reader, Record};
 use views::Kept;
 
+use super::links::Reasoning;
 use crate::check::ChecksError;
 use crate::gaps::budget::{self, Verdict};
-use crate::gaps::delivery::{AsksSteps, Deliveries, Standing};
+use crate::gaps::delivery::{AsksSteps, Standing, WithoutSteps};
 use crate::run::acknowledgement;
 
 /// What is known of a design outside its reasoning.
@@ -43,28 +44,13 @@ pub(crate) trait Outside {
     fn is_acknowledged(&self, finding: &str) -> Result<bool, ChecksError>;
 }
 
-/// The answers of the design itself, by the readings every report asks.
-pub(crate) struct TheDesign<'a> {
-    view: &'a dyn Reader,
-    deliveries: Deliveries<'a>,
-}
-
-impl<'a> TheDesign<'a> {
-    pub(crate) fn of(view: &'a dyn Reader, kept: Option<&'a dyn Kept>) -> Self {
-        Self {
-            view,
-            deliveries: Deliveries::of(view, kept),
-        }
-    }
-}
-
-impl Outside for TheDesign<'_> {
+impl<T: Outside + ?Sized> Outside for &T {
     fn is_withdrawn(&self, id: &str) -> Result<bool, ChecksError> {
-        self.deliveries.stands().is_withdrawn(id)
+        (**self).is_withdrawn(id)
     }
 
     fn delivered_by_its_functions(&self, requirement: &str) -> Result<Vec<String>, ChecksError> {
-        self.deliveries.delivered_by_its_functions(requirement)
+        (**self).delivered_by_its_functions(requirement)
     }
 
     fn standing(
@@ -72,22 +58,81 @@ impl Outside for TheDesign<'_> {
         requirement: &str,
         steps: &mut dyn AsksSteps,
     ) -> Result<Standing, ChecksError> {
-        self.deliveries.standing_with(requirement, steps)
+        (**self).standing(requirement, steps)
     }
 
     fn pieces(&self, requirement: &str) -> Result<Vec<String>, ChecksError> {
-        Ok(self.deliveries.pieces(requirement)?.stand)
+        (**self).pieces(requirement)
     }
 
     fn is_built_and_checked(&self, function: &str) -> Result<bool, ChecksError> {
-        self.deliveries.built_and_checked(function)
+        (**self).is_built_and_checked(function)
     }
 
     fn budget(&self, constraint: &Record) -> Result<Verdict, ChecksError> {
-        Ok(budget::report(self.deliveries.stands(), constraint)?.verdict)
+        (**self).budget(constraint)
+    }
+
+    fn is_acknowledged(&self, finding: &str) -> Result<bool, ChecksError> {
+        (**self).is_acknowledged(finding)
+    }
+}
+
+/// The answers of the design itself, by the readings every report asks.
+pub(crate) struct TheDesign<'a> {
+    view: &'a dyn Reader,
+    links: WithoutSteps<'a>,
+}
+
+impl<'a> TheDesign<'a> {
+    pub(crate) fn of(view: &'a dyn Reader, kept: Option<&'a dyn Kept>) -> Self {
+        Self {
+            view,
+            links: WithoutSteps::of(view, kept),
+        }
+    }
+}
+
+impl Outside for TheDesign<'_> {
+    fn is_withdrawn(&self, id: &str) -> Result<bool, ChecksError> {
+        self.links.stands().is_withdrawn(id)
+    }
+
+    fn delivered_by_its_functions(&self, requirement: &str) -> Result<Vec<String>, ChecksError> {
+        self.links.delivered_by_its_functions(requirement)
+    }
+
+    fn standing(
+        &self,
+        requirement: &str,
+        steps: &mut dyn AsksSteps,
+    ) -> Result<Standing, ChecksError> {
+        self.links.standing_with(requirement, steps)
+    }
+
+    fn pieces(&self, requirement: &str) -> Result<Vec<String>, ChecksError> {
+        Ok(self.links.pieces(requirement)?.stand)
+    }
+
+    fn is_built_and_checked(&self, function: &str) -> Result<bool, ChecksError> {
+        self.links.built_and_checked(function)
+    }
+
+    fn budget(&self, constraint: &Record) -> Result<Verdict, ChecksError> {
+        Ok(budget::report(self.links.stands(), constraint)?.verdict)
     }
 
     fn is_acknowledged(&self, finding: &str) -> Result<bool, ChecksError> {
         Ok(acknowledgement(self.view, finding)?.is_some())
+    }
+}
+
+impl<'a> Reasoning<'a> {
+    /// The reasoning of a design, with what is known outside it read off the design itself.
+    pub(crate) fn of_the_design(
+        view: &'a dyn Reader,
+        kept: Option<&'a dyn Kept>,
+    ) -> Result<Self, ChecksError> {
+        Reasoning::of(view, kept, TheDesign::of(view, kept))
     }
 }

@@ -107,7 +107,7 @@ pub(super) fn served(lines: &[Condition]) -> Vec<LineConditions> {
 }
 
 /// One premise as a step read it.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct PremiseReading {
     pub id: String,
     /// Its type; none when no single record holds the id.
@@ -267,7 +267,7 @@ pub(crate) struct StatusPeriod {
 }
 
 /// A record that held for a period and holds no more.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct WithdrawnReading {
     pub held: String,
     pub fact: String,
@@ -287,7 +287,7 @@ pub(crate) struct CheckConditions {
 }
 
 /// One condition of a check.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct ConditionReading {
     pub id: String,
     /// `holds`, `conditional`, `contested`, `unsupported` or `refuted`.

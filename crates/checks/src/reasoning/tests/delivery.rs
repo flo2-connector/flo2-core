@@ -11,7 +11,8 @@ use super::super::rules::Truth::{Holds, Unknown};
 use super::Design;
 use crate::check::ChecksError;
 use crate::gaps::budget::Verdict;
-use crate::gaps::delivery::{AsksSteps, Deliveries, Standing};
+use crate::gaps::deliveries::Deliveries;
+use crate::gaps::delivery::{AsksSteps, Standing};
 
 /// A function that is built and checked and satisfies the requirement, its link saying this much of the coverage.
 pub(super) fn built(design: Design, function: &str, requirement: &str, coverage: &str) -> Design {
@@ -76,9 +77,15 @@ fn a_step_that_holds_outright_delivers() {
         Standing::Delivered(vec!["inf:s".to_string()])
     );
     assert_eq!(standing(&concluded("req:h")), Standing::Not);
-    // Without the evaluator the answer is the one every report gives: no function, no piece, not delivered.
-    let alone = Deliveries::of(&design.0, None);
-    assert_eq!(alone.standing("req:r").unwrap(), Standing::Not);
+    // It is the answer every report gives, and without the step there is none.
+    let asked = Deliveries::of(&design.0, None);
+    assert_eq!(
+        asked.standing("req:r").unwrap(),
+        Standing::Delivered(vec!["inf:s".to_string()])
+    );
+    let alone = Design::new().need("req:r", "accepted");
+    let alone = Deliveries::of(&alone.0, None).standing("req:r");
+    assert_eq!(alone.unwrap(), Standing::Not);
 }
 
 /// Requirements split into one another, one of them concluded by a step: the pieces are read with their steps, a

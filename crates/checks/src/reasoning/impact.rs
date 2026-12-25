@@ -22,7 +22,7 @@ use super::walk::Walk;
 use crate::check::ChecksError;
 
 /// What a change does to one step (reflow2's `InferenceImpact`).
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct StepImpact {
     pub inference: String,
     /// `weakened`, `unsupported`, `broken` or `unknown`: the step's word, and never the claim's.
@@ -54,7 +54,7 @@ pub(crate) struct StepImpact {
 }
 
 /// What the claim a step concludes is left with.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct ClaimLeft {
     pub conclusion_after: Truth,
     /// `still_supported`, `accepted_without_a_holding_chain`, `contested`, `claimed`, `open`, `unsupported` or
@@ -76,7 +76,7 @@ pub(crate) struct ClaimLeft {
 }
 
 /// One part of a conclusion made of its premises.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct PartReading {
     pub id: String,
     /// `stands`, `unsupported` or `refuted`.

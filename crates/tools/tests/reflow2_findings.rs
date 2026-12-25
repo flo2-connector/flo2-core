@@ -69,7 +69,8 @@ fn as_flo2_core_says(mut row: Value) -> Value {
         if let Some(text) = row[field].as_str() {
             let mut text = text.to_string();
             let its_own_name = said_otherwise("the program calls itself flo2-core");
-            for (theirs, ours) in said_otherwise("findings").iter().chain(its_own_name) {
+            let findings = said_otherwise("findings").iter().chain(its_own_name);
+            for (theirs, ours) in findings.chain(checks::REASONING_SAID_OTHERWISE) {
                 text = text.replace(theirs, ours);
             }
             row[field] = Value::from(text);
@@ -166,8 +167,9 @@ fn the_phase_coverage_check_finds_what_reflow2_finds() {
     // Ten designs: empty, structure only, concept only, built without conventions, every phase, a flow as the
     // structure, two lines of reasoning (by their steps, and by a project's domain), a reasoning domain beside a
     // capability, and a finding acknowledged in reflow2.
-    // Every check brought over so far is compared on them: 37 of reflow2's rows carry a name raised here.
-    assert_eq!(compare("findings_phase_coverage", PHASE_COVERAGE), 37);
+    // Every check brought over so far is compared on them: 40 of reflow2's rows carry a name raised here, three of
+    // them of a line of reasoning.
+    assert_eq!(compare("findings_phase_coverage", PHASE_COVERAGE), 40);
 }
 
 #[test]
@@ -180,7 +182,7 @@ fn the_checks_from_unsatisfied_requirements_to_the_unit_sweep_find_what_reflow2_
             "findings_unsatisfied_to_unit_sweep",
             UNSATISFIED_TO_UNIT_SWEEP
         ),
-        177
+        180
     );
 }
 
@@ -196,7 +198,7 @@ fn the_checks_from_quantity_provenance_to_interface_pairing_find_what_reflow2_fi
             "findings_quantity_provenance_to_interface_pairing",
             QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING
         ),
-        214
+        218
     );
 }
 
@@ -213,6 +215,6 @@ fn the_checks_from_undeclared_seams_to_incomplete_published_contracts_find_what_
             "findings_undeclared_seams_to_incomplete_published_contracts",
             UNDECLARED_SEAMS_TO_INCOMPLETE_PUBLISHED_CONTRACTS
         ),
-        265
+        266
     );
 }

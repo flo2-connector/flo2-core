@@ -113,6 +113,11 @@ supported or refuted differs here, and the reflow2 tests that assert it become n
 can be added later as one unit; [the reasoning rules](reasoning-rules.md), section 4, says where each group would
 go.
 
+**Changed on 2026-12-24.** The evaluator came over, as one unit of `checks` (`reasoning/`), and the replies read it:
+a record says how it reads, a write what it refuted, a report what the reasoning owes. The note is gone. What of the
+8,308 lines is still not here is `reasoning_report`, `add_inference`, a statistical test's own record as it is
+written, the map of a proof search, and a premise held in another design.
+
 The table keeps the eleven files together under one heading. Four of them have a part that is carried, and their
 rows say how many lines.
 
@@ -597,8 +602,8 @@ Settled since, by the owner on 2026-12-03:
 - **Where the two helpers go** (section 3.3): calendar arithmetic in `schema`, the cleaning of text in `graph`.
 - **The reports about a saved copy, and reading a file that names a folder's design** (section 3.5): not carried,
   to start.
-- **The reasoning family** (section 3.1): the evaluator is not carried, to start; 405 lines of guards and small
-  rules are, to `kinds`.
+- **The reasoning family** (section 3.1): the evaluator is a unit of `checks` since 2026-12-24, and 405 lines of
+  guards and small rules went to `kinds` before it.
 - **A design's lessons** (section 3.7): carried with `get_skill` and with `describe_schema` asked about one tool.
 
 Not settled:

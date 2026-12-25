@@ -6,7 +6,8 @@
 //! A difference is held in one of four ways, each beside this file:
 //!
 //! - words, in `said_otherwise.json`: reflow2's, and flo2-core's; those of the tools' descriptions and of the schema's
-//!   are read from the tables that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`).
+//!   are read from the tables that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`), and so
+//!   are those said of a line of reasoning (`crates/checks/src/reasoning/words.rs`).
 //!   Among them, and said last, the program's own name: where reflow2's sentence calls the program reflow2, meaning the
 //!   one the reader is talking to, flo2-core's says flo2-core. Each such sentence is held by its words, so a sentence
 //!   about reflow2 itself is compared as reflow2 gave it (`its_own_name.rs` holds that this fails where it must);
@@ -42,30 +43,6 @@ pub const RULES: &[(&str, &str)] = &[
     (
         "no type by that name",
         "section 8: `scan_nodes` asked for a",
-    ),
-    (
-        "a line of reasoning is not read",
-        "section 8: A read says how a record",
-    ),
-    (
-        "no refutation is said",
-        "section 8: A read says how a record",
-    ),
-    (
-        "an argument beside a link is not read",
-        "section 8: A read says how a record",
-    ),
-    (
-        "what breaks along a line of reasoning",
-        "section 8: `propagate_from`'s reply carries the steps",
-    ),
-    (
-        "the reasoning is counted and not judged",
-        "section 8: `loop_status`' `reasoning` says what",
-    ),
-    (
-        "a gap about reasoning",
-        "section 8: A read says how a record",
     ),
     ("the steps of reasoning a file holds", "interface 11"),
     (
@@ -135,6 +112,10 @@ pub const RULES: &[(&str, &str)] = &[
         A_PART_IS_NOT_THE_WHOLE,
         "section 8: A SATISFIES link that does",
     ),
+    (
+        A_STEP_IS_SAID_BY_ITS_RULE,
+        "section 8: `awaiting_word` says of a requirement",
+    ),
     ("one call answered otherwise", "answered_otherwise.json"),
     (ITS_OWN_NAME, "section 8: Where a text calls the program"),
 ];
@@ -163,6 +144,9 @@ const WHAT_AN_IMPORT_KEPT: &str = "what an import replaced is kept";
 /// The rule of what a link does not say (the owner's word of 2026-12-23): a requirement waits on the answer where reflow2
 /// reads it delivered.
 const A_PART_IS_NOT_THE_WHOLE: &str = "a part is not read as the whole";
+
+/// The rule of what a step of reasoning delivers: reflow2 says it is realized with a passing check, which a step never is.
+const A_STEP_IS_SAID_BY_ITS_RULE: &str = "a step is said by its rule";
 
 /// The captured designs on which a person is asked, before the first call, whether what is built is all of the requirement,
 /// and says it is: the capture, the design, and the link that says so from then on. An increment there is closed with every
@@ -220,27 +204,6 @@ const BATCH: [&str; 4] = [
     "loop_hint/governed_by",
 ];
 
-/// What `get_node` says of a record in a line of reasoning, which only reflow2's evaluator works out.
-const READINGS: [&str; 6] = [
-    "failed_route",
-    "foundations",
-    "foundations_and_proof",
-    "inference_reading",
-    "proof_status",
-    "statement_reading",
-];
-
-/// What a walk says breaks along a line of reasoning.
-const ALONG_A_LINE: [&str; 7] = [
-    "arguments_lost",
-    "checks_gone_stale",
-    "equivalents_reached",
-    "inferences",
-    "objections_returning",
-    "reasons_to_exist_lost",
-    "rulings_lost",
-];
-
 /// The parts of a report read outside the design, or kept beside it.
 const OUTSIDE: [&str; 19] = [
     "ahead_of_export",
@@ -262,13 +225,6 @@ const OUTSIDE: [&str; 19] = [
     "unexported",
     "unexported_unavailable",
     "upstream_moved",
-];
-
-/// The checks on a line of reasoning, which are not carried.
-const NOT_RAISED: [&str; 3] = [
-    "conclusion_does_not_follow",
-    "reasoning_not_as_stated",
-    "unconfirmed_reasoning",
 ];
 
 const ITS_OWN_CALL: &str = "loop_status with a larger `time_budget_ms` (no other call computes it)";
@@ -389,7 +345,11 @@ fn read_json(path: &str) -> Value {
 /// The rows of a table of texts in a source file, `const <name>: &[..] = &[(..), ..];`: the texts of each, in order, a
 /// line break as it stands. No crate of the project is used for it (docs/modules.md).
 fn rows_of(path: &str, name: &str) -> Vec<Vec<String>> {
-    let source = read(path);
+    rows_in(&read(path), path, name)
+}
+
+/// The rows of a table of a source file, handed over as text.
+fn rows_in(source: &str, path: &str, name: &str) -> Vec<Vec<String>> {
     let from = source.find(&format!("const {name}:"));
     let source = &source[from.unwrap_or_else(|| panic!("{path} holds no {name}"))..];
     let source = &source[source.find("= &[").unwrap() + 4..source.find("\n];").unwrap()];
@@ -442,6 +402,29 @@ fn schemas_edits(table: &str) -> Vec<(String, String)> {
         assert!(row.len() >= 3, "a row of {} texts", row.len());
         let ours = row.pop().unwrap();
         (row.pop().unwrap(), ours)
+    };
+    rows.into_iter().map(row).collect()
+}
+
+/// What is said of a line of reasoning in other words than reflow2's (`crates/checks/src/reasoning/words.rs`), reflow2's
+/// words and flo2-core's. A text of ours that the unit also puts in a sentence stands there once, as an arm of the macro
+/// `ours`, and the table names the arm: each is put back in its place before the table is read.
+fn reasonings_words() -> Vec<(String, String)> {
+    const PATH: &str = "checks/src/reasoning/words.rs";
+    let mut source = read(PATH);
+    let arms = source[..source.find("pub(super) use ours").unwrap()].to_string();
+    for arm in arms.split("    (").skip(1) {
+        let (name, said) = arm.split_once(") => {").expect("an arm of the macro");
+        let said = said[..said.rfind('}').unwrap()].trim();
+        let said = said.trim_end_matches(['}', '\n', ' ']);
+        source = source.replace(&format!("ours!({name})"), said);
+    }
+    assert!(!source.contains("ours!("), "{PATH}: an arm is not found");
+    let rows = rows_in(&source, PATH, "REASONING_SAID_OTHERWISE");
+    assert!(rows.len() > 20, "{} rows", rows.len());
+    let row = |row: Vec<String>| match &row[..] {
+        [theirs, ours] => (theirs.clone(), ours.clone()),
+        other => panic!("{PATH}: a row of {} texts", other.len()),
     };
     rows.into_iter().map(row).collect()
 }
@@ -531,6 +514,7 @@ impl AsHere {
             }
         }
         pairs.extend(edits("tools/src/list.rs", "EDITS"));
+        pairs.extend(reasonings_words());
         names.extend(edits("tools/src/list.rs", "OWN_NAME"));
         names.extend(schemas_edits("OWN_NAME"));
         for (theirs, ours) in &names {
@@ -793,15 +777,7 @@ impl AsHere {
             self.met("a hint to a call not kept is left out");
             cut = true;
         }
-        self.records(tool, &mut reply);
         match tool {
-            "propagate_from" => {
-                for name in ALONG_A_LINE {
-                    if remove(&mut reply, name) {
-                        self.met("what breaks along a line of reasoning");
-                    }
-                }
-            }
             "design_identity" => {
                 for name in ["origin", "minted_by"] {
                     if remove(&mut reply, name) {
@@ -822,7 +798,6 @@ impl AsHere {
                 }
             }
             "loop_status" | "graph_report" => self.report(tool, &mut reply),
-            "detect_gaps" => self.gaps(&mut reply),
             "draw_edges" => self.items(&mut reply),
             _ => {}
         }
@@ -865,44 +840,6 @@ impl AsHere {
         left_out
     }
 
-    /// What is said of a record's or a link's place in a line of reasoning, and what a write refuted.
-    fn records(&mut self, tool: &str, reply: &mut Value) {
-        // The list of a type's records says the same of each as the read of one.
-        for row in rows_mut(reply, "items").filter(|_| tool == "scan_nodes") {
-            let read = READINGS.iter().filter(|name| remove(row, name)).count();
-            if remove(row, "reason_to_exist") || read > 0 {
-                self.met("a line of reasoning is not read");
-            }
-        }
-        if let Some(node) = reply.get_mut("node") {
-            let mut read = false;
-            for name in READINGS {
-                read |= remove(node, name);
-            }
-            if read {
-                node["reasoning_note"] = json!("<the note on reasoning>");
-            }
-            if remove(node, "reason_to_exist") || read {
-                self.met("a line of reasoning is not read");
-            }
-        }
-        let links = reply
-            .pointer_mut("/edges/items")
-            .and_then(Value::as_array_mut);
-        let argued = links.into_iter().flatten().filter(|_| tool == "get_node");
-        if argued
-            .map(|link| remove(link, "argument"))
-            .filter(|had| *had)
-            .count()
-            > 0
-        {
-            self.met("an argument beside a link is not read");
-        }
-        if remove(reply, "now_refuted") {
-            self.met("no refutation is said");
-        }
-    }
-
     /// The tools that write a record's type or draw a link, but for those not kept.
     fn writers(&mut self, v: &mut Value) {
         match v {
@@ -935,8 +872,8 @@ impl AsHere {
         }
     }
 
-    /// `loop_status` and `graph_report`: nothing read outside the design, the program by its own name, no judgement of
-    /// a line of reasoning, and each section's own call.
+    /// `loop_status` and `graph_report`: nothing read outside the design, the program by its own name, and each
+    /// section's own call.
     fn report(&mut self, tool: &str, reply: &mut Value) {
         for name in OUTSIDE {
             if remove(reply, name) {
@@ -950,10 +887,6 @@ impl AsHere {
         }
         if tool != "loop_status" {
             return;
-        }
-        if reply.get("reasoning").is_some() {
-            reply["reasoning"] = json!("<the reasoning>");
-            self.met("the reasoning is counted and not judged");
         }
         const ELSEWHERE: [&str; 3] = ["confirmation_ledger", "reasoning_report", "detect_defects"];
         for section in rows_mut(reply, "not_computed") {
@@ -970,11 +903,7 @@ impl AsHere {
             }
         }
         // What the lines say of what is not read here.
-        let outside = [
-            "THE REASONING OWES",
-            "YOUR UNEXPORTED",
-            "THIS DESIGN HAS NEVER BEEN EXPORTED",
-        ];
+        let outside = ["YOUR UNEXPORTED", "THIS DESIGN HAS NEVER BEEN EXPORTED"];
         if let Some(next) = reply.get_mut("next").and_then(Value::as_array_mut) {
             next.retain(|line| {
                 let line = line.as_str().unwrap_or_default();
@@ -986,43 +915,10 @@ impl AsHere {
         }
     }
 
-    /// A list of findings without those of the checks on a line of reasoning.
-    fn gaps(&mut self, reply: &mut Value) {
-        let raised = |row: &Value| !NOT_RAISED.contains(&row["gap_source"].as_str().unwrap_or(""));
-        let Some(items) = reply.get_mut("items").and_then(Value::as_array_mut) else {
-            return;
-        };
-        let before = items.len();
-        items.retain(raised);
-        let gone = before - items.len();
-        if gone == 0 {
-            return;
-        }
-        self.met("a gap about reasoning");
-        for at in ["/count", "/budget/listed", "/budget/of"] {
-            if let Some(n) = reply.pointer_mut(at) {
-                *n = json!(n.as_u64().unwrap() - gone as u64);
-            }
-        }
-        if let Some(by_source) = reply.get_mut("by_source") {
-            for name in NOT_RAISED {
-                remove(by_source, name);
-            }
-        }
-    }
-
     /// `draw_edges`' items: a refusal in the words of an item, not of a tool, and the two retired tools not known.
     fn items(&mut self, reply: &mut Value) {
         if remove(reply, "deprecation_notice") {
             self.met("a retired link tool");
-        }
-        for item in rows_mut(reply, "written") {
-            if item
-                .get_mut("reply")
-                .is_some_and(|reply| remove(reply, "argument"))
-            {
-                self.met("an argument beside a link is not read");
-            }
         }
         for failure in rows_mut(reply, "failures") {
             let tool = failure["tool"].as_str().unwrap_or_default().to_string();
@@ -1071,12 +967,6 @@ impl AsHere {
             self.met("the steps of reasoning a file holds");
         }
         remove(reply, "since_export_unavailable");
-        if reply.pointer("/node/reasoning_note").is_some() {
-            reply["node"]["reasoning_note"] = json!("<the note on reasoning>");
-        }
-        if tool == "loop_status" && reply.get("reasoning").is_some() {
-            reply["reasoning"] = json!("<the reasoning>");
-        }
         for failure in rows_mut(reply, "failures") {
             let words = failure["error"].as_str().unwrap_or_default().to_string();
             failure["error"] = json!(without_quotes(&as_no_helper(&words)));
@@ -1255,6 +1145,9 @@ impl AsHere {
         if !wrong.is_empty() {
             return wrong;
         }
+        if tool == "loop_status" && a_step_is_said_by_its_rule(&a, &mut there) > 0 {
+            self.met(A_STEP_IS_SAID_BY_ITS_RULE);
+        }
         let theirs = &there;
         self.ours(tool, &mut a);
         if tool == "export_graph"
@@ -1276,15 +1169,6 @@ impl AsHere {
             }
         }
         each_text(&mut b, &|text| so_far.here(text));
-        // The note stands wherever a record takes part in a line, whether or not reflow2 reads anything of it.
-        if a.pointer("/node/reasoning_note").is_some() && b["node"].is_object() {
-            b["node"]["reasoning_note"] = a["node"]["reasoning_note"].clone();
-        }
-        for (ours, theirs) in rows_mut(&mut a.clone(), "items").zip(rows_mut(&mut b, "items")) {
-            if tool == "scan_nodes" && ours.get("reasoning_note").is_some() {
-                theirs["reasoning_note"] = ours["reasoning_note"].clone();
-            }
-        }
         self.said_once(&mut a, &mut b, (&mut a_notes, &mut b_notes), cut, so_far);
         match tool {
             "loop_status" if b["session"].is_object() => self.met("the session's own counts"),
@@ -1297,13 +1181,6 @@ impl AsHere {
         [&mut a, &mut b]
             .into_iter()
             .for_each(|reply| neutral(tool, reply));
-        if tool == "loop_status" && b.get("reasoning").is_some() {
-            [&mut a, &mut b].into_iter().for_each(but_for_reasoning);
-        }
-        if tool == "detect_gaps" && b["count"] == json!(0) && theirs["count"] != json!(0) {
-            // Nothing was left when the gaps about reasoning were taken off, so reflow2 did not say why.
-            remove(&mut a, "empty_because");
-        }
         if let Some(found) = self.its_own_text(tool, &a, &b) {
             return found;
         }
@@ -2069,6 +1946,36 @@ fn findings_that_wait(
     waiting
 }
 
+/// Each row of `awaiting_word` on a requirement that steps deliver, said as it is here where it names the same steps; and how
+/// many there are.
+pub fn a_step_is_said_by_its_rule(ours: &Value, theirs: &mut Value) -> usize {
+    let mut read = 0;
+    let rows = theirs
+        .get_mut("awaiting_word")
+        .and_then(Value::as_array_mut);
+    for row in rows.into_iter().flatten() {
+        let by = names(&row["evidence_ids"]);
+        let said = format!(
+            "delivered: satisfied by {}, realized with a passing check",
+            by.join(", ")
+        );
+        let mut here = ours["awaiting_word"].as_array().into_iter().flatten();
+        let Some(here) = here.find(|here| here["node_id"] == row["node_id"]) else {
+            continue;
+        };
+        let evidence = here["evidence"].as_str().unwrap_or_default();
+        if row["evidence"] == json!(said)
+            && here["evidence_ids"] == row["evidence_ids"]
+            && evidence.starts_with("delivered: concluded by ")
+            && by.iter().all(|step| evidence.contains(step))
+        {
+            row["evidence"] = here["evidence"].clone();
+            read += 1;
+        }
+    }
+    read
+}
+
 /// Each finding of `rows` on a split of a requirement that waits, said as reflow2 says one that does not read delivered; and
 /// how many there are.
 pub fn a_split_that_waits(rows: &mut [Value], waits: &BTreeSet<String>) -> usize {
@@ -2331,20 +2238,6 @@ fn neutral(tool: &str, reply: &mut Value) {
             }
         }
         _ => {}
-    }
-}
-
-/// `loop_status` on a design that holds steps of reasoning, without what is read from one: a gap about a step, and a
-/// requirement a step concludes, which reflow2 counts as delivered.
-fn but_for_reasoning(reply: &mut Value) {
-    for name in ["awaiting_word", "clean", "cues", "unsurfaced_gaps"] {
-        remove(reply, name);
-    }
-    if let Some(next) = reply.get_mut("next").and_then(Value::as_array_mut) {
-        next.retain(|line| {
-            let line = line.as_str().unwrap_or_default();
-            !line.contains("open gap(s)") && !line.contains("await an owner's word")
-        });
     }
 }
 

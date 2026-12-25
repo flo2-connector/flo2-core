@@ -163,8 +163,9 @@ while both forms are made into the reply on a design of 1,000 records. `names_on
 so the words of `member` are read for a tool that is not kept, as the skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-23 with the 74 tools: 293,942 bytes in the plain form and 339,628 in a hub's, `member` adding 45,686
-(292,219 and 337,905 earlier that day, before `add_capability` took `coverage` and the recording of a check
+2026-12-24 with the 74 tools: 294,326 bytes in the plain form and 340,012 in a hub's, `member` adding 45,686
+(293,942 and 339,628 the day before, when the descriptions said nothing of what is read of a line of reasoning;
+292,219 and 337,905 earlier on 2026-12-23, before `add_capability` took `coverage` and the recording of a check
 `does_not_show`; 291,874 and 337,560 earlier that day, before the descriptions said what flo2-core does with a checksum and an import and
 `snapshot_before_change` took its `rationale`; 291,980 and 337,666 the day before, when the descriptions still called the program reflow2; 292,136 and 337,822
 earlier on 2026-12-22, when some descriptions still named a skill that is not served; 283,891 and 328,328 with the

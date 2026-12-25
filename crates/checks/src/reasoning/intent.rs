@@ -73,7 +73,7 @@ impl Reasoning<'_> {
             return Ok((
                 Truth::Unknown,
                 format!(
-                    "{AS_INTENT}, but it exists because of {}, the decision this step                              concludes, so it cannot be a reason for that decision: the                              support would be circular",
+                    "{AS_INTENT}, but it exists because of {}, the decision this step concludes, so it cannot be a reason for that decision: the support would be circular",
                     conclusion
                 ),
             ));
@@ -82,7 +82,7 @@ impl Reasoning<'_> {
             "accepted" => (
                 Truth::Holds,
                 format!(
-                    "{AS_INTENT}: accepted by its owner, so it is required (whether it is                              delivered is read apart)"
+                    "{AS_INTENT}: accepted by its owner, so it is required (whether it is delivered is read apart)"
                 ),
             ),
             "met" => (
@@ -95,9 +95,7 @@ impl Reasoning<'_> {
             ),
             "deferred" => (
                 Truth::Unknown,
-                format!(
-                    "{AS_INTENT}: deferred by its owner, so it is set aside, not                              required now"
-                ),
+                format!("{AS_INTENT}: deferred by its owner, so it is set aside, not required now"),
             ),
             other => (
                 Truth::Unknown,
@@ -128,7 +126,7 @@ impl Reasoning<'_> {
             return Ok((
                 Truth::Holds,
                 format!(
-                    "{AS_INTENT}: it serves {need}, a need its owner accepted ({status});                              whether it is built is read apart"
+                    "{AS_INTENT}: it serves {need}, a need its owner accepted ({status}); whether it is built is read apart"
                 ),
             ));
         }
@@ -136,7 +134,7 @@ impl Reasoning<'_> {
             return Ok((
                 Truth::Unknown,
                 format!(
-                    "{AS_INTENT}: it satisfies no requirement, so no owner has accepted a                              need for it"
+                    "{AS_INTENT}: it satisfies no requirement, so no owner has accepted a need for it"
                 ),
             ));
         }
@@ -185,12 +183,12 @@ impl Reasoning<'_> {
         if governors.is_empty() {
             let why = match by_the_conclusion {
                 Some(decision) => format!(
-                    "{AS_INTENT}, but it is governed only by {}, the decision this                                  step concludes, so it cannot be a reason for that decision: the                                  support would be circular",
+                    "{AS_INTENT}, but it is governed only by {}, the decision this step concludes, so it cannot be a reason for that decision: the support would be circular",
                     decision
                 ),
-                None => format!(
-                    "{AS_INTENT}: no decision governs it, so its owner has not                                  accepted it"
-                ),
+                None => {
+                    format!("{AS_INTENT}: no decision governs it, so its owner has not accepted it")
+                }
             };
             return Ok((Truth::Unknown, why));
         }

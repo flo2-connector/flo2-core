@@ -510,64 +510,6 @@
       "where": "section 8: `what_next` reads every decision, those"
     },
     {
-      "capture": "loop_status",
-      "design": "reasoning",
-      "label": "questions",
-      "says": [
-        [
-          "1 gap(s) never asked, ",
-          ""
-        ]
-      ],
-      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read",
-      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
-    },
-    {
-      "capture": "loop_status",
-      "design": "reasoning",
-      "label": "questions for who:owner",
-      "says": [
-        [
-          "1 gap(s) never asked, ",
-          ""
-        ]
-      ],
-      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read",
-      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
-    },
-    {
-      "capture": "loop_status",
-      "design": "reasoning",
-      "label": "for who:owner",
-      "not_held": true,
-      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read; held by reflow2_loop_status.rs",
-      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
-    },
-    {
-      "capture": "loop_status",
-      "design": "reasoning",
-      "label": "no time, for the owner",
-      "not_held": true,
-      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read; held by reflow2_loop_status.rs",
-      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
-    },
-    {
-      "capture": "loop_status",
-      "design": "reasoning",
-      "label": "smaller",
-      "not_held": true,
-      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read; held by reflow2_loop_status.rs",
-      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
-    },
-    {
-      "capture": "loop_status",
-      "design": "reasoning",
-      "label": "nobody",
-      "not_held": true,
-      "why": "a gap about a step of reasoning, and a requirement a step concludes, are not read; held by reflow2_loop_status.rs",
-      "where": "section 8: On a design that holds steps of reasoning, `loop_status`"
-    },
-    {
       "capture": "reflow2s_own_tests",
       "design": "a_proof_counts_what_it_should_on_the_wire::describe_schema_keeps_to_its_budget",
       "label": "call 1",

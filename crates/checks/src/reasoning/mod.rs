@@ -8,7 +8,7 @@
 //! [`Reasoning`] is asked about one design. It is handed a view, the results kept with the view where there are any,
 //! and what is known outside the reasoning ([`outside::Outside`]). It answers:
 //!
-//! - what a claim reads ([`Reasoning::truth`]), and with some records counted as lost ([`Reasoning::truth_losing`]);
+//! - what a claim reads ([`Reasoning::truth`]);
 //! - what a premise reads in a step, as its owner's intent or as delivered ([`Reasoning::premise_in_step`]);
 //! - what a step yields ([`Reasoning::step`]), and what a claim's chain does beside its owner's word
 //!   ([`Reasoning::chain`]);
@@ -23,7 +23,7 @@
 //!   [`Reasoning::reasoning_not_as_stated`]);
 //! - what is a defect of the reasoning ([`Reasoning::single_points`]) and what is none ([`Reasoning::is_no_defect`]);
 //! - what delivers a requirement, a step among it, and what that comes down to ([`Reasoning::delivered`],
-//!   [`Reasoning::delivered_and_awaiting_word`], [`Reasoning::comes_down_to`]).
+//!   [`Reasoning::comes_down_to`]).
 //!
 //! The parts, each saying what it is drawn from in reflow2 0.105.0: the values and the rules ([`rules`]), what a claim
 //! holds under ([`lines`]), what a reading says ([`reading`]), what a record's properties say ([`says`]), the
@@ -37,15 +37,17 @@
 //! the ground up ([`ground_up`], [`owed`], [`debt`], [`not_as_stated`], [`findings`], [`single_points`]), and
 //! [`delivered`] says what a step delivers.
 //!
-//! Two differences from reflow2 are the owner's. A requirement that a step rests on as delivered reads by this
-//! program's own rule of delivery, so that a part is never taken for the whole. And what an accepted decision has
-//! withdrawn counts nowhere: a step, an objection, a reply, a ruling.
+//! Three differences from reflow2 are the owner's. A requirement that a step rests on as delivered reads by this
+//! program's own rule of delivery, so that a part is never taken for the whole. What an accepted decision has withdrawn
+//! counts nowhere: a step, an objection, a reply, a ruling. And a claim more than 64 steps above its ground always reads
+//! unknown, whatever was asked first (2026-12-24); in reflow2 it holds when a claim nearer the ground was read before it.
 //!
 //! Not here yet, and nothing stands in for it: a premise that stands for a record of another design reads unknown and
-//! says so. No report, gap, defect or reply asks this unit yet, so the findings here are values that nobody is given; a
-//! test holds the list of those that do, which is empty.
+//! says so. Who asks this unit is a list, which a test holds.
+//!
+//! Where this program says a text of reflow2's in other words, both are in [`words`] and nowhere else.
 
-mod argued;
+pub(crate) mod argued;
 mod beneath;
 pub(crate) mod change;
 mod checks;
@@ -65,7 +67,7 @@ mod links;
 mod memo;
 mod not_as_stated;
 mod objections;
-mod one_record;
+pub(crate) mod one_record;
 pub(crate) mod outside;
 mod owed;
 mod own;
@@ -74,7 +76,7 @@ mod proof;
 mod reading;
 mod reason_lost;
 mod reason_to_exist;
-mod refuted;
+pub(crate) mod refuted;
 pub(crate) mod rules;
 mod rulings;
 mod says;
@@ -89,14 +91,15 @@ mod truth;
 mod walk;
 mod what_if;
 mod whole;
-
-use std::collections::BTreeSet;
+mod words;
 
 use schema::names::record;
 
+pub(crate) use delivered::Through;
 pub(crate) use links::Reasoning;
 pub(crate) use reading::{Read, StepReading};
 use rules::DEPTH;
+pub use words::REASONING_SAID_OTHERWISE;
 
 use crate::check::ChecksError;
 use crate::gaps::delivery::Standing;
@@ -109,11 +112,13 @@ impl Reasoning<'_> {
         Evaluation::new(self).truth(id, DEPTH)
     }
 
-    /// What the claim reads with these records counted as no longer holding.
+    /// What the claim reads with these records counted as no longer holding, for the tests: a change asks it of its own
+    /// readings.
+    #[cfg(test)]
     pub(crate) fn truth_losing(
         &self,
         id: &str,
-        lost: &BTreeSet<String>,
+        lost: &std::collections::BTreeSet<String>,
     ) -> Result<Read, ChecksError> {
         Evaluation::losing(self, lost).truth(id, DEPTH)
     }

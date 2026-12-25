@@ -37,19 +37,6 @@ const CAPTURED: &str = include_str!("captured/propagate_from.json");
 /// The id the design is put together with, before the import takes the export's own.
 const MADE_AS: &str = "5555555555555555";
 
-/// What reflow2's reply carries that flo2-core's does not: the lines of reasoning a change reaches, read by their
-/// rules, and what that reading costs. flo2-core stores a line of reasoning and does not evaluate it (interface 10,
-/// section 8).
-const NOT_CARRIED: [&str; 7] = [
-    "inferences",
-    "reasons_to_exist_lost",
-    "arguments_lost",
-    "objections_returning",
-    "checks_gone_stale",
-    "rulings_lost",
-    "equivalents_reached",
-];
-
 fn imported(stamp: &Value, export: &Value) -> Assembled {
     let mut doc = export.clone();
     doc["stamp"] = stamp.clone();
@@ -160,7 +147,6 @@ fn each_walk_answers_as_reflow2_answered_it() {
     let captured: Value = serde_json::from_str(CAPTURED).unwrap();
     let mut failures = Vec::new();
     let mut compared = 0;
-    let mut carried_less = 0;
     let (mut answered, mut held_an_added_field) = (0, 0);
     for d in captured["designs"].as_array().unwrap() {
         let name = d["design"].as_str().unwrap();
@@ -180,9 +166,6 @@ fn each_walk_answers_as_reflow2_answered_it() {
             let mut out = Vec::new();
             match (ours, c.get("reply"), c.get("refused")) {
                 (Ok(ours), Some(theirs), _) => {
-                    if NOT_CARRIED.iter().any(|k| theirs.get(k).is_some()) {
-                        carried_less += 1;
-                    }
                     answered += 1;
                     if added_fields().iter().any(|(tool, field, _)| {
                         tool == "propagate_from" && ours.get(field).is_some()
@@ -219,8 +202,6 @@ fn each_walk_answers_as_reflow2_answered_it() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert_eq!(compared, 59);
-    // Five replies of reflow2 carry the reasoning it reads; the rest are compared whole.
-    assert_eq!(carried_less, 5);
     // No design here holds an open increment, so none of the 54 replies holds the field flo2-core adds: each is,
     // field for field, the reply reflow2 gave.
     assert_eq!((answered, held_an_added_field), (54, 0));

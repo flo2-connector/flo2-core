@@ -108,13 +108,18 @@ fn design() -> Design {
     design
 }
 
+/// The evaluator, with nothing kept from another call.
+fn reasoning(view: &graph::View) -> checks::reports::reasoning::Readings<'_> {
+    checks::reports::reasoning::Readings::of(view, None).expect("the design is read")
+}
+
 fn read_with(design: &Design, id: &str, q: &EdgeQuery, budget: usize, spent: usize) -> NodeEdges {
     let view = design.view();
     let record = match view.record_by_id(id).unwrap() {
         graph::ById::One(r) => r,
         other => panic!("{id}: {other:?}"),
     };
-    node_edges(&view, &record, q, budget, spent).expect("the links are read")
+    node_edges(&view, &reasoning(&view), &record, q, budget, spent).expect("the links are read")
 }
 
 fn read(design: &Design, id: &str, q: &EdgeQuery) -> NodeEdges {
@@ -286,7 +291,9 @@ fn a_filter_naming_a_link_type_that_does_not_exist_is_refused_with_the_right_nam
             "exclude_edge_types",
         ),
     ] {
-        let Err(EdgesError::Refused(msg)) = node_edges(&view, &record, &q, BUDGET, 0) else {
+        let Err(EdgesError::Refused(msg)) =
+            node_edges(&view, &reasoning(&view), &record, &q, BUDGET, 0)
+        else {
             panic!("an unknown link type is refused, not matched against nothing");
         };
         assert!(

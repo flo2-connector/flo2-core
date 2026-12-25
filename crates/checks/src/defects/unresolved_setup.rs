@@ -3,8 +3,7 @@
 //!
 //! Drawn from reflow2 0.105.0's `heal.rs` (`all_defects`, its unresolved-setup rule) and `arrival.rs`
 //! (`arrival_condition`, `arrival`, `follows_through`, `has_evolved`, `finding_arrival`, `is_built_status`), with
-//! their words. A requirement is delivered through its satisfying and decomposing links only, as the gap checks read
-//! it: reflow2 also reads a step of reasoning's rule, which needs the evaluator (choice C1, a named difference).
+//! their words. Whether a requirement is delivered is read as every report reads it.
 
 use schema::names;
 use std::collections::BTreeMap;
@@ -15,7 +14,7 @@ use super::common::{is_parked_idea, links_from_held, status};
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::decision_overtaken_by_promotion::finding_arrived;
-use crate::gaps::delivery::Deliveries;
+use crate::gaps::deliveries::Deliveries;
 
 /// The unresolved-setup check.
 #[derive(Debug)]

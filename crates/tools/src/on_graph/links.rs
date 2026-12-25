@@ -23,14 +23,13 @@
 //!   answers `deleted: false` (owner's word of 2026-12-11).
 //! - A link that is not there is `deleted: false` before any rule is asked, as `graph` deletes (interface 3); reflow2
 //!   asks its plan and signature checks first, so it can refuse to delete a link it does not hold.
-//! - Whether a write turned a claim refuted is not watched: that needs the reasoning evaluator (decided on
-//!   2026-12-03).
 
 use graph::{Batch, GraphError, Properties, Reader as _};
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
+use crate::now_refuted;
 use crate::on_links::resolve;
 use crate::served::Given;
 
@@ -163,6 +162,14 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
         Ok(Some(words)) => return Answer::BadArguments(words),
         Err(answer) => return answer,
     }
+    let attacks: Vec<_> = items
+        .iter()
+        .filter_map(|item| now_refuted::drawn(&item.edge_type, &item.to_id, &item.props))
+        .collect();
+    let watched = match now_refuted::watch(batch, None, &attacks) {
+        Ok(watched) => watched,
+        Err(answer) => return answer,
+    };
     let start = batch.mark();
     let mut written = Vec::with_capacity(items.len());
     let mut failures = Vec::new();
@@ -222,6 +229,9 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
     reply.insert("written".into(), items.len().into());
     reply.insert("items".into(), items.into());
     reply.append(&mut not_said);
+    if let Err(answer) = now_refuted::put(&*batch, &watched, &mut reply) {
+        return answer;
+    }
     Answer::data(Value::Object(reply))
 }
 

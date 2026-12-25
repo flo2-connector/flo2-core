@@ -221,9 +221,8 @@ change's spread carried on"; rule 11).
   `hub` uses `checks` for what a walk answers, `kinds` for the references a design keeps, and `graph`.
 - **A reply made again walks nothing again.** The walk made before is the one the reply is made from, so when a reply
   is asked for again to fit its size, neither this design nor another is walked a second time.
-- **What is reached** is each seed, held or not, and each record the radius lists. reflow2 adds the steps and the
-  conclusions its evaluator follows past the depth, which is not carried ([interface
-  10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 8).
+- **What is reached** is each seed, held or not, and each record the radius lists. With them go the steps and the
+  conclusions the evaluator follows past the depth, as in reflow2 (since 2026-12-24).
 - **What could not be read** is a row for each design the walk came from, as in reflow2. In a call on every design
   it is asked for again by the walk that sets out from the next one; the references already read are kept for all of
   them.
@@ -288,7 +287,7 @@ Interface 8, section 6, as written, with reflow2's words. Also:
 | `upstream.rs`: reading a pinned export file from disk | kept on a person's own machine since 2026-12-22 (build 8, step 12): the file is opened by `host`, and what it says is judged here. Not hosted, where in reflow2 a pin that already held a path would still have been read from the server's disk |
 | `flowdown.rs`, `crosslink.rs` | the writes, by functions of the kind's units (H1) |
 | `service/far.rs` `walk_on` | kept, each design's references read once (H2). `carry_walk_on`, which puts what it found on the reply, is the handler's in `tools` |
-| `service/far.rs` `far_readings` (before every call, the reading of each premise held in another design) | not carried: it needs the evaluator (decided 2026-12-03) |
+| `service/far.rs` `far_readings` (before every call, the reading of each premise held in another design) | not carried yet: such a premise reads as not known here (it comes with a later step of the plan that brought the evaluator) |
 | `service/tracked.rs` (a local design searching its pins' export files, and a read aimed at one) | kept since 2026-12-22 (build 8, step 12; not carried until then, decided 2026-12-02): the pins, the aim and the merged reply here, the stages run by `callpath`, the files read and kept by `host`. reflow2 keeps nothing of a file between calls |
 | `service/composed.rs` (one composed check over a design and those it pins) | not carried: `compose_and_analyse` is not kept (decided 2026-12-02) |
 

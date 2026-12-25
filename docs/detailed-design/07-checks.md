@@ -47,10 +47,10 @@ One crate, `checks`.
 |---|---|---|
 | `finding.rs` | the finding and its fields; its id (FNV-1a of the check's name and the sorted affected ids, or `|aggregate` for the 18 finding names that count a whole population); the order (findings with affected records first, then severity, then id); cutting to size | `detect.rs` types, `gap_id`, `budget_gaps` |
 | `shared.rs` | the shared results of one run (section 3) | `detect.rs` `population`, `breaches_not_closed`; the memo of `graph.rs` |
-| `gaps/` | one unit for each of the 48 gap checks that come over (choice C1), in reflow2's order | the 51 detecting functions of `detect.rs` and the helpers they call |
+| `gaps/` | one unit for each of the 51 gap checks (choice C1), in reflow2's order; the three on a line of reasoning are in one file, `lines_of_reasoning.rs`; `delivery.rs` and `deliveries.rs` say whether a requirement is delivered | the 51 detecting functions of `detect.rs` and the helpers they call |
 | `defects/` | the defect checks, each a unit (`DefectCheck`) whose finding carries the defect's fields (decided 2026-12-02), their run (`run_defects`) and which are open | `heal.rs`, and `narrowing.rs`'s recheck of stored items |
 | `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` joined in step 15): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
-| `reasoning/` | how a claim in a line of reasoning reads, asked by nothing yet (section 3, "How a line of reasoning reads") | `inference.rs`, `inference_memo.rs`, `inference_ruling.rs`, and what they read of `hypothesis.rs`, `kept_record.rs`, `equivalence.rs`, `failed_route.rs` |
+| `reasoning/` | how a claim in a line of reasoning reads (section 3, "How a line of reasoning reads") | `inference.rs`, `inference_memo.rs`, `inference_ruling.rs`, and what they read of `hypothesis.rs`, `kept_record.rs`, `equivalence.rs`, `failed_route.rs` |
 | `communities.rs` | reflow2's Leiden communities, used by the surprising-couplings part of `graph_report` (decided 2026-12-02) | `graphalg/communities.rs`, `surprises.rs` |
 
 The public types:
@@ -128,7 +128,8 @@ The floor first, always, with no time limit, as in reflow2: questions, decisions
 claiming a result without a passing check, drift without a disposition, follow-ups, deferrals, breaches, owed
 computations, repairs, open increments, the digest of checks, and, for one contributor, what awaits their word.
 Then the five sections in order (the confirmation ledger, reasoning, loop closure, gaps, defects), each only while
-time is left (20 seconds unless asked, counted from when the call arrived). The reasoning section is choice C5.
+time is left (20 seconds unless asked, counted from when the call arrived). The reasoning section
+is what the reasoning still owes, absent on a design with no step (choice C5).
 
 ### `detect_gaps` with a region
 
@@ -144,14 +145,14 @@ findings that could be in any region, and says when the seed has no links, as re
 reflow2's walk: breadth first over each record's links, with reflow2's table of which link types are walked up,
 down, sideways or not at all, its pruning rules, depth 5 unless asked, ranked by distance, then whether a risk link
 was crossed, then the centrality measure from `views` (decided 2026-12-05, choice V5), then id. The redo list is
-reflow2's second walk with no depth limit. The fields that need the evaluator (inferences, objections returning,
-checks gone stale, rulings lost, reasons to exist lost, arguments lost, equivalents reached) are not carried
-(decided 2026-12-03). A walk into another design is `hub`'s (interface 8): on a hub's address the walk of the call's
-own design is made here as on any other, and `hub` has the same walk made in each design it goes on into, from the
-references that design keeps, each within this tool's 5 seconds on a design of the everyday size and all of them
-under the call's one clock ([detailed design 9](09-hub.md), "Carrying a change's spread into other members"; built
-2026-12-22, build 8, step 4). A pin says where the change goes on, in `continue_in`, and carries nothing on by
-itself.
+reflow2's second walk with no depth limit. What the change does to the lines of reasoning (inferences, objections
+returning, checks gone stale, rulings lost, reasons to exist lost, arguments lost, equivalents reached) is asked of
+the evaluator with the same seeds, and stands beside the walk (since 2026-12-24). A walk into another design is
+`hub`'s (interface 8): on a hub's address the walk of the call's own design is made here as on any other, and `hub`
+has the same walk made in each design it goes on into, from the references that design keeps, each within this
+tool's 5 seconds on a design of the everyday size and all of them under the call's one clock ([detailed design
+9](09-hub.md), "Carrying a change's spread into other members"; built 2026-12-22, build 8, step 4). A pin says where
+the change goes on, in `continue_in`, and carries nothing on by itself.
 
 Which open increments the walk's radius reaches is a reading made after the walk, from its answer, and no part
 of the walk: "The open increments a change's radius reaches", below (built 2026-12-16).
@@ -2003,10 +2004,33 @@ bring reflow2's evaluator over). A step, an Inference, takes records as premises
 any, k of n, or an immediate grasp. A claim holds, fails, or is unknown, and unknown always says why. A claim that
 loses its support is unsupported, which is unknown and never false; only what holds against a claim refutes it.
 
-**Nothing asks it yet.** No report, gap, defect or reply reads it, so none changed. The test
-`nothing_outside_the_unit_asks_it_yet` reads the source of `checks` and holds the list of files outside the unit
-that name it, which is empty; each later step adds its own line. Until then one `allow(dead_code)`, on the unit in
-`lib.rs`, says so.
+**Who asks it** (since the fourth step, 2026-12-24). Every reply that says something of a line of reasoning, and
+each asks here, so no two can disagree about a claim:
+
+- `reports/reasoning.rs` is what the handlers of `tools` are handed: `Readings` for `get_node` and a full
+  `scan_nodes` (what a record says, and what the argument for a link reads), and `Watched` for the seven writes that
+  say what they turned refuted;
+- `propagate_from` serves what the change does to the reasoning, and `loop_status` what the design's still owes,
+  with its lines in `next`;
+- the three findings are gap checks, the contradiction check leaves alone what the evaluator reads as no defect, and
+  the single points of a line of reasoning are among the single points of failure;
+- every report and check that says whether a requirement is delivered asks `Deliveries`, which asks the steps ("The
+  seam with delivery", below).
+
+The test `who_asks_the_unit_is_known` reads the source of `checks` and holds the list of files outside
+the unit that name it, so a new one is added on purpose.
+
+**One evaluator for one reply.** A reply makes one and asks it for all it says. What one works out with nothing
+counted as lost is kept with the view by `views::keep`, under one name, and is dropped with the view when its commit
+is no longer the newest; a write asks its own batch, before and after, and keeps nothing. A design that holds no
+step, no contradiction and no statement pays a few asks a call to find that there is none, and none that grow with
+the design: `get_node` the count of the steps, which is kept, and of a requirement what governs it, which gives its
+reason to exist; a write the contradictions out of what it writes
+(`crates/tools/tests/a_design_without_reasoning.rs`, against what the same calls read before).
+
+**What a write turned refuted.** Seven tools ask before the write and after it, in the write's own transaction
+(`now_refuted`, reflow2's words). Only a contradiction refutes, so a write that draws none, made by a record that
+contradicts nothing, makes no evaluator: it reads its own record's contradictions and stops.
 
 **What it is handed.** `Reasoning::of` takes a view, the results kept with the view where there are any, and a trait
 of the unit's own, `Outside`, for what is known outside the reasoning: whether a record was withdrawn, what delivers
@@ -2053,21 +2077,24 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `single_points.rs` | the records every line of a claim rests on | `inference.rs` `reasoning_single_points`; `heal.rs` |
 | `delivered.rs` | what delivers a requirement and in which way, and what that comes down to | `report.rs` `requirement_delivered_by`; `awaiting.rs` |
 
-**The two differences.** A requirement that a step rests on as delivered reads by this module's own rule ("What a
-link covers"): one delivered in part, or not said to be delivered, is unknown and names what it waits on, where
-reflow2 reads it as delivered. And what an accepted decision has withdrawn counts nowhere: a step concludes, takes
-up and discharges nothing, and an objection, a conceding reply or a ruling is neither counted nor listed, where
-reflow2 reads the step as one that fails and lists the objection as answered. A withdrawn premise still fails its
-step, as in reflow2: what rested on it has lost it. Everything else reads as reflow2 reads it, in its words, but
-where they call the program by its name.
+**The three differences** are the owner's. A requirement that a step rests on as delivered reads by this module's
+own rule ("What a link covers"): one delivered in part, or not said to be delivered, is unknown and names what it
+waits on, where reflow2 reads it as delivered. And what an accepted decision has withdrawn counts nowhere: a step
+concludes, takes up and discharges nothing, and an objection, a conceding reply or a ruling is neither counted nor
+listed, where reflow2 reads the step as one that fails and lists the objection as answered. A withdrawn premise
+still fails its step, as in reflow2: what rested on it has lost it. And a claim more than 64 steps above its ground
+always reads unknown, whatever was asked first (the owner's word of 2026-12-24), where reflow2 says that it holds
+when a claim nearer the ground was read before it ("Depth", below). Everything else reads as reflow2 reads it, in
+its words, but where they call the program by its name.
 
 **The seam with delivery.** The two ask each other: a claim may be a requirement, and a requirement may be delivered
 by a step that concludes it. `Deliveries::standing_with` takes whoever reads the steps (`AsksSteps`): first the
 requirement's own functions; then, when a step that stands concludes it, the steps that hold outright, and never its
-pieces; else its pieces, each asked of the evaluator. Without an evaluator `Deliveries::standing` answers as it did,
-by the same functions, and every present caller asks it that way. What is worked out with the steps is kept by the
-evaluator and never among `Deliveries`' own tables, so the two answers cannot be taken for each other. One count of
-levels runs through both.
+pieces; else its pieces, each asked of the evaluator. What a report asks is `Deliveries`, in `gaps/deliveries.rs`,
+which always reads the steps; the answer from the functions alone is `WithoutSteps`, in `gaps/delivery.rs`, which
+only the evaluator and `Deliveries` can name, held by the compiler and by a test. What is worked out with the steps
+is kept by the evaluator and never among the tables of `WithoutSteps`, so the two answers cannot be taken for each
+other. One count of levels runs through both.
 
 **Circles.** A claim met again while it is being read has no verdict, a step met again rests on its own conclusion,
 and a requirement met again while its delivery is read delivers nothing. What a claim reads can so depend on what
@@ -2084,7 +2111,8 @@ its call is stopped, and is then an error and never a value.
 it holds, and the next one up does not. A reading is kept with how many levels it needed, and answers only where as
 many are left. One that met the bound answers for the levels it was asked with and no other, for how far beneath it
 the bound was met does not say what it reads one level nearer. reflow2 hands a reading kept at one depth to an ask
-at another, so past the bound its answer can depend on what was asked first; here it cannot.
+at another, so past the bound its answer can depend on what was asked first; here it cannot, and the owner decided
+that it stays so (2026-12-24).
 
 So in a chain longer than the bound each claim walks its 64 levels again. The walk costs no reads: the evaluator
 keeps each record and each list of links it has read, so that reading every claim of a chain costs nine reads a step
@@ -2098,7 +2126,7 @@ is read with records counted as lost, are kept by the one asker. A design whose 
 none.
 
 **Not here yet**, and no stand-in answers for it: `reasoning_report`, `add_inference`, and writing a statistical
-test. What a whole design owes and its findings are here as values, and no reply gives them yet. A premise that
+test. `add_verification` does not take a `hypothesis_block`. A premise that
 stands for a record of another design is unknown and says that no other design is read here.
 
 **What a change does to it.** `Reasoning::change` answers what happens to the lines of reasoning when the records
@@ -2123,7 +2151,7 @@ was dropped is reached and not lost, so a step that discharges the assumption ke
 
 What counts nowhere is not in it: a withdrawn step is not reached, and a withdrawn reply, ruling, check, decision,
 statement or requirement is not listed; nor is a requirement marked `dropped`, which every report reads as withdrawn.
-The present `propagate_from` is not changed and does not ask this yet: a later step puts these parts in its reply.
+`propagate_from` puts these parts in its reply under those names (since the fourth step).
 
 **What a change costs.** From a seed that takes no part in a line of reasoning the walk goes nowhere: the seed is
 asked for a few lists of its own links. What no link of a record says is read off the whole design, once for its
@@ -2147,7 +2175,7 @@ step, and two that stand for a record of another design. One named that no longe
 reflow2 read it once its links are said to cover the whole. One is a withdrawn step and one a withdrawn decision. Three
 are changes in a chain longer than the bound, where reflow2's walk hands a reading kept at one depth to an ask at
 another and says that claims past the bound held, which its own reading of the same steps, asked alone, gives as
-unknown.
+unknown: the owner's third difference.
 
 #### What one record says
 
@@ -2171,7 +2199,7 @@ it, each through a `Reasoning` of its own that is handed no kept results, for wh
 has changed. `attack_targets_of` and `attack_targets_of_objection` name the records to watch. A claim newly refuted by
 an objection comes with how to keep both as an open dispute. One refuted by its owner's ruling does not.
 
-**Where the two differences show.** A claim that rests on a requirement delivered in part is not shown, and that
+**Where the differences show.** A claim that rests on a requirement delivered in part is not shown, and that
 foundation reads unknown. A withdrawn step is on no way to the ground: a claim that only such a step concluded has no
 foundations and no proof status, and is itself a foundation of what rests on it. An argument for a link is circular
 when it rests on the requirement the link delivers and that holds on no other ground. Here that includes a function
@@ -2233,9 +2261,10 @@ seconds on 2,000 steps in ladders 60 rungs high, in which every claim has two li
 it. No test times anything: the reads are counted, on 80 and 400 steps, and grow with the chain. A design with no
 step is asked for nothing at all.
 
-**Where the two differences show.** A withdrawn step, premise, claim or check, and a requirement marked `dropped`,
+**Where the differences show.** A withdrawn step, premise, claim or check, and a requirement marked `dropped`,
 are in no count and no list. A design whose every step was withdrawn has no debt. A claim that only a withdrawn step
-concluded is a premise nobody cited.
+concluded is a premise nobody cited. A claim past the 64 steps is unknown in all of them, so it is in no count of
+what is shown.
 
 **Its checks.** `a_whole_design_owes_what_reflow2_said_it_did` holds it to what reflow2 answered on the 133 designs:
 126 debts field for field and their 162 lines, 197 findings and four single points, each whole with its id, which
@@ -2356,19 +2385,20 @@ each in `gaps/`, after interface pairing and in reflow2's order: `undeclared_sea
 here. Three private units carry what several of them read: `gaps/budget.rs`, the verdict of reflow2's
 `budget_report` and `worst_path` that the key performance parameter and open breaches checks read, without the notes
 the report explains itself with (the owner's word of 2026-12-13); `gaps/delivery.rs`, whether a requirement is
-delivered, read through its satisfying and decomposing links only, which is choice C1's named difference and is read
-by decomposition coverage and decisions overtaken by a promotion, the two gap checks C1 names; and
-`gaps/fix_sweep.rs`, the changes that may have fixed a defect, with those an acknowledgement judged not to be its fix.
-The open breaches check leaves alone the defects the defect-overtaken check asks about, as reflow2's does, by reading
-that check's findings. The ladder of levels is `kinds`' own reading of it, now public, and a name still reading as
-open is `kinds`' `name_leads_with_open`. Where reflow2's words point to a tool, the sentence is said otherwise, each a
-row of interface 10, section 8: `provides`, `consumes`, `contains`, `invalidates` and `constrains` are named as
-`draw_edges` items; an interface, an artifact's audience and an interface's designation and agreement axes are set
-with `create_node`; a decision point is settled with `set_decision_status` and OBSOLETES drawn with
-`review_relations`; intent is linked with `review_relations` alone; a must-fix rule violation is written again with
-`create_edge`; the breach evidence says "the budget of" for `budget_report`; and `what_next` was left out until it
-was served, and put back then (step 8). The owner's word of 2026-12-13 settled four of these: carrying the budget
-verdict, the decision-point and linked-intent words, and the rule-violation words.
+delivered, read through its satisfying and decomposing links only, which was choice C1's named difference until
+2026-12-24, when it came to read the steps too, and is read by decomposition coverage and decisions overtaken by a
+promotion, the two gap checks C1 names; and `gaps/fix_sweep.rs`, the changes that may have fixed a defect, with
+those an acknowledgement judged not to be its fix. The open breaches check leaves alone the defects the
+defect-overtaken check asks about, as reflow2's does, by reading that check's findings. The ladder of levels is
+`kinds`' own reading of it, now public, and a name still reading as open is `kinds`' `name_leads_with_open`. Where
+reflow2's words point to a tool, the sentence is said otherwise, each a row of interface 10, section 8: `provides`,
+`consumes`, `contains`, `invalidates` and `constrains` are named as `draw_edges` items; an interface, an artifact's
+audience and an interface's designation and agreement axes are set with `create_node`; a decision point is settled
+with `set_decision_status` and OBSOLETES drawn with `review_relations`; intent is linked with `review_relations`
+alone; a must-fix rule violation is written again with `create_edge`; the breach evidence says "the budget of" for
+`budget_report`; and `what_next` was left out until it was served, and put back then (step 8). The owner's word of
+2026-12-13 settled four of these: carrying the budget verdict, the decision-point and linked-intent words, and the
+rule-violation words.
 
 `crates/tools/tests/reflow2_findings.rs` compares them on 27 more designs made to reach each branch (266 of reflow2's
 rows), and on the earlier parts' designs (37, 177 and 216 rows, now that more names are raised). On the backup of
@@ -2410,13 +2440,14 @@ it. The widening, the reader of record-naming properties and the replacement hin
 `exchange` each held a copy of, are now `schema`'s `hints.rs`, read by all four (detailed design 2). A contradiction
 between records of which either is in a line of reasoning (a step concludes it, it is a premise of one, or it is a
 statement) and whose link states its reason is left alone, as reflow2 leaves it, without the evaluator; what the
-evaluator itself decides (a standing refutation, an attack that does not stand) is the named difference of
-2026-12-03. `crates/tools/tests/reflow2_defects.rs` compares the open defects with reflow2's `detect_defects` on four
-designs made to reach each branch, some through an edited export for what reflow2's writes refuse (37 rows of these kinds). On the
-backup of 04:16 UTC on 2026-12-13 (82 designs), `tools/compare-defects.py` (counts only) found all 344 of reflow2's
-open defects of these kinds, equal field for field, and one more, explained: a set-up whose requirement reflow2 counts
-as delivered through a line of reasoning (choice C1). reflow2 shortens its rows' words to fit the reply's budget, so
-the comparison asks it for room for everything.
+evaluator itself decides (a standing refutation, an attack that does not stand) was the named difference of
+2026-12-03, and is asked of it since 2026-12-24. `crates/tools/tests/reflow2_defects.rs` compares the open defects
+with reflow2's `detect_defects` on four designs made to reach each branch, some through an edited export for what
+reflow2's writes refuse (37 rows of these kinds). On the backup of 04:16 UTC on 2026-12-13 (82 designs),
+`tools/compare-defects.py` (counts only) found all 344 of reflow2's open defects of these kinds, equal field for
+field, and one more, explained: a set-up whose requirement reflow2 counts as delivered through a line of reasoning
+(choice C1). reflow2 shortens its rows' words to fit the reply's budget, so the comparison asks it for room for
+everything.
 
 **The defect checks, part 2 (step 7, 2026-12-13).** The four that read the design's networks complete `defects/`:
 islands (`unthreaded_cluster`, once the design has a Component, leaving out an island a containment link joins to
@@ -2428,7 +2459,8 @@ public (detailed design 4). A loop is found on who depends on whom, through DEPE
 the other consumes. `defects/structure.rs` holds the walks, ported step for step from reflow2's `graphalg`
 (the groups of a network, the records whose loss cuts it, the groups that reach each other, the first cycle a walk
 meets), because which cycle names a loop, and so its words, follows the order each walk takes. A single point of a
-line of reasoning is the evaluator's (decided 2026-12-03). `crates/tools/tests/reflow2_defects.rs` now compares all
+line of reasoning is the evaluator's (decided 2026-12-03; here since 2026-12-24, with the words that say which
+claims rest on it). `crates/tools/tests/reflow2_defects.rs` now compares all
 eleven kinds on eight designs (76 rows); four reach every branch of these four (islands that tie the body's size,
 contained, parked or mixed; a contract left alone for being a library or data medium, a part that provides only such
 contracts, a file that cuts; loops through one contract, two foundation contracts, two run-time ones, direct links,
@@ -2464,24 +2496,25 @@ run (`kept_record.rs`), every check with when it last ran and its digest (`recen
 count (`confirm.rs`), whether a real result ever came back (`loop_closure.rs`), what awaits an owner's word
 (`awaiting.rs`) and the lens (`lens.rs`); the deferrals and the open breaches are the gap checks' own, made public.
 The reasoning section is a fixed reading, `{steps, note}`, on a design that holds steps and absent on one that holds
-none (choice C5, and the owner's word of 2026-12-13). The handler adds the checks' digest, `served_by` with the
-program's version and whether its file was replaced (`host` reads the kernel's mark on each call; choice C4), the
-session's counts of the calls before this one, the lens and the time block, then holds the reply to its size; the
-other blocks of reflow2's reply are not carried (interface 10, section 8). `callpath` hands every handler the call's
-arrival, the counts, whether the design is served for reading only, the seat and the program's state, read once per
-call (`Given::session`); `time_budget_ms` stays among `loop_status`' own arguments. `open_questions` is served with it:
-an empty answer says, from the same report under the same time, whether anything else is owed.
-`crates/tools/tests/reflow2_loop_status.rs` replays five designs reflow2 answered (exported with their creation
-stamps, which the open increments order changes by): 32 answers equal to reflow2's once the named differences are
-applied, 9 held to a size equal in their counts and lists' lengths, and 7 refusals in reflow2's words; on the design
-holding a step of reasoning, reflow2's finding about it and the requirement it reads as delivered through the step
-are taken off its answer (choice C1). `crates/tools/tests/reflow2_next.rs` now compares part 1's nine `open_questions`
-answers whole, from the served tool. On the backup of 04:16 UTC on 2026-12-13 (82 designs), `tools/compare-loop.py`
-asked both for the whole loop and for each contributor, 375 answers, with all the time and room they asked for, and
-neither left a section uncomputed: 141 are equal to reflow2's; 138 differ only in the lines reflow2 appends to `next`
-for its findings on other designs, which flo2-core does not carry, every other field equal; and the 96 on the 26
-designs holding steps of reasoning differ only where the evaluator reads (the gaps and defects it raises and what it
-reads as delivered, and the `clean`, scope and lines that follow from them; choice C1). Nothing differs unexplained.
+none (choice C5, and the owner's word of 2026-12-13; since 2026-12-24 it is what the reasoning owes, reflow2's own).
+The handler adds the checks' digest, `served_by` with the program's version and whether its file was replaced
+(`host` reads the kernel's mark on each call; choice C4), the session's counts of the calls before this one, the
+lens and the time block, then holds the reply to its size; the other blocks of reflow2's reply are not carried
+(interface 10, section 8). `callpath` hands every handler the call's arrival, the counts, whether the design is
+served for reading only, the seat and the program's state, read once per call (`Given::session`); `time_budget_ms`
+stays among `loop_status`' own arguments. `open_questions` is served with it: an empty answer says, from the same
+report under the same time, whether anything else is owed. `crates/tools/tests/reflow2_loop_status.rs` replays five
+designs reflow2 answered (exported with their creation stamps, which the open increments order changes by): 32
+answers equal to reflow2's once the named differences are applied, 9 held to a size equal in their counts and lists'
+lengths, and 7 refusals in reflow2's words; on the design holding a step of reasoning, reflow2's finding about it
+and the requirement it reads as delivered through the step are taken off its answer (choice C1).
+`crates/tools/tests/reflow2_next.rs` now compares part 1's nine `open_questions` answers whole, from the served
+tool. On the backup of 04:16 UTC on 2026-12-13 (82 designs), `tools/compare-loop.py` asked both for the whole loop
+and for each contributor, 375 answers, with all the time and room they asked for, and neither left a section
+uncomputed: 141 are equal to reflow2's; 138 differ only in the lines reflow2 appends to `next` for its findings on
+other designs, which flo2-core does not carry, every other field equal; and the 96 on the 26 designs holding steps
+of reasoning differ only where the evaluator reads (the gaps and defects it raises and what it reads as delivered,
+and the `clean`, scope and lines that follow from them; choice C1). Nothing differs unexplained.
 
 **`graph_report`, step 9 part 1 (2026-12-14).** `reports/graph_report.rs` gives reflow2's report: what the design
 holds, its open gaps and defects with the gaps to look at first, every check with when it last ran, and the open
@@ -2620,11 +2653,11 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 | # | Choice | Ways it could go | Recommendation | Why |
 |---|---|---|---|---|
-| C1 | Which checks come over (interface 6, section 8, not decided) | every gap and defect check reflow2 runs, minus those that need the evaluator (decided 2026-12-03); also leave out the two whose helpers live in files not carried; also leave out checks about kinds of record no kept tool makes | **All 48 gap checks that do not need the evaluator, and every defect check, minus the parts that need it. The two whose helpers sit in files not carried (duplicate links, and a check's criteria changed after its data) come over with those helpers, about 180 lines that read links and nothing more. The two gap checks and the "awaits your word" list that count a requirement as delivered through a line of reasoning count it through its satisfying and decomposing links only**, a named difference | `create_node` and an import can make a record of any kind, so no kind is out of reach of a kept tool, and every check a design's records can raise is one the acceptance check can compare. The two helpers are plain link reads that happen to live in files whose other contents need the evaluator. The three reasoning gap checks were left out on 2026-12-03 |
+| C1 | Which checks come over (interface 6, section 8, not decided) | every gap and defect check reflow2 runs, minus those that need the evaluator (decided 2026-12-03); also leave out the two whose helpers live in files not carried; also leave out checks about kinds of record no kept tool makes | **All 48 gap checks that do not need the evaluator, and every defect check, minus the parts that need it. The two whose helpers sit in files not carried (duplicate links, and a check's criteria changed after its data) come over with those helpers, about 180 lines that read links and nothing more. The two gap checks and the "awaits your word" list that count a requirement as delivered through a line of reasoning count it through its satisfying and decomposing links only**, a named difference. **Until 2026-12-24, when the evaluator came: since then all 51 gap checks are here, and what a step concludes is counted as delivered where its step holds** | `create_node` and an import can make a record of any kind, so no kind is out of reach of a kept tool, and every check a design's records can raise is one the acceptance check can compare. The two helpers are plain link reads that happen to live in files whose other contents need the evaluator. The three reasoning gap checks were left out on 2026-12-03 |
 | C2 | The region of `detect_gaps` asked for one part of a design | reflow2's call of `propagate_from`, which also works out the centrality of the whole design to rank rows the region never uses; the same walk, with no ranking | **The same walk, with no ranking** | It returns the same set of records, so the same findings; the centrality is the costliest result `views` keeps (choice V5) |
 | C3 | How the three writes go through `kinds` | through the public constructors (`add_decision`, `ask_question`); through a function of each unit that writes what reflow2 writes | **A function of each unit, writing exactly what reflow2 writes** | reflow2 writes these with fixed ids made from the finding's id, and without the near-match check or the arguments of the public tools; going through `add_decision` would change the ids and add refusals reflow2 does not have, and an acknowledgement made in reflow2 must still close its finding after an import (interface 6, section 9) |
 | C4 | What `loop_status` and `graph_report` read outside the design | carry reflow2's reads (the project's files measured, the person's own agent settings for the session-end nudge, other designs' export files, the state of the saved copy, the running program's file date); none in `checks` | **None in `checks`.** The version of the running program and whether it is stale come from `host` through the caller's facts, and the handler adds them. The rest is not carried: measuring files (decided 2026-12-05, choice K6), the saved copy and the export files (decided 2026-12-03), and the session-end nudge, which reads the settings of whoever runs the server | Hosted, the server's own files and home folder say nothing about the caller's project. Each left-out field is a named difference in the reply |
-| C5 | What `loop_status`'s reasoning section shows, with the evaluator not carried (interface 6, section 4, left to now) | leave the field out; mark it not computed (which would make `clean` false in every design); a fixed reading that the reasoning is stored and not evaluated | **The field, with a fixed reading that flo2-core stores lines of reasoning and does not evaluate them, counted in neither `clean` nor `next`** | Leaving it out changes the reply's shape for a client that reads it; "not computed" would say every design owes something no call can give. The reading matches the note a record's read carries (decided 2026-12-03) |
+| C5 | What `loop_status`'s reasoning section shows, with the evaluator not carried (interface 6, section 4, left to now) | leave the field out; mark it not computed (which would make `clean` false in every design); a fixed reading that the reasoning is stored and not evaluated | **The field, with a fixed reading that flo2-core stores lines of reasoning and does not evaluate them, counted in neither `clean` nor `next`**. **Until 2026-12-24, when the evaluator came: since then the field is what the reasoning still owes, with its lines in `next`, as reflow2 has it** | Leaving it out changes the reply's shape for a client that reads it; "not computed" would say every design owes something no call can give. The reading matches the note a record's read carries (decided 2026-12-03) |
 | C6 | Two things reflow2 does that look unintended | keep both; change both; change one | **Keep `acknowledge_gaps` taking any finding id; change `what_next` to leave out withdrawn decisions**, a named difference; on 2026-12-13 the owner extended it to every band and to the count that picks the unexplored decision | An acknowledgement of a finding no check raises today is how one survives a retired check or an import, and reflow2 keeps such acknowledgements on purpose (`reviewed_gaps`). `what_next` is the one report that reads decisions without leaving out the withdrawn ones; recommending a withdrawn decision as the next to settle is wrong, and every other report already leaves them out |
 
 ## 5. Failures
@@ -2669,10 +2702,10 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 | From | What happens to it |
 |---|---|
-| `detect.rs`: 51 detecting functions, the finding names, ids, order, cutting to size, acknowledgements, questions | 48 checks and the rest of it kept (C1); the three reasoning checks not carried (decided 2026-12-03) |
+| `detect.rs`: 51 detecting functions, the finding names, ids, order, cutting to size, acknowledgements, questions | all 51 checks and the rest of it kept (C1); the three reasoning checks since 2026-12-24 |
 | `detect.rs`: the finding that a design has never been exported, raised from outside the checks | not carried: no export file is kept current, and this finding goes with it (decided with interface 11) |
 | `heal.rs`: the defect sweep | the defect checks, without the parts that read the standing of a contradiction or a single point of a line of reasoning (decided 2026-12-03) |
-| `report.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `repair.rs`, `awaiting.rs`, `frontier.rs` | `loop_status`'s floor and sections; the reasoning section a fixed reading (C5) |
+| `report.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `repair.rs`, `awaiting.rs`, `frontier.rs` | `loop_status`'s floor and sections; the reasoning section what the reasoning owes, since 2026-12-24 (C5) |
 | `scope.rs` | the region, with no ranking (C2) |
 | `propagate.rs`, `owed.rs` (the redo list), `edge_prose.rs` | `propagate_from`, the centrality read from `views` |
 | `surprises.rs`, `graphalg/communities.rs` | kept; reflow2's Leiden is already deterministic (no random restarts), so the same design gives the same communities |
@@ -2689,7 +2722,8 @@ The planned checks of interface 6 run against `checks` on `graph`, `views` and `
 Its own tests:
 
 - for flo2.io's real exported designs, each check that comes over returns the same findings, with the same ids,
-  as reflow2 0.105.0; the differences named here (C1, C4, C5, C6) are the only ones;
+  as reflow2 0.105.0; the differences named here (C4, C6, and the owner's three on a line of reasoning) are the only
+  ones;
 - an acknowledgement made in reflow2 and imported closes its finding (C3);
 - `detect_gaps` for a region returns the same findings as reflow2 for the same seed and depth, and works out no
   centrality (C2);
@@ -2747,12 +2781,12 @@ asks of "What is accepted and scheduled for nothing" and what they answer, in `c
 
 Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 
-1. **C1:** all 48 gap checks and the defect checks that do not need the evaluator, with the two helpers they need;
-   delivery through a line of reasoning not counted.
+1. **C1:** all 48 gap checks and the defect checks that do not need the evaluator (all 51 since 2026-12-24), with
+   the two helpers they need; delivery through a line of reasoning not counted.
 2. **C2:** a region worked out by the same walk, with no ranking.
 3. **C3:** the three writes through functions of the kind's units that write what reflow2 writes.
 4. **C4:** nothing read outside the design; the program's version from `host`.
-5. **C5:** the reasoning section a fixed reading, counted in neither `clean` nor `next`.
+5. **C5:** the reasoning section a fixed reading, counted in neither `clean` nor `next` (until 2026-12-24).
 6. **C6:** `acknowledge_gaps` kept taking any id; `what_next` leaves out withdrawn decisions, from every band and count
    (extended 2026-12-13).
 7. **Section 9:** the five changes to interfaces 6 and 13, made.

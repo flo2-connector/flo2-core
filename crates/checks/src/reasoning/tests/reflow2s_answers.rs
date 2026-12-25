@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{Value as Json, json};
 
-use super::captured::{apart, captured, design, in_our_name};
+use super::captured::{apart, captured, design, in_our_words};
 
 /// The records whose reading differs from reflow2's, by design and id, under why. Each must differ.
 const DIFFER: [(&str, &[&str]); 3] = [
@@ -67,7 +67,7 @@ fn every_step_and_every_ground_reads_as_reflow2_read_it() {
                 if let Some(theirs) = says.get("inference_reading") {
                     steps += 1;
                     let ours = serde_json::to_value(r.step(id).unwrap()).unwrap();
-                    apart(&ours, &in_our_name(theirs), "step", &mut differ);
+                    apart(&ours, &in_our_words(theirs), "step", &mut differ);
                 }
                 for theirs in says["foundations"]["foundations"]
                     .as_array()
@@ -77,7 +77,7 @@ fn every_step_and_every_ground_reads_as_reflow2_read_it() {
                     grounds += 1;
                     let ground = theirs["id"].as_str().unwrap();
                     let theirs =
-                        json!({ "truth": theirs["truth"], "why": in_our_name(&theirs["why"]) });
+                        json!({ "truth": theirs["truth"], "why": in_our_words(&theirs["why"]) });
                     let as_itself = r.truth(ground).unwrap();
                     // A ground is served as a step above it reads it: as its owner's intent where the step does.
                     let in_a_step = taken_by.iter().filter(|(_, premise)| *premise == ground);

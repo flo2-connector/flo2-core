@@ -17,7 +17,7 @@ use super::super::proof::ProofStatus;
 use super::Design;
 use super::captured::{captured, design};
 use super::delivery::built;
-use crate::gaps::delivery::Deliveries;
+use crate::gaps::deliveries::Deliveries;
 
 fn debt(design: &Design) -> ReasoningDebt {
     design.ask(|r| r.debt().unwrap().expect("a step stands").clone())
@@ -294,10 +294,6 @@ fn what_a_step_delivers_comes_down_to_the_functions_and_checks_beneath_it() {
         assert_eq!(delivered("req:open"), None);
         assert!(r.is_concluded("req:reasoned").unwrap());
         assert!(!r.is_concluded("req:whole").unwrap());
-        // The accepted one awaits no word, and the open one is not delivered.
-        let awaiting = r.delivered_and_awaiting_word().unwrap();
-        let awaiting: Vec<_> = awaiting.into_iter().map(|(id, _)| id).collect();
-        assert_eq!(awaiting, ["req:reasoned", "req:whole"]);
         let down = ComesDownTo {
             functions: BTreeSet::from(["cap:made".to_string()]),
             checks: BTreeSet::from(["ver:measured".to_string()]),
@@ -307,10 +303,10 @@ fn what_a_step_delivers_comes_down_to_the_functions_and_checks_beneath_it() {
     });
 }
 
-/// With its steps left out, every requirement of every design reflow2 was captured on is delivered or not as the reports
-/// read it today.
+/// With its steps left out, every requirement of every design reflow2 was captured on is delivered or not as its links
+/// alone say.
 #[test]
-fn delivery_with_no_step_is_what_the_reports_read_now() {
+fn delivery_with_no_step_is_what_the_links_say() {
     let (mut compared, mut delivered) = (0, 0);
     for mut captured in captured() {
         let nodes = captured["export"]["nodes"].as_array_mut().unwrap();
@@ -321,15 +317,11 @@ fn delivery_with_no_step_is_what_the_reports_read_now() {
         let design: StandInReader = design(&captured["export"]).0;
         let outside = TheDesign::of(&design, None);
         let r = Reasoning::of(&design, None, &outside).unwrap();
-        let deliveries = Deliveries::of(&design, None);
+        let links = Deliveries::of(&design, None);
         for need in design.records_of_type(record::REQUIREMENT).unwrap() {
             let id = need.unwrap().id;
             let ours = r.delivered(&id).unwrap();
-            assert_eq!(
-                ours.is_some(),
-                deliveries.is_delivered(&id).unwrap(),
-                "{id}"
-            );
+            assert_eq!(ours.is_some(), links.is_delivered(&id).unwrap(), "{id}");
             compared += 1;
             delivered += usize::from(ours.is_some());
         }

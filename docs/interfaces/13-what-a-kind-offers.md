@@ -331,7 +331,6 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | `move_component` and `contain_component`, and the rungs of the containment spine | `kinds::typed_links::spine::ContainComponent`, `kinds::typed_links::spine::DEFAULT_RUNGS`, `kinds::typed_links::spine::MoveComponent`, `kinds::typed_links::spine::Moved`, `kinds::typed_links::spine::contain_component`, `kinds::typed_links::spine::ladder`, `kinds::typed_links::spine::move_component` |
 | `part_of_flow` | `kinds::typed_links::flow_step::PartOfFlow`, `kinds::typed_links::flow_step::part_of_flow` |
 | `review_relations`, and the relations a review may judge | `kinds::typed_links::review::REVIEW_RELATIONS`, `kinds::typed_links::review::Review`, `kinds::typed_links::review::ReviewLink`, `kinds::typed_links::review::Reviewed`, `kinds::typed_links::review::review` |
-| The note a record taking part in a line of reasoning carries when read | `kinds::typed_links::reasoning::NOTE`, `kinds::typed_links::reasoning::note` |
 | The rule that a signature is the caller's own, by the name `graph` reports it under | `kinds::typed_links::signature::SIGNATURE_RULE` |
 | The rule that intent is settled only by a caller the server established, by the name `graph` reports it under, with the settling type after it in brackets (since build 7 of 8, step 4) | `kinds::typed_links::signature::SETTLE_RULE` |
 | The definitions `views` and `search` are handed as data when a design is put together, and the table an import settles with ([interface 14](14-derived-results.md); [interface 15](15-text-search.md)) | `kinds::common::definitions::COUPLING_LINKS`, `kinds::common::definitions::LEFT_OUT`, `kinds::common::definitions::OPERATING_TYPES`, `kinds::common::definitions::REVIEW_RELATIONS`, `kinds::common::definitions::TOUCHING_CHAINS`, `kinds::common::definitions::OPEN_STATUS`, `kinds::common::definitions::chains_definition`, `kinds::common::definitions::network_definition`, `kinds::common::definitions::part_network_definition`, `kinds::common::definitions::search_definitions`, `kinds::common::definitions::settle_definitions`, `kinds::common::definitions::view_definitions` |
@@ -509,7 +508,6 @@ kinds::typed_links::link_tools::release_includes(batch: &mut dyn Writer, a: Rele
 kinds::typed_links::link_tools::require_resource(batch: &mut dyn Writer, a: RequireResource) -> Result<Linked, Refused>
 kinds::typed_links::link_tools::satisfies(batch: &mut dyn Writer, a: Satisfies) -> Result<Linked, Refused>
 kinds::typed_links::link_tools::violates_rule(batch: &mut dyn Writer, a: ViolatesRule) -> Result<Linked, Refused>
-kinds::typed_links::reasoning::note(reader: &dyn Reader, record: &Record) -> Result<Fields, GraphError>
 kinds::typed_links::reference_target<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Option<(String, String)>, GraphError>
 kinds::typed_links::register(design: &dyn RunsRules) -> Result<(), GraphError>
 kinds::typed_links::review::review(batch: &mut dyn Writer, this_design: &str, args: Review) -> Result<Reviewed, Refused>

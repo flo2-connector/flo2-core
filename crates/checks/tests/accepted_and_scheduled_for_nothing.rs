@@ -354,8 +354,9 @@ fn the_records_a_write_names_are_read_one_by_one_to_the_same_answer() {
     let after_a_write =
         unscheduled_among(&design, &pairs(&EVERY), &open_increments(&[OPEN])).unwrap();
     assert_eq!(named(&after_a_write), LISTED);
-    // After a write the withdrawn set is not built: no type is read through, and the index is not asked.
-    assert_eq!(design.counter().get(ReadKind::RecordsOfType), 0);
+    // After a write the withdrawn set is not built: no type is read through, and the index is not asked. The one ask of a
+    // type is whether the design holds a step of reasoning, which could deliver a requirement: it stops at the first.
+    assert_eq!(design.counter().get(ReadKind::RecordsOfType), 1);
     assert_eq!(design.counter().get(ReadKind::RecordsByProperty), 0);
     // The two readings name the same records in the same words: a record a write asks about is a record the
     // reports list.

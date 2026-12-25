@@ -145,11 +145,11 @@ handler; "registered" means one of the points in section 3.
 | A signature link that names anyone but the caller is refused; a signature may not be removed by anyone but its signer. One goes with its record when the record is deleted, as in reflow2 (owner's word of 2026-12-11) | registered, before a link is put and before a link is deleted | yes | no | no |
 | The acting agent is recorded beside the person it acted for | registered, after a write | no | yes | no |
 | A link that would make a line of reasoning circular, or give a step a second conclusion, is refused | registered, before a link is put. Kept without the evaluator (decided on 2026-12-03) | yes | no | no |
-| A link is watched for refuting something that stood before it, and the reply says what it refuted | not carried, to start (decided on 2026-12-03, with the reasoning evaluator). If the evaluator is added: registered, after a link is put, so `create_edge` says it too | no | no | yes |
+| A link is watched for refuting something that stood before it, and the reply says what it refuted | not a rule of a kind: the handlers of the seven writes that can turn a claim refuted ask `checks` before and after the write, in the same batch (since 2026-12-24; from 2026-12-03 until then it was not carried) | no | no | yes |
 | A typed link's own guard (for example: a ruling that parks something that can never be parked) | constructor of that link tool | yes | no | no |
 | Deleting a record or a link that would lose a plan not on the record is refused | registered, before a link is deleted (a schedule link) and before a record is deleted (each type a schedule link joins, so the record's links, which go without their own rules, are guarded by it) (built 2026-12-11). A close (`close_increment`) puts the increment's plan on the record itself and then takes its items off through the unit that owns this rule, which lets that one delete through, as reflow2's close does (built 2026-12-16) | yes | no | no |
 | `draw_edges`: every item is checked, every failure is named, and nothing is written if one fails | constructor, using a mark in the batch | yes | no | yes |
-| What is worked out when a record is read: discontinued; a component's built reading; and others. A requirement's reason to exist and a verification's test reading need the reasoning evaluator and are not carried, to start (decided on 2026-12-03) | registered, when a record is read in full | no | no | yes |
+| What is worked out when a record is read: discontinued; a component's built reading; and others. A requirement's reason to exist, a verification's test reading and what else a line of reasoning gives are not among them: the handlers of the reads ask `checks` for them (since 2026-12-24) | registered, when a record is read in full | no | no | yes |
 | The records a write touched are credited to the caller with author links | called by `callpath` before the commit | no | yes | no |
 
 Two things reflow2 does at these points belong elsewhere here. Keeping a paired property and its link in step is
@@ -161,8 +161,8 @@ commit does not happen: they are moved forward by the list of changes (interface
 | In reflow2 | Here | Finding answered (reflow2 as found) |
 |---|---|---|
 | Rules for one kind sit inside the general create, link and read functions | each rule is a unit's own, in its constructor or registered at a point | section 5 |
-| A plain read of one record reaches the reasoning code, whatever its type | only the read rules of that record's type run, and the reasoning evaluator is not carried, to start (decided on 2026-12-03). One small rule gives a record that takes part in a line of reasoning a note that the line is stored and not evaluated; it looks at that record's own links and properties only (section 9) | section 5, the first coupling |
-| Making any link starts the watch for refutations | no link starts it: the watch is not carried, to start (decided on 2026-12-03). If the evaluator is added, the watch is a rule registered for the link types that can refute, and reads a derived result | section 5, the second coupling |
+| A plain read of one record reaches the reasoning code, whatever its type | only the read rules of that record's type run. What a record says of its part in a line of reasoning is asked of `checks` by the handlers of the two reads that give it, once for a reply, and not by a rule; a record with no part in one costs a look at its own links (since 2026-12-24) | section 5, the first coupling |
+| Making any link starts the watch for refutations | only a write that draws a contradiction, or is made by a record that contradicts another, starts it: seven tools' handlers ask `checks` before and after, in the write's own transaction (since 2026-12-24) | section 5, the second coupling |
 | The near-match check writes the new record first, searches, and deletes the record again if the caller has not chosen | the check is scored before the write, the new record given to `search` as one of the batch's own, so a refused record is never written (decided 2026-12-05, detailed design 6, choice K2) | none; it removes a write and a delete that could itself fail |
 | The text index is committed before the near-match search, so the search sees the batch | the check searches the index as of the last commit and also compares against the records the batch has made | section 8; interface 5 |
 | The discontinued mark scans every decision; keeping earlier content scans every snapshot | the discontinued mark reads the withdrawn set from `views`; earlier content is found by the snapshots' `target_id`, an indexed property (decided 2026-12-05, detailed design 6, choice K3) | section 5; section 8 |
@@ -193,19 +193,15 @@ Decided on 2026-12-03:
 - **The reasoning evaluator is not carried, to start, and the guards are kept.** The guards on a link (a
   circular line, a second conclusion), with the small questions they ask about a step, are registered rules that
   run before a link is put (section 7). The rule that a computed check counts only through its kept record is
-  kept with the verification kind, and `checks` reads it. The refutation watch, a requirement's reason to exist
-  and a verification's test reading need the evaluator and are not carried, to start. No unit evaluates a line
-  of reasoning. `create_node` and `create_edge` can still make those records and links, and an imported design
-  keeps them. The list, with the lines carried and what the choice costs, is
-  [the reasoning rules](../reasoning-rules.md), section 5.
-- **A read says so.** A record that takes part in a line of reasoning carries one note, when it is read in
-  full, that flo2-core stores the line and does not evaluate it. The rule asks one question of the record's own
-  links and properties and scans nothing (rule 7); it adds a field and changes none (rule 8).
-- **Where the kept parts sit**, decided later the same day. The note on a read is registered for every record
-  type, because a record of any type can be a premise. It is the second rule registered for every type, after
-  the discontinued mark (section 3), and a plain read of any record then still runs one small rule that looks at
-  that record's links, and never the evaluator. The guards and the note sit in the unit "typed links and their
-  review", and the kept-record rule in the verification unit, with no unit of their own.
+  kept with the verification kind, and `checks` reads it. No unit of `kinds` evaluates a line of reasoning: since
+  2026-12-24 `checks` does, and the handlers ask it for the refutation watch, a requirement's reason to exist and
+  what a read says ([detailed design 7](../detailed-design/07-checks.md), section 3, "How a line of reasoning
+  reads"). The list, with the lines carried and what the choice cost, is [the reasoning
+  rules](../reasoning-rules.md), section 5.
+- **Where the kept parts sit**, decided later the same day. The guards sit in the unit "typed links and their
+  review", and the kept-record rule in the verification unit, with no unit of their own. A note on a read, that a
+  line of reasoning is stored and not evaluated, was registered for every record type until 2026-12-24; the
+  discontinued mark (section 3) is again the only rule registered for every type.
 
 Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md), choice T5:
 

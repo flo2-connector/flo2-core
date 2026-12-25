@@ -45,7 +45,7 @@ use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
-use crate::gaps::delivery::Deliveries;
+use crate::gaps::deliveries::Deliveries;
 use crate::gaps::stands::Stands;
 use crate::reports::arrival::{any_unfinished, unfinished_by};
 use crate::reports::loop_status::open_increments::cut_name;

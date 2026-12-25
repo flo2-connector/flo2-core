@@ -17,7 +17,7 @@
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/far.rs` (`walk_on`, `reached`, `not_walked`,
 //! `refusal_words`) and `crates/reflow2-core/src/far.rs` (`references_into`), in its words. Its readings of the
-//! premises another design holds (`far_readings`) are the evaluator's, which is not carried.
+//! premises another design holds (`far_readings`) are not carried yet: such a premise reads as not known here.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -320,10 +320,16 @@ impl<D: Walkable> Walks<'_, D> {
 }
 
 /// Every record a walk stood on or reached: its seeds, the ones no record holds too, and what it lists (reflow2's
-/// `reached`, less the steps and conclusions its evaluator follows past the depth).
+/// `reached`). A line of reasoning is followed to its end however deep it is, so the steps the change breaks and what
+/// they conclude are among them past the walk's depth.
 fn stood_on(radius: &BlastRadius) -> BTreeSet<String> {
-    let reached = radius.impacted.iter().map(|n| &n.node_id);
-    radius.seeds.iter().chain(reached).cloned().collect()
+    let reached = radius.impacted.iter().map(|n| n.node_id.as_str());
+    let seeds = radius.seeds.iter().map(String::as_str);
+    seeds
+        .chain(reached)
+        .chain(radius.reasoning.steps_and_conclusions())
+        .map(str::to_string)
+        .collect()
 }
 
 /// The row of a design the walk could not look into, or not walk.

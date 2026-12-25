@@ -148,7 +148,7 @@ impl Reasoning<'_> {
     }
 
     /// Whether a step that concludes the requirement holds outright.
-    fn is_delivered_by_a_step(&self, id: &str) -> Result<bool, ChecksError> {
+    pub(super) fn is_delivered_by_a_step(&self, id: &str) -> Result<bool, ChecksError> {
         let mut evaluation = Evaluation::new(self);
         for step in self.concluding(id)? {
             if evaluation.step(&step, DEPTH)?.holds_outright() {
@@ -159,7 +159,7 @@ impl Reasoning<'_> {
     }
 
     /// Whether the requirement was split and every piece that is wanted is delivered.
-    fn is_delivered_by_its_pieces(&self, id: &str) -> Result<bool, ChecksError> {
+    pub(super) fn is_delivered_by_its_pieces(&self, id: &str) -> Result<bool, ChecksError> {
         let pieces = self.outside.pieces(id)?;
         for piece in &pieces {
             if !matches!(self.standing(piece)?, Standing::Delivered(_)) {

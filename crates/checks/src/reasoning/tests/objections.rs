@@ -28,7 +28,7 @@ fn an_objection_counts_as_far_as_it_holds() {
     assert_eq!(holds.truth("req:claim"), Fails);
     assert_eq!(holds.against("req:claim")[0].standing, "refutes");
     holds.ask(|r| {
-        assert!(r.is_a_standing_refutation("req:o", "req:claim").unwrap());
+        assert!(r.is_no_defect("req:o", "req:claim", false).unwrap());
         let standing = r.attack_standing("req:o", "req:claim").unwrap();
         assert_eq!(standing, Some("refutes"));
     });
@@ -56,7 +56,7 @@ fn support_is_no_objection_and_a_plain_contradiction_no_attack() {
         .objects("req:a", "req:b");
     plain.ask(|r| {
         assert_eq!(r.attack_standing("req:a", "req:b").unwrap(), None);
-        assert!(!r.is_a_standing_refutation("req:a", "req:b").unwrap());
+        assert!(!r.is_no_defect("req:a", "req:b", true).unwrap());
     });
 }
 

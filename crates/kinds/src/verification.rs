@@ -6,7 +6,7 @@
 //! kept; every one is made before anything is written (detailed design 6, section 3), so a refusal needs no undo.
 //! `add_verification` runs no near-match check, as in reflow2.
 //!
-//! Not carried: `hypothesis_block`, whose reading needs the reasoning evaluator (decided 2026-12-03; interface 10,
+//! Not carried: `hypothesis_block`, which waits for a step of its own (decided 2026-12-03; interface 10,
 //! section 8), so the argument is not offered. The kept-record rule (a computed check counts only through its kept
 //! record) comes with build 5's checks, which are its first readers (the owner's word of 2026-12-10); here `computed`
 //! is recorded and nothing more.

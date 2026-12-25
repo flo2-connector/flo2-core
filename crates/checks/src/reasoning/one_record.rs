@@ -20,13 +20,17 @@ use super::reason_to_exist::ReasonToExist;
 use super::says;
 use super::statement::StatementReading;
 use super::tested::TestReading;
+use super::words::ours;
 use crate::check::ChecksError;
 
 /// What is said when every foundation of a claim holds and no line to it does.
-const FOUNDATIONS_AND_PROOF: &str = "Every foundation holds, and no derivation does: both are true. What fails is between \
+const FOUNDATIONS_AND_PROOF: &str = concat!(
+    "Every foundation holds, and no derivation does: both are true. What fails is between \
      them — a STEP: its rule over its premises, a premise it concludes on the way, an objection to the step or to a claim \
      on the way, or a gate (a case split not declared exhaustive, a generalization, the step's rule node). \
-     reasoning_report on this claim reads each step.";
+     ",
+    ours!(reads_each_step)
+);
 
 /// All that a record says of its part in a line of reasoning.
 #[derive(Debug, Clone, Default, serde::Serialize)]

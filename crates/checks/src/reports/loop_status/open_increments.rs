@@ -24,7 +24,8 @@ use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, record_by_id, text};
-use crate::gaps::delivery::{Deliveries, Standing};
+use crate::gaps::deliveries::Deliveries;
+use crate::gaps::delivery::Standing;
 use crate::reports::arrival::item_is_delivered;
 use crate::shared::live_records;
 
@@ -518,7 +519,7 @@ fn scheduled_now(
             names::record::REQUIREMENT => match deliveries.standing(&l.from)? {
                 Standing::Delivered(by) => {
                     plan.delivered += 1;
-                    if !deliveries.rests_on(&by)?.is_empty() {
+                    if !deliveries.rests_on(&l.from, &by)?.is_empty() {
                         plan.on_a_check_that_shows_less += 1;
                     }
                 }

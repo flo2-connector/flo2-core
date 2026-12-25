@@ -2,9 +2,7 @@
 //! whether a finding of it counts a whole population (`is_aggregate`).
 //!
 //! Generated from reflow2 0.105.0's `detect.rs` (`GapSource::as_str` and `GapSource::is_aggregate`), in the order
-//! `as_str` lists them. The three about lines of reasoning that need the evaluator are kept as names, so a finding
-//! of one read from an import, or acknowledged in reflow2, still has its name; no check here raises them
-//! (interface 6, section 8).
+//! `as_str` lists them.
 
 use serde::{Deserialize, Serialize};
 

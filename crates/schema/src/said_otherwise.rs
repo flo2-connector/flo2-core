@@ -2,9 +2,10 @@
 //! says a reading is worked out that flo2-core does not work out, flo2-core's words (interface 10, rule 7 and
 //! section 8; since 2026-12-22). They are put in when the files are read, so the files stay as copied.
 //!
-//! What is not kept of a line of reasoning is its evaluation ([the reasoning
-//! rules](../../../docs/reasoning-rules.md), section 5), the proof-search map with it: what a word means to a reader
-//! stays, and what a reply was to say of it is left out.
+//! Of a line of reasoning, two of reflow2's tools are not served yet ([the reasoning
+//! rules](../../../docs/reasoning-rules.md), section 5): `reasoning_report`, which reads a whole argument and the map of a
+//! proof search, and `add_inference`, which writes a step. A sentence that points to one says what can be done now, or the
+//! pointer is left out.
 
 use std::collections::BTreeMap;
 
@@ -248,37 +249,22 @@ const SAID_OTHERWISE: &[Edit] = &[
         "and budget_report names it in `unsourced`.",
         "and detect_gaps names it (`quantity_without_source`).",
     ),
-    // What a statement is: how it reads in a line of reasoning is not worked out.
+    // What a statement is: `get_node` reads it until `reasoning_report` is served.
     (
         &["Requirement.taken_as_given", "Constraint.taken_as_given"],
-        " reads as a STATED FOUNDATION, never as an uncited premise, in reasoning_report, loop_status and \
-         detect_gaps (req:",
-        " is a STATED FOUNDATION, never an uncited premise (req:",
-    ),
-    (
-        &["Requirement.taken_as_given", "Constraint.taken_as_given"],
-        "whether the node holds: its truth is computed exactly as before.",
-        "whether the node holds.",
+        "never as an uncited premise, in reasoning_report, loop_status",
+        "never as an uncited premise, in get_node, loop_status",
     ),
     (
         &["Requirement.statement_kind", "Constraint.statement_kind"],
-        "Read in reasoning_report and as `statement_reading` on get_node; it changes no truth by itself except \
-         that a definition or axiom is taken as given, a cited result holds as cited, and a falsum is false.",
-        "What a kind READS as, all through this description, is what the word means to whoever reads the line, and \
-         no reply works it out: flo2-core stores a line of reasoning and does not evaluate it.",
+        "Read in reasoning_report and as `statement_reading` on get_node;",
+        "Read as `statement_reading` on get_node;",
     ),
     (
         &["Requirement.statement_kind", "Constraint.statement_kind"],
-        " reads CONDITIONAL on it (`rests_on_bridges`),",
-        " reads CONDITIONAL on it,",
-    ),
-    (
-        &["Requirement.statement_kind", "Constraint.statement_kind"],
-        "reasoning_report lists it under `bridges`, apart from cited theorems, definitions and uncited premises; \
-         and a what-if that drops it leaves the formal statement standing while the claim it carried goes \
-         unsupported (`bridges_lost`)).",
-        "it stands apart from cited theorems, definitions and uncited premises; and without it the formal \
-         statement still stands while the claim it carried goes unsupported).",
+        "reasoning_report lists it under `bridges`, apart from cited theorems, definitions and uncited \
+         premises;",
+        "it stands apart from cited theorems, definitions and uncited premises;",
     ),
     (
         &["Requirement.statement_kind"],
@@ -287,15 +273,14 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
     (
         &["Requirement.statement_kind"],
-        " reasoning_report reads it in full under the claim it was a route to (`failed_routes`) and counts it in \
-         the report's `failed_routes`; search_design finds it",
-        " search_design finds it",
+        " reasoning_report reads it in full under the claim it was a route to (`failed_routes`) and counts it \
+         in the report's `failed_routes`; search_design finds it",
+        " get_node reads it in full (`failed_route`); search_design finds it",
     ),
     (
         &["Requirement.confidence", "Constraint.confidence"],
-        ", read back in reasoning_report and on get_node; it changes no truth, which stays what the judgement's \
-         steps compute.",
-        ", read back on get_node; it changes no truth.",
+        ", read back in reasoning_report and on get_node;",
+        ", read back on get_node;",
     ),
     (
         &["Requirement.silent_on", "Constraint.silent_on"],
@@ -309,26 +294,9 @@ const SAID_OTHERWISE: &[Edit] = &[
         "each occurrence names the first.",
     ),
     (
-        &["Requirement.variables", "Constraint.variables"],
-        " Read by the generalization check beside `fixes` and shown on a step that generalizes over one. Written",
-        " Written",
-    ),
-    (
-        &[
-            "Requirement.claimed_by",
-            "Constraint.claimed_by",
-            "Inference.claimed_by",
-        ],
-        "never `unproven` or `open`; a what-if that drops the claimant's argument reads it `open` again. It \
-         changes no truth: a claim is never read as shown.",
-        "never `unproven` or `open`. It changes no truth: a claim is never read as shown. No reply works that out: \
-         flo2-core stores a line of reasoning and does not evaluate it.",
-    ),
-    (
         &["Requirement.route_to"],
-        "reasoning_report reads the route in full under that claim (`failed_routes`), and nothing about the \
-         claim's own reading moves:",
-        "Nothing about the claim's own reading moves:",
+        "reasoning_report reads the route in full under that claim (`failed_routes`), and nothing",
+        "get_node on the route reads it in full (`failed_route`), and nothing",
     ),
     (
         &["Requirement.route_to"],
@@ -502,18 +470,11 @@ const SAID_OTHERWISE: &[Edit] = &[
         "Written by add_verification itself, never passed by a caller; a later attachment keeps the first lock.",
         "No tool here takes the lock: it comes in with a design.",
     ),
-    // A step of reasoning: stored, and not evaluated.
+    // A step of reasoning: it is written with the kept writers until `add_inference` is served.
     (
         &["Inference, its own words"],
-        "reflow2 CHECKS THE FORM, NEVER THE CONTENT: from each premise's computed truth (a requirement delivered \
-         or met, a check passing, a decision accepted and live, a constraint not violated, another step's verdict; \
-         a type with none of these is unknown, never guessed) it computes whether the rule holds, and reports a \
-         conclusion whose claimed status is past what the step supports. Whether the rule was applied correctly to \
-         what the statements SAY — whether Q really is what P → Q gives from P — is not checked here, and a false \
-         premise passes the check. Written with add_inference.",
-        "flo2-core stores a line of reasoning and does not evaluate it: whether the rule holds, and whether Q \
-         really is what P → Q gives from P, is for whoever reads the step. Written with create_node, its links \
-         with create_edge.",
+        "Written with add_inference.",
+        "Written with create_node, its links with create_edge.",
     ),
     (
         &["Inference.name"],
@@ -521,56 +482,30 @@ const SAID_OTHERWISE: &[Edit] = &[
         "Optional.",
     ),
     (
-        &["Inference.rule"],
-        "as a combination reflow2 checks over each premise's computed truth — holds, fails or unknown, evaluated \
-         three-valued:",
-        "as a combination of them, stored and not evaluated here:",
-    ),
-    (
-        &["Inference.rule"],
-        "A NAMED RULE IS CHECKED BY ITS COMBINATION:",
-        "A NAMED RULE IS WRITTEN AS ITS COMBINATION:",
-    ),
-    (
         &["Inference.k"],
-        "Required with that rule and refused with any other; 1 ≤ k ≤ the number of premises, checked when the step \
-         is written with its premises (add_inference). A step whose premises were later removed below k reads \
-         `unknown` and says why, never `holds`.",
-        "1 ≤ k ≤ the number of premises. Nothing here checks it.",
+        "Required with that rule and refused with any other; 1 ≤ k ≤ the number of premises, checked when the \
+         step is written with its premises (add_inference). A step whose premises were later removed below k \
+         reads",
+        "1 ≤ k ≤ the number of premises. A step with that rule and no such k reads",
     ),
     (
         &["Inference.discharges"],
-        "no longer rests on the assumption: its truth, its foundations and the what-if read without it, and \
-         reasoning_report shows it \"assumed, discharged by\" this step. An assumption that no step discharges is \
-         reported (the `reasoning_not_as_stated` gap). Written by add_inference's `discharges`, refused unless the \
-         step really rests on it as an assumption.",
-        "no longer rests on the assumption. Nothing here checks that the step rests on it as one, or reports an \
-         assumption no step discharges.",
+        "and the what-if read without it, and reasoning_report shows it \"assumed, discharged by\" this step. \
+         An assumption that no step discharges is reported (the `reasoning_not_as_stated` gap). Written by \
+         add_inference's `discharges`, refused unless the step really rests on it as an assumption.",
+        "and the what-if read without it. An assumption that no step discharges is reported (the \
+         `reasoning_not_as_stated` gap). Written with create_node; one named here that the step does not rest \
+         on as an assumption is discharged to no effect.",
     ),
     (
         &["Inference.generalizes_over"],
-        "made checkable (Anthony's choice, 2026-10-17: declared and checked). reflow2 checks that NO premise",
-        "declared (Anthony's choice, 2026-10-17). The step holds only when NO premise",
-    ),
-    (
-        &["Inference.generalizes_over"],
-        "A violation makes the step NOT HOLD — its verdict reads `unknown` with the reason, so its conclusion \
-         reads unsupported, never refuted. A STRUCTURAL check, not a logic: a variable is the same variable \
-         wherever the same name is used, and what the statements say is never read. Written by add_inference's \
-         `generalizes_over`.",
-        "A violation makes the step NOT HOLD, so its conclusion is unsupported, never refuted. Nothing here checks \
-         it. A variable is the same variable wherever the same name is used.",
+        " Written by add_inference's `generalizes_over`.",
+        "",
     ),
     (
         &["Inference.independent_of"],
-        "reflow2 CHECKS THE STATEMENT: the two lines may share",
-        "The two lines may share",
-    ),
-    (
-        &["Inference.independent_of"],
-        "A statement the structure does not bear out is reported (the `reasoning_not_as_stated` gap) and read on \
-         the step's `independence`. Written by add_inference's `independent_of`.",
-        "Nothing here checks it.",
+        " Written by add_inference's `independent_of`.",
+        "",
     ),
     (
         &["Inference.independent_except"],
@@ -584,20 +519,13 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
     (
         &["Inference.cases"],
-        "without it the step does not hold and reads why. Written by add_inference's `cases`.",
-        "without it the step does not hold. Nothing here checks it.",
+        " Written by add_inference's `cases`.",
+        "",
     ),
     (
         &["Inference.cases_exhaustive"],
-        "and it is read through that record's own computed truth —",
-        "and it is as good as that record —",
-    ),
-    (
-        &["Inference.cases_exhaustive"],
-        "add_inference draws it as a premise of the step, so losing it reaches the step in a change walk. The step \
-         reads `cases.declared` and the record's truth; while it does not hold,",
-        "Draw it as a premise of the step too (PREMISE_OF), so losing it reaches the step in a change walk. While \
-         it does not hold,",
+        "add_inference draws it as a premise of the step, so losing it",
+        "Draw it as a premise of the step too (PREMISE_OF), so losing it",
     ),
     (
         &["Inference.cases_exhaustive"],
@@ -606,10 +534,8 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
     (
         &["Inference.rule_node"],
-        "and it holds only while its rule node holds too, so a what-if on the rule reaches every step that uses \
-         it, while the rule is never listed as an uncited premise or among what a claim rests on. Written by \
-         add_inference's `rule_node`.",
-        "and it holds only while its rule node holds too.",
+        " Written by add_inference's `rule_node`.",
+        "",
     ),
     (
         &["Inference.establishes"],
@@ -619,14 +545,8 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
     (
         &["Inference.conclusion_form"],
-        "the two directions). A what-if then reads which PART still stands when the whole loses its support. \
-         Written by add_inference's `conclusion_form`.",
-        "the two directions).",
-    ),
-    (
-        &["PREMISE_OF.role"],
-        "one of the grounds the step combines, read by its computed truth.",
-        "one of the grounds the step combines.",
+        " Written by add_inference's `conclusion_form`.",
+        "",
     ),
     (
         &["PREMISE_OF.role"],
@@ -641,18 +561,7 @@ const SAID_OTHERWISE: &[Edit] = &[
     (
         &["PREMISE_OF.reads_as"],
         "Written by add_inference's `as_intent` and `as_delivery`.",
-        "No reply works any of this out: flo2-core stores a line of reasoning and does not evaluate it.",
-    ),
-    (
-        &["PREMISE_OF.held_as"],
-        "left undischarged it is a `reasoning_not_as_stated` gap.",
-        "left undischarged, the argument is not finished.",
-    ),
-    (
-        &["PREMISE_OF.held_as"],
-        "is never discharged by design: loop_status counts it under `assumptions_held_on_purpose`, never as NOT AS \
-         STATED, and what rests on it still reads conditional on it.",
-        "is never discharged by design, and what rests on it is still conditional on it.",
+        "Written on the link, with create_edge.",
     ),
     (
         &["PREMISE_OF.held_as"],
@@ -666,75 +575,12 @@ const SAID_OTHERWISE: &[Edit] = &[
         " Under",
     ),
     (
-        &["Inference, called inference step"],
-        "reflow2 checks the FORM, whether the premises' computed truth gives the conclusion by that rule, and \
-         never whether the statements really entail it.",
-        "Whether the conclusion follows is not worked out here.",
-    ),
-    (
-        &["Inference, called proof step"],
-        "That the conclusion follows by form is computed; who confirmed it",
-        "Who confirmed it",
-    ),
-    (
-        &["Inference, called inference rule"],
-        "and the combination it does check in `rule`",
-        "and the combination in `rule`",
-    ),
-    (
-        &["Inference, called rule of inference"],
-        "and the combination reflow2 does check in `rule`",
-        "and the combination in `rule`",
-    ),
-    (
-        &["Inference, called follows from"],
-        "reflow2 computes whether Q follows by that rule from the premises' computed truth, never whether P really \
-         entails Q.",
-        "Whether Q follows is not worked out here.",
-    ),
-    (
-        &["Inference, called modus ponens"],
-        "reflow2 checks that both premises hold, never that Q is what the implication gives.",
-        "Whether both premises hold is not worked out here.",
-    ),
-    (
         &[
             "Inference, called proof by induction",
             "Inference, called proof by contradiction",
         ],
         "(add_inference's `assumed`)",
-        "(`role: assumed`)",
-    ),
-    (
-        &["CONTRADICTS, called counterexample"],
-        "makes the target's computed truth `fails`, so every inference step resting on it is reported broken \
-         (req:a-design-can-be-a-proof); one not yet established leaves the target `unknown`, contested;",
-        "makes the target false, and with it every inference step resting on it (req:a-design-can-be-a-proof); one \
-         not yet established leaves the target contested;",
-    ),
-    (
-        &["CONTRADICTS, called refutes"],
-        "When A holds, B's computed truth is `fails` and every step resting on B is reported broken; while A is \
-         not yet established, B reads `unknown` (contested);",
-        "When A holds, B is false and every step resting on B is broken; while A is not yet established, B is \
-         contested;",
-    ),
-    (
-        &["EQUIVALENT_TO, its own words"],
-        " only restates the gap it would close, and reads `circular` (",
-        " only restates the gap it would close (",
-    ),
-    (
-        &["EQUIVALENT_TO.by"],
-        "The equivalence reads by that record's computed truth — `cited`, `cited_unverified` (it holds only if the \
-         citation says what it is recalled to say), shown or proven — beside the edge.",
-        "The equivalence is as good as that record: cited, cited and unverified (it holds only if the citation \
-         says what it is recalled to say), shown or proven.",
-    ),
-    (
-        &["EQUIVALENT_TO.by"],
-        "and the equivalence reads as asserted.",
-        "and the equivalence is only asserted.",
+        "(its PREMISE_OF link says `role: assumed`)",
     ),
     // A link that does not say how much it covers (the owner's word of 2026-12-23: a part is never read as the whole).
     (
@@ -831,6 +677,51 @@ const OWN_NAME: &[Edit] = &[
         &["ANNOTATES, its own words"],
         "The reflow2 analog of",
         "The flo2-core analog of",
+    ),
+    (
+        &["Inference, its own words"],
+        "reflow2 CHECKS THE FORM",
+        "flo2-core CHECKS THE FORM",
+    ),
+    (
+        &["Inference.rule"],
+        "as a combination reflow2 checks over",
+        "as a combination flo2-core checks over",
+    ),
+    (
+        &["Inference.rule_name"],
+        "NOT A CHECK: reflow2 checks the step",
+        "NOT A CHECK: flo2-core checks the step",
+    ),
+    (
+        &["Inference.generalizes_over"],
+        "declared and checked). reflow2 checks that",
+        "declared and checked). flo2-core checks that",
+    ),
+    (
+        &["Inference.independent_of"],
+        "reflow2 CHECKS THE STATEMENT",
+        "flo2-core CHECKS THE STATEMENT",
+    ),
+    (
+        &["Inference, called inference step"],
+        "reflow2 checks the FORM",
+        "flo2-core checks the FORM",
+    ),
+    (
+        &["Inference, called rule of inference"],
+        "combination reflow2 does check",
+        "combination flo2-core does check",
+    ),
+    (
+        &["Inference, called follows from"],
+        "reflow2 computes whether Q",
+        "flo2-core computes whether Q",
+    ),
+    (
+        &["Inference, called modus ponens"],
+        "reflow2 checks that both premises",
+        "flo2-core checks that both premises",
     ),
 ];
 
@@ -1002,8 +893,8 @@ mod tests {
             let places: BTreeSet<&str> = edits.iter().flat_map(|e| e.0).copied().collect();
             (places.len(), edits.len())
         };
-        assert_eq!(counts(SAID_OTHERWISE), (106, 124));
-        assert_eq!(counts(OWN_NAME), (20, 14));
+        assert_eq!(counts(SAID_OTHERWISE), (91, 101));
+        assert_eq!(counts(OWN_NAME), (28, 23));
         made(&mut theirs, SAID_OTHERWISE);
         made(&mut theirs, OWN_NAME);
         assert_eq!(owned(&mut ours), owned(&mut theirs));

@@ -25,6 +25,12 @@ pub(crate) struct RefutationWatch {
     before: BTreeMap<String, Option<&'static str>>,
 }
 
+impl RefutationWatch {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.before.is_empty()
+    }
+}
+
 /// A record a write turned refuted, defeated or conceded.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub(crate) struct NowRefuted {
@@ -134,6 +140,10 @@ impl Reasoning<'_> {
 
     /// How the record reads when objections that hold are why it fails; none when it does not, or fails for another reason.
     fn refutation_of(&self, id: &str) -> Result<Option<Refuted>, ChecksError> {
+        // Nothing objects to it, so nothing refutes it, and what it rests on is not read.
+        if self.into(id, link::CONTRADICTS)?.is_empty() {
+            return Ok(None);
+        }
         if self.get(record::INFERENCE, id)?.is_some() {
             let step = Evaluation::new(self).step(id, DEPTH)?;
             return Ok(match step.objected {

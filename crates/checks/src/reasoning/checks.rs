@@ -130,7 +130,7 @@ impl Evaluation<'_, '_> {
         }
         if !against.is_empty() {
             return Ok(Read::unknown(format!(
-                "its test rejected H0 at α = {} (p = {}), but an assumption it rests on does                      not hold, so it supports nothing (unsupported, never refuted): {}",
+                "its test rejected H0 at α = {} (p = {}), but an assumption it rests on does not hold, so it supports nothing (unsupported, never refuted): {}",
                 test.alpha,
                 test.p_shown(),
                 against.join("; ")

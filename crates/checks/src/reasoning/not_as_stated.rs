@@ -17,6 +17,7 @@ use super::links::Reasoning;
 use super::reading::{FixedBy, GeneralizationReading, IndependenceReading};
 use super::rules::DEPTH;
 use super::truth::Evaluation;
+use super::words::ours;
 use crate::check::ChecksError;
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -38,13 +39,18 @@ pub(super) struct NotAsStated {
     pub(super) independence: Vec<IndependenceReading>,
 }
 
-const UNDISCHARGED: &str = "A step takes this up as an assumption (a supposition for the sake of argument, an induction \
+const UNDISCHARGED: &str = concat!(
+    "A step takes this up as an assumption (a supposition for the sake of argument, an induction \
      hypothesis), and no step resting on it discharges it, so every claim above it reads `conditional`, never proven. \
-     Either the step that closes the argument names it in `discharges` (add_inference — a reductio concluding the \
+     Either the step that closes the argument ",
+    ours!(how_an_assumption_is_discharged),
+    " a reductio concluding the \
      negation, an induction step concluding the implication), or it is not an assumption but a premise the reasoning \
-     really rests on. If it is held ON PURPOSE and never to be discharged, say how on the step that assumes it: \
-     add_inference's `held_as` — `principle` (an argument's chosen starting point) or `model` (a model's idealization) — \
-     and it is counted as held on purpose, not as a gap, while what rests on it still reads conditional on it.";
+     really rests on. If it is held ON PURPOSE and never to be discharged, ",
+    ours!(how_an_assumption_is_held),
+    " `principle` (an argument's chosen starting point) or `model` (a model's idealization) — \
+     and it is counted as held on purpose, not as a gap, while what rests on it still reads conditional on it."
+);
 
 const GENERALIZES: &str = "A step that generalizes over a variable holds only when nothing it rests on fixes that \
      variable — a record about one value proves nothing for an arbitrary one — and when no assumption still open at the \
@@ -63,10 +69,14 @@ const CIRCULAR: &str = "A step whose premise is proven equivalent to what it con
      the conjecture's hole by assuming it. Whether it begs the question is the owner's call: replace the premise with one \
      that is not equivalent, keep it and say why, or record the step as speculation that was tested and dropped.";
 
-const CASES_OPEN: &str = "A proof by cases holds only when its cases cover every possibility, and that is the owner's \
+const CASES_OPEN: &str = concat!(
+    "A proof by cases holds only when its cases cover every possibility, and that is the owner's \
      word or a checker's, never flo2-core's. The step names its `cases` and no `cases_exhaustive`, so it does not hold. \
-     Name the record that says the cases are all the cases (add_inference's `cases_exhaustive`: a statement taken as \
-     given, a computed check, or a shown lemma), or ask the owner.";
+     Name the record that says the cases are all the cases ",
+    ours!(how_cases_are_exhaustive),
+    " a statement taken as \
+     given, a computed check, or a shown lemma), or ask the owner."
+);
 
 const INCONSISTENT: &str = "A falsum (a contradiction) is derived and no assumption open beneath it can be discharged to \
      explain it: the foundations it rests on contradict each other. Every claim the design draws from them is in question \

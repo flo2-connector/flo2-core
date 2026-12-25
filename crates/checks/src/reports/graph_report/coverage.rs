@@ -4,8 +4,7 @@
 //! Drawn from reflow2 0.105.0's `report.rs` (`certainty_of`, `requirement_certainty_breakdown`,
 //! `verification_coverage`, `realization_coverage`, `delivery_coverage`), `verify.rs` (`capability_verification`,
 //! `has_runnable_passing_verification`) and `detect.rs` (`owner_claims_built`). A requirement a step of reasoning
-//! concludes is counted through its satisfying and decomposing links only, as every other one is: reflow2 reads the
-//! step's rule instead, which needs the evaluator (detailed design 7, choice C1).
+//! concludes counts among the satisfied, and is delivered by the step's rule.
 //!
 //! What an accepted decision has withdrawn is in none of these counts, neither among what is counted nor among what
 //! it is counted of (the owner's word of 2026-12-23); reflow2 counts it as any other, but for one reading of
@@ -19,7 +18,8 @@ use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, text};
-use crate::gaps::delivery::{Deliveries, Standing};
+use crate::gaps::deliveries::Deliveries;
+use crate::gaps::delivery::Standing;
 use crate::gaps::stands::Stands;
 use crate::gaps::unrealized_capabilities::a_component_says_it_is_built;
 use crate::shared::live_records;
@@ -262,7 +262,11 @@ pub(crate) fn delivery_coverage(
                 _ => nothing = true,
             }
         }
-        if all || !deliveries.pieces(&req.id)?.stand.is_empty() {
+        // One that a step concludes is carried by the step's rule, and so is it with a split.
+        if all
+            || !deliveries.pieces(&req.id)?.stand.is_empty()
+            || deliveries.is_concluded(&req.id)?
+        {
             d.satisfied += 1;
         } else if nothing {
             d.satisfied_not_said += 1;
@@ -284,7 +288,7 @@ pub(crate) fn delivery_coverage(
         } else {
             d.delivered += 1;
         }
-        if !deliveries.rests_on(&by)?.is_empty() {
+        if !deliveries.rests_on(&req.id, &by)?.is_empty() {
             d.on_a_check_that_shows_less += 1;
         }
     }

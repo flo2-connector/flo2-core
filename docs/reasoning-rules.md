@@ -364,7 +364,8 @@ stands, and lists the references a design's reasoning makes into other designs.
 **Without it.** A link into another design is still stored, shown and followed by the hub. The far record's
 standing in a line of reasoning is not worked out.
 
-**Decided: not carried, to start; it goes with the evaluator.** If the evaluator is added later, it goes to `hub`.
+**Decided: not carried, to start.** The evaluator came on 2026-12-24 (section 5); this comes with a later step of
+the same plan.
 
 ## 5. The ruling
 
@@ -405,11 +406,16 @@ What it costs:
 - **The tool that writes a step does not join the tool list.** A step can still be written with `create_node` and
   `create_edge`, and it still arrives by import.
 
-Two things come with it, so that the loss is never silent:
+Two things came with it, so that the loss was never silent: a read of a record that takes part in a line of
+reasoning said that the line is stored and not evaluated, and an import's report counted the steps a file holds with
+the same note.
 
-- **A read says so.** A record that takes part in a line of reasoning carries one plain note that flo2-core
-  stores the line and does not evaluate it.
-- **An import says so.** The import report counts the steps the file holds, with the same note.
+**Changed on 2026-12-24: the evaluator is carried.** The owner asked for it, in nine steps; with the fourth the
+replies read a line of reasoning by the rules above, and the note on a read is gone. The import's report still
+counts the steps, and says which reads say how they read. The evaluator is a unit of `checks` ([detailed design
+7](detailed-design/07-checks.md), section 3, "How a line of reasoning reads"), with three differences, the owner's
+own ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, its last rows). The table below is
+what was carried before it, and where it stands.
 
 Where the carried parts go:
 
@@ -417,7 +423,7 @@ Where the carried parts go:
 |---|---:|---|---|
 | The guards on a link, with the small questions they ask (4.1, 4.2) | 210 | `kinds` | registered rules that run before a link is put ([interface 4](interfaces/04-a-kinds-rules.md), sections 3 and 7) |
 | The kept-record rule (4.9) | 137 | `kinds`, with the check kind | `checks` reads it |
-| "Does this record take part in a line of reasoning" | 58 | `kinds` | a read rule that gives the note. It reads the record's own links and properties and scans nothing |
+| "Does this record take part in a line of reasoning" | 58 | `kinds` | the small question the note on a citation asks; until 2026-12-24 also a read rule that gave the note |
 | The count of steps in an import | 0 | `exchange` | a count of the records of the step type, made as the file is read. It needs none of the reasoning code |
 
 **Decided by the owner later on 2026-12-03:** two points of placement that the first recommendation did not
@@ -425,8 +431,8 @@ name. They were put to the owner by name, and the owner took both.
 
 - The note on a read is registered **for every record type**, because a record of any type can be a premise.
   Interface 4 asks that "every type" be said on purpose; this is its second such rule, after the mark that a
-  record is discontinued. A plain read of any record then still runs one small rule that looks at that record's
-  links, and never the evaluator.
+  record is discontinued. A plain read of any record then still ran one small rule that looks at that record's
+  links, and never the evaluator. (Gone on 2026-12-24 with the note.)
 - There is no unit of `kinds` for a line of reasoning. The guards and the note sit in the unit "typed links and
   their review"; the kept-record rule sits in the verification unit.
 
@@ -434,12 +440,13 @@ name. They were put to the owner by name, and the owner took both.
 
 Settled by the owner on 2026-12-03:
 
-- the evaluator and every group that needs it are not carried, to start (4.3 to 4.8, 4.11);
+- the evaluator and every group that needs it are not carried, to start (4.3 to 4.8, 4.11; until 2026-12-24, section
+  5);
 - the guards on a link, the small questions and the kept-record rule are kept (4.1, 4.2, 4.9);
 - the value of a round of a proof search is left out (4.10);
-- a read and an import each say that a line of reasoning is stored and not evaluated;
+- a read and an import each say that a line of reasoning is stored and not evaluated (until 2026-12-24, section 5);
 - the three skill steps change as section 5 says, and `add_verification` loses one argument;
-- where the kept parts sit: the note on a read runs for every record type, and the parts sit in two existing
+- where the kept parts sit: the note on a read ran for every record type, and the parts sit in two existing
   units of `kinds` (section 5).
 
 It rests on what this list gave the owner:

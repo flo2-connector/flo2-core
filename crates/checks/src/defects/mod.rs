@@ -5,10 +5,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `heal.rs`: `HealCategory`, `HealSeverity`, `HealIssue`, `HubMembership`, `issue_id`,
 //! `annotate_hubs`, `all_defects` (the order, and the sort at its end), `open_defects` and `defect_acknowledgement`;
-//! and `narrowing.rs` (`RefusedItem`, `StoredRefusal`, `RefusedBy`). The parts that read how a line of reasoning
-//! stands are not carried (decided 2026-12-03): a contradiction reflow2 reads as a standing refutation or an attack
-//! that does not stand, and a single point of a line of reasoning. Neither are the counts of what the sweep passed
-//! over, which only `detect_defects` reports (interface 10, rule 7). Brought over in two parts (decided 2026-12-13):
+//! and `narrowing.rs` (`RefusedItem`, `StoredRefusal`, `RefusedBy`). Not carried are the counts of what
+//! the sweep passed over, which only `detect_defects` reports (interface 10, rule 7). Brought over in two parts (decided 2026-12-13):
 //! the record checks, then the four that read the design's networks. [`ALL`] lists all eleven in reflow2's order.
 
 pub(crate) mod circular_dependency;

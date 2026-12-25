@@ -7,8 +7,7 @@
 //! (`governed_by`, `authored_by`, `realizes`); the other 27 are reached only as items.
 //!
 //! A refusal quotes the opening of a field's description, so the descriptions are edited as the served list's are
-//! (interface 10, rule 7; `crate::list::EDITS`): a tool flo2-core does not keep is not named, and a sentence saying
-//! a line of reasoning is read beside a link is taken out, as flo2-core does not evaluate one. The names of the typed
+//! (interface 10, rule 7; `crate::list::EDITS`): a tool flo2-core does not keep is not named. The names of the typed
 //! link tools it runs stay: they are what `draw_edges` takes as items. Each edit is held to finding reflow2's words
 //! once.
 
@@ -27,23 +26,9 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "that a step concludes. Refused",
     ),
     (
-        "depends_on",
-        "design. Its verdict is read beside the edge on get_node's edges listing, and a change\nthat breaks it names \
-         the edge in propagate_from. Re-drawing",
-        "design. Re-drawing",
-    ),
-    (
         "satisfies",
         "that a step concludes (add_inference). Refused",
         "that a step concludes. Refused",
-    ),
-    (
-        "satisfies",
-        "design.\nThe claim's verdict is then read beside the edge on get_node's edges listing, and a\nchange that \
-         breaks the claim names the edge in propagate_from. A claim whose premise is\nthis requirement's delivery, \
-         computed along this very edge, reads as circular: argue\nfrom what delivery rests on (the capability \
-         realized, its check passing) instead.\nRe-drawing",
-        "design.\nRe-drawing",
     ),
     // A link that does not say how much it covers is not read as all of it, in any report (the owner's word of
     // 2026-12-23; interface 10, section 8).
