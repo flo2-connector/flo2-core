@@ -20,7 +20,7 @@ pub(crate) mod failing_verifications;
 pub(crate) mod fix_sweep;
 pub(crate) mod fix_without_recorded_cause;
 pub(crate) mod hierarchy_gaps;
-mod hypothesis;
+pub(crate) mod hypothesis;
 pub(crate) mod incomplete_published_contracts;
 pub(crate) mod interface_pairing;
 pub(crate) mod internal_only_delivery;

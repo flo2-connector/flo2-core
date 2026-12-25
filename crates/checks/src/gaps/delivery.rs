@@ -20,7 +20,9 @@
 //! Drawn from reflow2 0.105.0's `report.rs` (`requirement_is_delivered`, `requirement_delivered_by_within`,
 //! `requirement_directly_delivered_by`). A requirement a step of reasoning concludes is counted
 //! through its satisfying and decomposing links only, as every other one is: reflow2 reads the step's rule instead,
-//! which needs the evaluator (detailed design 7, choice C1, a named difference).
+//! which needs the evaluator (detailed design 7, choice C1, a named difference). Since 2026-12-24 the evaluator is
+//! there (`crate::reasoning`) and can be handed in ([`Deliveries::standing_with`]); no report hands it in yet, and
+//! without it every answer is the one above.
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
@@ -73,6 +75,30 @@ pub(crate) struct Said {
     pub part: Vec<String>,
     /// Nothing.
     pub nothing: Vec<String>,
+}
+
+/// What the functions of one requirement make of it, before its pieces are read.
+#[derive(Debug, Default)]
+struct Own {
+    /// Those that deliver it by themselves; with any, the rest is not worked out.
+    by: Vec<String>,
+    /// Those whose link says a part, or nothing.
+    parts: Vec<String>,
+    /// One that says nothing is built and checked, and nobody has said that together they are all of it.
+    not_said: bool,
+    /// One that says a part is, none is to cover all of it, and nobody has said so either.
+    in_part: bool,
+}
+
+/// What reads the steps of reasoning while a requirement's delivery is read ([`Deliveries::standing_with`]): the
+/// evaluator, which counts the levels of both and knows which readings a circle cut short.
+pub(crate) trait AsksSteps {
+    /// The steps concluding the requirement that hold outright, in order of id; none at all when no step that stands
+    /// concludes it.
+    fn steps_that_hold(&mut self, requirement: &str) -> Result<Option<Vec<String>>, ChecksError>;
+
+    /// How a requirement this one was split into stands, one level further down.
+    fn standing_of(&mut self, piece: &str) -> Result<Standing, ChecksError>;
 }
 
 /// The id under which "together they are all of it" is recorded for a requirement and the functions that each cover a
@@ -409,7 +435,47 @@ impl<'a> Deliveries<'a> {
         id: &str,
         depth: usize,
     ) -> Result<(Standing, Option<usize>), ChecksError> {
-        let view = self.view;
+        let own = self.by_its_functions(id)?;
+        if !own.by.is_empty() {
+            return Ok((Standing::Delivered(own.by), Some(1)));
+        }
+        let children = self.pieces(id)?.stand;
+        by_its_pieces(own, children, |piece| self.within(piece, depth - 1))
+    }
+
+    /// The functions that deliver the requirement by themselves, in order of id: those said to cover all of it that are
+    /// built and checked, or those that together are said to be all of it (reflow2's
+    /// `requirement_directly_delivered_by`). Neither the requirement's pieces nor its steps are read.
+    pub(crate) fn delivered_by_its_functions(&self, id: &str) -> Result<Vec<String>, ChecksError> {
+        Ok(self.by_its_functions(id)?.by)
+    }
+
+    /// How the requirement stands where the steps of reasoning that conclude it are read too, as reflow2 reads them:
+    /// its own functions first; then, when a step that stands concludes it, the steps that hold and never its pieces;
+    /// else its pieces, each asked of `steps`. Nothing of it is kept here: `steps` knows what a circle cut short.
+    pub(crate) fn standing_with(
+        &self,
+        id: &str,
+        steps: &mut dyn AsksSteps,
+    ) -> Result<Standing, ChecksError> {
+        if let Some(why) = self.not_wanted(id)? {
+            return Ok(Standing::NotWanted(why));
+        }
+        let own = self.by_its_functions(id)?;
+        if !own.by.is_empty() {
+            return Ok(Standing::Delivered(own.by));
+        }
+        let children = match steps.steps_that_hold(id)? {
+            Some(holding) if !holding.is_empty() => return Ok(Standing::Delivered(holding)),
+            Some(_) => Vec::new(),
+            None => self.pieces(id)?.stand,
+        };
+        let read = |piece: &str| Ok((steps.standing_of(piece)?, None));
+        Ok(by_its_pieces(own, children, read)?.0)
+    }
+
+    /// What the requirement's own functions say of it.
+    fn by_its_functions(&self, id: &str) -> Result<Own, ChecksError> {
         let said = self.said_by_its_links(id)?;
         let done = |functions: &[String]| -> Result<Vec<String>, ChecksError> {
             let mut done = Vec::new();
@@ -422,7 +488,10 @@ impl<'a> Deliveries<'a> {
         };
         let by = done(&said.all)?;
         if !by.is_empty() {
-            return Ok((Standing::Delivered(by), Some(1)));
+            return Ok(Own {
+                by,
+                ..Own::default()
+            });
         }
         let (part, nothing) = (done(&said.part)?, done(&said.nothing)?);
         let mut parts: Vec<String> = said.part.iter().chain(&said.nothing).cloned().collect();
@@ -430,78 +499,20 @@ impl<'a> Deliveries<'a> {
         parts.dedup();
         // Asked only when one of them is built and checked: until then the answer changes nothing.
         let any_done = !part.is_empty() || !nothing.is_empty();
-        let together = any_done && acknowledgement(view, &together_id(id, &parts))?.is_some();
+        let together = any_done && acknowledgement(self.view, &together_id(id, &parts))?.is_some();
         if together && part.len() + nothing.len() == parts.len() {
-            return Ok((Standing::Delivered(parts), Some(1)));
+            return Ok(Own {
+                by: parts,
+                ..Own::default()
+            });
         }
-        let children = self.pieces(id)?.stand;
-        let (mut not_said, mut in_part, mut not) = (Vec::new(), Vec::new(), false);
-        let mut levels = Some(1);
-        for child in &children {
-            let (standing, below) = self.within(child, depth - 1)?;
-            levels = levels
-                .zip(below)
-                .map(|(so_far, below)| so_far.max(below + 1));
-            match standing {
-                Standing::Delivered(_) => {}
-                Standing::NotSaid(_) => not_said.push(child.clone()),
-                Standing::InPart(_) => in_part.push(child.clone()),
-                Standing::Not => {
-                    not = true;
-                    break;
-                }
-                // Such a piece is not needed for the whole, and is not among these.
-                Standing::NotWanted(_) => {}
-            }
-        }
-        if !children.is_empty() && !not && not_said.is_empty() && in_part.is_empty() {
-            let mut children = children;
-            children.dedup();
-            return Ok((Standing::Delivered(children), levels));
-        }
-        // What it was split into decides nothing while one piece is not delivered.
-        let pieces_not_said = !not && !not_said.is_empty() && in_part.is_empty();
-        let pieces_in_part = !not && !in_part.is_empty();
-        if !together && !nothing.is_empty() {
-            return Ok((
-                Standing::NotSaid(Waiting {
-                    functions: parts,
-                    pieces: Vec::new(),
-                }),
-                levels,
-            ));
-        }
-        if pieces_not_said {
-            return Ok((
-                Standing::NotSaid(Waiting {
-                    functions: Vec::new(),
-                    pieces: not_said,
-                }),
-                levels,
-            ));
-        }
-        // A function said to cover all of it, and not built yet, is where the rest is to come from.
-        if !together && !part.is_empty() && said.all.is_empty() {
-            return Ok((
-                Standing::InPart(Waiting {
-                    functions: parts,
-                    pieces: Vec::new(),
-                }),
-                levels,
-            ));
-        }
-        if pieces_in_part {
-            in_part.extend(not_said);
-            in_part.sort();
-            return Ok((
-                Standing::InPart(Waiting {
-                    functions: Vec::new(),
-                    pieces: in_part,
-                }),
-                levels,
-            ));
-        }
-        Ok((Standing::Not, levels))
+        Ok(Own {
+            by: Vec::new(),
+            parts,
+            not_said: !together && !nothing.is_empty(),
+            // A function said to cover all of it, and not built yet, is where the rest is to come from.
+            in_part: !together && !part.is_empty() && said.all.is_empty(),
+        })
     }
 
     /// The passing checks that make a delivered requirement read so, and say what they did not show: `by` is what
@@ -554,6 +565,64 @@ impl<'a> Deliveries<'a> {
         lock(&self.known.less).insert(function.to_string(), less.clone());
         Ok(less)
     }
+}
+
+/// How a requirement stands that its own functions do not deliver, by them and by the requirements it was split into,
+/// each read by `read`, with how many levels it was read from.
+fn by_its_pieces(
+    own: Own,
+    children: Vec<String>,
+    mut read: impl FnMut(&str) -> Result<(Standing, Option<usize>), ChecksError>,
+) -> Result<(Standing, Option<usize>), ChecksError> {
+    let (mut not_said, mut in_part, mut not) = (Vec::new(), Vec::new(), false);
+    let mut levels = Some(1);
+    for child in &children {
+        let (standing, below) = read(child)?;
+        levels = levels
+            .zip(below)
+            .map(|(so_far, below)| so_far.max(below + 1));
+        match standing {
+            Standing::Delivered(_) => {}
+            Standing::NotSaid(_) => not_said.push(child.clone()),
+            Standing::InPart(_) => in_part.push(child.clone()),
+            Standing::Not => {
+                not = true;
+                break;
+            }
+            // Such a piece is not needed for the whole, and is not among these.
+            Standing::NotWanted(_) => {}
+        }
+    }
+    if !children.is_empty() && !not && not_said.is_empty() && in_part.is_empty() {
+        let mut children = children;
+        children.dedup();
+        return Ok((Standing::Delivered(children), levels));
+    }
+    // What it was split into decides nothing while one piece is not delivered.
+    let pieces_not_said = !not && !not_said.is_empty() && in_part.is_empty();
+    let pieces_in_part = !not && !in_part.is_empty();
+    let by_functions = |functions| Waiting {
+        functions,
+        pieces: Vec::new(),
+    };
+    let by_pieces = |pieces| Waiting {
+        functions: Vec::new(),
+        pieces,
+    };
+    let standing = if own.not_said {
+        Standing::NotSaid(by_functions(own.parts))
+    } else if pieces_not_said {
+        Standing::NotSaid(by_pieces(not_said))
+    } else if own.in_part {
+        Standing::InPart(by_functions(own.parts))
+    } else if pieces_in_part {
+        in_part.extend(not_said);
+        in_part.sort();
+        Standing::InPart(by_pieces(in_part))
+    } else {
+        Standing::Not
+    };
+    Ok((standing, levels))
 }
 
 fn lock<T>(of: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {

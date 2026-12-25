@@ -8,11 +8,26 @@ use schema::names;
 use std::collections::BTreeSet;
 
 use super::common::name_of;
-use super::hypothesis::criteria_changes;
+use super::hypothesis::{CriterionChange, criteria_changes};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+
+/// The id of the finding a test with these moved criteria raises (reflow2's `criteria_gap_id`). It is keyed on the
+/// check and each moved criterion with its field: a different set is a different finding, so an acknowledgement does
+/// not carry over.
+pub(crate) fn finding_id_of(check: &str, changes: &[CriterionChange]) -> String {
+    let key: BTreeSet<String> = std::iter::once(check.to_string())
+        .chain(
+            changes
+                .iter()
+                .map(|c| format!("{}#{}", c.criterion, c.field)),
+        )
+        .collect();
+    let key: Vec<String> = key.into_iter().collect();
+    finding_id(FindingName::CriteriaChangedAfterData, &key)
+}
 
 /// The criteria-changed-after-the-data check.
 #[derive(Debug)]
@@ -43,17 +58,6 @@ impl Check for CriteriaChangedAfterData {
                 continue;
             }
             let name = name_of(&ver);
-            // The finding is keyed on the check and each moved criterion with its field: a different set is a
-            // different finding, so an acknowledgement does not carry over.
-            let key: Vec<String> = std::iter::once(ver.id.clone())
-                .chain(
-                    changes
-                        .iter()
-                        .map(|c| format!("{}#{}", c.criterion, c.field)),
-                )
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .collect();
             let affected: Vec<String> = std::iter::once(ver.id.clone())
                 .chain(changes.iter().map(|c| c.criterion.clone()))
                 .collect::<BTreeSet<_>>()
@@ -99,7 +103,7 @@ impl Check for CriteriaChangedAfterData {
                     named.join("; ")
                 ),
             );
-            finding.id = finding_id(FindingName::CriteriaChangedAfterData, &key);
+            finding.id = finding_id_of(&ver.id, &changes);
             found.push(finding);
         }
         Ok(Ran::Findings(found))
