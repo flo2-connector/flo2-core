@@ -18,8 +18,9 @@ export is reflow2's, so it holds none of the fields flo2-core adds to `export_gr
 crates/tools/tests/shared/added.json): the script stops if it ever holds one, since the file would then carry a field
 of flo2-core's.
 
-On a design that holds steps of reasoning, reflow2 also reads what only the evaluator can (choice C1: a requirement a
-step concludes is delivered when the step holds): an answer that differs there is counted as `reasoning`, apart.
+On a design that holds steps of reasoning, the owner's rules of 2026-12-23 and 24 read some of it otherwise than reflow2
+(what counts as delivered, what an accepted decision has withdrawn, a claim more than 64 steps above its ground;
+docs/differences-from-reflow2.md): an answer that differs there is counted as `reasoning`, apart.
 
 reflow2 reads an id that begins with the id of a design this one pins, then a colon, as a call aimed at that other
 design, whether or not this design holds a record under that id, and refuses it when the pin names a server and no

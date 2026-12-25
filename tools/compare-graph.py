@@ -12,9 +12,9 @@ each top gap to 20 and 40 words; flo2-core cuts its own words, so reflow2's sect
 `top_gaps`, said as here and then cut (`top_gaps_cut` counts the documents where that moved a cut, `again`, and where
 this script could not find the section it writes in reflow2's document, `not_found`).
 
-On a design that holds steps of reasoning, reflow2 also reads what only the evaluator can (choice C1: a requirement a
-step concludes is delivered when the step holds, and the three reasoning checks, whose findings it counts among the
-gaps): an answer that differs there is counted as `reasoning`, apart, with the fields it differs in. An answer that
+On a design that holds steps of reasoning, the owner's rules of 2026-12-23 and 24 read some of it otherwise than reflow2
+(what counts as delivered, what an accepted decision has withdrawn, a claim more than 64 steps above its ground;
+docs/differences-from-reflow2.md): an answer that differs there is counted as `reasoning`, apart, with the fields it differs in. An answer that
 differs in nothing but the last digits of `allocation.modularity` is counted as `modularity_last_digit`, apart:
 reflow2's own number differs there between its own calls on one design. Every other difference counts.
 

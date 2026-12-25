@@ -7,10 +7,12 @@ rows of the kinds brought over are compared whole (id, kind, severity, words, re
 repair put back on each row from the one it sends per kind, and its parking sentence read as flo2-core gives it
 (crates/tools/tests/shared/parks_held.rs). Two rows can share an id, so they are compared as two collections.
 
-Counted apart as EXPLAINED, because reflow2 finds or leaves them with its reasoning evaluator, which is not carried
-(decided 2026-12-03; the owner's choice of 2026-12-13 for this comparison): a row only flo2-core gives, of a
-contradiction or a set-up not followed through, that names a record in a line of reasoning; and a row only reflow2
-gives, of a single point of failure in a line of reasoning. Explained too is a row only flo2-core gives of a file that
+Counted apart as EXPLAINED, because in a line of reasoning
+the owner's rules of 2026-12-23 and 24 read some of it otherwise (what counts as delivered, what an accepted decision
+has withdrawn, a claim more than 64 steps above its ground; docs/differences-from-reflow2.md): a row only
+flo2-core gives, of a contradiction or a set-up not followed through, that names a record in a line of reasoning; and a
+row only reflow2 gives, of a single point of failure in one. Each such row of the captured designs is named one by one in
+`checks`' own tests. Explained too is a row only flo2-core gives of a file that
 nothing says the purpose of, when it is linked to its author: reflow2 counts that link as one that says it (the owner's
 word of 2026-12-23). Every other difference counts.
 
@@ -45,8 +47,8 @@ def said_otherwise(*lists):
 
 PARKS_HELD = said_otherwise("parks_held")
 A_FILE_AND_ITS_AUTHOR = said_otherwise("a file and its author")
-EVALUATOR_KINDS = {"contradiction", "unresolved_setup"}
-# The words of a single point of failure in a line of reasoning, which reflow2's evaluator finds (not carried).
+KINDS_THAT_READ_REASONING = {"contradiction", "unresolved_setup"}
+# The words of a single point of failure in a line of reasoning, which the owner's rules can leave out here.
 REASONING_SINGLE_POINT = "every line of reasoning concluding "
 # Room for every row whole: with less, reflow2 shortens the words of its rows to fit, and they no longer compare.
 ROOM = 100_000_000
@@ -151,7 +153,7 @@ def main():
             row = json.loads(c)
             kind = row["category"]
             of_a_file = kind == "orphan_node" and row["message"].startswith("Artifact ")
-            if kind in EVALUATOR_KINDS and reasoning[c] or of_a_file and authored.issuperset(row["affected_ids"]):
+            if kind in KINDS_THAT_READ_REASONING and reasoning[c] or of_a_file and authored.issuperset(row["affected_ids"]):
                 explained += n
             else:
                 unexplained["ours_only:" + kind] += n
