@@ -5,10 +5,10 @@
 //! reads the design only where none has been before it. Reading every claim of a chain costs reads that grow with the
 //! chain; what is left of each walk is a pass over numbers. Every walk keeps a list of its own and calls itself nowhere.
 //!
-//! Drawn from reflow2 0.105.0's `inference.rs` (`foundations_walk`, `proof_chain_walk`, `claimants_of` with nothing
-//! counted as lost, `steps_under`), and in its order where the order tells: which step first reaches a ground is the
+//! Drawn from reflow2 0.105.0's `inference.rs` (`foundations_walk`, `proof_chain_walk`, `claimants_of`,
+//! `steps_under`), and in its order where the order tells: which step first reaches a ground is the
 //! step that ground is read by. What differs is the second named difference of this unit: a withdrawn step is on no way
-//! down.
+//! down, and a withdrawn statement carries no party's claim.
 
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
@@ -102,7 +102,7 @@ impl Beneath {
         if let Some(steps) = &self.records[n].concluding {
             return Ok(Rc::clone(steps));
         }
-        go_on(of)?;
+        of.goes_on()?;
         let steps = of.concluding(&self.id(n))?;
         let steps: Rc<[Number]> = steps.iter().map(|s| self.number(s)).collect();
         self.records[n].concluding = Some(Rc::clone(&steps));
@@ -117,7 +117,7 @@ impl Beneath {
         if let Some(premises) = &self.records[n].premises {
             return Ok(Rc::clone(premises));
         }
-        go_on(of)?;
+        of.goes_on()?;
         let premises = of.premises(&self.id(n))?;
         let premises: Rc<[(Number, bool)]> = premises
             .iter()
@@ -131,7 +131,7 @@ impl Beneath {
         if let Some(said) = &self.records[n].says {
             return Ok(said.clone());
         }
-        go_on(of)?;
+        of.goes_on()?;
         let id = self.id(n);
         let step = of.get(record::INFERENCE, &id)?;
         let held = of.held(&id)?;
@@ -142,14 +142,6 @@ impl Beneath {
         self.records[n].says = Some(said.clone());
         Ok(said)
     }
-}
-
-/// A stop signal ends no single read, so a long walk asks for it wherever it is about to read.
-fn go_on(of: &Reasoning<'_>) -> Result<(), ChecksError> {
-    if of.view.is_stopped() {
-        return Err(ChecksError::Stopped);
-    }
-    Ok(())
 }
 
 impl Reasoning<'_> {
@@ -231,29 +223,48 @@ impl Reasoning<'_> {
         Ok(found)
     }
 
-    /// The named parties who claim the record, or a statement or a step it rests on. What is taken up for the sake of
-    /// argument is supposed and not relied on, so a claim on it carries nothing.
-    pub(super) fn claimants_of(&self, id: &str) -> Result<BTreeSet<String>, ChecksError> {
+    /// The named parties who claim the record with these counted as lost: by its own word, or by a statement or a step it
+    /// rests on, which is the claimant's argument. One carried only by what is lost claims it no more, and nor does the
+    /// record's own party when its argument is lost and nothing of it is left. What is taken up for the sake of argument
+    /// is supposed and not relied on, so a claim on it carries nothing, and what was withdrawn carries none either.
+    pub(super) fn claimants_of(
+        &self,
+        id: &str,
+        lost: &BTreeSet<String>,
+    ) -> Result<BTreeSet<String>, ChecksError> {
         let mut beneath = self.beneath_numbered.borrow_mut();
-        let id = beneath.number(id);
-        let mut parties: BTreeSet<Rc<str>> = beneath.says(self, id)?.party.into_iter().collect();
-        let mut seen = Seen::default();
-        let mut to_read: Vec<Number> = beneath.concluding(self, id)?.to_vec();
-        while let Some(n) = to_read.pop() {
-            if !seen.first(n) {
+        let claim = beneath.number(id);
+        // On a line that nothing lost cuts, and on one that something lost does.
+        let (mut live, mut cut_off) = (BTreeSet::new(), BTreeSet::new());
+        let (mut seen, mut seen_cut_off) = (Seen::default(), Seen::default());
+        let first = beneath.concluding(self, claim)?;
+        let mut to_read: Vec<(Number, bool)> = first.iter().map(|s| (*s, false)).collect();
+        while let Some((n, is_cut)) = to_read.pop() {
+            let id = beneath.id(n);
+            let is_cut = is_cut || lost.contains(&*id);
+            let seen = if is_cut { &mut seen_cut_off } else { &mut seen };
+            if !seen.first(n) || self.is_withdrawn(&id)? {
                 continue;
             }
             let said = beneath.says(self, n)?;
+            let parties = if is_cut { &mut cut_off } else { &mut live };
             parties.extend(said.party);
             if said.step.is_some() {
                 let premises = beneath.premises(self, n)?;
                 let relied_on = premises.iter().filter(|(_, assumed)| !assumed);
-                to_read.extend(relied_on.map(|(p, _)| *p));
+                to_read.extend(relied_on.map(|(p, _)| (*p, is_cut)));
             } else {
-                to_read.extend(beneath.concluding(self, n)?.iter());
+                let steps = beneath.concluding(self, n)?;
+                to_read.extend(steps.iter().map(|s| (*s, is_cut)));
             }
         }
-        Ok(parties.iter().map(|p| p.to_string()).collect())
+        if !lost.contains(id)
+            && let Some(own) = beneath.says(self, claim)?.party
+            && !cut_off.contains(&own)
+        {
+            live.insert(own);
+        }
+        Ok(live.iter().map(|p| p.to_string()).collect())
     }
 
     /// Whether the step is one of `others` or rests on one, through the premises it assumes too.

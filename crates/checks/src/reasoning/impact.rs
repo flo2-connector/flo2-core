@@ -14,7 +14,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use schema::names::link;
 
-use super::claimants::Unclaimed;
 use super::lines::LineConditions;
 use super::reading::{PremiseReading, Read};
 use super::rules::Truth;
@@ -99,7 +98,6 @@ fn word_for(read: &Read) -> &'static str {
 #[derive(Default)]
 struct AcrossRows {
     claims: BTreeMap<String, ClaimLeft>,
-    unclaimed: Unclaimed,
     /// The steps that rest on something lost, at any depth.
     touched: Option<BTreeSet<String>>,
 }
@@ -199,12 +197,7 @@ impl Walk<'_, '_> {
     ) -> Result<ClaimLeft, ChecksError> {
         let mut was = word_for(&self.before.claim(claim)?);
         let nothing_lost = self.before.lost();
-        if was == "unsupported"
-            && !self
-                .of
-                .claimants(claim, nothing_lost, &mut shared.unclaimed)?
-                .is_empty()
-        {
+        if was == "unsupported" && !self.of.claimants_of(claim, nothing_lost)?.is_empty() {
             was = "claimed";
         }
         let read = if self.after.loses(claim) && !seeds.contains(&claim) {
@@ -215,7 +208,9 @@ impl Walk<'_, '_> {
         let left = self.after.left_of(read);
         let claimed_by = if left.truth == Truth::Unknown {
             self.of
-                .claimants(claim, self.after.lost(), &mut shared.unclaimed)?
+                .claimants_of(claim, self.after.lost())?
+                .into_iter()
+                .collect()
         } else {
             Vec::new()
         };

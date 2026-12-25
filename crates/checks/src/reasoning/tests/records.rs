@@ -1,6 +1,8 @@
 //! What one record says of its line of reasoning, where no captured answer of reflow2's holds it: what this program's two
 //! differences come to, and what the readings cost.
 
+use std::collections::BTreeSet;
+
 use graph::stand_in::StandInReader;
 use graph::{ById, Properties, ReadCounter, Record, props};
 use schema::names::{link, record};
@@ -321,6 +323,20 @@ fn every_record_of_a_long_chain_says_all_in_reads_that_grow_with_its_length() {
     assert!(long < 20 * 1_000, "{long} reads for 1,000 steps");
 }
 
+/// A party's claim on a statement carries to what rests on it, until the statement is withdrawn.
+#[test]
+fn a_withdrawn_statement_carries_no_partys_claim() {
+    let says_so = props! { "statement_kind" => "proposition", "claimed_by" => "The mill" };
+    let design = Design::new()
+        .with(record::REQUIREMENT, "req:ground", says_so)
+        .statement("req:claim", "proposition")
+        .step("inf:s", "all", &["req:ground"], "req:claim");
+    let status = |design: &Design| says(design, "req:claim").proof_status.unwrap().status;
+    assert_eq!(status(&design), ProofStatus::Claimed);
+    let gone = design.withdrawn("req:ground");
+    assert_eq!(status(&gone), ProofStatus::Unproven);
+}
+
 /// A walk to the ground keeps its own list: a chain twenty times longer than the bound fits the two megabytes of stack
 /// a thread is given.
 #[test]
@@ -329,6 +345,6 @@ fn a_walk_far_past_the_bound_fits_a_threads_stack() {
         let design = Design(chain(20 * DEPTH));
         let claim = says(&design, "req:000");
         assert_eq!(claim.foundations.unwrap().total, 1);
-        design.ask(|r| r.claimants_of("req:000").unwrap());
+        design.ask(|r| r.claimants_of("req:000", &BTreeSet::new()).unwrap());
     });
 }
