@@ -104,7 +104,7 @@ fn a_claim_reads_the_same_whatever_is_asked_first() {
 
 /// A claim over layers of two claims, each resting on both of the next, and the last layer on the first claim or, with
 /// `both`, on both claims of the first layer: two to the power of the layers paths lead round it.
-fn fan(layers: usize, both: bool) -> StandInReader {
+pub(super) fn fan(layers: usize, both: bool) -> StandInReader {
     let claim = |layer: usize, side: &str| format!("req:{layer:02}{side}");
     let mut design = Design::new().statement("req:top", "proposition").step(
         "inf:top",

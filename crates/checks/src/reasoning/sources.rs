@@ -57,6 +57,22 @@ impl Reasoning<'_> {
         Ok(pinned)
     }
 
+    /// Whether the record cites a source somebody read, pinned or not; for a check, whether it names a record.
+    pub(super) fn cites_a_source(&self, id: &str) -> Result<bool, ChecksError> {
+        if let Some(check) = self.get(record::VERIFICATION, id)? {
+            return Ok(!self.records_of(&check)?.is_empty());
+        }
+        for l in self.into(id, link::DOCUMENTS)? {
+            if let Some(file) = self.get(record::ARTIFACT, &l.from)?
+                && !says::is_not_read(&file.properties)
+                && !self.is_withdrawn(&l.from)?
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// What a cited result reads.
     pub(super) fn as_cited(&self, id: &str) -> Result<Read, ChecksError> {
         let pinned = self.pinned_sources(id)?;

@@ -279,13 +279,24 @@ impl Reasoning<'_> {
         evaluation.objections(id, DEPTH, &own.lines)
     }
 
-    /// How `objection` stands against `target`, which it attacks. What stands against a target is worked out once, for all
-    /// that attack it.
+    /// How `objection` stands against `target`, which it attacks.
     pub(super) fn standing_among_attacks(
         &self,
         objection: &str,
         target: &str,
     ) -> Result<&'static str, ChecksError> {
+        Ok(self
+            .standing_if_against(objection, target)?
+            .unwrap_or("stands"))
+    }
+
+    /// How `objection` stands against `target`; none when it is not among what stands against it. What does is worked out
+    /// once, for all that attack it.
+    fn standing_if_against(
+        &self,
+        objection: &str,
+        target: &str,
+    ) -> Result<Option<&'static str>, ChecksError> {
         if let Some(all) = self.against.borrow().get(target) {
             return Ok(standing_among(objection, all));
         }
@@ -309,13 +320,27 @@ impl Reasoning<'_> {
         if !self.is_in_a_line_of_reasoning(objection)? && !self.is_in_a_line_of_reasoning(target)? {
             return Ok(None);
         }
-        let against = self.objections_to(target)?;
-        Ok(Some(match against.iter().find(|o| o.id == objection) {
-            Some(o) => o.standing,
+        Ok(Some(match self.standing_if_against(objection, target)? {
+            Some(standing) => standing,
             // A withdrawn one is not among them, and counts for nothing.
             None if self.is_withdrawn(objection)? => "answered",
             None => standing_of(self.truth(objection)?.truth),
         }))
+    }
+
+    /// Whether a contradiction that nobody has resolved or holds open is no defect all the same, `argued` when its link
+    /// states its reason. In a line of reasoning it is an attack. One that refutes its target, or that somebody grants, is
+    /// the record at work; one that is answered is settled; and one that stands with its reason stated is an objection
+    /// somebody made on purpose. One that stands and gives no reason is a conflict nobody has argued, and is a defect, as
+    /// every contradiction outside a line of reasoning is (reflow2's `heal.rs`, its contradiction rule).
+    pub(crate) fn is_no_defect(
+        &self,
+        objection: &str,
+        target: &str,
+        argued: bool,
+    ) -> Result<bool, ChecksError> {
+        let standing = self.attack_standing(objection, target)?;
+        Ok(standing.is_some_and(|standing| argued || standing != "stands"))
     }
 
     /// Whether `objection` refutes `target`, in a line of reasoning.
@@ -336,9 +361,9 @@ impl Reasoning<'_> {
 }
 
 /// How the objection stands among all that stand against one target, which are in order of id.
-fn standing_among(objection: &str, all: &[(String, &'static str)]) -> &'static str {
-    all.binary_search_by(|(id, _)| id.as_str().cmp(objection))
-        .map_or("stands", |at| all[at].1)
+fn standing_among(objection: &str, all: &[(String, &'static str)]) -> Option<&'static str> {
+    let at = all.binary_search_by(|(id, _)| id.as_str().cmp(objection));
+    at.ok().map(|at| all[at].1)
 }
 
 /// What a line of an objection holds under beyond the scope: what keeps it from refuting, and the evidence it rests on.

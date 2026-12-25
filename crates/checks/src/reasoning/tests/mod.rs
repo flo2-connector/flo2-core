@@ -15,10 +15,13 @@ mod records;
 mod reflow2s_answers;
 mod reflow2s_changes;
 mod reflow2s_records;
+mod reflow2s_whole;
 mod refuted;
 mod rulings;
 mod steps;
 mod who_asks;
+mod whole;
+mod whole_costs;
 mod withdrawn;
 
 use graph::stand_in::StandInReader;

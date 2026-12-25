@@ -73,13 +73,22 @@ pub(super) fn design(export: &Json) -> Design {
     design
 }
 
-/// reflow2's words, with this program's name where it names itself as the one that works a truth out.
+/// reflow2's words, with this program's name where it names itself: as the one that works a truth out, and as the one that
+/// neither changes a status nor gives a word that is its owner's.
 pub(super) fn in_our_name(of: &Json) -> Json {
     let text = of.to_string();
     let text = text.replace("reflow2 computes no truth", "flo2-core computes no truth");
     let text = text.replace(
         "reflow2 cannot see a change",
         "flo2-core cannot see a change",
+    );
+    let text = text.replace(
+        "reflow2 leaves every status",
+        "flo2-core leaves every status",
+    );
+    let text = text.replace(
+        "or a checker's, never reflow2's",
+        "or a checker's, never flo2-core's",
     );
     serde_json::from_str(&text).unwrap()
 }

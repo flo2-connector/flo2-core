@@ -1,5 +1,7 @@
 //! What no link of a record says, so that the whole design is read for it, once for a commit: which steps name a record
-//! as their rule, which decisions rule on a result, and which links name a claim that argues for them.
+//! as their rule, which decisions rule on a result, and which links name a claim that argues for them. What is worked out
+//! of every step is kept beside them: the steps, what each conclusion comes to, where
+//! the reasoning is not as stated, and the debt.
 //!
 //! Drawn from reflow2 0.105.0's `inference.rs` (`inference_walk_full`, its `ruled`), `inference_ruling.rs` (`rulings`)
 //! and `reason_to_exist.rs` (`argued_edge_types`, `edges_argued_by`). What differs: reflow2 reads each of them again for
@@ -11,8 +13,12 @@ use std::sync::OnceLock;
 
 use schema::names::{link, record};
 
+use super::debt::ReasoningDebt;
+use super::ground_up::Steps;
 use super::links::Reasoning;
+use super::not_as_stated::NotAsStated;
 use super::objections::concedes;
+use super::owed::Conclusions;
 use super::says::trimmed;
 use crate::check::ChecksError;
 
@@ -26,6 +32,14 @@ pub(super) struct Whole {
     rules: OnceLock<HashMap<String, Vec<String>>>,
     rulings: OnceLock<Vec<(String, String)>>,
     argued: OnceLock<HashMap<String, Vec<ArguedLink>>>,
+    /// Every step that stands.
+    pub(super) steps: OnceLock<Steps>,
+    /// Where the reasoning is not as it says it is.
+    pub(super) not_as_stated: OnceLock<NotAsStated>,
+    /// What was read of each claim that a step concludes.
+    pub(super) conclusions: OnceLock<Conclusions>,
+    /// What the reasoning owes; none for a design with no step that stands.
+    pub(super) debt: OnceLock<Option<ReasoningDebt>>,
 }
 
 /// A link that names a claim that argues for it.

@@ -274,6 +274,12 @@ impl<'a> Reasoning<'a> {
         Ok(links.into_iter().map(|l| l.to).min())
     }
 
+    /// Every record it concludes, in order of id: one, but for an import.
+    pub(super) fn concluded_by(&self, step: &str) -> Result<Vec<String>, ChecksError> {
+        let links = self.out_of(step, link::CONCLUDES)?;
+        Ok(each_once(links.into_iter().map(|l| l.to).collect()))
+    }
+
     /// The steps that take the record up, as a hypothesis or as an ordinary premise.
     fn taking_up(&self, id: &str, assumed: bool) -> Result<Vec<String>, ChecksError> {
         if !self.has_steps {

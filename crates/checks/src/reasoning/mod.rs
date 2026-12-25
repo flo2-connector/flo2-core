@@ -16,8 +16,14 @@
 //! - how a requirement stands with the steps that conclude it read too ([`Reasoning::standing`]);
 //! - all that one record says of its part in a line of reasoning ([`Reasoning::record_reading`]), and what the argument
 //!   for a link reads ([`Reasoning::argument_for`]);
-//! - what a write turned refuted ([`Reasoning::watch_refutations`], [`Reasoning::refuted_since`]).
-//! - what a change to some records does to all of it ([`Reasoning::change`]).
+//! - what a write turned refuted ([`Reasoning::watch_refutations`], [`Reasoning::refuted_since`]);
+//! - what a change to some records does to all of it ([`Reasoning::change`]);
+//! - what the reasoning of the whole design still owes ([`Reasoning::debt`]), and the findings made of it
+//!   ([`Reasoning::conclusion_does_not_follow`], [`Reasoning::unconfirmed_reasoning`],
+//!   [`Reasoning::reasoning_not_as_stated`]);
+//! - what is a defect of the reasoning ([`Reasoning::single_points`]) and what is none ([`Reasoning::is_no_defect`]);
+//! - what delivers a requirement, a step among it, and what that comes down to ([`Reasoning::delivered`],
+//!   [`Reasoning::delivered_and_awaiting_word`], [`Reasoning::comes_down_to`]).
 //!
 //! The parts, each saying what it is drawn from in reflow2 0.105.0: the values and the rules ([`rules`]), what a claim
 //! holds under ([`lines`]), what a reading says ([`reading`]), what a record's properties say ([`says`]), the
@@ -27,33 +33,41 @@
 //! its parts too: the walks to the ground ([`beneath`]), foundations, proof status, statements, failed routes, reasons to
 //! exist and tests ([`foundations`], [`proof`], [`statement`], [`failed_route`], [`reason_to_exist`], [`tested`]).
 //! [`argued`] reads a link's argument, and [`refuted`] what a write turned refuted. So has what a change does
-//! ([`change`], [`walk`], [`what_if`], [`impact`], [`reason_lost`], [`whole`]).
+//! ([`change`], [`walk`], [`what_if`], [`impact`], [`reason_lost`], [`whole`]). What a whole design owes is read from
+//! the ground up ([`ground_up`], [`owed`], [`debt`], [`not_as_stated`], [`findings`], [`single_points`]), and
+//! [`delivered`] says what a step delivers.
 //!
 //! Two differences from reflow2 are the owner's. A requirement that a step rests on as delivered reads by this
 //! program's own rule of delivery, so that a part is never taken for the whole. And what an accepted decision has
 //! withdrawn counts nowhere: a step, an objection, a reply, a ruling.
 //!
-//! Not here yet, and nothing stands in for it: the findings on a line of reasoning. A premise that stands for a record of
-//! another design reads unknown and says so. No report, gap, defect or reply asks this unit yet; a test holds the list
-//! of those that do, which is empty.
+//! Not here yet, and nothing stands in for it: a premise that stands for a record of another design reads unknown and
+//! says so. No report, gap, defect or reply asks this unit yet, so the findings here are values that nobody is given; a
+//! test holds the list of those that do, which is empty.
 
 mod argued;
 mod beneath;
 pub(crate) mod change;
 mod checks;
 mod circular;
+pub(crate) mod debt;
+mod delivered;
 mod failed_route;
+mod findings;
 mod foundations;
 mod gates;
+mod ground_up;
 mod impact;
 mod independence;
 mod intent;
 mod lines;
 mod links;
 mod memo;
+mod not_as_stated;
 mod objections;
 mod one_record;
 pub(crate) mod outside;
+mod owed;
 mod own;
 mod periods;
 mod proof;
@@ -64,6 +78,7 @@ mod refuted;
 pub(crate) mod rules;
 mod rulings;
 mod says;
+mod single_points;
 mod sources;
 mod statement;
 mod step;
@@ -103,8 +118,9 @@ impl Reasoning<'_> {
         Evaluation::losing(self, lost).truth(id, DEPTH)
     }
 
-    /// What the premise reads as its owner's intent or as itself, whichever its step takes it as, and which of them: `intent`, `delivery`
-    /// when its link says so, nothing when it reads as itself. None when it is no premise of the step.
+    /// What the premise reads as its owner's intent or as itself, whichever its step takes it as, and which of them:
+    /// `intent`, `delivery` when its link says so, nothing when it reads as itself. None when it is no premise of the
+    /// step.
     pub(crate) fn premise_in_step(
         &self,
         step: &str,
@@ -115,14 +131,23 @@ impl Reasoning<'_> {
             return Ok(None);
         };
         let conclusion = self.conclusion(step)?;
-        let conclusion = conclusion.as_deref();
+        let (read, reads_as) = self.premise_reads(&premise, conclusion.as_deref())?;
+        Ok(Some((read, reads_as.and_then(rules::ReadsAs::served))))
+    }
+
+    /// What the premise reads in a step that concludes `conclusion`, and as which of the two.
+    fn premise_reads(
+        &self,
+        premise: &links::Premise,
+        conclusion: Option<&str>,
+    ) -> Result<(Read, Option<rules::ReadsAs>), ChecksError> {
         let reads_as = self.reads_as(&premise.id, premise.reads_as.as_deref(), conclusion)?;
         let read = if reads_as == Some(rules::ReadsAs::Intent) {
             Evaluation::new(self).intent(&premise.id, conclusion, DEPTH)?
         } else {
             self.truth(&premise.id)?
         };
-        Ok(Some((read, reads_as.and_then(rules::ReadsAs::served))))
+        Ok((read, reads_as))
     }
 
     /// What the step yields, with what is read of the step asked for alone: the independence it states, whether it
