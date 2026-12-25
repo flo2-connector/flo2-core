@@ -167,6 +167,52 @@ fn what_was_withdrawn_is_in_no_reading_of_a_record() {
 
 /// A step that discharges a hypothesis no step beneath it takes up discharges nothing.
 #[test]
+fn a_withdrawn_budget_or_criterion_is_not_said_of_a_test() {
+    let test = r#"{"test":"t_test","alpha":{"value":"0.05","source":{"design_node":"con:level"}},
+        "p_value":{"value":"0.01"},"decision":"reject H0","reject_h0":true,"n":["12","12"]}"#;
+    let of_a_test = Design::new()
+        .with(
+            record::CONSTRAINT,
+            "con:level",
+            props! { "name" => "level" },
+        )
+        .need("req:later", "accepted")
+        .decision("dec:later", "accepted")
+        .with(
+            record::VERIFICATION,
+            "ver:t",
+            props! { "status" => "passing", "hypothesis_test" => test,
+            "criteria_at_data" => r#"{"nodes":[]}"# },
+        )
+        .link(
+            link::CONSTRAINS,
+            "con:level",
+            "ver:t",
+            props! { "contribution" => 0.05 },
+        )
+        .link(link::VERIFIES, "ver:t", "req:later", Properties::new())
+        .link(link::GOVERNED_BY, "ver:t", "dec:later", Properties::new());
+    let read = |design: &Design| says(design, "ver:t").test_reading.expect("a test");
+
+    let stands = read(&of_a_test);
+    assert_eq!(stands.alpha_spent.unwrap().contribution, Some(0.05));
+    assert_eq!(
+        stands.criteria_unlocked,
+        ["con:level", "dec:later", "req:later"]
+    );
+
+    let gone = read(
+        &of_a_test
+            .clone()
+            .withdrawn("con:level")
+            .withdrawn("req:later")
+            .withdrawn("dec:later"),
+    );
+    assert!(gone.alpha_spent.is_none());
+    assert!(gone.criteria_unlocked.is_empty());
+}
+
+#[test]
 fn a_step_that_rests_on_no_use_of_the_hypothesis_discharges_nothing() {
     let design = Design::new()
         .statement("req:h", "hypothesis")
