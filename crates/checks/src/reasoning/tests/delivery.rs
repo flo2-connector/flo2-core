@@ -14,7 +14,7 @@ use crate::gaps::budget::Verdict;
 use crate::gaps::delivery::{AsksSteps, Deliveries, Standing};
 
 /// A function that is built and checked and satisfies the requirement, its link saying this much of the coverage.
-fn built(design: Design, function: &str, requirement: &str, coverage: &str) -> Design {
+pub(super) fn built(design: Design, function: &str, requirement: &str, coverage: &str) -> Design {
     let (file, check) = (format!("art:{function}"), format!("ver:{function}"));
     design
         .with(
@@ -141,6 +141,10 @@ impl Outside for Table {
     fn standing(&self, requirement: &str, _: &mut dyn AsksSteps) -> Result<Standing, ChecksError> {
         let standing = self.standing.get(requirement).cloned();
         Ok(standing.unwrap_or(Standing::Not))
+    }
+
+    fn pieces(&self, _: &str) -> Result<Vec<String>, ChecksError> {
+        Ok(Vec::new())
     }
 
     fn is_built_and_checked(&self, function: &str) -> Result<bool, ChecksError> {

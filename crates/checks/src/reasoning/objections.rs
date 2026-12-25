@@ -279,6 +279,26 @@ impl Reasoning<'_> {
         evaluation.objections(id, DEPTH, &own.lines)
     }
 
+    /// How `objection` stands against `target`, which it attacks. What stands against a target is worked out once, for all
+    /// that attack it.
+    pub(super) fn standing_among_attacks(
+        &self,
+        objection: &str,
+        target: &str,
+    ) -> Result<&'static str, ChecksError> {
+        if let Some(all) = self.against.borrow().get(target) {
+            return Ok(standing_among(objection, all));
+        }
+        let all: Vec<(String, &'static str)> = self
+            .objections_to(target)?
+            .into_iter()
+            .map(|o| (o.id, o.standing))
+            .collect();
+        let standing = standing_among(objection, &all);
+        self.against.borrow_mut().insert(target.to_string(), all);
+        Ok(standing)
+    }
+
     /// How the attack of `objection` on `target` stands in a line of reasoning: `refutes`, `conceded`, `stands` or
     /// `answered`. None when neither side is in one, where it is a plain contradiction.
     pub(crate) fn attack_standing(
@@ -313,6 +333,12 @@ impl Reasoning<'_> {
             .any(|o| o.id == objection && o.counts_as_holding())
             && self.truth(target)?.truth == Truth::Fails)
     }
+}
+
+/// How the objection stands among all that stand against one target, which are in order of id.
+fn standing_among(objection: &str, all: &[(String, &'static str)]) -> &'static str {
+    all.binary_search_by(|(id, _)| id.as_str().cmp(objection))
+        .map_or("stands", |at| all[at].1)
 }
 
 /// What a line of an objection holds under beyond the scope: what keeps it from refuting, and the evidence it rests on.

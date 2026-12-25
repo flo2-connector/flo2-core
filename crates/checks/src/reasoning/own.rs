@@ -240,16 +240,25 @@ impl Reasoning<'_> {
         }))
     }
 
-    /// What the record of a route that fails reads: never that it holds.
-    fn failed_route(&self, properties: &Properties) -> Result<Read, ChecksError> {
-        let to = match trimmed(properties, "route_to") {
+    /// The claim the record of a failed route is read under: what it was a route to, or what that step concludes. None
+    /// when it names none, or one the design does not hold.
+    pub(super) fn route_claim(
+        &self,
+        properties: &Properties,
+    ) -> Result<Option<String>, ChecksError> {
+        Ok(match trimmed(properties, "route_to") {
             Some(to) if self.get(record::INFERENCE, to)?.is_some() => self.conclusion(to)?,
             Some(to) => {
                 let there = !matches!(self.view.record_by_id(to)?, graph::ById::Absent);
                 there.then(|| to.to_string())
             }
             None => None,
-        };
+        })
+    }
+
+    /// What the record of a route that fails reads: never that it holds.
+    fn failed_route(&self, properties: &Properties) -> Result<Read, ChecksError> {
+        let to = self.route_claim(properties)?;
         let toward = to.map(|c| format!(" toward {c}")).unwrap_or_default();
         Ok(Read::unknown(format!(
             "a failed route{toward}: a record of a route tried that fails, so it supports nothing and refutes \

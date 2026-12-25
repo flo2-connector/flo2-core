@@ -11,7 +11,7 @@
 //! (the second named difference of this unit), and a design that keeps count of holding no step is asked for none.
 
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -19,6 +19,7 @@ use graph::{ById, Link, Properties, Reader, Record};
 use schema::names::{link, record};
 use views::{Count, Kept};
 
+use super::beneath::Beneath;
 use super::gates::Fixed;
 use super::memo::{Known, Tables};
 use super::outside::Outside;
@@ -61,6 +62,10 @@ pub(crate) struct Reasoning<'a> {
     /// What each ruling asked about rests on.
     pub(super) grounds: RefCell<HashMap<(String, String), Rc<Grounds>>>,
     losing: RefCell<HashMap<Vec<String>, Arc<Tables>>>,
+    /// How each that attacks a record stands against it, of the records asked about, in order of id.
+    pub(super) against: RefCell<HashMap<String, Vec<(String, &'static str)>>>,
+    /// What the walks to the ground have read.
+    pub(super) beneath_numbered: RefCell<Beneath>,
 }
 
 /// One premise of a step, as its link says it.
@@ -119,6 +124,8 @@ impl<'a> Reasoning<'a> {
             fixed: RefCell::default(),
             grounds: RefCell::default(),
             losing: RefCell::default(),
+            against: RefCell::default(),
+            beneath_numbered: RefCell::default(),
         })
     }
 
@@ -297,7 +304,7 @@ impl<'a> Reasoning<'a> {
 
     /// How the record is held as an assumption, over the design: as a supposition when any step holds it as one or
     /// does not say; else as a principle when any says so; else as a model. None when no step says how.
-    fn held_on_purpose_as(&self, id: &str) -> Result<Option<&'static str>, ChecksError> {
+    pub(super) fn held_on_purpose_as(&self, id: &str) -> Result<Option<&'static str>, ChecksError> {
         if !self.has_steps {
             return Ok(None);
         }
@@ -329,25 +336,34 @@ impl<'a> Reasoning<'a> {
         ))
     }
 
-    /// Whether some step discharges the record, by naming it in `discharges` or as one of its `cases`. A step need not
-    /// be linked to what it discharges, so every step is read for it, once for a commit.
+    /// Whether some step discharges the record, by naming it in `discharges` or as one of its `cases`.
     pub(super) fn is_discharged_somewhere(&self, id: &str) -> Result<bool, ChecksError> {
+        Ok(!self.discharging(id)?.is_empty())
+    }
+
+    /// The steps that discharge the record, in order of id. A step need not be linked to what it discharges, so every
+    /// step is read for it, once for a commit.
+    pub(super) fn discharging(&self, id: &str) -> Result<Vec<String>, ChecksError> {
         if !self.has_steps {
-            return Ok(false);
+            return Ok(Vec::new());
         }
+        let of = |all: &BTreeMap<String, Vec<String>>| all.get(id).cloned().unwrap_or_default();
         if let Some(all) = self.known.discharged.get() {
-            return Ok(all.contains(id));
+            return Ok(of(all));
         }
-        let mut all = BTreeSet::new();
+        let mut all: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for step in self.view.records_of_type(record::INFERENCE)? {
             let step = step?;
             let mut named = says::list(&step.properties, "discharges");
             named.extend(says::list(&step.properties, "cases"));
             if !named.is_empty() && !self.is_withdrawn(&step.id)? {
-                all.extend(named);
+                for id in each_once(named) {
+                    all.entry(id).or_default().push(step.id.clone());
+                }
             }
         }
-        Ok(self.known.discharged.get_or_init(|| all).contains(id))
+        all.values_mut().for_each(|steps| steps.sort());
+        Ok(of(self.known.discharged.get_or_init(|| all)))
     }
 
     /// Every step a step rests on, itself among them, through the premises it assumes too.

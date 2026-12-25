@@ -3,8 +3,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `inference.rs` (`Read`, `InferenceReading` and the readings it holds,
 //! `ObjectionReading`, `CheckConditions`, `StatusPeriod`, `WithdrawnReading`) and `inference_ruling.rs`
-//! (`RulingReading`), with their fields and when each is left out of a reply. What a statement, a proof and a what-if
-//! read is not here yet, and no field stands in for it.
+//! (`RulingReading`), with their fields and when each is left out of a reply. What one record says as a whole, its
+//! statement and its proof among it, is with the readings themselves ([`super::one_record`]). What a what-if reads is not
+//! here yet, and no field stands in for it.
 
 use std::collections::BTreeSet;
 

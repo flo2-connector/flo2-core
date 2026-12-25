@@ -8,7 +8,7 @@ use super::Design;
 
 /// A prediction derived under a hypothesis and a model held on purpose, a result against it, and a decision that
 /// concedes the result.
-fn missed(status: &str, signed: bool) -> Design {
+pub(super) fn missed(status: &str, signed: bool) -> Design {
     let design = Design::new()
         .statement("req:h", "hypothesis")
         .given("con:model", "proposition")

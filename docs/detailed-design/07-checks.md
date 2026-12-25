@@ -2036,6 +2036,13 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `step.rs`, `gates.rs` | a step: its rule, its lines, the objections to it; its cases, its rule's record, its generalization | `inference.rs` `step_reading`, `generalization_reading` |
 | `independence.rs`, `circular.rs`, `periods.rs` | what is read of the step asked for alone | `inference.rs`; `equivalence.rs` |
 | `objections.rs`, `rulings.rs` | objections, replies that concede, and the owner's rulings on results | `inference.rs`; `inference_ruling.rs` |
+| `one_record.rs` | all that one record says, in one ask | reflow2's server, `decorate` |
+| `beneath.rs` | the walks to the ground, over numbers | `inference.rs` `foundations_walk`, `proof_chain_walk`, `claimants_of` |
+| `foundations.rs`, `proof.rs` | what a claim rests on in the end; how far it is shown | `inference.rs` `foundations_reading`, `proof_reading` |
+| `statement.rs`, `failed_route.rs` | how a statement reads by its kind; a route that failed, whole | `inference.rs` `statement_reading`; `failed_route.rs` |
+| `reason_to_exist.rs`, `argued.rs` | the decisions that govern a requirement; what the argument for a link reads | `reason_to_exist.rs`; `reasoning.rs` `ClaimTruth` |
+| `tested.rs` | a statistical test, read | `hypothesis.rs` `test_reading` |
+| `refuted.rs` | what a write turned refuted | `inference.rs` `watch_refutations`, `refuted_since` |
 
 **The two differences.** A requirement that a step rests on as delivered reads by this module's own rule ("What a
 link covers"): one delivered in part, or not said to be delivered, is unknown and names what it waits on, where
@@ -2081,8 +2088,7 @@ read of every step. A table's lock is never held while anything is worked out. T
 is read with records counted as lost, are kept by the one asker. A design whose count of steps is zero is asked for
 none.
 
-**Not here yet**, and no stand-in answers for it: what a statement or a proof reads as a whole, its foundations,
-what its failed routes rule out, the walk a change makes, what a line of reasoning owes, its findings,
+**Not here yet**, and no stand-in answers for it: the walk a change makes, what a line of reasoning owes, its findings,
 `reasoning_report`, `add_inference`, and writing a statistical test. A premise that stands for a record of another
 design is unknown and says that no other design is read here.
 
@@ -2094,6 +2100,49 @@ tests name it.
 133 designs (docs/checks.md): all 735 steps whole, 790 records that claims rest on, eight checks' conditions and ten
 arguments for a link, text for text. It names the 16 records that differ: 13 by the rule of delivery, one by a withdrawn
 step, and two that stand for a record of another design. One named that no longer differs fails it too.
+
+#### What one record says
+
+`Reasoning::record_reading` takes a record and gives all it says of its part in a line of reasoning (the second of the
+nine steps, one half of it). It serializes as reflow2's `get_node` serves the same: a part that does not apply is
+absent, never empty or a stand-in. What a later step puts in a reply it so takes whole, without knowing its parts:
+
+- `check_conditions` and `test_reading`, for a check;
+- `inference_reading`, for a step;
+- `reason_to_exist`, for a requirement that decisions govern: each with its owner's word, what its chain yields beside
+  that word, and what the chain rests on. It says nothing of whether the requirement is delivered;
+- `foundations` and `proof_status`, for a record that a step concludes. `foundations_and_proof` is one sentence, given
+  when every foundation listed holds and no line to the claim does;
+- `statement_reading`, for a record that says its kind of statement, and `failed_route`, for a route that failed.
+
+`Reasoning::argument_for` reads the claim a link names in `argued_by`. A claim that holds only under something reads
+`conditional` there, and one that holds through evidence `supported`: neither is said to hold.
+
+**What a write turned refuted.** `watch_refutations` is asked of the batch before the write and `refuted_since` after
+it, each through a `Reasoning` of its own that is handed no kept results, for what was kept is not true of a batch that
+has changed. `attack_targets_of` and `attack_targets_of_objection` name the records to watch. A claim newly refuted by
+an objection comes with how to keep both as an open dispute. One refuted by its owner's ruling does not.
+
+**Where the two differences show.** A claim that rests on a requirement delivered in part is not shown, and that
+foundation reads unknown. A withdrawn step is on no way to the ground: a claim that only such a step concluded has no
+foundations and no proof status, and is itself a foundation of what rests on it. An argument for a link is circular
+when it rests on the requirement the link delivers and that holds on no other ground. Here that includes a function
+that is only together with others all of the requirement, since each of them is needed; reflow2 takes any second
+function for another ground. A budget or a criterion that was withdrawn is not said of a test. A withdrawn decision
+that governs a requirement is still listed, as in reflow2: what rested on it has lost its reason.
+
+**What it costs.** A record outside all reasoning costs at most three reads, and says nothing. The walks to the ground
+give each record a number and read its links once for each asker, so that everything every claim and every step of a chain says
+costs 17 reads a step at any length, the record's own read among them, held by a test on 125 and 1,000 steps. The
+walk itself passes over the numbers of the whole chain for each claim, for each claim's foundations lie at its end. The
+walks keep a list of their own, so no length of chain takes more stack.
+
+**Its checks.** `every_record_says_what_reflow2_said_of_it` compares each part whole with what reflow2 answered for
+1,936 records of the 133 designs, and fails where one of the two serves a part the other does not: 735 steps, 719
+foundations, 712 proof statuses, 540 statements, 83 sentences on foundations and proof, 31 failed routes, 31 tests, 19
+reasons to exist, eight checks' conditions, and 11 arguments for a link. It names the 28 parts, of 19 records, that
+differ: 20 by the rule of delivery, six by a withdrawn step, two that stand for a record of another design. No
+captured answer holds what a write turned refuted; its tests carry the cases of reflow2's own server tests.
 
 ### As built, build 5 of 8
 
