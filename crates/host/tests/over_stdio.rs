@@ -154,6 +154,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "add_constraint",
             "add_decision",
             "add_epoch",
+            "add_inference",
             "add_interface",
             "add_release",
             "add_requirement",

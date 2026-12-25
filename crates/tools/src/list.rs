@@ -1,12 +1,12 @@
 //! The tool list (detailed design 11, choices L1 and L2; interface 7, section 2).
 //!
-//! `list.json` is reflow2 0.105.0's served `tools/list` entry for each of the 75 kept tools, captured
-//! from `reflow2-mcp 0.105.0 --profile full` (66 at first, eight added on 2026-12-14 and `reasoning_report` on
-//! 2026-12-25 the same way) and identical to reflow2's own snapshots in `tools/toolsnaps/`. A client is shown what
-//! reflow2 showed: name, title, description, marks, arguments and the settling declaration, with one change: where a description names a tool
-//! flo2-core does not keep, it is edited to name only the 75, or the sentence is removed (interface
-//! 10, section 8; `EDITS`). Since 2026-12-23, where one calls the program reflow2 it says flo2-core (`OWN_NAME`). A
-//! tool is listed only once its handler is built.
+//! `list.json` is reflow2 0.105.0's served `tools/list` entry for each of the 76 kept tools, captured from
+//! `reflow2-mcp 0.105.0 --profile full` (66 at first, eight added on 2026-12-14, and `reasoning_report` and
+//! `add_inference` on 2026-12-25 the same way) and identical to reflow2's own snapshots in `tools/toolsnaps/`. A
+//! client is shown what reflow2 showed: name, title, description, marks, arguments and the settling declaration,
+//! with one change: where a description names a tool flo2-core does not keep, it is edited to name only the 76, or
+//! the sentence is removed (interface 10, section 8; `EDITS`). Since 2026-12-23, where one calls the program
+//! reflow2 it says flo2-core (`OWN_NAME`). A tool is listed only once its handler is built.
 //!
 //! Since 2026-12-16 a tool may also be shown with an argument reflow2 does not take (`ADDED`; interface 10,
 //! rule 8 and section 11): optional, marked in its words as flo2-core's own, and taking nothing of reflow2's away.
@@ -459,6 +459,16 @@ pub const OWN_NAME: &[(&str, &str, &str)] = &[
         "add_decision",
         "Where reflow2 is served for",
         "Where flo2-core is served for",
+    ),
+    (
+        "add_inference",
+        "says why. reflow2 then CHECKS",
+        "says why. flo2-core then CHECKS",
+    ),
+    (
+        "add_inference",
+        "kept record), never reflow2's.",
+        "kept record), never flo2-core's.",
     ),
     (
         "choices_in_doubt",
@@ -933,7 +943,7 @@ pub struct Entry {
     /// The settling declaration and any other `_meta` reflow2 served.
     #[serde(rename = "_meta", default)]
     pub meta: Option<Map<String, Value>>,
-    /// The shape of its reply, where reflow2 published one: `search_design` alone of the 75. Served as captured;
+    /// The shape of its reply, where reflow2 published one: `search_design` alone of the 76. Served as captured;
     /// until build 6, step 6, it was read and then dropped from the list.
     #[serde(rename = "outputSchema", default)]
     pub output_schema: Option<Map<String, Value>>,
@@ -996,7 +1006,7 @@ impl Entry {
 }
 
 /// The tools a read or a write of which never leaves a hub's own design unless the call names a member (interface 8,
-/// rule 8): those of reflow2 0.105.0's `NOT_VIEWED` (`reflow2-mcp/src/service/view.rs`) that are among the 75. Each
+/// rule 8): those of reflow2 0.105.0's `NOT_VIEWED` (`reflow2-mcp/src/service/view.rs`) that are among the 76. Each
 /// acts on one design's own affairs (its record written or read whole, its releases, who holds what on it, seats),
 /// names its other design itself, or answers the same on every design (served text).
 const STAYS_ON_THE_HUB: &[&str] = &[
@@ -1028,14 +1038,14 @@ struct ListFile {
     tools: Vec<Entry>,
 }
 
-/// Every one of the 75 entries captured from reflow2 0.105.0, in the order it served them, with `NOT_TAKEN` left
+/// Every one of the 76 entries captured from reflow2 0.105.0, in the order it served them, with `NOT_TAKEN` left
 /// out, `EDITS` and `OWN_NAME` made, `ADDED` put in and, on each tool that writes, `ADDED_ON_EVERY_WRITE` put in.
 pub fn captured() -> &'static [Entry] {
     static LIST: OnceLock<Vec<Entry>> = OnceLock::new();
     LIST.get_or_init(|| as_captured().into_iter().map(edited).collect())
 }
 
-/// The 75 entries exactly as list.json holds them.
+/// The 76 entries exactly as list.json holds them.
 fn as_captured() -> Vec<Entry> {
     serde_json::from_str::<ListFile>(LIST_JSON)
         .expect("list.json is reflow2 0.105.0's served list, checked by this crate's tests")
@@ -1058,7 +1068,7 @@ mod tests {
             let mut entry = reflow2s
                 .iter()
                 .find(|e| e.name == *tool)
-                .unwrap_or_else(|| panic!("{tool} is not one of the 75"))
+                .unwrap_or_else(|| panic!("{tool} is not one of the 76"))
                 .clone();
             let mut texts = vec![&mut entry.description];
             descriptions_in(&mut entry.input_schema, &mut texts);
@@ -1073,7 +1083,7 @@ mod tests {
         for (tool, words, ours) in OWN_NAME {
             let entry = reflow2s.iter().find(|e| e.name == *tool);
             let mut entry = entry
-                .unwrap_or_else(|| panic!("{tool} is not one of the 75"))
+                .unwrap_or_else(|| panic!("{tool} is not one of the 76"))
                 .clone();
             let mut texts = vec![&mut entry.description];
             descriptions_in(&mut entry.input_schema, &mut texts);
@@ -1106,7 +1116,7 @@ mod tests {
             };
             let edited = EDITS.iter().chain(OWN_NAME).any(|(t, _, _)| *t == tool);
             assert_eq!(around(before, !edited), around(after, !edited), "{tool}");
-            // Two of the 75 take no argument and hold no list of them.
+            // Two of the 76 take no argument and hold no list of them.
             let arguments = |e: &Entry| -> Map<String, Value> {
                 e.input_schema
                     .get("properties")
@@ -1159,7 +1169,7 @@ mod tests {
             let before = reflow2s
                 .iter()
                 .find(|e| e.name == *tool)
-                .unwrap_or_else(|| panic!("{tool} is not one of the 75"));
+                .unwrap_or_else(|| panic!("{tool} is not one of the 76"));
             // reflow2 reads no argument of this name: neither one it offers, nor another's alias.
             let offered = before.input_schema["properties"].as_object().unwrap();
             assert!(
@@ -1234,7 +1244,7 @@ mod tests {
                 !ADDED.iter().any(|(_, a, _)| a == argument),
                 "`{argument}` is also a row of ADDED"
             );
-            // reflow2 reads no argument of this name on any of the 75: neither one it offers, nor another's alias.
+            // reflow2 reads no argument of this name on any of the 76: neither one it offers, nor another's alias.
             for before in &reflow2s {
                 let Some(offered) = before
                     .input_schema
@@ -1314,8 +1324,8 @@ mod tests {
             }
             assert_eq!(
                 (writing, reading),
-                (52, 23),
-                "of the 75, 52 write and 23 read"
+                (53, 23),
+                "of the 76, 53 write and 23 read"
             );
         }
     }
@@ -1345,8 +1355,8 @@ mod tests {
             .collect();
         let writing = with.iter().filter(|e| e.access() == Access::Writes).count();
         let added = size(&with) - size(&without);
-        assert_eq!(writing, 52);
-        assert_eq!(added, 12_168, "the bytes `working_on` adds to the list");
+        assert_eq!(writing, 53);
+        assert_eq!(added, 12_402, "the bytes `working_on` adds to the list");
         assert_eq!(added / writing, 234, "to each entry of a tool that writes");
         for (_, description) in ADDED_ON_EVERY_WRITE {
             let description: Value = serde_json::from_str(description).unwrap();
@@ -1359,8 +1369,8 @@ mod tests {
     fn the_capture_holds_the_66_kept_tools_once_each() {
         let names: std::collections::BTreeSet<&str> =
             captured().iter().map(|e| e.name.as_str()).collect();
-        assert_eq!(captured().len(), 75);
-        assert_eq!(names.len(), 75);
+        assert_eq!(captured().len(), 76);
+        assert_eq!(names.len(), 76);
         assert!(
             names.contains("add_requirement")
                 && names.contains("get_node")
@@ -1383,7 +1393,7 @@ mod tests {
         assert_eq!(
             checked.len(),
             22,
-            "22 of the 75 take an alias or a name that is not a field: {checked:?}"
+            "22 of the 76 take an alias or a name that is not a field: {checked:?}"
         );
         assert!(checked.contains(&"get_node"));
         for entry in captured() {
@@ -1447,7 +1457,7 @@ mod tests {
         for entry in captured() {
             let plain = entry.as_served();
             let on_a_hub = entry.as_served_on_a_hub();
-            // reflow2 offers no argument of that name on any of the 75, so nothing of a tool's own is covered.
+            // reflow2 offers no argument of that name on any of the 76, so nothing of a tool's own is covered.
             assert!(
                 plain["inputSchema"]
                     .get("properties")
@@ -1480,7 +1490,7 @@ mod tests {
         }
     }
 
-    /// Interface 8, rule 8: of the 75, exactly reflow2's own stay on the hub. A tool that reads and names another
+    /// Interface 8, rule 8: of the 76, exactly reflow2's own stay on the hub. A tool that reads and names another
     /// design itself would, sent to every member, compare each with that same design: none that takes such an argument
     /// is left out, as reflow2's own test holds of its whole list.
     #[test]
@@ -1488,7 +1498,7 @@ mod tests {
         for name in STAYS_ON_THE_HUB {
             assert!(
                 captured_entry(name).is_some(),
-                "{name} is not one of the 75"
+                "{name} is not one of the 76"
             );
         }
         // reflow2 0.105.0's `NOT_VIEWED`, whole.

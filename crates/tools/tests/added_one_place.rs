@@ -110,7 +110,7 @@ fn each_added_reply_field_names_a_kept_tool_once_and_says_why() {
     let mut seen = BTreeSet::new();
     assert!(!added_fields().is_empty());
     for (tool, field, why) in added_fields() {
-        assert!(kept.contains(tool.as_str()), "{tool} is not one of the 75");
+        assert!(kept.contains(tool.as_str()), "{tool} is not one of the 76");
         assert!(
             seen.insert((tool, field)),
             "`{field}` of {tool} is listed twice"
@@ -187,16 +187,17 @@ fn no_reply_reflow2_gave_holds_an_added_field() {
         );
     }
     // And for `export_graph`, whose reply holds `unanswered_left_out` since 2026-12-18 (increment "a change leaves
-    // something owed", step 4), the 209 designs the files hold under `export`, each the document reflow2 answered
+    // something owed", step 4), the 214 designs the files hold under `export`, each the document reflow2 answered
     // an export with (192 until build 6, step 3, whose comparison of the skills added two; 194 until build 7, step
     // 6, whose capture of the claims added two; 196 until build 8, step 2, whose capture of the pins added five; 201
-    // until the capture of a statistical test recorded added eight).
+    // until the capture of a statistical test recorded added eight; 209 until that of the steps written whole added
+    // five).
     assert_eq!(
         replies
             .iter()
             .filter(|(of, _, _)| of == "export_graph")
             .count(),
-        209
+        214
     );
 }
 
@@ -492,7 +493,7 @@ fn the_interface_shows_each_argument_added_on_every_write_as_every_writing_tool_
                 );
             }
         }
-        assert_eq!(writing, 52, "the tools that write");
+        assert_eq!(writing, 53, "the tools that write");
     }
 }
 
@@ -646,7 +647,7 @@ fn each_member_beside_a_writer_names_kept_tools_and_says_why() {
             "{member}"
         );
         for tool in tools {
-            assert!(kept.contains(tool.as_str()), "{tool} is not one of the 75");
+            assert!(kept.contains(tool.as_str()), "{tool} is not one of the 76");
         }
         assert!(
             !added_fields().iter().any(|(_, field, _)| field == member)

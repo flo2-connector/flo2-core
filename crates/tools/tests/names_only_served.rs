@@ -1,7 +1,7 @@
 //! No reply points to a tool that is not served, and no description names a tool flo2-core does not keep
 //! (interface 10, rule 7 and sections 8 and 10; the owner's word of 2026-12-09).
 //!
-//! reflow2 0.105.0 serves 200 tools, whose names `captured/reflow2_tool_names.json` holds. flo2-core keeps 75 and
+//! reflow2 0.105.0 serves 200 tools, whose names `captured/reflow2_tool_names.json` holds. flo2-core keeps 76 and
 //! serves them build by build. Two things are read here:
 //!
 //! - Every string literal in the crates' own code (comments and test modules left out), for a name among the 200
@@ -1074,7 +1074,7 @@ fn what_is_left_out_until_served_is_put_back_once_it_is() {
     let files = sources();
     for (file, tool) in PENDING {
         assert!(files.contains_key(*file), "{file} is not a source file");
-        assert!(kept.contains(*tool), "`{tool}` is not one of the 75");
+        assert!(kept.contains(*tool), "`{tool}` is not one of the 76");
         assert!(
             !served(tool),
             "`{tool}` is served now: put back reflow2's words naming it in {file}, and take the entry out of \

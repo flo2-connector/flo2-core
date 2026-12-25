@@ -2167,6 +2167,30 @@ pub fn an_age_is_counted_to_today(ours: &mut Value, theirs: &mut Value, today: i
     }
 }
 
+/// `text` with each moment of a clock in it, as `2026-12-25T09:00:00.000000Z`, said alike.
+fn without_moments(text: &str) -> String {
+    const LONG: usize = "2026-12-25T09:00:00.000000Z".len();
+    let is_one = |word: &str| {
+        let shape = |(at, c): (usize, u8)| match at {
+            4 | 7 => c == b'-',
+            10 => c == b'T',
+            13 | 16 => c == b':',
+            19 => c == b'.',
+            26 => c == b'Z',
+            _ => c.is_ascii_digit(),
+        };
+        word.len() >= LONG && word.bytes().take(LONG).enumerate().all(shape)
+    };
+    let words = text.split(' ').map(|word| {
+        let bare = word.trim_start_matches('(');
+        match is_one(bare) {
+            true => word.replace(&bare[..LONG], "<a moment>"),
+            false => word.to_string(),
+        }
+    });
+    words.collect::<Vec<_>>().join(" ")
+}
+
 /// What neither program is held to, taken off both: a design's own id, a clock, a session's counts and its seat, the
 /// size of a finding's words, the hash and the stamp of a file, which say by what it was written, and which of several
 /// hits of one score comes first (interface 15, section 5).
@@ -2198,6 +2222,22 @@ fn neutral(tool: &str, reply: &mut Value) {
         "loop_status" => {
             if reply["session"].is_object() {
                 remove(reply, "session");
+            }
+        }
+        // When a prediction and its result were written, by the program's clock. Which of them are said is compared.
+        "reasoning_report" => {
+            let order = reply.get_mut("prediction_order");
+            for item in order.and_then(Value::as_array_mut).into_iter().flatten() {
+                for name in [
+                    "prediction_stated_at",
+                    "prediction_changed_at",
+                    "result_recorded_at",
+                    "reads",
+                ] {
+                    if let Some(said) = item[name].as_str() {
+                        item[name] = json!(without_moments(said));
+                    }
+                }
             }
         }
         "detect_gaps" => {

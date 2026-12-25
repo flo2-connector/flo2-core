@@ -104,20 +104,6 @@ fn numbers(text: &str) -> (Vec<i64>, String) {
 /// More than the name's two letters, counted in each of the sentences that hold it, can move a count by.
 const LETTERS: i64 = 12;
 
-/// How many letters longer what is said of a design with no reasoning is here, where it says how a step is recorded.
-fn longer_said(open: &tools::assemble::Assembled, asked: &[Value]) -> i64 {
-    let Some(all) = asked.iter().find(|one| one["args"] == json!({})) else {
-        return 0;
-    };
-    let ours = call(open, TOOL, &json!({})).answer.unwrap();
-    let letters = |reply: &Value| {
-        reply["note"]
-            .as_str()
-            .map_or(0, |n| n.chars().count() as i64)
-    };
-    letters(&ours) - letters(&all["says"])
-}
-
 /// In the account a reply gives of its own size, each number that is within `letters` of ours is made ours.
 fn counts_put_aside(ours: &Value, theirs: &mut Value, letters: i64) {
     match (ours, theirs) {
@@ -203,7 +189,6 @@ fn every_page_part_and_refusal_is_reflow2s() {
     let named: BTreeSet<String> = named.collect();
     for (name, export, asked) in designs() {
         let open = imported(&json!(null), &export);
-        let letters = LETTERS + longer_said(&open, &asked);
         for one in &asked {
             compared += 1;
             let at = format!("{name} | {}", one["args"]);
@@ -217,7 +202,7 @@ fn every_page_part_and_refusal_is_reflow2s() {
             let mut theirs = as_given_here(TOOL, &one["says"]);
             if let (Some(a), Some(b)) = (ours.get("budget"), theirs.get_mut("budget")) {
                 held += 1;
-                counts_put_aside(a, b, letters);
+                counts_put_aside(a, b, LETTERS);
             }
             cut_at_the_name(&mut theirs);
             let mut differ = Vec::new();

@@ -96,10 +96,12 @@ pub(super) fn in_our_words(of: &Json) -> Json {
 }
 
 /// Each pair of the list is of words reflow2 answered with, once those before it are put in: one that finds nothing says
-/// nothing.
+/// nothing. What refuses a step written whole is among the answers to its own tool.
 #[test]
 fn every_word_said_otherwise_is_one_reflow2_said() {
-    let mut texts = String::new();
+    let captured_steps =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../tools/tests/captured/steps_written.json");
+    let mut texts = std::fs::read_to_string(captured_steps).unwrap();
     for design in captured() {
         for answer in design["answers"].as_array().unwrap() {
             strings(&answer["says"], &mut texts);

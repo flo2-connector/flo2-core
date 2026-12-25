@@ -22,20 +22,23 @@ use crate::check::ChecksError;
 
 const AS_INTENT: &str = "read as its owner's intent";
 
+/// Whether the record says both that it is wanted and that it is there: a requirement that is a need and no statement of an
+/// argument, a capability, an interface.
+pub(crate) fn says_what_is_wanted(held: &Record) -> bool {
+    match held.record_type.as_str() {
+        record::REQUIREMENT => {
+            says::kind(&held.properties).is_none_or(|k| k.trim().is_empty())
+                && !says::is_taken_as_given(&held.properties)
+        }
+        record::CAPABILITY | record::INTERFACE => true,
+        _ => false,
+    }
+}
+
 impl Reasoning<'_> {
-    /// Whether the record says both that it is wanted and that it is there: a requirement that is a need and no
-    /// statement of an argument, a capability, an interface.
+    /// Whether the record is one that [`says_what_is_wanted`].
     pub(super) fn says_what_is_wanted(&self, id: &str) -> Result<bool, ChecksError> {
-        Ok(self
-            .held(id)?
-            .is_some_and(|r| match r.record_type.as_str() {
-                record::REQUIREMENT => {
-                    says::kind(&r.properties).is_none_or(|k| k.trim().is_empty())
-                        && !says::is_taken_as_given(&r.properties)
-                }
-                record::CAPABILITY | record::INTERFACE => true,
-                _ => false,
-            }))
+        Ok(self.held(id)?.is_some_and(|r| says_what_is_wanted(&r)))
     }
 
     /// How the record reads by its owner's acceptance; `conclusion` is what the step taking it up concludes.

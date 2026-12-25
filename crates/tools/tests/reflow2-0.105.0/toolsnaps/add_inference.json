@@ -1,0 +1,271 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Record an INFERENCE STEP in one call: how premises support one conclusion, and by which rule — `all` (every premise must hold, the AND a decomposition rolls up by), `any` (one is enough) or `k_of_n` with `k` (a quorum). A named rule rides `rule_name`: modus ponens is `all` over P and P → Q. `warrant` says why. reflow2 then CHECKS THAT THE CONCLUSION FOLLOWS, three-valued over each premise's computed truth (a check passing, a decision accepted, a constraint not violated; an Artifact or any other type is unknown, never guessed). A requirement, capability or interface premise reads as its OWNER'S INTENT in a step concluding a Decision (accepted holds, proposed is unknown) and by its DELIVERY in every other step; `as_intent` and `as_delivery` say it per premise. A computed result is a passing check marked `computed` whose `location` names its kept record. A blast radius names each step a changed premise reaches BROKEN or WEAKENED; get_node on the step reads its verdict; detect_gaps reports a status that claims more than its steps support. It checks the FORM, never the content. Refused, with nothing written: a bad rule or `k`, a missing premise or conclusion, and a circle. Several steps concluding a node are alternatives, read as ANY. The same id again revises the step and ADDS the premises given. For a proof: `assumed`, `discharges`, `cases`, `generalizes_over` and `independent_of`. Ask for this to say that a claim follows from other things in the design.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "as_delivery": {
+        "default": null,
+        "description": "Premises this step reads by their DELIVERY, by id: a requirement\ndelivered or met, a capability realized and checked — as every premise\nread before 2026-10-24. Say it on a step concluding a Decision that\nrests on delivery (a release, a go/no-go). Same rules as `as_intent`.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "as_intent": {
+        "default": null,
+        "description": "Premises this step reads as their OWNER'S INTENT, by id: a requirement\n(accepted or met holds, proposed or deferred is unknown, dropped\nfails), a capability (by the needs it SATISFIES) or an interface (by\nthe Decisions that govern it) — \"X is required\", not \"X is built\".\nEach must be an ordinary premise of this step, named in `premises` or\nalready linked; a statement (a `statement_kind`, or taken as given) and\nevery other type read as themselves and are refused here. Unmarked, a\npremise of a step concluding a Decision reads as intent already.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "assumed": {
+        "default": null,
+        "description": "ASSUMPTIONS this step takes up, by id — a reductio's \"suppose the\nprimes are finite\", an induction hypothesis. Each is linked as a\npremise with `role: assumed`: it holds inside the argument whatever its\nown truth, and everything resting on this step holds only under it\nuntil a later step names it in `discharges`. A premise named here and\nin `premises` is assumed.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "cases": {
+        "default": null,
+        "description": "A PROOF BY CASES: the cases' hypotheses, by id, each assumed by the\nbranch that proves the conclusion under it. This step discharges them\n(each must be assumed beneath it, or the call is refused naming what\nis). It holds only when `cases_exhaustive` names the record saying they\ncover every possibility. Overwrites.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "cases_exhaustive": {
+        "default": null,
+        "description": "The record saying the `cases` are EXHAUSTIVE (\"every integer is even or\nodd\"), by id — a person's word (taken as given) or a checker's (a\ncomputed check through its kept record), never reflow2's. Drawn as a\npremise of the step; refused unless it names a node. Overwrites; `\"\"`\nremoves it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "claimed_by": {
+        "default": null,
+        "description": "CLAIMED BY a named party: this step is that party's argument\n(\"OpenAI's natural-language proof\"), not verified here. What rests on\nit reads \"claimed by <party>, unverified\" while nothing establishes\nit; a what-if that drops it reads the claim open again. Omitted:\nnothing is written.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "conclusion": {
+        "description": "The ONE node this step concludes. A node may be concluded by several\nsteps (alternative derivations, read as ANY); a step concludes one.",
+        "type": "string"
+      },
+      "conclusion_form": {
+        "default": null,
+        "description": "THE CONCLUSION IS MADE OF THE PREMISES AS PARTS: `conjunction` (∧I) or\n`biconditional` (↔I). A what-if then reads which part still stands.",
+        "enum": [
+          "conjunction",
+          "biconditional",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "confirmed_at": {
+        "default": null,
+        "description": "WHEN, as an ISO 8601 timestamp. Absent when unconfirmed.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "confirmed_by": {
+        "default": null,
+        "description": "WHO confirmed this step: a contributor id (`who:jane`) or a proof\nchecker's name. Absent means unconfirmed.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "confirmed_how": {
+        "default": null,
+        "description": "HOW: `person` (a named human), `checker` (a proof-checking program), or\nomit for `unconfirmed`. A proof reads PROVEN only when every step is\nconfirmed.",
+        "enum": [
+          "unconfirmed",
+          "person",
+          "checker",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "discharges": {
+        "default": null,
+        "description": "The assumptions this step DISCHARGES, by id: each must be assumed by\nthis step or by a step it rests on, or the call is refused naming what\nis assumed beneath it. Its conclusion then no longer rests on them.\nOverwrites what the step had.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "establishes": {
+        "default": null,
+        "description": "WHAT RELATION THIS LINE ESTABLISHES: `entailment` (⊨, by truth table or\nmodel) or `derivability` (⊢, by deduction). Read back; changes no truth.",
+        "enum": [
+          "entailment",
+          "derivability",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "generalizes_over": {
+        "default": null,
+        "description": "The VARIABLES this step generalizes over, by name (`L`, `n`) — \"for an\narbitrary list L\". Checked: the step does not hold while anything it\nrests on, at any depth, lists the variable in its `fixes`, NOR while an\nundischarged assumption beneath the step names it among its variables\nor fixes (or declares no variables): discharge the hypothesis first,\non this step or one beneath it. Overwrites.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "held_as": {
+        "default": null,
+        "description": "HOW the premises in `assumed` are held, said on each one's link:\n`supposition` (a proof's hypothesis, which a later step must\ndischarge), `principle` (an argument's chosen starting point) or\n`model` (a model's idealization, held on purpose). Only a supposition\nleft undischarged reads NOT AS STATED; a principle or a model is\ncounted as held on purpose, and what rests on it still reads\nconditional on it. Omitted, nothing is said and they read as\nsuppositions. Refused with nothing in `assumed`, and as `principle` or\n`model` for a statement of kind `hypothesis`.",
+        "enum": [
+          "supposition",
+          "principle",
+          "model",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "The step's id — `inf:<slug>` by convention. Calling again with an\nEXISTING step's id revises it: the rule and fields you pass overwrite,\nthe premises you pass are ADDED (remove one with `delete_edge`), and the\nconclusion must be the one it already has.",
+        "type": "string"
+      },
+      "independent_except": {
+        "default": null,
+        "description": "The lemmas the independent lines may share, by id. Overwrites.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "independent_of": {
+        "default": null,
+        "description": "Other STEPS this line is stated independent of (Inference ids), e.g. a\nsecond proof of the same claim. Checked: the lines may share no step\nother than those under the lemmas in `independent_except`. Overwrites.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "k": {
+        "default": null,
+        "description": "For `k_of_n` only: how many premises must hold, 1 ≤ k ≤ the number of\npremises. Refused on any other rule.",
+        "format": "int64",
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "A short handle. Composed from the rule and the conclusion when omitted.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "premises": {
+        "description": "The premises, by id: any records the design holds — requirements,\nchecks, decisions, constraints, findings, other steps. At least one,\nexcept for rule `immediate`, which may name none. A requirement,\ncapability or interface is read as its owner's INTENT in a step that\nconcludes a Decision, and by its DELIVERY in every other step, unless\n`as_intent` or `as_delivery` says otherwise. AN ARTIFACT IS NEVER A\nPREMISE (it carries no truth, so it reads unknown): a source DOCUMENTS\nthe claim it supports, and a COMPUTED RESULT enters as a passing\nVerification marked computed whose kept calculator record (an\nArtifact with its checksum) is named in the check's location, with\nthe result in its findings.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "rule": {
+        "description": "HOW THE PREMISES SUPPORT THE CONCLUSION: `all` (every premise must hold),\n`any` (one is enough) or `k_of_n` (at least `k` must hold). A named rule\nsuch as modus ponens is `all` with `rule_name`. `immediate`: NOT AN\nINFERENCE — the conclusion is grasped directly (an intuition, a\nself-evident or self-verifying grasp); its premises, if any, are what\nit is grasped in.",
+        "enum": [
+          "all",
+          "any",
+          "k_of_n",
+          "immediate"
+        ],
+        "type": "string"
+      },
+      "rule_name": {
+        "default": null,
+        "description": "The rule's own name — `modus ponens`, `induction`, `redundant sensors`.\nA label: the step is checked by `rule`, never by this name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rule_node": {
+        "default": null,
+        "description": "THE NODE THAT STATES THIS STEP'S RULE, by id (\"Rule RAA\", an axiom of\nthe calculus) — a reference of its own, NEVER a premise: the step holds\nonly while that node holds, a what-if on it reaches every step it rules,\nand it is never listed as an uncited premise. Refused when also named in\n`premises`. Overwrites; `\"\"` removes it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "warrant": {
+        "default": null,
+        "description": "WHY these premises support this conclusion, in words a person can\nchallenge. Recorded, never judged.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "rule",
+      "premises",
+      "conclusion"
+    ],
+    "type": "object"
+  },
+  "name": "add_inference",
+  "title": "Add an Inference Step"
+}

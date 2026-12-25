@@ -502,13 +502,29 @@ or a tool), as reflow2 guards it in its graph. Built on 2026-12-09, with `add_de
 - **A read rule that fails** leaves its field out, and the reply names it in `readings_missing`.
 
 Under interface 10's rule 7 the words name no tool flo2-core does not keep or does not serve yet: where reflow2
-says to call `add_contributor`, they say to record the person as a contributor first; the refusal of a step's
-second conclusion no longer names `add_inference` (a failed route's names
-`reasoning_report` again since that tool is served, 2026-12-25); `add_decision`'s
+says to call `add_contributor`, they say to record the person as a contributor first (a failed route's refusal names
+`reasoning_report` and that of a step's second conclusion `add_inference`, both served since 2026-12-25); `add_decision`'s
 landing hint names `ask_question` once it is served; a link type is offered with the served tools that draw it.
 `review_relations` writes a link to another design's record unchecked (K5). What a write newly refutes is asked of
 `checks` by its handler, not here. `add_decision` makes every check before any write; a refused call writes
 nothing, as before.
+
+**A step of a line of reasoning written whole** (`add_inference`, `typed_links::step`, 2026-12-25). One call writes the
+step's record, a link from each premise and the one to what it concludes, or nothing. The rules a link must hold to are
+the ones above, asked of the one place that guards every other route (`typed_links::reasoning`): that a premise closes no
+circle, that a step concludes one record, that a failed route takes no part. This call asks them first, before it writes,
+so that it can refuse in the words of the step and not of the link; the guard at the write stays under it, and it is what
+refuses a circle that only the record named in `cases_exhaustive` closes. What else is refused is the step's own: a rule or
+a `k` that cannot be, a mark on a premise that carries no such reading, an assumption discharged that nothing beneath the
+step took up, and a name that names nothing. Every refusal is reflow2's, and which of two comes first is too.
+
+The same id again revises the step: what the call says overwrites, a premise it names is added, one already there keeps
+what its link says but for what the call says of it, and its made name follows its premises. An empty list or an empty
+reference takes away what stood; a null does too, and a null name puts the made one back. A step written so and the same
+one written with `create_node` and links are the same records (`crates/tools/tests/a_step_written_whole.rs`). One
+difference, by the owner's rule that what is withdrawn counts nowhere: a step an accepted decision has withdrawn took up
+nothing, so it gives another nothing to discharge. What the step then reads is asked of `checks` by the handler, and is
+what `get_node` says of it.
 
 `draw_edges` runs one of reflow2's 30 link helpers for each item, each checked against that helper's own
 arguments, in reflow2's order. The unit puts a mark in the batch first; if any item fails, it goes back to the
@@ -585,7 +601,7 @@ decided:
   reply can say it still stands; sent empty it is taken off. It is not declared by the schema, whose files are reflow2's,
   so `graph` names it as undeclared and keeps it.
 - A finding's `steps` are checked by the handler in `tools` (detailed design 10, S4) against the fourteen kept
-  skills and the 75 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
+  skills and the 76 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
   pointer to `list_skills`, which is not kept (rule 7).
 
 **A statistical test in one block** (`add_verification`'s `hypothesis_block`, since 2026-12-25; from reflow2 0.105.0's

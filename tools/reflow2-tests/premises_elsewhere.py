@@ -229,6 +229,20 @@ def calls():
     asked.append(("a check that fails", "set_verification_status",
                   {"id": "ver:the-taste", "status": "failing", **here}, whole))
     asked.append(("what rested on it", "get_node", {"node_id": "req:the-bread-is-good", **here}, whole))
+    # A step written whole, on what another design holds: one some step rests on already, one none does, one that may not
+    # be read, and one of each beside a premise that fails; then the step as a read gives it.
+    unread = f"xref:{FIELD}:req:the-gate-is-shut"
+    for n, (words, premises) in enumerate((
+        ("on what the mill proves", [proven]),
+        ("on a reference nothing rests on", [unread]),
+        ("on the same, named again", [unread]),
+        ("on what may not be read", [f"xref:{STORE}:req:the-secret-recipe"]),
+        ("on what the mill refutes, and on what it proves", [f"xref:{MILL}:req:refuted", proven]),
+    )):
+        id = "inf:written-1" if n == 2 else f"inf:written-{n}"
+        asked.append((f"a step {words}", "add_inference",
+                      {"id": id, "rule": "all", "premises": premises, "conclusion": "req:unsigned", **here}, whole))
+        asked.append((f"what the step {words} reads", "get_node", {"node_id": id, **here}, whole))
     # A change in the mill is read by the next call on the bakery.
     asked.append(("a check of the mill's that fails", "set_verification_status",
                   {"id": "ver:passing", "status": "failing", "member": MILL}, whole))

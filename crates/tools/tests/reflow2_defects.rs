@@ -5,7 +5,7 @@
 //! Each design was written through reflow2's own tools, its export edited for what reflow2's writes refuse but an
 //! older store or an import holds (a broken reference, a record contradicting itself, an accepted decision with its
 //! approval gone, an acknowledgement), imported into a fresh reflow2 and asked; what that reflow2 then held was
-//! exported again, and is what is imported here (captured/defects.json). `detect_defects` is not one of the 75, so
+//! exported again, and is what is imported here (captured/defects.json). `detect_defects` is not one of the 76, so
 //! the checks are run directly, as `loop_status` and `graph_report` run them.
 //!
 //! reflow2 sends a kind's repair once, at the top, and leaves it off each row whose repair is the same; it is put

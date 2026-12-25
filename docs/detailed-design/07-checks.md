@@ -2007,8 +2007,9 @@ loses its support is unsupported, which is unknown and never false; only what ho
 **Who asks it** (since the fourth step, 2026-12-24). Every reply that says something of a line of reasoning, and
 each asks here, so no two can disagree about a claim:
 
-- `reports/reasoning.rs` is what the handlers of `tools` are handed: `Readings` for `get_node` and a full
-  `scan_nodes` (what a record says, and what the argument for a link reads), and `Watched` for the seven writes that
+- `reports/reasoning.rs` is what the handlers of `tools` are handed: `Readings` for `get_node`, a full
+  `scan_nodes` and `add_inference` (what a record says, what the argument for a link reads, and what the step just
+  written does), and `Watched` for the seven writes that
   say what they turned refuted;
 - `propagate_from` serves what the change does to the reasoning, and `loop_status` what the design's still owes,
   with its lines in `next`;
@@ -2144,8 +2145,10 @@ rule above; a step that rests on it still names it. The report is worked out who
 and a size (`on_checks/reasoning_report.rs`): whole claims, the lists of the whole held to what is left, a claim
 larger than the size as its head and its parts, each reason said once.
 
-**Not here yet**, and no stand-in answers for it: `add_inference`. The map of a proof search is not carried (the
-owner's word).
+The map of a proof search is not carried (the owner's word). A step is written by `kinds`
+([detailed design 6](06-kinds.md), "A step of a line of reasoning written whole"), which holds the
+names of the rules and of the ways an assumption is held; which records carry both an intent and a delivery is said here,
+and handed to it.
 
 **A premise another design holds** (2026-12-25). It reads as it reads there, by a reading the call was handed beside its
 view (`far.rs` of the crate; [detailed design 9](09-hub.md), "A premise another design holds"): it holds, fails or is

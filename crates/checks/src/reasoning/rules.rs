@@ -1,18 +1,14 @@
 //! The three values a claim reads, the rule of a step over the values of its premises, and what a premise is read as.
 //!
 //! Drawn from reflow2 0.105.0's `inference.rs` (`Truth`, `InferenceRule`, `combine`, `ReadsAs`, `HELD_AS`,
-//! `INFERENCE_DEPTH`), with its answers and its words.
+//! `INFERENCE_DEPTH`), with its answers and its words. Which rules and which ways of holding there are is `kinds`', which
+//! refuses the others where a step is written.
+
+use kinds::typed_links::reasoning::{HELD_AS, RULES};
 
 /// How far a chain of steps is followed before the answer is unknown (reflow2's `INFERENCE_DEPTH`). It is unknown past it
 /// whatever was asked first, which is the third named difference of this unit.
 pub(crate) const DEPTH: usize = 64;
-
-/// The rules a step may state, as `Inference.rule` spells them.
-const RULES: [&str; 4] = ["all", "any", "k_of_n", "immediate"];
-
-/// How an assumed premise is held, when its step says so (PREMISE_OF `held_as`). A principle or a model is never
-/// discharged by design: what rests on it reads conditional on it.
-const HELD_AS: [&str; 3] = ["supposition", "principle", "model"];
 
 /// A premise's truth, or a step's verdict: three values, never two.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]

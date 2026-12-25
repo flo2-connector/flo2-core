@@ -204,7 +204,7 @@ impl Compared {
             self.found.join("\n")
         );
         assert_eq!(self.differing, COUNT_WHAT_IS_DROPPED, "named as differing");
-        let counted = [("hub", 163), ("no gateway", 6), ("own machine", 6)];
+        let counted = [("hub", 173), ("no gateway", 6), ("own machine", 6)];
         assert_eq!(
             self.calls,
             BTreeMap::from(counted.map(|(run, n)| (run.to_string(), n)))

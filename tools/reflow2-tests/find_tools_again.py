@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Ask reflow2 0.105.0's `find_tools` the questions of crates/tools/tests/captured/find_tools.json again, once a tool joins
-the kept ones, and write where it stands among them.
+the kept ones, and write where it stands among them and how each answer marks it.
 
     python3 tools/reflow2-tests/find_tools_again.py <the reflow2-mcp 0.105.0 program>
 
@@ -28,9 +28,14 @@ def main():
             return answer["result"]["structuredContent"]["items"]
 
         for case in captured["cases"]:
-            order = [item["tool"] for item in asked(case["query"]) if item["tool"] in kept]
+            items = asked(case["query"])
+            order = [item["tool"] for item in items if item["tool"] in kept]
             assert [tool for tool in order if tool in before] == case["kept_in_order"], case["query"]
             case["kept_in_order"] = order
+            for item in items:
+                marks = {name: item[name] for name in ("also_called", "creates") if name in item}
+                if marks and item["tool"] in kept - before:
+                    case["marks"] = dict(sorted({**case.get("marks", {}), item["tool"]: marks}.items()))
         for tool in sorted(kept - before):
             item = next(item for item in asked(tool) if item["tool"] == tool)
             captured["lines"][tool] = {"summary": item["summary"], "parameters": sorted(item["parameters"])}

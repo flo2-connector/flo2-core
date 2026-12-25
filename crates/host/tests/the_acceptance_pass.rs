@@ -73,8 +73,8 @@ struct Whole {
 }
 
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
-    designs: 1362,
-    calls: 7394,
+    designs: 1455,
+    calls: 8839,
     rows: 63,
     not_met: &[],
     not_named: &[],
@@ -82,8 +82,8 @@ const OVER_INPUT_AND_OUTPUT: Whole = Whole {
 
 /// Without the design asked of a program started for reading only: one program serves every design here, for writing.
 const HOSTED: Whole = Whole {
-    designs: 1361,
-    calls: 7379,
+    designs: 1454,
+    calls: 8824,
     rows: 64,
     not_met: &[
         (
@@ -103,7 +103,7 @@ const HOSTED: Whole = Whole {
 };
 
 /// The edits of the schema's descriptions (`crates/schema/src/said_otherwise.rs`) that no answer meets, by reflow2's words,
-/// and why. Every other one, 98 of the 99, is met on the way in the answers of `describe_schema`.
+/// and why. Every other one, 77 of the 78, is met on the way in the answers of `describe_schema`.
 const IN_NO_ANSWER: &[(&str, &str)] = &[(
     "flow_report reads it as who performs a step of an assembly flow",
     "the note on what a value makes of a link, which neither program gives in any answer",
@@ -141,6 +141,7 @@ const NAMED_IN_NO_ANSWER: &[(&str, &str)] = &[
     ("naming another reflow2 design AND", OF_A_TOOL),
     ("never searched for — reflow2 does no", OF_A_TOOL),
     ("reflow2 never reads the file.", OF_A_TOOL),
+    ("says why. reflow2 then CHECKS", OF_A_TOOL),
     ("the call and reflow2 never gets to say", OF_A_REAL_DESIGN),
 ];
 
