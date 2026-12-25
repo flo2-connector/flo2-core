@@ -10,8 +10,8 @@ It uses no other module.
 Since step 2 of build 6 `skills` holds the sixteen texts, the opening instructions, the pointer and the build's
 check of them; since step 3 `tools` serves them with `get_skill` and `get_instructions`, with the line on each
 served skill in the text a new connection is given; and since step 9 build-gate is served too, with its script
-beside its text. On 2026-12-25 the four skills on arguments and proofs were prepared, which makes twenty; they wait for
-the owner to read them (section 4, S8), and where this document says sixteen it speaks of the day it names.
+beside its text. On 2026-12-25 the four skills on arguments and proofs joined them, which makes twenty
+(section 4, S8), and where this document says sixteen it speaks of the day it names.
 
 It is built on interface 16; on the `skills` entry of the [module list](../modules.md); on the decisions that keep
 fourteen skills (the owner's thirteen of 2026-12-02 and the hub skill, with the three proof and argument skills
@@ -34,7 +34,7 @@ One crate, `skills`, and the texts beside it in the repository:
 
 | Part | Holds | Drawn from |
 |---|---|---|
-| `texts/skills/<name>/SKILL.md` (20) | adopt, brainstorm, capture-intent, capture-session, detect-and-ask, genesis, hub, jot, link-artifacts, optimize, plan-increments, revise-design, root-cause, where-am-i; from 2026-12-18, where-does-it-go and build-gate; and, prepared on 2026-12-25, design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole | reflow2 0.105.0's kit, edited (choice S1); where-does-it-go from reflow2's onboarding and build-gate from its ci-gate, each a proposal the owner read and agreed on 2026-12-18 (S5, S6); the last four each a proposal that waits for the owner (S8) |
+| `texts/skills/<name>/SKILL.md` (20) | adopt, brainstorm, capture-intent, capture-session, detect-and-ask, genesis, hub, jot, link-artifacts, optimize, plan-increments, revise-design, root-cause, where-am-i; from 2026-12-18, where-does-it-go and build-gate; and, from 2026-12-25, design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole | reflow2 0.105.0's kit, edited (choice S1); where-does-it-go from reflow2's onboarding and build-gate from its ci-gate, each a proposal the owner read and agreed on 2026-12-18 (S5, S6); the last four each a proposal that waits for the owner (S8) |
 | build-gate's script, beside its text | the small script build-gate sets up: it starts flo2-core on a new store, imports the committed export and calls flo2-core's tools (S6) | written for flo2-core in step 9 of build 6, in place of reflow2's `reflow2_check.py`: `texts/skills/build-gate/build_gate.py`, Python's standard library only, as built below |
 | `texts/AGENTS.md` | the opening instructions, about 36 KB, in sections | reflow2's `getting-started/AGENTS.md`, edited (S1) |
 | `texts/POINTER.md` | the short file a project with no instruction file is given, served as its own section | reflow2's, edited (S1) |
@@ -117,11 +117,11 @@ Decided by the owner on 2026-12-18, for build 6 of 8. These are his words, not r
 | S6 | Whether a build gate is kept | **build-gate is kept**, a sixteenth skill, with a small script that calls flo2-core directly, in place of reflow2's checker. Its text and script come in step 9 of build 6; its changes were written first as a proposal ([the skill text changes](../skill-text-changes.md), section 6), and the owner read and agreed them on 2026-12-18, with `ci-gate` as a second name ("Yes, both names") |
 | S7 | Which tools a served text may name | The tools listed, which are the tools built: 70 in build 6 (the 66 served before it, and `get_skill`, `get_instructions`, `find_tools` and `mint_seat`), each checked against reflow2 0.105.0's published arguments; `claim_region` and `release_claim` in build 7; `external_dependency` and `upstream_status` in build 8, the full 74. No tool is listed before it works, so the build check of S2 reads the tools served, and a text served in build 6 names none of the four still to come |
 
-Prepared on 2026-12-25, on the owner's word of that day; the texts themselves are **not agreed: they wait for the owner**:
+Decided on 2026-12-25, on the owner's word ("Yes, make the two corrections and merge all four skills"):
 
-| # | Choice | What is put to the owner |
+| # | Choice | Decided |
 |---|---|---|
-| S8 | Whether the four skills on arguments and proofs are served, and in what words | design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole, each reflow2 0.105.0's text with the changes of [the skill text changes](../skill-text-changes.md), section 11. They are built on a branch as they would be served, so that every check of section 8 runs on them, and the branch is merged only once the owner has read them. A text the owner leaves out goes with its folder, its name in `skills::NAMES`, and each pointer to it in the other three, which section 11 lists |
+| S8 | Whether the four skills on arguments and proofs are served, and in what words | **All four are served**: design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole, each reflow2 0.105.0's text with the changes of [the skill text changes](../skill-text-changes.md), section 11. The corrections are two: a principle that is silent on a case has its record, and a claim 64 or more steps above the start of its line reads unproven. A text left out later goes with its folder, its name in `skills::NAMES`, and each pointer to it in the other three, which section 11 lists |
 
 ## 5. Failures
 
@@ -147,7 +147,7 @@ tells a project to run.
 | fourteen `SKILL.md` texts, `AGENTS.md`, `POINTER.md` | copied and edited (S1) |
 | `onboarding` and `ci-gate` | copied and edited as where-does-it-go and build-gate, each a proposal first, agreed on 2026-12-18 (S5, S6) |
 | `tools/reflow2_check.py`, which ci-gate sets up | not carried: build-gate's own small script takes its place (S6) |
-| `design-an-argument`, `design-a-proof`, `design-a-phenomenon` and `work-a-proof-hole` | copied and edited, each a proposal that waits for the owner (S8) |
+| `design-an-argument`, `design-a-proof`, `design-a-phenomenon` and `work-a-proof-hole` | copied and edited (S8) |
 | the other 16 skills | not carried (decided 2026-12-02 and 2026-12-03; 22 until 2026-12-18, 20 until 2026-12-25) |
 | `reflow2.instructions.md` (the terminal route) | not carried (S3) |
 | the lessons and the reply's size, in `get_skill`'s handler | `tools`' (decided 2026-12-03) |
@@ -209,7 +209,7 @@ The first three were made on the owner's word of 2026-12-05.
 
 ## 10. Left for the owner
 
-The four texts of 2026-12-25 (section 4, S8). Of the rest nothing: the owner ruled on 2026-12-05 and took each recommendation:
+Nothing to decide. The owner ruled on 2026-12-05 and took each recommendation:
 
 1. **S1:** texts rewritten to the kept way of doing each step, and only what has none removed; every changed
    sentence put to the owner first: [the skill text changes](../skill-text-changes.md), written and agreed on 2026-12-05 ("go with your recommendations to the 5 questions").

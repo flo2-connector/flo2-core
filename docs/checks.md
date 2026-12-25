@@ -1117,7 +1117,7 @@ to an earlier row.
 
 | # | Finding | What answers it | Status |
 |---|---|---|---|
-| 50 | 35 of the 36 skills name a tool outside the starting set, 106 tools in all | The owner kept fourteen skills, sixteen since 2026-12-18, and the tools they need joined; four more, on arguments and proofs, are prepared since 2026-12-25 and wait for the owner. Interface 10, row 3: each text is edited to name only the 74 | Answered |
+| 50 | 35 of the 36 skills name a tool outside the starting set, 106 tools in all | The owner kept fourteen skills, sixteen since 2026-12-18, and the tools they need joined; four more, on arguments and proofs, since 2026-12-25. Interface 10, row 3: each text is edited to name only the 74 | Answered |
 | 51 | `draw_edges` runs the bodies of 30 typed link tools | The `kinds` unit "typed links and their review". Interface 4, section 7 | Answered |
 | 52 | Without the tool that calls any other, a skill that names an outside tool names something that cannot be called | Interface 10, row 3 | Answered |
 | 53 | The starting tools can create 9 of the 28 record types | `create_node` and `create_nodes`, the added constructors, and `delete_node`, on the owner's word | Answered |
@@ -1156,7 +1156,7 @@ to an earlier row.
 |---|---|---|---|
 | 72 | 1. Are the four whole-design reports brought over as they are, or one check at a time? | One check at a time (the `checks` entry). Interface 6 says how | Answered |
 | 73 | 2. Where do rules that belong to one kind of record live? | Rule 3, the `kinds` entry and interface 4 | Answered |
-| 74 | 3. Which skills are kept? | Fourteen, on the owner's word; sixteen since 2026-12-18, with where-does-it-go and build-gate, whose texts he read and agreed that day; four more, on arguments and proofs, are prepared since 2026-12-25 and wait for the owner | Answered |
+| 74 | 3. Which skills are kept? | Fourteen, on the owner's word; sixteen since 2026-12-18, with where-does-it-go and build-gate, whose texts he read and agreed that day; four more, on arguments and proofs, since 2026-12-25, which he agreed to that day | Answered |
 | 75 | 4. Is creating the other 19 record types in scope? | Yes: a general constructor, the added constructors and a delete tool, on the owner's word | Answered |
 | 76 | 5. Which tests become the acceptance checks? | Section 6 of this document, on the owner's word | Answered |
 | 77 | 6. Which of the steps around a call are part of "each kept tool keeps its behaviour"? | Decided: the receipt, the reply-size limit, the cleaned-text note, one reply shape, hub routing, no guessing of the acting agent, hints kept, lessons on descriptions left out to start, and the notice of removal left until there is something to remove. Decided on 2026-12-03: the usage file is left out, to start (section 7) | Answered |

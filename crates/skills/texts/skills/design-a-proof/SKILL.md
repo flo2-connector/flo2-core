@@ -385,7 +385,10 @@ the statuses exactly:
   what withdrew it.
 - `superseded`: another claim takes its place (`replaces`), or the design it was mirrored from
   withdrew it. It feeds no chain, and a replaced one is no longer published.
-- `unproven`: no line holds for another reason, or a counterexample that holds refutes it.
+- `unproven`: no line holds for another reason, or a counterexample that holds refutes it. A claim
+  64 or more steps above what its line starts from always reads so, its truth `unknown`, however
+  sound the steps are: say that the line is longer than flo2-core reads, never that the proof
+  fails, and read the claims nearer the start for what is shown.
 
 `proof_status` on `get_node` also counts the steps under the claim, and its `counts` says what the
 numbers mean: `total_steps` is the distinct steps under its holding lines, a step two lines share

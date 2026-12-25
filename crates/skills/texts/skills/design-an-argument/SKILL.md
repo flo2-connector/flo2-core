@@ -75,8 +75,8 @@ A position ("the bystander may turn the trolley") is a Requirement (`add_require
 - **A claim grasped directly, not inferred** (an intuition, a self-evident or self-verifying
   grasp) is a step with `rule` `immediate`: it reads "not an inference", may name no premise (any
   premises are what it is grasped in), and an objection can still aim at it.
-- A principle that gives no verdict on a case gets no step. Say so in the case's or the
-  principle's text; there is no record for "silent" yet.
+- A principle that gives no verdict on a case gets no step: the case goes in the principle's
+  `silent_on` (section 2), and the read-back shows it beside the principle.
 
 ## 4. Objections aim at what they attack, and replies answer them
 
@@ -204,8 +204,8 @@ Then run `loop_status` and `detect_gaps`, and say what the argument still owes.
 
 - flo2-core does not establish that a position is right, that a principle is true, that an
   objection is sound or that a source says what it is cited for: it reads the structure only.
-- There is no record yet for a principle that is silent on a case: say it in the record's own
-  words.
+- A principle's `silent_on` is what the person said of it: no check finds a case it is silent on
+  and does not name.
 
 ## When it is run as /design-an-argument
 

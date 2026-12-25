@@ -63,9 +63,9 @@ reflow2's ci-gate. Each was set out in section 6 as a proposal, and the owner re
 Two of the added fields, `unanswered_left_out` and `words_and_answer_stamps`, belong where a text tells how to
 export a design, and only build-gate does; they are read there.
 
-**Added on 2026-12-25: four more skills, prepared, not agreed.** design-an-argument, design-a-proof, design-a-phenomenon
-and work-a-proof-hole are set out in section 11, 57 changes in all. **They wait for the owner**, who has not read them, and
-nothing of them is merged before that.
+**Added on 2026-12-25: four more skills, agreed by the owner that day.** design-an-argument, design-a-proof,
+design-a-phenomenon and work-a-proof-hole are set out in section 11, 60 changes in all, three of them corrections he
+agreed to with the texts.
 
 ## 1. What was read, and how far to trust it
 
@@ -236,9 +236,8 @@ name (brainstorm 199, capture-intent 58) or for the two links named as items of 
 209, capture-intent 59). So 133 of the 169 changes stand, and the texts counted here differ from reflow2 0.105.0's by 250
 changes: the 265 above less these 15.
 
-**Since 2026-12-25, for the four skills on arguments and proofs.** 57 changes, set out in section 11 and counted apart:
-8 in design-an-argument, 12 in design-a-proof, 12 in design-a-phenomenon and 25 in work-a-proof-hole. They are prepared,
-not agreed: they wait for the owner.
+**Since 2026-12-25, for the four skills on arguments and proofs.** 60 changes, set out in section 11 and counted apart:
+10 in design-an-argument, 13 in design-a-proof, 12 in design-a-phenomenon and 25 in work-a-proof-hole.
 
 ## 3. The rules applied
 
@@ -4243,26 +4242,28 @@ line is the text's as it was served before them.
 
 ## 11. The four skills on arguments and proofs, on 2026-12-25
 
-**Prepared, not agreed: they wait for the owner.** design-an-argument, design-a-proof, design-a-phenomenon and
-work-a-proof-hole were left out of the kept skills while no line of reasoning was written or read back here.
-`reasoning_report` and `add_inference` are served since 2026-12-25, so the four are set out here as they would be served,
-each reflow2 0.105.0's text with the changes below and nothing more. They are built on a branch, so that every check of
-the skill texts runs on them, and none of it is merged before the owner has read them
-([interface 16](interfaces/16-the-skill-texts.md), rule 7).
+**Agreed by the owner on 2026-12-25** ("Yes, make the two corrections and merge all four skills"). design-an-argument,
+design-a-proof, design-a-phenomenon and work-a-proof-hole were left out of the kept skills while no line of reasoning
+was written or read back here. `reasoning_report` and `add_inference` are served since 2026-12-25, so the four are set
+out here as they are served, each reflow2 0.105.0's text with the changes below and nothing more. They were built on a
+branch, so that every check of the skill texts ran on them, and merged on the owner's word ([interface
+16](interfaces/16-the-skill-texts.md), rule 7).
 
 The changes follow section 3: a link tool becomes an item of `draw_edges` (rule 1); a tool, an argument or a report
-flo2-core does not serve is replaced by the kept way, or its sentence is taken out (rule 3); the program calls itself by its
-own name (section 7). Each text was then followed step by step on a made-up subject against the program itself, and a
-sentence was mended where the program did not answer as it says; the note beside each such change says so. Nothing was
-improved. The line is the line of reflow2's text.
+flo2-core does not serve is replaced by the kept way, or its sentence is taken out (rule 3); the program calls itself
+by its own name (section 7). Each text was then followed step by step on a made-up subject against the program itself,
+and a sentence was mended where the program did not answer as it says; the note beside each such change says so.
+Nothing else was improved but two things put to the owner with the texts: design-an-argument contradicted itself on a
+principle that is silent on a case, and design-a-proof did not say how far up a line is read. The line is the line of
+reflow2's text.
 
-| Text | Changes | Its own name | A tool, argument or report not served | Mended after the trial |
-|---|---:|---:|---:|---:|
-| design-an-argument | 8 | 3 | 1 | 4 |
-| design-a-proof | 12 | 8 | 4 | 0 |
-| design-a-phenomenon | 12 | 7 | 2 | 3 |
-| work-a-proof-hole | 25 | 4 | 21 | 0 |
-| **All** | **57** | **22** | **28** | **7** |
+| Text | Changes | Its own name | A tool, argument or report not served | Mended after the trial | Corrected on the owner's word |
+|---|---:|---:|---:|---:|---:|
+| design-an-argument | 10 | 3 | 1 | 4 | 2 |
+| design-a-proof | 13 | 8 | 4 | 0 | 1 |
+| design-a-phenomenon | 12 | 7 | 2 | 3 | 0 |
+| work-a-proof-hole | 25 | 4 | 21 | 0 | 0 |
+| **All** | **60** | **22** | **28** | **7** | **3** |
 
 What a reader loses, beside the changes themselves:
 
@@ -4301,6 +4302,18 @@ and as `/design-an-argument`.
 > `find_tools` weighs a word over the descriptions of the tools listed. In the trial "objection" found none, and
 > "position" found only a tool that uses the word of something else; "counterexample" finds `review_relations`,
 > which draws an objection.
+
+**Line 77** · corrected on the owner's word: a silent principle has its record
+
+```diff
+- - A principle that gives no verdict on a case gets no step. Say so in the case's or the
+-   principle's text; there is no record for "silent" yet.
++ - A principle that gives no verdict on a case gets no step: the case goes in the principle's
++   `silent_on` (section 2), and the read-back shows it beside the principle.
+```
+
+> reflow2's text says at line 36 that the case goes in `silent_on`, and here that there is no record for it. The first is
+> right: `add_constraint` takes it, and `reasoning_report` gives it back with the principle.
 
 **Line 101** · mended: a reply counts once it holds
 
@@ -4350,6 +4363,17 @@ and as `/design-an-argument`.
 - - reflow2 does not establish that a position is right, that a principle is true, that an
 + - flo2-core does not establish that a position is right, that a principle is true, that an
 ```
+
+**Line 204** · corrected on the owner's word: a silent principle has its record
+
+```diff
+- - There is no record yet for a principle that is silent on a case: say it in the record's own
+-   words.
++ - A principle's `silent_on` is what the person said of it: no check finds a case it is silent on
++   and does not name.
+```
+
+> As at line 77.
 
 **Line 211** · mended: the words that find a tool
 
@@ -4456,6 +4480,19 @@ A proof recorded step by step and read back. Served under its own name and as `/
 - words of their mathematics rather than reflow2's, what the proof shows and what it does not, using
 + words of their mathematics rather than flo2-core's, what the proof shows and what it does not, using
 ```
+
+**Line 392** · added on the owner's word: how far up a line is read
+
+```diff
+- - `unproven`: no line holds for another reason, or a counterexample that holds refutes it.
++ - `unproven`: no line holds for another reason, or a counterexample that holds refutes it. A claim
++   64 or more steps above what its line starts from always reads so, its truth `unknown`, however
++   sound the steps are: say that the line is longer than flo2-core reads, never that the proof
++   fails, and read the claims nearer the start for what is shown.
+```
+
+> The owner's ruling of 2026-12-24 (interface 10, section 8). In a line of 70 steps the 63rd claim reads `shown`, and the
+> 64th and every one above it `unproven`, with a reason that does not name the depth.
 
 **Line 414** · its own name
 
