@@ -115,6 +115,61 @@ fn with_nothing_handed_in_it_is_unknown_and_says_so() {
     );
 }
 
+/// A write is handed readings of what it names too. Until something rests on the reference it reads as the next call would
+/// read it, which is handed nothing for it; from then on it reads what was handed.
+#[test]
+fn what_a_write_names_counts_once_the_reasoning_rests_on_it() {
+    let reading = |record: &str| {
+        let reading = dam(true).for_another("req:wall-is-sound");
+        (format!("xref:dam:{record}"), reading)
+    };
+    let named = |readings: Vec<(String, FarReading)>| {
+        let of = FarReadings::of(readings);
+        of.naming([WALL.to_string()].into()).beside()
+    };
+    let without_a_step = || {
+        Design::new()
+            .reference(WALL, "dam", "req:wall-is-sound")
+            .with(
+                record::REQUIREMENT,
+                "req:village-is-safe",
+                Properties::new(),
+            )
+    };
+    // Nothing else is read: the next call would reach no other design at all.
+    let alone = || {
+        Design(
+            without_a_step()
+                .0
+                .with_beside(named(vec![reading("req:wall-is-sound")])),
+        )
+    };
+    assert_eq!(alone().truth(WALL), Unknown);
+    assert!(
+        alone()
+            .why(WALL)
+            .starts_with("flo2-core reads another design's truth only")
+    );
+    // Another reference is read: the next call would say which was not.
+    let height = "xref:dam:req:height";
+    let beside = named(vec![reading("req:wall-is-sound"), reading("req:height")]);
+    let with_another = without_a_step().reference(height, "dam", "req:height");
+    let with_another = Design(with_another.0.with_beside(beside));
+    assert_eq!(with_another.truth(height), Holds);
+    assert!(
+        with_another
+            .why(WALL)
+            .starts_with("unreachable: design dam was not read on this call")
+    );
+    // The step is written: it holds, as it does there.
+    let written = alone().step_saying("inf:safe", step(true), &[WALL], "req:village-is-safe");
+    assert_eq!(written.truth(WALL), Holds);
+    assert_eq!(written.status("req:village-is-safe"), "proven");
+    // So does an objection drawn from it.
+    let objected = alone().objects(WALL, "req:village-is-safe");
+    assert_eq!(objected.truth("req:village-is-safe"), Fails);
+}
+
 /// reflow2: `a_far_theorem_shown_there_holds_here_and_the_claim_is_shown` and
 /// `a_far_theorem_proven_there_lets_a_confirmed_line_here_be_proven`.
 #[test]

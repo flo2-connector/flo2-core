@@ -2009,7 +2009,7 @@ each asks here, so no two can disagree about a claim:
 
 - `reports/reasoning.rs` is what the handlers of `tools` are handed: `Readings` for `get_node`, a full
   `scan_nodes` and `add_inference` (what a record says, what the argument for a link reads, and what the step just
-  written does), and `Watched` for the seven writes that
+  written does), and `Watched` for the eight writes that
   say what they turned refuted;
 - `propagate_from` serves what the change does to the reasoning, and `loop_status` what the design's still owes,
   with its lines in `next`;
@@ -2029,9 +2029,17 @@ the design: `get_node` the count of the steps, which is kept, and of a requireme
 reason to exist; a write the contradictions out of what it writes
 (`crates/tools/tests/a_design_without_reasoning.rs`, against what the same calls read before).
 
-**What a write turned refuted.** Seven tools ask before the write and after it, in the write's own transaction
-(`now_refuted`, reflow2's words). Only a contradiction refutes, so a write that draws none, made by a record that
-contradicts nothing, makes no evaluator: it reads its own record's contradictions and stops.
+**What a write says is what the next read says** (the owner's word of 2026-12-25). A reply that says how a record
+reads says what `get_node`, or `reasoning_report` for a claim, says of it in the next call. So a handler asks last,
+once the call has written everything, of the same batch and by the same evaluator, and what the write names of
+another design is read before it ([detailed design 9](09-hub.md)). Two tests hold it: after every write of every
+captured design (`crates/tools/tests/a_reply_is_the_next_read.rs`), and on the program, over its input and output
+and hosted, with the steps that rest on another design's records (`crates/host/tests/a_reply_is_the_next_read.rs`).
+
+**What a write turned refuted.** Eight tools ask before the write and after it, in the write's own transaction
+(`now_refuted`, reflow2's words; `add_inference`, the eighth, is flo2-core's own, by the function `draw_edges`
+uses). Only a contradiction refutes, so a write that draws none, made by a record that contradicts nothing, makes no
+evaluator: it reads its own record's contradictions and stops.
 
 **What it is handed.** `Reasoning::of` takes a view, the results kept with the view where there are any, and a trait
 of the unit's own, `Outside`, for what is known outside the reasoning: whether a record was withdrawn, what delivers
@@ -2205,12 +2213,15 @@ The map of a proof search is not carried (the owner's word). A step is written b
 names of the rules and of the ways an assumption is held; which records carry both an intent and a delivery is said here,
 and handed to it.
 
-**A premise another design holds** (2026-12-25). It reads as it reads there, by a reading the call was handed beside its
-view (`far.rs` of the crate; [detailed design 9](09-hub.md), "A premise another design holds"): it holds, fails or is
-unknown as it does there, a claim that rests on it is no more proven than it is there, and what it holds only under
-there is carried as a citation nobody verified here. A reference no reading was handed for is unknown, with why. The
-unit opens nothing and says which references to read (`checks::far::references`), and what a record of this design reads
-for one in another (`checks::far::read_for_another`).
+**A premise another design holds** (2026-12-25). It reads as it reads there, by a reading the call was handed beside
+its view (`far.rs` of the crate; [detailed design 9](09-hub.md), "A premise another design holds"): it holds, fails
+or is unknown as it does there, a claim that rests on it is no more proven than it is there, and what it holds only
+under there is carried as a citation nobody verified here. A reference no reading was handed for is unknown, with
+why. A write is handed readings of what it names as well (`FarReadings::naming`); one of those counts only where the
+design read, with what the write has done to it, rests on the reference, so that a reading before the write and one
+after it are each what a call of its own would give. The unit opens nothing and says which references to read
+(`checks::far::references`), and what a record of this design reads for one in another
+(`checks::far::read_for_another`).
 
 What rests on such a reading is this call's and no other's, so where a call was handed any, what the paragraph above
 says is kept with the view is kept with the readings instead, by the commit and the name, and goes when they do.

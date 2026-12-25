@@ -1,5 +1,6 @@
 //! `add_inference` beside the ways a step was written before it, and beside what a read says of the step it wrote (interface
-//! 10; detailed design 6). What it answers and refuses, word for word, is reflow2 0.105.0's, and held by the acceptance pass
+//! 10; detailed design 6). What it answers and refuses, word for word, is reflow2 0.105.0's, but that it says what it turned
+//! refuted, and is held by the acceptance pass
 //! on `captured/steps_written.json` (`tools/reflow2-tests/steps_written.py`); the same calls are made here for what a
 //! comparison of replies does not show: that a refused call leaves the design as it was, and that the reading in the reply is
 //! the one `get_node` gives.
@@ -141,30 +142,64 @@ fn a_step_written_whole_leaves_the_records_its_parts_do() {
     assert_eq!(all(&whole), all(&by_parts));
 }
 
-/// reflow2's own silence, kept: a step that makes an objection hold turns the claim it stands against refuted, and the
-/// reply of `add_inference` does not say so, where the seven writes of `now_refuted.rs` do. The claim itself reads so in the
-/// next call.
+/// What stands against `req:claim` by `by`, which the other writes of `now_refuted.rs` say too.
+fn objected(open: &Assembled, by: &str, to: &str) {
+    let link = json!({"edge_type": "CONTRADICTS", "from_type": "Requirement", "from_id": by, "to_type": "Requirement",
+        "to_id": to, "props": {"evidence": "a counterexample"}});
+    ok(open, "create_edge", link);
+}
+
+/// The ids under `now_refuted`, with what each reads and what holds against it.
+fn turned(reply: &Value) -> Vec<(String, String, Value)> {
+    let said = reply["now_refuted"].as_array().into_iter().flatten();
+    let text = |of: &Value| of.as_str().unwrap().to_string();
+    said.map(|one| (text(&one["id"]), text(&one["reads"]), one["by"].clone()))
+        .collect()
+}
+
+/// A step that makes an objection hold turns the claim it stands against refuted, and the reply says so, as the other
+/// writes of `now_refuted.rs` do, where reflow2's is silent (the owner's word of 2026-12-25). One that turns nothing says
+/// nothing, and neither does the same step sent again.
 #[test]
-fn a_step_does_not_say_what_it_turned_refuted_and_the_claim_does() {
+fn a_step_says_which_claim_it_turned_refuted() {
     let open = design(&[
         statement("req:ground", true),
         statement("req:objection", false),
         statement("req:claim", true),
+        statement("req:beside", false),
     ]);
-    ok(
-        &open,
-        "create_edge",
-        json!({"edge_type": "CONTRADICTS", "from_type": "Requirement", "from_id": "req:objection",
-            "to_type": "Requirement", "to_id": "req:claim", "props": {"evidence": "a counterexample"}}),
-    );
-    let step = json!({"id": "inf:s", "rule": "all", "premises": ["req:ground"], "conclusion": "req:objection"});
-    let reply = ok(&open, TOOL, step);
+    objected(&open, "req:objection", "req:claim");
+    let step = |id: &str, to: &str| json!({"id": id, "rule": "all", "premises": ["req:ground"], "conclusion": to});
+    let reply = ok(&open, TOOL, step("inf:beside", "req:beside"));
     assert!(reply.get("now_refuted").is_none(), "{reply:#}");
+    let reply = ok(&open, TOOL, step("inf:s", "req:objection"));
+    let refuted = |by: Value| vec![("req:claim".to_string(), "refuted".to_string(), by)];
+    assert_eq!(
+        turned(&reply),
+        refuted(json!(["req:objection"])),
+        "{reply:#}"
+    );
     let claim = ok(&open, "get_node", json!({"id": "req:claim"}));
     assert_eq!(
         claim["node"]["statement_reading"]["reads"], "refuted",
         "{claim:#}"
     );
+    let again = ok(&open, TOOL, step("inf:s", "req:objection"));
+    assert!(again.get("now_refuted").is_none(), "{again:#}");
+}
+
+/// A step that concludes a claim an objection already holds against turns nothing: the claim read refuted before it.
+#[test]
+fn a_step_to_a_claim_refuted_before_it_says_nothing_of_it() {
+    let open = design(&[
+        statement("req:ground", true),
+        statement("req:objection", true),
+        statement("req:claim", false),
+    ]);
+    objected(&open, "req:objection", "req:claim");
+    let step = json!({"id": "inf:s", "rule": "all", "premises": ["req:ground"], "conclusion": "req:claim"});
+    let reply = ok(&open, TOOL, step);
+    assert!(reply.get("now_refuted").is_none(), "{reply:#}");
 }
 
 /// What writing a step costs on the made-up design of reasoning alone and on the largest of the load's designs, the first
@@ -223,6 +258,22 @@ fn what_writing_a_step_costs() {
             println!(
                 "on {ground}: {:.4} s, the same again {:.4} and {:.4} s; add_requirement before it {of_one_record:.4} s",
                 times[0], times[1], times[2]
+            );
+        }
+        // The dearest to say what it turned refuted of: a step that makes an objection to the last claim hold.
+        for claim in [needs.first(), concluded.last()].into_iter().flatten() {
+            let open = imported(&json!(null), &export);
+            let objection =
+                json!({"id": "req:timed", "name": "Timed", "statement": "It is timed."});
+            ok(&open, "add_requirement", objection);
+            objected(&open, "req:timed", claim);
+            let step = json!({"id": "inf:timed", "rule": "all", "premises": [needs[0]], "conclusion": "req:timed"});
+            let from = std::time::Instant::now();
+            let reply = ok(&open, TOOL, step);
+            println!(
+                "one that refutes {claim}: {:.4} s; {} turned",
+                from.elapsed().as_secs_f64(),
+                turned(&reply).len()
             );
         }
     }

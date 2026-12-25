@@ -744,7 +744,7 @@ designs, made as a client makes them. This replaces the decision of 2026-12-02, 
 restated through the protocol: what those tests ask is among the recorded calls. Built on 2026-12-22 (build 8, step
 7). What the owner accepts from is [one list of every difference](differences-from-reflow2.md).
 
-**The recorded calls.** reflow2 0.105.0's answers to 9,673 calls of the 76 kept tools, 1,475 of them refusals, are
+**The recorded calls.** reflow2 0.105.0's answers to 9,694 calls of the 76 kept tools, 1,475 of them refusals, are
 in `crates/tools/tests/captured/` and `crates/host/tests/captured/`. Every tool has at least 12, and each both
 answers and refuses. They are on made-up designs only. Beside the captures each build made for its tools, this step
 added three:
@@ -761,9 +761,9 @@ added three:
 Step 9 added `key_reads.json`, 114 calls, the key reads (below).
 
 **A statistical test in one block** was added on 2026-12-25, when `add_verification` began to take one:
-`statistical_tests.json`, 382 calls on 27 designs, made by `tools/reflow2-tests/statistical_tests.py`. 20 designs follow
-the tests of reflow2's four files on the block; seven are made up, for each way a block is refused, what a second record
-does to what the first stored, and each thing the level can come from. After every block that is taken, the check and
+`statistical_tests.json`, 403 calls on 28 designs, made by `tools/reflow2-tests/statistical_tests.py`. 20 designs follow
+the tests of reflow2's four files on the block; eight are made up, for each way a block is refused, what a second record
+does to what the first stored, each thing the level can come from, and a level that is withdrawn. After every block that is taken, the check and
 each assumption written for it are read back with their links, so the pass compares what was stored as well as what
 the write said.
 
@@ -789,6 +789,14 @@ whole, where they are reflow2's, but for one that counts the links that say a pa
 2026-12-25: every way of asking for a part, a page or a size, and the refusals, with five orders of a prediction and
 its result; `crates/tools/tests/reasoning_read_back.rs` compares them whole, and `reasoning_read_back.py` makes it.
 
+**What a write says is what the next read says** (2026-12-25, the owner's word). It is held without reflow2: after each
+write whose reply says how a record reads, `get_node`, and `reasoning_report` for a claim, are asked of that record and
+must say the same (`crates/tools/tests/shared/next_read.rs`). `crates/tools/tests/a_reply_is_the_next_read.rs` does so
+on every captured design whose writes say such a thing, and `crates/host/tests/a_reply_is_the_next_read.rs` on the program,
+over its input and output and hosted, with a hub whose steps rest on its other designs. Four faults of reflow2's were
+found so and are not copied; each reply that differs is a row of `answered_otherwise.json`, or is named in
+`reflow2_premises_elsewhere.rs`.
+
 **The answers on a premise another design holds.** `crates/host/tests/captured/premises_elsewhere.json` holds five
 made-up designs and the 185 calls reflow2 0.105.0 answered on them, as the members of a hub, with no gateway, and on
 a person's own machine (2026-12-25; 14 of them of `reasoning_report` and ten of `add_inference`).
@@ -797,9 +805,9 @@ a person's own machine (2026-12-25; 14 of them of `reasoning_report` and ten of 
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 
 **The pass.** `crates/host/tests/the_acceptance_pass.rs` makes the calls on the program itself and sets the two
-answers side by side: 8,839 calls on 1,455 designs over its input and output, and 8,824 on 1,454 hosted over HTTP
+answers side by side: 8,860 calls on 1,456 designs over its input and output, and 8,845 on 1,455 hosted over HTTP
 behind a stand-in for the trusted gateway. Each design is set up by importing the document reflow2 answered on.
-Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 977
+Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 978
 answers that differ are kept and compared there (`served_for_others.json`). The calls on a hub and on designs that
 pin others are made on the program by `reflow2_hub.rs`, `reflow2_hub_walk.rs`,
 `reflow2_premises_elsewhere.rs` and `reflow2_local_pins.rs`. 99 calls,
@@ -1110,7 +1118,7 @@ to an earlier row.
 | # | Finding | What answers it | Status |
 |---|---|---|---|
 | 47 | A plain read computes verdicts | Rule 3. Interface 4, row 2: only the read rules of that record's type run. A verdict about a line of reasoning is worked out by one unit of `checks`, which the handler of the read asks and `kinds` does not (since 2026-12-24); a record that takes part in none costs the question whether it does | Answered |
-| 48 | Drawing a link watches for refutations | Interface 4, row 3. The watch is asked by the handlers of the seven writes that can turn a claim refuted, of the unit of `checks` that reads a line of reasoning, and a write that no contradiction meets does not read the reasoning (since 2026-12-24) | Answered |
+| 48 | Drawing a link watches for refutations | Interface 4, row 3. The watch is asked by the handlers of the eight writes that can turn a claim refuted, of the unit of `checks` that reads a line of reasoning, and a write that no contradiction meets does not read the reasoning (since 2026-12-24) | Answered |
 | 49 | The plainest write is still wide | Rule 3. The `kinds` entry. Interface 4, row 1. Interface 9, row 3. A write also works out what it leaves unanswered and which open increment it touches, in reads that are bounded and do not grow with the design (`crates/host/tests/reads_do_not_grow.rs`) | Answered |
 
 ### Section 6: the skills and the starting tools

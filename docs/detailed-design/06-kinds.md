@@ -617,15 +617,18 @@ both there too, so a block that is taken is one that reads; `verification/record
   and the check DEPENDS_ON it, so that an objection can attack it.
 - The Constraint the record names for its level (`alpha.source.design_node`) CONSTRAINS the check. A link that is there
   is kept with its share. One that is not is drawn, with the level the test was run at as its share when the Constraint
-  has a `limit`. With no such Constraint nothing is drawn, and the reply says why (`alpha_note`).
+  has a `limit`. With no such Constraint nothing is drawn, and the reply says why (`alpha_note`). One an accepted
+  decision has withdrawn is linked all the same, since the record names it and the withdrawal may be taken back; the
+  reply then says no share is spent and names the decision (`alpha_note`), as every read counts nothing of it.
 - The first record takes the lock of the criteria (`criteria_at_data`): the date the call gave, the test's own criteria,
   and the deciding fields of what the level comes from, of what the check verifies and of the decisions that govern it.
 - A second record of the same check replaces the block, writes its assumptions over those of the same number, and lets go
   of the ones the first had more of: they stay in the design, and the check no longer rests on them. The first lock
   stands, so a criterion changed since is reported and is not hidden by recording the test again.
-- The reply's `hypothesis_test_recorded` says what was written and, in `reads`, what the check reads then. The unit asks
-  that of its caller, since no unit here evaluates a line of reasoning. As in reflow2 it is asked before a null in the
-  same call takes a field off the check.
+- The reply's `hypothesis_test_recorded` says what was written and, in `reads`, what the check reads then. The unit
+  asks that of its caller, since no unit here evaluates a line of reasoning. It is asked last, after a null in the
+  same call has taken a field off the check, so that it is what the next read says (the owner's word of 2026-12-25;
+  reflow2 asks before).
 
 ### Marking a file or a check as having answered
 
@@ -899,7 +902,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | nothing: reflow2's `plan_epoch` takes no steps (added 2026-12-16) | `epoch/plan.rs` is flo2-core's own. It writes through two bodies that are reflow2's, `schedule_for`'s and `depends_on`'s, as the typed links unit carries them |
 | `measure.rs` (a file's checksum from disk) | not carried, to start (K6) |
 | the far design's export, read for a link to another design | not carried (K5) |
-| the refutation watch and `now_refuted` | the handlers of the seven writes ask `checks` for it since 2026-12-24 ([detailed design 7](07-checks.md), "How a line of reasoning reads") |
+| the refutation watch and `now_refuted` | the handlers of the writes ask `checks` for it since 2026-12-24, eight of them since `add_inference` does (2026-12-25) ([detailed design 7](07-checks.md), "How a line of reasoning reads") |
 | `hypothesis.rs`: the record of a statistical test, its lock, and writing both | the check unit (`verification/hypothesis_test.rs`, `verification/record_test.rs`), since 2026-12-25; what a test reads is in `checks` |
 | the search-round number | not carried (decided 2026-12-03; K7) |
 | the usage file read for the cue blocks | not here: the hints table is `callpath`'s (decided 2026-12-03) |

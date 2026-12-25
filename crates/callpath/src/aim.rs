@@ -32,7 +32,8 @@ use hub::aim::{
 };
 use hub::clock::Clock;
 use hub::far::{
-    FarEnds, Until, far_ends_of_a_call, known, read_for_one_held, read_for_the_one_here,
+    FarEnds, NamedElsewhere, Until, far_ends_of_a_call, far_ends_of_a_write, known,
+    read_for_one_held, read_for_the_one_here,
 };
 use hub::finder::{Held, Members, NotFound};
 use hub::pins::{MOST_READ, NotSearched, Pinned, Pins};
@@ -310,10 +311,13 @@ impl Program {
             (_, Err(refused)) => return *refused,
         };
         match to {
-            To::Here => self.run_on(design, here(design, call, facts)?, facts, trace),
+            To::Here => {
+                let call = here(design, call, facts, trace)?;
+                self.run_on(design, call, facts, trace)
+            }
             To::HubNotServed(why) => {
                 let note = hub::aim::alone(&design.id(), why);
-                let call = here(design, call, facts)?;
+                let call = here(design, call, facts, trace)?;
                 noted(self.run_on(design, call, facts, trace), &note)
             }
             To::Noted(note) => noted(self.run_on(design, call, facts, trace), &note),
@@ -326,8 +330,8 @@ impl Program {
             }
             To::EveryPin(pins) => self.on_every_pin(design, &call, facts, trace, &pins),
             To::Hub(note) => {
-                let mut far = far_ends_of_a_call(&*facts.finder);
                 let mut call = call;
+                let mut far = far_ends(&mut call, &design.id(), facts, trace);
                 call.beside = rests_on(&mut far, design, &call, &unhurried(&facts.stop))
                     .map_err(|why| not_found(&design.id(), &why))?;
                 if let Some(mut walks) = walks(tool, facts, self.clock(&call, None)) {
@@ -341,7 +345,8 @@ impl Program {
                 })
             }
             To::Member { id, passed } => {
-                let mut far = far_ends_of_a_call(&*facts.finder);
+                let mut call = call;
+                let mut far = far_ends(&mut call, &id, facts, trace);
                 let mut walks = walks(tool, facts, self.clock(&call, None));
                 // Held while the call runs on it, and while the ids of its reply are marked.
                 let until = unhurried(&facts.stop);
@@ -672,9 +677,26 @@ fn rests_on(
     read_for_the_one_here(far, &design.id(), design, until)
 }
 
+/// What the design `on` rests on elsewhere, not read yet; for a write that may reach other designs, with what it names
+/// there, since its reply says what a claim reads once it is made.
+fn far_ends<'a>(
+    call: &mut Checked,
+    on: &str,
+    facts: &'a CallFacts,
+    trace: &mut Trace,
+) -> FarEnds<'a, OpenDesign> {
+    if !call.writes_what_it_names() || facts.finder.may_read(on).is_none() {
+        return far_ends_of_a_call(&*facts.finder);
+    }
+    let named = call
+        .args
+        .walk(4, trace, |args| NamedElsewhere::in_arguments(args));
+    far_ends_of_a_write(&*facts.finder, named)
+}
+
 /// The call as it runs on the design it came to and on no other.
-fn here(design: &OpenDesign, mut call: Checked, facts: &CallFacts) -> Prepared {
-    let mut far = far_ends_of_a_call(&*facts.finder);
+fn here(design: &OpenDesign, mut call: Checked, facts: &CallFacts, trace: &mut Trace) -> Prepared {
+    let mut far = far_ends(&mut call, &design.id(), facts, trace);
     call.beside = rests_on(&mut far, design, &call, &unhurried(&facts.stop))
         .map_err(|why| not_found(&design.id(), &why))?;
     Ok(call)

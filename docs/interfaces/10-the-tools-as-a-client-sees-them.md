@@ -342,6 +342,10 @@ Section 9 says which the owner has settled so far.
 | A step an accepted decision has withdrawn reads as one that fails, and a withdrawn objection is listed as answered | a withdrawn step concludes, takes up and discharges nothing (so `add_inference` refuses to discharge what only a withdrawn step took up), and a withdrawn objection, reply or ruling is neither counted nor listed. A withdrawn premise fails its step in both (2026-12-24, with the evaluator) | the owner's word of 2026-12-23: what is withdrawn counts in no report |
 | A claim more than 64 steps above its ground reads unknown when it is asked alone, and holds when a claim nearer the ground was read before it: a reading kept at one depth answers an ask at another | it always reads unknown, whatever was asked first, in every reply | the owner's word of 2026-12-24: one question has one answer |
 | `awaiting_word` says of a requirement that a step of reasoning delivers "satisfied by <the step>, realized with a passing check", which a step never is | it says the step and how its premises stand by its rule: "concluded by <the step>, every premise of which holds", or how many of them do where the rule needs fewer, or that it was grasped immediately (2026-12-24, with the evaluator) | a reply says only what is so |
+| `add_verification` with a statistical test and a `null` beside it says, in `hypothesis_test_recorded`'s `reads`, what the check read before the `null` took the field away, so it can say `supported` where the next read says unknown | `reads` is worked out last, of the check as the call leaves it, and is what `get_node` says of it in the next call (`test_reading.why`) (2026-12-25) | the owner's word of 2026-12-25: a write's reply matches the next read |
+| A statistical test whose record names a level an accepted decision has withdrawn is answered as spending it: `alpha_spent` with the Constraint and the test's share, as for one in force, and `get_node` says the same in `test_reading` | `alpha_spent` is left out of both, and the write's `alpha_note` says that the Constraint is withdrawn, by which decisions, that it counts for nothing, and that its CONSTRAINS link to the test was drawn, or was there already and is kept. The link is drawn as the call asked, since the record of the test names the Constraint, and what is withdrawn counts nowhere whether a link names it or not; it counts again when the withdrawal is taken back, with nothing written anew (2026-12-25) | the owner's word of 2026-12-25: a write's reply matches the next read |
+| A write that is the first to rest a claim on a record of another design says that the record was not reached, and the next read reads it: `add_inference` of its step, and `create_edge`, `create_edges`, `draw_edges`, `review_relations` and `add_decision` of what they turned refuted | what the arguments of a write name in another design is read before the write, as what the design rested on already is ([interface 8](08-find-a-design-by-its-id.md), section 3), so the reply says what the next read says. A record that cannot be read, because its design is not served or the caller may not read it, is unknown in the words of the next read (2026-12-25) | the owner's word of 2026-12-25: a write's reply matches the next read |
+| `add_inference` does not say which claims its step turned refuted; reflow2's other writes of a line of reasoning do | it says it in `now_refuted`, by the function `draw_edges` uses: a claim or a step the call names, or that one it names objects to, that reads refuted, defeated or conceded after the call and did not before it. A step that turns none leaves the field out (2026-12-25) | the owner's word of 2026-12-25: a write's reply matches the next read |
 
 ## 9. Decided by the owner, and not decided
 
@@ -379,17 +383,18 @@ Decided on 2026-12-03:
   reaches an agent only when it asks about that tool. Of the about 11 reflow2 tests on lessons, those that look
   at the tool list stay named differences and the others are restated; which is which is read when they are
   brought over.
-- **A line of reasoning is read by reflow2's rules** (since 2026-12-24; from 2026-12-03 until then it was stored
-  and not evaluated, and a read said so). `get_node` and a full `scan_nodes` carry what a record says of its part in
-  one; seven writes name what they turned refuted (`now_refuted`); `propagate_from`, `loop_status`, `detect_gaps`,
-  `graph_report` and `closure_report` read it as [the reasoning rules](../reasoning-rules.md) say. Since 2026-12-25 a
-  premise that stands for a record of another design reads as it reads there, where the call may read that design, and is
-  unknown with the reason where it may not ([interface 8](08-find-a-design-by-its-id.md), section 3).
+- **A line of reasoning is read by reflow2's rules** (since 2026-12-24; from 2026-12-03 until then it was stored and
+  not evaluated, and a read said so). `get_node` and a full `scan_nodes` carry what a record says of its part in
+  one; eight writes name what they turned refuted (`now_refuted`); `propagate_from`, `loop_status`, `detect_gaps`,
+  `graph_report` and `closure_report` read it as [the reasoning rules](../reasoning-rules.md) say. Since 2026-12-25
+  a premise that stands for a record of another design reads as it reads there, where the call may read that design,
+  and is unknown with the reason where it may not ([interface 8](08-find-a-design-by-its-id.md), section 3).
   `add_verification` records a statistical test sent in one block, its `hypothesis_block`, and says what the check
   then reads (`hypothesis_test_recorded`). And `reasoning_report` reads a whole line of it back: each claim with its
   steps, its objections and its failed routes, what is owed, and a page at a time in the order of the argument.
   `add_inference` writes a step whole: its record, a link from each premise and the one to what it concludes, or
-  nothing, and its reply says what the step then reads.
+  nothing, and its reply says what the step then reads. What a write says of how a record reads is what the next
+  read says of it (section 8; the owner's word of 2026-12-25).
 - **The usage file is left out, to start.** Its reader, `usage_report`, is not one of the 76, and about 8 reflow2
   tests become named differences. reflow2 reads the file's tail on every write to hold back end-of-batch hints it
   has already offered this caller. Here that memory is kept in the running program, for each design and each
@@ -573,8 +578,8 @@ For step 4.
   the 74, build 7, step 6, 72, and the 74 since build 8, step 2 (the owner's word of 2026-12-18; the bullets on
   those steps, below).
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
-  differences this document names. Built with step 7 of build 8, on 2026-12-22: 8,839 calls that reflow2 0.105.0
-  answered, of all 76 tools, are made on the program over its input and output and 8,824 of them hosted over HTTP
+  differences this document names. Built with step 7 of build 8, on 2026-12-22, and grown since: 8,860 calls that reflow2 0.105.0
+  answered, of all 76 tools, are made on the program over its input and output and 8,845 of them hosted over HTTP
   (`crates/host/tests/the_acceptance_pass.rs`), and what may differ is read from one place,
   `crates/tools/tests/shared/as_here.rs`, whose every entry names its row here or the document that decided it and
   is met by a call. Every row of section 8 is on [the owner's list](../differences-from-reflow2.md)

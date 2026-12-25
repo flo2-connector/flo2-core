@@ -1,7 +1,8 @@
 //! What a write turned refuted, on the reply of the seven tools that say it, and what asking costs (interface 10; detailed
 //! design 7, section 3, "How a line of reasoning reads"). reflow2 0.105.0's own words are held by the captured replies
 //! (`reflow2s_own_tests.json`, for four of the seven); here each of the seven says it, none says it of what did not turn,
-//! and a write that no contradiction meets reads no more on a long line of reasoning than on a short one.
+//! and a write that no contradiction meets reads no more on a long line of reasoning than on a short one. The eighth,
+//! `add_inference`, says it since 2026-12-25 and is held by `a_step_written_whole.rs`.
 
 use serde_json::{Value, json};
 use tools::assemble::Assembled;

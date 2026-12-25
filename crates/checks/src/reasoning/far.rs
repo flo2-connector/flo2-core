@@ -17,7 +17,7 @@ use super::reading::Read;
 use super::rules::Truth;
 use super::words::ours;
 use crate::check::ChecksError;
-use crate::far::{FarReading, FarState, handed};
+use crate::far::{FarReading, FarState, Handed, handed, handed_for};
 
 impl Reasoning<'_> {
     /// What a record that stands for one in another design reads; none for any other.
@@ -34,24 +34,22 @@ impl Reasoning<'_> {
         let Some((design, record)) = kinds::typed_links::reference_target(self.view, id)? else {
             return Ok(None);
         };
-        let Some(readings) = handed(self.view) else {
-            let why = ours!(no_other_design_is_reached).to_string();
-            return Ok(Some(FarReading::unreachable(&design, &record, why)));
-        };
-        Ok(Some(readings.get(id).cloned().unwrap_or_else(|| {
-            let why = format!(
+        let why = match handed_for(self.view, id)? {
+            Handed::Read(reading) => return Ok(Some(reading.clone())),
+            Handed::NotRead => format!(
                 "unreachable: design {design} was not read on this call, so {record} there is unknown here, never \
                  read as holding"
-            );
-            FarReading::unreachable(&design, &record, why)
-        })))
+            ),
+            Handed::Nothing => ours!(no_other_design_is_reached).to_string(),
+        };
+        Ok(Some(FarReading::unreachable(&design, &record, why)))
     }
 
     /// Whether the premise stands for a record of another design that is not proven there, so that no line resting on it is
     /// proven here.
     pub(super) fn is_unproven_elsewhere(&self, premise: &str) -> bool {
         handed(self.view)
-            .and_then(|readings| readings.get(premise))
+            .and_then(|readings| readings.of_a_premise(premise))
             .is_some_and(FarReading::leaves_unproven)
     }
 

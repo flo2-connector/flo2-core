@@ -1036,6 +1036,12 @@ impl Checked {
         &self.tool.entry.name
     }
 
+    /// Whether its arguments are what a write writes. An import's are a whole document, and its reply says of no claim how
+    /// it reads.
+    pub(crate) fn writes_what_it_names(&self) -> bool {
+        self.tool.access() == Access::Writes && !matches!(self.tool.handler, Handler::Imports(_))
+    }
+
     /// When the call arrived.
     pub(crate) fn arrived(&self) -> std::time::Instant {
         self.session.arrived

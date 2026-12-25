@@ -243,7 +243,10 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
         Err(answer) => return answer,
     };
     let unfit: Vec<Option<String>> = args.edges.iter().map(|item| unfit(given, item)).collect();
-    let arguments = args.edges.iter().map(|item| &item.arguments);
+    let arguments = args
+        .edges
+        .iter()
+        .filter_map(|item| item.arguments.as_object());
     let watched = match now_refuted::watch_links(batch, arguments) {
         Ok(watched) => watched,
         Err(answer) => return answer,

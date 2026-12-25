@@ -232,6 +232,18 @@ c("which the check rests on", "create_edge", edge_type="DEPENDS_ON", from_id="ve
 c.block("the data come", **RUN, location="beans.calc.json")
 c("the third is let go", "get_node", id="con:beds-assumption-3", include_edges={"limit": 100})
 
+c = Made("a level that is withdrawn")
+c.bed()
+c("who decides", "create_node", node_type="Contributor", id="who:ann", props={"name": "Ann", "kind": "person"})
+c("it is given up", "add_decision", id="dec:no-level", name="No level for the beds",
+  decision="No level is agreed for the beds.")
+c("which withdraws it", "create_edge", edge_type="OBSOLETES", from_id="dec:no-level", to_id="con:level")
+c("and is accepted", "set_decision_status", id="dec:no-level", status="accepted", approver="who:ann")
+c.block("the data come", **RUN, location="beans.calc.json")
+c.block("the same again", **RUN, location="beans.calc.json")
+c("the withdrawal is taken back", "set_decision_status", id="dec:no-level", status="rejected", approver="who:ann")
+c.block("the same once more", **RUN, location="beans.calc.json")
+
 
 # --- asking -----------------------------------------------------------------------------------------------------------
 

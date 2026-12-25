@@ -194,13 +194,18 @@ does, in its words.
 - **Where.** Behind a trusted gateway alone, by the list of designs it says the caller may read, at a hub's address or
   any other design's. On a person's own machine, and where no gateway is trusted, no other design is reached and the
   reference says so.
+- **A write that names a record elsewhere** has it read too, though nothing rested on it before (the owner's word of
+  2026-12-25; reflow2 reads only what the design rested on before the call). What it names is any text in its
+  arguments that is the id of a reference, and any `other_design` with its `other_id`. The reading counts from the
+  moment the design as the write leaves it rests on the reference, so the reply says what the next read says. A read
+  names nothing so, since it changes nothing, and an import does not, whose reply says of no claim how it reads.
 - **One step away.** A design read for another is handed no readings of its own: what it rests on elsewhere is unknown
   there. So two designs that rest on each other are each read once, and it ends. In a change's spread carried on, what an
   entered design rests on is read with the readings of the design the walk set out from, as in reflow2.
-- **What it costs.** A design whose reasoning rests on no other asks for none. Otherwise each other design is found once
-  for a design the call runs on, and each record read once, however often the reply is made again for its size. Nothing
-  is read for the five tools whose replies say nothing of any reasoning: `describe_schema`, `find_tools`,
-  `get_instructions`, `get_skill` and `search_design`.
+- **What it costs.** A design whose reasoning rests on no other asks for none, unless a write on it names one.
+  Otherwise each other design is found once for a design the call runs on, and each record read once, however often
+  the reply is made again for its size. Nothing is read for the five tools whose replies say nothing of any
+  reasoning: `describe_schema`, `find_tools`, `get_instructions`, `get_skill` and `search_design`.
 - **One design is held at a time** (choice H3): the one the call runs on is let go while the others are read, unless it is
   the one the call came to, which `host` holds.
 - **No clock of its own.** A call to every design, and a walk carried on, have the clock of rule 5, and a design whose
@@ -625,7 +630,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | What a call is told where there is no hub, and where one is not served (section 6) | `hub::aim::no_hub`, `hub::aim::hub_not_served`, `hub::aim::alone` |
 | The marks on a member's reply, and the notes on it (section 3) | `hub::together::Its`, `hub::together::Its::new`, `hub::together::Its::mark`, `hub::together::Its::mark_words`, `hub::together::ran_on`, `hub::together::read_from_its_export`, `hub::together::held_to` |
 | The replies of every design put together (section 3), and what a search through a hub says of `tracked_designs` | `hub::together::Answers`, `hub::together::Answers::new`, `hub::together::Answers::answered`, `hub::together::Answers::not_reached`, `hub::together::Answers::by_design`, `hub::together::Answers::merged_search`, `hub::together::Answers::over_pins`, `hub::together::Answers::search_sentence`, `hub::together::Part`, `hub::together::TRACKED_DESIGNS` |
-| What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
+| What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what a write names of other designs; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::NamedElsewhere`, `hub::far::NamedElsewhere::in_arguments`, `hub::far::far_ends_of_a_write`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
 | `upstream_status`: what it answers, its findings, how each pinned design stands to this one, and what the pass had no room for (section 5) | `hub::pins::upstream_status`, `hub::pins::UpstreamReport`, `hub::pins::UpstreamFinding`, `hub::pins::MemberRelation`, `hub::pins::NotRead` |
@@ -658,7 +663,9 @@ hub::clock::Clock::start(arrived: Instant, asked_ms: Option<u64>) -> Self
 hub::far::AnswersForOthers::read_for_another(&self, view: &View, records: &[String]) -> Result<Vec<FarReading>, ChecksError>
 hub::far::AnswersForOthers::references(&self, view: &View) -> Result<Arc<Vec<Reference>>, ChecksError>
 hub::far::AnswersForOthers::view(&self) -> View
+hub::far::NamedElsewhere::in_arguments(args: &Map<String, Value>) -> Self
 hub::far::far_ends_of_a_call<D>(finder: &dyn Finder<D>) -> FarEnds<'_, D>
+hub::far::far_ends_of_a_write<D>(finder: &dyn Finder<D>, named: NamedElsewhere) -> FarEnds<'_, D>
 hub::far::known<D: AnswersForOthers>(far: &FarEnds<'_, D>, id: &str) -> Option<Beside>
 hub::far::read_for_one_held<D: AnswersForOthers>(far: &mut FarEnds<'_, D>, id: &str, held: Box<dyn Held<D>>, until: &Until) -> Result<Box<dyn Held<D>>, NotFound>
 hub::far::read_for_the_one_here<D: AnswersForOthers>(far: &mut FarEnds<'_, D>, id: &str, design: &D, until: &Until) -> Result<Option<Beside>, NotFound>

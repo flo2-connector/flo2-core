@@ -1320,6 +1320,138 @@
       ],
       "why": "one component of the design is withdrawn by an accepted decision: it is in no count of components, and it couples nothing, so the pair it was in asks for no contract",
       "where": "section 8: Whatever other type an accepted decision has withdrawn"
+    },
+    {
+      "capture": "statistical_tests",
+      "design": "with a null beside it",
+      "label": "its place is null",
+      "answers": [
+        {
+          "at": "/hypothesis_test_recorded/reads",
+          "is": "asserted, not passing: the check was made by computation and is set passing with no kept record behind it. Name its record — an Artifact with a checksum that DOCUMENTS the check, that the check PRODUCES, or that its `location` names"
+        }
+      ],
+      "why": "the call takes away the place of the test's kept record, and what the test reads is said of it as the call leaves it, as the next read does",
+      "where": "section 8: `add_verification` with a statistical test and"
+    },
+    {
+      "capture": "statistical_tests",
+      "design": "a level that is withdrawn",
+      "label": "the data come",
+      "answers": [
+        {
+          "at": "/hypothesis_test_recorded/alpha_spent",
+          "is": null
+        },
+        {
+          "at": "/hypothesis_test_recorded/alpha_note",
+          "is": "the record names con:level for α, which is withdrawn (by dec:no-level), so it counts for nothing and this test spends nothing of it. Its CONSTRAINS link to the test was drawn, as the record names it, and counts again if the withdrawal is taken back"
+        }
+      ],
+      "why": "an accepted decision has withdrawn the level the test names, so the test spends nothing of it, and the reply says so",
+      "where": "section 8: A statistical test whose record names"
+    },
+    {
+      "capture": "statistical_tests",
+      "design": "a level that is withdrawn",
+      "label": "the data come: read back ver:beds",
+      "answers": [
+        {
+          "at": "/node/test_reading/alpha_spent",
+          "is": null
+        }
+      ],
+      "why": "an accepted decision has withdrawn the level the test names, so the test spends nothing of it",
+      "where": "section 8: A statistical test whose record names"
+    },
+    {
+      "capture": "statistical_tests",
+      "design": "a level that is withdrawn",
+      "label": "the same again",
+      "answers": [
+        {
+          "at": "/hypothesis_test_recorded/alpha_spent",
+          "is": null
+        },
+        {
+          "at": "/hypothesis_test_recorded/alpha_note",
+          "is": "the record names con:level for α, which is withdrawn (by dec:no-level), so it counts for nothing and this test spends nothing of it. Its CONSTRAINS link to the test was there already and is kept, as the record names it, and counts again if the withdrawal is taken back"
+        }
+      ],
+      "why": "an accepted decision has withdrawn the level the test names, so the test spends nothing of it, and the reply says so",
+      "where": "section 8: A statistical test whose record names"
+    },
+    {
+      "capture": "statistical_tests",
+      "design": "a level that is withdrawn",
+      "label": "the same again: read back ver:beds",
+      "answers": [
+        {
+          "at": "/node/test_reading/alpha_spent",
+          "is": null
+        }
+      ],
+      "why": "an accepted decision has withdrawn the level the test names, so the test spends nothing of it",
+      "where": "section 8: A statistical test whose record names"
+    },
+    {
+      "capture": "steps_written",
+      "design": "a step that turns a claim refuted",
+      "label": "the objection is shown",
+      "answers": [
+        {
+          "at": "/now_refuted",
+          "is": [
+            {
+              "by": [
+                "req:not-sound"
+              ],
+              "id": "req:sound",
+              "keep_as_dispute": "If req:sound and req:not-sound are rival positions in an open dispute rather than a refutation, draw a CONTRADICTS back from req:sound to req:not-sound as well: both then read contested and neither refuted. Or keep both under a Decision the owner sets `contested`.",
+              "reads": "refuted",
+              "why": "refuted by req:not-sound, which holds"
+            }
+          ]
+        }
+      ],
+      "why": "the step makes an objection hold, and the reply names the claim it turned refuted",
+      "where": "section 8: `add_inference` does not say"
+    },
+    {
+      "capture": "steps_written",
+      "design": "a step that turns a claim refuted",
+      "label": "and one to the step itself",
+      "answers": [
+        {
+          "at": "/now_refuted",
+          "is": [
+            {
+              "by": [
+                "req:sour"
+              ],
+              "id": "inf:for",
+              "reads": "defeated",
+              "why": "defeated by req:sour, which holds: an objection to this step itself (its warrant or rule), not to a premise or the conclusion, and nothing answers it, so the step supports nothing; its conclusion is left unsupported by it, never refuted"
+            }
+          ]
+        }
+      ],
+      "why": "the step makes an objection to another step hold, and the reply names the step it turned defeated",
+      "where": "section 8: `add_inference` does not say"
+    },
+    {
+      "capture": "steps_written",
+      "design": "records of every kind",
+      "label": "a premise in another design",
+      "hosted": true,
+      "answers": [
+        {
+          "at": "/inference_reading/premises/0/why",
+          "is": "unreachable: design 0123456789abcdef is not among the designs this call may read, so req:far there is unknown here, never read as holding"
+        }
+      ],
+      "why": "the step is the first to rest on a record of that design, which the caller may not read, and the reply says so in the words of the next read",
+      "where": "section 8: A write that is the first"
     }
   ]
 }

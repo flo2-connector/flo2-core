@@ -3,8 +3,9 @@
 //! a claim, how to keep the two as an open dispute instead.
 //!
 //! Drawn from reflow2 0.105.0's `crates/reflow2-mcp/src/service.rs` (`watch_attacks`, `with_now_refuted`,
-//! `bulk_result_refuting`) and, for `draw_edges`, `tools/query.rs`. The seven tools that ask it are reflow2's:
-//! `add_requirement`, `add_constraint`, `add_decision`, `review_relations`, `create_edge`, `create_edges` and `draw_edges`.
+//! `bulk_result_refuting`) and, for `draw_edges`, `tools/query.rs`. Seven of the tools that ask it are reflow2's:
+//! `add_requirement`, `add_constraint`, `add_decision`, `review_relations`, `create_edge`, `create_edges` and `draw_edges`;
+//! `add_inference` is the eighth (the owner's word of 2026-12-25), and asks it as `draw_edges` does.
 //!
 //! Both readings are of the write's own batch, one before the write and one after it, so they are of one design and nobody
 //! else's write is between them. Only a contradiction refutes, so a write in which none is met is read no further
@@ -54,14 +55,14 @@ pub(crate) fn reviewed(id: &str, links: Option<&Vec<ReviewLink>>) -> Vec<Attack>
         .collect()
 }
 
-/// What a batch of typed links could turn refuted: every record an item names, and what each of them objects to, since a
-/// link can make an objection hold.
+/// What a batch of typed links could turn refuted, or a step written with its links: every record the arguments name, and
+/// what each of them objects to, since a link can make an objection hold.
 pub(crate) fn watch_links<'a>(
     batch: &Batch,
-    arguments: impl Iterator<Item = &'a Value>,
+    arguments: impl Iterator<Item = &'a Map<String, Value>>,
 ) -> Result<Watched, Answer> {
     let mut named = BTreeSet::new();
-    for value in arguments.filter_map(Value::as_object).flat_map(Map::values) {
+    for value in arguments.flat_map(Map::values) {
         match value {
             Value::String(id) => drop(named.insert(id.clone())),
             Value::Array(items) => {

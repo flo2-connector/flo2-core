@@ -197,10 +197,12 @@ hits (choice H5).
 
 Built on 2026-12-25, in `aim.rs`, for each design a call runs on, before stage 5
 ([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 3; [detailed design 9](09-hub.md), "A premise
-another design holds"). `hub` is asked what the design's reasoning rests on in others, and the answer is kept in the
-call (`Checked::beside`). Every view and batch the stages open on that design is given it: the handler's, and those of
-stage 12, which read the design as the write left it. Nothing is asked for `describe_schema`, `find_tools`,
-`get_instructions`, `get_skill` and `search_design`, whose replies say nothing of any reasoning.
+another design holds"). `hub` is asked what the design's reasoning rests on in others, and the answer is kept in the call
+(`Checked::beside`). For a write that may reach other designs, what its arguments name there is asked for too: one
+pass over them, counted as stage 4's (interface 7, rule 11), and made for no read and no import. Every view and batch the stages
+open on that design is given it: the handler's, and those of stage 12, which read the design as the write left it.
+Nothing is asked for `describe_schema`, `find_tools`, `get_instructions`, `get_skill` and `search_design`, whose
+replies say nothing of any reasoning.
 
 A member is let go while the others are read, and found again; the design the call came to is `host`'s, and stays open.
 What was read for a design is kept for the call, so a reply made again to fit its size reads nothing twice. A call to
