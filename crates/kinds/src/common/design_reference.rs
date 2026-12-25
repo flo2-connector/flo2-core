@@ -139,6 +139,12 @@ fn fingerprint(batch: &dyn Writer, design: &str) -> Result<Option<String>, Graph
         .filter(|h| !h.trim().is_empty()))
 }
 
+/// The id of the reference a design keeps for `record` in `design`: what a write that names both draws its link to
+/// (reflow2's `reference_id`).
+pub fn reference_id(design: &str, record: &str) -> String {
+    format!("xref:{}:{}", design.trim(), record.trim())
+}
+
 /// The reference this design keeps for `node_id` in `design`, written or refreshed (reflow2's
 /// `ensure_design_reference`); its id.
 pub(crate) fn ensure_reference(
@@ -167,7 +173,7 @@ pub(crate) fn ensure_reference(
             ),
         ));
     }
-    let id = format!("xref:{design}:{node_id}");
+    let id = reference_id(design, node_id);
     let fingerprint = fingerprint(batch, design)?;
     let mut props = batch
         .record(names::record::RESOURCE, &id)?

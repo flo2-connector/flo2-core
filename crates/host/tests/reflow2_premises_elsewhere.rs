@@ -62,6 +62,14 @@ const COUNT_WHAT_IS_DROPPED: [&str; 2] = [
     "hub / graph_report of every design",
 ];
 
+/// The step that is the first to rest a claim on a record elsewhere: reflow2's reply says the record was not reached, and
+/// reads it in the next call; flo2-core's reply says what the next call reads (interface 10, section 8; the owner's word of
+/// 2026-12-25). It must differ, and be reflow2's own answer to the same step sent again, which is this one.
+const READS_WHAT_IT_NAMES: [&str; 2] = [
+    "hub / a step on a reference nothing rests on",
+    "hub / a step on the same, named again",
+];
+
 /// Each design's own part of a reply: the reply itself, or each under `by_design`; and of a walk, each design's it was
 /// carried into.
 fn each_part(data: &mut Value, change: &mut dyn FnMut(&mut Value)) {
@@ -165,6 +173,8 @@ struct Compared {
     calls: BTreeMap<String, usize>,
     found: Vec<String>,
     differing: Vec<String>,
+    /// Our answer to the first of [`READS_WHAT_IT_NAMES`].
+    reads_what_it_names: Option<Value>,
 }
 
 impl Compared {
@@ -180,9 +190,20 @@ impl Compared {
         let ours = as_kept(tool, answer);
         let theirs = as_answered_here(here, call, &ours);
         *self.calls.entry(run.into()).or_default() += 1;
+        if at == READS_WHAT_IT_NAMES[1] {
+            let first = self.reads_what_it_names.take();
+            let first = first.expect("the first time it is named, it differs");
+            let reading =
+                |of: &Value| of["result"]["structuredContent"]["inference_reading"].clone();
+            assert_eq!(reading(&first), reading(&theirs), "{at}");
+        }
         let Some(found) = difference(&ours, &theirs, &at) else {
             return;
         };
+        if at == READS_WHAT_IT_NAMES[0] {
+            self.reads_what_it_names = Some(ours);
+            return;
+        }
         if !COUNT_WHAT_IS_DROPPED.contains(&at.as_str()) {
             self.found.push(found);
             return;
@@ -341,6 +362,48 @@ fn a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call() {
     let schema = json!({"member": HUB, "node_type": "Requirement"});
     let (_, asked) = hub.ask("describe_schema", schema, &facts);
     assert_eq!(asked, Vec::<String>::new());
+    assert_eq!(hub.folder.most_held.load(Ordering::SeqCst), 1);
+}
+
+/// A write reaches what it names besides, once for a design, whichever way it names it; one that names nothing elsewhere
+/// reaches no more than a read does; and neither does a read that names a reference nothing rests on.
+#[test]
+fn a_write_reaches_the_designs_it_names_and_each_once() {
+    let hub = Hub::new();
+    let facts = hub.may_read(&VIEW);
+    let step = |id: &str, premises: Value, member: &str, to: &str| json!({"id": id, "rule": "all", "premises": premises, "conclusion": to, "member": member});
+    let link = json!({"node_id": "req:both", "member": HUB, "links": [{"relation": "DEPENDS_ON", "evidence": "It waits on it.",
+        "other_design": APART, "other_id": "req:the-hive-is-full"}]});
+    let (gate, honey) = (
+        format!("xref:{FIELD}:req:the-gate-is-shut"),
+        format!("xref:{APART}:req:the-hive-is-full"),
+    );
+    let near = json!(["req:the-hive-is-full"]);
+    for (tool, a, wanted) in [
+        ("review_relations", link, vec![MILL, FIELD, APART, HUB]),
+        // The reference is there now, and nothing rests on it.
+        (
+            "get_node",
+            json!({"node_id": honey, "member": HUB}),
+            vec![MILL, FIELD, HUB],
+        ),
+        (
+            "add_inference",
+            step("inf:one", json!([gate, honey]), HUB, "req:unsigned"),
+            vec![MILL, FIELD, APART, HUB],
+        ),
+        (
+            "add_inference",
+            step("inf:two", near, APART, "req:there-is-honey"),
+            vec![APART],
+        ),
+    ] {
+        let (_, mut asked) = hub.ask(tool, a.clone(), &facts);
+        asked.sort();
+        let mut wanted = wanted;
+        wanted.sort_unstable();
+        assert_eq!(asked, wanted, "{tool} {a}");
+    }
     assert_eq!(hub.folder.most_held.load(Ordering::SeqCst), 1);
 }
 

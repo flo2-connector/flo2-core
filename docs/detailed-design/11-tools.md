@@ -1371,7 +1371,8 @@ On 2026-12-10 the check and finding tools were served (`on_kinds::verification`,
 argument reflow2 offers is taken since 2026-12-25; until then `add_verification`'s `hypothesis_block` was left out of
 the tool's arguments as they are listed and checked. Its handler hands the check unit a way to ask what a check reads
 (`reports::reasoning::Readings`, asked of the batch), because `kinds` may not use `checks`, and puts what was written of
-the test in the reply as `hypothesis_test_recorded`.
+the test in the reply as `hypothesis_test_recorded`. `add_inference`'s handler asks what the step turned refuted as
+`draw_edges`' does, of the records its arguments name (`now_refuted::watch_links`; the owner's word of 2026-12-25).
 `record_finding`'s handler checks a finding's `steps` before it asks the finding unit (detailed design 10, choice
 S4), against the kept skills (`skills::NAMES`, twenty since 2026-12-25) and the 76 kept tools, served yet or
 not, as the owner decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`

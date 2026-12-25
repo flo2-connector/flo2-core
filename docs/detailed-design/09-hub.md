@@ -265,6 +265,12 @@ through. The rules a client sees are interface 8's (section 3, "What a design's 
   record of that design, which an entered one rests on, is read there with what it rests on itself. That is kept, and it
   is seen in reflow2's answers: a claim of the field on the bakery's, in the test's designs, is unknown when asked for
   alone, and is said to have held when the change comes from the bakery.
+- **What a write names is read before it.** The first step that rests on a record of another design would otherwise
+  say the record was not reached, and the next read would read it, as in reflow2. So for a write `callpath` hands on
+  what the arguments name (`NamedElsewhere`: the id of a reference, or a design and a record there), found in one
+  pass over them; what the design does not rest on yet is read with the rest, and `checks` is told which those are.
+  The alternative was to read again after the write, inside its transaction: a design would then be found, and its
+  clock waited for, while the batch holds off every other writer.
 - **It costs** what each design rested on takes to read, on every call, since nothing of it is kept. Section 5 of
   [docs/checks.md](../checks.md) has it measured. A design that rests on none reads one index once for its commit.
 

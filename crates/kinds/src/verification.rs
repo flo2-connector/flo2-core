@@ -8,7 +8,9 @@
 //!
 //! A statistical test comes in one block, `hypothesis_block`: it is read before anything is written
 //! ([`hypothesis_test`]) and recorded last, once all else the call says of the check is in place ([`record_test`]). What
-//! the check then reads is asked of the caller, since no unit here evaluates a line of reasoning (docs/modules.md).
+//! the check then reads is asked of the caller, since no unit here evaluates a line of reasoning (docs/modules.md), and
+//! asked after the call's last write, so that it is what the next read says (the owner's word of 2026-12-25; reflow2 asks
+//! before a null takes a field off).
 //!
 //! The kept-record rule (a computed check counts only through its kept record) is in `checks`, which reads it (the owner's
 //! word of 2026-12-10); here `computed` is recorded and nothing more.
@@ -189,8 +191,8 @@ fn resolved(
 }
 
 /// Make or revise a check through `batch` (reflow2's `add_verification`). `nulled` names the arguments the call sent
-/// as null; `reads` answers what a check reads in the design as it stands, and is asked once a statistical test is
-/// recorded on it, before a null takes anything off, as reflow2 asks it.
+/// as null; `reads` answers what a check reads in the design as it stands, and is asked of a check a statistical test was
+/// recorded on, once everything the call says is written.
 pub fn add(
     batch: &mut dyn Writer,
     args: AddVerification,
@@ -288,15 +290,18 @@ pub fn add(
         )?;
     }
     // Last, so that the lock it may take holds what the check verifies.
-    let test = block
+    let mut test = block
         .as_ref()
         .zip(test)
-        .map(|test| record_test::record_test(batch, &id, test, ran_at.as_deref(), reads))
+        .map(|test| record_test::record_test(batch, &id, test, ran_at.as_deref()))
         .transpose()?;
     let mut unset = unset_nulled(batch, names::record::VERIFICATION, &id, nulled)?;
     if taken_off {
         unset.push(DOES_NOT_SHOW.to_string());
         unset.sort();
+    }
+    if let Some(test) = &mut test {
+        test.reads = reads(&*batch, &id)?;
     }
     let record = batch
         .record(names::record::VERIFICATION, &id)?

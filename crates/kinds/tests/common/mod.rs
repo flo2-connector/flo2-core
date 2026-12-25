@@ -352,7 +352,7 @@ pub fn a_link_by_its_tools_name_an_authors_a_rulings_and_a_review(world: &dyn Wo
 
 /// A record handed to another design and one received from it, each kept as a reference this design can list.
 pub fn what_is_sent_to_another_design_and_received_from_it_is_listed(world: &dyn World) {
-    use kinds::common::design_reference::{kept_references, references};
+    use kinds::common::design_reference::{kept_references, reference_id, references};
     use kinds::requirement::handoff::{receive, received, send, sent};
     furnish(world);
     write(world, |w, _| {
@@ -384,6 +384,9 @@ pub fn what_is_sent_to_another_design_and_received_from_it_is_listed(world: &dyn
         assert_eq!((got.len(), got[0].from_node_id.as_str()), (1, "req:origin"));
         let kept = kept_references(view).unwrap();
         assert_eq!(kept.len(), 3, "{kept:?}");
+        for (id, design, record) in &kept {
+            assert_eq!(*id, reference_id(design, &format!(" {record} ")));
+        }
         let all = references(view).unwrap();
         assert!(all.iter().all(|r| r.design == OTHER_DESIGN), "{all:?}");
         let there = kinds::typed_links::reference_target(view, &all[0].id).unwrap();

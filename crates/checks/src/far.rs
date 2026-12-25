@@ -13,11 +13,17 @@
 //! other design may change with no commit here. Such results are kept beside the readings instead ([`kept`], [`keep`]) and
 //! go when the call does.
 //!
+//! A write may be the first to rest a claim on a reference. Its reply is to say what the next call reads, so whoever
+//! reaches the others reads the references a write names too, and says which those are ([`FarReadings::naming`]). Such a
+//! reading counts once the design as the write leaves it rests on the reference; until then the reference reads as the
+//! next call would read it, to which nothing is handed for it (the owner's word of 2026-12-25; reflow2 reads only what the
+//! design rested on before the call).
+//!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/far.rs`, in its words. There the readings are in a place of the
 //! thread's own for the length of the call; here they are beside what the call reads through.
 
 use std::any::Any;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use graph::{Beside, CommitNumber, GraphError, Reader};
@@ -80,6 +86,8 @@ impl FarReading {
 #[derive(Debug, Default)]
 pub struct FarReadings {
     by_reference: Arc<BTreeMap<String, FarReading>>,
+    /// Those of them that the call names and the design did not rest on before it.
+    named: Arc<BTreeSet<String>>,
     kept: Mutex<ResultsOfTheCall>,
 }
 
@@ -91,7 +99,16 @@ impl FarReadings {
     pub fn of(readings: impl IntoIterator<Item = (String, FarReading)>) -> Self {
         Self {
             by_reference: Arc::new(readings.into_iter().collect()),
+            named: Arc::default(),
             kept: Mutex::default(),
+        }
+    }
+
+    /// The same, of which these are of references the call names and the design's reasoning did not rest on before it.
+    pub fn naming(self, named: BTreeSet<String>) -> Self {
+        Self {
+            named: Arc::new(named),
+            ..self
         }
     }
 
@@ -100,10 +117,53 @@ impl FarReadings {
         Beside::of(self)
     }
 
-    /// The reading of the reference, when the call has one.
-    pub(crate) fn get(&self, reference: &str) -> Option<&FarReading> {
+    /// The reading of a reference that is a premise of a step, when the call has one: the design's reasoning rests on it.
+    pub(crate) fn of_a_premise(&self, reference: &str) -> Option<&FarReading> {
         self.by_reference.get(reference)
     }
+
+    /// Whether there are any but of references the call names that nothing rests on in the design `view` is of.
+    fn any(&self, view: &dyn Reader) -> Result<bool, ChecksError> {
+        if self.named.is_empty() || self.by_reference.len() > self.named.len() {
+            return Ok(true);
+        }
+        for named in self.named.iter() {
+            if reasoning_rests_on(view, named)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+}
+
+/// What a call was handed for one reference.
+#[derive(Debug)]
+pub(crate) enum Handed<'a> {
+    /// The reading of it.
+    Read(&'a FarReading),
+    /// Readings of others, and none of it.
+    NotRead,
+    /// Nothing at all.
+    Nothing,
+}
+
+/// What the call was handed for the reference, by the design as `view` reads it.
+pub(crate) fn handed_for<'a>(
+    view: &'a dyn Reader,
+    reference: &str,
+) -> Result<Handed<'a>, ChecksError> {
+    let Some(readings) = handed(view) else {
+        return Ok(Handed::Nothing);
+    };
+    if let Some(reading) = readings.by_reference.get(reference)
+        && (!readings.named.contains(reference) || reasoning_rests_on(view, reference)?)
+    {
+        return Ok(Handed::Read(reading));
+    }
+    Ok(match readings.any(view)? {
+        true => Handed::NotRead,
+        false => Handed::Nothing,
+    })
 }
 
 /// The same readings, to be put beside a view of another design: what is worked out from them is kept by the commit and its
@@ -112,6 +172,7 @@ pub fn beside_another_design(beside: &Beside) -> Option<Beside> {
     let readings: &FarReadings = beside.get()?;
     let the_same = FarReadings {
         by_reference: Arc::clone(&readings.by_reference),
+        named: Arc::clone(&readings.named),
         kept: Mutex::default(),
     };
     Some(the_same.beside())
@@ -185,12 +246,17 @@ pub fn references(
         let id = &reference.id;
         if !reference.design.is_empty()
             && !reference.record.is_empty()
-            && (contradicts(view, id)? || takes_part_in_reasoning(view, id)?)
+            && reasoning_rests_on(view, id)?
         {
             found.push(reference);
         }
     }
     Ok(views::keep(kept, REFERENCES, Arc::new(found)))
+}
+
+/// Whether the design's reasoning rests on the reference, so that every call has it read.
+fn reasoning_rests_on(view: &dyn Reader, reference: &str) -> Result<bool, ChecksError> {
+    Ok(contradicts(view, reference)? || takes_part_in_reasoning(view, reference)?)
 }
 
 /// Whether the record is either end of a contradiction.

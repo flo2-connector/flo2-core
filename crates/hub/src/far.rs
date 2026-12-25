@@ -19,15 +19,20 @@
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/far.rs` (`reaches_other_designs`, `far_readings`,
 //! `read_far_ends`, `refusal_words`), in its words. Its walk runs within the call it is part of, whose readings are in force
 //! wherever that call reads; here they are handed on. What differs: what one call read for a design is kept for that call,
-//! so that a reply made again for its size, or a walk that comes back, reads nothing twice.
+//! so that a reply made again for its size, or a walk that comes back, reads nothing twice. And for a write the references
+//! it names are read beside those the design rests on already ([`far_ends_of_a_write`]; the owner's word of 2026-12-25),
+//! since its reply says what a claim then reads.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Instant;
 
 use checks::ChecksError;
 use checks::far::{FarReading, FarReadings, Reference, beside_another_design};
 use graph::{Beside, StopSignal, View};
+use kinds::common::design_reference::reference_id;
+use kinds::typed_links::reference_target;
+use serde_json::{Map, Value};
 
 use crate::finder::{Finder, Held, NotFound};
 
@@ -66,6 +71,72 @@ pub struct FarEnds<'a, D> {
     finder: &'a dyn Finder<D>,
     /// What goes beside each design read for so far; `None` for one that rests on nothing elsewhere.
     read: BTreeMap<ReadFor, Option<Beside>>,
+    /// What the call names of other designs, when it is a write.
+    named: NamedElsewhere,
+}
+
+/// What the arguments of a write name of other designs, which the design may rest on once it is made.
+#[derive(Debug, Clone, Default)]
+pub struct NamedElsewhere {
+    /// Each text that may be the id of a reference the design keeps.
+    ids: BTreeSet<String>,
+    /// Each record named by its own design's id, `other_design`, and its id there: the write keeps a reference to it.
+    records: BTreeSet<(String, String)>,
+}
+
+impl NamedElsewhere {
+    /// What these arguments name, at any depth.
+    pub fn in_arguments(args: &Map<String, Value>) -> Self {
+        let mut named = Self::default();
+        named.in_an_object(args);
+        named
+    }
+
+    fn in_an_object(&mut self, object: &Map<String, Value>) {
+        let text = |name| object.get(name).and_then(Value::as_str).map(str::trim);
+        if let (Some(design), Some(record)) = (text("other_design"), text("other_id"))
+            && !design.is_empty()
+            && !record.is_empty()
+        {
+            self.records.insert((design.into(), record.into()));
+        }
+        object.values().for_each(|value| self.in_a_value(value));
+    }
+
+    fn in_a_value(&mut self, value: &Value) {
+        match value {
+            Value::String(id) if id.starts_with("xref:") => drop(self.ids.insert(id.clone())),
+            Value::Object(object) => self.in_an_object(object),
+            Value::Array(items) => items.iter().for_each(|item| self.in_a_value(item)),
+            _ => {}
+        }
+    }
+
+    /// The reference to each, as the design has it or the write makes it, but for those `known` already, which are in order
+    /// of id.
+    fn references(&self, view: &View, known: &[Reference]) -> Vec<Reference> {
+        let mut found = BTreeMap::new();
+        for id in &self.ids {
+            if let Ok(Some(target)) = reference_target(view, id) {
+                found.insert(id.clone(), target);
+            }
+        }
+        for (design, record) in &self.records {
+            let id = reference_id(design, record);
+            found.insert(id, (design.clone(), record.clone()));
+        }
+        let is_known = |id: &String| known.binary_search_by(|known| known.id.cmp(id)).is_ok();
+        let found = found.into_iter().filter(|(id, _)| !is_known(id));
+        found
+            .map(|(id, (design, record))| Reference { id, design, record })
+            .collect()
+    }
+}
+
+/// What a design is read for: what it rests on, and what the call names besides.
+struct ToRead {
+    rests_on: Arc<Vec<Reference>>,
+    named: Vec<Reference>,
 }
 
 /// Nothing read yet, for the call whose finder this is.
@@ -73,6 +144,15 @@ pub fn far_ends_of_a_call<D>(finder: &dyn Finder<D>) -> FarEnds<'_, D> {
     FarEnds {
         finder,
         read: BTreeMap::new(),
+        named: NamedElsewhere::default(),
+    }
+}
+
+/// The same for a write, which names this of other designs: what it names is read too, for the design it runs on.
+pub fn far_ends_of_a_write<D>(finder: &dyn Finder<D>, named: NamedElsewhere) -> FarEnds<'_, D> {
+    FarEnds {
+        named,
+        ..far_ends_of_a_call(finder)
     }
 }
 
@@ -91,7 +171,7 @@ pub fn read_for_the_one_here<D: AnswersForOthers>(
 ) -> Result<Option<Beside>, NotFound> {
     if !far.read.contains_key(&read_for(id, None)) {
         let beside = match far.rests_on(id, design, until) {
-            Some(references) => Some(far.read_there(&references, None, until)?),
+            Some(to_read) => Some(far.read_there(&to_read, None, until)?),
             None => None,
         };
         far.read.insert(read_for(id, None), beside);
@@ -129,42 +209,43 @@ impl<D: AnswersForOthers> FarEnds<'_, D> {
         if self.read.contains_key(&read_for) {
             return Ok(held);
         }
-        let Some(references) = self.rests_on(id, held.design(), until) else {
+        let Some(to_read) = self.rests_on(id, held.design(), until) else {
             self.read.insert(read_for, None);
             return Ok(held);
         };
         drop(held);
         let within = from.and_then(|from| self.known_within(from, None));
-        let beside = self.read_there(&references, within.as_ref(), until)?;
+        let beside = self.read_there(&to_read, within.as_ref(), until)?;
         self.read.insert(read_for, Some(beside));
         self.finder.find(id, until.by)
     }
 
-    /// The references its reasoning rests on; `None` when there is none, or this call reaches no other design. A design
-    /// that cannot be read for them is read without, and says itself what is wrong with it.
-    fn rests_on(&self, id: &str, design: &D, until: &Until) -> Option<Arc<Vec<Reference>>> {
+    /// The references its reasoning rests on, and those the call names; `None` when there is none, or this call reaches no
+    /// other design. A design that cannot be read for them is read without, and says itself what is wrong with it.
+    fn rests_on(&self, id: &str, design: &D, until: &Until) -> Option<ToRead> {
         self.finder.may_read(id)?;
         let view = design.view().with_stop(until.stop.clone());
-        let references = design.references(&view).ok()?;
-        (!references.is_empty()).then_some(references)
+        let rests_on = design.references(&view).ok()?;
+        let named = self.named.references(&view, &rests_on);
+        (!rests_on.is_empty() || !named.is_empty()).then_some(ToRead { rests_on, named })
     }
 
     /// Read what each reference stands for in its own design, one design after another, with what is `within` the walk
     /// beside each.
     fn read_there(
         &self,
-        references: &[Reference],
+        to_read: &ToRead,
         within: Option<&Beside>,
         until: &Until,
     ) -> Result<Beside, NotFound> {
         let mut by_design: BTreeMap<&str, Vec<&Reference>> = BTreeMap::new();
-        for reference in references {
+        for reference in to_read.rests_on.iter().chain(&to_read.named) {
             by_design
                 .entry(&reference.design)
                 .or_default()
                 .push(reference);
         }
-        let mut readings = Vec::with_capacity(references.len());
+        let mut readings = Vec::new();
         for (design, wanted) in by_design {
             let records: Vec<String> = wanted.iter().map(|r| r.record.clone()).collect();
             let read = match self.read_in(design, &records, within, until)? {
@@ -176,7 +257,8 @@ impl<D: AnswersForOthers> FarEnds<'_, D> {
             };
             readings.extend(wanted.iter().map(|r| r.id.clone()).zip(read));
         }
-        Ok(FarReadings::of(readings).beside())
+        let named = to_read.named.iter().map(|r| r.id.clone()).collect();
+        Ok(FarReadings::of(readings).naming(named).beside())
     }
 
     /// What the records read in `design`, or why it was not read; fails when the clock ended first.
@@ -223,4 +305,29 @@ fn not_read(design: &str, record: &str, why: &str) -> FarReading {
     let why =
         format!("unreachable: {why}, so {record} there is unknown here, never read as holding");
     FarReading::unreachable(design, record, why)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// The id of a reference wherever it stands, and a design named with a record there; never one without the other.
+    #[test]
+    fn what_a_write_names_elsewhere_is_found_at_any_depth() {
+        let args = json!({
+            "premises": ["xref:dam:req:wall", "req:here"],
+            "edges": [{"arguments": {"from_id": "xref:mill:req:wheel"}}],
+            "links": [
+                {"other_design": " dam ", "other_id": "req:rock", "evidence": "It names xref:no:one."},
+                {"other_id": "req:near"},
+                {"other_design": "", "other_id": "req:near"},
+            ],
+        });
+        let named = NamedElsewhere::in_arguments(args.as_object().unwrap());
+        let ids: Vec<&str> = named.ids.iter().map(String::as_str).collect();
+        assert_eq!(ids, ["xref:dam:req:wall", "xref:mill:req:wheel"]);
+        let records: Vec<_> = named.records.into_iter().collect();
+        assert_eq!(records, [("dam".to_string(), "req:rock".to_string())]);
+    }
 }

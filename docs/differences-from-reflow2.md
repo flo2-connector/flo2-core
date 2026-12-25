@@ -22,8 +22,9 @@ not there when there is nothing to say.
 
 **Arguments and proofs are judged as reflow2 judges them.** A read says how a claim reads from the arguments for and
 against it, a write says what it has just refuted, and the reports count what the reasoning still owes. Three rules
-are the owner's own, and two of reflow2's tools, one that reads a whole argument and one that writes a step, are not
-here yet.
+are the owner's own. So is a fourth thing: what a write says of a claim, a step or a test is what the next read says
+of it, where in four cases reflow2's reply says something the next read denies, or leaves out what it turned
+refuted.
 
 **Some faults of reflow2 were not copied.** `delete_node` with the wrong type loses nothing here; reflow2 deletes
 the record's links and says it deleted nothing. A type that does not exist is refused; reflow2 answers with an empty
@@ -84,13 +85,13 @@ reflow2.
 
 ## What was compared, and what was found
 
-reflow2 0.105.0's answers to 9,673 calls are kept in the repository: every one of the 76 tools, on made-up designs,
+reflow2 0.105.0's answers to 9,694 calls are kept in the repository: every one of the 76 tools, on made-up designs,
 and among them the calls reflow2's own server tests make. On every change they are made again on the program, over
 its input and output, and hosted over HTTP behind a stand-in for the gateway, where reflow2 was asked again hosted
 too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.
 
 Of reflow2's 1,600 server tests, 1,063 call a tool that is kept. Each is
-[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 708 are held here, 353 ask
+[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 762 are held here, 299 ask
 something this list or another document names as different, and two assert nothing a client sees.
 
 **Four differences were found that no document had named, and the owner settled each on 2026-12-23.** In two flo2-core
@@ -160,6 +161,15 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | A requirement that a step rests on as delivered reads by flo2-core's own rule of delivery: one delivered in part, or whose links do not say how much they cover, is not delivered, and the step waits on it. | The owner's word of 2026-12-23, that a part is never read as the whole. | "A step that rests on a requirement" |
 | What an accepted decision has withdrawn counts nowhere in a line of reasoning: a withdrawn step concludes nothing, and a withdrawn objection, reply or ruling is not listed. A premise that was withdrawn still fails the step that rests on it, as in reflow2. | The owner's word of 2026-12-23. In reflow2 the step reads as one that fails, and the objection as answered. | "A step an accepted decision" |
 | A claim more than 64 steps above its ground always reads unknown, whatever was asked first. In reflow2 it holds when a claim nearer the ground was read before it, so the same question can have two answers. | The owner's word of 2026-12-24. | "A claim more than 64 steps" |
+
+### What a write says is what the next read says
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| `add_verification` with a statistical test says what the test reads once the whole call is done. reflow2 works it out before a null in the same call takes a field away, so it can say "supported" where the next read says unknown. | The owner's word of 2026-12-25: a write's reply matches the next read. | "`add_verification` with a statistical test and" |
+| A statistical test whose level an accepted decision has withdrawn is told that the level is withdrawn and that the test spends nothing of it. The link is still drawn. reflow2 says the test has spent it. | The same, and the owner's word of 2026-12-23 that what is withdrawn counts nowhere. | "A statistical test whose record names" |
+| A write that is the first to rest a claim on a record of another design says what that record reads there. reflow2 says it was not reached, and reads it in the next call. | The same. | "A write that is the first" |
+| `add_inference` names the claims its step turned refuted, as the other writes do. reflow2 says nothing of them. | The same. | "`add_inference` does not say" |
 
 ### Where reflow2 loses or misstates something, and flo2-core does not
 

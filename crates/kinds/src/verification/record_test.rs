@@ -3,7 +3,8 @@
 //! lock of its criteria.
 //!
 //! Drawn from reflow2 0.105.0's `hypothesis.rs` (`record_hypothesis_test`, `criterion_nodes`, `criterion_fields`,
-//! `assumption_id`, `HypothesisRecorded`), with its words and its order. A second write keeps the first lock, writes the
+//! `assumption_id`, `HypothesisRecorded`), with its words and its order, but that a budget which is withdrawn is said to
+//! be (the owner's word of 2026-12-25). A second write keeps the first lock, writes the
 //! assumptions it has over the ones of the same place, and lets go of any the first had more of: they stay, with
 //! whatever stands against them, and the check no longer rests on them.
 
@@ -20,6 +21,7 @@ use super::hypothesis_test::{
 };
 use crate::Refused;
 use crate::common::fields::revise_or_create;
+use crate::common::near_match::withdrawing;
 
 /// One assumption written when a test is recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -32,12 +34,14 @@ pub struct AssumptionWritten {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TestRecorded {
     pub test: String,
-    /// What the check reads now, in a sentence.
+    /// What the check reads once the call has written all it says, in a sentence: put here by [`super::add`], which asks it
+    /// after its last write.
     pub reads: String,
     pub assumptions: Vec<AssumptionWritten>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alpha_spent: Option<AlphaSpent>,
-    /// Why no budget is tied to the test, when none is.
+    /// Why the test spends nothing of a budget, when it does not: none is tied to it, or the one its record names is
+    /// withdrawn.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alpha_note: Option<String>,
     /// `taken` at the first write that attached data; `kept` when an earlier one's stands.
@@ -71,13 +75,12 @@ fn properties<const N: usize>(pairs: [(&str, Value); N]) -> Properties {
 }
 
 /// Record the test `block` holds, read already as `test`, on the check `id`, which is there with all else the call wrote
-/// of it. `attached_at` is the date the call gave the run, and `reads` answers what the check then reads.
+/// of it. `attached_at` is the date the call gave the run. What the check then reads is left empty.
 pub(super) fn record_test(
     batch: &mut dyn Writer,
     id: &str,
     (block, test): (&Json, HypothesisTest),
     attached_at: Option<&str>,
-    reads: &dyn Fn(&dyn Reader, &str) -> Result<String, Refused>,
 ) -> Result<TestRecorded, Refused> {
     let kept = batch.record(record::VERIFICATION, id)?;
     let had_lock = kept
@@ -100,7 +103,7 @@ pub(super) fn record_test(
         .record(record::VERIFICATION, id)?
         .and_then(|check| CriteriaLock::of(&check.properties));
     Ok(TestRecorded {
-        reads: reads(&*batch, id)?,
+        reads: String::new(),
         test: test.test,
         assumptions,
         alpha_spent,
@@ -152,6 +155,10 @@ fn write_assumptions(
 
 /// Tie the test to the budget its record names for its level: a link that is there is kept as it is, and one that is not
 /// is drawn, with the level it was run at as its share when the budget has a limit. Else why none is tied.
+///
+/// One an accepted decision has withdrawn is tied as the record names it, and nothing is spent of it, as every read says
+/// (the owner's rule of 2026-12-23, that what is withdrawn counts nowhere): the link counts once the withdrawal is taken
+/// back.
 fn spend(
     batch: &mut dyn Writer,
     check: &str,
@@ -168,14 +175,31 @@ fn spend(
         );
         return Ok((None, Some(note)));
     };
-    let spent = |contribution, edge| AlphaSpent {
-        constraint_id: budget.to_string(),
-        contribution,
-        edge,
+    let withdrawn_by = withdrawing(&*batch, budget)?;
+    let spent = |contribution, edge| {
+        if withdrawn_by.is_empty() {
+            let spent = AlphaSpent {
+                constraint_id: budget.to_string(),
+                contribution,
+                edge,
+            };
+            return (Some(spent), None);
+        }
+        let link = match edge {
+            "kept" => "was there already and is kept",
+            _ => "was drawn",
+        };
+        let note = format!(
+            "the record names {budget} for α, which is withdrawn (by {}), so it counts for nothing and this test \
+             spends nothing of it. Its CONSTRAINS link to the test {link}, as the record names it, and counts again if \
+             the withdrawal is taken back",
+            withdrawn_by.join(", ")
+        );
+        (None, Some(note))
     };
     if let Some(link) = batch.link(link::CONSTRAINS, budget, check)? {
         let share = link.properties.get("contribution").and_then(Value::as_f64);
-        return Ok((Some(spent(share, "kept")), None));
+        return Ok(spent(share, "kept"));
     }
     let limit = held.properties.get("limit").and_then(Value::as_f64);
     let share = limit.and(test.level());
@@ -202,7 +226,7 @@ fn spend(
         check,
         set,
     )?;
-    Ok((Some(spent(share, "drawn")), None))
+    Ok(spent(share, "drawn"))
 }
 
 /// The fields that decide in each record that is a criterion of the test now: the one its level comes from, what the
