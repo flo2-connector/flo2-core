@@ -6,7 +6,7 @@
 //! `git show v0.105.0:getting-started/AGENTS.md`, `getting-started/POINTER.md` and
 //! `getting-started/skills/<name>/SKILL.md`, so that the test needs no copy of reflow2 to run.
 //!
-//! How the document is read. Sections 5 and 6 hold every change. A heading `### <text> (`texts/<path>`)` names the
+//! How the document is read. Sections 5 to 11 hold every change. A heading `### <text> (`texts/<path>`)` names the
 //! text the changes under it make; "from reflow2's <name>" in the heading names the skill of reflow2's it is made
 //! from, where the names differ. Each change is a heading `**Line N**` and one `diff` block: a line `- ` is
 //! reflow2's, a line `+ ` is flo2-core's, a line of two spaces (or an empty line) is both. reflow2's lines are found
@@ -44,7 +44,7 @@ struct Change {
     after: String,
 }
 
-/// Every change of sections 5 and 6 that names a file, in the document's order.
+/// Every change of sections 5 to 11 that names a file, in the document's order.
 fn changes(doc: &str) -> Vec<Change> {
     let lines: Vec<&str> = doc.lines().collect();
     let mut out = Vec::new();

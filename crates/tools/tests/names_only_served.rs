@@ -15,7 +15,7 @@
 //! Where reflow2's words name a kept tool that is left out until it is served, `PENDING` says where, and fails once
 //! the tool is served, so that reflow2's words are put back.
 //!
-//! A third thing is read since step 2 of build 6: the sixteen skill texts, the opening instructions and the pointer
+//! A third thing is read since step 2 of build 6: the twenty skill texts, the opening instructions and the pointer
 //! `skills` holds (interface 16, rule 3). Every backquoted name among the 200 in them is a tool served, a name
 //! `draw_edges` takes as an item, or one listed by name in `IN_THE_TEXTS`: a kept tool still to be served, with the
 //! step that serves it, or an argument's name. Each is listed with how many times each text names it.
@@ -715,6 +715,8 @@ const IN_THE_TEXTS: &[(&str, &str, Counted)] = &[(
     &[
         ("AGENTS.md", 1),
         ("adopt", 1),
+        ("design-a-phenomenon", 1),
+        ("design-a-proof", 1),
         ("detect-and-ask", 2),
         ("optimize", 1),
         ("where-does-it-go", 1),
@@ -745,6 +747,11 @@ const NOT_A_SKILL: &[(&str, &str, Counted)] = &[
         "the work: \"it was never triaged (run the triage, and draw the edge as part of it)\" says to triage the \
          report, and how",
         &[("triage", 1)],
+    ),
+    (
+        "the text design-a-proof",
+        "the field `why` of a premise's row in `reasoning_report`, which the text says how to read",
+        &[("why", 1)],
     ),
     (
         "the tool add_constraint",
@@ -1175,7 +1182,7 @@ fn no_item_description_names_a_tool_draw_edges_cannot_reach() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// Each text `skills` holds, by its name: the sixteen skills, the opening instructions and the pointer.
+/// Each text `skills` holds, by its name: the twenty skills, the opening instructions and the pointer.
 fn skill_texts() -> Vec<(String, &'static str)> {
     skills::NAMES
         .iter()
@@ -1272,7 +1279,7 @@ fn the_texts_are_read_for_backquoted_words() {
         ),
         ["get_node", "get_skill", "root", "cause", "text"]
     );
-    assert_eq!(skill_texts().len(), 18);
+    assert_eq!(skill_texts().len(), 22);
 }
 
 /// Every string in `v`, at any depth.
@@ -1654,11 +1661,11 @@ fn no_text_names_a_skill_that_is_not_served() {
 }
 
 #[test]
-fn the_skills_not_served_are_reflow2s_36_less_the_sixteen_and_the_commands_that_lead_to_them() {
+fn the_skills_not_served_are_reflow2s_36_less_the_twenty_and_the_commands_that_lead_to_them() {
     let reflow2s = reflow2s_skills();
     assert_eq!(reflow2s.len(), 36, "{reflow2s:?}");
     let served = |n: &str| skills::find(n).is_some();
-    assert_eq!(reflow2s.iter().filter(|n| served(n)).count(), 16);
+    assert_eq!(reflow2s.iter().filter(|n| served(n)).count(), 20);
     for (command, skill) in COMMANDS_OF_SKILLS_NOT_SERVED {
         assert!(
             reflow2s.contains(*skill),
@@ -1671,7 +1678,7 @@ fn the_skills_not_served_are_reflow2s_36_less_the_sixteen_and_the_commands_that_
     }
     assert_eq!(
         skill_names().0.len(),
-        20 + COMMANDS_OF_SKILLS_NOT_SERVED.len()
+        16 + COMMANDS_OF_SKILLS_NOT_SERVED.len()
     );
 }
 

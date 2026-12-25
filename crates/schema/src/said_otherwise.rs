@@ -19,11 +19,6 @@ type Edit = (&'static [&'static str], &'static str, &'static str);
 const SAID_OTHERWISE: &[Edit] = &[
     // Skills flo2-core does not serve.
     (
-        &["Artifact.refuter"],
-        "a small case where its bound fails (work-a-proof-hole).",
-        "a small case where its bound fails.",
-    ),
-    (
         &["Capability.status"],
         "The retire-from-design skill (/retire-from-design) walks it, and asks the question that decides it: was \
          this ever true?",
@@ -637,7 +632,7 @@ mod tests {
             let places: BTreeSet<&str> = edits.iter().flat_map(|e| e.0).copied().collect();
             (places.len(), edits.len())
         };
-        assert_eq!(counts(SAID_OTHERWISE), (51, 55));
+        assert_eq!(counts(SAID_OTHERWISE), (51, 54));
         assert_eq!(counts(OWN_NAME), (28, 23));
         made(&mut theirs, SAID_OTHERWISE);
         made(&mut theirs, OWN_NAME);

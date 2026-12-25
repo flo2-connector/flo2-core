@@ -83,7 +83,8 @@ what comes over), as the module list expected. `kinds` is second among the modul
 
 The eleven schema files are data, not code, and are not in the table. They go to `schema`, as already decided.
 The skill texts are data too: fourteen of them go to `skills`, and two more since the owner kept where-does-it-go
-and build-gate on 2026-12-18, sixteen in all.
+and build-gate on 2026-12-18, sixteen in all; four more, on arguments and proofs, are prepared since 2026-12-25 and
+wait for the owner.
 
 ## 3. What the table found
 

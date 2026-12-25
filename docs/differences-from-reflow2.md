@@ -72,10 +72,11 @@ design, and the first write makes one.
 and nothing is fetched over the network or opened by a path. A read over a hub ends at its 25 seconds and says which
 designs it did not come to; reflow2 waits for the one it is on.
 
-**16 skills are served of reflow2's 36**, each from the text the owner read, and no text, description or reply names
-one of the others. What was changed in them since is set out in [the skill text changes](skill-text-changes.md),
-sections 5 to 10. The skill that starts a design asks two questions reflow2's does not: what worries the person, and
-whether missing a need would sink the project. The second is asked in reflow2 by a skill that is not served here.
+**20 skills are served of reflow2's 36**, 16 from the texts the owner read. The other four, on arguments and proofs,
+were prepared on 2026-12-25 and wait for the owner to read them. No text, description or reply names a skill that is
+not served. What was changed in each is set out in [the skill text changes](skill-text-changes.md), sections 5 to 11.
+The skill that starts a design asks two questions reflow2's does not: what worries the person, and whether missing a
+need would sink the project. The second is asked in reflow2 by a skill that is not served here.
 
 **It calls itself flo2-core.** Until it was accepted its texts still said reflow2, as they were carried. Since
 2026-12-23 each says flo2-core where it means the program the reader is talking to, and reflow2 only where it means
@@ -250,7 +251,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 
 | Here | Why | Row of section 8 |
 |---|---|---|
-| `get_skill` serves 16 skills of reflow2's 36, with texts edited to match the 76 tools. The refusal of another name lists the 16. | Each text was read by the owner before it was served. | "`get_skill` serves 36 skills" |
+| `get_skill` serves 20 skills of reflow2's 36, with texts edited to match the 76 tools. The refusal of another name lists the 20. | Each text is read by the owner before it is served; the four on arguments and proofs, prepared on 2026-12-25, wait for that. | "`get_skill` serves 36 skills" |
 | A finding's `steps` may name only those skills and the 76 tools. | A lesson is given where its step is read. | "A finding's `steps` must" |
 | `get_instructions` has no section on reaching reflow2 through a terminal command. | That way in is reflow2's own. | "`get_instructions` lists a section" |
 | The text a new connection is given does not speak of a reminder at the end of a session, and lists the skills served here. | flo2-core installs no such reminder. | "The text a new" |

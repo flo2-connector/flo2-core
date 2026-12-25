@@ -1,4 +1,4 @@
-//! `skills`: The sixteen kept skill texts and the opening instructions, as data.
+//! `skills`: The twenty kept skill texts and the opening instructions, as data.
 //!
 //! See `docs/modules.md` and `docs/detailed-design/10-skills.md` for what this module does and may use: it uses no
 //! other module. The texts are files beside the code (`texts/skills/<name>/SKILL.md`, `texts/AGENTS.md`,
@@ -16,9 +16,9 @@ mod variants;
 
 use std::borrow::Cow;
 
-/// The sixteen kept skills' names, in a fixed order (interface 16: "the names of the skills"): the fourteen of
-/// 2026-12-05, then the two the owner kept on 2026-12-18.
-pub const NAMES: [&str; 16] = [
+/// The twenty kept skills' names, in a fixed order (interface 16: "the names of the skills"): the fourteen of
+/// 2026-12-05, the two the owner kept on 2026-12-18, then the four on arguments and proofs, prepared on 2026-12-25.
+pub const NAMES: [&str; 20] = [
     "adopt",
     "brainstorm",
     "capture-intent",
@@ -35,6 +35,10 @@ pub const NAMES: [&str; 16] = [
     "where-am-i",
     "where-does-it-go",
     "build-gate",
+    "design-an-argument",
+    "design-a-proof",
+    "design-a-phenomenon",
+    "work-a-proof-hole",
 ];
 
 /// One skill, embedded from `texts/skills/<name>/SKILL.md` when the program is built.
@@ -212,20 +216,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_sixteen_names_are_each_given_once_in_the_documents_order() {
+    fn the_twenty_names_are_each_given_once_in_the_documents_order() {
         let mut once = NAMES.to_vec();
         once.sort_unstable();
         once.dedup();
-        assert_eq!(once.len(), 16);
-        // The fourteen of 2026-12-05 in the order of their names, then the two of 2026-12-18.
+        assert_eq!(once.len(), 20);
+        // The fourteen of 2026-12-05 in the order of their names, the two of 2026-12-18, then the four of 2026-12-25.
         let mut fourteen = NAMES[..14].to_vec();
         fourteen.sort_unstable();
         assert_eq!(fourteen, NAMES[..14].to_vec());
-        assert_eq!(NAMES[14..], ["where-does-it-go", "build-gate"]);
+        assert_eq!(NAMES[14..16], ["where-does-it-go", "build-gate"]);
+        assert_eq!(
+            NAMES[16..],
+            [
+                "design-an-argument",
+                "design-a-proof",
+                "design-a-phenomenon",
+                "work-a-proof-hole"
+            ]
+        );
     }
 
     #[test]
-    fn the_embedded_texts_are_the_sixteen() {
+    fn the_embedded_texts_are_the_twenty() {
         let mut embedded: Vec<&str> = SKILLS.iter().map(|s| s.name).collect();
         let mut names = NAMES.to_vec();
         embedded.sort_unstable();
