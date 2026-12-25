@@ -3,7 +3,7 @@
 //!
 //! reflow2 0.105.0 keeps what it publishes for each tool in `tools/toolsnaps/<tool>.json`, one file per tool, checked
 //! by its own build against the running program: the tool's name, title, description, marks, settling declaration
-//! and arguments, and for `search_design` the shape of its reply, as a client's `tools/list` is sent them. The 75 files of the tools flo2-core keeps are copied
+//! and arguments, and for `search_design` the shape of its reply, as a client's `tools/list` is sent them. The 76 files of the tools flo2-core keeps are copied
 //! byte for byte from reflow2's tag `v0.105.0` into `reflow2-0.105.0/toolsnaps/`, and each entry flo2-core lists is
 //! compared with its file by program, tool by tool and argument by argument.
 //!
@@ -624,7 +624,7 @@ fn reflow2s_published_entries_are_read_for_the_75_kept_tools() {
         .collect();
     assert_eq!(
         files, kept,
-        "one file of reflow2's for each of the 75 kept tools, and no other"
+        "one file of reflow2's for each of the 76 kept tools, and no other"
     );
     for entry in captured() {
         assert_eq!(reflow2s(&entry.name)["name"], entry.name.as_str());
@@ -640,7 +640,7 @@ fn the_served_list_is_exactly_the_tools_built() {
     // Every kept tool, in reflow2's order, since build 8, step 2.
     let kept: Vec<&str> = captured().iter().map(|e| e.name.as_str()).collect();
     assert_eq!(served, kept);
-    assert_eq!(served.len(), 75);
+    assert_eq!(served.len(), 76);
     // Each served tool's entry is its captured entry, as it is listed.
     for tool in tools::served::served() {
         let captured = tools::list::captured_entry(&tool.entry.name).unwrap();

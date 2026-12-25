@@ -17,6 +17,7 @@ use views::Kept;
 
 use crate::check::ChecksError;
 use crate::reasoning::Reasoning;
+use crate::reasoning::StepReading;
 use crate::reasoning::argued::LinkArgument;
 use crate::reasoning::change::ChangeReading;
 use crate::reasoning::debt::ReasoningDebt;
@@ -31,6 +32,16 @@ impl std::fmt::Debug for Readings<'_> {
         f.write_str("Readings")
     }
 }
+
+/// Whether the record carries both its owner's intent and its delivery, so that a step may say which one it rests on.
+pub fn says_both_intent_and_delivery(record: &Record) -> bool {
+    crate::reasoning::intent::says_what_is_wanted(record)
+}
+
+/// What a step reads: its verdict, each of its premises and what it holds under.
+#[derive(Debug, Clone, Serialize)]
+#[serde(transparent)]
+pub struct OfAStep(StepReading);
 
 /// All that one record says of its part in a line of reasoning: an object with a field for each part that applies.
 #[derive(Debug, Clone, Serialize)]
@@ -78,6 +89,12 @@ impl<'a> Readings<'a> {
     /// All that the record says of its part in a line of reasoning, as the design stands.
     pub fn of_a_record(&self, record: &Record) -> Result<OfARecord, ChecksError> {
         Ok(OfARecord(self.0.record_reading(record)?))
+    }
+
+    /// What the step reads as the design stands, the same that [`Self::of_a_record`] says of it; none when no step holds
+    /// the id.
+    pub fn of_a_step(&self, id: &str) -> Result<Option<OfAStep>, ChecksError> {
+        Ok(self.0.step(id)?.map(OfAStep))
     }
 
     /// What the claim reads as the design stands, in a sentence.

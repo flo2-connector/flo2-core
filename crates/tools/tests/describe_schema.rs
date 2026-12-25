@@ -373,14 +373,13 @@ fn describe_schema_finds_a_record_type_by_a_fields_word() {
 }
 
 /// reflow2 names the tool that draws each: `review_relations` for CONTRADICTS, and `add_inference` (the step's
-/// constructor) for PREMISE_OF. `review_relations` is served; `add_inference` is not kept, so PREMISE_OF's
-/// `drawn_by` stays empty.
+/// constructor) for PREMISE_OF.
 #[test]
 fn describe_schema_finds_a_link_type_by_a_fields_word() {
     for (asked, edge, drawn_by) in [
         ("counterexample", "CONTRADICTS", json!(["review_relations"])),
         ("refutes", "CONTRADICTS", json!(["review_relations"])),
-        ("premise", "PREMISE_OF", json!([])),
+        ("premise", "PREMISE_OF", json!(["add_inference"])),
     ] {
         let v = ok(json!({"node_type": asked}));
         assert_eq!(v["edge_type"], edge, "{asked:?}: {v}");
@@ -480,7 +479,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 75);
+    assert_eq!(served.len(), 76);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();

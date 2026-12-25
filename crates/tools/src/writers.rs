@@ -2,9 +2,9 @@
 //! reflow2's code goes: `writers.rs` is kept in `tools`).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/writers.rs` and its map `writers.json`
-//! (`writes_node_type`, `draws_edge_type`), cut to the 75 tools flo2-core keeps. reflow2's map names
+//! (`writes_node_type`, `draws_edge_type`), cut to the 76 tools flo2-core keeps. reflow2's map names
 //! only tools it serves, and holds that by a test; here a tool is named only while it is served, so a
-//! reply never points to a tool that is not there. Every kept writer is named, since all 75 are served.
+//! reply never points to a tool that is not there. Every kept writer is named, since all 76 are served.
 
 /// Which kept tool writes which record type, from reflow2 0.105.0's `writers.json` (`writes_node_type`).
 use schema::names;
@@ -18,6 +18,7 @@ const WRITES: &[(&str, &[&str])] = &[
     ("add_constraint", &[names::record::CONSTRAINT]),
     ("add_decision", &[names::record::DECISION]),
     ("add_epoch", &[names::record::DESIGN_EPOCH]),
+    ("add_inference", &[names::record::INFERENCE]),
     ("add_interface", &[names::record::INTERFACE]),
     ("add_release", &[names::record::RELEASE]),
     ("add_requirement", &[names::record::REQUIREMENT]),

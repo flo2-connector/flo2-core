@@ -291,11 +291,6 @@
           "ours": "Record them as a Contributor first, or omit"
         },
         {
-          "why": "the tool is not served yet.",
-          "theirs": ", record a second step (add_inference)",
-          "ours": ", record a second step"
-        },
-        {
           "why": "`satisfies` is run as a `draw_edges` item.",
           "theirs": "loop: wire satisfies to the requirement",
           "ours": "loop: wire SATISFIES to the requirement"
@@ -518,6 +513,10 @@
         {
           "theirs": "an older reflow2. Nothing reads",
           "ours": "an older flo2-core or reflow2. Nothing reads"
+        },
+        {
+          "theirs": "is a stamp reflow2 records from its own clock",
+          "ours": "is a stamp flo2-core records from its own clock"
         },
         {
           "theirs": "Update reflow2 before writing",

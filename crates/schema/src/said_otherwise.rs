@@ -2,10 +2,8 @@
 //! says a reading is worked out that flo2-core does not work out, flo2-core's words (interface 10, rule 7 and
 //! section 8; since 2026-12-22). They are put in when the files are read, so the files stay as copied.
 //!
-//! Of a line of reasoning, one of reflow2's tools is not served yet ([the reasoning
-//! rules](../../../docs/reasoning-rules.md), section 5): `add_inference`, which writes a step. And the map of a proof
-//! search is no part of `reasoning_report` here. A sentence that points to either says what can be done now, or the
-//! pointer is left out.
+//! The map of a proof search is no part of `reasoning_report` here ([the reasoning
+//! rules](../../../docs/reasoning-rules.md), section 5): a sentence that points to it has the pointer left out.
 
 use std::collections::BTreeMap;
 
@@ -251,11 +249,6 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
     // What a statement is, and what argues for a link.
     (
-        &["Requirement.statement_kind"],
-        "(add_inference refuses it)",
-        "(a link that would make it one is refused)",
-    ),
-    (
         &["Requirement, called theorem"],
         " (`confirmed_how` is `person` or `checker`), computed by `proof_status` on the conclusion (",
         " (`confirmed_how` is `person` or `checker`) (",
@@ -332,114 +325,6 @@ const SAID_OTHERWISE: &[Edit] = &[
         &["Artifact.promise_rank"],
         "ABSENT MEANS UNRANKED, listed after the ranked branches of its class.",
         "ABSENT MEANS UNRANKED.",
-    ),
-    // A step of reasoning: it is written with the kept writers until `add_inference` is served.
-    (
-        &["Inference, its own words"],
-        "Written with add_inference.",
-        "Written with create_node, its links with create_edge.",
-    ),
-    (
-        &["Inference.name"],
-        "Optional: add_inference composes one from the rule and the conclusion when none is given.",
-        "Optional.",
-    ),
-    (
-        &["Inference.k"],
-        "Required with that rule and refused with any other; 1 ≤ k ≤ the number of premises, checked when the \
-         step is written with its premises (add_inference). A step whose premises were later removed below k \
-         reads",
-        "1 ≤ k ≤ the number of premises. A step with that rule and no such k reads",
-    ),
-    (
-        &["Inference.discharges"],
-        " Written by add_inference's `discharges`, refused unless the step really rests on it as an assumption.",
-        " Written with create_node; one named here that the step does not rest on as an assumption is discharged \
-         to no effect.",
-    ),
-    (
-        &["Inference.generalizes_over"],
-        " Written by add_inference's `generalizes_over`.",
-        "",
-    ),
-    (
-        &["Inference.independent_of"],
-        " Written by add_inference's `independent_of`.",
-        "",
-    ),
-    (
-        &["Inference.independent_except"],
-        " does not count against the statement. Written by add_inference's `independent_except`.",
-        " does not count against the statement.",
-    ),
-    (
-        &["Inference.cases"],
-        "each must be assumed beneath it (add_inference refuses one that is not).",
-        "each must be assumed beneath it.",
-    ),
-    (
-        &["Inference.cases"],
-        " Written by add_inference's `cases`.",
-        "",
-    ),
-    (
-        &["Inference.cases_exhaustive"],
-        "add_inference draws it as a premise of the step, so losing it",
-        "Draw it as a premise of the step too (PREMISE_OF), so losing it",
-    ),
-    (
-        &["Inference.cases_exhaustive"],
-        "Written by add_inference's `cases_exhaustive`, refused unless it names a node of the design.",
-        "Refused unless it names a node of the design.",
-    ),
-    (
-        &["Inference.rule_node"],
-        " Written by add_inference's `rule_node`.",
-        "",
-    ),
-    (
-        &["Inference.establishes"],
-        " Written by add_inference's `establishes`.",
-        "",
-    ),
-    (
-        &["Inference.conclusion_form"],
-        " Written by add_inference's `conclusion_form`.",
-        "",
-    ),
-    (
-        &["PREMISE_OF.role"],
-        " Written by add_inference's `assumed`. NO DEFAULT",
-        " NO DEFAULT",
-    ),
-    (
-        &["PREMISE_OF.uses"],
-        " Written by add_inference when its `premises` name one id more than once. ABSENT",
-        " ABSENT",
-    ),
-    (
-        &["PREMISE_OF.reads_as"],
-        "Written by add_inference's `as_intent` and `as_delivery`.",
-        "Written on the link, with create_edge.",
-    ),
-    (
-        &["PREMISE_OF.held_as"],
-        "Written by add_inference's `held_as`; refused as `principle` or `model` for a statement of kind \
-         `hypothesis`, which is a supposition by its kind.",
-        "A statement of kind `hypothesis` is a supposition by its kind.",
-    ),
-    (
-        &["PREMISE_OF, called premise"],
-        " Written with add_inference's `premises`. Under",
-        " Under",
-    ),
-    (
-        &[
-            "Inference, called proof by induction",
-            "Inference, called proof by contradiction",
-        ],
-        "(add_inference's `assumed`)",
-        "(its PREMISE_OF link says `role: assumed`)",
     ),
     // A link that does not say how much it covers (the owner's word of 2026-12-23: a part is never read as the whole).
     (
@@ -752,7 +637,7 @@ mod tests {
             let places: BTreeSet<&str> = edits.iter().flat_map(|e| e.0).copied().collect();
             (places.len(), edits.len())
         };
-        assert_eq!(counts(SAID_OTHERWISE), (71, 76));
+        assert_eq!(counts(SAID_OTHERWISE), (51, 55));
         assert_eq!(counts(OWN_NAME), (28, 23));
         made(&mut theirs, SAID_OTHERWISE);
         made(&mut theirs, OWN_NAME);

@@ -9,7 +9,8 @@
 //! own ([`signature`]), the acting agent is recorded beside the person ([`acting`]), a delete does not lose a plan
 //! that is not on the record ([`schedule`]), and the guards on a link of a line of reasoning with the note a record
 //! in one carries when read ([`reasoning`]). [`register`] registers them,
-//! once, while a design is put together; those choice X2 names run on an import too.
+//! once, while a design is put together; those choice X2 names run on an import too. A step of a line of reasoning written
+//! whole in one call is [`step`]'s, and asks the same guards.
 
 use graph::{GraphError, Reader, Rule, RunsRules, Scope, Value};
 use schema::names;
@@ -24,6 +25,7 @@ pub mod review;
 pub mod schedule;
 pub mod signature;
 pub mod spine;
+pub mod step;
 
 /// The `resource_type` of a reference to a record in another design.
 pub const DESIGN_NODE_REFERENCE: &str = "design-node-reference";
@@ -523,7 +525,7 @@ mod tests {
                 "st:d"
             )),
             "Validation error on edge CONCLUDES.endpoints: 'inf:s' already concludes 'st:c'. One Inference \
-             concludes exactly one node; to support 'st:d' too, record a second step"
+             concludes exactly one node; to support 'st:d' too, record a second step (add_inference)"
         );
         let circle = words(link(
             names::link::PREMISE_OF,

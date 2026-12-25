@@ -178,7 +178,7 @@ Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.
 
 - **The client's name is kept in the session while the connection lasts, written nowhere, and handed to no
   handler** (choice P4). reflow2 writes it to a file beside the store, with a usage line; read from its source,
-  both are read only by `usage_report`, which is not one of the 75, and no handler of the 75 reads the name.
+  both are read only by `usage_report`, which is not one of the 76, and no handler of the 76 reads the name.
 - **A write with nobody named runs and credits nobody**, as in reflow2 (section 5, corrected).
 
 Decided on 2026-12-05, with [detailed design 13](../detailed-design/13-host.md):

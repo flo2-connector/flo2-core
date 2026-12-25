@@ -1,35 +1,13 @@
 //! What this program says of a line of reasoning in other words than reflow2 0.105.0, side by side, in this one place.
 //!
-//! reflow2 points to `add_inference`, which writes a step. It is not served here yet, and a text names only a tool that is
-//! (interface 10, rule 7), so each sentence says what can be done now: `create_node` with links writes one. Once the tool is
-//! served, reflow2's words go back in here, and nowhere else: a sentence of the unit that differs is put together from
-//! [`ours`], and every comparison with reflow2 goes through [`REASONING_SAID_OTHERWISE`].
-//!
-//! Two more kinds are here. Where a line of reflow2's source was broken inside a text, its reply carries the run of
-//! spaces that stood before the rest; one space is said here. And where reflow2 calls the program by its name, the name is
-//! this program's.
+//! Two kinds are here. Where a line of reflow2's source was broken inside a text, its reply carries the run of
+//! spaces that stood before the rest; one space is said here, in the refusals of a step written whole as well (`kinds`,
+//! `typed_links/step.rs`). And where reflow2 calls the program by its name, the name is this program's: a sentence of the
+//! unit that says it is put together from [`ours`]. Every comparison with reflow2 goes through
+//! [`REASONING_SAID_OTHERWISE`].
 
 /// The words of ours that stand in for reflow2's, by what they say.
 macro_rules! ours {
-    (how_a_step_is_confirmed) => {
-        "(create_node on the step, with `confirmed_by` and `confirmed_how` —"
-    };
-    (how_an_assumption_is_discharged) => {
-        "names it in `discharges` (create_node on the step —"
-    };
-    (how_an_assumption_is_held) => {
-        "say how on the link by which a step assumes it (create_edge, PREMISE_OF): its `held_as` —"
-    };
-    (how_cases_are_exhaustive) => {
-        "(create_node on the step, with `cases_exhaustive`:"
-    };
-    (how_a_hypothesis_is_taken_up) => {
-        "(its PREMISE_OF link says `role: assumed`)"
-    };
-    (how_a_step_is_recorded) => {
-        "as a step (an Inference written with create_node, with its rule and its warrant, a PREMISE_OF link from each \
-         premise, and a CONCLUDES link to the claim);"
-    };
     (never_checks_that_a_premise_is_true) => {
         "flo2-core never checks that"
     };
@@ -46,31 +24,6 @@ pub(super) use ours;
 
 /// reflow2's words, and ours.
 pub const REASONING_SAID_OTHERWISE: &[(&str, &str)] = &[
-    // The tool that is not served yet.
-    (
-        "with add_inference (its premises, its rule and its warrant);",
-        ours!(how_a_step_is_recorded),
-    ),
-    (
-        "(add_inference with `confirmed_by` and `confirmed_how` —",
-        ours!(how_a_step_is_confirmed),
-    ),
-    (
-        "names it in `discharges` (add_inference —",
-        ours!(how_an_assumption_is_discharged),
-    ),
-    (
-        "say how on the step that assumes it: add_inference's `held_as` —",
-        ours!(how_an_assumption_is_held),
-    ),
-    (
-        "(add_inference's `cases_exhaustive`:",
-        ours!(how_cases_are_exhaustive),
-    ),
-    (
-        "(add_inference's `assumed`)",
-        ours!(how_a_hypothesis_is_taken_up),
-    ),
     // The runs of spaces.
     (
         "capabilit(ies) or                      interface(s)",
@@ -123,6 +76,30 @@ pub const REASONING_SAID_OTHERWISE: &[(&str, &str)] = &[
     (
         "its owner has not                                  accepted it",
         "its owner has not accepted it",
+    ),
+    (
+        "or                              link it first",
+        "or link it first",
+    ),
+    (
+        "inside the                              argument",
+        "inside the argument",
+    ),
+    (
+        "neither intent                              nor delivery",
+        "neither intent nor delivery",
+    ),
+    (
+        "that is a                              need (no",
+        "that is a need (no",
+    ),
+    (
+        "or an                              interface carries",
+        "or an interface carries",
+    ),
+    (
+        "a premise is                              read one way",
+        "a premise is read one way",
     ),
     // The program's name.
     (

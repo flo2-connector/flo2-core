@@ -333,6 +333,14 @@ class Caller:
                  {"name": self.words.name(), "version": "1.0.0"},
                  source=f"https://example.com/{self.words.some(1)[0]}")
 
+    def add_inference(self):
+        ground, claim = self.there("Requirement"), self.mine("Requirement", "add_requirement")
+        id = self.new("add_inference", "Inference", "inf", {"rule": "all", "warrant": self.words.prose(200)},
+                      premises=[ground], conclusion=claim)
+        if id:
+            self.ledger.link("PREMISE_OF", ground, id)
+            self.ledger.link("CONCLUDES", id, claim)
+
     def create_node(self):
         id = self.id("rule")
         held = {"name": self.words.name(), "statement": self.words.prose(200)}

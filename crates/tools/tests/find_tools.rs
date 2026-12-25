@@ -4,7 +4,7 @@
 //! `find_tools` ask: the corpus of one question per tool, the questions in a field's own words and the ones that must
 //! not be taken for them, the relation questions, and the questions the tests write out
 //! (`find_tools_ranks_what_the_query_means.rs`, `the_tool_surface_tells_the_truth.rs` and eight more, each named in
-//! the case's `asked_in`). For each, reflow2's order of the 75 kept tools is kept, so the tool reflow2 put first among
+//! the case's `asked_in`). For each, reflow2's order of the 76 kept tools is kept, so the tool reflow2 put first among
 //! the tools listed is known whichever tools are listed.
 //!
 //! reflow2 weighs a question's words over about 200 descriptions, and flo2-core over the tools it lists, so the
@@ -47,11 +47,25 @@ const CAPTURED: &str = include_str!("captured/find_tools.json");
 /// Measured again on 2026-12-25 with the 75 tools: 31 of 297. With `reasoning_report` listed, one question left the list,
 /// "record a test or check and what it found", and three joined it: in two of them reflow2's first among the tools listed
 /// is now `reasoning_report`, and in the third flo2-core's is.
+/// Measured again the same day with the 76 tools: 30 of 297. With `add_inference` listed, the three
+/// questions on writing a proof left the list and two joined it: "say that this claim holds because those other things
+/// hold", where it is reflow2's first and `release_claim` ours, and "record a test or check and what it found" again. In
+/// one that stayed flo2-core's first moved.
 const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "record an end-to-end process made of steps",
         "send_to_design",
         "external_dependency",
+    ),
+    (
+        "say that this claim holds because those other things hold, and have it checked",
+        "add_inference",
+        "release_claim",
+    ),
+    (
+        "record a test or check and what it found",
+        "set_verification_status",
+        "add_verification",
     ),
     (
         "compare two candidate designs side by side on the same numbers",
@@ -126,7 +140,7 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "another project sent me a requirement, record it here for my owner to accept",
         "receive_from_design",
-        "set_requirement_lineage",
+        "set_requirement_status",
     ),
     (
         "do our declared third-party dependencies match what the build actually pulls in",
@@ -142,17 +156,6 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "record which parameters this test varied and which it held fixed",
         "choices_in_doubt",
         "set_verification_status",
-    ),
-    ("write a two-column proof", "create_edge", "ask_question"),
-    (
-        "a proof by contradiction that root 2 is irrational",
-        "reconcile_artifacts",
-        "ask_question",
-    ),
-    (
-        "a proof by exhaustion over all 40 cases",
-        "governed_by",
-        "coverage_report",
     ),
     (
         "size the induction motor",

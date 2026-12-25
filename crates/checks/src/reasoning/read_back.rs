@@ -35,14 +35,11 @@ pub(crate) const WHAT_THIS_MEANS: &str = concat!(
 );
 
 /// What is said of a design that holds no reasoning.
-pub(crate) const NOTHING_TO_READ: &str = concat!(
-    "This design records no inference step, no statement (`statement_kind`), no objection and no contested decision, so \
-     there is no line of reasoning to read back. A claim's support is recorded ",
-    ours!(how_a_step_is_recorded),
-    " an objection is a CONTRADICTS from the objection to the claim, and a reply a CONTRADICTS from the reply to the \
-     objection; a dispute kept open on purpose is a Decision set to `contested` that governs both sides. Pass `claim` to \
-     read one node and what stands against it."
-);
+pub(crate) const NOTHING_TO_READ: &str = "This design records no inference step, no statement (`statement_kind`), no objection and no contested \
+     decision, so there is no line of reasoning to read back. A claim's support is recorded with add_inference \
+     (its premises, its rule and its warrant); an objection is a CONTRADICTS from the objection to the claim, and \
+     a reply a CONTRADICTS from the reply to the objection; a dispute kept open on purpose is a Decision set to \
+     `contested` that governs both sides. Pass `claim` to read one node and what stands against it.";
 
 /// What a read goes through.
 #[derive(Debug)]

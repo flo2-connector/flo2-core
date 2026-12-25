@@ -39,14 +39,14 @@ handler file uses one module below it.
 
 | File | Holds | Drawn from |
 |---|---|---|
-| `list.json` | reflow2 0.105.0's served list for the 75 (66 captured at first, eight more the same way on 2026-12-14, and `reasoning_report` on 2026-12-25): each tool's name, title, description, marks, its arguments in the form they are checked (aliases kept), and its settling declaration (choice L1) | reflow2's `tools/list` reply |
+| `list.json` | reflow2 0.105.0's served list for the 76 (66 captured at first, eight more the same way on 2026-12-14, and `reasoning_report` and `add_inference` on 2026-12-25): each tool's name, title, description, marks, its arguments in the form they are checked (aliases kept), and its settling declaration (choice L1) | reflow2's `tools/list` reply |
 | `list.rs` | one entry per tool, built from `list.json` when the program is built: reads or writes, what it needs of the design, the general arguments it takes, whether it runs on any member of a hub, whether it opens a path, and its handler; the two served forms (choice L2). It also holds the three tables that are laid over the captured list as it is read: the arguments not taken, reflow2's words said otherwise, and, since 2026-12-16, the arguments flo2-core adds (section 3) | the `#[tool]` attributes; `profile.rs` (not carried) |
 | `arguments.rs` | the check of a call's arguments: reflow2's walker over the fifteen keywords its schemas use, every fault listed in reflow2's words, the nearest legal name, the aliases; then decoding into the tool's arguments type | `arguments.rs` |
 | `args.rs` | the arguments types of the 33 tools whose work is not `kinds`'. The 33 of `kinds` take `kinds`' own types (choice K1), which derive serde's `Deserialize`, a derive that names no format, so JSON stays in `tools` | the request types in `service.rs` |
 | `answer.rs` | what a handler returns (section 3); the envelope reflow2 puts data in (a list as a count and its items, one value under one name); the one sentence of text; the reply-size helpers that handlers and `callpath`'s stage 10 share | `service.rs` `ok_json`, `envelope`, `json_result`; `reply_budget.rs` |
 | `hints.rs` | each hint as one entry: its cue id, the call it names, the bound a read is given, its sentence; reflow2's measured ranks (choice L3) | `cues.rs` |
 | `on_graph.rs` | the 10 handlers whose work is `graph`'s | `tools/query.rs`, `capture.rs`, `skills_tools.rs` |
-| `on_kinds/` | the 37 handlers whose work is `kinds`' (33 until 2026-12-14), one file per unit of `kinds` (13, and two more with a part and an interface) | `tools/capture.rs`, `built.rs`, `assure.rs`, `ask.rs`, `temporal_tools.rs`, `operate_tools.rs`, `claims_tools.rs`, `exchange.rs` |
+| `on_kinds/` | the 38 handlers whose work is `kinds`' (33 until 2026-12-14), one file per unit of `kinds` (13, and two more with a part and an interface) | `tools/capture.rs`, `built.rs`, `assure.rs`, `ask.rs`, `temporal_tools.rs`, `operate_tools.rs`, `claims_tools.rs`, `exchange.rs` |
 | `on_checks.rs` | the 14 handlers of `checks` (since 2026-12-14: `reconcile_artifacts` left, `choices_in_doubt` and `repair_report` joined; `reasoning_report` since 2026-12-25, in `on_checks/reasoning_report.rs`, with its page and what a page says once in two files beside it) | `tools/coherence.rs`, `ask.rs`, `assure.rs`, `built.rs` |
 | `on_reconcile.rs` | the 3 handlers of `reconcile` (added 2026-12-14, [detailed design 14](14-reconcile.md)): each makes "what the kinds say", asks for the comparison, and has `kinds` write what is to be recorded; since 2026-12-18 the two that write mark each run they answer, for the loop's reading (`carriers.rs`) | `tools/built.rs`, `assure.rs` |
 | `on_hub.rs` | the 4 handlers of `hub` | `tools/built.rs`, `capture.rs` |
@@ -65,7 +65,7 @@ handler file uses one module below it.
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `who_acted.rs` | who acted, said where a reply shows who wrote something: the member `who_acted` put beside a link's or a record's `properties`, or beside a question's answer field by field, read by `kinds::common::who_acted` (added 2026-12-21, with build 7, step 7) | none: reflow2 0.105.0 says nothing where the agent of an act is blank, but in the rows of marked decisions |
 
-Ten, thirty-seven, fourteen, three, four, two, four and one: the 75. Until 2026-12-14 they were ten, thirty-three,
+Ten, thirty-eight, fourteen, three, four, two, four and one: the 76. Until 2026-12-14 they were ten, thirty-three,
 twelve, four, two, four and one: the 66.
 
 ```mermaid
@@ -74,7 +74,7 @@ flowchart TB
   subgraph tl["tools"]
     list["list.rs and list.json"]
     args["arguments.rs"]
-    handlers["the 75 handlers"]
+    handlers["the 76 handlers"]
     hints["hints.rs"]
     les["lessons.rs"]
     asm["assemble.rs"]
@@ -118,7 +118,7 @@ name, title, description, the marks (reads or writes, destroys or not), the argu
 out, `echo` on every write) and, on the eight kept tools that can settle intent, the settling declaration under
 reflow2's name for it, in both of reflow2's forms (interface 10, section 4). The list reads no design.
 
-Of the 75, 23 read and 52 write, as reflow2 marks them; one reading of the mark, and a tool with none does not
+Of the 76, 23 read and 53 write, as reflow2 marks them; one reading of the mark, and a tool with none does not
 build (interface 7, rule 1). Three need nothing of the design: `get_instructions`, `find_tools` and `mint_seat`.
 `import_graph` needs an import (interface 7, rule 4). The rest are handed a read view or a write batch. Where there
 is no design yet, on a person's own machine, the three are refused as every read is, because reflow2 0.105.0
@@ -127,8 +127,8 @@ answers none of them there ([detailed design 13](13-host.md), choice R2).
 **The list served is the tools built (build 6, step 6, 2026-12-20).** A tool is listed only once its handler is
 built: 70 of the 74 in build 6, in reflow2's order, and 72 from build 7, step 6, which builds `claim_region` and
 `release_claim` (2026-12-21). Build 8, step 2, builds `external_dependency` and `upstream_status` (2026-12-22), so
-the 74 were listed by build 8, as the owner said on 2026-12-18, and `reasoning_report` is the 75th since 2026-12-25
-(his word of the day before). The hub's form is made by `Entry::as_served_on_a_hub`: the plain entry with `member`
+the 74 were listed by build 8, as the owner said on 2026-12-18, and `reasoning_report` is the 75th and `add_inference`
+the 76th since 2026-12-25 (his word of the day before). The hub's form is made by `Entry::as_served_on_a_hub`: the plain entry with `member`
 among its arguments, a tool that takes no argument included, as reflow2's `declare_member` makes it, with reflow2's
 type, default and words, but for one tool its words name that flo2-core does not keep, `usage_report`, which is left
 out (interface 10, section 8). `callpath` makes both forms once at start. Since 2026-12-22 (build 8, step 3) a
@@ -137,14 +137,14 @@ client is given the hub's form when the trusted gateway sent a hub's members wit
 
 **Which tools stay on a hub** (built 2026-12-22, build 8, step 3). An entry says whether its tool stays on the hub's
 own design unless the call names a member (`Entry::stays_on_the_hub`), which `callpath` hands `hub`. It is reflow2's
-list (`NOT_VIEWED`) as far as the 75 go: `export_graph`, `import_graph`, `add_release`, `release_includes_all`,
+list (`NOT_VIEWED`) as far as the 76 go: `export_graph`, `import_graph`, `add_release`, `release_includes_all`,
 `claim_region`, `release_claim`, `mint_seat`, `get_instructions`, `get_skill`, `find_tools`, `describe_schema`,
-`send_to_design` and `receive_from_design`. Compared with every one of the 75: 17 of the 23 that read run on every
-design of a hub, and the other six stay; of the 52 that write, the seven on the list say in the reply that they ran
-on the hub alone and how to aim them, and the other 45 are answered as on any design. A test holds the list to
+`send_to_design` and `receive_from_design`. Compared with every one of the 76: 17 of the 23 that read run on every
+design of a hub, and the other six stay; of the 53 that write, the seven on the list say in the reply that they ran
+on the hub alone and how to aim them, and the other 46 are answered as on any design. A test holds the list to
 reflow2's, and holds that no tool that reads and takes another design as an argument is left off it.
 
-Three tests hold it. `crates/tools/tests/the_served_list.rs` compares each of the 75 entries with reflow2 0.105.0's
+Three tests hold it. `crates/tools/tests/the_served_list.rs` compares each of the 76 entries with reflow2 0.105.0's
 own published entry, the file reflow2 keeps for each tool in `tools/toolsnaps/`, copied byte for byte from its tag
 into `crates/tools/tests/reflow2-0.105.0/toolsnaps/`. Every difference is named there with its reason, tool by tool
 and place by place: the one argument not taken, the six added to one tool, `working_on` on every tool that writes,
@@ -163,17 +163,18 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-25 with the 75 tools: 298,828 bytes in the plain form and 345,131 in a hub's, `member` adding 46,303
-(295,225 and 340,911 earlier that day, with 74, before `reasoning_report`; 294,326 and 340,012 the day before, when
-`add_verification` did not take its `hypothesis_block`; 293,942 and 339,628 on 2026-12-23, when the descriptions
-said nothing of what is read of a line of reasoning; 292,219 and 337,905 earlier on 2026-12-23, before
-`add_capability` took `coverage` and the recording of a check `does_not_show`; 291,874 and 337,560 earlier that day,
-before the descriptions said what flo2-core does with a checksum and an import and `snapshot_before_change` took its
-`rationale`; 291,980 and 337,666 the day before, when the descriptions still called the program reflow2; 292,136 and
-337,822 earlier on 2026-12-22, when some descriptions still named a skill that is not served; 283,891 and 328,328
-with the 72 tools of build 7, step 6; 279,307 and 322,510 with the 70 tools of build 6). The design states no limit
-on it: interface 10, section 9, asks that it be measured and brought to the owner if it is too large for an agent's
-context. The test of `host` holds both numbers, so a change to the list moves them here too.
+2026-12-25 with the 76 tools: 309,826 bytes in the plain form and 356,746 in a hub's, `member` adding 46,920
+(298,828 and 345,131 earlier that day, with 75, before `add_inference`; 295,225 and 340,911 earlier that day, with
+74, before `reasoning_report`; 294,326 and 340,012 the day before, when `add_verification` did not take its
+`hypothesis_block`; 293,942 and 339,628 on 2026-12-23, when the descriptions said nothing of what is read of a line
+of reasoning; 292,219 and 337,905 earlier on 2026-12-23, before `add_capability` took `coverage` and the recording
+of a check `does_not_show`; 291,874 and 337,560 earlier that day, before the descriptions said what flo2-core does
+with a checksum and an import and `snapshot_before_change` took its `rationale`; 291,980 and 337,666 the day before,
+when the descriptions still called the program reflow2; 292,136 and 337,822 earlier on 2026-12-22, when some
+descriptions still named a skill that is not served; 283,891 and 328,328 with the 72 tools of build 7, step 6;
+279,307 and 322,510 with the 70 tools of build 6). The design states no limit on it: interface 10, section 9, asks
+that it be measured and brought to the owner if it is too large for an agent's context. The test of `host` holds
+both numbers, so a change to the list moves them here too.
 
 ### What flo2-core adds to a reflow2 tool
 
@@ -203,7 +204,7 @@ cost as stated there, an argument written twice, once in the table and once in t
 
 The tests of `list.rs` hold the table:
 
-- each row names one of the 75, once, and an argument reflow2's captured entry does not hold, under that name or
+- each row names one of the 76, once, and an argument reflow2's captured entry does not hold, under that name or
   as an alias of another argument, so an addition never takes over a name reflow2 reads;
 - its JSON is the description of one argument, it is shown as written, it is not among the required ones, and
   its words end with the sentence that marks an addition ("flo2-core's own: reflow2 0.105.0 does not take it."),
@@ -231,7 +232,7 @@ cut it as one. An added field is left whole by the receipt otherwise.
 
 `crates/tools/tests/added_one_place.rs` holds the list:
 
-- each row names one of the 75, once, and says why;
+- each row names one of the 76, once, and says why;
 - no reply reflow2 gave for that tool, in any file under `tests/captured/`, holds a top field of that name, so
   taking the field off can never hide a difference in something reflow2 answers; a tool with no captured reply
   fails here, since nothing would hold the claim;
@@ -280,7 +281,7 @@ argument of `ADDED` is written twice.
 
 The tests of `list.rs` hold the second table as they hold the first:
 
-- no entry of reflow2's, of any of the 75, holds an argument of a row's name, under that name or as an alias,
+- no entry of reflow2's, of any of the 76, holds an argument of a row's name, under that name or as an alias,
   and no row of `ADDED` has it;
 - its JSON is the description of one argument, optional, ending with the sentence that marks an addition;
 - every entry that writes is served with it, word for word the same, and no entry that reads has it;
@@ -1091,7 +1092,7 @@ reflow2's scoring, kept: each word weighed by how rare it is among the tools' de
 in part or by its start weighed more than a description's word, arguments' names counted, longer descriptions
 weighed down; a record type's name finds its constructors; the link types `schema` declares give the relations,
 as reflow2 shows them. The documents are the tools listed, which are the tools built (70 from build 6, the 74 by
-build 8, 75 now), and the index is built once (choice L5).
+build 8, 76 now), and the index is built once (choice L5).
 The reply keeps reflow2's fields.
 
 **Built on 2026-12-18** (build 6 of 8, step 5; `find_tools.rs`). Decided while building:
@@ -1108,26 +1109,26 @@ The reply keeps reflow2's fields.
   every design shares it. Made at start, it would cost every start, `--call` from the shell included, for a tool a
   session may never ask.
 - **What is said otherwise.** `searched` counts the tools listed (70 since step 5, 72 since build 7, step 6, the 74
-  since build 8, step 2, the 75 since 2026-12-25; reflow2 says 200). A relation's typed tools are the served ones,
+  since build 8, step 2, the 76 since 2026-12-25; reflow2 says 200). A relation's typed tools are the served ones,
   as `describe_schema`'s `drawn_by` names them: reflow2 names `constrains` for `CONSTRAINS`, which flo2-core runs
   only as an item of `draw_edges`. The reply's `describe` names the shell door under this program's name and leaves
   out reflow2's `--describe`, not carried (section 7 of detailed design 13; `tests/shared/said_otherwise.json`, list
   `find_tools`).
 - **The named differences of L5, measured** (`crates/tools/tests/find_tools.rs`, against reflow2 0.105.0's answers
   to the 297 questions its own tests of `find_tools` ask, captured into `tests/captured/find_tools.json`). The tool
-  reflow2 put first among the tools listed is first here for 266; the 31 others are listed in the test, each with
-  both tools (measured on 2026-12-25 with the 75 tools; 268 and 29 with the 74 tools of 2026-12-22; 269 and 28
-  earlier that day, when some descriptions still named a skill that is not served; 270 and 27 with the 72 tools of
-  build 7, step 6; 269 and 28 with the 70 tools of build 6). Reckoned again outside the build with those 70,
-  reflow2's own words for the same tools moved the same 28, to the same tool in 26: the change comes from weighing
-  the words over the tools listed instead of about 200, and in two the edited words move it again. The marks a
-  field's word or a type's name puts on an item are reflow2's for every question. A tool found by its own name shows
-  reflow2's summary and arguments but for twelve differences, each an edit or an argument flo2-core adds or does not
-  take. Of reflow2's relation questions, every one finds an accepted relation; one of its six known misses now finds
-  one. A plain tool search carries relations more often: 126 of the 185 questions reflow2's corpus asks for each
-  tool, where reflow2 carried them for 75 and holds a ceiling of 0.430. A relation comes back when it scores close
-  to the top tool, and over 70 descriptions the top tool scores lower against the relations. That share is held here
-  as measured and is brought to the owner.
+  reflow2 put first among the tools listed is first here for 267; the 30 others are listed in the test, each with
+  both tools (measured on 2026-12-25 with the 76 tools; 266 and 31 earlier that day, with 75; 268 and 29 with the 74
+  tools of 2026-12-22; 269 and 28 earlier that day, when some descriptions still named a skill that is not served;
+  270 and 27 with the 72 tools of build 7, step 6; 269 and 28 with the 70 tools of build 6). Reckoned again outside
+  the build with those 70, reflow2's own words for the same tools moved the same 28, to the same tool in 26: the
+  change comes from weighing the words over the tools listed instead of about 200, and in two the edited words move
+  it again. The marks a field's word or a type's name puts on an item are reflow2's for every question. A tool found
+  by its own name shows reflow2's summary and arguments but for twelve differences, each an edit or an argument
+  flo2-core adds or does not take. Of reflow2's relation questions, every one finds an accepted relation; one of its
+  six known misses now finds one. A plain tool search carries relations more often: 126 of the 185 questions
+  reflow2's corpus asks for each tool, where reflow2 carried them for 75 and holds a ceiling of 0.430. A relation
+  comes back when it scores close to the top tool, and over 70 descriptions the top tool scores lower against the
+  relations. That share is held here as measured and is brought to the owner.
 
 ### `describe_schema`, `get_skill`, `get_instructions`
 
@@ -1372,7 +1373,7 @@ the tool's arguments as they are listed and checked. Its handler hands the check
 (`reports::reasoning::Readings`, asked of the batch), because `kinds` may not use `checks`, and puts what was written of
 the test in the reply as `hypothesis_test_recorded`.
 `record_finding`'s handler checks a finding's `steps` before it asks the finding unit (detailed design 10, choice
-S4), against the kept skills (`skills::NAMES`, sixteen since step 2 of build 6) and the 75 kept tools, served yet or
+S4), against the kept skills (`skills::NAMES`, sixteen since step 2 of build 6) and the 76 kept tools, served yet or
 not, as the owner decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`
 (rule 7).
 

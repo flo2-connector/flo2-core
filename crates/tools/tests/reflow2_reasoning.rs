@@ -5,7 +5,7 @@
 //! answered. Here each is imported and every tool of them that flo2-core serves is asked again through its own handler:
 //! `get_node` of each record something is worked out of, `propagate_from` from each premise, and `loop_status`,
 //! `detect_gaps`, `graph_report`, `closure_report` and `reasoning_report` of the whole design, the last from each decision
-//! held open too. (`detect_defects` is not one of the 75; what it says of the reasoning is held in `checks`.) The replies must be reflow2's as
+//! held open too. (`detect_defects` is not one of the 76; what it says of the reasoning is held in `checks`.) The replies must be reflow2's as
 //! `shared/as_here.rs` says them here, field for field, but for what [`DIFFER`] names.
 
 use std::collections::{BTreeMap, BTreeSet};

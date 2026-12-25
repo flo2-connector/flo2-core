@@ -5,7 +5,7 @@
 
 The list is crates/host/tests/reflow2-0.105.0/server-tests.tsv. It must name every such test once and no other: the
 script prints the counts, names each test the list lacks or holds too much, and exits 1 when there is one. A test is
-counted when its body, or a helper of its own file it calls, calls one of the 75 tools by name. What a line of the list
+counted when its body, or a helper of its own file it calls, calls one of the 76 tools by name. What a line of the list
 points to is held to be there by crates/host/tests/reflow2s_tests_are_sorted.rs.
 """
 

@@ -19,7 +19,7 @@ contested or conditional. A proof, an argument for and against, and a statistica
 flo2-core has already left out the tools and skills that write and report a line of reasoning:
 
 - `add_inference` (writes a step), `reasoning_report` and `detect_defects` are not among the 66 kept tools
-  (`reasoning_report` is kept since 2026-12-25, but for its map of a proof search);
+  (`reasoning_report`, but for its map of a proof search, and `add_inference` are kept since 2026-12-25);
 - the three proof and argument skills are left out.
 
 **Three kept skills still have a step that writes one.** In reflow2 0.105.0 the brainstorm skill, the
@@ -407,7 +407,7 @@ What it costs:
   rewriting are not restated. Both are word counts (section 2).
 - **One argument of `add_verification` goes**: its `hypothesis_block` (4.8). (It is taken since 2026-12-25.)
 - **The tool that writes a step does not join the tool list.** A step can still be written with `create_node` and
-  `create_edge`, and it still arrives by import.
+  `create_edge`, and it still arrives by import. (It joined on 2026-12-25, with the eighth of the nine steps below.)
 
 Two things came with it, so that the loss was never silent: a read of a record that takes part in a line of
 reasoning said that the line is stored and not evaluated, and an import's report counted the steps a file holds with

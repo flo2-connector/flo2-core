@@ -115,10 +115,11 @@ go.
 
 **Changed on 2026-12-24.** The evaluator came over, as one unit of `checks` (`reasoning/`), and the replies read it:
 a record says how it reads, a write what it refuted, a report what the reasoning owes. The note is gone. What of the
-8,308 lines is still not here is `add_inference` and the map of a proof search. Three parts came on 2026-12-25:
-`reasoning_report`, whose reading is in `reasoning/` beside the evaluator and whose page is `tools`'; a statistical
-test is written by the check unit of `kinds` (`verification/hypothesis_test.rs`, `verification/record_test.rs`), and
-a premise held in another design is read by `far.rs` of `checks`, with what the server reads before a call in `hub`.
+8,308 lines is still not here is the map of a proof search. Four parts came on 2026-12-25: `add_inference`, which is
+in the typed links' unit of `kinds` (`typed_links/step.rs`) beside the guards it asks; `reasoning_report`, whose
+reading is in `reasoning/` beside the evaluator and whose page is `tools`'; a statistical test is written by the
+check unit of `kinds` (`verification/hypothesis_test.rs`, `verification/record_test.rs`), and a premise held in
+another design is read by `far.rs` of `checks`, with what the server reads before a call in `hub`.
 
 The table keeps the eleven files together under one heading. Four of them have a part that is carried, and their
 rows say how many lines.

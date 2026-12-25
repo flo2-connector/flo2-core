@@ -67,7 +67,7 @@ mod gates;
 mod ground_up;
 mod impact;
 mod independence;
-mod intent;
+pub(crate) mod intent;
 pub(crate) mod lines;
 mod links;
 mod memo;

@@ -33,7 +33,8 @@ ABOUT = (
     "published schema in `find_tools`."
 )
 
-# The tools whose use makes a test one of the reasoning evaluator's, or of a session's own `writes_for`.
+# The tools whose use makes a test one of the reasoning evaluator's, or of a session's own `writes_for`. The first are
+# followed by `steps_written.py`, where each step is written, and by `lines_of_reasoning.py`, where the design is read.
 NOT_FOLLOWED = {"add_inference", "derived_report", "reasoning_report", "writes_for"}
 # Designs of hundreds of records, or of the reasoning tests' own proofs.
 LARGE = {

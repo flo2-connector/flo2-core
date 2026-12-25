@@ -20,16 +20,6 @@ const LINK_TOOLS_JSON: &str = include_str!("../link_tools.json");
 
 /// Each edit to the captured descriptions: the tool, reflow2's words, and flo2-core's.
 pub const EDITS: &[(&str, &str, &str)] = &[
-    (
-        "depends_on",
-        "that a step concludes (add_inference). Refused",
-        "that a step concludes. Refused",
-    ),
-    (
-        "satisfies",
-        "that a step concludes (add_inference). Refused",
-        "that a step concludes. Refused",
-    ),
     // A link that does not say how much it covers is not read as all of it, in any report (the owner's word of
     // 2026-12-23; interface 10, section 8).
     (

@@ -20,6 +20,7 @@ pub mod constraint;
 pub mod decision;
 pub mod epoch;
 pub mod finding;
+pub mod inference;
 pub mod interface;
 pub mod project_start;
 pub mod question;
