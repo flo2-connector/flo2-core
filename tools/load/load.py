@@ -6,6 +6,8 @@ behind the trusted gateway's header. It starts no server and stops none: whoever
         write the 25 made-up designs as documents in the folder DOCS, and what the callers need to know of each
     python3 -I tools/load/load.py make DOCS ROOT --program flo2-core
         import each into a folder of designs, ROOT, which must hold none of them
+    python3 -I tools/load/load.py reasoning DOCUMENT
+        write one more made-up design, of lines of reasoning alone, as the file DOCUMENT; no run makes its calls on it
     python3 -I tools/load/load.py run DOCS OUT --address http://127.0.0.1:PORT [--pid N] [--cgroup DIR] [--disk ROOT]
         100 connections, each making one call every 5 seconds for 10 minutes, and every second what the program holds;
         what was measured is written into OUT, a folder that must not be there
@@ -699,6 +701,8 @@ def main():
     ways = parser.add_subparsers(dest="way", required=True)
     one = ways.add_parser("designs")
     one.add_argument("docs")
+    one = ways.add_parser("reasoning")
+    one.add_argument("document")
     one = ways.add_parser("make")
     one.add_argument("docs")
     one.add_argument("root")
@@ -732,6 +736,8 @@ def main():
     given = parser.parse_args()
     if given.way == "designs":
         make_documents(given.docs)
+    elif given.way == "reasoning":
+        write_json(designs.lines_of_reasoning(), given.document)
     elif given.way == "make":
         import_documents(given.docs, given.root, given.program)
     else:

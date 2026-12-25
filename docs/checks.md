@@ -500,6 +500,10 @@ header.
   did on 2026-12-15, and is about 50 MB written as reflow2 writes an export, as that one is, with shorter ids; the
   second is the second largest's size, four are over 4 MiB, and the rest run down to some fifty records. The words
   are made up, and drawn as often as words are in real text.
+- **One more, of reasoning alone**, which `load.py reasoning` writes and no run makes its calls on, so that a run on the
+  twenty-five compares with the runs before it: 600 claims with their steps, some objected to and some answered, 40
+  circles of objections with 60 claims laid over them, and one chain of 2,000 steps. It is there to time how a line of
+  reasoning is worked out.
 - **The callers.** A hundred connections, each with a session, a person, a seat and an acting agent the header
   names, each making a call every 5 seconds: 12,000 in all, dealt by the shares of the table above, and every one of
   the 74 tools at least once. A write that needs another first (a claim to release, a question to answer) makes it,
@@ -697,6 +701,16 @@ added three:
   otherwise, whole and held to a size.
 
 Step 9 added `key_reads.json`, 114 calls, the key reads (below).
+
+**The answers on lines of reasoning.** `crates/tools/tests/captured/reasoning/` holds what reflow2 0.105.0 answered
+on 133 designs, kept on 2026-12-24 before flo2-core judges any reasoning: 58 made up for a rule or two each, one of
+them with no reasoning in it, and 75 that reflow2's own server tests build. For each design: what `get_node` works out
+of every record that takes part, and the whole answers of `loop_status`, `detect_gaps`, `detect_defects`,
+`graph_report`, `closure_report`, `reasoning_report` and `propagate_from`, the last from each premise (from a few of
+them on two designs of very many). `index.json` names each design with the rules it is there for.
+`tools/reflow2-tests/lines_of_reasoning.py` makes the files. `count_reasoning.py` beside it counts how many answers
+hold each value a worked-out field can take, and fails when a value is in none and no reason is given. No test reads
+these files yet.
 
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 

@@ -9,6 +9,10 @@ About a fifth of a large design is the blocks the made-up design of the timing r
 (`crates/tools/tests/shared/scaled_design.rs`), which hold every type the checks read and something for each check to
 find. The rest is records linked as a design in use is: a requirement, what satisfies it, what realizes and verifies
 that, the decisions, findings and changes about them, and who wrote each.
+
+`lines_of_reasoning` makes one more, apart from the 25, so that a run on those compares with the runs before it: about
+ten times the steps of the largest real design that holds an argument, circles of objections, and one chain of 2,000
+steps, which is past every depth a reading goes to.
 """
 
 import json
@@ -247,6 +251,78 @@ def design(number, size):
         making.edge("ASKS_ABOUT", f"question:made-up-{i}", making.any("Requirement"))
 
     ship(making, releases, LINKS.get(size, len(making.nodes) * 3))
+    return {"graph_id": id_of(number), "stamp": stamp, "nodes": making.nodes, "edges": making.edges}
+
+
+# The made-up lines of reasoning: the claims concluded from others, how many premises each step takes, the circles of
+# objections and how many claims go round in each, the claims laid over the circles, and the steps of the one chain.
+CLAIMS, PREMISES, CIRCLES, ROUND, OVER, CHAIN = 600, 3, 40, 3, 60, 2000
+
+
+def lines_of_reasoning():
+    """One document of nothing but reasoning, numbered after the 25."""
+    number = len(SIZES)
+    words = Words(1000 + number)
+    rand = words.random
+    making = Making(words, "proj:made-up")
+    stamp, _ = blocks()
+    making.node("Project", making.project, {
+        "name": f"Made-up design {number:02d}", "domain": "other", "mode": "flexible", "status": "active",
+        "objective": words.prose(200)})
+    making.node("Contributor", AGENT, {"name": "The made-up agent", "kind": "automated_agent"})
+
+    def says(id, **more):
+        return making.node("Requirement", id, {
+            "name": words.name(), "statement": words.prose(300), "status": "accepted", "priority": "medium", **more})
+
+    def step(id, premises, conclusion, **more):
+        making.node("Inference", id, {"name": words.name(), "rule": "all", **more})
+        for premise in premises:
+            making.edge("PREMISE_OF", premise, id)
+        making.edge("CONCLUDES", id, conclusion)
+
+    def objects(one, other):
+        making.edge("CONTRADICTS", one, other, {"alignment": "opposing", "evidence": words.prose(60)})
+
+    # What the claims rest on: things taken as given, measured findings, and checks that pass or have not run.
+    held = [says(f"req:given-{i}", statement_kind="axiom", taken_as_given=True) for i in range(CLAIMS // 4)]
+    for i in range(CLAIMS // 4):
+        held.append(making.node("TemporalFact", f"fact:seen-{i}", {
+            "name": words.name(), "statement": words.prose(300), "fact_type": "finding", "basis": "measured",
+            "subject_id": making.project, "valid_from": "2026-03-01"}))
+        held.append(making.node("Verification", f"ver:tried-{i}", {
+            "name": words.name(), "method": "test", "level": "unit",
+            "status": rand.choice(("passing", "passing", "passing", "planned"))}))
+    # Claims, each from others: more often from late ones, so that lines grow long and are shared.
+    for i in range(CLAIMS):
+        claim = says(f"req:claim-{i}", statement_kind="proposition")
+        below = {held[int(len(held) * rand.betavariate(2, 1.2))] for _ in range(PREMISES)}
+        step(f"inf:step-{i}", sorted(below), claim, rule=rand.choice(("all", "all", "all", "any")))
+        if rand.random() < 0.1:
+            objection = says(f"req:objection-{i}", statement_kind="objection")
+            objects(objection, claim)
+            if rand.random() < 0.7:
+                reply = says(f"req:reply-{i}", statement_kind="reply", taken_as_given=True)
+                objects(reply, objection)
+        held.append(claim)
+    # Circles: in each, every claim objects to the next. Claims over them take one from each of several, layer on layer,
+    # which without what a circle came to being kept takes a time that doubles with every layer.
+    over = []
+    for i in range(CIRCLES):
+        around = [says(f"req:round-{i}-{j}", statement_kind="proposition") for j in range(ROUND)]
+        for one, other in zip(around, around[1:] + around[:1]):
+            objects(one, other)
+        over.append(around[0])
+    for i in range(OVER):
+        claim = says(f"req:over-{i}", statement_kind="proposition")
+        step(f"inf:over-{i}", over[-PREMISES - 1 :], claim)
+        over.append(claim)
+    # One chain, each claim from the one before.
+    last = says("req:link-0", statement_kind="axiom", taken_as_given=True)
+    for i in range(1, CHAIN + 1):
+        claim = says(f"req:link-{i}", statement_kind="proposition")
+        step(f"inf:link-{i}", [last], claim)
+        last = claim
     return {"graph_id": id_of(number), "stamp": stamp, "nodes": making.nodes, "edges": making.edges}
 
 
