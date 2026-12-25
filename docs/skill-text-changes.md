@@ -224,6 +224,14 @@ capture-intent, set out in section 9 and counted apart from the 169. So the text
 section 10. Where-does-it-go's two are counted apart (section 6), so the texts counted here differ from reflow2
 0.105.0's by 265 changes: the 253 above and the other 12.
 
+**Since 2026-12-25, for a step of a line of reasoning.** The 20 changes of 2026-12-03 that dropped such a step, or the
+advice around it, were looked at again when `add_inference` was served, the last tool they waited for: 15 are withdrawn,
+so the text stays as reflow2 has it (AGENTS.md 257, 277, 278 and 279; brainstorm 198, 207 and three at 208;
+capture-intent three at 59, 84 and 180; root-cause 261), and five stay with reflow2's words back but for the program's
+name (brainstorm 199, capture-intent 58) or for the two links named as items of `draw_edges` (AGENTS.md 280, brainstorm
+209, capture-intent 59). So 133 of the 169 changes stand, and the texts counted here differ from reflow2 0.105.0's by 250
+changes: the 265 above less these 15.
+
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
@@ -239,6 +247,8 @@ section 10. Where-does-it-go's two are counted apart (section 6), so the texts c
    a consequential choice as a chain; root-cause keeps recording the cause as a dated finding with its cause link
    and evidence, and drops the chain. Sentences that read a requirement's reason to exist, or argue a link by a
    step, go too: interface 4 and detailed design 7 already say flo2-core does not work those out.
+   Withdrawn on 2026-12-25, with the evaluator, `reasoning_report` and `add_inference` carried: each is back in
+   reflow2's words (section 2, the last paragraph).
 5. **A sentence that says how to read a kept tool's reply takes in a field flo2-core adds to that reply** (added
    2026-12-16, with the first such field a skill reads back). The sentence is reworded, or one is added beside it,
    so that the text tells the reader what the field holds, where it stands beside what reflow2 answers, and what to
@@ -286,9 +296,9 @@ are written as decided; a change a question covers says so.
    (`changelog_view`), findings a change has overtaken (`invalidated_findings`), the skill listing
    (`list_skills`), and the record of what a new component or design rule replaces (`create_node` takes no
    `replaces`). **Recommendation: removed, as S1 says.**
-5. **Advice about a chain that names no tool** (4 changes, removed below). A chain can still arrive in a
+5. **Advice about a chain that names no tool** (4 changes, removed until 2026-12-25). A chain can still arrive in a
    design by import, so this advice could be kept. **Recommendation: removed**, because the step it advises on is
-   no longer taught.
+   no longer taught. (Back since 2026-12-25, when the step is taught again.)
 
 ## 5. Every change, text by text
 
@@ -405,65 +415,65 @@ are written as decided; a change a question covers says so.
 
 > budget_report (crates/reflow2-mcp/src/tools/capture.rs:3869) is not kept. closure_report (kept) runs it inside its budgets leg (crates/reflow2-core/src/closure.rs:702-820) but reports only the leg's counts and worst offender, not one budget's total and `incomplete` verdict, so it is not pointed at.
 
-**Line 257** · `add_inference`, `root-cause`, `brainstorm`, `capture-intent` · reasoning (2026-12-03)
+**Line 257** · `add_inference`, `root-cause`, `brainstorm`, `capture-intent` · reasoning (2026-12-03) · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- - **When you make a consequential recommendation** — a decision the person will act on, a
--      cause you pin down, a choice you settle — record it as an inference chain (`add_inference`):
--      the premises (each one a record the person can point at), the rule (all, any one, or k of
--      n), and the conclusion. A Decision may be a chain's conclusion when its premises are
--      checkable; once the owner accepts it, the acceptance and the chain's own verdict read side by
--      side. A counter-argument is a statement of its own that CONTRADICTS the claim, never a
--      ChangeEvent. Everything else stays prose — the chains that matter are not buried
--      among chains that don't. The chain is your stated argument, made so that every step can be
--      checked; it is not a transcript of how you reached it. Never say "this is how the AI
--      thought" — say "every step can be checked." A short rationale paragraph may stay beside the
--      chain for the reader. The three skills that produce the most consequential recommendations
--      — **root-cause**, **brainstorm** and **capture-intent** — each name their own moment.
+  - **When you make a consequential recommendation** — a decision the person will act on, a
+       cause you pin down, a choice you settle — record it as an inference chain (`add_inference`):
+       the premises (each one a record the person can point at), the rule (all, any one, or k of
+       n), and the conclusion. A Decision may be a chain's conclusion when its premises are
+       checkable; once the owner accepts it, the acceptance and the chain's own verdict read side by
+       side. A counter-argument is a statement of its own that CONTRADICTS the claim, never a
+       ChangeEvent. Everything else stays prose — the chains that matter are not buried
+       among chains that don't. The chain is your stated argument, made so that every step can be
+       checked; it is not a transcript of how you reached it. Never say "this is how the AI
+       thought" — say "every step can be checked." A short rationale paragraph may stay beside the
+       chain for the reader. The three skills that produce the most consequential recommendations
+       — **root-cause**, **brainstorm** and **capture-intent** — each name their own moment.
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5) names brainstorm, capture-intent and root-cause; this AGENTS.md bullet is the general form of the same step and add_inference is not among the 66, so it goes. Its last sentence names those three skills' own moments, which this survey also removes (brainstorm 198-199, capture-intent 58 and 180, root-cause 261).
+**Line 277** · no tool named · reasoning (2026-12-03) · withdrawn on 2026-12-25
 
-**Line 277** · no tool named · reasoning (2026-12-03)
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
-+ A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision, draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
+  A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
 ```
 
-> names no tool; the parenthesis is the dropped chain step (same as brainstorm 208, capture-intent 59).
+> Reworded until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-**Line 278** · no tool named · reasoning (2026-12-03) · question 5
+**Line 278** · no tool named · reasoning (2026-12-03) · question 5 · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
+  Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-> names no tool. Advice about a chain no longer recorded; a chain can still arrive by create_node or import, so the owner may keep it.
+**Line 279** · `reasoning_report` · reasoning (2026-12-03) · withdrawn on 2026-12-25
 
-**Line 279** · `reasoning_report` · reasoning (2026-12-03)
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
+  `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
-
-**Line 280** · `satisfies`, `depends_on` · reasoning (2026-12-03)
+**Line 280** · `satisfies`, `depends_on` · reasoning (2026-12-03) · put back on 2026-12-25 · draw_edges item
 
 ```diff
 - To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (`satisfies` and `depends_on` take it; `satisfies` also takes `evidence`).
++ To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (the `satisfies` and `depends_on` items of `draw_edges` take it; `satisfies` also takes `evidence`).
 ```
 
-*Removed.*
-
-> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are back, with the two links named as items of `draw_edges`.
 
 **Line 285** · `reviewed_gaps` · removed
 
@@ -1068,17 +1078,17 @@ are written as decided; a change a question covers says so.
 
 > The same requirement, for an idea from a brainstorm. flo2-core's `set_decision_status` takes `scheduled_for`, and an idea (a Decision whose `kind` reads `exploratory`) that a write leaves newly accepted and scheduled for nothing is asked about once (interface 10, section 11). The last sentence is the reading's rule that an idea is answered for by what it became: an accepted requirement drawn EVOLVES_INTO from it takes it off the list of what is accepted and scheduled for nothing ("What accepted and scheduled for nothing reads, and what it costs"). reflow2's sentences are unchanged.
 
-**Line 198** · `add_inference` · reasoning (2026-12-03)
+**Line 198** · `add_inference` · reasoning (2026-12-03) · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- - **A promoted "this follows from those"** — a claim the person says stands because other records hold — is recorded as an **Inference** step (`add_inference`: its premises, its conclusion, and whether all, any one or k of them must hold), not as prose in the idea. capture-intent's routing table has the row.
+  - **A promoted "this follows from those"** — a claim the person says stands because other records hold — is recorded as an **Inference** step (`add_inference`: its premises, its conclusion, and whether all, any one or k of them must hold), not as prose in the idea. capture-intent's routing table has the row.
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): brainstorm drops the step that records a consequential choice as a chain; add_inference is not among the 66.
-
-**Line 199** · `add_inference` · reasoning (2026-12-03)
+**Line 199** · `add_inference` · reasoning (2026-12-03) · put back on 2026-12-25 · its own name
 
 ```diff
 - - **When the promotion is consequential** — a decision the person will act on now — and the
@@ -1089,61 +1099,67 @@ are written as decided; a change a question covers says so.
 -   incomplete chain never makes the decision read unsupported. The chain is the
 -   stated argument for the choice, not a summary of the brainstorm — every step can be checked.
 -   Everything else from the thinking stays in the brainstorm's own record.
++ - **When the promotion is consequential** — a decision the person will act on now — and the
++   reasoning has premises worth checking, record it as an inference chain (`add_inference`): the
++   premises considered, the rule, and the chosen option as the conclusion.
++   A Decision may be a chain's conclusion when its premises are checkable; once the owner accepts
++   it, flo2-core reads the acceptance and the chain's own verdict side by side, so a first,
++   incomplete chain never makes the decision read unsupported. The chain is the
++   stated argument for the choice, not a summary of the brainstorm — every step can be checked.
++   Everything else from the thinking stays in the brainstorm's own record.
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are back, with the program called flo2-core.
 
-> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): brainstorm drops the step that records a consequential choice as a chain; add_inference is not among the 66. The item's last sentence ('Everything else from the thinking stays in the brainstorm's own record') contrasts with the chain and goes with it.
+**Line 207** · no tool named · reasoning (2026-12-03) · withdrawn on 2026-12-25
 
-**Line 207** · no tool named · reasoning (2026-12-03)
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- - **A requirement the chosen option brings into being** — the owner's words, chosen through the
--   Decision — is recorded the same way.
-+ - **A requirement the chosen option brings into being** — the owner's words, chosen through the
-+   Decision — is recorded through that Decision.
+  - **A requirement the chosen option brings into being** — the owner's words, chosen through the
+    Decision — is recorded the same way.
 ```
 
-> names no tool. 'the same way' points at the chain step removed above, so it is reworded; the owner may prefer another wording or none.
+> Reworded until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-**Line 208** · no tool named · reasoning (2026-12-03)
+**Line 208** · no tool named · reasoning (2026-12-03) · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
-+ A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision, draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
+  A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
 ```
 
-> names no tool; the parenthesis is the dropped chain step.
+> Reworded until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-**Line 208** · no tool named · reasoning (2026-12-03) · question 5
+**Line 208** · no tool named · reasoning (2026-12-03) · question 5 · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
+  Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-> names no tool. Advice about a chain the skill no longer records; a chain can still arrive by create_node or import, so the owner may keep it.
+**Line 208** · `reasoning_report` · reasoning (2026-12-03) · withdrawn on 2026-12-25
 
-**Line 208** · `reasoning_report` · reasoning (2026-12-03)
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
+  `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
-
-**Line 209** · `satisfies`, `depends_on` · reasoning (2026-12-03)
+**Line 209** · `satisfies`, `depends_on` · reasoning (2026-12-03) · put back on 2026-12-25 · draw_edges item
 
 ```diff
 - To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (`satisfies` and `depends_on` take it; `satisfies` also takes `evidence`).
++ To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (the `satisfies` and `depends_on` items of `draw_edges` take it; `satisfies` also takes `evidence`).
 ```
 
-*Removed.*
-
-> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are back, with the two links named as items of `draw_edges`.
 
 **Line 228** · `documents` · draw_edges item
 
@@ -1238,54 +1254,53 @@ are written as decided; a change a question covers says so.
 + `create_node` with type `EnvironmentRule` is NOT this: it is for what cannot be negotiated (a code, a law), and a flag default can
 ```
 
-**Line 58** · `add_inference` · reasoning (2026-12-03)
+**Line 58** · `add_inference` · reasoning (2026-12-03) · put back on 2026-12-25 · its own name
 
 ```diff
 - | "this follows from those", "it holds because A and B hold", "either one is enough", "two of the three must hold" — a claim whose truth rests on other records' truth | **Inference** → `add_inference`: the premises, the one conclusion, and the rule — all of them, any one, or k of n with its k (a named rule such as modus ponens is all, with its name). reflow2 then checks the conclusion follows, and says when a changed premise breaks or weakens it. A Decision may be a chain's conclusion: when a choice rests on premises reflow2 can read (a passing check, a measured finding, an accepted decision, a constraint, an accepted requirement), record the chain with the Decision as its conclusion; once the owner accepts it, the acceptance and the chain's own verdict read side by side. In a step that concludes a Decision, a requirement, capability or interface premise is read as its owner's INTENT (accepted holds, proposed is unknown, dropped fails); in every other step it is read by its DELIVERY (delivered or met). `as_intent` and `as_delivery` say it per premise: a release or go/no-go decision rests on delivery. A source is never a premise: it DOCUMENTS the claim. A computed result enters as a passing check marked `computed`, its kept calculator record (an Artifact with its checksum) named in the check's `location` and the result in its `findings`. A choice whose reasons cannot be read keeps them in the Decision's rationale |
++ | "this follows from those", "it holds because A and B hold", "either one is enough", "two of the three must hold" — a claim whose truth rests on other records' truth | **Inference** → `add_inference`: the premises, the one conclusion, and the rule — all of them, any one, or k of n with its k (a named rule such as modus ponens is all, with its name). flo2-core then checks the conclusion follows, and says when a changed premise breaks or weakens it. A Decision may be a chain's conclusion: when a choice rests on premises flo2-core can read (a passing check, a measured finding, an accepted decision, a constraint, an accepted requirement), record the chain with the Decision as its conclusion; once the owner accepts it, the acceptance and the chain's own verdict read side by side. In a step that concludes a Decision, a requirement, capability or interface premise is read as its owner's INTENT (accepted holds, proposed is unknown, dropped fails); in every other step it is read by its DELIVERY (delivered or met). `as_intent` and `as_delivery` say it per premise: a release or go/no-go decision rests on delivery. A source is never a premise: it DOCUMENTS the claim. A computed result enters as a passing check marked `computed`, its kept calculator record (an Artifact with its checksum) named in the check's `location` and the result in its `findings`. A choice whose reasons cannot be read keeps them in the Decision's rationale |
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are back, with the program called flo2-core.
 
-> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): capture-intent drops the step that records a consequential choice as a chain; add_inference is not among the 66. The whole routing row goes.
+**Line 59** · no tool named · reasoning (2026-12-03) · withdrawn on 2026-12-25
 
-**Line 59** · no tool named · reasoning (2026-12-03)
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
-+ A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision, draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
+  A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
 ```
 
-> names no tool; the parenthesis is the dropped chain step.
+> Reworded until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-**Line 59** · no tool named · reasoning (2026-12-03) · question 5
+**Line 59** · no tool named · reasoning (2026-12-03) · question 5 · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
+  Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-> names no tool. Advice about a chain the skill no longer records; a chain can still arrive by create_node or import, so the owner may keep it.
+**Line 59** · `reasoning_report` · reasoning (2026-12-03) · withdrawn on 2026-12-25
 
-**Line 59** · `reasoning_report` · reasoning (2026-12-03)
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
+  `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
 ```
 
-*Removed.*
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
-> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
-
-**Line 59** · `satisfies`, `depends_on` · reasoning (2026-12-03)
+**Line 59** · `satisfies`, `depends_on` · reasoning (2026-12-03) · put back on 2026-12-25 · draw_edges item
 
 ```diff
 - To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (`satisfies` and `depends_on` take it; `satisfies` also takes `evidence`).
++ To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (the `satisfies` and `depends_on` items of `draw_edges` take it; `satisfies` also takes `evidence`).
 ```
 
-*Removed.*
-
-> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are back, with the two links named as items of `draw_edges`.
 
 **Line 80** · `documents` · draw_edges item
 
@@ -1298,18 +1313,18 @@ are written as decided; a change a question covers says so.
 + and draw a `documents` item with `draw_edges` from it to the decision; if none is, show the arithmetic in the rationale.
 ```
 
-**Line 84** · no tool named · reasoning (2026-12-03) · question 5
+**Line 84** · no tool named · reasoning (2026-12-03) · question 5 · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- When the decision is also
-- concluded by a step, the computation is a premise only as a passing check (`add_verification`,
-- `computed: true`) whose `location` names that record and whose `findings` state the result; the
-- record itself is never a premise, since a file carries no truth.
+  When the decision is also
+  concluded by a step, the computation is a premise only as a passing check (`add_verification`,
+  `computed: true`) whose `location` names that record and whose `findings` state the result; the
+  record itself is never a premise, since a file carries no truth.
 ```
 
-*Removed.*
-
-> names no tool kept or not; it says how a computation enters a chain that concludes a decision, the step the ruling drops. The owner may keep it for chains that arrive by import.
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
 **Line 91** · `add_capability` · sentences added for `with_no_module` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
 
@@ -1424,18 +1439,18 @@ are written as decided; a change a question covers says so.
 
 > The owner's requirement of 2026-12-16: the act of accepting names the increment the work goes to; when none is given the person is asked once, and nothing is guessed or placed by itself. flo2-core's `set_requirement_status` and `add_requirement` take `scheduled_for`, and a write that leaves a requirement newly accepted and scheduled for nothing says so in `increment`, under `accepted_unscheduled` (interface 10, section 11, "`set_requirement_status`: the argument `scheduled_for`" and "Every write: what `increment` says of an accepted record"). reflow2 0.105.0's tools take no such argument and say nothing of an increment on an accept (crates/reflow2-mcp/src/tools/capture.rs, `set_requirement_status`). The sentences above the added paragraph are reflow2's, unchanged.
 
-**Line 180** · `add_inference` · reasoning (2026-12-03)
+**Line 180** · `add_inference` · reasoning (2026-12-03) · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- When a decision or requirement is consequential — the person will act on it now — and the
--    reasoning has premises worth checking, record it as an inference chain (`add_inference`): the
--    premises, the rule, and the conclusion. This is the capture-time instruction; **root-cause**
--    and **brainstorm** add it at their own decision points.
+  When a decision or requirement is consequential — the person will act on it now — and the
+     reasoning has premises worth checking, record it as an inference chain (`add_inference`): the
+     premises, the rule, and the conclusion. This is the capture-time instruction; **root-cause**
+     and **brainstorm** add it at their own decision points.
 ```
 
-*Removed.*
-
-> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): capture-intent drops the step that records a consequential choice as a chain; add_inference is not among the 66. The second sentence says root-cause and brainstorm add the chain too; both drop it under the same ruling.
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
 **Line 185** · `documents` · draw_edges item
 
@@ -2497,19 +2512,19 @@ are written as decided; a change a question covers says so.
 
 > As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
-**Line 261** · `add_inference` · reasoning (2026-12-03)
+**Line 261** · `add_inference` · reasoning (2026-12-03) · withdrawn on 2026-12-25
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
--   ⭐ **WHEN THE CAUSE IS CONSEQUENTIAL — one the person will act on — record the reasoning as
--   an inference chain** (`add_inference`): the observations that led to the cause as premises,
--   the rule, and the cause as the conclusion. Every step can be checked; a later reader can
--   name the one premise they disagree with. The chain is your stated argument for the cause,
--   not a transcript — the investigation stays in its own record.
+    ⭐ **WHEN THE CAUSE IS CONSEQUENTIAL — one the person will act on — record the reasoning as
+    an inference chain** (`add_inference`): the observations that led to the cause as premises,
+    the rule, and the cause as the conclusion. Every step can be checked; a later reader can
+    name the one premise they disagree with. The chain is your stated argument for the cause,
+    not a transcript — the investigation stays in its own record.
 ```
 
-*Removed.*
-
-> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): root-cause keeps recording the cause as a dated finding with its cause link and evidence (record_finding, lines 245-250, unchanged) and drops the chain.
+> Removed until 2026-12-25, while no line of reasoning was written or read here. `add_inference` writes a step and `reasoning_report` reads the line back since then, so the words are reflow2's again.
 
 **Line 274** · `repair_report` · withdrawn on 2026-12-15 (build 5 step 15)
 
@@ -3978,8 +3993,10 @@ a `constrains` item, and `detect_gaps`' findings on one that is tied to nothing,
 **Line 83** · the question, and how each answer is kept
 
 ```diff
-- a calculator exposed a seat assumed at 7.5 mm that is really 7.6 mm.)*
-+ a calculator exposed a seat assumed at 7.5 mm that is really 7.6 mm.)*
+  a calculator exposed a seat assumed at 7.5 mm that is really 7.6 mm.)* When the decision is also
+  concluded by a step, the computation is a premise only as a passing check (`add_verification`,
+  `computed: true`) whose `location` names that record and whose `findings` state the result; the
+  record itself is never a premise, since a file carries no truth.
 +
 + ⭐ **A NEED THAT SOUNDS AS IF IT MUST HOLD NO MATTER WHAT: ASK, ONCE.** The signs: a number with a unit
 + said as a limit, "no matter what", "without that there is no point", a need they come back to again

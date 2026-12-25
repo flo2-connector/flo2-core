@@ -201,9 +201,18 @@ When the thinking is done, ask which ideas the user wants to keep as intent. The
   And when a sentence in the prose really must change — the line `Options, none chosen` after
   one was — `replace_text` moves that one sentence (or appends a dated note) under the same
   revision guard, without re-sending the body.
+- **A promoted "this follows from those"** — a claim the person says stands because other records hold — is recorded as an **Inference** step (`add_inference`: its premises, its conclusion, and whether all, any one or k of them must hold), not as prose in the idea. capture-intent's routing table has the row.
+- **When the promotion is consequential** — a decision the person will act on now — and the
+  reasoning has premises worth checking, record it as an inference chain (`add_inference`): the
+  premises considered, the rule, and the chosen option as the conclusion.
+  A Decision may be a chain's conclusion when its premises are checkable; once the owner accepts
+  it, flo2-core reads the acceptance and the chain's own verdict side by side, so a first,
+  incomplete chain never makes the decision read unsupported. The chain is the
+  stated argument for the choice, not a summary of the brainstorm — every step can be checked.
+  Everything else from the thinking stays in the brainstorm's own record.
 - **A requirement the chosen option brings into being** — the owner's words, chosen through the
-  Decision — is recorded through that Decision. A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision, draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
-- **A link the promotion argues for** (this capability meets that need, this part needs that one). The claim's verdict is then read beside the edge, and a change that breaks it names the edge. Argue from what delivery rests on (the capability realized, its check passing), never from the requirement's delivery: that is computed along the very edge, and the argument reads `circular`.
+  Decision — is recorded the same way. A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it. Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims. `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
+- **A link the promotion argues for** (this capability meets that need, this part needs that one). To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (the `satisfies` and `depends_on` items of `draw_edges` take it; `satisfies` also takes `evidence`). The claim's verdict is then read beside the edge, and a change that breaks it names the edge. Argue from what delivery rests on (the capability realized, its check passing), never from the requirement's delivery: that is computed along the very edge, and the argument reads `circular`.
 - **Everything else stays exactly where it is.** Recorded as considered, never deleted — the roads
   not taken are part of the design's memory, and a later session that finds an old idea knows both
   that it was thought of and that it was not chosen.
