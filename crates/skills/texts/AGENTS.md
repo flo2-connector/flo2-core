@@ -248,6 +248,18 @@ loads it and it takes precedence over the served one of the same name.
    - When that limit **is** a **numeric budget** — a mass budget, an end-to-end latency, a cost
      cap — add `quantity` (unit-bearing: `mass_kg`, `latency_ms`), `limit` and `direction`, then
      attach each spender with a `constrains` item of `draw_edges` (+ its `contribution` and `basis`).
+   - **When you make a consequential recommendation** — a decision the person will act on, a
+     cause you pin down, a choice you settle — record it as an inference chain (`add_inference`):
+     the premises (each one a record the person can point at), the rule (all, any one, or k of
+     n), and the conclusion. A Decision may be a chain's conclusion when its premises are
+     checkable; once the owner accepts it, the acceptance and the chain's own verdict read side by
+     side. A counter-argument is a statement of its own that CONTRADICTS the claim, never a
+     ChangeEvent. Everything else stays prose — the chains that matter are not buried
+     among chains that don't. The chain is your stated argument, made so that every step can be
+     checked; it is not a transcript of how you reached it. Never say "this is how the AI
+     thought" — say "every step can be checked." A short rationale paragraph may stay beside the
+     chain for the reader. The three skills that produce the most consequential recommendations
+     — **root-cause**, **brainstorm** and **capture-intent** — each name their own moment.
    - **When you write down why a design choice was made**, in a record or in a brief to another
      agent, name the choice and its justification: the records it rests on, the rule, the
      warrant. Do not ask for, or write down, an agent's "own reasoning": what flo2-core keeps is a
@@ -256,7 +268,10 @@ loads it and it takes precedence over the served one of the same name.
      model provider's classifier on its first reply after the brief arrived, a single sample not
      yet separated from the classifier's own variation.
    - **When a requirement exists because of a choice, or a link is argued for.**
-     A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision, draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
+     A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
+     Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
+     `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
+     To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (the `satisfies` and `depends_on` items of `draw_edges` take it; `satisfies` also takes `evidence`).
      The claim's verdict is then read beside the edge, and a change that breaks it names the edge.
      Argue from what delivery rests on (the capability realized, its check passing), never from the requirement's delivery: that is computed along the very edge, and the argument reads `circular`.
 2. **DETECT gaps and ask.** Run `detect_gaps`. For each gap, call `gap_to_prompt` to turn it

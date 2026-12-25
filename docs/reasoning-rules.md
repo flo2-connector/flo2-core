@@ -26,7 +26,8 @@ flo2-core has already left out the tools and skills that write and report a line
 intent-capture skill and the root-cause skill each tell the agent to record a consequential "this follows from
 those" as a chain of steps with `add_inference` (in root-cause: the observations as premises and the cause as the
 conclusion). The owner's ruling on the tool list already says a step that uses a left-out tool is dropped or
-reworded, so what is decided here also decides what those three steps become (section 5).
+reworded, so what is decided here also decides what those three steps become (section 5). The three steps are back since
+2026-12-25, with the tool they name.
 
 A step can still arrive in a flo2-core design in two ways: it is made with the general tools (`create_node`,
 `create_edge`, `draw_edges`), or it comes in with an imported design. Both are kept, so the records themselves
@@ -401,7 +402,7 @@ What it costs:
   that records a consequential choice as a chain. The root-cause skill keeps recording the cause as a dated
   finding with its cause link and the evidence for it, which `record_finding` already does, and drops the chain.
   This is the cost that touches everyday work: a cause or a choice is recorded with its evidence in words, and
-  nothing re-checks it when a premise changes.
+  nothing re-checks it when a premise changes. (The three have their step back since 2026-12-25.)
 - **About 59 reflow2 tests that could be restated as they stand become named
   differences**, and about 151 more that would have needed
   rewriting are not restated. Both are word counts (section 2).
