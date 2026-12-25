@@ -698,6 +698,16 @@ added three:
 
 Step 9 added `key_reads.json`, 114 calls, the key reads (below).
 
+**The answers on lines of reasoning.** `crates/tools/tests/captured/reasoning/` holds what reflow2 0.105.0 answered
+on 133 designs, kept on 2026-12-24 before flo2-core judges any reasoning: 58 made up for a rule or two each, one of
+them with no reasoning in it, and 75 that reflow2's own server tests build. For each design: what `get_node` works out
+of every record that takes part, and the whole answers of `loop_status`, `detect_gaps`, `detect_defects`,
+`graph_report`, `closure_report`, `reasoning_report` and `propagate_from`, the last from each premise (from a few of
+them on two designs of very many). `index.json` names each design with the rules it is there for.
+`tools/reflow2-tests/lines_of_reasoning.py` makes the files. `count_reasoning.py` beside it counts how many answers
+hold each value a worked-out field can take, and fails when a value is in none and no reason is given. No test reads
+these files yet.
+
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 
 **The pass.** `crates/host/tests/the_acceptance_pass.rs` makes the calls on the program itself and sets the two
