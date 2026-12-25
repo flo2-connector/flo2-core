@@ -197,6 +197,31 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("verifies", 1)],
     ),
     (
+        "checks/src/reasoning/intent.rs",
+        "the word, in how a function reads as wanted: \"it satisfies no requirement\"",
+        &[("satisfies", 1)],
+    ),
+    (
+        "checks/src/reasoning/objections.rs",
+        "the word: \"no pinned source documents it\"",
+        &[("documents", 1)],
+    ),
+    (
+        "checks/src/reasoning/own.rs",
+        "the word, in how a measured finding reads: \"nothing invalidates it\"",
+        &[("invalidates", 2)],
+    ),
+    (
+        "checks/src/reasoning/sources.rs",
+        "the word: \"no pinned source documents\" a result, or it",
+        &[("documents", 2)],
+    ),
+    (
+        "checks/src/reasoning/step.rs",
+        "the word, in how an objection to a step reads: \"nothing answers it\"",
+        &[("answers", 1)],
+    ),
+    (
         "checks/src/reports/closure.rs",
         "the word, in why a requirement is not traced for the design: \"'<capability>' satisfies it\", three \
          times, and \"no capability satisfies it\"",
