@@ -207,14 +207,33 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("documents", 1)],
     ),
     (
+        "checks/src/reasoning/one_record.rs",
+        "what is said of foundations that hold beneath a claim no line shows points to `reasoning_report`, as reflow2 \
+         does. No reply carries it yet: the unit is asked by none, and the tool is served by a later step of the same \
+         plan, when this entry must come out",
+        &[("reasoning_report", 1)],
+    ),
+    (
         "checks/src/reasoning/own.rs",
         "the word, in how a measured finding reads: \"nothing invalidates it\"",
         &[("invalidates", 2)],
     ),
     (
+        "checks/src/reasoning/proof.rs",
+        "the word: \"no pinned source documents them\"",
+        &[("documents", 1)],
+    ),
+    (
         "checks/src/reasoning/sources.rs",
         "the word: \"no pinned source documents\" a result, or it",
         &[("documents", 2)],
+    ),
+    (
+        "checks/src/reasoning/statement.rs",
+        "how a reply that holds reads (`answers`); and how a hypothesis is taken up, by `add_inference`, as reflow2 says \
+         it. No reply carries that yet: the unit is asked by none, and the tool is served by a later step of the same \
+         plan, when its name must come out here",
+        &[("add_inference", 1), ("answers", 1)],
     ),
     (
         "checks/src/reasoning/step.rs",
@@ -223,6 +242,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "checks/src/reasoning/tests/reflow2s_answers.rs",
+        "a field of the captured file its test reads, no text of the program",
+        &[("answers", 1)],
+    ),
+    (
+        "checks/src/reasoning/tests/reflow2s_records.rs",
         "a field of the captured file its test reads, no text of the program",
         &[("answers", 1)],
     ),
@@ -1740,6 +1764,10 @@ const ABOUT_REFLOW2: &[(&str, &str)] = &[
     (
         "reflow2 computes no truth",
         "the words of reflow2's captured answers, which the test puts flo2-core's name in",
+    ),
+    (
+        "reflow2 cannot see a change",
+        "the same, of a statistical test's reading",
     ),
     (
         "reflow2s_reasoning_tests.json",
