@@ -244,7 +244,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `mint_seat` does not name `claim_report`. | Not here. | "`mint_seat` says a minted" |
 | `claim_region` with an unknown contributor says to record them first. | `add_contributor` is not here. | "`claim_region`'s refusal of a" |
 | What a reply says of a replaced record, and of a type that cannot say what it replaces, names no skill; the second says what to draw instead. | The skill it named is not served. | "`replaces`, saying what still" |
-| Four of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's own descriptions, of which four" |
+| Three of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's own descriptions, of which three" |
 | The schema's descriptions name no tool that is not here, and promise nothing such a tool worked out: with the four above, and the one on a link that states no `coverage`, 71 of them are said otherwise, naming the kept way where there is one. What `find_tools` and a refused link quote of them says the same. | Those tools are not kept, nor what they worked out. No type, property, value or rule differs. | "`describe_schema` gives the schema's own descriptions, many of which" |
 
 ### Skills and the text a session opens with
