@@ -2,9 +2,9 @@
 //!
 //! `add_verification`'s reply is the check, `unset` when a null unset a field, `verifies` naming what the call said it
 //! checks, `hypothesis_test_recorded` when the call sent a statistical test, saying what was written of it and what the
-//! check then reads, and the links drawn and found (reflow2's `assure.rs`, `add_verification`). `set_verification_status`'s is
-//! the check, then `prose_currency` when the status moved past prose the call did not touch (reflow2's
-//! `with_prose_currency`).
+//! check then reads, and the links drawn and found (reflow2's `assure.rs`, `add_verification`).
+//! `set_verification_status`'s is the check, then `prose_currency` when the status moved past prose the call did not
+//! touch (reflow2's `with_prose_currency`).
 //!
 //! Both take `does_not_show`, what the run did not show, and answer `still_does_not_show` when a passing run is recorded
 //! that says nothing of what the check held to be not shown (interface 10, section 11; `crate::delivery_standing`).

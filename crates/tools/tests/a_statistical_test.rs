@@ -1,6 +1,7 @@
 //! `add_verification` with a statistical test in one block, where reflow2 0.105.0 has nothing to be compared with: a budget
-//! an accepted decision has withdrawn, which is flo2-core's own rule. What reflow2 does with a block is held whole by its own replies (`captured/statistical_tests.json`, asked again on the
-//! program by `crates/host/tests/the_acceptance_pass.rs`).
+//! an accepted decision has withdrawn, which is flo2-core's own rule. What reflow2 does with a block is held whole by its
+//! own replies (`captured/statistical_tests.json`, asked again on the program by
+//! `crates/host/tests/the_acceptance_pass.rs`).
 
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
