@@ -291,12 +291,12 @@
           "ours": "Record them as a Contributor first, or omit"
         },
         {
-          "why": "the reasoning evaluator and its tools are not kept.",
+          "why": "the tool is not served yet.",
           "theirs": ", record a second step (add_inference)",
           "ours": ", record a second step"
         },
         {
-          "why": "the reasoning evaluator and its tools are not kept.",
+          "why": "the tool is not served yet.",
           "theirs": " in its `route_to`, where reasoning_report reads it.",
           "ours": " in its `route_to`."
         },

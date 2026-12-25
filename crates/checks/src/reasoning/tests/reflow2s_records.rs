@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value as Json, json};
 
-use super::captured::{apart, captured, design, in_our_name};
+use super::captured::{apart, captured, design, in_our_words};
 
 /// The parts of a record's answer, and how often reflow2 served each.
 const PARTS: [(&str, usize); 9] = [
@@ -101,7 +101,7 @@ fn every_record_says_what_reflow2_said_of_it() {
                 assert_eq!(unknown.count(), 0, "every part is compared");
                 let mut compare = |part: &str, ours: &Json, theirs: &Json| {
                     let mut differ = Vec::new();
-                    apart(ours, &in_our_name(theirs), part, &mut differ);
+                    apart(ours, &in_our_words(theirs), part, &mut differ);
                     if !differ.is_empty() {
                         differing.insert(format!("{name} | {id} | {part}"));
                     }

@@ -2,11 +2,10 @@
 //! cover it. One finding for each parent, more severe when it already reports delivered through them.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_decomposition_coverage`), with its words and severities.
-//! Whether the parent is delivered is read through its satisfying and decomposing links only (`delivery`;
-//! detailed design 7, choice C1, a named difference).
+//! Whether the parent is delivered is read as every report reads it (`deliveries`).
 
 use super::common::name_of;
-use super::delivery::Deliveries;
+use super::deliveries::Deliveries;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;

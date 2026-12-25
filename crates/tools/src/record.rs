@@ -5,16 +5,16 @@
 //! whether an accepted decision has withdrawn it (`discontinued`, on every type), and a component's
 //! `built_reading`, both asked of their units directly, since each needs the derived results `views` keeps
 //! and a read rule is handed only a reader; then the fields the registered read rules give (`graph`'s
-//! reading of the record). reflow2's other readings are not carried, to start: how a claim, a step or a
-//! failed route reads, what a claim rests on and whether it is proved, why a requirement exists, the
-//! conditions a check holds under, and how a statistical test reads all need the reasoning evaluator (the
-//! reasoning rules, sections 4.4, 4.8 and 5; interface 4, section 7). The one note the owner decided a read
-//! carries in their place, that a record taking part in a line of reasoning is stored and not evaluated, is
-//! the typed-links unit's read rule (`reasoning_note`). A read rule that fails does not fail the read: the
-//! record is given without its fields, and `readings_missing` names it (interface 4, section 9).
+//! reading of the record); and last what the record says of its part in a line of reasoning
+//! ([`checks::reports::reasoning`]): how a claim, a step or a failed route reads, what a claim rests on and
+//! whether it is proved, why a requirement exists, the conditions a check holds under, and how a statistical
+//! test reads. A read rule that fails does not fail the read: the record is given without its fields, and
+//! `readings_missing` names it (interface 4, section 9). A reading of the reasoning that fails does, as in
+//! reflow2: a claim given without what it reads would be taken for one that says nothing.
 
+use checks::reports::reasoning::Readings;
 use schema::names;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 /// `{graph_id, node_id, node_type, properties}`, the fields reflow2 gives every record it returns.
 pub(crate) fn shape(design: &graph::Identity, record: &graph::Record) -> Map<String, Value> {
@@ -54,14 +54,16 @@ pub(crate) fn brief(record: &graph::Record) -> Map<String, Value> {
 }
 
 /// Add what is worked out when a record is read: `discontinued` on every record, and `built_reading` on a
-/// component (reflow2's `decorate`, the readings flo2-core carries).
+/// component (reflow2's `decorate`), with what the record says of its part in a line of reasoning when
+/// `reasoning` is handed in: a read in brief hands in none.
 pub(crate) fn decorate(
     views: &views::Views,
     view: &graph::View,
+    reasoning: Option<&Readings<'_>>,
     mut rendered: Map<String, Value>,
-    record_type: &str,
-    id: &str,
-) -> Result<Map<String, Value>, views::ViewsError> {
+    record: &graph::Record,
+) -> Result<Map<String, Value>, checks::ChecksError> {
+    let (record_type, id) = (record.record_type.as_str(), record.id.as_str());
     let withdrawn = kinds::decision::discontinued(views, view, id)?;
     rendered.insert("discontinued".into(), Value::Bool(withdrawn));
     if record_type == names::record::COMPONENT {
@@ -84,6 +86,11 @@ pub(crate) fn decorate(
                 )),
             );
         }
+    }
+    if let Some(reasoning) = reasoning
+        && let Value::Object(mut read) = json!(reasoning.of_a_record(record)?)
+    {
+        rendered.append(&mut read);
     }
     Ok(rendered)
 }

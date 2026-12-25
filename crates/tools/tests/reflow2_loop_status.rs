@@ -21,8 +21,7 @@
 //! on a reply, with the session's counts reflow2 gave. Every reply must be reflow2's, but for what flo2-core says
 //! otherwise, each a named difference (interface 10, section 8): the blocks it does not carry are left out, the
 //! program is named as flo2-core, the seat is the host's and none is sent here, the time spent is the call's own, a
-//! pointer to a tool that is not kept or not served is reworded or left out, and the reasoning is a fixed reading
-//! (choice C5). A reply held to a size is held from a reply of another size (reflow2's carries the blocks flo2-core
+//! pointer to a tool that is not kept or not served is reworded or left out. A reply held to a size is held from a reply of another size (reflow2's carries the blocks flo2-core
 //! does not), so there the counts and the lists' lengths but `next` are compared.
 //!
 //! One field of `loop_status`'s reply is flo2-core's own, on a design with an open increment (interface 10, section
@@ -57,7 +56,9 @@ mod added;
 #[allow(dead_code)]
 mod replay;
 use added::{added_fields, without_added};
-use replay::{as_given_here, hints_as_given_here, said_as_here, with_the_hints};
+use replay::{
+    a_step_is_said_by_its_rule, as_given_here, hints_as_given_here, said_as_here, with_the_hints,
+};
 
 const CAPTURED: &str = include_str!("captured/loop_status.json");
 
@@ -140,67 +141,16 @@ fn call(open: &Assembled, tool: &str, args: &Value, session: Session) -> Result<
 }
 
 /// reflow2's `loop_status` reply as flo2-core gives it (`shared/as_here.rs`), with what is read from the call here: the
-/// seat, of which none is sent, the time spent, and the fixed reading of the reasoning. The block of hints is made from
+/// seat, of which none is sent, and the time spent. The block of hints is made from
 /// the reply's hint fields, so it is made again from the reply as flo2-core says it (the comparison below).
-fn as_flo2_core_says(theirs: Value, reasoning: Option<Value>) -> Value {
-    let mut theirs = as_given_here("loop_status", &theirs);
+fn as_flo2_core_says(theirs: &Value) -> Value {
+    let mut theirs = as_given_here("loop_status", theirs);
     theirs["session"]["seat"] = json!("");
     let o = theirs.as_object_mut().unwrap();
     o.remove("cues");
     if let Some(time) = o.get_mut("time_budget").and_then(Value::as_object_mut) {
         time.remove("elapsed_ms");
     }
-    match reasoning {
-        Some(r) if o.contains_key("reasoning") => {
-            o.insert("reasoning".into(), r);
-        }
-        _ => {
-            o.remove("reasoning");
-        }
-    }
-    theirs
-}
-
-/// On the design holding a step of reasoning, reflow2 reads two things flo2-core does not, both choice C1: the
-/// finding `unconfirmed_reasoning`, one of the three reasoning checks not carried, and the requirement the step
-/// concludes as delivered because the step holds, which only the evaluator can say. Their counts, rows and words
-/// are taken off reflow2's reply.
-fn without_the_reasoning_gap(mut theirs: Value) -> Value {
-    fn words(v: &mut Value) {
-        match v {
-            Value::String(s) => {
-                *s = s
-                    .replace("1 gap(s) never asked, ", "")
-                    .replace("1 open gap(s) on ground nobody owns, ", "")
-                    .replace(", 1 open gap(s) on ground nobody owns", "");
-            }
-            Value::Array(a) => {
-                a.retain(|x| {
-                    x != "1 open gap(s) have never been put to the user — run detect-and-ask"
-                        && x != "1 open gap(s) on ground nobody owns"
-                });
-                a.iter_mut().for_each(words);
-            }
-            Value::Object(o) => o.values_mut().for_each(words),
-            _ => {}
-        }
-    }
-    if let Some(n) = theirs.get("unsurfaced_gaps").and_then(Value::as_u64) {
-        theirs["unsurfaced_gaps"] = json!(n - 1);
-    }
-    if let Some(rows) = theirs
-        .get_mut("awaiting_word")
-        .and_then(Value::as_array_mut)
-    {
-        rows.retain(|r| r["evidence_ids"] != json!(["inf:1"]));
-    }
-    if let Some(next) = theirs.get_mut("next").and_then(Value::as_array_mut) {
-        next.retain(|l| {
-            !l.as_str()
-                .is_some_and(|l| l.starts_with("1 built item(s) await an owner's word"))
-        });
-    }
-    words(&mut theirs);
     theirs
 }
 
@@ -281,6 +231,8 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
     // How many of `loop_status`' replies carried a block of hints, made by reflow2's ranking from its reply as
     // flo2-core gives it.
     let mut blocks = 0;
+    // How many requirements awaiting the owner's word a step delivers, which is said by the step's rule.
+    let mut steps = 0;
     // How many of flo2-core's replies held a field flo2-core adds, by the design they were on.
     let mut with_an_added_field = Vec::new();
     for d in captured["designs"].as_array().unwrap() {
@@ -305,17 +257,13 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
                 with_an_added_field.push(name.to_string());
             }
             let ours = without_added(tool, with_the_hints(tool, &c["args"], ours));
-            let theirs = if name == "reasoning" {
-                without_the_reasoning_gap(c["reply"].clone())
-            } else {
-                c["reply"].clone()
-            };
             match tool {
                 "loop_status" => {
                     // Each reply captured holds `nudge`, a hint field flo2-core does not carry, so reflow2's block is
                     // remade from its reply as flo2-core gives it.
                     assert!(c["reply"].get("nudge").is_some(), "{at}");
-                    let theirs = as_flo2_core_says(theirs, ours.get("reasoning").cloned());
+                    let mut theirs = as_flo2_core_says(&c["reply"]);
+                    steps += a_step_is_said_by_its_rule(&ours, &mut theirs);
                     let theirs = with_the_hints(tool, &c["args"], theirs);
                     blocks += usize::from(theirs.get("cues").is_some());
                     let ours = without_time(ours);
@@ -329,7 +277,7 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
                     }
                 }
                 "open_questions" => {
-                    let mut theirs = theirs;
+                    let mut theirs = c["reply"].clone();
                     hints_as_given_here(&mut theirs);
                     assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
                     compared += 1;
@@ -339,6 +287,7 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
         }
     }
     assert_eq!((compared, held, refusals), (32, 9, 7));
+    assert_eq!(steps, 3);
     println!("replies of `loop_status` with a block of hints: {blocks}");
     assert!(blocks > 0, "blocks of hints compared");
     // The field is on each of the eight replies of `loop_status` on the one design with an open increment, at
@@ -346,47 +295,25 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
     assert_eq!(with_an_added_field, vec!["debts".to_string(); 8]);
 }
 
-/// On the design that holds a step of reasoning, the reasoning is a fixed reading, counted in neither `clean` nor
-/// `next` (choice C5); on one that holds none it is left out, as reflow2 leaves it out.
+/// On the design that holds a step of reasoning, what it owes is served with its line in `next`; on one that holds none
+/// neither is there.
 #[test]
-fn the_reasoning_is_a_fixed_reading_and_only_where_steps_are_held() {
+fn what_the_reasoning_owes_is_said_only_where_steps_are_held() {
     let captured: Value = serde_json::from_str(CAPTURED).unwrap();
-    let by_name = |n: &str| {
-        captured["designs"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|d| d["design"] == n)
-            .unwrap()
-            .clone()
-    };
-    let d = by_name("reasoning");
-    let open = imported(&captured["stamp"], &d["export"]);
-    let ours = call(&open, "loop_status", &json!({}), Session::default()).unwrap();
-    assert_eq!(ours["reasoning"]["steps"], 1);
-    assert_eq!(
-        ours["reasoning"]["note"],
-        checks::reports::loop_status::REASONING_NOTE
-    );
-    let theirs = &d["calls"][0]["reply"];
-    assert!(
-        theirs["next"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|l| l.as_str().unwrap().starts_with("THE REASONING OWES"))
-    );
-    assert!(
-        !ours["next"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|l| l.as_str().unwrap().contains("REASONING"))
-    );
-    let d = by_name("debts");
-    let open = imported(&captured["stamp"], &d["export"]);
-    let ours = call(&open, "loop_status", &json!({}), Session::default()).unwrap();
-    assert!(ours.get("reasoning").is_none());
+    let mut said = Vec::new();
+    for d in captured["designs"].as_array().unwrap() {
+        let open = imported(&captured["stamp"], &d["export"]);
+        let ours = call(&open, "loop_status", &json!({}), Session::default()).unwrap();
+        let lines = ours["next"].as_array().unwrap().iter();
+        let lines = lines.filter(|l| l.as_str().unwrap().starts_with("THE REASONING OWES"));
+        said.push((
+            d["design"].as_str().unwrap(),
+            ours["reasoning"]["steps"].as_u64(),
+            lines.count(),
+        ));
+    }
+    said.retain(|(_, steps, lines)| steps.is_some() || *lines > 0);
+    assert_eq!(said, [("reasoning", Some(1), 1)]);
 }
 
 /// The program's state leads `next` when it is not known to be current, and a session that read 25 times and

@@ -20,6 +20,7 @@ use super::reading::Read;
 use super::rules::{DEPTH, Truth};
 use super::says::{self, trimmed};
 use super::truth::Evaluation;
+use super::words::ours;
 use crate::check::ChecksError;
 
 /// The word for a contradiction derived under no open assumption: what it rests on contradicts itself.
@@ -298,9 +299,12 @@ impl Reasoning<'_> {
         if assumed_in.is_empty() {
             return Ok((
                 "not_assumed",
-                "a hypothesis no step takes up: a step takes it up as an `assumed` premise (add_inference's `assumed`), \
-                 and it is never read as a premise that holds"
-                    .to_string(),
+                concat!(
+                    "a hypothesis no step takes up: a step takes it up as an `assumed` premise ",
+                    ours!(how_a_hypothesis_is_taken_up),
+                    ", and it is never read as a premise that holds"
+                )
+                .to_string(),
             ));
         }
         let mut discharged_by = Vec::new();

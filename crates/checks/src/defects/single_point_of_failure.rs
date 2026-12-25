@@ -6,8 +6,10 @@
 //!
 //! Drawn from reflow2 0.105.0's `heal.rs` (`detect_structural_defects`, its single-point rule) and `structure.rs`
 //! (`operational_network`, `is_foundation_medium`, `interface_is_foundation`, `couples_only_as_a_library`,
-//! `is_single_point_of_failure_in`), with its words. The points of failure in a line of reasoning
-//! (`reasoning_single_points`) are read by the reasoning evaluator, which is not carried (decided 2026-12-03).
+//! `is_single_point_of_failure_in`), with its words.
+//!
+//! After them come the points of failure of the design's reasoning: a record that every line of a claim rests on, though
+//! the claim seems to have several ([`crate::reasoning`]).
 
 use graph::Reader;
 use kinds::common::definitions::{OPERATING_TYPES, part_network_definition};
@@ -19,6 +21,7 @@ use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::text;
 use crate::gaps::stands::Stands;
+use crate::reasoning::Reasoning;
 
 /// The single-point-of-failure check.
 #[derive(Debug)]
@@ -71,6 +74,7 @@ impl DefectCheck for SinglePointOfFailure {
                 ));
             }
         }
+        found.extend(Reasoning::of_the_design(view, Some(reading.views))?.single_points()?);
         Ok(found)
     }
 }

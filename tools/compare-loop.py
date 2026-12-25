@@ -6,17 +6,17 @@ into a design held in memory and answers `loop_status` for the whole design and 
 time and room. Each answer is compared whole, after what flo2-core says otherwise is applied to reflow2's, each a
 named difference (interface 10, section 8): the blocks flo2-core does not carry are left out, the program is named as
 flo2-core, the session's block and its line are left out of both (each server counts its own calls), the time spent is
-left out, the pointers to tools not kept or not served are reworded or left out, and the reasoning is a fixed reading
-(choice C5), its line in `next` left out.
+left out, the pointers to tools not kept or not served are reworded or left out. What the reasoning owes, and its
+line in `next`, are left out of both: crates/tools/tests/reflow2_reasoning.rs compares them whole.
 
 reflow2 also appends to `next` one line for each finding of its blocks on other designs (`received_waiting`,
 `cross_design_links`, `members_unlinked`, `upstream_moved`), which flo2-core does not carry: an answer whose every
 other field is equal, and whose `next` is reflow2's with lines removed from its end only, on a reply holding one of
 those blocks, is counted as `other_designs`, apart.
 
-On a design that holds steps of reasoning, reflow2 also reads what only the evaluator can (choice C1: a requirement a
-step concludes is delivered when the step holds, and the three reasoning checks): an answer that differs there is
-counted as `reasoning`, apart, with the fields it differs in. Every other difference counts.
+On a design that holds steps of reasoning, the owner's rules of 2026-12-23 and 24 read some of it otherwise than reflow2
+(what counts as delivered, what an accepted decision has withdrawn, a claim more than 64 steps above its ground;
+docs/differences-from-reflow2.md): an answer that differs there is counted as `reasoning`, apart, with the fields it differs in. Every other difference counts.
 
 The hints each reply offers are compared with the rest: the example puts on its replies the block stage 9 of the
 call path puts on them. reflow2's block is made from its reply's hint fields, and two of them are said otherwise

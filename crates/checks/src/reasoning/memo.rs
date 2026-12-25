@@ -18,8 +18,8 @@
 //! `VARIANTS_CAP`). What differs: reflow2 shares its readings through a value of the thread for as long as a report
 //! runs, keyed by the graph's address; here they are kept with the view for its commit and can be asked from several
 //! threads. reflow2 answers a reading kept at one depth to an ask at another, so past the bound its answer can depend
-//! on what was asked first; here it cannot. And how delivery reads, and what a contradiction is derived under, are
-//! kept by the same rule, since each is part of the same circles.
+//! on what was asked first; here it cannot, which is the third named difference of this unit. And how delivery reads, and
+//! what a contradiction is derived under, are kept by the same rule, since each is part of the same circles.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};

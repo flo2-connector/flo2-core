@@ -8,6 +8,7 @@ use graph::{Properties, Value};
 use serde_json::Value as Json;
 
 use super::Design;
+use crate::reasoning::REASONING_SAID_OTHERWISE;
 
 /// One captured value, with each part that is said once put in its place.
 fn whole(value: &Json, parts: &[Json]) -> Json {
@@ -73,24 +74,58 @@ pub(super) fn design(export: &Json) -> Design {
     design
 }
 
-/// reflow2's words, with this program's name where it names itself: as the one that works a truth out, and as the one that
-/// neither changes a status nor gives a word that is its owner's.
-pub(super) fn in_our_name(of: &Json) -> Json {
-    let text = of.to_string();
-    let text = text.replace("reflow2 computes no truth", "flo2-core computes no truth");
-    let text = text.replace(
-        "reflow2 cannot see a change",
-        "flo2-core cannot see a change",
-    );
-    let text = text.replace(
-        "reflow2 leaves every status",
-        "flo2-core leaves every status",
-    );
-    let text = text.replace(
-        "or a checker's, never reflow2's",
-        "or a checker's, never flo2-core's",
-    );
-    serde_json::from_str(&text).unwrap()
+/// reflow2's words as this program says them, by the one list of where the two differ.
+pub(super) fn in_our_words(of: &Json) -> Json {
+    match of {
+        Json::String(text) => {
+            let mut text = text.clone();
+            for (theirs, ours) in REASONING_SAID_OTHERWISE {
+                text = text.replace(theirs, ours);
+            }
+            Json::String(text)
+        }
+        Json::Array(items) => items.iter().map(in_our_words).collect(),
+        Json::Object(fields) => {
+            let fields = fields.iter();
+            fields
+                .map(|(name, one)| (name.clone(), in_our_words(one)))
+                .collect()
+        }
+        _ => of.clone(),
+    }
+}
+
+/// Each pair of the list is of words reflow2 answered with, once those before it are put in: one that finds nothing says
+/// nothing.
+#[test]
+fn every_word_said_otherwise_is_one_reflow2_said() {
+    let mut texts = String::new();
+    for design in captured() {
+        for answer in design["answers"].as_array().unwrap() {
+            strings(&answer["says"], &mut texts);
+        }
+    }
+    let unmet: Vec<&str> = REASONING_SAID_OTHERWISE
+        .iter()
+        .map(|(theirs, _)| *theirs)
+        .filter(|theirs| !texts.contains(theirs))
+        .collect();
+    assert_eq!(unmet, NOT_CAPTURED);
+}
+
+/// Those that no captured answer holds, though reflow2's source does.
+const NOT_CAPTURED: [&str; 0] = [];
+
+fn strings(of: &Json, out: &mut String) {
+    match of {
+        Json::String(text) => {
+            out.push_str(text);
+            out.push('\n');
+        }
+        Json::Array(items) => items.iter().for_each(|i| strings(i, out)),
+        Json::Object(fields) => fields.values().for_each(|i| strings(i, out)),
+        _ => {}
+    }
 }
 
 /// Where the two differ, each as one line: the place, what is read here, what reflow2 read.

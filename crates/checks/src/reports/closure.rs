@@ -14,8 +14,8 @@
 //! report, never a gate.
 //!
 //! Drawn from reflow2 0.105.0's `closure.rs` (`closure_report`, `closure_reading`, the five `leg_*`,
-//! `design_trace_gap_within`, `leg`), with its words. A requirement a step of reasoning concludes is read as
-//! delivered through its capabilities only, as every report here reads it (choice C1).
+//! `design_trace_gap_within`, `leg`), with its words. A requirement a step of reasoning concludes is delivered by
+//! the step's rule, as every report here reads it.
 
 use schema::names;
 use std::collections::BTreeSet;
@@ -27,7 +27,8 @@ use views::Kept;
 use crate::ChecksError;
 use crate::gaps::budget::{self, Verdict};
 use crate::gaps::common::{into, is_parked, out_of, text};
-use crate::gaps::delivery::{Deliveries, Standing, Waiting};
+use crate::gaps::deliveries::Deliveries;
+use crate::gaps::delivery::{Standing, Waiting};
 use crate::gaps::quantity_provenance::sweep;
 use crate::gaps::stands::{NotWanted, Stands, that_stands_of};
 use crate::gaps::undeclared_seams::seam_sets;

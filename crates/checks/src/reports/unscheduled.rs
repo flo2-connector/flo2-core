@@ -36,7 +36,8 @@ use views::Kept;
 
 use crate::gaps::common::{into, is_concluded, is_parked, out_of, record_by_id, text};
 use crate::gaps::decision_overtaken_by_promotion::promotion_has_landed;
-use crate::gaps::delivery::{Deliveries, SPLIT_DEPTH, Standing};
+use crate::gaps::deliveries::Deliveries;
+use crate::gaps::delivery::{SPLIT_DEPTH, Standing};
 use crate::reports::arrival::item_is_delivered;
 use crate::reports::increment::{Open, name_as_shown, open_records};
 use crate::shared::is_a_statement;

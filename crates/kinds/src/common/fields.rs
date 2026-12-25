@@ -132,9 +132,9 @@ pub(crate) fn in_a_line_of_reasoning<R: graph::Reader + ?Sized>(
 /// reflow2's `source_note` (`service.rs` `with_source_note`): `source` was passed, the record is in a line of
 /// reasoning, and nothing documents it.
 ///
-/// reflow2's words point to `documents` and `reasoning_report`, which flo2-core does not keep: here the link is
-/// drawn with `create_edge`, and nothing reads a citation yet, so the last clause is left out (interface 10, rule
-/// 7; the owner's word of 2026-12-09).
+/// reflow2's words point to `documents`, which flo2-core does not keep, and to `reasoning_report`, which is not served
+/// yet: here the link is drawn with `create_edge`, and the last clause is left out (interface 10, rule 7; the owner's
+/// word of 2026-12-09).
 pub fn source_note<R: graph::Reader + ?Sized>(
     reader: &R,
     record: &Record,

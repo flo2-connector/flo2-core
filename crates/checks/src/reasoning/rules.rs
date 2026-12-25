@@ -1,9 +1,10 @@
 //! The three values a claim reads, the rule of a step over the values of its premises, and what a premise is read as.
 //!
 //! Drawn from reflow2 0.105.0's `inference.rs` (`Truth`, `InferenceRule`, `combine`, `ReadsAs`, `HELD_AS`,
-//! `INFERENCE_DEPTH`), with its answers and its words. Nothing differs.
+//! `INFERENCE_DEPTH`), with its answers and its words.
 
-/// How far a chain of steps is followed before the answer is unknown (reflow2's `INFERENCE_DEPTH`).
+/// How far a chain of steps is followed before the answer is unknown (reflow2's `INFERENCE_DEPTH`). It is unknown past it
+/// whatever was asked first, which is the third named difference of this unit.
 pub(crate) const DEPTH: usize = 64;
 
 /// The rules a step may state, as `Inference.rule` spells them.

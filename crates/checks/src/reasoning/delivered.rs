@@ -1,12 +1,12 @@
-//! Delivery through a step, as the reports will ask it: what delivers a requirement and in which way, which delivered
-//! requirements await their owner's word, and the functions and checks that a delivery comes down to.
+//! Delivery through a step, as the reports ask it: what delivers a requirement and in which way,
+//! and the functions and checks that a delivery comes down to.
 //!
 //! How a requirement stands is [`Reasoning::standing`]: its own functions first; then, when a step that stands concludes
-//! it, the steps that hold outright and never its pieces; else its pieces. A report that reads
-//! [`crate::gaps::delivery::Deliveries`] alone sees no step.
+//! it, the steps that hold outright and never its pieces; else its pieces. The reports ask it through
+//! [`crate::gaps::deliveries::Deliveries`].
 //!
 //! Drawn from reflow2 0.105.0's `report.rs` (`requirement_delivered_by`, and of `delivery_coverage` what it asks of a step)
-//! and `awaiting.rs` (`awaiting_word`, which requirements it lists). What differs is the first named difference of this
+//! and `awaiting.rs` (`awaiting_word`, which says the way). What differs is the first named difference of this
 //! unit. The ways are told apart here because reflow2's sentence for a requirement that awaits its owner's word calls
 //! whatever is no piece a capability, "realized with a passing check", which a step is not.
 
@@ -15,8 +15,7 @@ use std::collections::BTreeSet;
 use schema::names::record;
 
 use super::links::Reasoning;
-use super::rules::{DEPTH, Truth};
-use super::says::text;
+use super::rules::{DEPTH, Rule, Truth};
 use super::truth::Evaluation;
 use crate::check::ChecksError;
 use crate::gaps::delivery::Standing;
@@ -60,37 +59,31 @@ impl Reasoning<'_> {
         let Standing::Delivered(by) = self.standing(requirement)? else {
             return Ok(None);
         };
-        let through = if !self.delivered_by(requirement)?.is_empty() {
+        let through = self.through(requirement)?;
+        Ok(Some(Delivered { by, through }))
+    }
+
+    /// The way a delivered requirement is.
+    pub(crate) fn through(&self, requirement: &str) -> Result<Through, ChecksError> {
+        Ok(if !self.delivered_by(requirement)?.is_empty() {
             Through::Functions
         } else if self.is_concluded(requirement)? {
             Through::Steps
         } else {
             Through::Pieces
-        };
-        Ok(Some(Delivered { by, through }))
+        })
     }
 
-    /// The requirements that are delivered while their status still reads `proposed`, in order of id, with what delivers
-    /// each. A statement of a line of reasoning is no need, and awaits nobody's acceptance.
-    pub(crate) fn delivered_and_awaiting_word(
-        &self,
-    ) -> Result<Vec<(String, Delivered)>, ChecksError> {
-        let mut awaiting = Vec::new();
-        for need in self.view.records_of_type(record::REQUIREMENT)? {
-            let need = need?;
-            self.goes_on()?;
-            let says = &need.properties;
-            if text(says, "status").unwrap_or("proposed") != "proposed"
-                || says.contains_key("statement_kind")
-            {
-                continue;
-            }
-            if let Some(delivered) = self.delivered(&need.id)? {
-                awaiting.push((need.id, delivered));
-            }
+    /// Whether the requirement would be delivered, were it wanted: asked of a piece that was withdrawn, to tell whether the
+    /// whole reads delivered only because the piece is needed no more.
+    pub(crate) fn is_delivered_if_wanted(&self, id: &str) -> Result<bool, ChecksError> {
+        if !self.delivered_by(id)?.is_empty() {
+            return Ok(true);
         }
-        awaiting.sort_by(|a, b| a.0.cmp(&b.0));
-        Ok(awaiting)
+        match self.is_concluded(id)? {
+            true => self.is_delivered_by_a_step(id),
+            false => self.is_delivered_by_its_pieces(id),
+        }
     }
 
     /// The functions and the checks beneath a delivered requirement, through every step that holds and every piece: what is
@@ -132,6 +125,25 @@ impl Reasoning<'_> {
             }
         }
         Ok(found)
+    }
+
+    /// The step and how its premises stand by its rule, in a clause: what a report says of one that delivers a requirement.
+    pub(crate) fn as_what_concludes(&self, step: &str) -> Result<String, ChecksError> {
+        let read = Evaluation::new(self).step(step, DEPTH)?;
+        let premises = read.holding + read.failing + read.unknown;
+        let holding = read.holding;
+        Ok(match Rule::read(&read.rule, read.k) {
+            Ok(Rule::Any) => {
+                format!("{step}, which needs one premise to hold: {holding} of {premises} do")
+            }
+            Ok(Rule::KOfN(k)) => {
+                format!("{step}, which needs {k} premise(s) to hold: {holding} of {premises} do")
+            }
+            Ok(Rule::Immediate) if premises == 0 => {
+                format!("{step}, grasped immediately, from no premise")
+            }
+            _ => format!("{step}, every premise of which holds"),
+        })
     }
 
     /// The steps that conclude the record and hold on nothing open.

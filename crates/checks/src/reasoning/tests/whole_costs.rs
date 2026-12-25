@@ -19,9 +19,17 @@ fn all(r: &Reasoning<'_>) -> Result<usize, ChecksError> {
     r.reasoning_not_as_stated()?;
     r.unconfirmed_reasoning()?;
     r.single_points()?;
-    r.delivered_and_awaiting_word()?;
+    each_delivered(r)?;
     let claims_too_much = r.conclusion_does_not_follow()?;
     Ok(claims_too_much.map_or(0, |f| f.affected_ids.len() / 2))
+}
+
+/// Whether each requirement is delivered, as the reports ask it.
+fn each_delivered(r: &Reasoning<'_>) -> Result<(), ChecksError> {
+    for need in r.view.records_of_type(record::REQUIREMENT)? {
+        r.delivered(&need?.id)?;
+    }
+    Ok(())
 }
 
 /// The reads of asking it all of one commit, and of asking it again.
@@ -165,7 +173,7 @@ fn circles_with_no_end_to_them_are_stopped_and_give_no_value() {
         |r| r.reasoning_not_as_stated().map(|_| ()),
         |r| r.unconfirmed_reasoning().map(|_| ()),
         |r| r.conclusion_does_not_follow().map(|_| ()),
-        |r| r.delivered_and_awaiting_word().map(|_| ()),
+        each_delivered,
     ];
     for ask in asks {
         // One claim that says it holds, and one nobody has accepted, for the last two to ask about.

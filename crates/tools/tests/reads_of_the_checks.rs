@@ -202,6 +202,10 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     // This one and the next that asks whether a requirement is delivered also ask, of each function whose link says a part
     // or nothing, whether a decision withdrew it (2026-12-23).
     ("gap: decomposition_coverage", 1, 0, 397),
+    // The three of a line of reasoning read what the evaluator worked out and keeps with the view (2026-12-24).
+    ("gap: conclusions_that_do_not_follow", 0, 0, 3),
+    ("gap: unconfirmed_reasoning", 0, 0, 3),
+    ("gap: reasoning_not_as_stated", 1, 1, 16),
     ("gap: change_axis_unstated", 1, 0, 43),
     ("gap: fix_without_recorded_cause", 1, 0, 177),
     ("gap: defect_overtaken_by_change", 1, 0, 289),
@@ -218,7 +222,8 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("defect: refused_by_schema", 127, 71, 0),
     ("defect: untriaged_report", 29, 0, 127),
     ("defect: orphan_node", 51, 0, 1753),
-    ("defect: contradiction", 29, 1, 156),
+    // Of each contradiction that is left, it asks what the two ends read in their lines of reasoning (2026-12-24).
+    ("defect: contradiction", 29, 1, 208),
     ("defect: duplicate", 30, 2, 87),
     ("defect: unresolved_setup", 29, 1, 78),
     ("defect: unthreaded_cluster", 29, 0, 1277),
@@ -226,8 +231,8 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("defect: circular_dependency", 29, 1, 316),
     ("defect: dead_end", 0, 0, 478),
     // A whole run asks twice more than its checks do: whether a finding set is kept with the view, and to keep its own.
-    ("run: every gap check", 82, 3, 19405),
-    ("run: every defect check", 215, 101, 4595),
+    ("run: every gap check", 83, 4, 19438),
+    ("run: every defect check", 215, 101, 4640),
 ];
 
 #[test]

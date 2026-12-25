@@ -25,7 +25,7 @@ use super::walk::{ObjectionReturning, Walk};
 use crate::check::ChecksError;
 
 /// What a change does to the reasoning, under the names `propagate_from` serves its parts by in reflow2.
-#[derive(Debug, Clone, Default, serde::Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 pub(crate) struct ChangeReading {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub inferences: Vec<StepImpact>,
@@ -44,14 +44,14 @@ pub(crate) struct ChangeReading {
 }
 
 /// A check the change leaves stale, with each condition it was run against that no longer holds outright.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct StaleCheck {
     pub check: String,
     pub conditions: Vec<ConditionReading>,
 }
 
 /// An owner's ruling the change takes the force of: its result only contests again.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct RulingLost {
     pub ruling: String,
     pub result: String,
@@ -65,7 +65,7 @@ pub(crate) struct RulingLost {
 }
 
 /// A statement recorded as equivalent to one the change touches.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct EquivalentReached {
     pub from: String,
     pub to: String,

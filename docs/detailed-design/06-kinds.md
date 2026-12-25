@@ -70,7 +70,7 @@ ones, which answer those traits, so no caller changed. The rules a unit register
 | change event and snapshot | `add_change_event`, `snapshot_before_change` | none |
 | epoch and release | `add_epoch`, `plan_epoch` (with an increment's steps since 2026-12-16), `close_increment` (added 2026-12-14, built 2026-12-16), `add_release`, `release_includes_all` | none: a delete that would lose a plan is the typed links unit's, beside `schedule_for`; a close takes its items off past that rule, the plan put on the record first (section 3). Planning with steps registers no rule either: it only adds to a plan |
 | question and answer | `ask_question`, `answer_question` | none |
-| typed links and their review | `draw_edges`, `governed_by`, `authored_by`, `review_relations` | a signature in someone else's name, and the removal of one (before a link is put or deleted); a delete that would lose a plan not on the record (before a schedule link is deleted, and before a record of each type a schedule link joins is deleted); the acting agent beside the person (after a write); the guards on a reasoning link; the note that a line of reasoning is stored and not evaluated (read, every type) |
+| typed links and their review | `draw_edges`, `governed_by`, `authored_by`, `review_relations` | a signature in someone else's name, and the removal of one (before a link is put or deleted); a delete that would lose a plan not on the record (before a schedule link is deleted, and before a record of each type a schedule link joins is deleted); the acting agent beside the person (after a write); the guards on a reasoning link |
 | claims and seats | `claim_region`, `release_claim`, `mint_seat` | none |
 
 The shared part, `common`:
@@ -496,17 +496,17 @@ or a tool), as reflow2 guards it in its graph. Built on 2026-12-09, with `add_de
   refused; a step concludes one record; a failed route is never a premise, a conclusion or an objection (it may
   corroborate). These run on an import too. When a premise is taken away, a step's name that was generated from
   its premises is written again with the new count; a name somebody wrote is kept.
-- **A line of reasoning is stored and not evaluated.** A record that takes part in one (a step, a statement, a
-  premise, a conclusion) reads with `reasoning_note` saying so, in place of reflow2's readings of the line, which
-  need the evaluator (decided 2026-12-03; `reason_to_exist` is not carried either). A read rule that fails leaves
-  its field out, and the reply names it in `readings_missing`.
+- **How a line of reasoning reads is not a rule of a kind** (since 2026-12-24). `checks` works it out, and the
+  handlers of the reads ask it. Until then a record that takes part in one read with `reasoning_note`, which said
+  that the line was stored and not evaluated.
+- **A read rule that fails** leaves its field out, and the reply names it in `readings_missing`.
 
 Under interface 10's rule 7 the words name no tool flo2-core does not keep or does not serve yet: where reflow2
 says to call `add_contributor`, they say to record the person as a contributor first; the refusal of a step's
 second conclusion no longer names `add_inference`, nor a failed route's `reasoning_report`; `add_decision`'s
 landing hint names `ask_question` once it is served; a link type is offered with the served tools that draw it.
-`review_relations` writes a link to another design's record unchecked (K5) and does not watch for a record it
-newly refutes, which needs the evaluator. `add_decision` makes every check before any write; a refused call writes
+`review_relations` writes a link to another design's record unchecked (K5). What a write newly refutes is asked of
+`checks` by its handler, not here. `add_decision` makes every check before any write; a refused call writes
 nothing, as before.
 
 `draw_edges` runs one of reflow2's 30 link helpers for each item, each checked against that helper's own
@@ -859,7 +859,8 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | nothing: reflow2's `plan_epoch` takes no steps (added 2026-12-16) | `epoch/plan.rs` is flo2-core's own. It writes through two bodies that are reflow2's, `schedule_for`'s and `depends_on`'s, as the typed links unit carries them |
 | `measure.rs` (a file's checksum from disk) | not carried, to start (K6) |
 | the far design's export, read for a link to another design | not carried (K5) |
-| the refutation watch and `now_refuted`; `add_verification`'s `hypothesis_block`; the search-round number | not carried (decided 2026-12-03; K7) |
+| the refutation watch and `now_refuted` | the handlers of the seven writes ask `checks` for it since 2026-12-24 ([detailed design 7](07-checks.md), "How a line of reasoning reads") |
+| `add_verification`'s `hypothesis_block`; the search-round number | not carried (decided 2026-12-03; K7) |
 | the usage file read for the cue blocks | not here: the hints table is `callpath`'s (decided 2026-12-03) |
 | `mint_seat`'s seat (machine, process and a short hash) and its liveness | kept in the claims unit; the machine name and process are handed in by the handler, and liveness is read from what the caller's facts say this way of running allows, as reflow2 reads a seat minted on a shared server. Built on 2026-12-18 (build 6 of 8, step 5) as `claims.rs`: `mint_seat` is handed the machine's name and the process's number, what to make the eight hexadecimal characters from (reflow2 hashes the time and a place in memory; here the handler hands when the call arrived and a count of the process's mints, so no clock is read below `callpath`), and whether the serving process serves other sessions too ([interface 9](../interfaces/09-a-session.md), section 2); it answers the seat and whether a claim carrying it can be followed |
 | `claims.rs` (`Claim`, `claim_region`, `release_claim`) and `identity.rs` (`Liveness`, `seat_liveness`): a claim and whether the session that made it still runs | kept in the claims unit, built on 2026-12-21 (build 7 of 8, step 6). `claim_region` refuses a Contributor that is not there, in reflow2's words but for the pointer to `add_contributor`, not kept (the words say to record the Contributor), and a seed no record holds, as "Node not found: any"; it writes a CLAIMS link from the Contributor to the seed with the depth, the seat and, when given, the time and a note, which replaces the link's properties when the seed is claimed again, and answers reflow2's `Claim`. `release_claim` deletes the link and answers whether one was there. `seat_liveness` is reflow2's, handed what it asked of the system and of its register: the machine's name, the process's number, whether the process serves other sessions too, the session's own seat, the register of the seats the call path made for its connections, and how to ask whether another process of this machine runs, which the handler asks as reflow2 does (`crates/tools/tests/reflow2_claims.rs`) |

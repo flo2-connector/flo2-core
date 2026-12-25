@@ -1,6 +1,5 @@
-//! The gap checks (detailed design 7, choice C1): 48 of reflow2 0.105.0's 51 detecting functions, one unit each, in
-//! reflow2's order. The three about lines of reasoning need the evaluator and do not come over (decided 2026-12-03).
-//! They are brought over in parts; [`ALL`] lists those here so far, in reflow2's order.
+//! The gap checks (detailed design 7, choice C1): reflow2 0.105.0's 51 detecting functions, one unit each. [`ALL`] lists
+//! them in reflow2's order. The three about lines of reasoning came last, with the evaluator (2026-12-24).
 
 pub(crate) mod artifact_standard;
 pub(crate) mod blocked_verifications;
@@ -14,6 +13,7 @@ pub(crate) mod decision_overtaken_by_promotion;
 pub(crate) mod declining_dimensions;
 pub(crate) mod decomposition_coverage;
 pub(crate) mod defect_overtaken_by_change;
+pub(crate) mod deliveries;
 pub(crate) mod delivery;
 pub(crate) mod encoding_undecided;
 pub(crate) mod failing_verifications;
@@ -25,6 +25,7 @@ pub(crate) mod incomplete_published_contracts;
 pub(crate) mod interface_pairing;
 pub(crate) mod internal_only_delivery;
 pub(crate) mod kpp_violations;
+pub(crate) mod lines_of_reasoning;
 pub(crate) mod open_breaches;
 pub(crate) mod phase_coverage;
 pub(crate) mod possible_duplicates;
@@ -59,7 +60,7 @@ pub(crate) mod unverified_published_contracts;
 
 use crate::check::Check;
 
-/// The gap checks brought over so far, in the order reflow2's `all_gaps` runs them.
+/// The gap checks, in the order reflow2's `all_gaps` runs them.
 pub static ALL: &[&dyn Check] = &[
     &phase_coverage::PhaseCoverage,
     &unsatisfied_requirements::UnsatisfiedRequirements,
@@ -99,6 +100,9 @@ pub static ALL: &[&dyn Check] = &[
     &unvalidated_capabilities::UnvalidatedCapabilities,
     &kpp_violations::KppViolations,
     &decomposition_coverage::DecompositionCoverage,
+    &lines_of_reasoning::ConclusionsThatDoNotFollow,
+    &lines_of_reasoning::UnconfirmedReasoning,
+    &lines_of_reasoning::ReasoningNotAsStated,
     &change_axis_unstated::ChangeAxisUnstated,
     &fix_without_recorded_cause::FixWithoutRecordedCause,
     &defect_overtaken_by_change::DefectOvertakenByChange,

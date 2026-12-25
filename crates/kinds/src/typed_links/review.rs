@@ -8,11 +8,11 @@
 //! order: each local link's other end is resolved, then the reviewed record's; each link into another design gets
 //! the reference record this design keeps for it; then the core checks every link before drawing any.
 //!
-//! Three things differ. A link into another design is written unchecked (choice K5): reflow2 reads the other
+//! Two things differ. A link into another design is written unchecked (choice K5): reflow2 reads the other
 //! design's export from disk to check the far record is in it, and flo2-core opens no file by a path. reflow2
 //! writes a reference record before its core checks the links, so a refused review left it behind; here a refusal
-//! writes nothing. And reflow2's refutation watch, which said what a contradiction had just refuted, is not carried
-//! with the reasoning evaluator (the reasoning rules, section 5).
+//! writes nothing. What a contradiction has just refuted is asked beside the write, by its handler
+//! (`checks::reports::reasoning::Watched`).
 
 use schema::names;
 use serde::{Deserialize, Serialize};

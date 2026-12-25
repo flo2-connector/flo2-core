@@ -1,6 +1,5 @@
-//! Whether a requirement is delivered, said once ([`Deliveries::standing`]) for every report and check that says it: a realized
-//! capability that a passing check covers is said to cover all of it, or it was split into requirements that are all
-//! delivered.
+//! Whether a requirement is delivered, by its links: a realized capability that a passing check covers is said to cover all
+//! of it, or it was split into requirements that are all delivered.
 //!
 //! Since 2026-12-23, on the owner's word, a part is never read as the whole (interface 10, section 8; detailed design
 //! 7, "What a link covers"). A SATISFIES link says how much of the requirement it covers in its `coverage`. One that
@@ -8,7 +7,7 @@
 //! report and not in the others. One that says nothing is read as not said, where reflow2 reads it as all of it. Several
 //! functions that are each a part deliver the requirement when a person has said that together they are all of it: the
 //! answer is an accepted acknowledgement under the id [`together_id`] makes. What a check did not show is in its
-//! `does_not_show`, and [`Deliveries::rests_on`] says which of those a delivered requirement rests on.
+//! `does_not_show`, and [`super::deliveries::Deliveries::rests_on`] says which of those a delivered requirement rests on.
 //!
 //! Since the same day, on the owner's word too, what an accepted decision has withdrawn no longer counts, in any report: a
 //! function delivers nothing, a requirement is not among those to be delivered ([`Standing::Withdrawn`]), a piece of a
@@ -17,12 +16,12 @@
 //! no more, and the need stands, so it reads by its own functions, and with none it is not delivered. A requirement
 //! marked `dropped` reads as a withdrawn one in all of this.
 //!
+//! This file reads what the links say. A requirement that a step of reasoning concludes is delivered by the step's rule
+//! (since 2026-12-24), which the evaluator reads (`crate::reasoning`): it asks [`WithoutSteps::standing_with`], and whoever
+//! tells a person whether a requirement is delivered asks [`super::deliveries::Deliveries`], which reads both.
+//!
 //! Drawn from reflow2 0.105.0's `report.rs` (`requirement_is_delivered`, `requirement_delivered_by_within`,
-//! `requirement_directly_delivered_by`). A requirement a step of reasoning concludes is counted
-//! through its satisfying and decomposing links only, as every other one is: reflow2 reads the step's rule instead,
-//! which needs the evaluator (detailed design 7, choice C1, a named difference). Since 2026-12-24 the evaluator is
-//! there (`crate::reasoning`) and can be handed in ([`Deliveries::standing_with`]); no report hands it in yet, and
-//! without it every answer is the one above.
+//! `requirement_directly_delivered_by`).
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
@@ -31,7 +30,7 @@ use super::common::{into, text};
 use super::stands::{Apart, NotWanted, Stands};
 use crate::check::ChecksError;
 use crate::run::acknowledgement;
-use graph::Reader;
+use graph::{Reader, Record};
 use kinds::verification::DOES_NOT_SHOW;
 use schema::names;
 use views::Kept;
@@ -90,7 +89,7 @@ struct Own {
     in_part: bool,
 }
 
-/// What reads the steps of reasoning while a requirement's delivery is read ([`Deliveries::standing_with`]): the
+/// What reads the steps of reasoning while a requirement's delivery is read ([`WithoutSteps::standing_with`]): the
 /// evaluator, which counts the levels of both and knows which readings a circle cut short.
 pub(crate) trait AsksSteps {
     /// The steps concluding the requirement that hold outright, in order of id; none at all when no step that stands
@@ -184,16 +183,19 @@ impl Gone {
     }
 }
 
-/// The one reading of delivery, whatever asks it. Each requirement's standing is worked out once: by one report, and,
-/// where the results kept with the view are handed in, by all the reports asked of one commit between them, since `views`
-/// drops what is kept at the next.
-pub(crate) struct Deliveries<'a> {
+/// What the links of a requirement say of its delivery, with no step of reasoning read. No report asks it: it does not
+/// know that a step may deliver a requirement. [`super::deliveries::Deliveries`] is what they ask, and the only two that
+/// name this are that one and what the evaluator is handed ([`crate::reasoning::outside`]); a test holds the two.
+///
+/// Each requirement's standing is worked out once: by one report, and, where the results kept with the view are handed
+/// in, by all the reports asked of one commit between them, since `views` drops what is kept at the next.
+pub(crate) struct WithoutSteps<'a> {
     view: &'a dyn Reader,
     stands: Stands<'a>,
     known: Arc<Known>,
 }
 
-impl<'a> Deliveries<'a> {
+impl<'a> WithoutSteps<'a> {
     /// The reading of `view`. A batch, and a reading held to a few stored items, hand in nothing kept: what withdraws a
     /// record is then read from the record's own links.
     pub(crate) fn of(view: &'a dyn Reader, kept: Option<&'a dyn Kept>) -> Self {
@@ -355,9 +357,14 @@ impl<'a> Deliveries<'a> {
     }
 
     /// The withdrawn and the dropped pieces a requirement reads delivered without: `by` is what
-    /// [`Standing::Delivered`] holds. Only the pieces that are not delivered themselves are among them, since with
-    /// another the whole would read delivered all the same; and none when its own functions deliver it.
-    pub(crate) fn delivered_without(&self, id: &str, by: &[String]) -> Result<Gone, ChecksError> {
+    /// [`Standing::Delivered`] holds. Only the pieces that are not `delivered` themselves are among them, since with
+    /// another the whole would read delivered all the same; and none when its own functions, or a step, deliver it.
+    pub(super) fn delivered_without(
+        &self,
+        id: &str,
+        by: &[String],
+        delivered: impl Fn(&str) -> Result<bool, ChecksError>,
+    ) -> Result<Gone, ChecksError> {
         let pieces = self.pieces(id)?;
         if !by.iter().any(|b| pieces.stand.contains(b)) {
             return Ok(Gone::default());
@@ -365,8 +372,7 @@ impl<'a> Deliveries<'a> {
         let not_delivered = |pieces: Vec<String>| -> Result<Vec<String>, ChecksError> {
             let mut without = Vec::new();
             for piece in pieces {
-                let (standing, _) = self.by_its_links(&piece, SPLIT_DEPTH)?;
-                if !matches!(standing, Standing::Delivered(_)) {
+                if !delivered(&piece)? {
                     without.push(piece);
                 }
             }
@@ -380,24 +386,15 @@ impl<'a> Deliveries<'a> {
         })
     }
 
-    /// How the requirement stands.
-    pub(crate) fn standing(&self, id: &str) -> Result<Standing, ChecksError> {
+    /// Whether its links would deliver the requirement, were it wanted.
+    pub(super) fn is_delivered_if_wanted(&self, id: &str) -> Result<bool, ChecksError> {
+        let (standing, _) = self.by_its_links(id, SPLIT_DEPTH)?;
+        Ok(matches!(standing, Standing::Delivered(_)))
+    }
+
+    /// How the requirement stands by its links alone: the whole answer only in a design that holds no step.
+    pub(super) fn standing(&self, id: &str) -> Result<Standing, ChecksError> {
         Ok(self.within(id, SPLIT_DEPTH)?.0)
-    }
-
-    /// What delivers the requirement, when it is delivered: the realized and checked capabilities said to cover all of it,
-    /// or, with none, the requirements it was split into, all delivered; each in order of id (reflow2's
-    /// `requirement_delivered_by`).
-    pub(crate) fn delivered_by(&self, id: &str) -> Result<Option<Vec<String>>, ChecksError> {
-        Ok(match self.standing(id)? {
-            Standing::Delivered(by) => Some(by),
-            _ => None,
-        })
-    }
-
-    /// Whether the requirement is delivered (reflow2's `requirement_is_delivered`).
-    pub(crate) fn is_delivered(&self, id: &str) -> Result<bool, ChecksError> {
-        Ok(self.delivered_by(id)?.is_some())
     }
 
     /// The standing, and how many levels of a split it was read from; none when it met the bound on how deep one is
@@ -515,10 +512,9 @@ impl<'a> Deliveries<'a> {
         })
     }
 
-    /// The passing checks that make a delivered requirement read so, and say what they did not show: `by` is what
-    /// [`Standing::Delivered`] holds. A function rests on its own passing checks or, with none, on those of the parts it is
-    /// allocated to, which is what makes it read checked; a requirement it was split into rests on that one's.
-    pub(crate) fn rests_on(&self, by: &[String]) -> Result<BTreeSet<ShowsLess>, ChecksError> {
+    /// The passing checks that make a requirement of a design that holds no step read delivered, and say what they did not
+    /// show: `by` is what [`Standing::Delivered`] holds. A requirement it was split into rests on that one's.
+    pub(super) fn rests_on(&self, by: &[String]) -> Result<BTreeSet<ShowsLess>, ChecksError> {
         let view = self.view;
         let mut found = BTreeSet::new();
         let mut seen: BTreeSet<String> = BTreeSet::new();
@@ -538,8 +534,9 @@ impl<'a> Deliveries<'a> {
         Ok(found)
     }
 
-    /// What the passing checks of the function say they did not show, or, with none of its own, those of its parts.
-    fn shows_less(&self, function: &str) -> Result<Vec<ShowsLess>, ChecksError> {
+    /// What the passing checks of the function say they did not show, or, with none of its own, those of the parts it is
+    /// allocated to, which is then what makes it read checked.
+    pub(super) fn shows_less(&self, function: &str) -> Result<Vec<ShowsLess>, ChecksError> {
         if let Some(less) = lock(&self.known.less).get(function) {
             return Ok(less.clone());
         }
@@ -551,17 +548,7 @@ impl<'a> Deliveries<'a> {
                 checks.extend(self.stands.passing_checks(&part, withdrawn)?);
             }
         }
-        let mut less = Vec::new();
-        for check in checks {
-            if let Some(said) = text(&check.properties, DOES_NOT_SHOW).map(str::trim)
-                && !said.is_empty()
-            {
-                less.push(ShowsLess {
-                    does_not_show: said.to_string(),
-                    verification: check.id,
-                });
-            }
-        }
+        let less: Vec<_> = checks.iter().filter_map(ShowsLess::of).collect();
         lock(&self.known.less).insert(function.to_string(), less.clone());
         Ok(less)
     }
@@ -636,4 +623,15 @@ pub(crate) struct ShowsLess {
     pub verification: String,
     /// What it did not show, in its own words.
     pub does_not_show: String,
+}
+
+impl ShowsLess {
+    /// What the check says it did not show; none when it says nothing.
+    pub(super) fn of(check: &Record) -> Option<Self> {
+        let said = text(&check.properties, DOES_NOT_SHOW).map(str::trim)?;
+        (!said.is_empty()).then(|| Self {
+            verification: check.id.clone(),
+            does_not_show: said.to_string(),
+        })
+    }
 }

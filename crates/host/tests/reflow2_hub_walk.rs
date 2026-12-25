@@ -58,25 +58,9 @@ const TOOL: &str = "propagate_from";
 /// The field flo2-core adds, in a reply and in each other design's radius.
 const FIELD: &str = "increments_reached";
 
-/// What reflow2's reply carries that needs its evaluator (interface 10, section 8).
-const NOT_CARRIED: [&str; 7] = [
-    "inferences",
-    "reasons_to_exist_lost",
-    "arguments_lost",
-    "objections_returning",
-    "checks_gone_stale",
-    "rulings_lost",
-    "equivalents_reached",
-];
-
 /// How many times each named difference was met.
 #[derive(Debug, Default, PartialEq)]
 struct Differences {
-    /// A reply, or a radius in it, holds what the evaluator says.
-    evaluated: usize,
-    /// A design is entered at the conclusion of a step whose premise the walk reached, when the conclusion itself lies
-    /// past the depth: only the evaluator follows a line of reasoning past it.
-    past_the_depth: usize,
     /// On our side: a radius of another design says which open increments it reaches.
     increments: usize,
     /// A read of every design is held to its size as one reply; reflow2 holds each design's own (since 2026-12-24).
@@ -154,7 +138,7 @@ fn as_kept(answer: &Result<CallToolResult, ErrorData>, met: &mut Differences) ->
 }
 
 /// reflow2's answer with the differences interface 10, section 8, names, and no other.
-fn as_answered_here(theirs: &Value, met: &mut Differences) -> Value {
+fn as_answered_here(theirs: &Value) -> Value {
     let mut answer = json!({});
     for name in ["error", "result"] {
         if let Some(part) = theirs.get(name) {
@@ -170,30 +154,6 @@ fn as_answered_here(theirs: &Value, met: &mut Differences) -> Value {
     {
         held_as_one(data);
         return answer;
-    }
-    for part in parts(data) {
-        let rows = part.get("across_designs").and_then(Value::as_array);
-        if theirs["args"]["max_depth"] == json!(1)
-            && let Some(at) = rows.and_then(|r| r.iter().position(|r| r["design"] == REASON))
-        {
-            met.past_the_depth += 1;
-            let row = part["across_designs"].as_array_mut().unwrap().remove(at);
-            let through = row["entered_at"].as_array().unwrap();
-            let crossings = part["boundary_crossings"].as_array_mut().unwrap();
-            crossings.retain(|id| !through.contains(id));
-        }
-        let mut walks = radii(part);
-        let mut evaluated = 0;
-        let mut take_off = |walk: &mut Value| {
-            let before = walk.as_object().map(serde_json::Map::len);
-            if let Some(walk) = walk.as_object_mut() {
-                walk.retain(|field, _| !NOT_CARRIED.contains(&field.as_str()));
-            }
-            evaluated += usize::from(walk.as_object().map(serde_json::Map::len) != before);
-        };
-        walks.iter_mut().for_each(|walk| take_off(walk));
-        take_off(part);
-        met.evaluated += evaluated;
     }
     answer
 }
@@ -229,7 +189,7 @@ fn a_change_through_a_hub_reaches_what_it_reaches_in_reflow2() {
                 &counts,
             );
             let ours = as_kept(&ours, &mut met);
-            let theirs = as_answered_here(c, &mut met);
+            let theirs = as_answered_here(c);
             found.extend(difference(&ours, &theirs, &format!("{name} / {label}")));
             compared += 1;
         }
@@ -249,8 +209,6 @@ fn a_change_through_a_hub_reaches_what_it_reaches_in_reflow2() {
     assert_eq!(
         met,
         Differences {
-            evaluated: 2,
-            past_the_depth: 1,
             increments: 26,
             held: 1,
         }
@@ -322,7 +280,7 @@ fn a_change_through_a_hub_reaches_over_the_protocol_what_it_reaches_in_reflow2()
     hub_over_the_protocol::each_call(&file, runs, |run, c, answer| {
         let label = c["label"].as_str().unwrap();
         let ours = as_kept(&answer, &mut Differences::default());
-        let theirs = as_answered_here(c, &mut Differences::default());
+        let theirs = as_answered_here(c);
         found.extend(difference(&ours, &theirs, &format!("{run} / {label}")));
         made += 1;
     });

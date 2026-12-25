@@ -1,0 +1,137 @@
+//! What the reading of a line of reasoning costs a design that holds none: no step, no statement, no contradiction
+//! (interface 10; detailed design 7, section 3, "How a line of reasoning reads"). Each tool that says something of the
+//! reasoning is asked here, with its reads counted, and each is held to what it read before the reasoning was read at all,
+//! measured on the same design on 2026-12-24, and to the few asks that find there is none.
+//!
+//! What such a design answers is held by every other comparison with reflow2: their captured replies did not move.
+
+use std::collections::BTreeMap;
+
+use serde_json::{Value, json};
+
+#[path = "shared/replay.rs"]
+#[allow(dead_code)]
+mod replay;
+use replay::{call, imported};
+
+#[path = "shared/scaled_design.rs"]
+#[allow(dead_code)]
+mod scaled_design;
+use scaled_design::document;
+
+/// The design of the reads checks at about 1,000 records, with every step, statement and contradiction taken out.
+fn without_reasoning() -> (Value, Value) {
+    let (stamp, mut doc, _) = document(1_000);
+    let nodes = doc["nodes"].as_array_mut().unwrap();
+    nodes.retain(|n| {
+        n["node_type"] != "Inference" && n["properties"].get("statement_kind").is_none()
+    });
+    let left: Vec<Value> = nodes.iter().map(|n| n["node_id"].clone()).collect();
+    let left: std::collections::BTreeSet<&str> = left.iter().filter_map(Value::as_str).collect();
+    let edges = doc["edges"].as_array_mut().unwrap();
+    edges.retain(|e| {
+        e["edge_type"] != "CONTRADICTS"
+            && ["from_id", "to_id"]
+                .iter()
+                .all(|end| left.contains(e[end].as_str().unwrap()))
+    });
+    doc.as_object_mut().unwrap().remove("content_hash");
+    (stamp, doc)
+}
+
+/// Each call, how often it is made, what all of them read before the reasoning was read, and what they read now. A report
+/// asks once whether there is a step, a contradiction or a statement, for each part that reads them. `get_node` asks the
+/// count of the steps, which is kept, and of a requirement what governs it, which gives its reason to exist; it no longer
+/// asks for the links that told whether to say its note, nor does a scan. A walk asks of what it sets out from the few links
+/// a loss could be carried over. A write asks for the contradictions out of what it writes, and `draw_edges` for those out of
+/// and into what its items name.
+const READS: &[(&str, usize, u64, u64)] = &[
+    ("add_constraint", 1, 4, 5),
+    ("add_decision", 1, 8, 9),
+    ("add_requirement", 1, 4, 5),
+    ("closure_report", 1, 3_162, 3_163),
+    ("create_edge", 1, 1, 1),
+    ("create_edges", 1, 3, 3),
+    ("detect_gaps", 1, 732, 732),
+    ("draw_edges", 1, 4, 8),
+    ("get_node", 984, 5_557, 6_897),
+    ("get_node with its links", 984, 8_646, 9_954),
+    ("graph_report", 1, 7_415, 7_416),
+    ("loop_status", 1, 29_004, 29_013),
+    ("propagate_from", 155, 18_338, 19_748),
+    ("review_relations", 1, 5, 6),
+    ("scan_nodes", 3, 1_047, 762),
+];
+
+#[test]
+fn a_design_that_holds_no_reasoning_is_asked_only_whether_it_does() {
+    let (stamp, doc) = without_reasoning();
+    let open = imported(&stamp, &doc);
+    let of = |kind: &str| -> Vec<Value> {
+        let nodes = doc["nodes"].as_array().unwrap().iter();
+        nodes
+            .filter(|n| kind.is_empty() || n["node_type"] == kind)
+            .map(|n| n["node_id"].clone())
+            .collect()
+    };
+    let needs = of("Requirement");
+    let mut calls: Vec<(&str, Value)> = Vec::new();
+    for id in of("") {
+        calls.push(("get_node", json!({"id": id})));
+        calls.push((
+            "get_node with its links",
+            json!({"id": id, "include_edges": {"limit": 500}}),
+        ));
+    }
+    for kind in ["Requirement", "Decision", "Verification"] {
+        calls.push(("scan_nodes", json!({"node_type": kind, "limit": 200})));
+    }
+    for id in &needs {
+        calls.push(("propagate_from", json!({"seed_ids": [id]})));
+    }
+    for tool in [
+        "loop_status",
+        "detect_gaps",
+        "graph_report",
+        "closure_report",
+    ] {
+        calls.push((tool, json!({})));
+    }
+    let related = |to: &Value| json!([{"relation": "DEPENDS_ON", "other_id": to, "evidence": "they go together"}]);
+    calls.extend([
+        ("add_requirement", json!({"id": "req:new", "name": "new", "statement": "A new need stands."})),
+        ("add_constraint", json!({"id": "con:new", "name": "new", "statement": "It keeps under a limit."})),
+        ("add_decision", json!({"id": "dec:new", "name": "An idea", "decision": "Do it.", "kind": "choice",
+                                "related_to": related(&needs[0])})),
+        ("review_relations", json!({"node_id": "req:new", "links": related(&needs[1])})),
+        ("create_edge", json!({"edge_type": "DEPENDS_ON", "from_type": "Requirement", "from_id": "req:new",
+                               "to_type": "Requirement", "to_id": needs[2],
+                               "props": {"evidence": "they go together"}})),
+        ("create_edges", json!({"edges": [{"edge_type": "DEPENDS_ON", "from_id": "req:new",
+                                           "to_id": needs[3], "props": {"evidence": "they go together"}}]})),
+        ("draw_edges", json!({"edges": [{"tool": "depends_on",
+                                         "arguments": {"from_id": "req:new", "to_id": needs[4]}}]})),
+    ]);
+    let mut read: BTreeMap<&str, (usize, u64)> = BTreeMap::new();
+    for (name, args) in calls {
+        let tool = name.split(' ').next().unwrap();
+        let called = call(&open, tool, &args);
+        called
+            .answer
+            .unwrap_or_else(|w| panic!("{name} {args}: {w}"));
+        let row = read.entry(name).or_default();
+        *row = (row.0 + 1, row.1 + called.reads);
+    }
+    for (name, (asked, reads)) in &read {
+        println!("    (\"{name}\", {asked}, _, {reads}),");
+    }
+    let held: BTreeMap<&str, (usize, u64)> = READS
+        .iter()
+        .map(|(name, asked, _, now)| (*name, (*asked, *now)))
+        .collect();
+    assert_eq!(read, held);
+    // What is asked to find that there is no reasoning is a few asks a call, and none that grows with the design.
+    for (name, asked, before, now) in READS {
+        assert!(*now <= before + 10 * *asked as u64, "{name}");
+    }
+}

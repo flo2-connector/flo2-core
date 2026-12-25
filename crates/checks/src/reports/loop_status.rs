@@ -8,9 +8,9 @@
 //! reasoning, whether a real result ever came back, the gaps and the defects. A section not worked out is named in
 //! `not_computed` with what it would have filled, its counts read null, and the answer is never clean.
 //!
-//! The reasoning section carries a fixed reading on a design that holds steps of reasoning, and nothing on one that
-//! holds none: flo2-core stores a line of reasoning and does not evaluate it (choice C5, and the owner's word of
-//! 2026-12-13). It is counted in neither `clean` nor `next`.
+//! The reasoning section is what the design's reasoning still owes ([`OfTheDesign`]), and is absent where no step
+//! stands. What it owes is said last in `next` and is not counted in `clean`, since confirming a step waits on its owner's
+//! word; a section that was not worked out is, as any other.
 //!
 //! Narrowed to a contributor, the answer attributes only what the design attributes to them: the decisions they were
 //! asked to settle (an author link with the role `approver`), the gaps on ground they own, and the questions put to
@@ -56,11 +56,11 @@ use crate::gaps::open_breaches::{OpenBreach, open_breaches};
 use crate::gaps::stands::Stands;
 use crate::not_computed::NotComputed;
 use crate::reports::questions::open_questions_among;
+use crate::reports::reasoning::{OfTheDesign, Readings};
 use crate::reports::what_next::{AssignedDecision, link_has_role};
 use crate::run::{Until, run_checks, set_acknowledged_apart};
 
 use crate::gaps::unresolved_drift::is_of_nothing_wanted;
-use crate::shared::live_records;
 use awaiting::{AwaitingKind, AwaitingWord};
 use follow_ups::FollowUp;
 use loop_closure::{LoopClosure, LoopClosureState};
@@ -142,21 +142,6 @@ const SECTION_DEFECTS: LoopSection = LoopSection {
     call: NO_OTHER_CALL,
     checkpoint: "loop_status:defects",
 };
-
-/// The reasoning section's fixed reading.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct ReasoningReading {
-    /// How many steps of reasoning the design holds.
-    pub steps: usize,
-    /// That they are stored and not evaluated.
-    pub note: &'static str,
-}
-
-/// What the reasoning section says on a design that holds steps.
-pub const REASONING_NOTE: &str = "flo2-core stores a line of reasoning and does not evaluate it: no reply works out \
-                                  which steps are unconfirmed, which premises are uncited, which claims are shown \
-                                  but not proven, or whether a record in a line reads as supported or refuted. \
-                                  Not counted in `clean` or `next`.";
 
 /// A gap standing on ground the contributor owns.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -246,9 +231,9 @@ pub struct LoopStatus {
     pub verifications: Vec<VerificationRecency>,
     /// Whether a real result ever came back; null when it was not worked out.
     pub loop_closure: Option<LoopClosure>,
-    /// The fixed reading on reasoning, on a design that holds steps.
+    /// What the reasoning still owes, on a design in which a step stands.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub reasoning: Option<ReasoningReading>,
+    pub reasoning: Option<OfTheDesign>,
     /// The decisions put to someone.
     pub assigned_decisions: Vec<AssignedDecision>,
     /// The gaps on ground the contributor owns; empty when not narrowed.
@@ -459,11 +444,7 @@ pub fn loop_status_for(
         Ok(Ok(confirm::unexamined(view, views)?))
     })?;
     let reasoning = section(&mut not_computed, &SECTION_REASONING, view, until, || {
-        let steps = live_records(view, views, names::record::INFERENCE)?.len();
-        Ok(Ok((steps > 0).then_some(ReasoningReading {
-            steps,
-            note: REASONING_NOTE,
-        })))
+        Ok(Ok(Readings::of(view, Some(views))?.of_the_design()?))
     })?
     .flatten();
     let loop_closure = section(
@@ -793,6 +774,7 @@ pub fn loop_status_for(
                 loop_closure.summary
             ));
         }
+        next.extend(reasoning.iter().flat_map(OfTheDesign::next));
     }
     Ok(LoopStatus {
         unsurfaced_gaps,

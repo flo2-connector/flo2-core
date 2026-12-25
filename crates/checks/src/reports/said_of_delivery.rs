@@ -5,7 +5,7 @@
 //! 7, "What a link covers").
 //!
 //! It is no check and raises no finding, and reflow2 0.105.0 has none of it. How a requirement stands is
-//! [`Deliveries::standing`](crate::gaps::delivery::Deliveries::standing)'s alone, so a requirement listed here is one that every report reads as
+//! [`Deliveries::standing`](crate::gaps::deliveries::Deliveries::standing)'s alone, so a requirement listed here is one that every report reads as
 //! not delivered, and a check listed here is one behind a requirement that every report reads as delivered.
 //!
 //! A requirement is a row once, however many functions satisfy it, since the question is asked once for each. One that
@@ -21,9 +21,8 @@ use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{is_parked, priority_bump, text};
-use crate::gaps::delivery::{
-    Deliveries, Gone, SPLIT_DEPTH, ShowsLess, Standing, Waiting, together_id,
-};
+use crate::gaps::deliveries::Deliveries;
+use crate::gaps::delivery::{Gone, SPLIT_DEPTH, ShowsLess, Standing, Waiting, together_id};
 use crate::reports::increment::name_as_shown;
 use crate::run::Until;
 
@@ -257,7 +256,7 @@ impl Gathering<'_> {
                     self.delivered_without
                         .insert(order_of(record), Withdrawn::of(record, gone));
                 }
-                for less in self.deliveries.rests_on(&by)? {
+                for less in self.deliveries.rests_on(id, &by)? {
                     self.less.entry(less).or_default().insert(id.to_string());
                 }
             }
@@ -301,7 +300,7 @@ impl Gathering<'_> {
             self.withdrawn
                 .insert(order_of(record), Withdrawn::of(record, gone));
         }
-        for piece in self.deliveries.pieces(&record.id)?.stand {
+        for piece in self.deliveries.pieces_it_rests_on(&record.id)?.stand {
             if let Some(piece) = self.view.record(names::record::REQUIREMENT, &piece)?
                 && self.deliveries.standing(&piece.id)? == Standing::Not
             {

@@ -20,9 +20,10 @@ something says "unknown agent" where no agent was named. These are the owner's o
 beside reflow2's, or an argument that may be left out, so nothing reflow2 answers is changed by them, and most are
 not there when there is nothing to say.
 
-**Arguments and proofs are kept, and not judged.** A design may hold them, and an import or an export loses nothing.
-But no reply says that a claim is refuted, contested or proved, and no report counts what the reasoning still owes.
-A record that takes part in one says so.
+**Arguments and proofs are judged as reflow2 judges them.** A read says how a claim reads from the arguments for and
+against it, a write says what it has just refuted, and the reports count what the reasoning still owes. Three rules
+are the owner's own, and two of reflow2's tools, one that reads a whole argument and one that writes a step, are not
+here yet.
 
 **Some faults of reflow2 were not copied.** `delete_node` with the wrong type loses nothing here; reflow2 deletes
 the record's links and says it deleted nothing. A type that does not exist is refused; reflow2 answers with an empty
@@ -88,7 +89,7 @@ its input and output, and hosted over HTTP behind a stand-in for the gateway, wh
 too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.
 
 Of reflow2's 1,600 server tests, 1,062 call a tool that is kept. Each is
-[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 670 are held here, 390 ask
+[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 682 are held here, 378 ask
 something this list or another document names as different, and two assert nothing a client sees.
 
 **Four differences were found that no document had named, and the owner settled each on 2026-12-23.** In two flo2-core
@@ -143,18 +144,21 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `add_verification` and `set_verification_status` take `does_not_show`, what the check did not show, and a requirement that reads delivered on it says so. A later run that says nothing of it leaves it standing, and the reply says so. | The owner's word of 2026-12-23. | "What a check did" |
 | `snapshot_before_change` takes `rationale`, why the change is made, as `add_change_event` does. Left out, nothing is written for it. | The owner's word of 2026-12-23. | "`snapshot_before_change` records what" |
 
-### Lines of reasoning are kept and not judged
+### What reflow2 does for a line of reasoning, and flo2-core does not yet
 
 | Here | Why | Row of section 8 |
 |---|---|---|
-| No reply says how a record reads from the arguments for and against it. A record in a line of reasoning says that the line is stored and not evaluated. | The part of reflow2 that judges an argument is not carried, to start (decided 2026-12-03). | "A read says how" |
-| `add_verification` does not take `hypothesis_block`. | Only that part reads it. | "`add_verification` takes a `hypothesis_block`" |
+| `reasoning_report`, which reads a whole argument, and `add_inference`, which writes a step, are not served. Where reflow2's words point to one, the words here say what can be done now: `get_node` reads a claim or a step whole, and `create_node` with links writes one. | They come with later steps of the same plan. A text names only a tool that is served. | "`reasoning_report` reads a whole" |
+| `add_verification` does not take `hypothesis_block`. | A later step of the same plan. | "`add_verification` takes a `hypothesis_block`" |
 | `record_finding` refuses a round of a proof search. | A round recorded without its reading would be wrong if the map were added later. | "`record_finding` takes a round" |
-| `loop_status` says how many steps of reasoning there are, and nothing of what they owe. | The same as the first line of this group. | "`loop_status`' `reasoning` says what" |
-| `closure_report` counts a requirement as delivered from its records alone, not from a step that concludes it. | The same. | "On a design that holds steps of reasoning, `closure_report`'s" |
-| `loop_status` for one owner does not list a requirement that only a step of reasoning delivers. | The same. | "On a design that holds steps of reasoning, `loop_status`" |
-| `propagate_from` follows a line of reasoning and does not list what breaks along it. | The same. | "`propagate_from`'s reply carries the" |
-| A change is carried into a hub's other designs from what was reached, and not along a line of reasoning to its end. | The same. | "On a design that holds steps of reasoning, `propagate_from`" |
+
+### Three rules of the owner's for a line of reasoning
+
+| Here | Why | Row of section 8 |
+|---|---|---|
+| A requirement that a step rests on as delivered reads by flo2-core's own rule of delivery: one delivered in part, or whose links do not say how much they cover, is not delivered, and the step waits on it. | The owner's word of 2026-12-23, that a part is never read as the whole. | "A step that rests on a requirement" |
+| What an accepted decision has withdrawn counts nowhere in a line of reasoning: a withdrawn step concludes nothing, and a withdrawn objection, reply or ruling is not listed. A premise that was withdrawn still fails the step that rests on it, as in reflow2. | The owner's word of 2026-12-23. In reflow2 the step reads as one that fails, and the objection as answered. | "A step an accepted decision" |
+| A claim more than 64 steps above its ground always reads unknown, whatever was asked first. In reflow2 it holds when a claim nearer the ground was read before it, so the same question can have two answers. | The owner's word of 2026-12-24. | "A claim more than 64 steps" |
 
 ### Where reflow2 loses or misstates something, and flo2-core does not
 
@@ -166,6 +170,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `delete_node` given the wrong type deletes nothing. reflow2 answers `deleted: false` and has deleted the record's links. | A silent loss. | "`delete_node` given a type" |
 | `delete_edge` and `delete_node` given a type that does not exist refuse it. reflow2 answers `deleted: false`. | "No such link" and "no such type" are different facts. | "`delete_edge` given a link" |
 | `scan_nodes` given a type that does not exist refuses it. reflow2 answers an empty list. | The same; and reflow2's own description says it is refused. | "`scan_nodes` asked for a" |
+| `loop_status` says of a requirement that a step of reasoning delivers that the step concludes it, and how its premises stand. reflow2 says the requirement is satisfied by the step, "realized with a passing check". | A step is neither realized nor checked. | "`awaiting_word` says of a requirement" |
 | `what_next` never ranks a decision that another has withdrawn. | Every other report already leaves them out. | "`what_next` reads every decision" |
 | `graph_report` answers what it could work out and names each check that did not run. reflow2 fails the whole call. | A shorter list must never read as a quieter design. | "`graph_report` fails the whole" |
 | `detect_gaps` does the same. | The same. | "`detect_gaps` fails the whole" |

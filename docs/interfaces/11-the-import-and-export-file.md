@@ -160,8 +160,9 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
 6. **The report says what was written**: how many records and links, what was converted, which defaults the
    program filled in that the file did not state, which links were skipped and why, and, for a check, what would
    have been written and whether it would have been refused. It also counts the steps of a line of reasoning the
-   file holds, and says that flo2-core stores them and does not evaluate them (decided on 2026-12-03). The count
-   is of the records of the step type, made as the file is read.
+   file holds, and names the reads that say how they read (decided on 2026-12-03; until 2026-12-24 it said that
+   flo2-core stores them and does not evaluate them). The count is of the records of the step type, made as the file
+   is read.
 7. **Hidden characters are taken out of a document's texts, and the reply says so** (the owner's word of 2026-12-23;
    until then a document was stored as given, as in reflow2, and the reply said what it held). The cleaning is
    `graph`'s, the one every other write goes through, over each text a record's or a link's properties hold, at any

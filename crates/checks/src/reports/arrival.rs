@@ -16,7 +16,7 @@
 //! words. The plans are read by `kinds`' two readers, the ones a delete of a schedule is held to. One note points to
 //! a tool flo2-core does not keep (`set_capability_delivery`); it names `create_node` with the field, as the
 //! finding on an undeclared standard names `create_node` for its record (interface 10, rule 7 and section 8). A
-//! requirement a step of reasoning concludes is read as delivered through its capabilities only (choice C1).
+//! requirement a step of reasoning concludes is delivered by the step's rule.
 //!
 //! [`unfinished_items`] is the same reading asked of one increment for `close_increment` (reflow2's
 //! `unfinished_items` in `close_increment.rs`): what a close must answer for. `kinds` closes the increment and may
@@ -36,7 +36,8 @@ use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
-use crate::gaps::delivery::{Deliveries, Standing};
+use crate::gaps::deliveries::Deliveries;
+use crate::gaps::delivery::Standing;
 use crate::gaps::stands::NotWanted;
 
 /// What became of one scheduled item (reflow2's `ScheduleOutcome`).

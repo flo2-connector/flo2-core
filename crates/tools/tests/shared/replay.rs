@@ -18,8 +18,8 @@ use tools::served::{Files, Given, Handler, Session, find};
 mod as_here;
 #[allow(unused_imports)]
 pub use as_here::{
-    Answer as Compared, AsHere, SoFar, a_split_that_waits, an_idea_whose_heir_waits, each_text,
-    put_in_place, said_first,
+    Answer as Compared, AsHere, SoFar, a_split_that_waits, a_step_is_said_by_its_rule,
+    an_idea_whose_heir_waits, each_text, put_in_place, said_first,
 };
 
 /// What flo2-core says otherwise, from the one place it is kept.

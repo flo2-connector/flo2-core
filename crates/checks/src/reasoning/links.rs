@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use graph::{ById, Link, Properties, Reader, Record};
 use schema::names::{link, record};
-use views::{Count, Kept};
+use views::Kept;
 
 use super::beneath::Beneath;
 use super::gates::Fixed;
@@ -28,6 +28,7 @@ use super::rulings::Grounds;
 use super::says::{self, text};
 use crate::check::ChecksError;
 use crate::gaps::common;
+use crate::gaps::deliveries::holds_a_step;
 
 /// The name what is known of a view's reasoning is kept under with it.
 const KEPT: &str = "checks: how each claim of the reasoning reads";
@@ -44,7 +45,7 @@ type LinksRead = HashMap<(String, &'static str, bool), Vec<Link>>;
 pub(crate) struct Reasoning<'a> {
     pub(super) view: &'a dyn Reader,
     pub(super) kept: Option<&'a dyn Kept>,
-    pub(super) outside: &'a dyn Outside,
+    pub(super) outside: Rc<dyn Outside + 'a>,
     pub(super) known: Arc<Known>,
     /// Whether the design may hold a step at all.
     pub(super) has_steps: bool,
@@ -93,26 +94,26 @@ fn each_once(mut ids: Vec<String>) -> Vec<String> {
 
 impl<'a> Reasoning<'a> {
     /// The reasoning of `view`. With the results kept with the view handed in, a design that holds no step costs one
-    /// count, and what is worked out is shared; a batch hands in none.
+    /// count, and what is worked out is shared; a batch hands in none, and is asked for a first step.
     pub(crate) fn of(
         view: &'a dyn Reader,
         kept: Option<&'a dyn Kept>,
-        outside: &'a dyn Outside,
+        outside: impl Outside + 'a,
     ) -> Result<Self, ChecksError> {
         let (known, has_steps) = match kept {
-            None => (Arc::default(), true),
+            None => (Arc::default(), holds_a_step(view, None)?),
             Some(kept) => (
                 match views::kept::<Known>(kept, KEPT) {
                     Some(known) => known,
                     None => views::keep(kept, KEPT, Arc::new(Known::default())),
                 },
-                kept.count(Count::Records(record::INFERENCE))? > 0,
+                holds_a_step(view, Some(kept))?,
             ),
         };
         Ok(Self {
             view,
             kept,
-            outside,
+            outside: Rc::new(outside),
             known,
             has_steps,
             records: RefCell::default(),

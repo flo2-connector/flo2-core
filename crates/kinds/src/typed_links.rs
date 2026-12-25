@@ -131,17 +131,11 @@ pub fn register(design: &dyn RunsRules) -> Result<(), GraphError> {
         Scope::of(names::link::PREMISE_OF),
         reasoning::refresh_step_name,
     ))?;
-    design.register_rule(Rule::when_read(
-        "a line of reasoning is stored and not evaluated",
-        Scope::EveryType,
-        reasoning::note,
-    ))?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::reasoning::{NOTE, NOTE_FIELD};
     use super::*;
     use graph::Writer as _;
     use graph::stand_in::{StandInBatch, StandInDesign};
@@ -652,24 +646,5 @@ mod tests {
         );
         b.commit().unwrap();
         assert_eq!(name(&d), Value::String("Modus ponens on the pump".into()));
-    }
-
-    #[test]
-    fn a_record_in_a_line_of_reasoning_reads_with_the_note_that_it_is_not_evaluated() {
-        let d = design();
-        let v = d.view();
-        let note = vec![(NOTE_FIELD.to_string(), Value::String(NOTE.into()))];
-        for (record_type, id) in [
-            ("Requirement", "st:c"),
-            ("Requirement", "st:p"),
-            (names::record::INFERENCE, "inf:s"),
-        ] {
-            let reading = v.reading(record_type, id).unwrap().unwrap();
-            assert_eq!(reading.fields, note, "{id}");
-            assert!(reading.failed_rules.is_empty());
-        }
-        let plain = v.reading("Requirement", "req:a").unwrap().unwrap();
-        assert!(plain.fields.is_empty(), "{:?}", plain.fields);
-        assert!(v.reading("Requirement", "req:none").unwrap().is_none());
     }
 }

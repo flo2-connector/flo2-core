@@ -889,29 +889,22 @@ pub fn a_question_for_a_finding_is_put_once_and_the_notes_of_a_reply_are_read(wo
     assert!(kinds::common::prose::absorbed_markup(&given).is_none());
 }
 
-/// A record of a line of reasoning carries the note when read in full, by the rule registered for it.
-pub fn a_record_of_a_line_of_reasoning_carries_its_note_when_read(world: &dyn World) {
-    use kinds::typed_links::reasoning::note;
-    let statement =
-        |kind: &str| props! {"name" => "S", "statement" => "It holds.", "statement_kind" => kind};
+/// A failed route names the record it was a route to, and no other statement does.
+pub fn a_failed_route_names_what_it_was_a_route_to(world: &dyn World) {
     write(world, |w, _| {
-        put(w, "Requirement", "st:a", statement("proposition"));
-        put(w, "Requirement", "req:a", props! {});
-        let mut failed = statement("failed_route");
-        failed.insert("route_to".to_string(), "st:a".into());
-        put(w, "Requirement", "st:f", failed);
-        let route = kinds::requirement::route_to(&record(w, "Requirement", "st:f").properties);
-        assert_eq!(route.as_deref(), Some("st:a"));
-    });
-    world.read(&mut |view, _| {
-        let statement = record(view, "Requirement", "st:a");
-        let said = note(view, &statement).unwrap();
-        assert_eq!((said.len(), said[0].0.as_str()), (1, "reasoning_note"));
-        let reading = view.reading("Requirement", "st:a").unwrap().unwrap();
-        assert_eq!((reading.fields, reading.failed_rules), (said, Vec::new()));
-        assert_eq!(
-            note(view, &record(view, "Requirement", "req:a")).unwrap(),
-            []
+        put(
+            w,
+            "Requirement",
+            "st:a",
+            props! {"name" => "A", "statement" => "It holds."},
         );
+        for (id, kind) in [("st:f", "failed_route"), ("st:p", "proposition")] {
+            let says = props! {"name" => "S", "statement" => "It holds.", "statement_kind" => kind, "route_to" => "st:a"};
+            put(w, "Requirement", id, says);
+        }
+        let route =
+            |id: &str| kinds::requirement::route_to(&record(w, "Requirement", id).properties);
+        assert_eq!(route("st:f").as_deref(), Some("st:a"));
+        assert_eq!(route("st:p"), None);
     });
 }

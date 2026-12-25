@@ -26,6 +26,7 @@ use super::radius::{Arrival, BlastRadius, Continuation, Hop, ImpactedNode};
 use super::redo::redo_list;
 use crate::ChecksError;
 use crate::gaps::stands::Stands;
+use crate::reports::reasoning::Readings;
 
 /// The depth a walk is held to unless asked (reflow2's `PropagateOptions::default`).
 pub const DEFAULT_DEPTH: usize = 5;
@@ -400,6 +401,10 @@ pub fn propagate_from(
         design: here.to_string(),
         interfaces_reached,
         continue_in,
+        reasoning: {
+            let seeds: Vec<&str> = seeds.iter().map(String::as_str).collect();
+            Readings::of(view, Some(views))?.of_a_change(&seeds)?
+        },
         redo_list: redo_list(view, seeds)?,
     })
 }

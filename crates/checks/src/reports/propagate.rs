@@ -10,9 +10,9 @@
 //! Which open increments the walk's radius reaches is flo2-core's own, a reading made from the walk's answer and no
 //! part of the walk ([`increments`]).
 //!
-//! The fields that need the reasoning evaluator are not carried (decided 2026-12-03): the steps a change breaks,
-//! objections returning, checks gone stale, rulings lost, reasons to exist and arguments lost, and equivalents
-//! reached. The walk's own rules for a line of reasoning are carried, since they read links and nothing more.
+//! What the change does to the lines of reasoning is the evaluator's to say, asked of the same seeds
+//! ([`crate::reports::reasoning`]): the steps it breaks, objections returning, checks gone stale, rulings lost, reasons to
+//! exist and arguments lost, and equivalents reached.
 //!
 //! Drawn from reflow2 0.105.0: `crates/reflow2-core/src/propagate.rs`, `nodes.rs` (`ImpactDirection`,
 //! `structural_rule`), `owed.rs` (the redo list), `edge_prose.rs`, `depends.rs` (`declared_dependencies`) and

@@ -26,11 +26,9 @@ use serde_json::{Map, Value};
 /// exactly once in its tool's entry, which this module's tests hold. A tool flo2-core keeps but does not serve yet
 /// stays named here, as reflow2 names it: all 74 are served by build 8 of 8.
 ///
-/// Where reflow2 says a report reads a line of reasoning (`reasoning_report`, and `loop_status` and `detect_gaps`
-/// reading a foundation), the sentence is removed: flo2-core stores a line of reasoning and does not evaluate it
-/// (interface 10, section 8); so is `propagate_from`'s sentence that the steps a change breaks are followed to the
-/// end of their reasoning, with their list's name (added 2026-12-12). An epoch's status is moved with `add_epoch`
-/// (the owner's words of 2026-12-09).
+/// Where reflow2 points to `reasoning_report`, which is not served yet, `get_node` is named for what it reads, and the
+/// pointer is left out for the map of a proof search, which nothing else reads. An epoch's status is moved with
+/// `add_epoch` (the owner's words of 2026-12-09).
 ///
 /// `close_increment` is kept since 2026-12-14 and served since the first step after build 5 (increment B, step 1).
 /// The two edits made while it was not kept, to the `status` of `add_epoch` and of `plan_epoch`, are taken out:
@@ -127,9 +125,8 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     ),
     (
         "add_constraint",
-        " It then reads as a stated foundation, never as an\nuncited premise, in reasoning_report, loop_status \
-         and detect_gaps.",
-        "",
+        "uncited premise, in reasoning_report, loop_status",
+        "uncited premise, in get_node, loop_status",
     ),
     (
         "add_constraint",
@@ -180,15 +177,13 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     ),
     (
         "add_requirement",
-        "names a node of this design. reasoning_report reads the route under that\nclaim; the claim's reading \
-         never moves.",
-        "names a node of this design.",
+        "reasoning_report reads the route under that\nclaim; the claim's reading never moves.",
+        "The claim's reading never moves.",
     ),
     (
         "add_requirement",
-        " It\nreads as a stated foundation, never an uncited premise, in\nreasoning_report, loop_status and \
-         detect_gaps.",
-        "",
+        "uncited premise, in\nreasoning_report, loop_status",
+        "uncited premise, in\nget_node, loop_status",
     ),
     (
         "arrival_delta",
@@ -343,13 +338,6 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "revise prose first, then move its status with `add_epoch`.",
     ),
     (
-        "propagate_from",
-        "`max_depth` bounds the walk, not the reply: the steps a change breaks\nare followed to the end of their \
-         reasoning however deep. Over budget,\nwhole rows are withheld from the end of `inferences`, `impacted`,",
-        "`max_depth` bounds the walk, not the reply. Over budget,\nwhole rows are withheld from the end of \
-         `impacted`,",
-    ),
-    (
         "realizes",
         "merely describes it (`documents`).",
         "merely describes it (DOCUMENTS).",
@@ -421,8 +409,8 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     ),
     (
         "search_design",
-        "the claim it was a route to. reasoning_report on that claim reads the route in full.",
-        "the claim it was a route to.",
+        "reasoning_report on that claim reads the route in full.",
+        "get_node on the route reads it in full.",
     ),
     (
         "set_artifact_checksums",
@@ -595,7 +583,7 @@ pub const OWN_NAME: &[(&str, &str, &str)] = &[
 
 /// Arguments reflow2 offered that flo2-core does not take, each `(tool, argument)`: left out of the tool's arguments,
 /// so the argument check refuses one as it refuses any argument not offered. `add_verification`'s `hypothesis_block`
-/// is read by the reasoning evaluator, which is not carried (decided 2026-12-03; interface 10, section 8).
+/// is not taken yet (interface 10, section 8).
 pub(crate) const NOT_TAKEN: &[(&str, &str)] = &[("add_verification", "hypothesis_block")];
 
 /// The sentence that ends the description of an argument flo2-core adds, so a client can tell it from reflow2's.

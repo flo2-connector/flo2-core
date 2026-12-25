@@ -142,8 +142,8 @@ to 5, as a record is read by its id and a point read does not look at it. Raised
 writes nothing and ends with `GraphError::Stopped`. Built on 2026-12-20, with build 6's checks; a signal never
 raised changes nothing an import does.
 
-The report is reflow2's, with the count of the steps of a line of reasoning the document holds and the sentence
-that flo2-core stores them and does not evaluate them (decided 2026-12-03).
+The report is reflow2's, with the count of the steps of a line of reasoning the document holds and a sentence that
+names the reads that say how they read (decided 2026-12-03; the sentence is of 2026-12-24).
 
 ## 4. Choices
 

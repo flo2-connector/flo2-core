@@ -225,7 +225,7 @@ fn include_edges_true_returns_every_link_with_its_other_end_and_evidence() {
     );
     assert!(
         satisfies.get("argument").is_none(),
-        "a link's argument is not carried: it is the reasoning evaluator's"
+        "the link names no claim that argues for it"
     );
 
     let authored = edge_of(&got, "AUTHORED_BY");

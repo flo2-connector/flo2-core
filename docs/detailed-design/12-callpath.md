@@ -713,7 +713,7 @@ Interface 7, section 6, and interface 9, section 5, with the shapes of interface
 | `service.rs` `writes_for_precheck`, `acting_agent_precheck`; reflow2-core `require_contributor` | `kinds`' check of the writer (section 9, change 3), asked by `caller.rs`; the name hint read by an index, not a scan |
 | `service/unit.rs`: the lock taken at a handler's first write, with no limit on the wait | `batch.rs`: the batch opened before the handler, waited for up to 10 seconds (P1) |
 | reflow2-core `attribution.rs`: the credit drawn when the call lets go, a failure only printed | `kinds`' credit before the commit; a failure fails the batch (decided 2026-12-05) |
-| `service/far.rs`: before every call behind a gateway, the design's references to other designs read, and each far design read | not carried: the readings feed the reasoning evaluator, which is not carried (decided 2026-12-03) |
+| `service/far.rs`: before every call behind a gateway, the design's references to other designs read, and each far design read | not carried yet: a premise held in another design reads as not known here (decided 2026-12-03; it comes with a later step of the plan that brought the evaluator) |
 | `cues.rs`: the usage file's last 256 KB read and parsed before every write; the block chosen and attached | `offered.rs`: the table in its place (P2, P3); the choosing and the block kept; the ranks in `tools`' `hints.rs` |
 | `usage.rs`: a line about every call, written on the call's own thread | not carried (decided 2026-12-03) |
 | `handshake.rs`: the client's name in a file beside the store, and a usage line, when a connection opens | not carried (P4) |

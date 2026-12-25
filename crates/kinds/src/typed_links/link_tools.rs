@@ -10,9 +10,8 @@
 //! naming nothing) are `graph`'s, and the unit's registered rules run on every link put here.
 //!
 //! Each argument type keeps reflow2's name (`AllocateReq` …), so a refusal of arguments that are not an object reads
-//! as reflow2's does. `satisfies` and `depends_on` answer the link without reflow2's reading of the line of reasoning
-//! named in `argued_by`, which needs the reasoning evaluator (decided on 2026-12-03): the name is stored and shown
-//! among the link's properties.
+//! as reflow2's does. `satisfies` and `depends_on` answer the link; what the claim named in its `argued_by` reads is put
+//! beside it by the handler, once every item is drawn (`checks::reports::reasoning`).
 
 use schema::names;
 use std::collections::BTreeSet;

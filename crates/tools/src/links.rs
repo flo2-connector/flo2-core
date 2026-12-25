@@ -12,15 +12,15 @@
 //! One member is added beside reflow2's on an author link that names no agent for one of its roles: `who_acted`,
 //! which says "unknown agent" for each such role (interface 10, section 11). Every other link's row is reflow2's.
 //!
-//! One field of reflow2's row is not carried: `argument`, the claim that argues for a link, read beside
-//! it. It needs the reasoning evaluator, which flo2-core does not carry, to start (the reasoning rules,
-//! sections 4.4 and 5).
+//! A link that names in `argued_by` the claim that argues for it has that claim read beside it, under
+//! `argument`: whether it holds, whether its proof is confirmed, and what is wrong with it when it is not.
 //!
 //! The links are `views`' neighbours of the record (where-reflow2s-code-goes, `node_edges.rs`: "In
 //! flo2-core the neighbours come from `views`"); the reply's shape, which is `get_node`'s, is written here.
 
 use std::collections::{BTreeMap, HashMap};
 
+use checks::reports::reasoning::{OfALink, Readings};
 use graph::{ById, GraphError, Link, Reader as _, Record, View};
 use schema::{Properties, TwinEnd, Value};
 use serde::{Deserialize, Serialize};
@@ -183,6 +183,9 @@ pub struct EdgeRow {
     /// link follows it. Absent on an ordinary link.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub twin_of: Option<String>,
+    /// What the claim the link names in `argued_by` reads. Absent on a link that names none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub argument: Option<OfALink>,
     /// flo2-core's own, beside reflow2's fields: on an author link, each role that names no agent, by the name of
     /// its list of agents, with "unknown agent", unless the contributor is itself an agent. Absent otherwise
     /// (`kinds::common::who_acted`; interface 10, section 11).
@@ -246,6 +249,8 @@ pub enum EdgesError {
     Refused(String),
     /// Reading the view failed.
     Read(GraphError),
+    /// Reading the claim that argues for a link failed.
+    Reasoning(checks::ChecksError),
 }
 
 impl From<GraphError> for EdgesError {
@@ -287,6 +292,7 @@ type Resolved = (Option<Record>, Vec<String>);
 
 struct Ends<'a> {
     view: &'a View,
+    reasoning: &'a Readings<'a>,
     read: &'a Record,
     cache: HashMap<String, Resolved>,
 }
@@ -344,7 +350,7 @@ impl Ends<'_> {
         None
     }
 
-    fn row(&mut self, side: EdgeSide, link: &Link) -> Result<EdgeRow, GraphError> {
+    fn row(&mut self, side: EdgeSide, link: &Link) -> Result<EdgeRow, EdgesError> {
         let other_id = match side {
             EdgeSide::Out => &link.to,
             EdgeSide::In => &link.from,
@@ -384,6 +390,10 @@ impl Ends<'_> {
             other,
             properties: link.properties.clone(),
             twin_of,
+            argument: self
+                .reasoning
+                .of_a_link(link)
+                .map_err(EdgesError::Reasoning)?,
             who_acted,
         })
     }
@@ -428,6 +438,7 @@ fn check_edge_type_names(field: &str, names: &[String]) -> Result<(), EdgesError
 /// the whole budget is still readable.
 pub fn node_edges(
     view: &View,
+    reasoning: &Readings<'_>,
     read: &Record,
     q: &EdgeQuery,
     budget_chars: usize,
@@ -527,6 +538,7 @@ pub fn node_edges(
 
     let mut ends = Ends {
         view,
+        reasoning,
         read,
         cache: HashMap::new(),
     };

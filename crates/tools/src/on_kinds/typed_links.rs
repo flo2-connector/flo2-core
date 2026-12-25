@@ -19,7 +19,9 @@ use super::{decode, refused};
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::arguments::{check, item_refusal, refusal};
+use crate::now_refuted;
 use crate::served::Given;
+use checks::reports::reasoning::Readings;
 use kinds::Refused;
 use kinds::typed_links::draw::{Drawn, Drew, Item, draw_edges as draw_all};
 use kinds::typed_links::govern::{
@@ -163,10 +165,21 @@ pub(crate) fn review_relations(given: &Given<'_>, batch: &mut graph::Batch) -> A
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match review(batch, &given.design.id, args) {
-        Ok(outcome) => Answer::data(json!(outcome)),
-        Err(r) => refused(r),
+    let attacks = now_refuted::reviewed(&args.node_id, args.links.as_ref());
+    let watched = match now_refuted::watch(batch, Some(&args.node_id), &attacks) {
+        Ok(watched) => watched,
+        Err(answer) => return answer,
+    };
+    let mut reply = match review(batch, &given.design.id, args) {
+        Ok(outcome) => json!(outcome),
+        Err(r) => return refused(r),
+    };
+    if let Some(reply) = reply.as_object_mut()
+        && let Err(answer) = now_refuted::put(&*batch, &watched, reply)
+    {
+        return answer;
     }
+    Answer::data(reply)
 }
 
 /// `draw_edges`' arguments (reflow2's `DrawEdgesReq`, less `budget_chars`, which the call path hands over).
@@ -230,10 +243,16 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
         Err(answer) => return answer,
     };
     let unfit: Vec<Option<String>> = args.edges.iter().map(|item| unfit(given, item)).collect();
+    let arguments = args.edges.iter().map(|item| &item.arguments);
+    let watched = match now_refuted::watch_links(batch, arguments) {
+        Ok(watched) => watched,
+        Err(answer) => return answer,
+    };
     let drawn = match draw_all(batch, &args.edges, &unfit, args.check_only) {
         Ok(drawn) => drawn,
         Err(r) => return refused(r),
     };
+    let applied = drawn.applied;
     // The links this call wrote that do not say how much of a requirement they cover (interface 10, section 11).
     let satisfying: Vec<graph::Link> = drawn
         .written
@@ -246,7 +265,7 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
         .collect();
     let reply = match drawn_reply(given, &*batch, drawn) {
         Ok(reply) => reply,
-        Err(e) => return Answer::Failure(e.to_string()),
+        Err(answer) => return answer,
     };
     let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |n| {
         usize::try_from(n).unwrap_or(usize::MAX)
@@ -267,31 +286,61 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
     );
     if let Some(reply) = reply.as_object_mut() {
         crate::delivery_standing::on_a_write(&*batch, satisfying.iter(), reply);
+        if applied && let Err(answer) = now_refuted::put(&*batch, &watched, reply) {
+            return answer;
+        }
     }
     Answer::data(reply)
+}
+
+/// The typed link tools whose link may name the claim that argues for it.
+const ARGUED: [&str; 2] = ["depends_on", "satisfies"];
+
+/// Beside a link that names in `argued_by` the claim that argues for it, what that claim reads (reflow2's
+/// `edge_with_argument`), as the design stands once every item is drawn. One evaluator, `reasoning`, reads them all, made
+/// for the first link that names one.
+fn with_its_argument<'a>(
+    reader: &'a graph::Batch,
+    reasoning: &mut Option<Readings<'a>>,
+    link: &graph::Link,
+    out: &mut Map<String, Value>,
+) -> Result<(), checks::ChecksError> {
+    if !link.properties.contains_key("argued_by") {
+        return Ok(());
+    }
+    let reasoning = match reasoning {
+        Some(reasoning) => reasoning,
+        None => reasoning.insert(Readings::of(reader, None)?),
+    };
+    if let Some(argument) = reasoning.of_a_link(link)? {
+        out.insert("argument".into(), json!(argument));
+    }
+    Ok(())
 }
 
 /// The reply for what `draw_edges` did (reflow2's `bulk_edges::reply`). An item that drew an author link naming no
 /// agent for one of its roles says so beside reflow2's fields, as `authored_by`'s own reply does, outside the budget
 /// (interface 10, section 11).
-fn drawn_reply(
-    given: &Given<'_>,
-    reader: &graph::Batch,
-    drawn: Drawn,
-) -> Result<Value, graph::GraphError> {
+fn drawn_reply(given: &Given<'_>, reader: &graph::Batch, drawn: Drawn) -> Result<Value, Answer> {
     let failures: Vec<Value> = drawn
         .failures
         .into_iter()
         .map(|f| json!({"index": f.index, "tool": f.tool, "error": with_pair_detail(f.error)}))
         .collect();
     let mut written: Vec<(usize, String, Value)> = Vec::with_capacity(drawn.written.len());
+    let mut reasoning = None;
     for (index, tool, drew) in drawn.written {
         let mut reply = match &drew {
             Drew::Governed(governed) => Value::Object(governed_reply(given, governed)),
             Drew::Linked(linked) => linked_reply(given, linked),
         };
         if let (Drew::Linked(Linked::Link(link)), Value::Object(out)) = (&drew, &mut reply) {
-            crate::who_acted::beside_link(reader, link, out)?;
+            crate::who_acted::beside_link(reader, link, out)
+                .map_err(|e| Answer::Failure(e.to_string()))?;
+            if drawn.applied && ARGUED.contains(&tool.as_str()) {
+                with_its_argument(reader, &mut reasoning, link, out)
+                    .map_err(|e| Answer::Failure(e.to_string()))?;
+            }
         }
         written.push((index, tool, reply));
     }

@@ -417,7 +417,7 @@ tools::increment::Said::of(sent: Option<&Value>) -> Self
 tools::increment::after_a_write(view: &dyn Reader, tool: &str, wrote: &Wrote, said: &Said, held: &Held) -> (Option<Map<String, Value>>, Held)
 tools::left_unanswered::after_a_write(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64)
 tools::link_tools::link_tools() -> &'static [LinkTool]
-tools::links::node_edges(view: &View, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>
+tools::links::node_edges(view: &View, reasoning: &Readings<'_>, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>
 tools::list::Entry::access(&self) -> Access
 tools::list::Entry::as_served(&self) -> Value
 tools::list::Entry::as_served_on_a_hub(&self) -> Value

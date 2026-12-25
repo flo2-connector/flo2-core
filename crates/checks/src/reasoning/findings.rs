@@ -2,12 +2,11 @@
 //! status says more than its steps support, and the confirming and citing that is owed. Each is one finding that names
 //! every case, and none is made of a record no step concludes.
 //!
-//! It asks and never judges: no status is changed. The three are values. The checks that run
-//! ([`crate::gaps`]) do not hold them yet.
+//! It asks and never judges: no status is changed. The checks that run ([`crate::gaps`]) hold the three.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_conclusions_that_do_not_follow`, `detect_unconfirmed_reasoning`) and
-//! `inference.rs` (`claimed_holds`, `conclusions_that_do_not_follow`), with their words, but where they call the program by
-//! its name: that is flo2-core here. What differs is what a claim reads. A finding's id is made of the ids it names, so
+//! `inference.rs` (`claimed_holds`, `conclusions_that_do_not_follow`), with their words, but where [`super::words`] says
+//! otherwise. What differs is what a claim reads. A finding's id is made of the ids it names, so
 //! they are cut and ordered as there, and an acknowledgement written for reflow2's finding answers this one.
 
 use std::collections::BTreeSet;
@@ -20,17 +19,24 @@ use super::reading::{Read, StepReading};
 use super::rules::{DEPTH, Truth};
 use super::says::text;
 use super::truth::Evaluation;
+use super::words::ours;
 use crate::check::ChecksError;
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 
-const OWES: &str = "A line of reasoning is recorded, and parts of it rest on nobody's word yet. Each step is confirmed by a \
-     person or a checker (add_inference with `confirmed_by` and `confirmed_how` — the owner's word, never an agent's); \
+const OWES: &str = concat!(
+    "A line of reasoning is recorded, and parts of it rest on nobody's word yet. Each step is confirmed by a \
+     person or a checker ",
+    ours!(how_a_step_is_confirmed),
+    " the owner's word, never an agent's); \
      each premise it rests on cites its source (an Artifact that DOCUMENTS it) or, for a definition or axiom, is marked \
      taken as given (`taken_as_given`). A result cited from elsewhere is checked against its source by registering that \
      source with a checksum and drawing DOCUMENTS from it; until then it reads `cited_unverified` and what rests on it \
      reads conditional. A claim reads `proven` only when every step under one holding line is confirmed. \
-     reasoning_report reads each one.";
+     ",
+    ours!(reads),
+    " each one."
+);
 
 /// The status by which a record of this type says that it holds, when it does.
 fn claimed_holds<'a>(record_type: &str, properties: &'a Properties) -> Option<&'a str> {

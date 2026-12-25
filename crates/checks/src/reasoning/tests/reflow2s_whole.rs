@@ -13,7 +13,7 @@ use views::stand_in::StandInKept;
 
 use super::super::Reasoning;
 use super::super::outside::TheDesign;
-use super::captured::{apart, captured, design, in_our_name};
+use super::captured::{apart, captured, design, in_our_words};
 use crate::check::Reading;
 use crate::defects::DefectCheck;
 use crate::defects::contradiction::Contradiction;
@@ -96,7 +96,8 @@ const DIFFER: [(&str, &[&str]); 6] = [
         ],
     ),
     (
-        "a claim past 64 steps reads unknown here whatever was asked first, and there it holds when a claim nearer \
+        "a claim more than 64 steps above its ground always reads unknown here, whatever was asked first (the owner's \
+         word of 2026-12-24), and there it holds when a claim nearer \
          the ground was read before it",
         &[
             "a_chain_past_the_depth | debt.shown_not_proven",
@@ -105,7 +106,7 @@ const DIFFER: [(&str, &[&str]); 6] = [
         ],
     ),
     (
-        "the bound again: there a requirement's own reading takes one level of the 64, so the closure report counts \
+        "the owner's rule of 64 steps again: there a requirement's own reading takes one level of the 64, so the closure report counts \
          one fewer delivered along the chain than the graph report, and here both read one bound",
         &["a_chain_past_the_depth | undelivered requirements"],
     ),
@@ -146,7 +147,7 @@ fn a_whole_design_owes_what_reflow2_said_it_did() {
         let r = Reasoning::of(&design, Some(&kept), &outside).unwrap();
         let mut compare = |part: &str, ours: &Json, theirs: &Json| {
             let mut differ = Vec::new();
-            apart(ours, &in_our_name(theirs), part, &mut differ);
+            apart(ours, &in_our_words(theirs), part, &mut differ);
             if !differ.is_empty() {
                 differing.insert(format!("{name} | {part}"));
             }

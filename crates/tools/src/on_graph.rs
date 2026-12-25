@@ -14,6 +14,7 @@
 //! reflow2 also gives a read a `loop_hint`. It is not carried: read from the source it now says only that
 //! an export file beside the store has moved, and no such file is kept (detailed design 11, "Hints").
 
+use checks::reports::reasoning::Readings;
 use graph::{ById, Reader as _, Record};
 use schema::names;
 use serde_json::{Map, Value, json};
@@ -141,12 +142,18 @@ pub(crate) fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
             }
         }
     };
+    // The record and its links are read with one evaluator, so a claim that both rest on is read once.
+    let kept = given.views.of(view);
+    let reasoning = match Readings::of(view, Some(&kept)) {
+        Ok(reasoning) => reasoning,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     let node = match crate::record::decorate(
         given.views,
         view,
+        Some(&reasoning),
         crate::record::shape(given.design, &found),
-        &found.record_type,
-        &found.id,
+        &found,
     ) {
         Ok(node) => Value::Object(node),
         Err(e) => return Answer::Failure(e.to_string()),
@@ -166,7 +173,7 @@ pub(crate) fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
     let edge_budget = given
         .budget_chars
         .map_or(edge_budget, |b| to_usize(b).min(edge_budget));
-    match read_links::node_edges(view, &found, &query, edge_budget, spent_chars) {
+    match read_links::node_edges(view, &reasoning, &found, &query, edge_budget, spent_chars) {
         Ok(edges) => bounded(
             json!({ "node": node, "edges": edges }),
             given.budget_chars,
@@ -174,6 +181,7 @@ pub(crate) fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
         ),
         Err(EdgesError::Refused(why)) => Answer::Refusal(why),
         Err(EdgesError::Read(e)) => Answer::Failure(e.to_string()),
+        Err(EdgesError::Reasoning(e)) => Answer::Failure(e.to_string()),
     }
 }
 
@@ -307,6 +315,15 @@ pub(crate) fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
         .map_or(DEFAULT_REPLY_BUDGET_CHARS, to_usize)
         .saturating_sub(SCAN_REPLY_RESERVE_CHARS);
 
+    // One evaluator for the page. In brief a record says nothing of a line of reasoning, and none is made.
+    let kept = given.views.of(view);
+    let reasoning = match (!brief)
+        .then(|| Readings::of(view, Some(&kept)))
+        .transpose()
+    {
+        Ok(reasoning) => reasoning,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     let mut items: Vec<Value> = Vec::new();
     let mut bytes = 0usize;
     let mut capped_by: Option<&'static str> = None;
@@ -342,16 +359,12 @@ pub(crate) fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
             crate::record::shape(given.design, &record)
         };
         // Decorated before the size is measured, so the budget counts what goes out.
-        let rendered = match crate::record::decorate(
-            given.views,
-            view,
-            rendered,
-            &record.record_type,
-            &record.id,
-        ) {
-            Ok(rendered) => Value::Object(rendered),
-            Err(e) => return Answer::Failure(e.to_string()),
-        };
+        let rendered =
+            match crate::record::decorate(given.views, view, reasoning.as_ref(), rendered, &record)
+            {
+                Ok(rendered) => Value::Object(rendered),
+                Err(e) => return Answer::Failure(e.to_string()),
+            };
         let size = rendered.to_string().len();
         // At least one record is always returned, so a record larger than the whole budget is still
         // readable. The comma before it counts too: the budget is the wire's.

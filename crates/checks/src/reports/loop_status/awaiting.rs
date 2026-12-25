@@ -2,9 +2,9 @@
 //! whose promotion landed, each with what delivers it and the call that closes it. Listed, never attributed to a
 //! person, and nothing here moves a status.
 //!
-//! Drawn from reflow2 0.105.0's `awaiting.rs` (`AwaitingKind`, `AwaitingWord`, `awaiting_word`), with its words. What
-//! delivers a requirement is read through its satisfying and decomposing links only, as every other reading of
-//! delivery here is (detailed design 7, choice C1).
+//! Drawn from reflow2 0.105.0's `awaiting.rs` (`AwaitingKind`, `AwaitingWord`, `awaiting_word`), with its words, but for
+//! a requirement that a step of reasoning delivers: reflow2 says of it that it is "satisfied by" the step, "realized with a
+//! passing check", which no step is. Here it says which step concludes it, and how the premises stand by the step's rule.
 
 use graph::{Reader, Record};
 use schema::names;
@@ -12,9 +12,11 @@ use serde::Serialize;
 use views::Kept;
 
 use crate::ChecksError;
-use crate::gaps::common::{record_by_id, text};
+use crate::gaps::common::text;
 use crate::gaps::decision_overtaken_by_promotion::ideas_whose_promotion_landed;
-use crate::gaps::delivery::Deliveries;
+use crate::gaps::deliveries::Deliveries;
+use crate::gaps::delivery::Standing;
+use crate::reasoning::Through;
 use crate::shared::live_records;
 
 /// Which kind of item awaits.
@@ -68,31 +70,25 @@ pub fn awaiting_word(
         if status != "proposed" || req.properties.contains_key("statement_kind") {
             continue;
         }
-        let Some(by) = deliveries.delivered_by(&req.id)? else {
+        let Standing::Delivered(by) = deliveries.standing(&req.id)? else {
             continue;
         };
-        let mut through_children = true;
-        for id in &by {
-            if record_by_id(view, id)?.map(|r| r.record_type).as_deref()
-                != Some(names::record::REQUIREMENT)
-            {
-                through_children = false;
-                break;
-            }
-        }
-        let mut evidence = if through_children {
-            format!(
+        let mut evidence = match deliveries.through(&req.id, &by)? {
+            Through::Pieces => format!(
                 "delivered through its parts, each delivered: {}",
                 by.join(", ")
-            )
-        } else {
-            format!(
+            ),
+            Through::Functions => format!(
                 "delivered: satisfied by {}, realized with a passing check",
                 by.join(", ")
-            )
+            ),
+            Through::Steps => format!(
+                "delivered: concluded by {}",
+                deliveries.concluded_by(&by)?.join("; and by ")
+            ),
         };
         // What those checks did not show, beside the word it is asked for (flo2-core's own; interface 10, section 11).
-        for less in deliveries.rests_on(&by)? {
+        for less in deliveries.rests_on(&req.id, &by)? {
             evidence.push_str(&format!(
                 "; {} did not show: {}",
                 less.verification, less.does_not_show

@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value as Json;
 
 use super::Design;
-use super::captured::{apart, captured, design, in_our_name};
+use super::captured::{apart, captured, design, in_our_words};
 
 /// The parts of the reply that the evaluator answers, with how many of the captured replies hold each.
 const PARTS: [(&str, usize); 7] = [
@@ -53,7 +53,8 @@ const DIFFER: [(&str, &[&str]); 4] = [
     (
         // reflow2's walk reads the claims from the ground up and hands each reading to the next at whatever depth, so
         // its rows say that claims held which its own reading of the same steps, asked alone, gives as unknown.
-        "past the bound of 64 levels a claim is unknown whatever was asked before, so it did not hold before the change",
+        "a claim more than 64 steps above its ground always reads unknown, whatever was asked first (the owner's word of \
+         2026-12-24), so it did not hold before the change",
         &[
             "a_chain_past_the_depth | req:link-000",
             "a_chain_past_the_depth | req:link-006",
@@ -92,7 +93,7 @@ fn every_change_does_to_the_reasoning_what_reflow2_said_it_does() {
             for (part, _) in PARTS {
                 if let Some(value) = says.get(part) {
                     *held.entry(part).or_default() += 1;
-                    theirs.insert(part.to_string(), in_our_name(value));
+                    theirs.insert(part.to_string(), in_our_words(value));
                 }
             }
             let theirs = Json::Object(theirs);

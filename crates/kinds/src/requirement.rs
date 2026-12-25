@@ -10,8 +10,7 @@
 //! with the changes of detailed design 6, section 3: every argument is checked before anything is written, and the
 //! near-match check scores a new requirement before it is written (choice K2), so a refusal needs no undo.
 //!
-//! Not carried, decided on 2026-12-03 with the reasoning evaluator: reflow2's watch on what a write refutes
-//! (`watch_attacks`, `now_refuted`).
+//! What the write turned refuted is asked beside it, by its handler (`checks::reports::reasoning::Watched`).
 
 use graph::{GraphError, Properties, Record, Value, Writer};
 use schema::names;

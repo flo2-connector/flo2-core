@@ -710,8 +710,11 @@ of every record that takes part, and the whole answers of `loop_status`, `detect
 them on two designs of very many). `index.json` names each design with the rules it is there for.
 `tools/reflow2-tests/lines_of_reasoning.py` makes the files. `count_reasoning.py` beside it counts how many answers
 hold each value a worked-out field can take, and fails when a value is in none and no reason is given. The evaluator's
-own test reads them (detailed design 7, "How a line of reasoning reads"); the replies are held to them when they come
-to rest on it.
+own tests read them (detailed design 7, "How a line of reasoning reads"), and since 2026-12-24
+`crates/tools/tests/reflow2_reasoning.rs` asks the six of these tools that are served again, each through its own
+handler, and compares 3,024 replies whole. 62 differ, each named there with the owner's word it comes from; the 36 that
+come from the rule of delivery alone are asked again of the design with every link saying that it covers the whole, where
+they are reflow2's, but for one that counts the links that say a part.
 
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 
@@ -730,8 +733,8 @@ that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`
 comparisons of each tool in `crates/tools/tests/`. The comparisons of a hub and of pinned designs
 (`crates/host/tests/`) count besides the few differences only they meet, each with its row. Each entry names the row
 of [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, or the other document that decided
-it. Any other difference fails the pass, and so does an entry that no call meets. Of the 124 edits of the schema's
-descriptions 123 are met; the one left is in a note no answer of either program gives, and the pass names it.
+it. Any other difference fails the pass, and so does an entry that no call meets. Of the 101 edits of the schema's
+descriptions 100 are met; the one left is in a note no answer of either program gives, and the pass names it.
 
 One difference is in the recorded replies all over, and is read as one: since 2026-12-23 flo2-core calls itself
 flo2-core where reflow2's sentence says reflow2 of the program that answers. The replies stay as recorded. Each such
@@ -797,8 +800,8 @@ was of words, for the 66 tools kept then.
 
 | Sorted | Tests | What holds it |
 |---|---|---|
-| Covered | 670 | 495 by recorded calls, the rest by a test of flo2-core |
-| A named difference | 390 | the row of interface 10, section 8, or the document that names it. Most ask a tool that is not kept |
+| Covered | 682 | 495 by recorded calls, the rest by a test of flo2-core |
+| A named difference | 378 | the row of interface 10, section 8, or the document that names it. Most ask a tool that is not kept |
 | Not covered | 2 | neither asserts anything a client sees: one is of a build of reflow2 with no storage on disk, one is a measurement that is not run with the others |
 
 `crates/host/tests/reflow2s_tests_are_sorted.rs` holds that every capture, test, row and sentence the list points to
@@ -835,14 +838,12 @@ A check cannot be finished until these are said. None is assumed here.
 
 **Decided on 2026-12-03.** The owner was given a recommendation on each and took it.
 
-- **The reasoning evaluator is not carried, to start** ([the reasoning rules](reasoning-rules.md), section 5).
-  The guards on a link and the kept-record rule are kept, and their tests are restated. A test that asserts how
-  a record reads, what a write refuted, a gap about reasoning, the reasoning figures of `loop_status`, or a
-  statistical test read from a kept record becomes a named difference. The field that five kept tools' replies
-  carry to say a record now reads as refuted goes with it. No test was read by hand for the counts, so the tests
-  of each row of that list are read before any is named a difference. Two cases are new: a read of a record that
-  takes part in a line of reasoning carries the note that the line is stored and not evaluated, and an import's
-  report counts the steps with the same note.
+- **The reasoning evaluator is carried since 2026-12-24** ([the reasoning rules](reasoning-rules.md), section 5).
+  From 2026-12-03 until then it was not, and a test that asserts how a record reads, what a write refuted, a gap
+  about reasoning, the reasoning figures of `loop_status`, or a statistical test read from a kept record was a named
+  difference. Each of those was read again: it is covered, or it names what is still not here (`reasoning_report`,
+  `add_inference`, `hypothesis_block`, a round of a proof search). `crates/tools/tests/reflow2_reasoning.rs` asks
+  every tool of the 133 captured designs that is served again, and compares each reply whole.
 - **A design's lessons are delivered with `get_skill` and with `describe_schema` asked about one tool**
   (interface 10). Of the about 11 tests on lessons, those that look at the tool list stay named differences and
   the others are restated; which is which is read when they are brought over.
@@ -1029,8 +1030,8 @@ to an earlier row.
 
 | # | Finding | What answers it | Status |
 |---|---|---|---|
-| 47 | A plain read computes verdicts | Rule 3. Interface 4, row 2: only the read rules of that record's type run. Decided on 2026-12-03: the reasoning evaluator is not carried, to start, so a read works out no verdict about a line of reasoning; a record that takes part in one carries a note saying so | Answered |
-| 48 | Drawing a link watches for refutations | Interface 4, row 3. Decided on 2026-12-03: the watch is not carried, to start, with the reasoning evaluator, and the field that says a record now reads as refuted is a named difference (section 7) | Answered |
+| 47 | A plain read computes verdicts | Rule 3. Interface 4, row 2: only the read rules of that record's type run. A verdict about a line of reasoning is worked out by one unit of `checks`, which the handler of the read asks and `kinds` does not (since 2026-12-24); a record that takes part in none costs the question whether it does | Answered |
+| 48 | Drawing a link watches for refutations | Interface 4, row 3. The watch is asked by the handlers of the seven writes that can turn a claim refuted, of the unit of `checks` that reads a line of reasoning, and a write that no contradiction meets does not read the reasoning (since 2026-12-24) | Answered |
 | 49 | The plainest write is still wide | Rule 3. The `kinds` entry. Interface 4, row 1. Interface 9, row 3. A write also works out what it leaves unanswered and which open increment it touches, in reads that are bounded and do not grow with the design (`crates/host/tests/reads_do_not_grow.rs`) | Answered |
 
 ### Section 6: the skills and the starting tools

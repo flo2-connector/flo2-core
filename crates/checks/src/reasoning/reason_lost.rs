@@ -23,7 +23,7 @@ use crate::gaps::stands::is_dropped;
 const COUNTED_LOST: &str = "counted_lost";
 
 /// A decision the change leaves without support, and what it governs.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct ReasonToExistLost {
     pub decision: String,
     /// `counted_lost` for a seed, else what the claim is left with.
@@ -33,7 +33,7 @@ pub(crate) struct ReasonToExistLost {
 }
 
 /// A requirement a decision governs.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct GovernedRequirement {
     pub id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -43,7 +43,7 @@ pub(crate) struct GovernedRequirement {
 }
 
 /// A link whose argument the change leaves without support.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct ArgumentLost {
     pub edge_type: String,
     pub from_id: String,

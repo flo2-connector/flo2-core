@@ -1,7 +1,7 @@
 //! Import a reflow2 export into a design held in memory and print the open defects flo2-core finds, as JSON, each
 //! with whether a record it names is in a line of reasoning as reflow2's `is_in_a_line_of_reasoning` reads it (a step
-//! concludes it, it is a premise of one, or it is a statement): where reflow2 reads a defect with its reasoning
-//! evaluator, which is not carried (decided 2026-12-03). `tools/compare-defects.py` sets them beside reflow2 0.105.0's
+//! concludes it, it is a premise of one, or it is a statement): there the owner's rules of 2026-12-23 and 24 read some of
+//! it otherwise than reflow2 (interface 10, section 8). `tools/compare-defects.py` sets them beside reflow2 0.105.0's
 //! `detect_defects` on the same file.
 //!
 //! `cargo run --release -p tools --example defects -- <export.json>`

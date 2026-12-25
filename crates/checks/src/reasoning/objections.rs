@@ -7,7 +7,7 @@
 //! ([`super::rulings`]).
 //!
 //! Drawn from reflow2 0.105.0's `inference.rs` (`objections_to`, `objections_within`, `concession_of`, `standing_of`,
-//! `attack_standing`, `is_a_standing_refutation`, and the part of `node_reading` that counts objections), with its
+//! `attack_standing`, and the part of `node_reading` that counts objections), with its
 //! words. What differs is the second named difference of this unit: an objection, a reply or a ruling an accepted
 //! decision has withdrawn counts nowhere and is not listed, where reflow2 lists it as answered.
 
@@ -341,22 +341,6 @@ impl Reasoning<'_> {
     ) -> Result<bool, ChecksError> {
         let standing = self.attack_standing(objection, target)?;
         Ok(standing.is_some_and(|standing| argued || standing != "stands"))
-    }
-
-    /// Whether `objection` refutes `target`, in a line of reasoning.
-    pub(crate) fn is_a_standing_refutation(
-        &self,
-        objection: &str,
-        target: &str,
-    ) -> Result<bool, ChecksError> {
-        if !self.is_in_a_line_of_reasoning(objection)? && !self.is_in_a_line_of_reasoning(target)? {
-            return Ok(false);
-        }
-        let against = self.objections_to(target)?;
-        Ok(against
-            .iter()
-            .any(|o| o.id == objection && o.counts_as_holding())
-            && self.truth(target)?.truth == Truth::Fails)
     }
 }
 

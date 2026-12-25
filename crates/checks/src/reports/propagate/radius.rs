@@ -1,7 +1,6 @@
 //! What a walk answers, in reflow2 0.105.0's fields (`crates/reflow2-core/src/propagate.rs`, `BlastRadius`,
-//! `BlastRadiusSummary` and the rows they hold), less the fields that need the reasoning evaluator, which are not
-//! carried (decided 2026-12-03). Each of those is left out of reflow2's reply when empty, so a design with no line
-//! of reasoning reads the same in both.
+//! `BlastRadiusSummary` and the rows they hold). What the change does to the lines of reasoning is one value here, whose
+//! parts are fields of the reply, each left out when there is nothing in it.
 
 use std::collections::BTreeMap;
 
@@ -9,6 +8,7 @@ use serde::Serialize;
 
 use super::direction::ImpactDirection;
 use super::redo::RedoList;
+use crate::reports::reasoning::OfAChange;
 
 /// One link a change crossed to reach a record, and how.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -100,6 +100,9 @@ pub struct BlastRadius {
     /// The other designs to go on into.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub continue_in: Vec<Continuation>,
+    /// What the change does to the lines of reasoning, a field for each part there is any of.
+    #[serde(flatten)]
+    pub reasoning: OfAChange,
     /// What the change asks to be re-run, re-decided, rebuilt and redrawn.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub redo_list: Option<RedoList>,
@@ -151,6 +154,8 @@ pub struct Summary {
     pub interfaces_reached: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub continue_in: Vec<Continuation>,
+    #[serde(flatten)]
+    pub reasoning: OfAChange,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub redo_list: Option<RedoList>,
 }
@@ -205,6 +210,7 @@ impl BlastRadius {
             design: self.design.clone(),
             interfaces_reached: self.interfaces_reached.clone(),
             continue_in: self.continue_in.clone(),
+            reasoning: self.reasoning.clone(),
             redo_list: self.redo_list.clone(),
         }
     }
