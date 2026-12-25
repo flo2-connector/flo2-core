@@ -10,14 +10,16 @@
 //! said in [`super::memo`], and in how delivery is read inside an evaluation ([`Evaluation::delivery`]).
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use graph::Record;
 use schema::names::record;
 
 use super::lines::joined;
 use super::links::Reasoning;
-use super::memo::{Key, Stack, Tracker};
+use super::memo::{Key, Stack, Tables, Tracker};
 use super::reading::{Read, StepReading};
+use super::rounds::{Round, as_a_read, as_a_standing};
 use super::rules::{DEPTH, Truth};
 use crate::check::ChecksError;
 use crate::gaps::delivery::{AsksSteps, Standing};
@@ -27,6 +29,10 @@ pub(super) struct Evaluation<'r, 'a> {
     pub(super) of: &'r Reasoning<'a>,
     pub(super) lost: &'r BTreeSet<String>,
     pub(super) track: Tracker,
+    /// What it is at when it does not walk ([`super::rounds`]).
+    pub(super) round: Option<Round>,
+    /// How many objections, each to what the one before is read for, lead to what is being read.
+    pub(super) objections_deep: usize,
 }
 
 /// Nothing counted as lost.
@@ -40,10 +46,27 @@ impl<'r, 'a> Evaluation<'r, 'a> {
 
     /// A question of the design with these records counted as no longer holding.
     pub(super) fn losing(of: &'r Reasoning<'a>, lost: &'r BTreeSet<String>) -> Self {
+        Self::with(of, lost, of.tables(lost))
+    }
+
+    /// The same, with what these tables keep of others.
+    pub(super) fn with(
+        of: &'r Reasoning<'a>,
+        lost: &'r BTreeSet<String>,
+        tables: Arc<Tables>,
+    ) -> Self {
+        #[cfg_attr(not(test), expect(unused_mut, reason = "the tests alone set it"))]
+        let mut track = Tracker::new(tables);
+        #[cfg(test)]
+        {
+            track.forgets = of.walks_first.is_none();
+        }
         Self {
             of,
             lost,
-            track: Tracker::new(of.tables(lost)),
+            track,
+            round: None,
+            objections_deep: 0,
         }
     }
 
@@ -57,6 +80,12 @@ impl<'r, 'a> Evaluation<'r, 'a> {
             return self.of.when_lost(id);
         }
         let key = self.key(id, Stack::Claim);
+        if self.round.is_some() {
+            return match self.answer_in_a_round(key, id, depth) {
+                Some(read) => Ok(read),
+                None => self.ask_outside(key, depth, |e| e.truth(id, depth), Read::clone),
+            };
+        }
         if self.track.is_on(key) {
             return Ok(Read::unknown(
                 "it comes back to itself, through its support or a circle of objections, and a circle has no \
@@ -66,19 +95,22 @@ impl<'r, 'a> Evaluation<'r, 'a> {
         if let Some(read) = self.track.recall(key, depth, |t| &t.claims) {
             return Ok(read);
         }
+        self.look_for_its_circle(key, id, self.track.disagreeing(key, depth, |t| &t.claims))?;
         self.track.open(key, depth);
         let read = self.worked_out(id, depth)?;
         self.track.close(key, depth, &read, |t| &t.claims);
         Ok(read)
     }
 
-    fn worked_out(&mut self, id: &str, depth: usize) -> Result<Read, ChecksError> {
+    pub(super) fn worked_out(&mut self, id: &str, depth: usize) -> Result<Read, ChecksError> {
+        #[cfg(test)]
+        self.of.count_one_worked_out()?;
         let record = match self.read_at(id, depth)? {
             Ok(record) => record,
             Err(unknown) => return Ok(unknown),
         };
         if record.record_type == record::INFERENCE {
-            return Ok(as_a_claim(*self.step(id, depth)?));
+            return Ok(as_a_claim(*self.step_beneath(id, depth)?));
         }
         self.reading(&record, depth, None)
     }
@@ -116,7 +148,7 @@ impl<'r, 'a> Evaluation<'r, 'a> {
             return self.of.when_lost(id);
         }
         match self.read_at(id, depth)? {
-            Ok(record) => self.reading(&record, depth, Some(conclusion)),
+            Ok(record) => self.weighed_apart(|e| e.reading(&record, depth, Some(conclusion))),
             Err(unknown) => Ok(unknown),
         }
     }
@@ -138,7 +170,10 @@ impl<'r, 'a> Evaluation<'r, 'a> {
                 Read::plain(truth, why)
             }
         };
-        let objections = self.objections(&record.id, depth, &own.lines)?;
+        if self.is_watched() {
+            return self.counted_in_a_round(own, &record.id, depth);
+        }
+        let objections = self.objections(&record.id, depth, &own.lines, false)?;
         Ok(super::objections::counted(own, &objections))
     }
 
@@ -156,6 +191,12 @@ impl<'r, 'a> Evaluation<'r, 'a> {
             return Ok(standing);
         }
         let key = self.key(id, Stack::Delivery);
+        if self.round.is_some() {
+            return match self.answer_in_a_round(key, id, depth) {
+                Some(read) => Ok(as_a_standing(&read)),
+                None => self.ask_outside(key, depth, |e| e.delivery(id, depth), as_a_read),
+            };
+        }
         if self.track.is_on(key) {
             return Ok(Standing::Not);
         }
@@ -163,18 +204,25 @@ impl<'r, 'a> Evaluation<'r, 'a> {
             return Ok(standing);
         }
         self.track.open(key, depth);
-        let standing = if self.track.reaches(depth) {
-            let of = self.of;
-            let mut steps = Steps {
-                evaluation: self,
-                depth,
-            };
-            of.outside.standing(id, &mut steps)?
-        } else {
-            Standing::Not
-        };
+        let standing = self.standing_by_its_steps(id, depth)?;
         self.track.close(key, depth, &standing, |t| &t.deliveries);
         Ok(standing)
+    }
+
+    pub(super) fn standing_by_its_steps(
+        &mut self,
+        id: &str,
+        depth: usize,
+    ) -> Result<Standing, ChecksError> {
+        if !self.track.reaches(depth) {
+            return Ok(Standing::Not);
+        }
+        let of = self.of;
+        let mut steps = Steps {
+            evaluation: self,
+            depth,
+        };
+        of.outside.standing(id, &mut steps)
     }
 }
 
@@ -194,7 +242,8 @@ impl AsksSteps for Steps<'_, '_, '_> {
         for step in steps {
             // One that holds only under an assumption, a citation or a bridge is a result inside an argument, and
             // delivers nothing.
-            if self.evaluation.step(&step, self.depth)?.holds_outright() {
+            let read = self.evaluation.step_beneath(&step, self.depth)?;
+            if read.holds_outright() {
                 holding.push(step);
             }
         }
@@ -291,8 +340,15 @@ impl Evaluation<'_, '_> {
         }
         let mut routes = Vec::new();
         for step in steps {
-            routes.push(Route::of(*self.step(&step, depth)?));
+            let read = self.only_what_it_yields(|e| e.step_beneath(&step, depth))?;
+            routes.push(Route::of(*read));
         }
+        let holding: Vec<_> = routes
+            .iter()
+            .map(|r| &r.lines)
+            .filter(|l| !l.is_empty())
+            .collect();
+        self.holds_on_any_of(&holding, 1);
         self.of.any_of(routes).map(Some)
     }
 }

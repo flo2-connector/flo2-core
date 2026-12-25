@@ -2055,6 +2055,7 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `outside.rs` | the trait for what is known outside, and the design's own answers | methods of reflow2's one graph type |
 | `links.rs` | the structure read off the links, with no truth asked | `inference.rs`, `inference_ruling.rs` |
 | `memo.rs` | what is kept, and when it answers again | `inference_memo.rs` |
+| `circles.rs`, `rounds.rs`, `watch.rs` | the circles met, what their claims come to in rounds, and where a rule does not let that be told | nothing: reflow2 walks |
 | `truth.rs`, `own.rs` | a claim: what stands against it over its own reading; its own reading by type | `inference.rs` `node_reading`, `own_truth`, `concluded_by_steps`, `falsum_*`; `failed_route.rs` |
 | `intent.rs` | a requirement, a function or an interface as its owner's intent | `inference.rs` `intent_truth` |
 | `sources.rs`, `checks.rs` | cited results and evidence; checks, their kept records, conditions and statistical tests | `inference.rs`; `reasoning.rs` `cited_sources`; `kept_record.rs`; `hypothesis.rs` |
@@ -2102,12 +2103,66 @@ other. One count of levels runs through both.
 and a requirement met again while its delivery is read delivers nothing. What a claim reads can so depend on what
 was being read when it was asked. Each reading is kept with exactly that: the entries it was cut on and those it
 asked about and found off the stack. It answers again only where both agree, which is when working it out would take
-the same path. At most 16 readings of one record are kept, each for another state of the stack. The cost is held by
-tests that count reads and not time: a fan of 24 layers closed on one claim, which has sixteen million paths through
-it, takes under 1,000 reads, and a design of 56 steps shaped like reflow2's own test of it under 3,000. Where a
-circle closes on several claims at each layer, what a claim reads depends on the whole way it was reached. That
-follows from the rule itself, which is reflow2's, and no memory of readings shortens it: such a question runs until
-its call is stopped, and is then an error and never a value.
+the same path. The cost is held by tests that count reads and not time: a fan of 24 layers closed on one claim, which
+has sixteen million paths through it, takes under 1,000 reads, and a design of 56 steps shaped like reflow2's own test
+of it under 3,000.
+
+**Rivals** (2026-12-25). Claims that all go against each other could each be reached in as many ways as there are
+orders of the others: walked, eight took a tenth of a second and ten eleven, and a kept reading answered for one
+set of claims on the stack alone. What a claim comes to there is not walked but worked out in rounds, in
+`rounds.rs`: every claim of the circle is read once from what the others came to in the round before, with nothing
+decided at first, until a round changes nothing. The evaluator reads them, so there is no second rule. The answers
+are those of the walk, for these reasons:
+
+- unknown lies below holding and below failing, and nearly every rule keeps that order: more known beneath never
+  takes back what was decided. What the rounds come to is then the least answer the rules agree on. A walk gives no
+  more than that, and no less: what one round decides was made from what was decided in earlier ones, so a walk that
+  follows it down comes to no claim twice;
+- a claim on the stack matters to another only if the rounds decided it and the other was made from it. Where it is
+  so, the rounds are gone through again with that one held at unknown. Among rivals of which none is decided it is
+  never so.
+
+Some rules do not keep the order, and `watch.rs` watches for them as each claim is read:
+
+| the rule | does more known keep what was decided |
+|---|---|
+| all, any, k of n, a case split, the record of a step's rule | yes |
+| a check's conditions, a test's assumptions, delivery | yes |
+| what is given, cited, evidence, a bridge, counted as lost, an accepted decision, a contradiction | the same whatever the circle comes to |
+| an objection | yes: unknown it contests, and then it refutes or is answered |
+| a reply that grants an objection, a ruling on a result | yes, but where the objection is answered on its own |
+| a supposition | no: it holds inside the argument until it reads refuted outside |
+| a ruling on a hypothesis | no: the hypothesis holds under itself until the ruling is in force |
+| a contradiction read as a premise, where the claim it is bears on it | no: the two are one entry of the stack, and a walk at the one does not come to the other |
+| an objection derived under a refuted supposition | no, where something else of the circle bears on it |
+| the scope of an objection, a generalization | no, where a claim can still come to hold on one more line |
+
+Where one of these is met with something decided in the circle, or with something outside it that an earlier round
+had too few levels to know, the claim is left open: it is walked as before, and so is what rests on it, unless that
+comes to the same either way. The rounds are gone through twice, so that no claim holds up the reason it was decided
+for. Only what a claim comes to is taken from the rounds: its truth, its lines, and whether it rests on a refuted
+supposition. The words of a reading are put together by the evaluator for the claim that was asked.
+
+No circle is looked for before there is a sign of one: a record read for a third time because the stack was another,
+or objections followed three deep. Then what each record asks about is found by reading it twice, told first that
+all of it is unknown and then that all of it holds, and everything beneath is looked through once.
+
+What stays slow, and grows with the number of ways round as before: a circle of support, which no write lets in and
+an import can bring, for the whole reading of a claim says which disputes hold it up and that is not a least answer;
+and a circle in which claims stay open and each goes against many. An open claim among rivals leaves the others
+settled wherever a settled one stands against them too. The one case of this found by trying circles of twelve
+shapes needs a circle longer than the 64 levels: rivals that each rest on a hypothesis, where the owner's signed
+rulings on the evidence refute the hypotheses and most of the rivals go against the rulings themselves. With 32
+rivals it is read in a tenth of a second, and with 34, whose circle no longer fits the levels, it runs until its
+call is stopped, and is then an error and never a value.
+
+`every_reading_is_what_the_plain_walk_reads` holds all this to the rule itself. The walk stays in the tests, with
+nothing kept and no circle looked for, and designs drawn by chance, of up to seven claims and five steps with every
+rule above in them, are read both ways: every claim, step, objection, chain, delivery and record, whole, in an order
+drawn by chance, with and without a record lost, and with few levels left. 200 are drawn at each run of the tests,
+and `WALKED` draws others: whoever changes a rule of the evaluator, or what `watch.rs` watches, draws a million, for
+a rule that is watched wrongly shows in one of some hundred thousand. The smallest designs found so are kept as
+cases of their own. `rivals_are_read_in_time` counts the readings worked out for 10 and for 40 rivals of five kinds.
 
 **Depth.** A chain is followed for 64 levels, and past them it is unknown and says so: a claim with 63 steps beneath
 it holds, and the next one up does not. A reading is kept with how many levels it needed, and answers only where as

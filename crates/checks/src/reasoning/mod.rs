@@ -30,9 +30,10 @@
 //!
 //! The parts, each saying what it is drawn from in reflow2 0.105.0: the values and the rules ([`rules`]), what a claim
 //! holds under ([`lines`]), what a reading says ([`reading`]), what a record's properties say ([`says`]), the
-//! structure read off the links ([`links`]), the memory that reads a circle once ([`memo`]), a claim ([`truth`],
-//! [`own`], [`intent`], [`sources`], [`checks`]), a step ([`step`], [`gates`], [`independence`], [`circular`],
-//! [`periods`]), and what stands against either ([`objections`], [`rulings`]). What one record says ([`one_record`]) has
+//! structure read off the links ([`links`]), what is kept of what was read ([`memo`]), claims that go round in a circle
+//! ([`circles`], [`rounds`], [`watch`]), a claim ([`truth`], [`own`], [`intent`], [`sources`], [`checks`]), a step
+//! ([`step`], [`gates`], [`independence`], [`circular`], [`periods`]), and what stands against either ([`objections`],
+//! [`rulings`]). What one record says ([`one_record`]) has
 //! its parts too: the walks to the ground ([`beneath`]), foundations, proof status, statements, failed routes, reasons to
 //! exist and tests ([`foundations`], [`proof`], [`statement`], [`failed_route`], [`reason_to_exist`], [`tested`]).
 //! [`argued`] reads a link's argument, and [`refuted`] what a write turned refuted. So has what a change does
@@ -55,6 +56,7 @@ pub(crate) mod assumptions;
 mod beneath;
 pub(crate) mod change;
 mod checks;
+mod circles;
 pub(crate) mod circular;
 pub(crate) mod claim;
 pub(crate) mod debt;
@@ -85,6 +87,7 @@ pub(crate) mod reading;
 mod reason_lost;
 mod reason_to_exist;
 pub(crate) mod refuted;
+mod rounds;
 pub(crate) mod routes;
 pub(crate) mod rules;
 mod rulings;
@@ -98,6 +101,7 @@ mod tested;
 mod tests;
 mod truth;
 mod walk;
+mod watch;
 mod what_if;
 mod whole;
 mod words;
@@ -189,7 +193,7 @@ impl Reasoning<'_> {
         };
         let mut evaluation = Evaluation::new(self);
         let key = evaluation.key(id, Stack::Claim);
-        evaluation.track.push(key);
+        evaluation.track.begin_at(key);
         evaluation.concluded(id, &record.record_type, DEPTH)
     }
 

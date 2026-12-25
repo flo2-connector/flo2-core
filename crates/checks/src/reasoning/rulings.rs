@@ -48,10 +48,11 @@ impl Evaluation<'_, '_> {
         &mut self,
         result: &str,
         depth: usize,
+        said: bool,
     ) -> Result<Option<Ruled>, ChecksError> {
         let mut first_not = None;
         for decision in self.of.rulings_on(result)? {
-            match self.ruled(&decision, result, depth)? {
+            match self.ruled_said(&decision, result, depth, said)? {
                 in_force @ Ruled::InForce(_) => return Ok(Some(in_force)),
                 not => first_not = first_not.or(Some(not)),
             }
@@ -66,12 +67,23 @@ impl Evaluation<'_, '_> {
         result: &str,
         depth: usize,
     ) -> Result<Ruled, ChecksError> {
+        self.ruled_said(decision, result, depth, true)
+    }
+
+    /// The same, with why the decision does not hold only when that is `said`.
+    fn ruled_said(
+        &mut self,
+        decision: &str,
+        result: &str,
+        depth: usize,
+        said: bool,
+    ) -> Result<Ruled, ChecksError> {
         // By its status, not by its reading: a decision a chain concludes reads as the chain whatever its status, and
         // a ruling is its owner's word.
         if let Some(why) = self.of.not_accepted(decision)? {
             return Ok(Ruled::NotInForce(why));
         }
-        let read = self.truth(decision, depth.saturating_sub(1))?;
+        let read = self.asked(decision, depth.saturating_sub(1), said)?;
         if read.truth != Truth::Holds {
             return Ok(Ruled::NotInForce(format!(
                 "{decision} would rule on it and is not in force ({}), so the result only contests",
@@ -89,7 +101,7 @@ impl Evaluation<'_, '_> {
         depth: usize,
     ) -> Result<Option<Box<RulingReading>>, ChecksError> {
         for (decision, result) in self.of.rulings_bearing_on(id)? {
-            if let Ruled::InForce(ruling) = self.ruled(&decision, &result, depth)?
+            if let Ruled::InForce(ruling) = self.ruled_said(&decision, &result, depth, false)?
                 && ruling.hypotheses.iter().any(|h| h == id)
             {
                 return Ok(Some(ruling));

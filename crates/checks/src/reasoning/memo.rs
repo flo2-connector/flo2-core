@@ -14,6 +14,9 @@
 //! is shared where it answers the question that was asked, since every question starts with the same levels, and else
 //! stays with its own evaluation: nobody else comes to it with the same levels left.
 //!
+//! Where a circle has many ways round, one reading can be kept for each set of its claims on the stack. Such a circle is
+//! worked out in rounds instead ([`super::circles`]), and what is still walked in it is found again by that set.
+//!
 //! Drawn from reflow2 0.105.0's `inference_memo.rs` (`Shared`, `Kept`, `Frame`, `Stacks::agree`, `Tracker`,
 //! `VARIANTS_CAP`). What differs: reflow2 shares its readings through a value of the thread for as long as a report
 //! runs, keyed by the graph's address; here they are kept with the view for its commit and can be asked from several
@@ -24,6 +27,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
+use super::circles::Circles;
 use super::reading::Read;
 use crate::gaps::delivery::Standing;
 
@@ -39,10 +43,26 @@ pub(super) enum Stack {
     Step = 1,
     /// Whether it is delivered.
     Delivery = 2,
+    /// What a contradiction shows as a premise. On the stack it is the claim itself; this number is its own only where
+    /// the two are read side by side ([`super::rounds`]).
+    Derivation = 3,
 }
 
-/// How many readings of one record, each for another state of the stack, are kept. Past it one is worked out again.
+/// The entry the stack holds while this one is read.
+pub(super) fn on_the_stack(node: Key) -> Key {
+    if node & 3 == Stack::Derivation as u32 {
+        node & !3
+    } else {
+        node
+    }
+}
+
+/// How many readings of one record are looked through for one that agrees with the stack.
 const VARIANTS_CAP: usize = 16;
+
+/// How many readings of the records of circles are found again by the stack itself, for one kind of reading. It bounds
+/// the room they take, and no answer: past it one is worked out again.
+const BY_STACK_CAP: usize = 32_768;
 
 /// One reading, with what it depends on.
 #[derive(Debug)]
@@ -74,8 +94,28 @@ impl Reach {
     }
 }
 
+/// The entries of a circle that are on the stack, in order.
+pub(super) type Held = Box<[Key]>;
+
 /// The kept readings of one kind.
-pub(super) type Table<T> = Mutex<HashMap<Key, Vec<Arc<Kept<T>>>>>;
+pub(super) type Table<T> = Mutex<Readings<T>>;
+
+/// The readings of one kind, by what each depends on, and those of a circle by the entries of it on the stack too: a
+/// record of a circle can read otherwise for each set of them, and is then found without looking through the others.
+#[derive(Debug)]
+pub(super) struct Readings<T> {
+    variants: HashMap<Key, Vec<Arc<Kept<T>>>>,
+    by_stack: HashMap<(Key, Held), Arc<Kept<T>>>,
+}
+
+impl<T> Default for Readings<T> {
+    fn default() -> Self {
+        Self {
+            variants: HashMap::new(),
+            by_stack: HashMap::new(),
+        }
+    }
+}
 
 /// The kept readings of each kind, for one set of records counted as lost.
 #[derive(Debug, Default)]
@@ -86,6 +126,8 @@ pub(super) struct Tables {
     pub(super) derivations: Table<Read>,
     /// How each requirement stands, the steps that conclude it read too.
     pub(super) deliveries: Table<Standing>,
+    /// The circles met.
+    pub(super) circles: Circles,
 }
 
 /// What is kept for a whole view: the readings with nothing lost, the numbers of the ids, and which steps discharge each
@@ -145,6 +187,11 @@ pub(super) struct Tracker {
     shared: Arc<Tables>,
     /// Those that met the bound, for this evaluation alone.
     own: Tables,
+    /// What the whole question is about, when it is on the stack without being read itself.
+    begun_at: Option<Key>,
+    /// It keeps nothing: the rule itself, for the tests to hold what is kept to.
+    #[cfg(test)]
+    pub(super) forgets: bool,
 }
 
 impl Tracker {
@@ -154,7 +201,60 @@ impl Tracker {
             frames: vec![Frame::at(usize::MAX - 1)],
             shared,
             own: Tables::default(),
+            begun_at: None,
+            #[cfg(test)]
+            forgets: false,
         }
+    }
+
+    /// What is kept for every evaluation with the same records lost.
+    pub(super) fn shared(&self) -> &Arc<Tables> {
+        &self.shared
+    }
+
+    /// Ask what a record is made from or what stands against it, without reading the record.
+    pub(super) fn begin_at(&mut self, key: Key) {
+        self.push(key);
+        self.begun_at = Some(key);
+    }
+
+    pub(super) fn begun_at(&self) -> Option<Key> {
+        self.begun_at
+    }
+
+    /// Whether the entry is on the stack, where the reading under way does not depend on the answer.
+    pub(super) fn holds(&self, key: Key) -> bool {
+        self.stack.contains(&key)
+    }
+
+    /// The reading under way depends on these being on the stack, and on these being off it.
+    pub(super) fn depends(&mut self, on: &[Key], off: &[Key]) {
+        let top = self.top();
+        top.on.extend(on);
+        top.off.extend(off);
+    }
+
+    /// It was answered with `depth` levels left, and would be with no fewer than `needed`.
+    pub(super) fn needs_levels(&mut self, depth: usize, needed: usize) {
+        let top = self.top();
+        top.lowest = top.lowest.min(depth + 1 - needed);
+    }
+
+    /// It was answered for just as many levels as are left.
+    pub(super) fn is_cut_short(&mut self) {
+        self.top().cut_short = true;
+    }
+
+    /// Read something whose dependence on the stack is nobody's: only how many levels it took is told, and whether it
+    /// met the bound.
+    pub(super) fn begin_apart(&mut self, depth: usize) {
+        self.frames.push(Frame::at(depth));
+    }
+
+    /// End it.
+    pub(super) fn end_apart(&mut self, depth: usize) -> (usize, bool) {
+        let frame = self.frames.pop();
+        frame.map_or((0, true), |f| (depth + 1 - f.lowest, f.cut_short))
     }
 
     fn top(&mut self) -> &mut Frame {
@@ -210,15 +310,54 @@ impl Tracker {
         depth: usize,
         table: fn(&Tables) -> &Table<T>,
     ) -> Option<T> {
+        #[cfg(test)]
+        if self.forgets {
+            return None;
+        }
+        let answers = |kept: &&Arc<Kept<T>>| kept.reach.answers_at(depth) && self.agrees(kept);
+        let mut stack = None;
         let found = [&*self.shared, &self.own].into_iter().find_map(|tables| {
-            lock(table(tables))
-                .get(&key)?
-                .iter()
-                .find(|kept| kept.reach.answers_at(depth) && self.agrees(kept))
-                .cloned()
+            let kept = lock(table(tables));
+            let variants = kept.variants.get(&key)?;
+            if let Some(found) = variants.iter().find(answers) {
+                return Some(Arc::clone(found));
+            }
+            if kept.by_stack.is_empty() {
+                return None;
+            }
+            let stack = stack.get_or_insert_with(|| self.of_its_circle(key));
+            let found = kept.by_stack.get(&(key, stack.clone()?))?;
+            answers(&found).then(|| Arc::clone(found))
         })?;
         self.took(&found, depth);
         Some(found.value.clone())
+    }
+
+    /// The entries of the circle `key` lies in that are on the stack, in order; none when no circle of it is known.
+    fn of_its_circle(&self, key: Key) -> Option<Held> {
+        let circle = self.shared.circles.of(key)?;
+        let mut on: Vec<Key> = self.stack.iter().copied().collect();
+        on.retain(|k| circle.has(*k));
+        on.sort_unstable();
+        Some(on.into())
+    }
+
+    /// How many readings of `key` are kept that would answer with `depth` levels left, and do not for the stack alone.
+    /// There is none but for a circle.
+    pub(super) fn disagreeing<T>(
+        &self,
+        key: Key,
+        depth: usize,
+        table: fn(&Tables) -> &Table<T>,
+    ) -> usize {
+        let of = |tables: &Tables| {
+            let kept = lock(table(tables));
+            let variants = kept.variants.get(&key).into_iter().flatten();
+            variants
+                .filter(|kept| kept.reach.answers_at(depth) && !self.agrees(kept))
+                .count()
+        };
+        of(&self.shared) + of(&self.own)
     }
 
     /// Whether every entry the reading was cut on is on the stack, and none it found off the stack is on it.
@@ -279,16 +418,25 @@ impl Tracker {
         } else {
             &*self.shared
         };
+        #[cfg(test)]
+        if self.forgets {
+            return;
+        }
+        let of_its_circle = self.of_its_circle(key);
         let mut table = lock(table(tables));
-        let variants = table.entry(key).or_default();
+        let variants = table.variants.entry(key).or_default();
         if variants.len() < VARIANTS_CAP {
             variants.push(kept);
+        } else if let Some(stack) = of_its_circle
+            && table.by_stack.len() < BY_STACK_CAP
+        {
+            table.by_stack.insert((key, stack), kept);
         }
     }
 }
 
 /// The table, whatever a reading that failed under it left: each holds whole readings only.
-fn lock<T>(of: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub(super) fn lock<T>(of: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 

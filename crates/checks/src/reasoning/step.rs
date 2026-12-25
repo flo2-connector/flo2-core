@@ -119,6 +119,24 @@ fn unread(id: &str, record: Option<&Record>, conclusion: Option<String>) -> Box<
 impl Evaluation<'_, '_> {
     /// What the step reads.
     pub(super) fn step(&mut self, id: &str, depth: usize) -> Result<Box<StepReading>, ChecksError> {
+        self.step_said(id, depth, true)
+    }
+
+    /// The same for a reading above it, which asks no words of the objections to it.
+    pub(super) fn step_beneath(
+        &mut self,
+        id: &str,
+        depth: usize,
+    ) -> Result<Box<StepReading>, ChecksError> {
+        self.step_said(id, depth, false)
+    }
+
+    fn step_said(
+        &mut self,
+        id: &str,
+        depth: usize,
+        said: bool,
+    ) -> Result<Box<StepReading>, ChecksError> {
         let record = self.of.get(record::INFERENCE, id)?;
         let mut reading = unread(id, record.as_deref(), self.of.conclusion(id)?);
         let Some(record) = record else {
@@ -134,16 +152,30 @@ impl Evaluation<'_, '_> {
         let stated = Stated::of(&record);
         let mut work = Box::<Work>::default();
         self.track.push(key);
+        let before = self.begin_a_step(key);
         for premise in self.of.premises(id)? {
             self.weigh(premise, depth, &mut reading, &mut work)?;
+        }
+        if !work.refuted.is_empty() {
+            self.rests_on_a_refuted_one();
         }
         work.count(&stated.rule, &mut reading);
         self.cases_hold(&stated, depth, &mut reading, &mut work)?;
         self.rule_holds(&stated, depth, &mut reading, &mut work)?;
         let union = self.of.lines_of(&stated, &mut reading, &mut work)?;
-        let objections = self.objections(id, depth, &reading.lines)?;
+        self.holds_on_any_of(&work.holding(), needed(&stated.rule));
+        if !stated.generalizes_over.is_empty() {
+            self.leans_on_its_lines();
+        }
+        let objections = if self.is_watched() {
+            self.against_the_step_in_a_round(id, depth, reading.verdict, &reading.lines)?
+        } else {
+            self.objections(id, depth, &reading.lines, said)?
+        };
         self.track.pop(key);
         work.finish(self.of, &stated.rule, union, objections, &mut reading)?;
+        let is_undone = !reading.rests_on_refuted_suppositions.is_empty();
+        self.end_a_step(key, before, reading.verdict != Truth::Unknown || is_undone);
         Ok(reading)
     }
 
@@ -159,6 +191,7 @@ impl Evaluation<'_, '_> {
             return Ok(Some((lost.truth, lost.why)));
         }
         if self.track.is_on(key) {
+            self.met_the_circle();
             return Ok(Some((
                 Truth::Unknown,
                 "it rests, through its premises, on its own conclusion: circular reasoning has no verdict"
@@ -193,6 +226,7 @@ impl Evaluation<'_, '_> {
             self.premise_read(&premise, reading.conclusion.as_deref(), depth - 1)?
         };
         reading.lines_capped |= read.lines_capped;
+        self.holds_under(&read.lines);
         if read.truth != Truth::Holds {
             work.refuted.extend(read.refuted_under);
         }
@@ -220,8 +254,7 @@ impl Evaluation<'_, '_> {
     /// An assumed premise: held inside the argument whatever its own truth, and carried until a step discharges it.
     /// One that no step discharges and that reads refuted outside is no live support for what is derived under it.
     fn supposed(&mut self, id: &str, depth: usize, work: &mut Work) -> Result<Read, ChecksError> {
-        if !self.of.is_discharged_somewhere(id)? && self.truth(id, depth - 1)?.truth == Truth::Fails
-        {
+        if !self.of.is_discharged_somewhere(id)? && self.supposition_fails(id, depth - 1)? {
             work.refuted.insert(id.to_string());
             return Ok(Read::unknown(
                 "assumed, but the supposition reads refuted outside the argument: what is derived under it rests on \
@@ -262,7 +295,22 @@ impl Evaluation<'_, '_> {
     }
 }
 
+/// How many of the premises that hold a step of this rule needs, where any will do; every one where not.
+fn needed(rule: &Result<Rule, String>) -> usize {
+    match rule {
+        Ok(Rule::Any) => 1,
+        Ok(Rule::KOfN(k)) => usize::try_from(*k).unwrap_or(0),
+        _ => usize::MAX,
+    }
+}
+
 impl Work {
+    /// The lines of each premise that holds.
+    fn holding(&self) -> Vec<&Vec<Condition>> {
+        let holding = self.premises.iter().filter(|p| p.truth == Truth::Holds);
+        holding.map(|p| &p.lines).collect()
+    }
+
     fn values(&self) -> Vec<Truth> {
         self.premises.iter().map(|p| p.truth).collect()
     }
