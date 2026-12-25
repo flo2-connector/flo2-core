@@ -255,8 +255,9 @@ def design(number, size):
 
 
 # The made-up lines of reasoning: the claims concluded from others, how many premises each step takes, the circles of
-# objections and how many claims go round in each, the claims laid over the circles, and the steps of the one chain.
-CLAIMS, PREMISES, CIRCLES, ROUND, OVER, CHAIN = 600, 3, 40, 3, 60, 2000
+# objections and how many claims go round in each, the claims laid over the circles, the steps of the one chain, and the
+# rivals, each of which goes against every other.
+CLAIMS, PREMISES, CIRCLES, ROUND, OVER, CHAIN, RIVALS = 600, 3, 40, 3, 60, 2000, 30
 
 
 def lines_of_reasoning():
@@ -323,6 +324,13 @@ def lines_of_reasoning():
         claim = says(f"req:link-{i}", statement_kind="proposition")
         step(f"inf:link-{i}", [last], claim)
         last = claim
+    # Rivals, each held by a step of its own and going against every other: walked, as many ways round as orders of them.
+    rivals = [says(f"req:rival-{i}", statement_kind="proposition") for i in range(RIVALS)]
+    for i, rival in enumerate(rivals):
+        step(f"inf:rival-{i}", [f"req:given-{i}"], rival)
+        for other in rivals:
+            if other != rival:
+                objects(rival, other)
     return {"graph_id": id_of(number), "stamp": stamp, "nodes": making.nodes, "edges": making.edges}
 
 
