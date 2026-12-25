@@ -96,6 +96,14 @@ impl Reasoning<'_> {
         Ok((foundations, total))
     }
 
+    /// The ids of everything the record rests on in the end, in order.
+    pub(crate) fn grounds_of(&self, id: &str) -> Result<Vec<String>, ChecksError> {
+        let grounds = self.grounds_beneath(id)?.into_iter();
+        let mut ids: Vec<String> = grounds.map(|(ground, _)| ground.to_string()).collect();
+        ids.sort();
+        Ok(ids)
+    }
+
     /// The foundations of a claim that reads `read`; none when no step concludes it.
     pub(super) fn foundations(
         &self,

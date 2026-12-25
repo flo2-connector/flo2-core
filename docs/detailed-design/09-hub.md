@@ -127,8 +127,8 @@ Built on 2026-12-22 (build 8, step 3), in `aim.rs`, `clock.rs` and `together.rs`
 or the protocol's types, so `callpath` hands it what matters of the tool (`Asked`: its name, whether it writes,
 whether it stays on the hub) and each design's answer as data, words or a refusal (`Part`), and turns what it puts
 together into the protocol's reply. The marks are taken off the arguments in the one walk that finds which members
-they name: a call that names two is refused, so it does not matter that both are off. Which of the 74 stay on the
-hub was compared, on the same day, with reflow2's own list (`NOT_VIEWED`): 13 of its 31 are among the 74, and no
+they name: a call that names two is refused, so it does not matter that both are off. Which of the 75 stay on the
+hub was compared, on the same day, with reflow2's own list (`NOT_VIEWED`): 13 of its 31 are among the 75, and no
 tool that reads and names another design itself is left out, which reflow2's own test asks of its list.
 `upstream_status`, which asks the finder, is not on the list and runs on every design, as in reflow2. An id is
 looked up in the member's view once for a reply, and a merged search keeps each design's own order among its equal

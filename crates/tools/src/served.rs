@@ -15,7 +15,8 @@
 //! build 6 adds `get_skill` and `get_instructions`, the texts `skills` holds.
 //! build 6 adds `find_tools`, whose work is `tools`' own, and `mint_seat`, from the claims and seats unit of
 //! `kinds`; build 7 adds `claim_region` and `release_claim`, from the same unit; build 8 adds `external_dependency` and
-//! `upstream_status`, the last two of the 74.
+//! `upstream_status`, the last two of the 74. `reasoning_report`, the 75th, is a report of `checks`, brought over with
+//! the evaluator it reads from.
 
 use std::sync::OnceLock;
 
@@ -182,7 +183,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 74] = [
+        let handlers: [(&str, Handler); 75] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -363,6 +364,10 @@ pub fn served() -> &'static [Tool] {
                 Handler::Reads(crate::on_checks::repair::repair_report),
             ),
             (
+                "reasoning_report",
+                Handler::Reads(crate::on_checks::reasoning_report::reasoning_report),
+            ),
+            (
                 "add_component",
                 Handler::Writes(crate::on_kinds::component::add_component),
             ),
@@ -471,7 +476,7 @@ pub fn served() -> &'static [Tool] {
         let mut tools: Vec<Tool> = handlers
             .into_iter()
             .map(|(name, handler)| Tool {
-                entry: captured_entry(name).expect("a served tool is one of the 74"),
+                entry: captured_entry(name).expect("a served tool is one of the 75"),
                 handler,
             })
             .collect();
@@ -568,10 +573,11 @@ mod tests {
             "release_claim",
             "external_dependency",
             "upstream_status",
+            "reasoning_report",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 74);
+        assert_eq!(names.len(), 75);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) | Handler::ReadsCarried(_) | Handler::ReadsAcross(_) => {

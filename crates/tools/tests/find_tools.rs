@@ -4,7 +4,7 @@
 //! `find_tools` ask: the corpus of one question per tool, the questions in a field's own words and the ones that must
 //! not be taken for them, the relation questions, and the questions the tests write out
 //! (`find_tools_ranks_what_the_query_means.rs`, `the_tool_surface_tells_the_truth.rs` and eight more, each named in
-//! the case's `asked_in`). For each, reflow2's order of the 74 kept tools is kept, so the tool reflow2 put first among
+//! the case's `asked_in`). For each, reflow2's order of the 75 kept tools is kept, so the tool reflow2 put first among
 //! the tools listed is known whichever tools are listed.
 //!
 //! reflow2 weighs a question's words over about 200 descriptions, and flo2-core over the tools it lists, so the
@@ -44,16 +44,14 @@ const CAPTURED: &str = include_str!("captured/find_tools.json");
 /// kept.
 /// Measured again on 2026-12-23, with `coverage` and `does_not_show` among the arguments: the same 29, and in two of them
 /// the tool put first is another.
+/// Measured again on 2026-12-25 with the 75 tools: 31 of 297. With `reasoning_report` listed, one question left the list,
+/// "record a test or check and what it found", and three joined it: in two of them reflow2's first among the tools listed
+/// is now `reasoning_report`, and in the third flo2-core's is.
 const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "record an end-to-end process made of steps",
         "send_to_design",
         "external_dependency",
-    ),
-    (
-        "record a test or check and what it found",
-        "set_verification_status",
-        "add_verification",
     ),
     (
         "compare two candidate designs side by side on the same numbers",
@@ -106,6 +104,11 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "add_component",
     ),
     (
+        "record who owns this part",
+        "claim_region",
+        "reasoning_report",
+    ),
+    (
         "match up our required interfaces with what the other system publishes",
         "upstream_status",
         "coverage_report",
@@ -152,6 +155,11 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "coverage_report",
     ),
     (
+        "size the induction motor",
+        "reasoning_report",
+        "detect_gaps",
+    ),
+    (
         "assign actor responsibility revise capability",
         "add_capability",
         "set_capability_status",
@@ -182,6 +190,11 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "add_component",
     ),
     ("show a node's edges", "get_node", "create_edges"),
+    (
+        "put together a progress deck for management on what this project has achieved so far",
+        "reasoning_report",
+        "reconcile_artifacts",
+    ),
 ];
 
 fn captured() -> Value {
@@ -341,6 +354,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("get_skill", "summary"),
     ("plan_epoch", "argument steps added"),
     ("realizes", "summary"),
+    ("reasoning_report", "argument map not taken"),
     ("reconcile_verification", "summary"),
     ("release_claim", "summary"),
     ("set_decision_status", "argument scheduled_for added"),

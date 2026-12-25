@@ -2,9 +2,9 @@
 //! says a reading is worked out that flo2-core does not work out, flo2-core's words (interface 10, rule 7 and
 //! section 8; since 2026-12-22). They are put in when the files are read, so the files stay as copied.
 //!
-//! Of a line of reasoning, two of reflow2's tools are not served yet ([the reasoning
-//! rules](../../../docs/reasoning-rules.md), section 5): `reasoning_report`, which reads a whole argument and the map of a
-//! proof search, and `add_inference`, which writes a step. A sentence that points to one says what can be done now, or the
+//! Of a line of reasoning, one of reflow2's tools is not served yet ([the reasoning
+//! rules](../../../docs/reasoning-rules.md), section 5): `add_inference`, which writes a step. And the map of a proof
+//! search is no part of `reasoning_report` here. A sentence that points to either says what can be done now, or the
 //! pointer is left out.
 
 use std::collections::BTreeMap;
@@ -249,84 +249,11 @@ const SAID_OTHERWISE: &[Edit] = &[
         "and budget_report names it in `unsourced`.",
         "and detect_gaps names it (`quantity_without_source`).",
     ),
-    // What a statement is: `get_node` reads it until `reasoning_report` is served.
-    (
-        &["Requirement.taken_as_given", "Constraint.taken_as_given"],
-        "never as an uncited premise, in reasoning_report, loop_status",
-        "never as an uncited premise, in get_node, loop_status",
-    ),
-    (
-        &["Requirement.statement_kind", "Constraint.statement_kind"],
-        "Read in reasoning_report and as `statement_reading` on get_node;",
-        "Read as `statement_reading` on get_node;",
-    ),
-    (
-        &["Requirement.statement_kind", "Constraint.statement_kind"],
-        "reasoning_report lists it under `bridges`, apart from cited theorems, definitions and uncited \
-         premises;",
-        "it stands apart from cited theorems, definitions and uncited premises;",
-    ),
+    // What a statement is, and what argues for a link.
     (
         &["Requirement.statement_kind"],
         "(add_inference refuses it)",
         "(a link that would make it one is refused)",
-    ),
-    (
-        &["Requirement.statement_kind"],
-        " reasoning_report reads it in full under the claim it was a route to (`failed_routes`) and counts it \
-         in the report's `failed_routes`; search_design finds it",
-        " get_node reads it in full (`failed_route`); search_design finds it",
-    ),
-    (
-        &["Requirement.confidence", "Constraint.confidence"],
-        ", read back in reasoning_report and on get_node;",
-        ", read back on get_node;",
-    ),
-    (
-        &["Requirement.silent_on", "Constraint.silent_on"],
-        "(reasoning_report `silent_on`)",
-        "(get_node)",
-    ),
-    (
-        &["Requirement.same_formula_as", "Constraint.same_formula_as"],
-        "each occurrence names the first, and the read-back groups them as one formula (reasoning_report \
-         `formulas`).",
-        "each occurrence names the first.",
-    ),
-    (
-        &["Requirement.route_to"],
-        "reasoning_report reads the route in full under that claim (`failed_routes`), and nothing",
-        "get_node on the route reads it in full (`failed_route`), and nothing",
-    ),
-    (
-        &["Requirement.route_to"],
-        "THE ROUTE NAMES NO CLAIM, and the read-back says so.",
-        "THE ROUTE NAMES NO CLAIM.",
-    ),
-    (
-        &["Requirement.fails_at"],
-        "NOBODY SAID, and the route is counted as not naming its step.",
-        "NOBODY SAID.",
-    ),
-    (
-        &["Requirement.fails_because"],
-        "NOBODY SAID, and the route is counted as not naming its reason.",
-        "NOBODY SAID.",
-    ),
-    (
-        &["Requirement.would_hold_if"],
-        " Read back with the route, under its claim. IT CHANGES",
-        " IT CHANGES",
-    ),
-    (
-        &["Requirement.would_hold_if"],
-        "NOBODY SAID, and the route is never counted as missing it.",
-        "NOBODY SAID.",
-    ),
-    (
-        &["Requirement.route_rests_on"],
-        "Read back with each one's name, so a reader sees",
-        "Kept so a reader sees",
     ),
     (
         &["Requirement, called theorem"],
@@ -335,15 +262,7 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
     (
         &["SATISFIES.argued_by", "DEPENDS_ON.argued_by"],
-        ", and the claim's computed truth is read BESIDE the edge (get_node's edges listing, `argument`; \
-         reasoning_report's `argues_for`), so breaking the claim in a change walk names this edge (propagate_from \
-         `arguments_lost`). It changes nothing",
-        ". It changes nothing",
-    ),
-    (
-        &["SATISFIES.argued_by", "DEPENDS_ON.argued_by"],
-        " A claim whose premise is the target's delivery computed along this same edge reads `circular`. Written \
-         by `satisfies` / `depends_on` `argued_by`, or create_edge.",
+        " Written by `satisfies` / `depends_on` `argued_by`, or create_edge.",
         " Written by `argued_by` on a `satisfies` / `depends_on` item of draw_edges, or create_edge.",
     ),
     // A proof hole and its routes: the search map is not carried.
@@ -371,16 +290,6 @@ const SAID_OTHERWISE: &[Edit] = &[
          narrows, `unsaid` otherwise.",
         "Read it along the path from the hole to the target: closing the hole could close the target only when \
          every link closes or restates, and not when any narrows.",
-    ),
-    (
-        &["Decision.status"],
-        " is not a defect, and its own truth reads unknown, never guessed.",
-        " is not a defect.",
-    ),
-    (
-        &["GOVERNED_BY.ruling"],
-        "reasoning_report reads it as the held reading and the other governed routes as rivals.",
-        "the other governed routes are its rivals.",
     ),
     (
         &["Artifact.refuter"],
@@ -424,13 +333,6 @@ const SAID_OTHERWISE: &[Edit] = &[
         "ABSENT MEANS UNRANKED, listed after the ranked branches of its class.",
         "ABSENT MEANS UNRANKED.",
     ),
-    (
-        &["Artifact.not_read"],
-        "takes no claim off uncited_premises, what rests on that claim reads uncited, and a checksum on it pins \
-         nothing. The Navier–Stokes map's two NOT READ artifacts took claims off uncited_premises until this \
-         existed.",
-        "leaves the claim uncited, and a checksum on it pins nothing.",
-    ),
     // A step of reasoning: it is written with the kept writers until `add_inference` is served.
     (
         &["Inference, its own words"],
@@ -451,12 +353,9 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
     (
         &["Inference.discharges"],
-        "and the what-if read without it, and reasoning_report shows it \"assumed, discharged by\" this step. \
-         An assumption that no step discharges is reported (the `reasoning_not_as_stated` gap). Written by \
-         add_inference's `discharges`, refused unless the step really rests on it as an assumption.",
-        "and the what-if read without it. An assumption that no step discharges is reported (the \
-         `reasoning_not_as_stated` gap). Written with create_node; one named here that the step does not rest \
-         on as an assumption is discharged to no effect.",
+        " Written by add_inference's `discharges`, refused unless the step really rests on it as an assumption.",
+        " Written with create_node; one named here that the step does not rest on as an assumption is discharged \
+         to no effect.",
     ),
     (
         &["Inference.generalizes_over"],
@@ -500,9 +399,8 @@ const SAID_OTHERWISE: &[Edit] = &[
     ),
     (
         &["Inference.establishes"],
-        "Read back on the step and on its conclusion; it changes no truth. Written by add_inference's \
-         `establishes`.",
-        "Read back on the step; it changes no truth.",
+        " Written by add_inference's `establishes`.",
+        "",
     ),
     (
         &["Inference.conclusion_form"],
@@ -854,7 +752,7 @@ mod tests {
             let places: BTreeSet<&str> = edits.iter().flat_map(|e| e.0).copied().collect();
             (places.len(), edits.len())
         };
-        assert_eq!(counts(SAID_OTHERWISE), (88, 94));
+        assert_eq!(counts(SAID_OTHERWISE), (71, 76));
         assert_eq!(counts(OWN_NAME), (28, 23));
         made(&mut theirs, SAID_OTHERWISE);
         made(&mut theirs, OWN_NAME);

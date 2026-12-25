@@ -296,11 +296,6 @@
           "ours": ", record a second step"
         },
         {
-          "why": "the tool is not served yet.",
-          "theirs": " in its `route_to`, where reasoning_report reads it.",
-          "ours": " in its `route_to`."
-        },
-        {
           "why": "`satisfies` is run as a `draw_edges` item.",
           "theirs": "loop: wire satisfies to the requirement",
           "ours": "loop: wire SATISFIES to the requirement"

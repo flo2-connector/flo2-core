@@ -30,7 +30,8 @@
 {"tool": "find_tools", "why": "it answers from the program's list of tools and not from the design"},
 {"tool": "get_instructions", "why": "it answers with a text of the program's"},
 {"tool": "get_skill", "why": "it answers with a text of the program's"},
-{"tool": "mint_seat", "why": "each answer is a new name for a session, so no two are the same"}
+{"tool": "mint_seat", "why": "each answer is a new name for a session, so no two are the same"},
+{"tool": "reasoning_report", "why": "it reads each claim as `get_node` does, which is asked, and what a line of reasoning still owes is in `loop_status` and `detect_gaps`, which are asked too"}
 ],
 "rightly_otherwise": [
 {"name": "what one program counts of its own calls", "tool": "loop_status", "at": "session", "carried": ["copy", "import", "import-without-times", "start"], "why": "it says what was asked since the program started, and nothing of the design"},

@@ -10,6 +10,7 @@ pub mod gaps;
 pub mod graph_report;
 pub mod loop_status;
 pub mod propagate;
+pub(crate) mod reasoning_report;
 pub mod repair;
 pub mod unclaimed;
 pub mod what_next;

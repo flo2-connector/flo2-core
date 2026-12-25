@@ -16,7 +16,7 @@ source for this document, and on interfaces [3 (read view and write batch)](03-r
 | Side | Module | What it does at this boundary |
 |---|---|---|
 | Provides | `checks` | the checks, each its own unit, and the reports that are named sets of them |
-| Uses | `tools` | the handlers of the thirteen report tools ask for a report |
+| Uses | `tools` | the handlers of the fourteen report tools ask for a report |
 | Uses | `hub` | carries a report or a change's spread from one member of a hub to the next |
 
 A check itself uses `graph` (a read view), `views` (derived results), `schema` (which types exist and how a link
@@ -130,11 +130,11 @@ same day, that what an accepted decision has withdrawn no longer counts, and tha
 reads as a withdrawn one;
 [detailed design 7](../detailed-design/07-checks.md), "What a link covers").
 
-## 4. The thirteen tools
+## 4. The fourteen tools
 
 Twelve until 2026-12-14. That day the owner moved `reconcile_artifacts` to the module `reconcile` before it was
 built ([interface 17](17-the-design-compared-with-what-the-outside-reports.md)), and added `choices_in_doubt` and
-`repair_report`.
+`repair_report`. `reasoning_report` is the fourteenth since 2026-12-25.
 
 | Tool | Reads or writes | Made of |
 |---|---|---|
@@ -146,6 +146,7 @@ built ([interface 17](17-the-design-compared-with-what-the-outside-reports.md)),
 | `gap_to_prompt` | writes once answers are supplied | one finding turned into questions |
 | `choices_in_doubt` | reads | its own unit (build 5 step 15): every check with a failed run or recorded failing, every unresolved drift event and every open defect finding, each walked up two links to the accepted decisions that govern what it reaches. Every such decision comes back, in id order, with the news and the path that led to it; nothing is ranked and nothing is re-opened |
 | `repair_report` | reads | its own unit (build 5 step 15): the live changes recorded as a repair, counted by what each author said (the cause corrected, a symptom contained, or nothing), with each standing patch beside the fix it stands in for. `loop_status` carries its two counts in one line |
+| `reasoning_report` | reads | its own unit (2026-12-25): a line of reasoning read back whole, from one claim or over the design, each claim as the evaluator reads it for `get_node`, with what the whole rests on, what of it cites no source, what is contested and what has no support |
 
 ## 5. Rules that hold
 
@@ -200,7 +201,7 @@ Decided on 2026-12-02:
 - **The defects come over as checks of this shape.** `loop_status`'s last section reports defects, of 11
   categories in reflow2 0.105.0, from a separate part of the library, with fields of their own (a suggested fix,
   and whether the repair is a judgement). `detect_defects`, the tool that reports them alone, is not one of the
-  74. They come over as checks whose finding carries the defect's fields, because `loop_status` shows them.
+  75. They come over as checks whose finding carries the defect's fields, because `loop_status` shows them.
 - **A finding set is kept with the view it was worked out on**, and dropped when that view is let go of. Moving
   individual findings forward from the list of changes would be faster and is much harder to get right; it is
   left until a measurement asks for it. (Built with build 5, step 11, on 2026-12-15. Until then each report
@@ -319,6 +320,7 @@ is written out whole, and only the parts `tools` or a test names are here.
 | For `arrival_delta`, and its reading of one increment's unfinished items for `close_increment` | `checks::reports::arrival::arrival_delta`, `checks::reports::arrival::unfinished_items`, `checks::reports::arrival::ArrivalDelta`, `checks::reports::arrival::ScheduledItem`, `checks::reports::arrival::ScheduleOutcome`, `checks::reports::arrival::PlanRevision`, `checks::reports::arrival::BaselineSource` |
 | For `choices_in_doubt` | `checks::reports::doubt::choices_in_doubt`, `checks::reports::doubt::DoubtReport`, `checks::reports::doubt::DecisionInDoubt`, `checks::reports::doubt::BadNews`, `checks::reports::doubt::DoubtEvidence` |
 | For `repair_report` | `checks::reports::repair::repair_report`, `checks::reports::repair::RepairReport`, `checks::reports::repair::StandingPatch` |
+| For `reasoning_report`: which part is asked for, the page of claims with what the whole comes to, how many claims a page holds, and two reasons a page says once | `checks::reports::reasoning_report::reasoning_report`, `checks::reports::reasoning_report::Asked`, `checks::reports::reasoning_report::ReasoningReport`, `checks::reports::reasoning_report::DEFAULT_LIMIT`, `checks::reports::reasoning_report::MAX_LIMIT`, `checks::reports::reasoning_report::CITED_UNVERIFIED`, `checks::reports::reasoning_report::EVIDENCE_UNVERIFIED` |
 | For the field `increment` of a write's reply ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11), asked by `tools` after a write's commit: which increment is current, with the open increments it was worked out from and what an id reads that is not an open increment; and which open increments a write touched (section 3) | `checks::reports::increment::current`, `checks::reports::increment::touched`, `checks::reports::increment::Current`, `checks::reports::increment::Open`, `checks::reports::increment::NotOpen` |
 | For the member `built_with_no_requirement` of a write's `increment` ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11), asked by `tools` after a write's commit: which functions the write left built with no requirement behind them, and what it answers (section 3). Designed 2026-12-17 and built with the eighth step of the increment "increments have teeth" | `checks::reports::functions::built_with_no_requirement`, `checks::reports::functions::BuiltWithNoRequirement`, `checks::reports::functions::BuiltFunction` |
 | For the field `with_no_module` of a write's reply ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11), asked by `tools` after a write's commit: which functions the write left with no module delivering them (section 3). Built on 2026-12-18 with step 7 of the increment "a change leaves something owed" | `checks::reports::functions::with_no_module`, `checks::reports::functions::WithNoModule` |
@@ -411,6 +413,7 @@ checks::reports::reasoning::Readings::of_a_record(&self, record: &Record) -> Res
 checks::reports::reasoning::Watched::by_attacks(batch: &dyn Reader, by: Option<&str>, attacks: &[Attack]) -> Result<Self, ChecksError>
 checks::reports::reasoning::Watched::by_links(batch: &dyn Reader, named: &BTreeSet<String>) -> Result<Self, ChecksError>
 checks::reports::reasoning::Watched::turned(&self, batch: &dyn Reader) -> Result<Vec<TurnedRefuted>, ChecksError>
+checks::reports::reasoning_report::reasoning_report(view: &dyn Reader, kept: &dyn Kept, asked: Asked<'_>) -> Result<Option<ReasoningReport>, ChecksError>
 checks::reports::repair::repair_report(view: &dyn Reader, views: &dyn Kept) -> Result<RepairReport, ChecksError>
 checks::reports::said_of_delivery::SaidOfDelivery::is_empty(&self) -> bool
 checks::reports::said_of_delivery::SaidOfDelivery::within(&self, region: &BTreeSet<String>) -> Self

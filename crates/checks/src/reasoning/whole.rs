@@ -19,7 +19,7 @@ use super::links::Reasoning;
 use super::not_as_stated::NotAsStated;
 use super::objections::concedes;
 use super::owed::Conclusions;
-use super::says::trimmed;
+use super::says::{trimmed, withdrawn_at_surface};
 use crate::check::ChecksError;
 
 /// The property of a link that names the claim that argues for it.
@@ -34,6 +34,8 @@ pub(super) struct Whole {
     argued: OnceLock<HashMap<String, Vec<ArguedLink>>>,
     /// Every step that stands.
     pub(super) steps: OnceLock<Steps>,
+    /// The premises that the design they were copied from has withdrawn.
+    withdrawn_at_their_source: OnceLock<BTreeSet<String>>,
     /// Where the reasoning is not as it says it is.
     pub(super) not_as_stated: OnceLock<NotAsStated>,
     /// What was read of each claim that a step concludes.
@@ -101,6 +103,24 @@ impl Reasoning<'_> {
         }
         let rulings = rulings.into_iter().collect();
         Ok(self.known.whole.rulings.get_or_init(|| rulings))
+    }
+
+    /// The premises that the design they were copied from has withdrawn and this one still counts.
+    pub(super) fn withdrawn_at_their_source(&self) -> Result<&BTreeSet<String>, ChecksError> {
+        if let Some(mirrors) = self.known.whole.withdrawn_at_their_source.get() {
+            return Ok(mirrors);
+        }
+        let mut mirrors = BTreeSet::new();
+        for premise in self.steps()?.premises() {
+            let withdrawn_there = self
+                .held(premise)?
+                .is_some_and(|r| withdrawn_at_surface(&r.properties).is_some());
+            if withdrawn_there && !self.counts_nowhere(premise)? {
+                mirrors.insert(premise.clone());
+            }
+        }
+        let kept = &self.known.whole.withdrawn_at_their_source;
+        Ok(kept.get_or_init(|| mirrors))
     }
 
     /// The links the claim argues for, by their type and their ends.

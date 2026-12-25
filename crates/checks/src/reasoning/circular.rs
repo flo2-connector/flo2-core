@@ -13,8 +13,8 @@ use super::says::trimmed;
 use crate::check::ChecksError;
 
 /// A step that only restates its conclusion, and the premise it does it by.
-#[derive(Debug, Clone)]
-pub(super) struct Circular {
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct Circular {
     pub(super) step: String,
     pub(super) conclusion: String,
     pub(super) premise: String,
@@ -58,6 +58,11 @@ impl Reasoning<'_> {
 
     /// Why the step only restates its conclusion; none when it does not.
     pub(super) fn circularity_of(&self, step: &str) -> Result<Option<String>, ChecksError> {
+        Ok(self.circular(step)?.map(|c| c.why))
+    }
+
+    /// The step, when it only restates its conclusion, with the premise it does it by.
+    pub(crate) fn circular(&self, step: &str) -> Result<Option<Circular>, ChecksError> {
         let Some(conclusion) = self.conclusion(step)? else {
             return Ok(None);
         };
@@ -66,8 +71,7 @@ impl Reasoning<'_> {
             return Ok(None);
         }
         let class = self.equivalents(&conclusion)?;
-        let circular = self.restated(step, &conclusion, &premises, |p| class.contains(p))?;
-        Ok(circular.map(|c| c.why))
+        self.restated(step, &conclusion, &premises, |p| class.contains(p))
     }
 
     /// Every step that stands and only restates its conclusion, in order of id. The links that record an equivalence are

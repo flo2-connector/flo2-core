@@ -7,7 +7,7 @@ row of [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section
 
 ## What a person or an agent would notice
 
-**There are 74 tools, and all of them are in view.** reflow2 has about 200 and shows 44. Whatever of reflow2's asks
+**There are 75 tools, and all of them are in view.** reflow2 has about 200 and shows 44. Whatever of reflow2's asks
 for one of the others does not work here: the list, the hints, the skills, the schema's own descriptions and every
 reply were reworded so that nothing points to a tool that is not there. That is where most of the differences are.
 What a reply says to do next is the same act in other words, such as "draw the link with `draw_edges`" where reflow2
@@ -83,13 +83,13 @@ reflow2.
 
 ## What was compared, and what was found
 
-reflow2 0.105.0's answers to 8,215 calls are kept in the repository: every one of the 74 tools, on made-up designs,
+reflow2 0.105.0's answers to 8,228 calls are kept in the repository: every one of the 75 tools, on made-up designs,
 and among them the calls reflow2's own server tests make. On every change they are made again on the program, over
 its input and output, and hosted over HTTP behind a stand-in for the gateway, where reflow2 was asked again hosted
 too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.
 
-Of reflow2's 1,600 server tests, 1,062 call a tool that is kept. Each is
-[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 688 are held here, 372 ask
+Of reflow2's 1,600 server tests, 1,063 call a tool that is kept. Each is
+[listed](../crates/host/tests/reflow2-0.105.0/server-tests.tsv) with what holds it: 708 are held here, 353 ask
 something this list or another document names as different, and two assert nothing a client sees.
 
 **Four differences were found that no document had named, and the owner settled each on 2026-12-23.** In two flo2-core
@@ -112,12 +112,12 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 
 | Here | Why | Row of section 8 |
 |---|---|---|
-| 74 tools, every one listed. reflow2 serves about 200, lists 44 and reaches the rest through one tool that calls another by name. | The 74 are the ones that are used. The tools left out were chosen by the owner. | "About 200 tools are" |
+| 75 tools, every one listed. reflow2 serves about 200, lists 44 and reaches the rest through one tool that calls another by name. | The 75 are the ones that are used. The tools left out were chosen by the owner. | "About 200 tools are" |
 | The tool list is the same for every design. reflow2 adds a design's recorded lessons to the descriptions in the list; here `get_skill`, and `describe_schema` asked about one tool, give them. | A list made once is not made again, from the design, each time a client asks. | "The tool list is" |
 | `describe_schema` asked about one tool says the lessons are given there, and does not say they are in the tool list. | They are not in the list (the line above). | "`describe_schema` asked about one" |
-| `find_tools` searches the 74, so its count is 74 and for 29 of the 297 questions reflow2's own tests ask, another tool comes first than reflow2 put first among the 74. | A word is rarer or commoner among 74 descriptions than among 200. | "`find_tools` weighs a question's" |
+| `find_tools` searches the 75, so its count is 75 and for 31 of the 297 questions reflow2's own tests ask, another tool comes first than reflow2 put first among the 75. | A word is rarer or commoner among 75 descriptions than among 200. | "`find_tools` weighs a question's" |
 | A list of the tools that write a record type or draw a link names only tools that are served. | A pointer to a tool that is not there sends an agent to a call that fails. | "Every tool reflow2 serves" |
-| A name nothing serves is refused with what it was near, as in reflow2: the tool that makes a record type it names, how a record is changed, and the nearest names, which are of the 74. | Only a tool that is there is named. | "A name nothing serves" |
+| A name nothing serves is refused with what it was near, as in reflow2: the tool that makes a record type it names, how a record is changed, and the nearest names, which are of the 75. | Only a tool that is there is named. | "A name nothing serves" |
 
 ### What a reply holds beside reflow2's fields
 
@@ -148,7 +148,8 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 
 | Here | Why | Row of section 8 |
 |---|---|---|
-| `reasoning_report`, which reads a whole argument, and `add_inference`, which writes a step, are not served. Where reflow2's words point to one, the words here say what can be done now: `get_node` reads a claim or a step whole, and `create_node` with links writes one. | They come with later steps of the same plan. A text names only a tool that is served. | "`reasoning_report` reads a whole" |
+| `add_inference`, which writes a step, is not served. Where reflow2's words point to it, the words here say what can be done now: `create_node` with links writes one. | It comes with the next step of the same plan. A text names only a tool that is served. | "`add_inference` writes a step" |
+| `reasoning_report` reads a whole argument back as reflow2's does, and does not take `map`, which gives a proof search as one page. | The owner's word of 2026-12-24: the map of a proof search is not carried. | "`reasoning_report` takes `map`" |
 | `record_finding` refuses a round of a proof search. | A round recorded without its reading would be wrong if the map were added later. | "`record_finding` takes a round" |
 
 ### Three rules of the owner's for a line of reasoning
@@ -243,14 +244,14 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `claim_region` with an unknown contributor says to record them first. | `add_contributor` is not here. | "`claim_region`'s refusal of a" |
 | What a reply says of a replaced record, and of a type that cannot say what it replaces, names no skill; the second says what to draw instead. | The skill it named is not served. | "`replaces`, saying what still" |
 | Four of the schema's descriptions that `describe_schema` gives name no skill. | The same. | "`describe_schema` gives the schema's own descriptions, of which four" |
-| The schema's descriptions name no tool that is not here, and promise nothing such a tool worked out: with the four above, and the one on a link that states no `coverage`, 106 of them are said otherwise, naming the kept way where there is one. What `find_tools` and a refused link quote of them says the same. | Those tools are not kept, nor what they worked out. No type, property, value or rule differs. | "`describe_schema` gives the schema's own descriptions, of which 72" |
+| The schema's descriptions name no tool that is not here, and promise nothing such a tool worked out: with the four above, and the one on a link that states no `coverage`, 71 of them are said otherwise, naming the kept way where there is one. What `find_tools` and a refused link quote of them says the same. | Those tools are not kept, nor what they worked out. No type, property, value or rule differs. | "`describe_schema` gives the schema's own descriptions, many of which" |
 
 ### Skills and the text a session opens with
 
 | Here | Why | Row of section 8 |
 |---|---|---|
-| `get_skill` serves 16 skills of reflow2's 36, with texts edited to match the 74 tools. The refusal of another name lists the 16. | Each text was read by the owner before it was served. | "`get_skill` serves 36 skills" |
-| A finding's `steps` may name only those skills and the 74 tools. | A lesson is given where its step is read. | "A finding's `steps` must" |
+| `get_skill` serves 16 skills of reflow2's 36, with texts edited to match the 75 tools. The refusal of another name lists the 16. | Each text was read by the owner before it was served. | "`get_skill` serves 36 skills" |
+| A finding's `steps` may name only those skills and the 75 tools. | A lesson is given where its step is read. | "A finding's `steps` must" |
 | `get_instructions` has no section on reaching reflow2 through a terminal command. | That way in is reflow2's own. | "`get_instructions` lists a section" |
 | The text a new connection is given does not speak of a reminder at the end of a session, and lists the skills served here. | flo2-core installs no such reminder. | "The text a new" |
 | A reply has one shape for every client. reflow2 shapes it by the client's name. | Fewer ways for one answer to look. | "The reply's text is" |

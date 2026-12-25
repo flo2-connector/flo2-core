@@ -4,8 +4,8 @@
 //! `captured/reasoning/` holds 133 designs that hold lines of reasoning, each as reflow2 exported it, with what its program
 //! answered. Here each is imported and every tool of them that flo2-core serves is asked again through its own handler:
 //! `get_node` of each record something is worked out of, `propagate_from` from each premise, and `loop_status`,
-//! `detect_gaps`, `graph_report` and `closure_report` of the whole design. (`detect_defects` is not one of the 74; what it
-//! says of the reasoning is held in `checks`, and `reasoning_report` is not served yet.) The replies must be reflow2's as
+//! `detect_gaps`, `graph_report`, `closure_report` and `reasoning_report` of the whole design, the last from each decision
+//! held open too. (`detect_defects` is not one of the 75; what it says of the reasoning is held in `checks`.) The replies must be reflow2's as
 //! `shared/as_here.rs` says them here, field for field, but for what [`DIFFER`] names.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -158,13 +158,14 @@ fn counts_that_are_off(export: &Value, says: &BTreeMap<String, Value>) -> Vec<St
 }
 
 /// How many replies of each tool are compared.
-const COMPARED: [(&str, usize); 6] = [
+const COMPARED: [(&str, usize); 7] = [
     ("closure_report", 133),
     ("detect_gaps", 133),
     ("get_node", 1936),
     ("graph_report", 133),
     ("loop_status", 133),
     ("propagate_from", 556),
+    ("reasoning_report", 138),
 ];
 
 /// The replies that differ from reflow2's, by design, tool and what it was asked of, under why. Each must differ. What the
@@ -183,6 +184,7 @@ const DIFFER: [(&str, &[&str]); 4] = [
             "a_circle_of_delivery | loop_status -",
             "a_circle_of_delivery | propagate_from req:mended",
             "a_circle_of_delivery | propagate_from req:the-whole",
+            "a_circle_of_delivery | reasoning_report -",
             "a_circle_of_intent | graph_report -",
             "delivery | closure_report -",
             "delivery | detect_gaps -",
@@ -201,6 +203,7 @@ const DIFFER: [(&str, &[&str]); 4] = [
             "delivery | propagate_from req:cold-planned",
             "delivery | propagate_from req:cold-twice",
             "delivery | propagate_from req:cold-unsaid",
+            "delivery | reasoning_report -",
             "intent_and_delivery | closure_report -",
             "intent_and_delivery | get_node dec:pay-for-delivered",
             "intent_and_delivery | get_node inf:delivered-delivered",
@@ -216,11 +219,14 @@ const DIFFER: [(&str, &[&str]); 4] = [
         &[
             "capabilities_and_interfaces_as_intent | detect_gaps -",
             "failed_routes | graph_report -",
+            "failed_routes | reasoning_report -",
             "reasons_to_exist | detect_gaps -",
             "reasons_to_exist | graph_report -",
             "reasons_to_exist | propagate_from req:rain-is-coming",
+            "reasons_to_exist | reasoning_report -",
             "statuses_and_support | detect_gaps -",
             "statuses_and_support | graph_report -",
+            "statuses_and_support | reasoning_report -",
             "withdrawn_and_replaced | detect_gaps -",
             "withdrawn_and_replaced | get_node inf:above-withdrawn",
             "withdrawn_and_replaced | get_node req:the-ladder-reaches-withdrawn",
@@ -228,6 +234,7 @@ const DIFFER: [(&str, &[&str]); 4] = [
             "withdrawn_and_replaced | graph_report -",
             "withdrawn_and_replaced | loop_status -",
             "withdrawn_and_replaced | propagate_from req:the-second-measure",
+            "withdrawn_and_replaced | reasoning_report -",
         ],
     ),
     (
@@ -236,6 +243,7 @@ const DIFFER: [(&str, &[&str]); 4] = [
             "capabilities_and_interfaces_as_intent | graph_report -",
             "intent_and_delivery | detect_gaps -",
             "intent_and_delivery | loop_status -",
+            "intent_and_delivery | reasoning_report -",
         ],
     ),
     (
@@ -294,6 +302,40 @@ fn covered_in_full(export: &Value) -> Value {
     export
 }
 
+/// A premise's reason of at most 100 characters stands whole in its row. Three of reflow2's are longer only by a run of
+/// spaces, which is one space here, so each stands in its row and not among the page's `premise_whys`.
+fn each_short_reason_in_its_row(report: &mut Value) {
+    let Some(whys) = report
+        .get_mut("premise_whys")
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    let is_short = |why: &Value| why.as_str().unwrap().chars().count() <= 100;
+    let short: BTreeMap<String, Value> = whys
+        .iter()
+        .filter(|(_, why)| is_short(why))
+        .map(|(id, why)| (id.clone(), why.clone()))
+        .collect();
+    whys.retain(|id, _| !short.contains_key(id));
+    if whys.is_empty() {
+        let report = report.as_object_mut().unwrap();
+        report.remove("premise_whys");
+        report.remove("premise_whys_note");
+    }
+    let claims = report["claims"].as_array_mut().unwrap().iter_mut();
+    let steps = claims.filter_map(|c| c.get_mut("support")?.as_array_mut());
+    let premises = steps
+        .flatten()
+        .filter_map(|s| s["premises"].as_array_mut())
+        .flatten();
+    for premise in premises {
+        if let Some(why) = short.get(premise["id"].as_str().unwrap()) {
+            premise["why"] = why.clone();
+        }
+    }
+}
+
 /// What a tool answers here to a captured call, and what reflow2 answered as it is said here: a record's worked-out fields,
 /// or the reply whole but for what the captures leave out, which is of the call and not of the design.
 fn both(open: &Assembled, tool: &str, answer: &Value) -> (Value, Value) {
@@ -315,6 +357,9 @@ fn both(open: &Assembled, tool: &str, answer: &Value) -> (Value, Value) {
     }
     if tool == "loop_status" {
         a_step_is_said_by_its_rule(&ours, &mut theirs);
+    }
+    if tool == "reasoning_report" {
+        each_short_reason_in_its_row(&mut theirs);
     }
     // The size of a reply some of whose words are said otherwise.
     for reply in [&mut ours, &mut theirs] {
@@ -340,12 +385,13 @@ fn every_reply_that_reads_the_reasoning_is_reflow2s() {
         let mut says: BTreeMap<String, Value> = BTreeMap::new();
         for answer in design["answers"].as_array().unwrap() {
             let tool = answer["tool"].as_str().unwrap();
-            if ["reasoning_report", "detect_defects"].contains(&tool) {
+            if tool == "detect_defects" {
                 continue;
             }
             *compared.entry(tool.into()).or_default() += 1;
             let asked = answer["args"]["id"].as_str();
             let asked = asked
+                .or(answer["args"]["claim"].as_str())
                 .or(answer["args"]["seed_ids"][0].as_str())
                 .unwrap_or("-");
             let at = format!("{name} | {tool} {asked}");

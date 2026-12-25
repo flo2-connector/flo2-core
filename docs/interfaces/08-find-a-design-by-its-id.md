@@ -333,7 +333,7 @@ up from its end.
 8. **Some tools never leave the hub's own design unless the call names a member**: the ones about the server itself
    (`get_instructions`, `get_skill`, `find_tools`, `describe_schema`), import and export (`import_graph`,
    `export_graph`), releases (`add_release`, `release_includes_all`), claims and seats (`claim_region`,
-   `release_claim`, `mint_seat`), and `send_to_design` and `receive_from_design`. They are the 13 of the 74 that
+   `release_claim`, `mint_seat`), and `send_to_design` and `receive_from_design`. They are the 13 of the 75 that
    reflow2 0.105.0 keeps on the hub, and each tool's entry says so (interface 7). A member the call names, by
    `member` or by a mark, is where any tool runs, these too. Until 2026-12-22 this rule said import never leaves the
    hub, and reflow2's does when it is aimed: an import into a member is a write there, under the member's own rules
@@ -551,9 +551,9 @@ Built with a change's spread on 2026-12-22 (build 8, step 4), in `crates/host/te
 
 Built with a premise another design holds on 2026-12-25, in `crates/host/tests/reflow2_premises_elsewhere.rs`:
 
-- 161 calls that reflow2 0.105.0 answered on five made-up designs, over HTTP behind a stand-in for the gateway, with no
-  gateway and on a person's own machine, are answered alike through the call path and over the protocol, but for two
-  reports that count what is marked dropped;
+- 175 calls that reflow2 0.105.0 answered on five made-up designs, over HTTP behind a stand-in for the gateway, with
+  no gateway and on a person's own machine, are answered alike through the call path and over the protocol, but for
+  two reports that count what is marked dropped;
 - a design whose reasoning rests on no other is the only one found for a call on it; one whose reasoning does has each
   design it rests on found once; and one design is held at a time
   (`a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call`);

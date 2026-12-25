@@ -71,7 +71,7 @@ section 3). Decided on 2026-12-04.
 1. **`skills` uses no other module and reads no design.** Its answers are the same for every design and every
    caller (the module list).
 2. **The texts are fixed when the program is built**, as the tool list is (interface 10, section 8).
-3. **No served text names a tool that is not listed.** Each text is edited to name only the 74, or the sentence
+3. **No served text names a tool that is not listed.** Each text is edited to name only the 75, or the sentence
    is removed (interface 10, sections 8 and 10). The build checks it: a backquoted tool name in any text that is
    not a served tool fails the build (decided on 2026-12-05, [detailed design 10](../detailed-design/10-skills.md), choice S2).
    The 30 names `draw_edges` takes as items (`satisfies`, `deploy_to` and the rest) pass, because a text names an
@@ -100,7 +100,7 @@ section 3). Decided on 2026-12-04.
 
 | In reflow2 | Here | Where it is said |
 |---|---|---|
-| The skill texts name tools from all 200 | each is edited to name only the 74 | interface 10, section 8 |
+| The skill texts name tools from all 200 | each is edited to name only the 75 | interface 10, section 8 |
 | The texts call the program reflow2 | each says flo2-core where it means the program the reader is talking to (2026-12-23); a section whose heading names the program is still given by reflow2's name for it | interface 10, section 8; [the skill text changes](../skill-text-changes.md), section 7 |
 | More skills are served | sixteen are kept: fourteen on 2026-12-05, and where-does-it-go and build-gate on 2026-12-18; the three proof and argument skills are among those left out | the module list; [the reasoning rules](../reasoning-rules.md), section 1; section 6 below |
 | onboarding is served as `onboarding`, and answered as `/where-does-it-go` | served as where-does-it-go and answered as `onboarding` too; the five tools its text names that are not kept are replaced by kept ones, and a walk of a new function from its requirement to its check is added | [the skill text changes](../skill-text-changes.md), section 6 |
@@ -198,7 +198,7 @@ Decided on 2026-12-18, on the owner's word for build 6 of 8:
 Found in step 2 of build 6, when the texts were built:
 
 - **Three texts name two of the four tools still to come**, as reflow2 has them: hub and root-cause name
-  `upstream_status`, and hub and adopt `external_dependency`, both served in build 8. The build check reads the 74
+  `upstream_status`, and hub and adopt `external_dependency`, both served in build 8. The build check reads the 75
   kept tools, since `skills` cannot see which are served; that a text names only what is served, or a kept tool by
   name with the step that serves it, is held by `crates/tools/tests/names_only_served.rs`. Whether those sentences
   stay as reflow2 has them until build 8 is put to the owner, with that recommendation
@@ -218,8 +218,8 @@ For step 4.
   of 2026-12-05 and the two texts of section 6 of [the skill text changes](../skill-text-changes.md), which the
   owner read on 2026-12-18 (rule 7); and each text equals reflow2 0.105.0's apart from the edits named for it there
   (compared by program, `crates/skills/tests/the_documented_changes.rs`, from step 2 of build 6).
-- No skill text, and not the opening instructions, names a tool outside the 74, apart from the 30 names `draw_edges` takes
-  as items (by program).
+- No skill text, and not the opening instructions, names a tool outside the 75, apart from the 30 names
+  `draw_edges` takes as items (by program).
 - `get_skill` on a design that holds a lesson for that skill returns the text and the lesson; on one that holds
   none, the text alone.
 - The sources of `skills` name no other module (read from the crate).

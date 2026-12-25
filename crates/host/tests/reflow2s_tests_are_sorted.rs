@@ -15,7 +15,7 @@ mod captures;
 const LIST: &str = include_str!("reflow2-0.105.0/server-tests.tsv");
 
 /// The tests sorted, and how many of each kind, as docs/checks.md gives them.
-const SORTED: [(&str, usize); 3] = [("covered", 688), ("difference", 372), ("not covered", 2)];
+const SORTED: [(&str, usize); 3] = [("covered", 708), ("difference", 353), ("not covered", 2)];
 
 /// A line of the list.
 struct Line<'a> {
@@ -83,7 +83,7 @@ fn every_test_is_named_once_and_counted_by_kind() {
         *kinds.entry(line.how).or_default() += 1;
     }
     assert_eq!(kinds, BTreeMap::from(SORTED));
-    assert_eq!(named.len(), 1062);
+    assert_eq!(named.len(), 1063);
 }
 
 #[test]

@@ -195,6 +195,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "plan_epoch",
             "propagate_from",
             "realizes",
+            "reasoning_report",
             "receive_from_design",
             "reconcile_artifacts",
             "reconcile_verification",

@@ -23,7 +23,7 @@ _FUNCTION = re.compile(r"^[ \t]*(?:pub(?:\([^)]*\))? )?(?:async )?(?:const )?fn 
 
 
 def kept_tools():
-    """The 74 tools flo2-core keeps."""
+    """The 75 tools flo2-core keeps."""
     listed = json.loads((REPOSITORY / "crates/tools/list.json").read_text())
     return {tool["name"] for tool in listed["tools"]}
 

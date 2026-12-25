@@ -110,6 +110,9 @@ pub(super) fn served(lines: &[Condition]) -> Vec<LineConditions> {
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub(crate) struct PremiseReading {
     pub id: String,
+    /// Its name; put here by the report on a whole line of reasoning alone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Its type; none when no single record holds the id.
     pub node_type: Option<String>,
     pub truth: Truth,

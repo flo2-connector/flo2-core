@@ -10,14 +10,12 @@
 //! words but where [`super::words`] says otherwise.
 
 use super::reading::RulingReading;
-use super::words::ours;
 
 /// How many ids each list names; the counts are whole.
 pub(crate) const LIST_CAP: usize = 20;
 
 /// What the debt means, carried with it.
-const NOTE: &str = concat!(
-    "What the reasoning still owes. An UNCONFIRMED step is one no person or checker has confirmed \
+const NOTE: &str = "What the reasoning still owes. An UNCONFIRMED step is one no person or checker has confirmed \
      (`confirmed_how`); an UNCITED premise is one the reasoning rests on that cites no source and is not marked taken as \
      given; a claim SHOWN BUT NOT PROVEN holds through steps not all of which are confirmed. And where the reasoning is \
      NOT AS STATED: an ASSUMPTION NO STEP DISCHARGES (what rests on it holds only under it), a GENERALIZATION over a \
@@ -27,10 +25,8 @@ const NOTE: &str = concat!(
      An UNVERIFIED CITATION is a result cited from elsewhere that no pinned source documents: what rests on it reads \
      conditional until its source is checked. And what has LOST ITS REASON NOW: a REQUIREMENT whose reason to exist reads \
      lost or stands on its Decision's acceptance alone, an ACCEPTED DECISION no line of whose chain holds, and a STALE \
-     CHECK whose conditions no longer hold. Confirming a step is the owner's word, never an agent's. ",
-    ours!(reads),
-    " each one in full."
-);
+     CHECK whose conditions no longer hold. Confirming a step is the owner's word, never an agent's. \
+     reasoning_report reads each one in full.";
 
 fn is_zero(n: &usize) -> bool {
     *n == 0
@@ -239,11 +235,9 @@ impl ReasoningDebt {
         }
         if self.confirmation_owed() {
             next.push(format!(
-                concat!(
-                    "THE REASONING OWES: {} unconfirmed step(s) of {}, {} uncited premise(s), {} claim(s) shown but not \
+                "THE REASONING OWES: {} unconfirmed step(s) of {}, {} uncited premise(s), {} claim(s) shown but not \
                  proven, {} unverified citation(s). Not counted against `clean` — confirming a step is the owner's \
-                 word — but say it when reporting status; ", ours!(reads), " each one."
-                ),
+                 word — but say it when reporting status; reasoning_report reads each one.",
                 self.unconfirmed_steps,
                 self.steps,
                 self.uncited_premises,
@@ -253,12 +247,10 @@ impl ReasoningDebt {
         }
         if self.not_as_stated() {
             next.push(format!(
-                concat!(
-                    "THE REASONING IS NOT AS STATED: {} assumption(s) never discharged, {} generalization(s) that do not \
+                "THE REASONING IS NOT AS STATED: {} assumption(s) never discharged, {} generalization(s) that do not \
                  hold (a variable something beneath fixes, or an assumption still open names), {} stated \
                  independence(s) the lines do not bear out, {} case split(s) nothing declares exhaustive, {} \
-                 inconsistenc(ies). Each is a `reasoning_not_as_stated` gap; ", ours!(reads), " them."
-                ),
+                 inconsistenc(ies). Each is a `reasoning_not_as_stated` gap; reasoning_report reads them.",
                 self.undischarged_assumptions,
                 self.generalizations_not_holding,
                 self.independence_not_borne_out,
@@ -268,11 +260,9 @@ impl ReasoningDebt {
         }
         if self.reasons_lost_now() {
             next.push(format!(
-                concat!(
-                    "WHAT HAS LOST ITS REASON NOW: {} requirement(s) whose reason to exist is lost or stands on its \
+                "WHAT HAS LOST ITS REASON NOW: {} requirement(s) whose reason to exist is lost or stands on its \
                  Decision's acceptance alone ({}), {} accepted decision(s) no line of whose chain holds ({}), {} stale \
-                 check(s) whose conditions no longer hold ({}). ", ours!(reads), " each one."
-                ),
+                 check(s) whose conditions no longer hold ({}). reasoning_report reads each one.",
                 self.reasons_lost,
                 self.reason_lost_ids.join(", "),
                 self.decisions_without_a_holding_chain,
@@ -283,11 +273,9 @@ impl ReasoningDebt {
         }
         if self.awaiting_the_owners_word > 0 {
             next.push(format!(
-                concat!(
-                    "WHAT AWAITS THE OWNER'S WORD: {} requirement(s), capabilit(ies) or interface(s) a \
+                "WHAT AWAITS THE OWNER'S WORD: {} requirement(s), capabilit(ies) or interface(s) a \
                  design choice rests on as its owner's intent, which nobody has accepted ({}). What \
-                 rests on them does not hold until the owner accepts them; ", ours!(reads), " each choice."
-                ),
+                 rests on them does not hold until the owner accepts them; reasoning_report reads each choice.",
                 self.awaiting_the_owners_word,
                 self.awaiting_the_owners_word_ids.join(", ")
             ));

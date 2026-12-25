@@ -632,8 +632,8 @@ impl AsHere {
         said = each_named(
             &said,
             " and draw `documents` from it to `",
-            "`; until then reasoning_report lists it as uncited.",
-            &|id| format!(" and draw DOCUMENTS from it to `{id}` with `create_edge`."),
+            "`; until then",
+            &|id| format!(" and draw DOCUMENTS from it to `{id}` with `create_edge`; until then"),
         );
         said = each_named(
             &said,
@@ -727,7 +727,7 @@ impl AsHere {
     }
 
     /// The list of what a tool takes, in the refusal of an argument it does not, with what flo2-core adds to that tool
-    /// at its place.
+    /// at its place, and without the one argument of reflow2's not taken, `reasoning_report`'s `map`.
     fn what_a_tool_takes(&self, words: &str) -> String {
         const LISTS: &str = " is not a parameter of this tool; it takes ";
         const REFUSED: &str = "` was refused before it ran";
@@ -744,6 +744,9 @@ impl AsHere {
             rest = left;
             if all.is_empty() {
                 continue;
+            }
+            if tool.as_deref() == Some("reasoning_report") {
+                all.retain(|name| *name != "map");
             }
             for added in tool
                 .and_then(|tool| self.adds.get(&tool))
@@ -884,7 +887,7 @@ impl AsHere {
         if tool != "loop_status" {
             return;
         }
-        const ELSEWHERE: [&str; 3] = ["confirmation_ledger", "reasoning_report", "detect_defects"];
+        const ELSEWHERE: [&str; 2] = ["confirmation_ledger", "detect_defects"];
         for section in rows_mut(reply, "not_computed") {
             if ELSEWHERE.contains(&section["call"].as_str().unwrap_or_default()) {
                 section["call"] = json!(ITS_OWN_CALL);
@@ -1633,6 +1636,10 @@ impl AsHere {
                         .into_iter()
                         .flatten();
                     takes.extend(adds.filter(|a| *a != "working_on").cloned());
+                    if *name == "reasoning_report" {
+                        // The one argument of reflow2's not taken: the map of a proof search.
+                        takes.remove("map");
+                    }
                     let here: BTreeSet<String> = names(&ours["parameters"]).into_iter().collect();
                     if here != takes {
                         found.push(format!("{name} takes: here {here:?}, reflow2 {takes:?}"));

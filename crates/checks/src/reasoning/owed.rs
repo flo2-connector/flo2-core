@@ -258,15 +258,7 @@ impl Reasoning<'_> {
         &self,
         steps: &Steps,
     ) -> Result<(BTreeSet<String>, BTreeSet<String>), ChecksError> {
-        let mut mirrors = BTreeSet::new();
-        for premise in steps.premises() {
-            let withdrawn_there = self
-                .held(premise)?
-                .is_some_and(|r| says::withdrawn_at_surface(&r.properties).is_some());
-            if withdrawn_there && !self.counts_nowhere(premise)? {
-                mirrors.insert(premise.clone());
-            }
-        }
+        let mut mirrors = self.withdrawn_at_their_source()?.clone();
         if mirrors.is_empty() {
             return Ok(Default::default());
         }

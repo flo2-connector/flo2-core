@@ -58,7 +58,7 @@ pub(super) type Unsupported = BTreeMap<String, &'static str>;
 
 impl Reasoning<'_> {
     /// Whether the record is wanted by nobody: withdrawn, or a requirement marked dropped, which reads as one.
-    pub(super) fn counts_nowhere(&self, id: &str) -> Result<bool, ChecksError> {
+    pub(crate) fn counts_nowhere(&self, id: &str) -> Result<bool, ChecksError> {
         Ok(self.is_withdrawn(id)?
             || self
                 .held(id)?

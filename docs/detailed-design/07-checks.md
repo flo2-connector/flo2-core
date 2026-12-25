@@ -19,15 +19,15 @@ reflow2 0.105.0's source, read for this document: the handlers of the twelve too
 
 **Changed on 2026-12-14.** The owner moved `reconcile_artifacts` to a new module, `reconcile`, before it was built
 ([detailed design 14](14-reconcile.md)), and added `choices_in_doubt` and `repair_report` to this module's tools,
-which are thirteen. Sections 1 to 3 below are changed for it. The two added reports were built on 2026-12-15
-(build 5 step 15; section 3, "As built").
+which became thirteen; `reasoning_report` is the fourteenth since 2026-12-25. Sections 1 to 3 below are changed for
+it. The two added reports were built on 2026-12-15 (build 5 step 15; section 3, "As built").
 
 ## 1. What `checks` is for
 
-The reports that read a whole design, for thirteen tools: `detect_gaps`, `loop_status`, `what_next`,
-`graph_report`, `propagate_from`, `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`,
-`acknowledge_gaps`, `gap_to_prompt`, `choices_in_doubt` and `repair_report`. A check reads one view and returns findings; a
-report is a named set of checks, or a unit of its own.
+The reports that read a whole design, for fourteen tools: `detect_gaps`, `loop_status`, `what_next`, `graph_report`,
+`propagate_from`, `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `acknowledge_gaps`,
+`gap_to_prompt`, `choices_in_doubt`, `repair_report` and `reasoning_report`. A check reads one view and returns
+findings; a report is a named set of checks, or a unit of its own.
 
 It provides interface 6. It uses `graph` (a read view), `views` (derived results), `schema` and `kinds` (what a
 kind says about one of its records, and the three writes of section 3).
@@ -49,7 +49,7 @@ One crate, `checks`.
 | `shared.rs` | the shared results of one run (section 3) | `detect.rs` `population`, `breaches_not_closed`; the memo of `graph.rs` |
 | `gaps/` | one unit for each of the 51 gap checks (choice C1), in reflow2's order; the three on a line of reasoning are in one file, `lines_of_reasoning.rs`; `delivery.rs` and `deliveries.rs` say whether a requirement is delivered | the 51 detecting functions of `detect.rs` and the helpers they call |
 | `defects/` | the defect checks, each a unit (`DefectCheck`) whose finding carries the defect's fields (decided 2026-12-02), their run (`run_defects`) and which are open | `heal.rs`, and `narrowing.rs`'s recheck of stored items |
-| `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` joined in step 15): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
+| `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` joined in step 15, and `reasoning_report` on 2026-12-25): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
 | `reasoning/` | how a claim in a line of reasoning reads (section 3, "How a line of reasoning reads") | `inference.rs`, `inference_memo.rs`, `inference_ruling.rs`, and what they read of `hypothesis.rs`, `kept_record.rs`, `equivalence.rs`, `failed_route.rs` |
 | `communities.rs` | reflow2's Leiden communities, used by the surprising-couplings part of `graph_report` (decided 2026-12-02) | `graphalg/communities.rs`, `surprises.rs` |
 
@@ -69,7 +69,7 @@ flowchart TB
   tools["tools: a report tool's handler"]
   hub["hub: a report on a member"]
   subgraph ck["checks"]
-    reports["reports: thirteen"]
+    reports["reports: fourteen"]
     gaps["gap checks: 48"]
     defects["defect checks"]
     shared["shared results of one run"]
@@ -2126,7 +2126,26 @@ read of every step. A table's lock is never held while anything is worked out. T
 is read with records counted as lost, are kept by the one asker. A design whose count of steps is zero is asked for
 none.
 
-**Not here yet**, and no stand-in answers for it: `reasoning_report` and `add_inference`.
+**Reading a whole line back** (2026-12-25), which `reasoning_report` answers with (`reports/reasoning_report.rs`).
+The report judges nothing: every verdict in it is asked of this unit, in the same words `get_node` has, and a test
+sets each claim of the captured designs beside its own record and beside every step that takes it up. What is worked
+out here for it alone, in files of `reasoning/`:
+
+| File | What it gives |
+|---|---|
+| `read_back.rs` | which claims are read, and in what order: from every claim nothing else of the reasoning rests on, or from the claim named, breadth first, 500 at most, and by id what was not read |
+| `claim.rs` | one claim whole: its reading, its words, the steps that conclude it, what it argues for, its equivalents, its sources, what stands against it |
+| `routes.rs` | the failed routes toward the claims read |
+| `prediction_order.rs` | whether a prediction was written before its result, by the times this program recorded and never by a date somebody typed |
+| `assumptions.rs` | what is assumed, where, and what discharges it |
+
+What an accepted decision has withdrawn begins no line, is in no list of what is owed and is no failed route, by the
+rule above; a step that rests on it still names it. The report is worked out whole, and `tools` cuts it to a page
+and a size (`on_checks/reasoning_report.rs`): whole claims, the lists of the whole held to what is left, a claim
+larger than the size as its head and its parts, each reason said once.
+
+**Not here yet**, and no stand-in answers for it: `add_inference`. The map of a proof search is not carried (the
+owner's word).
 
 **A premise another design holds** (2026-12-25). It reads as it reads there, by a reading the call was handed beside its
 view (`far.rs` of the crate; [detailed design 9](09-hub.md), "A premise another design holds"): it holds, fails or is
