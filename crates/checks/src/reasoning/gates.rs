@@ -48,6 +48,7 @@ impl Evaluation<'_, '_> {
             // A supposition holds inside the argument, and is carried until a step discharges it.
             Some(by) if self.of.is_supposition(by)? => {
                 work.beside.push(vec![Condition::assuming(by)]);
+                self.holds_under(&[Condition::assuming(by)]);
                 (
                     Some(Truth::Holds),
                     format!(
