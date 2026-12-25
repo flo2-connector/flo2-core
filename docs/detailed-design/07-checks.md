@@ -50,6 +50,7 @@ One crate, `checks`.
 | `gaps/` | one unit for each of the 48 gap checks that come over (choice C1), in reflow2's order | the 51 detecting functions of `detect.rs` and the helpers they call |
 | `defects/` | the defect checks, each a unit (`DefectCheck`) whose finding carries the defect's fields (decided 2026-12-02), their run (`run_defects`) and which are open | `heal.rs`, and `narrowing.rs`'s recheck of stored items |
 | `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` joined in step 15): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
+| `reasoning/` | how a claim in a line of reasoning reads, asked by nothing yet (section 3, "How a line of reasoning reads") | `inference.rs`, `inference_memo.rs`, `inference_ruling.rs`, and what they read of `hypothesis.rs`, `kept_record.rs`, `equivalence.rs`, `failed_route.rs` |
 | `communities.rs` | reflow2's Leiden communities, used by the surprising-couplings part of `graph_report` (decided 2026-12-02) | `graphalg/communities.rs`, `surprises.rs` |
 
 The public types:
@@ -1994,6 +1995,101 @@ withdraws a module, a deferral or an acknowledgement.
 and, for the difference read in the recorded replies as they are, that it can still fail.
 `crates/host/tests/the_acceptance_pass.rs`: every recorded report of reflow2's asked again with each silent link
 said to cover all, which must be reflow2's answer in every field.
+
+### How a line of reasoning reads
+
+`reasoning/` works out what a claim comes to from what lies beneath it (2026-12-24, the first of nine steps that
+bring reflow2's evaluator over). A step, an Inference, takes records as premises and concludes one by a rule: all,
+any, k of n, or an immediate grasp. A claim holds, fails, or is unknown, and unknown always says why. A claim that
+loses its support is unsupported, which is unknown and never false; only what holds against a claim refutes it.
+
+**Nothing asks it yet.** No report, gap, defect or reply reads it, so none changed. The test
+`nothing_outside_the_unit_asks_it_yet` reads the source of `checks` and holds the list of files outside the unit
+that name it, which is empty; each later step adds its own line. Until then one `allow(dead_code)`, on the unit in
+`lib.rs`, says so.
+
+**What it is handed.** `Reasoning::of` takes a view, the results kept with the view where there are any, and a trait
+of the unit's own, `Outside`, for what is known outside the reasoning: whether a record was withdrawn, what delivers
+a requirement, whether a function is built and checked, how a budget reads, whether a finding was acknowledged.
+`TheDesign` answers it by the readings every report asks (`Deliveries`, `Stands`, the budget). A test hands in a
+table.
+
+**What it answers.** What a claim reads, and with some records counted as lost; what a premise reads in a step, by
+its owner's intent or by delivery; what a step yields, with its lines, its cases, its generalization, the
+independence it states, whether it only restates its conclusion, and the periods it was held for; what a claim's
+chain yields beside its owner's word; what stands against a claim or a step; how a check stands to the claims it was
+run against; and how a requirement stands with the steps that conclude it read too.
+
+| File | Holds | Drawn from reflow2 0.105.0 |
+|---|---|---|
+| `mod.rs` | what the unit answers | the public asks of `inference.rs` |
+| `rules.rs` | the three values, the rules over them, what a premise is read as, the bound of 64 levels | `inference.rs` `Truth`, `combine`, `ReadsAs` |
+| `lines.rs` | what a claim holds under, line by line: at most 32 lines, 256 combinations | `inference.rs` `Condition`, `minimal_lines`, `cross_lines`, `k_of_n_lines` |
+| `reading.rs` | what each reading says, and when a field is left out | `inference.rs`, `inference_ruling.rs`, the served structs |
+| `says.rs` | what a record's properties say of its part in an argument | `inference.rs`, its property helpers |
+| `outside.rs` | the trait for what is known outside, and the design's own answers | methods of reflow2's one graph type |
+| `links.rs` | the structure read off the links, with no truth asked | `inference.rs`, `inference_ruling.rs` |
+| `memo.rs` | what is kept, and when it answers again | `inference_memo.rs` |
+| `truth.rs`, `own.rs` | a claim: what stands against it over its own reading; its own reading by type | `inference.rs` `node_reading`, `own_truth`, `concluded_by_steps`, `falsum_*`; `failed_route.rs` |
+| `intent.rs` | a requirement, a function or an interface as its owner's intent | `inference.rs` `intent_truth` |
+| `sources.rs`, `checks.rs` | cited results and evidence; checks, their kept records, conditions and statistical tests | `inference.rs`; `reasoning.rs` `cited_sources`; `kept_record.rs`; `hypothesis.rs` |
+| `step.rs`, `gates.rs` | a step: its rule, its lines, the objections to it; its cases, its rule's record, its generalization | `inference.rs` `step_reading`, `generalization_reading` |
+| `independence.rs`, `circular.rs`, `periods.rs` | what is read of the step asked for alone | `inference.rs`; `equivalence.rs` |
+| `objections.rs`, `rulings.rs` | objections, replies that concede, and the owner's rulings on results | `inference.rs`; `inference_ruling.rs` |
+
+**The two differences.** A requirement that a step rests on as delivered reads by this module's own rule ("What a
+link covers"): one delivered in part, or not said to be delivered, is unknown and names what it waits on, where
+reflow2 reads it as delivered. And what an accepted decision has withdrawn counts nowhere: a step concludes, takes
+up and discharges nothing, and an objection, a conceding reply or a ruling is neither counted nor listed, where
+reflow2 reads the step as one that fails and lists the objection as answered. A withdrawn premise still fails its
+step, as in reflow2: what rested on it has lost it. Everything else reads as reflow2 reads it, in its words, but
+where they call the program by its name.
+
+**The seam with delivery.** The two ask each other: a claim may be a requirement, and a requirement may be delivered
+by a step that concludes it. `Deliveries::standing_with` takes whoever reads the steps (`AsksSteps`): first the
+requirement's own functions; then, when a step that stands concludes it, the steps that hold outright, and never its
+pieces; else its pieces, each asked of the evaluator. Without an evaluator `Deliveries::standing` answers as it did,
+by the same functions, and every present caller asks it that way. What is worked out with the steps is kept by the
+evaluator and never among `Deliveries`' own tables, so the two answers cannot be taken for each other. One count of
+levels runs through both.
+
+**Circles.** A claim met again while it is being read has no verdict, a step met again rests on its own conclusion,
+and a requirement met again while its delivery is read delivers nothing. What a claim reads can so depend on what
+was being read when it was asked. Each reading is kept with exactly that: the entries it was cut on and those it
+asked about and found off the stack. It answers again only where both agree, which is when working it out would take
+the same path. At most 16 readings of one record are kept, each for another state of the stack. The cost is held by
+tests that count reads and not time: a fan of 24 layers closed on one claim, which has sixteen million paths through
+it, takes under 1,000 reads, and a design of 56 steps shaped like reflow2's own test of it under 3,000. Where a
+circle closes on several claims at each layer, what a claim reads depends on the whole way it was reached. That
+follows from the rule itself, which is reflow2's, and no memory of readings shortens it: such a question runs until
+its call is stopped, and is then an error and never a value.
+
+**Depth.** A chain is followed for 64 levels, and past them it is unknown and says so: a claim with 63 steps beneath
+it holds, and the next one up does not. A reading is kept with how many levels it needed, and answers only where as
+many are left. One that met the bound answers for the levels it was asked with and no other, for how far beneath it
+the bound was met does not say what it reads one level nearer. reflow2 hands a reading kept at one depth to an ask
+at another, so past the bound its answer can depend on what was asked first; here it cannot.
+
+So in a chain longer than the bound each claim walks its 64 levels again. The walk costs no reads: the evaluator
+keeps each record and each list of links it has read, so that reading every claim of a chain costs nine reads a step
+whatever its length, held by a test on 250 and 2,000 steps. The walks that go down to the ground, what fixes a
+variable a step generalizes over and what a ruling rests on, are made once for a step and once for a ruling.
+
+**What is kept, and for how long.** With the view, by `views::keep`, for its commit: the readings with nothing
+counted as lost, whole questions that met the bound among them, and which records some step discharges, which is one
+read of every step. A table's lock is never held while anything is worked out. The links and records read, and what
+is read with records counted as lost, are kept by the one asker. A design whose count of steps is zero is asked for
+none.
+
+**Not here yet**, and no stand-in answers for it: what a statement or a proof reads as a whole, its foundations,
+what its failed routes rule out, the walk a change makes, what a line of reasoning owes, its findings,
+`reasoning_report`, `add_inference`, and writing a statistical test. A premise that stands for a record of another
+design is unknown and says that no other design is read here.
+
+**Its checks** are in the unit (`reasoning/tests/`), on stand-ins, since nothing outside the crate can name it: each
+kind of premise, objections, replies and rulings, circles asked in every order, a chain past the bound on a thread
+of two megabytes of stack, what was withdrawn, and delivery in part. Those that carry a case of reflow2's library
+tests name it.
 
 ### As built, build 5 of 8
 
