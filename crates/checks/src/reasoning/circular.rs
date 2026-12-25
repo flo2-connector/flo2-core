@@ -2,8 +2,7 @@
 //! any chain of such records, or is the same formula. It is a flag beside the verdict and never in its place.
 //!
 //! Drawn from reflow2 0.105.0's `equivalence.rs` (`equivalence_class`, `circularity_of`, `circular_steps`,
-//! `same_formula_as`), with its
-//! words. Nothing differs.
+//! `same_formula_as`), with its words. Nothing differs.
 
 use std::collections::{BTreeSet, HashMap};
 

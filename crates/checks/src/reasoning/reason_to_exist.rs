@@ -5,9 +5,9 @@
 //! here.
 //!
 //! Drawn from reflow2 0.105.0's `reason_to_exist.rs` (`ReasonToExist`, `GoverningDecision`, `EvidenceRead`,
-//! `REASON_TO_EXIST_NOTE`, `reason_to_exist`, `governing_decision`) and, for
-//! which requirements of a design have lost theirs, `reasoning.rs` (`reasoning_debt_computed`), with their words. Nothing differs but what a claim
-//! reads. A decision that an accepted one has withdrawn is listed, as there: what rested on it has lost its reason.
+//! `REASON_TO_EXIST_NOTE`, `reason_to_exist`, `governing_decision`) and, for which requirements of a design have lost
+//! theirs, `reasoning.rs` (`reasoning_debt_computed`), with their words. Nothing differs but what a claim reads. A decision
+//! that an accepted one has withdrawn is listed, as there: what rested on it has lost its reason.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
