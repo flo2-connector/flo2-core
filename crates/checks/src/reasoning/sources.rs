@@ -11,6 +11,7 @@
 use std::collections::BTreeSet;
 
 use graph::{Record, Value};
+use kinds::verification::hypothesis_test::{EVIDENCE_NOT_PROOF, HypothesisTest};
 use schema::names::{link, record};
 
 use super::lines::Condition;
@@ -19,7 +20,6 @@ use super::reading::Read;
 use super::rules::Truth;
 use super::says;
 use crate::check::ChecksError;
-use crate::gaps::hypothesis::{EVIDENCE_NOT_PROOF, HypothesisTest};
 
 /// What a cited result reads with no pinned source.
 pub(super) const CITED_UNVERIFIED: &str = "cited, unverified: a result from elsewhere that no pinned source documents \

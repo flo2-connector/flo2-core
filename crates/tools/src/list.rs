@@ -581,17 +581,12 @@ pub const OWN_NAME: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// Arguments reflow2 offered that flo2-core does not take, each `(tool, argument)`: left out of the tool's arguments,
-/// so the argument check refuses one as it refuses any argument not offered. `add_verification`'s `hypothesis_block`
-/// is not taken yet (interface 10, section 8).
-pub(crate) const NOT_TAKEN: &[(&str, &str)] = &[("add_verification", "hypothesis_block")];
-
 /// The sentence that ends the description of an argument flo2-core adds, so a client can tell it from reflow2's.
 pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.";
 
 /// Arguments flo2-core adds to a tool reflow2 serves, each `(tool, argument, the argument's published description
 /// as JSON text)`: its type, its items, its allowed values and its words. Each is put among the tool's arguments
-/// when the list is read, after `NOT_TAKEN` and `EDITS`, so `list.json` stays as captured and no edit of reflow2's
+/// when the list is read, after `EDITS`, so `list.json` stays as captured and no edit of reflow2's
 /// words can touch an added description. An addition is optional, so the tool's required arguments are never
 /// touched, and its words end with [`ADDED_MARK`]. The check of a call's arguments, the list a client is served
 /// and `describe_schema` all read the entry made here, so the one row is what makes the argument accepted, checked
@@ -827,14 +822,9 @@ pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec
     }
 }
 
-/// An entry with `NOT_TAKEN` left out, `EDITS` and then `OWN_NAME` made, `ADDED` put in and, on a tool that writes,
-/// `ADDED_ON_EVERY_WRITE` put in, in that order.
+/// An entry with `EDITS` and then `OWN_NAME` made, `ADDED` put in and, on a tool that writes, `ADDED_ON_EVERY_WRITE` put
+/// in, in that order. Every argument reflow2 offered is taken.
 fn edited(mut entry: Entry) -> Entry {
-    for (_, argument) in NOT_TAKEN.iter().filter(|(t, _)| *t == entry.name) {
-        if let Some(Value::Object(properties)) = entry.input_schema.get_mut("properties") {
-            properties.remove(*argument);
-        }
-    }
     let edits: Vec<&(&str, &str, &str)> = EDITS
         .iter()
         .chain(OWN_NAME)
@@ -1042,8 +1032,8 @@ struct ListFile {
     tools: Vec<Entry>,
 }
 
-/// Every one of the 74 entries captured from reflow2 0.105.0, in the order it served them, with `NOT_TAKEN` left
-/// out, `EDITS` and `OWN_NAME` made, `ADDED` put in and, on each tool that writes, `ADDED_ON_EVERY_WRITE` put in.
+/// Every one of the 74 entries captured from reflow2 0.105.0, in the order it served them, with `EDITS` and
+/// `OWN_NAME` made, `ADDED` put in and, on each tool that writes, `ADDED_ON_EVERY_WRITE` put in.
 pub fn captured() -> &'static [Entry] {
     static LIST: OnceLock<Vec<Entry>> = OnceLock::new();
     LIST.get_or_init(|| as_captured().into_iter().map(edited).collect())
@@ -1101,7 +1091,7 @@ mod tests {
         }
         // With the three tables laid over it, an entry's name, title, marks and settling declaration are reflow2's;
         // so is everything about its arguments but the arguments themselves, the required ones included; its
-        // arguments are reflow2's without those not taken and with exactly those added; and where no edit is made,
+        // arguments are reflow2's with exactly those added; and where no edit is made,
         // its description and each argument reflow2 offers are reflow2's.
         for (before, after) in reflow2s.iter().zip(captured()) {
             let tool = before.name.as_str();
@@ -1128,10 +1118,7 @@ mod tests {
                     .cloned()
                     .unwrap_or_default()
             };
-            let mut expected = arguments(before);
-            for (_, argument) in NOT_TAKEN.iter().filter(|(t, _)| *t == tool) {
-                expected.remove(*argument);
-            }
+            let expected = arguments(before);
             let mut ours = arguments(after);
             for (_, argument, _) in ADDED.iter().filter(|(t, _, _)| *t == tool) {
                 assert!(
@@ -1363,35 +1350,6 @@ mod tests {
             let description: Value = serde_json::from_str(description).unwrap();
             let words = description["description"].as_str().unwrap().chars().count();
             assert!(words <= 170, "{words} characters, and 170 is the most");
-        }
-    }
-
-    #[test]
-    fn an_argument_not_taken_is_left_out_and_every_other_kept() {
-        let reflow2s = as_captured();
-        for (tool, argument) in NOT_TAKEN {
-            let before = reflow2s.iter().find(|e| e.name == *tool).unwrap();
-            let after = captured_entry(tool).unwrap();
-            let names = |e: &Entry| -> Vec<String> {
-                e.input_schema["properties"]
-                    .as_object()
-                    .unwrap()
-                    .keys()
-                    .cloned()
-                    .collect()
-            };
-            let mut expected = names(before);
-            assert!(
-                expected.contains(&argument.to_string()),
-                "{tool} offered {argument}"
-            );
-            expected.retain(|n| n != argument);
-            // What flo2-core adds, to this tool and to every tool that writes, is laid over the same entry, and is no
-            // argument of reflow2's: it is set aside here and held by its own tests.
-            let mut kept = names(after);
-            kept.retain(|n| !ADDED_ON_EVERY_WRITE.iter().any(|(added, _)| added == n));
-            kept.retain(|n| !ADDED.iter().any(|(of, added, _)| of == tool && added == n));
-            assert_eq!(kept, expected, "{tool}");
         }
     }
 

@@ -13,6 +13,7 @@
 use std::collections::{BTreeSet, VecDeque};
 use std::rc::Rc;
 
+use kinds::verification::hypothesis_test::HypothesisTest;
 use schema::names::{link, record};
 
 use super::links::{Reasoning, WALK_CAP};
@@ -22,7 +23,6 @@ use super::rules::Truth;
 use super::says::{self, text};
 use super::truth::Evaluation;
 use crate::check::ChecksError;
-use crate::gaps::hypothesis::is_a_test;
 
 /// Whether a ruling is in force, and why not.
 pub(super) enum Ruled {
@@ -104,7 +104,7 @@ impl Reasoning<'_> {
     pub(super) fn is_result(&self, id: &str) -> Result<bool, ChecksError> {
         Ok(self.held(id)?.is_some_and(|r| {
             says::is_evidence(&r.properties)
-                || (r.record_type == record::VERIFICATION && is_a_test(&r.properties))
+                || (r.record_type == record::VERIFICATION && HypothesisTest::is_held(&r.properties))
         }))
     }
 

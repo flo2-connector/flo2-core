@@ -402,7 +402,7 @@ What it costs:
 - **About 59 reflow2 tests that could be restated as they stand become named
   differences**, and about 151 more that would have needed
   rewriting are not restated. Both are word counts (section 2).
-- **One argument of `add_verification` goes**: its `hypothesis_block` (4.8).
+- **One argument of `add_verification` goes**: its `hypothesis_block` (4.8). (It is taken since 2026-12-25.)
 - **The tool that writes a step does not join the tool list.** A step can still be written with `create_node` and
   `create_edge`, and it still arrives by import.
 
@@ -414,8 +414,10 @@ the same note.
 replies read a line of reasoning by the rules above, and the note on a read is gone. The import's report still
 counts the steps, and says which reads say how they read. The evaluator is a unit of `checks` ([detailed design
 7](detailed-design/07-checks.md), section 3, "How a line of reasoning reads"), with three differences, the owner's
-own ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, its last rows). The table below is
-what was carried before it, and where it stands.
+own ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, its last rows). With the fifth step
+`add_verification` takes its `hypothesis_block` again (4.8): what is written of a test is in `kinds`, with the check
+kind, and what the check then reads is asked of the evaluator. The table below is what was carried before it, and where
+it stands.
 
 Where the carried parts go:
 

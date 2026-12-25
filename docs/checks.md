@@ -686,12 +686,12 @@ designs, made as a client makes them. This replaces the decision of 2026-12-02, 
 restated through the protocol: what those tests ask is among the recorded calls. Built on 2026-12-22 (build 8, step
 7). What the owner accepts from is [one list of every difference](differences-from-reflow2.md).
 
-**The recorded calls.** reflow2 0.105.0's answers to 7,832 calls of the 74 kept tools, 1,302 of them refusals, are
+**The recorded calls.** reflow2 0.105.0's answers to 8,215 calls of the 74 kept tools, 1,343 of them refusals, are
 in `crates/tools/tests/captured/` and `crates/host/tests/captured/`. Every tool has at least 12, and each both
 answers and refuses. They are on made-up designs only. Beside the captures each build made for its tools, this step
 added three:
 
-- `thin_tools.json`, 821 calls: the ordinary use, each argument that changes the answer, an empty design and the
+- `thin_tools.json`, 822 calls: the ordinary use, each argument that changes the answer, an empty design and the
   refusals of the tools that had few; and for all 74 what is said of arguments of the wrong type, of values outside
   their lists and of items with nothing in them.
 - `reflow2s_own_tests.json`, 4,104 calls: the ones reflow2's own server tests make. Each test function was read from
@@ -701,6 +701,13 @@ added three:
   otherwise, whole and held to a size.
 
 Step 9 added `key_reads.json`, 114 calls, the key reads (below).
+
+**A statistical test in one block** was added on 2026-12-25, when `add_verification` began to take one:
+`statistical_tests.json`, 382 calls on 27 designs, made by `tools/reflow2-tests/statistical_tests.py`. 20 designs follow
+the tests of reflow2's four files on the block; seven are made up, for each way a block is refused, what a second record
+does to what the first stored, and each thing the level can come from. After every block that is taken, the check and
+each assumption written for it are read back with their links, so the pass compares what was stored as well as what
+the write said.
 
 **The answers on lines of reasoning.** `crates/tools/tests/captured/reasoning/` holds what reflow2 0.105.0 answered
 on 133 designs, kept on 2026-12-24 before flo2-core judges any reasoning: 58 made up for a rule or two each, one of
@@ -719,9 +726,9 @@ they are reflow2's, but for one that counts the links that say a part.
 `tools/reflow2-tests/` holds the programs that made them, each saying how it is run again.
 
 **The pass.** `crates/host/tests/the_acceptance_pass.rs` makes the calls on the program itself and sets the two
-answers side by side: 6,998 calls on 1,334 designs over its input and output, and 6,983 on 1,333 hosted over HTTP
+answers side by side: 7,381 calls on 1,361 designs over its input and output, and 7,366 on 1,360 hosted over HTTP
 behind a stand-in for the trusted gateway. Each design is set up by importing the document reflow2 answered on.
-Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 865
+Hosted, reflow2 itself answers some calls otherwise, so it was asked all of them again hosted the same way, and 874
 answers that differ are kept and compared there (`served_for_others.json`). The calls on a hub and on designs that
 pin others are made on the program by `reflow2_hub.rs`, `reflow2_hub_walk.rs` and `reflow2_local_pins.rs`. 99 calls,
 whose pinned designs come and go between one call and the next, are not made there; the pass names them and where
@@ -733,8 +740,8 @@ that say them (`crates/tools/src/list.rs`, `crates/schema/src/said_otherwise.rs`
 comparisons of each tool in `crates/tools/tests/`. The comparisons of a hub and of pinned designs
 (`crates/host/tests/`) count besides the few differences only they meet, each with its row. Each entry names the row
 of [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8, or the other document that decided
-it. Any other difference fails the pass, and so does an entry that no call meets. Of the 101 edits of the schema's
-descriptions 100 are met; the one left is in a note no answer of either program gives, and the pass names it.
+it. Any other difference fails the pass, and so does an entry that no call meets. Of the 94 edits of the schema's
+descriptions 93 are met; the one left is in a note no answer of either program gives, and the pass names it.
 
 One difference is in the recorded replies all over, and is read as one: since 2026-12-23 flo2-core calls itself
 flo2-core where reflow2's sentence says reflow2 of the program that answers. The replies stay as recorded. Each such
@@ -800,8 +807,8 @@ was of words, for the 66 tools kept then.
 
 | Sorted | Tests | What holds it |
 |---|---|---|
-| Covered | 682 | 495 by recorded calls, the rest by a test of flo2-core |
-| A named difference | 378 | the row of interface 10, section 8, or the document that names it. Most ask a tool that is not kept |
+| Covered | 686 | 499 by recorded calls, the rest by a test of flo2-core |
+| A named difference | 374 | the row of interface 10, section 8, or the document that names it. Most ask a tool that is not kept |
 | Not covered | 2 | neither asserts anything a client sees: one is of a build of reflow2 with no storage on disk, one is a measurement that is not run with the others |
 
 `crates/host/tests/reflow2s_tests_are_sorted.rs` holds that every capture, test, row and sentence the list points to
@@ -842,7 +849,7 @@ A check cannot be finished until these are said. None is assumed here.
   From 2026-12-03 until then it was not, and a test that asserts how a record reads, what a write refuted, a gap
   about reasoning, the reasoning figures of `loop_status`, or a statistical test read from a kept record was a named
   difference. Each of those was read again: it is covered, or it names what is still not here (`reasoning_report`,
-  `add_inference`, `hypothesis_block`, a round of a proof search). `crates/tools/tests/reflow2_reasoning.rs` asks
+  `add_inference`, a round of a proof search). `crates/tools/tests/reflow2_reasoning.rs` asks
   every tool of the 133 captured designs that is served again, and compares each reply whole.
 - **A design's lessons are delivered with `get_skill` and with `describe_schema` asked about one tool**
   (interface 10). Of the about 11 tests on lessons, those that look at the tool list stay named differences and

@@ -2065,7 +2065,7 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `foundations.rs`, `proof.rs` | what a claim rests on in the end; how far it is shown | `inference.rs` `foundations_reading`, `proof_reading` |
 | `statement.rs`, `failed_route.rs` | how a statement reads by its kind; a route that failed, whole | `inference.rs` `statement_reading`; `failed_route.rs` |
 | `reason_to_exist.rs`, `argued.rs` | the decisions that govern a requirement; what the argument for a link reads | `reason_to_exist.rs`; `reasoning.rs` `ClaimTruth` |
-| `tested.rs` | a statistical test, read | `hypothesis.rs` `test_reading` |
+| `tested.rs` | a statistical test, read; its record and its lock are read by the check unit of `kinds`, which writes them | `hypothesis.rs` `test_reading` |
 | `refuted.rs` | what a write turned refuted | `inference.rs` `watch_refutations`, `refuted_since` |
 | `change.rs` | what a change does to the lines of reasoning, as one value: its parts, the checks gone stale, the rulings lost, the equivalents reached | `propagate.rs` `BlastRadius`; `inference.rs` `InferenceWalk`; `inference_ruling.rs` `rulings_lost`; `equivalence.rs` `equivalents_of` |
 | `walk.rs`, `what_if.rs` | how far the change reaches, round by round, and the objections it brings back; the design as it reads with some records lost | `inference.rs` `inference_walk_full`, `walk_read`, `without_dropped` |
@@ -2125,8 +2125,7 @@ read of every step. A table's lock is never held while anything is worked out. T
 is read with records counted as lost, are kept by the one asker. A design whose count of steps is zero is asked for
 none.
 
-**Not here yet**, and no stand-in answers for it: `reasoning_report`, `add_inference`, and writing a statistical
-test. `add_verification` does not take a `hypothesis_block`. A premise that
+**Not here yet**, and no stand-in answers for it: `reasoning_report` and `add_inference`. A premise that
 stands for a record of another design is unknown and says that no other design is read here.
 
 **What a change does to it.** `Reasoning::change` answers what happens to the lines of reasoning when the records
@@ -2356,7 +2355,8 @@ both duplicate checks, so `tools/compare-findings.py` now compares rows in place
 `blocked_verifications`, `criteria_changed_after_data`, `unresolved_drift`, `unreleased_components`,
 `releases_without_epoch`, `releases_without_manifest`, `status_contradictions`, `understated_statuses` and
 `interface_pairing`, raising 18 more of the names. Quantity provenance carries `closure.rs`'s sweep with it. What a
-statistical test's criteria read is in `gaps/hypothesis.rs`, only what the check needs of reflow2's `hypothesis.rs`:
+statistical test's criteria read is in `gaps/hypothesis.rs`, only what the check needs of reflow2's `hypothesis.rs`
+(the record and the lock themselves are read by `kinds::verification::hypothesis_test` since 2026-12-25):
 the lock taken when the data were attached, the test's own criteria when its record reads, and each record the lock
 names; a record of a type the schema does not know reads as absent, as in reflow2. How built a component reads is
 `kinds`' `component_build`, the reading `get_node` serves. Where reflow2's words point to a tool, the sentence is said

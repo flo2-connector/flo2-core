@@ -431,45 +431,6 @@ const SAID_OTHERWISE: &[Edit] = &[
          existed.",
         "leaves the claim uncited, and a checksum on it pins nothing.",
     ),
-    // Checks: a kept record is read, a statistical test is not.
-    (
-        &["Verification.computed"],
-        "As a premise of an Inference, a `passing` computed check reads `holds` only while it names a record:",
-        "In loop_status a `passing` computed check counts as a result that came back only while it names a record:",
-    ),
-    (
-        &["Verification.computed"],
-        ", with no open drift on it, and that states the result (`outcome` on the PRODUCES edge, else the check's \
-         `findings`). With no such record it reads `asserted`, so the premise is `unknown`.",
-        ", with no open drift on it. With no such record it is somebody's word.",
-    ),
-    (
-        &["Verification.hypothesis_test"],
-        "Written by add_verification's `hypothesis_block`, which checks the block's shape and refuses one it \
-         cannot read. Read, never re-computed",
-        "Kept as it came, never re-computed",
-    ),
-    (
-        &["Verification.hypothesis_test"],
-        "a check carrying it is computed, so as a premise it counts only through its kept record, and then a test \
-         that rejects H0 reads SUPPORTED AT α",
-        "a test that rejects H0 is SUPPORTED AT α",
-    ),
-    (
-        &["Verification.hypothesis_test"],
-        "evidence and never `holds`, `shown` or `proven`, and one that does not reads NOT REJECTED AT α",
-        "evidence and never `holds`, `shown` or `proven`, and one that does not is NOT REJECTED AT α",
-    ),
-    (
-        &["Verification.criteria_at_data"],
-        "FIRST attached its data (add_verification with `hypothesis_block`), as JSON",
-        "FIRST attached its data, as JSON",
-    ),
-    (
-        &["Verification.criteria_at_data"],
-        "Written by add_verification itself, never passed by a caller; a later attachment keeps the first lock.",
-        "No tool here takes the lock: it comes in with a design.",
-    ),
     // A step of reasoning: it is written with the kept writers until `add_inference` is served.
     (
         &["Inference, its own words"],
@@ -893,7 +854,7 @@ mod tests {
             let places: BTreeSet<&str> = edits.iter().flat_map(|e| e.0).copied().collect();
             (places.len(), edits.len())
         };
-        assert_eq!(counts(SAID_OTHERWISE), (91, 101));
+        assert_eq!(counts(SAID_OTHERWISE), (88, 94));
         assert_eq!(counts(OWN_NAME), (28, 23));
         made(&mut theirs, SAID_OTHERWISE);
         made(&mut theirs, OWN_NAME);

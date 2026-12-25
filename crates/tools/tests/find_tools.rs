@@ -322,11 +322,9 @@ fn each_question_of_reflow2s_tests_puts_reflow2s_first_first_or_is_listed() {
 
 /// Every listed tool reflow2's captured answers name with its summary and its arguments' names, where the two differ:
 /// the tool, and what differs. A tool's words are flo2-core's edited ones (detailed design 11, "Edits to the
-/// served text"), and its arguments are reflow2's with those flo2-core adds to one tool and without the one it does
-/// not take, so a summary or a list of arguments can differ; each such difference is listed here.
+/// served text"), and its arguments are reflow2's with those flo2-core adds to one tool, so a summary or a list of arguments can differ; each such difference is listed here.
 const LINES_DIFFER: &[(&str, &str)] = &[
-    // `scheduled_for`, `words_and_answer_stamps` and `steps`: flo2-core's own (`list::ADDED`). reflow2's
-    // `hypothesis_block` is not carried (`list::NOT_TAKEN`; detailed design 6, K7). The first sentence of six
+    // `scheduled_for`, `words_and_answer_stamps` and `steps`: flo2-core's own (`list::ADDED`). The first sentence of six
     // tools is edited (`list::EDITS`), each to name no tool flo2-core does not serve on its own: `list_skills` for
     // `get_skill`, `documents` for `realizes`, `reconcile_deployment` for `reconcile_verification`, `claim_report`
     // for `release_claim`, `decomposes` for `set_requirement_lineage` and `reconcile_dependencies` for
@@ -336,7 +334,6 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("add_decision", "argument scheduled_for added"),
     ("add_requirement", "argument scheduled_for added"),
     ("add_verification", "argument does_not_show added"),
-    ("add_verification", "argument hypothesis_block not taken"),
     ("coverage_report", "summary"),
     ("export_graph", "argument words_and_answer_stamps added"),
     ("find_tools", "summary"),

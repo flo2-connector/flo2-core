@@ -14,6 +14,7 @@
 use std::collections::BTreeSet;
 
 use graph::{Record, Value};
+use kinds::verification::hypothesis_test::HypothesisTest;
 use schema::names::{link, record};
 
 use super::lines::Condition;
@@ -24,7 +25,7 @@ use super::says::text;
 use super::truth::Evaluation;
 use crate::check::ChecksError;
 use crate::gaps::criteria_changed_after_data::finding_id_of;
-use crate::gaps::hypothesis::{HypothesisTest, criteria_changes, is_a_test};
+use crate::gaps::hypothesis::criteria_changes;
 use crate::gaps::stands::Stands;
 use crate::reports::loop_status::kept_record::{
     CheckRecord, check_is_computed, records_of_check, str_prop,
@@ -60,7 +61,7 @@ impl Evaluation<'_, '_> {
             return Ok(Read::plain(Truth::Holds, "the check is passing"));
         }
         let (truth, why) = by_its_record(of, &records);
-        if truth == Truth::Holds && is_a_test(&of.properties) {
+        if truth == Truth::Holds && HypothesisTest::is_held(&of.properties) {
             return self.test(of, depth);
         }
         Ok(Read::plain(truth, why))

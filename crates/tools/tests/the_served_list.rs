@@ -23,13 +23,6 @@ use kinds::typed_links::draw::RUNS;
 use serde_json::{Map, Value};
 use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, EDITS, OWN_NAME, captured};
 
-/// Arguments reflow2 publishes that flo2-core does not take: the tool, the argument, why.
-const NOT_TAKEN: &[(&str, &str, &str)] = &[(
-    "add_verification",
-    "hypothesis_block",
-    "how a hypothesis' data is read, which a later step carries (interface 10, section 8)",
-)];
-
 /// Arguments flo2-core adds to one tool: the tool, the argument, why. Each is optional and its words end with
 /// `ADDED_MARK` (interface 10, rule 8 and section 11).
 const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
@@ -531,8 +524,8 @@ fn object(value: Option<&Value>) -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-/// Each difference between flo2-core's entry and reflow2's, as `(place, what)`: `what` is `not taken`, `added` or
-/// `reworded`; a difference anywhere else is `other`, which no row may name.
+/// Each difference between flo2-core's entry and reflow2's, as `(place, what)`: `what` is `added` or `reworded`; an
+/// argument that is `not taken`, or a difference anywhere else, which is `other`, no row may name.
 fn differences(ours: &Value, theirs: &Value) -> Vec<(String, &'static str)> {
     let mut found = Vec::new();
     let keys = |v: &Value| -> BTreeSet<String> { object(Some(v)).keys().cloned().collect() };
@@ -590,11 +583,6 @@ fn differences(ours: &Value, theirs: &Value) -> Vec<(String, &'static str)> {
 /// What each row of this file names, as `(tool, place) -> what`, for one tool.
 fn named(tool: &str, writes: bool) -> BTreeMap<String, &'static str> {
     let mut out = BTreeMap::new();
-    for (t, argument, _) in NOT_TAKEN {
-        if *t == tool {
-            out.insert(format!("argument {argument}"), "not taken");
-        }
-    }
     for (t, argument, _) in ADDED_TO_ONE_TOOL {
         if *t == tool {
             out.insert(format!("argument {argument}"), "added");
@@ -739,12 +727,6 @@ fn each_entry_is_reflow2s_with_exactly_the_named_differences_laid_over_it() {
             }
         }
         let schema = made["inputSchema"].as_object_mut().unwrap();
-        for (_, argument, _) in NOT_TAKEN.iter().filter(|(t, _, _)| *t == tool) {
-            schema["properties"]
-                .as_object_mut()
-                .unwrap()
-                .remove(*argument);
-        }
         // The arguments added, as flo2-core lists them: optional, and in words that say they are its own.
         let mut added: Vec<&str> = ADDED_TO_ONE_TOOL
             .iter()
@@ -847,7 +829,7 @@ fn each_reworded_place_leaves_out_the_tools_it_names_and_nothing_flo2_core_serve
     let rows: BTreeSet<&str> = ADDED_ON_EVERY_WRITE_HERE.iter().map(|(a, _)| *a).collect();
     let listed: BTreeSet<&str> = ADDED_ON_EVERY_WRITE.iter().map(|(a, _)| *a).collect();
     assert_eq!(rows, listed);
-    for (_, _, why) in NOT_TAKEN.iter().chain(ADDED_TO_ONE_TOOL) {
+    for (_, _, why) in ADDED_TO_ONE_TOOL {
         assert!(!why.is_empty());
     }
 }

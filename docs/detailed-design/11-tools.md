@@ -163,8 +163,9 @@ while both forms are made into the reply on a design of 1,000 records. `names_on
 so the words of `member` are read for a tool that is not kept, as the skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-24 with the 74 tools: 294,326 bytes in the plain form and 340,012 in a hub's, `member` adding 45,686
-(293,942 and 339,628 the day before, when the descriptions said nothing of what is read of a line of reasoning;
+2026-12-25 with the 74 tools: 295,225 bytes in the plain form and 340,911 in a hub's, `member` adding 45,686
+(294,326 and 340,012 the day before, when `add_verification` did not take its `hypothesis_block`; 293,942 and
+339,628 on 2026-12-23, when the descriptions said nothing of what is read of a line of reasoning;
 292,219 and 337,905 earlier on 2026-12-23, before `add_capability` took `coverage` and the recording of a check
 `does_not_show`; 291,874 and 337,560 earlier that day, before the descriptions said what flo2-core does with a checksum and an import and
 `snapshot_before_change` took its `rationale`; 291,980 and 337,666 the day before, when the descriptions still called the program reflow2; 292,136 and 337,822
@@ -181,14 +182,14 @@ addition set out whole, is [interface 10](../interfaces/10-the-tools-as-a-client
 section 11. This part says how an addition is held, so that the next ones are each one row in one place.
 
 **An added argument is a row of one table.** `list.json` stays as captured from reflow2 (choice L1). `list.rs` holds
-four tables beside it: the arguments flo2-core does not take (`NOT_TAKEN`), reflow2's words said otherwise
-(`EDITS`), the sentences that call the program by its name (`OWN_NAME`, since 2026-12-23, made with the edits and
-after them), and the arguments flo2-core adds (`ADDED`). A row of `ADDED` is a tool, the argument's name, and the
-argument's published description as JSON text: its type, its items, its allowed values and its words. When the list
-is read, each entry is made in that order: what is not taken is left out, the edits are made, and then the additions
-are put among the entry's arguments. The additions go in last, so no edit of reflow2's words can touch an added
-description. The entry's list of required arguments is never touched: an addition is optional. The sentence that
-ends an added argument's words is kept once, beside the table (`ADDED_MARK`).
+three tables beside it: reflow2's words said otherwise (`EDITS`), the sentences that call the program by its name
+(`OWN_NAME`, since 2026-12-23, made with the edits and after them), and the arguments flo2-core adds (`ADDED`). A
+row of `ADDED` is a tool, the argument's name, and the argument's published description as JSON text: its type, its
+items, its allowed values and its words. When the list is read, each entry is made in that order: the edits are
+made, and then the additions are put among the entry's arguments. (A fourth table, of the arguments flo2-core did
+not take, went on 2026-12-25 with its last row.) The additions go in last, so no edit of reflow2's words can touch
+an added description. The entry's list of required arguments is never touched: an addition is optional. The sentence
+that ends an added argument's words is kept once, beside the table (`ADDED_MARK`).
 
 Everything that reads a tool's arguments reads that entry, and nothing reads `list.json` past it: the check of a
 call's arguments, the list a client is served in both forms, `describe_schema` asked about one tool, and the
@@ -205,7 +206,7 @@ The tests of `list.rs` hold the table:
 - its JSON is the description of one argument, it is shown as written, it is not among the required ones, and
   its words end with the sentence that marks an addition ("flo2-core's own: reflow2 0.105.0 does not take it."),
   which no argument of reflow2's holds;
-- with the three tables laid over it, an entry's arguments are reflow2's without those not taken and with exactly
+- with the three tables laid over it, an entry's arguments are reflow2's with exactly
   those added, each of reflow2's unchanged but for an edit, and its name, title, marks, required arguments and
   settling declaration are reflow2's. This widens the test that already holds the edits to changing nothing else;
 - the test that every keyword of a served description is one the argument check reads already runs over the list
@@ -259,7 +260,7 @@ once, and no handler knows of it.
 
 **The argument is one row of a second table**, `ADDED_ON_EVERY_WRITE` in `list.rs`: the argument's name and its
 published description as JSON text, and no tool. When the list is read, the row is put among the arguments of
-every entry whose mark says it writes, after `NOT_TAKEN`, `EDITS` and `ADDED`. Which tools write is the one
+every entry whose mark says it writes, after `EDITS` and `ADDED`. Which tools write is the one
 reading of the mark the list already makes (interface 7, rule 1), so a tool that writes cannot be served without
 the argument and a tool that reads cannot be served with it. The argument is optional and its words end with
 `ADDED_MARK`, as a row of `ADDED` does.
@@ -1363,9 +1364,11 @@ handler is now given (`Given::transport`). Each item's reply is shaped by the co
 (`on_kinds::typed_links`), and a refused link of a type that does not join its two ends names what does, as for
 the served ones. The differences are listed in interface 10, section 8.
 
-On 2026-12-10 the check and finding tools were served (`on_kinds::verification`, `on_kinds::finding`). An argument
-reflow2 offered that flo2-core does not take is left out of the tool's arguments as they are listed and checked
-(`list::NOT_TAKEN`: `add_verification`'s `hypothesis_block`), so the argument check refuses it as one not offered.
+On 2026-12-10 the check and finding tools were served (`on_kinds::verification`, `on_kinds::finding`). Every
+argument reflow2 offers is taken since 2026-12-25; until then `add_verification`'s `hypothesis_block` was left out of
+the tool's arguments as they are listed and checked. Its handler hands the check unit a way to ask what a check reads
+(`reports::reasoning::Readings`, asked of the batch), because `kinds` may not use `checks`, and puts what was written of
+the test in the reply as `hypothesis_test_recorded`.
 `record_finding`'s handler checks a finding's `steps` before it asks the finding unit (detailed design 10, choice
 S4), against the kept skills (`skills::NAMES`, sixteen since step 2 of build 6) and the 74 kept tools, served yet or
 not, as the owner decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`
