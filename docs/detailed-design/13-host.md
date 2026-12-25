@@ -70,6 +70,7 @@ One crate, `host`, which builds the one program, `flo2-core`.
 | `stopping.rs` | the stop (R6) | `drain.rs` |
 | `backup.rs` | a copy of every design while the program runs, when SIGUSR1 asks | `checkpoint.rs`; the copy in `registry_http.rs` |
 | `files.rs` | the open-file limit raised and checked at start | `file_handles.rs` |
+| `threads.rs` | the threads calls run on, and the stack each is given | `runtime.rs` |
 
 ```mermaid
 flowchart TB
@@ -505,7 +506,10 @@ for the gateway's line in the opening):
 - **Threads for it.** A waiting call keeps its own thread, and the open it waits for needs one more. The runtime
   has 512 threads that may block unless told otherwise, and `--calls-at-once` may be set above that, so hosted it is
   given room for two for each call at once, and never fewer than 512 (`door.rs`, `blocking_threads`). A thread is
-  made only when it is needed.
+  made only when it is needed. Each is given a stack of 16 MiB, reflow2 0.105.0's (added 2026-12-24,
+  `threads.rs`): the 2 MiB a thread gets when nobody says ended reflow2's whole process on a line of reasoning about
+  2,000 steps deep, and here too one process serves every design. A stack is address space, so memory is used only
+  for the pages a call touches.
 - **On a person's own machine** the finder is `exports.rs`' own, whatever the caller lists: made once the design the call
   came to is made or open (`local.rs`), before the call's arguments are looked at when it is open already, for `member`
   and an id may name a design that one pins. Until there is a design it is the empty one (`hub::finder::Alone`).

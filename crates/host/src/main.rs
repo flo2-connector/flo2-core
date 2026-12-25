@@ -19,6 +19,7 @@ mod roots;
 mod session;
 mod shell;
 mod stopping;
+mod threads;
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -63,10 +64,7 @@ fn main() -> ExitCode {
     if let Some(tool) = &command.call {
         return ExitCode::from(shell::run(&program, design, tool, command.args.as_deref()).code());
     }
-    let runtime = match tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-    {
+    let runtime = match threads::runtime(None) {
         Ok(runtime) => runtime,
         Err(e) => return failed(&format!("the runtime could not start: {e}")),
     };
@@ -108,11 +106,7 @@ fn hosted(command: &command::Command) -> ExitCode {
         Ok(program) => Arc::new(program),
         Err(why) => return failed(&format!("the tool list could not be made: {why}")),
     };
-    let runtime = match tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .max_blocking_threads(door::blocking_threads(command.calls_at_once))
-        .build()
-    {
+    let runtime = match threads::runtime(Some(door::blocking_threads(command.calls_at_once))) {
         Ok(runtime) => runtime,
         Err(e) => return failed(&format!("the runtime could not start: {e}")),
     };
