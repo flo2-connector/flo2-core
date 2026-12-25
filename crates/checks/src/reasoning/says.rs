@@ -138,8 +138,12 @@ pub(super) fn is_a_pinned_source(file: &Properties) -> bool {
     };
     let weak = matches!(first("source_reliability"), Some('D' | 'E' | 'F'))
         || matches!(first("information_credibility"), Some('4' | '5' | '6'));
-    let not_read = file.get("not_read").and_then(Value::as_bool) == Some(true);
-    text(file, "checksum").is_some_and(|c| !c.is_empty()) && !not_read && !weak
+    text(file, "checksum").is_some_and(|c| !c.is_empty()) && !is_not_read(file) && !weak
+}
+
+/// Whether the source is named and nobody read it.
+pub(super) fn is_not_read(file: &Properties) -> bool {
+    file.get("not_read").and_then(Value::as_bool) == Some(true)
 }
 
 #[cfg(test)]

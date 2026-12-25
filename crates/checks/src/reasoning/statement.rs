@@ -22,6 +22,9 @@ use super::says::{self, trimmed};
 use super::truth::Evaluation;
 use crate::check::ChecksError;
 
+/// The word for a contradiction derived under no open assumption: what it rests on contradicts itself.
+pub(super) const INCONSISTENT: &str = "inconsistent";
+
 /// What a statement says it is, and how it reads now.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub(crate) struct StatementReading {
@@ -71,15 +74,19 @@ impl Reasoning<'_> {
 
     /// A contradiction: false when it is derived under an assumption, inconsistent when under none, and never refuted.
     fn as_a_contradiction(&self, id: &str, read: &Read) -> Result<Said, ChecksError> {
+        Ok((self.contradiction_reads(id)?, read.why.clone()))
+    }
+
+    /// The word a contradiction reads by what it is derived under.
+    pub(super) fn contradiction_reads(&self, id: &str) -> Result<&'static str, ChecksError> {
         let derived = Evaluation::new(self).derivation(id, DEPTH)?;
-        let reads = if derived.truth != Truth::Holds {
+        Ok(if derived.truth != Truth::Holds {
             "stated"
         } else if derived.lightest().assumes.is_empty() {
-            "inconsistent"
+            INCONSISTENT
         } else {
             "false"
-        };
-        Ok((reads, read.why.clone()))
+        })
     }
 
     /// A route that failed, in a sentence: where it led, where it fails and why, and whether the record is disputed.

@@ -57,6 +57,11 @@ impl Condition {
         self
     }
 
+    /// Whether it needs nothing at all.
+    pub(super) fn is_outright(&self) -> bool {
+        self.sets().iter().all(|set| set.is_empty())
+    }
+
     /// Whether this line needs nothing the other does not.
     fn within(&self, other: &Condition) -> bool {
         self.sets()

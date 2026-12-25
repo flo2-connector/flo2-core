@@ -1,16 +1,26 @@
 //! Whether a step only restates what it concludes: a premise of it is recorded equivalent to its conclusion, through
 //! any chain of such records, or is the same formula. It is a flag beside the verdict and never in its place.
 //!
-//! Drawn from reflow2 0.105.0's `equivalence.rs` (`equivalence_class`, `circularity_of`, `same_formula_as`), with its
+//! Drawn from reflow2 0.105.0's `equivalence.rs` (`equivalence_class`, `circularity_of`, `circular_steps`,
+//! `same_formula_as`), with its
 //! words. Nothing differs.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use schema::names::link;
 
-use super::links::Reasoning;
+use super::links::{Premise, Reasoning};
 use super::says::trimmed;
 use crate::check::ChecksError;
+
+/// A step that only restates its conclusion, and the premise it does it by.
+#[derive(Debug, Clone)]
+pub(super) struct Circular {
+    pub(super) step: String,
+    pub(super) conclusion: String,
+    pub(super) premise: String,
+    pub(super) why: String,
+}
 
 impl Reasoning<'_> {
     /// The statements recorded equivalent to this one, either way round, each with the biconditional its link names.
@@ -52,37 +62,132 @@ impl Reasoning<'_> {
         let Some(conclusion) = self.conclusion(step)? else {
             return Ok(None);
         };
-        let premises: Vec<String> = self.premises(step)?.into_iter().map(|p| p.id).collect();
+        let premises = self.premises(step)?;
         if premises.is_empty() {
             return Ok(None);
         }
-        let mut class = self.equivalents(&conclusion)?;
-        class.remove(&conclusion);
-        if let Some(p) = premises.iter().find(|p| class.contains(*p)) {
-            let direct = self.equivalent_to(&conclusion)?;
+        let class = self.equivalents(&conclusion)?;
+        let circular = self.restated(step, &conclusion, &premises, |p| class.contains(p))?;
+        Ok(circular.map(|c| c.why))
+    }
+
+    /// Every step that stands and only restates its conclusion, in order of id. The links that record an equivalence are
+    /// read once, whatever the number of statements they join.
+    pub(super) fn circular_steps(&self) -> Result<Vec<Circular>, ChecksError> {
+        let steps = self.steps()?;
+        let mut circular = Vec::new();
+        if steps.all.is_empty() {
+            return Ok(circular);
+        }
+        let mut classes = Classes::default();
+        for l in self.view.links_of_type(link::EQUIVALENT_TO)? {
+            let l = l?;
+            classes.join(&l.from, &l.to);
+        }
+        for step in &steps.all {
+            self.goes_on()?;
+            let Some(conclusion) = step.concludes.first() else {
+                continue;
+            };
+            let its_class = classes.of(conclusion);
+            let is_equivalent = |p: &str| its_class.is_some() && classes.of(p) == its_class;
+            circular.extend(self.restated(&step.id, conclusion, &step.premises, is_equivalent)?);
+        }
+        Ok(circular)
+    }
+
+    /// The first premise that is the conclusion over again, by what is recorded equivalent and then by its formula.
+    fn restated(
+        &self,
+        step: &str,
+        conclusion: &str,
+        premises: &[Premise],
+        is_equivalent: impl Fn(&str) -> bool,
+    ) -> Result<Option<Circular>, ChecksError> {
+        let found = |premise: &str, why: String| {
+            Ok(Some(Circular {
+                step: step.to_string(),
+                conclusion: conclusion.to_string(),
+                premise: premise.to_string(),
+                why,
+            }))
+        };
+        let mut others = premises.iter().filter(|p| p.id != conclusion);
+        if let Some(Premise { id: p, .. }) = others.find(|p| is_equivalent(&p.id)) {
+            let direct = self.equivalent_to(conclusion)?;
             let by = direct.into_iter().find(|(other, _)| other == p);
             let how = match by.and_then(|(_, by)| by) {
                 Some(b) => format!("is proven equivalent to it by {b}"),
                 None => "is recorded equivalent to it".to_string(),
             };
-            return Ok(Some(format!(
+            let why = format!(
                 "circular: its premise {p} {how}, so the step only restates the gap it would close — it shows \
                  {conclusion} no more than {p} is shown"
-            )));
+            );
+            return found(p, why);
         }
-        let concluded = self.formula_of(&conclusion)?;
-        for p in &premises {
+        let concluded = self.formula_of(conclusion)?;
+        for Premise { id: p, .. } in premises {
             let formula = self.formula_of(p)?;
             if concluded.as_deref() == Some(p.as_str())
-                || formula.as_deref() == Some(conclusion.as_str())
+                || formula.as_deref() == Some(conclusion)
                 || (concluded.is_some() && concluded == formula)
             {
-                return Ok(Some(format!(
+                let why = format!(
                     "circular: its premise {p} is the same formula as its conclusion {conclusion} (same_formula_as), \
                      so the step only restates it"
-                )));
+                );
+                return found(p, why);
             }
         }
         Ok(None)
+    }
+}
+
+/// The statements recorded equivalent through any chain, by a number for each class.
+#[derive(Default)]
+struct Classes {
+    numbers: HashMap<String, usize>,
+    /// The number a class was joined into, or its own.
+    joined_into: Vec<usize>,
+    /// How many statements the class of each number holds, of those that were joined into no other.
+    size: Vec<usize>,
+}
+
+impl Classes {
+    fn number(&mut self, id: &str) -> usize {
+        if let Some(n) = self.numbers.get(id) {
+            return self.root(*n);
+        }
+        let n = self.joined_into.len();
+        self.numbers.insert(id.to_string(), n);
+        self.joined_into.push(n);
+        self.size.push(1);
+        n
+    }
+
+    fn root(&self, mut n: usize) -> usize {
+        while self.joined_into[n] != n {
+            n = self.joined_into[n];
+        }
+        n
+    }
+
+    /// The smaller class goes into the larger, so that no way to its number is long.
+    fn join(&mut self, one: &str, other: &str) {
+        let (one, other) = (self.number(one), self.number(other));
+        if one == other {
+            return;
+        }
+        let (small, large) = match self.size[one] < self.size[other] {
+            true => (one, other),
+            false => (other, one),
+        };
+        self.joined_into[small] = large;
+        self.size[large] += self.size[small];
+    }
+
+    fn of(&self, id: &str) -> Option<usize> {
+        self.numbers.get(id).map(|n| self.root(*n))
     }
 }
