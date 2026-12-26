@@ -202,6 +202,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | No description says that the server measures a file, or reads a setting for `loop_status`' time. | flo2-core does neither. | "The words of `link_artifact`" |
 | A hosted import that names nobody, with a status there is not, is refused for the status, with the list of statuses. reflow2 says nobody is named to sign. | The owner's word of 2026-12-23: it says what to put right. | "A hosted import that" |
 | When a requirement is split with the names `child_id` and `parent_id`, the child is the piece. reflow2 has the two the wrong way round, and records the whole as a piece of its piece. | The owner's word of 2026-12-23. | "A `decomposes` item of" |
+| `add_change_event` takes a commit id of up to 64 characters, so a full id of a SHA-256 repository is recorded. reflow2 takes up to 40 and refuses it. | The owner's word of 2026-12-26. Every id reflow2 takes is taken. | "`add_change_event` takes a commit" |
 
 ### What a reply says to do next, where reflow2 names a tool or a skill that is not here
 

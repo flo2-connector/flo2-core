@@ -115,6 +115,11 @@ pub(crate) fn parse_repair(
     }
 }
 
+/// How long a commit id may be: from the shortest abbreviation git prints to a full id, which has 40 characters in a
+/// SHA-1 repository and 64 in a SHA-256 one. reflow2 takes no more than 40, so there a full id of the second kind is
+/// refused (the owner's word of 2026-12-26; interface 10, section 8).
+const COMMIT_ID_LENGTH: std::ops::RangeInclusive<usize> = 7..=64;
+
 /// The commit ids a change names, split on commas or space and joined by commas (reflow2's `parse_commits`).
 pub(crate) fn parse_commits(raw: &str) -> Result<String, String> {
     let ids: Vec<&str> = raw
@@ -129,9 +134,9 @@ pub(crate) fn parse_commits(raw: &str) -> Result<String, String> {
         );
     }
     for id in &ids {
-        if !(7..=40).contains(&id.len()) || !id.chars().all(|c| c.is_ascii_hexdigit()) {
+        if !COMMIT_ID_LENGTH.contains(&id.len()) || !id.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(format!(
-                "`commits` holds {id:?}, which is not a commit id: expected hex, 7 to 40 characters (`git log \
+                "`commits` holds {id:?}, which is not a commit id: expected hex, 7 to 64 characters (`git log \
                  --format=%h` prints one). A branch name, tag or pull request number belongs in `summary`. Nothing \
                  was written."
             ));
@@ -895,6 +900,25 @@ mod tests {
                 .unwrap_err()
                 .starts_with("`commits` is empty")
         );
+    }
+
+    #[test]
+    fn a_full_commit_id_of_either_kind_of_repository_is_taken() {
+        let full = |length: usize| "0123456789abcdef".repeat(5)[..length].to_string();
+        for length in [7, 12, 40, 41, 64] {
+            assert_eq!(parse_commits(&full(length)).unwrap(), full(length));
+        }
+        let both = format!("{} {}", full(40), full(64));
+        assert_eq!(
+            parse_commits(&both).unwrap(),
+            format!("{},{}", full(40), full(64))
+        );
+        let not_hex = format!("{}g", full(63));
+        for refused in [full(6), full(65), not_hex] {
+            let said = parse_commits(&refused).unwrap_err();
+            assert!(said.contains(&format!("{refused:?}")), "{said}");
+            assert!(said.contains("hex, 7 to 64 characters"), "{said}");
+        }
     }
 
     #[test]

@@ -454,6 +454,11 @@
           "why": "an import keeps what it replaces in the design, so the reader is sent there and not to an export (the owner's word of 2026-12-23; interface 10, section 8)",
           "theirs": "restore them from your last export, then import with `merge: true`",
           "ours": "put back what they held from the snapshots `prior_state_preserved` tells of, then import with `merge: true`"
+        },
+        {
+          "why": "A full commit id of a SHA-256 repository has 64 characters, and is taken here (the owner's word of 2026-12-26; interface 10, section 8).",
+          "theirs": "expected hex, 7 to 40 characters",
+          "ours": "expected hex, 7 to 64 characters"
         }
       ]
     },
