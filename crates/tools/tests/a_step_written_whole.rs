@@ -156,8 +156,8 @@ fn turned(reply: &Value) -> Vec<(String, String, Value)> {
         .collect()
 }
 
-/// A step that makes an objection hold turns the claim it stands against refuted, and the reply says so, as the other
-/// writes of `now_refuted.rs` do, where reflow2's is silent (the owner's word of 2026-12-25). One that turns nothing says
+/// A step that makes an objection hold turns the claim it stands against refuted, and the reply says so, as any
+/// other write's does, where reflow2's is silent (the owner's word of 2026-12-25). One that turns nothing says
 /// nothing, and neither does the same step sent again.
 #[test]
 fn a_step_says_which_claim_it_turned_refuted() {

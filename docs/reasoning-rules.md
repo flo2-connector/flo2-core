@@ -194,7 +194,8 @@ which is its conclusion.
 **Without it.** A write reply no longer carries `now_refuted`.
 
 **Decided: not carried, to start; it goes with the evaluator** (section 5). If the evaluator is added later, it is a registered rule in `kinds` that runs
-after a batch.
+after a batch. It came with the evaluator on 2026-12-24, asked by the tools and not as a rule, and since 2026-12-25
+every write is asked.
 
 ### 4.4 How one record reads
 

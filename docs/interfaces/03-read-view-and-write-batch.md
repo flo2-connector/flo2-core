@@ -467,7 +467,7 @@ with.
 | Mark a record as having answered (section 3 and rule 9; added 2026-12-17) | `graph::Batch::mark_answered` |
 | A run marked, and what the design's commits made since (section 3 and rule 14; added 2026-12-18) | `graph::Batch::mark_ran`, `graph::View::runs`, `graph::Runs`, `graph::Runs::ran_at`, `graph::Runs::made_since` |
 | Commit and discard | `graph::Batch::commit`, `graph::Receipt`, `graph::Batch::discard` |
-| The view the batch writes over, the records it named, and setting the design's name | `graph::Batch::view_before_writes`, `graph::Batch::records_named`, `graph::Batch::set_name` |
+| The view the batch writes over, what it has changed against it so far (as its commit would list it; added 2026-12-25), the records it named, and setting the design's name | `graph::Batch::view_before_writes`, `graph::Batch::changes_so_far`, `graph::Batch::records_named`, `graph::Batch::set_name` |
 | An import batch only (section 4, rules 6, 7 and 13): an imported record and link with the times they bring, the design's id taken from the file, and what the import met | `graph::Batch::put_imported_record`, `graph::Batch::put_imported_link`, `graph::ImportedTimes`, `graph::ImportWrite`, `graph::Batch::set_id`, `graph::Batch::import_report`, `graph::ImportReport`, `graph::ImportFault` |
 | Hidden characters removed from text, for stage 3 of the call path ([interface 7](07-a-tool.md), section 4) and an import ([interface 11](11-the-import-and-export-file.md), section 4, rule 7); kept as reflow2 has it ([detailed design 3](../detailed-design/03-graph.md)) | `graph::sanitize_text`, `graph::SanitizeReport`, `graph::SanitizeReport::total`, `graph::SanitizeReport::is_clean`, `graph::SanitizeReport::merge`, `graph::SanitizeReport::describe` |
 | A failure (section 5), and a kind's refusal in its own words | `graph::GraphError`, `graph::GraphError::refused` |
@@ -481,6 +481,7 @@ line here in the same pull request.
 
 ```text
 graph::Batch::change_record(&mut self, record_type: &str, id: &str, set: Properties, remove: &[String]) -> Result<WriteOutcome, GraphError>
+graph::Batch::changes_so_far(&self) -> Result<Vec<Change>, GraphError>
 graph::Batch::commit(self) -> Result<Receipt, GraphError>
 graph::Batch::delete_link(&mut self, link_type: &str, from: &str, to: &str) -> Result<bool, GraphError>
 graph::Batch::delete_record(&mut self, record_type: &str, id: &str) -> Result<bool, GraphError>

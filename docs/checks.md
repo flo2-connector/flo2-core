@@ -1125,7 +1125,7 @@ to an earlier row.
 | # | Finding | What answers it | Status |
 |---|---|---|---|
 | 47 | A plain read computes verdicts | Rule 3. Interface 4, row 2: only the read rules of that record's type run. A verdict about a line of reasoning is worked out by one unit of `checks`, which the handler of the read asks and `kinds` does not (since 2026-12-24); a record that takes part in none costs the question whether it does | Answered |
-| 48 | Drawing a link watches for refutations | Interface 4, row 3. The watch is asked by the handlers of the eight writes that can turn a claim refuted, of the unit of `checks` that reads a line of reasoning, and a write that no contradiction meets does not read the reasoning (since 2026-12-24) | Answered |
+| 48 | Drawing a link watches for refutations | Interface 4, row 3. The watch is asked of every write, in one place, of the unit of `checks` that reads a line of reasoning, and in a design that holds no contradiction the reasoning is not read (since 2026-12-25; of eight writes from 2026-12-24) | Answered |
 | 49 | The plainest write is still wide | Rule 3. The `kinds` entry. Interface 4, row 1. Interface 9, row 3. A write also works out what it leaves unanswered and which open increment it touches, in reads that are bounded and do not grow with the design (`crates/host/tests/reads_do_not_grow.rs`) | Answered |
 
 ### Section 6: the skills and the starting tools

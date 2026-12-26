@@ -128,6 +128,7 @@ pub fn call_across(
         transport: Transport::Session,
         session,
     };
+    let checks_only = given.args.get("check_only") == Some(&json!(true));
     let counter = ReadCounter::new();
     let written = |handler: &dyn Fn(&mut graph::Batch) -> Answer| {
         let mut batch = open
@@ -135,7 +136,10 @@ pub fn call_across(
             .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
             .unwrap();
         batch.set_counter(counter.clone());
-        let answer = handler(&mut batch);
+        let mut answer = handler(&mut batch);
+        if !checks_only {
+            answer = tools::now_refuted::said(&batch, answer);
+        }
         let (committed, changes) = if matches!(answer, Answer::Reply(_)) {
             let receipt = batch.commit().unwrap();
             (receipt.committed, receipt.changes.entries.len())

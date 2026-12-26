@@ -1,8 +1,9 @@
-//! What a write turned refuted, on the reply of the seven tools that say it, and what asking costs (interface 10; detailed
+//! What a write turned refuted, on the reply of any tool that writes, and what asking costs (interface 10; detailed
 //! design 7, section 3, "How a line of reasoning reads"). reflow2 0.105.0's own words are held by the captured replies
-//! (`reflow2s_own_tests.json`, for four of the seven); here each of the seven says it, none says it of what did not turn,
-//! and a write that no contradiction meets reads no more on a long line of reasoning than on a short one. The eighth,
-//! `add_inference`, says it since 2026-12-25 and is held by `a_step_written_whole.rs`.
+//! (`reflow2s_own_tests.json`, for four of the seven tools that say it there); here each of those seven says it, so do the
+//! others, of a claim a change away from it refutes, none says it of what did not turn, and in a design that holds no
+//! contradiction a write reads no more on a long line of reasoning than on a short one. `add_inference` is held by
+//! `a_step_written_whole.rs`, and which claims a change reaches by the tests of `checks` (`reasoning/tests/reach.rs`).
 
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
@@ -162,6 +163,154 @@ fn each_of_the_seven_writes_names_the_claim_it_turned_refuted() {
     says(&open, "draw_edges", json!({"edges": item}));
 }
 
+/// The writes that draw no objection say it too: the reply that answered an objection is taken away, by its link, by its
+/// record, by a decision that withdraws it; the check an objection is begins to pass; a file it names comes to be where it
+/// says; and a decision is accepted that rules on a result, which refutes the hypothesis with what was derived under it.
+#[test]
+fn a_write_of_any_kind_names_the_claim_it_refutes_from_afar() {
+    let evidence = || json!({"evidence": "a counterexample"});
+    let says = |open: &Assembled, tool: &str, args: Value, ids: &[&str]| {
+        let reply = reply(open, tool, args);
+        let named: Vec<(&str, &str)> = ids.iter().map(|id| (*id, "refuted")).collect();
+        assert_eq!(refuted(&reply), named, "{tool}: {reply:#}");
+    };
+    let record = |record_type: &str, id: &str, properties: Value| json!({"node_type": record_type, "node_id": id, "properties": properties});
+    let reply_to_it = ("Requirement", "req:reply");
+    let answered = |more: Vec<Value>, links: Vec<Value>| {
+        let nodes = vec![
+            statement(CLAIM.1, true),
+            statement(OBJECTION.1, true),
+            statement(reply_to_it.1, true),
+        ];
+        let edges = vec![
+            link("CONTRADICTS", OBJECTION, CLAIM, evidence()),
+            link("CONTRADICTS", reply_to_it, OBJECTION, evidence()),
+        ];
+        design([nodes, more].concat(), [edges, links].concat())
+    };
+    says(
+        &answered(vec![], vec![]),
+        "delete_edge",
+        json!({"edge_type": "CONTRADICTS", "from_id": reply_to_it.1, "to_id": OBJECTION.1}),
+        &[CLAIM.1],
+    );
+    says(
+        &answered(vec![], vec![]),
+        "delete_node",
+        json!({"node_type": "Requirement", "id": reply_to_it.1}),
+        &[CLAIM.1],
+    );
+    let withdraws = ("Decision", "dec:withdraws");
+    let decided = json!({"name": "It is withdrawn", "decision": "The reply is withdrawn.", "status": "proposed"});
+    says(
+        &answered(
+            vec![record(withdraws.0, withdraws.1, decided)],
+            vec![link("OBSOLETES", withdraws, reply_to_it, json!({}))],
+        ),
+        "set_decision_status",
+        json!({"decision_id": withdraws.1, "status": "accepted"}),
+        &[CLAIM.1],
+    );
+
+    let check = ("Verification", "ver:run");
+    let checked = |properties: Value| {
+        design(
+            vec![
+                statement(CLAIM.1, true),
+                record(check.0, check.1, properties),
+            ],
+            vec![link("CONTRADICTS", check, CLAIM, evidence())],
+        )
+    };
+    says(
+        &checked(json!({"name": "It is run", "method": "test", "status": "failing"})),
+        "set_verification_status",
+        json!({"verification_id": check.1, "status": "passing"}),
+        &[CLAIM.1],
+    );
+    says(
+        &checked(
+            json!({"name": "It is worked out", "method": "analysis", "status": "passing",
+                        "computed": true, "location": "runs/one.json"}),
+        ),
+        "add_artifact",
+        json!({"id": "art:run", "name": "the run", "artifact_type": "test_result", "location": "runs/one.json",
+               "checksum": format!("sha256:{}5", "0".repeat(63))}),
+        &[CLAIM.1],
+    );
+
+    let mut supposed = statement("req:hypothesis", false);
+    supposed["properties"]["statement_kind"] = json!("hypothesis");
+    let mut result = statement("req:result", false);
+    result["properties"]["statement_kind"] = json!("evidence");
+    let (step, rules) = (("Inference", "inf:predicts"), ("Decision", "dec:rules"));
+    let decided = json!({"name": "The result counts", "decision": "The prediction is missed.", "status": "proposed"});
+    let ruling = design(
+        vec![
+            supposed,
+            result,
+            statement("req:prediction", false),
+            record(
+                step.0,
+                step.1,
+                json!({"name": "it predicts", "rule": "all", "warrant": "it follows"}),
+            ),
+            record(rules.0, rules.1, decided),
+            record("Contributor", "who:owner", json!({"name": "The owner"})),
+            record(
+                "Artifact",
+                "art:report",
+                json!({"name": "the report", "artifact_type": "document", "location": "report.pdf",
+                       "checksum": format!("sha256:{}6", "0".repeat(63))}),
+            ),
+        ],
+        vec![
+            link(
+                "PREMISE_OF",
+                ("Requirement", "req:hypothesis"),
+                step,
+                json!({"role": "assumed"}),
+            ),
+            link(
+                "CONCLUDES",
+                step,
+                ("Requirement", "req:prediction"),
+                json!({}),
+            ),
+            link(
+                "DOCUMENTS",
+                ("Artifact", "art:report"),
+                ("Requirement", "req:result"),
+                json!({}),
+            ),
+            link(
+                "CONTRADICTS",
+                ("Requirement", "req:result"),
+                ("Requirement", "req:prediction"),
+                evidence(),
+            ),
+            link(
+                "CONTRADICTS",
+                rules,
+                ("Requirement", "req:result"),
+                json!({"alignment": "conceding", "evidence": "it counts"}),
+            ),
+            link(
+                "AUTHORED_BY",
+                rules,
+                ("Contributor", "who:owner"),
+                json!({"role": "approver"}),
+            ),
+        ],
+    );
+    says(
+        &ruling,
+        "set_decision_status",
+        json!({"decision_id": rules.1, "status": "accepted"}),
+        &["req:hypothesis", "req:prediction"],
+    );
+}
+
 #[test]
 fn a_write_names_nothing_that_did_not_turn() {
     let edge = |properties: Value| {
@@ -217,7 +366,7 @@ fn a_line(steps: usize) -> Assembled {
 }
 
 #[test]
-fn a_write_no_contradiction_meets_does_not_read_the_reasoning() {
+fn a_write_in_a_design_without_a_contradiction_does_not_read_the_reasoning() {
     let writes = |open: &Assembled| -> Vec<(&str, u64)> {
         let related = json!([{"relation": "DEPENDS_ON", "other_id": "req:alone", "evidence": "they go together"}]);
         [

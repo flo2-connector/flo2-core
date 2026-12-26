@@ -59,6 +59,7 @@ handler file uses one module below it.
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
+| `now_refuted.rs` | what a write turned refuted, said on its answer: the one function `callpath`'s stage 6 hands the answer of every write to, before the commit (since 2026-12-25) | `service.rs` `with_now_refuted`, `bulk_result_refuting` |
 | `with_no_module.rs` | a function no module delivers: the one function `callpath`'s stage 12 asks for the field `with_no_module`, the field's shape and its sentence, with the one in its place where a module was withdrawn (added 2026-12-18, with step 7 of the increment "a change leaves something owed"; the second sentence 2026-12-24) | none: flo2-core's own |
 | `carriers.rs` | whether a carrier back from the build is overdue: the names the two that write mark their runs under, the limit of 10 change records (`CHANGES_BEFORE_OVERDUE`), the field `carriers_overdue` of `loop_status`, its shape and its two sentences, each once. Built on 2026-12-18 with step 6 of the increment "a change leaves something owed" | none: reflow2 0.105.0 keeps no mark of a run |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
@@ -1371,8 +1372,9 @@ On 2026-12-10 the check and finding tools were served (`on_kinds::verification`,
 argument reflow2 offers is taken since 2026-12-25; until then `add_verification`'s `hypothesis_block` was left out of
 the tool's arguments as they are listed and checked. Its handler hands the check unit a way to ask what a check reads
 (`reports::reasoning::Readings`, asked of the batch), because `kinds` may not use `checks`, and puts what was written of
-the test in the reply as `hypothesis_test_recorded`. `add_inference`'s handler asks what the step turned refuted as
-`draw_edges`' does, of the records its arguments name (`now_refuted::watch_links`; the owner's word of 2026-12-25).
+the test in the reply as `hypothesis_test_recorded`. What a write turned refuted no handler asks for itself:
+`now_refuted::said` puts it on the answer of every write, asked by `callpath` once the handler is done (the owner's word
+of 2026-12-25; from 2026-12-24 until then the handlers of eight writes asked it).
 `record_finding`'s handler checks a finding's `steps` before it asks the finding unit (detailed design 10, choice
 S4), against the kept skills (`skills::NAMES`, twenty since 2026-12-25) and the 76 kept tools, served yet or
 not, as the owner decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`

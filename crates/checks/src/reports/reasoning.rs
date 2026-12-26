@@ -8,10 +8,7 @@
 //! Drawn from reflow2 0.105.0's server: `tools/query.rs` (`decorate`), `node_edges.rs` (`argument`), `propagate.rs` (what
 //! `propagate_from` serves of the reasoning) and `service.rs` (`bulk_result_refuting`).
 
-use std::collections::BTreeSet;
-
-use graph::{ById, Link, Reader, Record};
-use schema::names;
+use graph::{Change, Link, Reader, Record};
 use serde::Serialize;
 use views::Kept;
 
@@ -22,7 +19,7 @@ use crate::reasoning::argued::LinkArgument;
 use crate::reasoning::change::ChangeReading;
 use crate::reasoning::debt::ReasoningDebt;
 use crate::reasoning::one_record::RecordReading;
-use crate::reasoning::refuted::{NowRefuted, RefutationWatch};
+use crate::reasoning::refuted::NowRefuted;
 
 /// The reasoning of a design as one read asks it, a record or a link at a time.
 pub struct Readings<'a>(Reasoning<'a>);
@@ -118,107 +115,18 @@ impl<'a> Readings<'a> {
     }
 }
 
-/// A contradiction a write draws, as much of it as says what it could turn refuted.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Attack {
-    /// The record it points at.
-    pub to: String,
-    /// The link's `alignment`: `supporting` and `conceding` ones object to nothing.
-    pub alignment: Option<String>,
-}
-
-/// What a write could turn refuted, and how each of it read before the write.
-#[derive(Debug, Clone, Default)]
-pub struct Watched(RefutationWatch);
-
 /// A claim or a step that a write turned refuted, defeated or conceded.
 #[derive(Debug, Clone, Serialize)]
 #[serde(transparent)]
 pub struct TurnedRefuted(NowRefuted);
 
-impl Watched {
-    /// How what these attacks could turn refuted reads in `batch`, before the write: what each points at, or, for one that
-    /// concedes, what the objection it grants attacks; and what `by`, the record written, attacks already. With none of
-    /// them nothing is read but the contradictions out of `by`.
-    pub fn by_attacks(
-        batch: &dyn Reader,
-        by: Option<&str>,
-        attacks: &[Attack],
-    ) -> Result<Self, ChecksError> {
-        let by = match by {
-            Some(id) if contradicts(batch, id)? => Some(id),
-            _ => None,
-        };
-        if by.is_none() && attacks.is_empty() {
-            return Ok(Self::default());
-        }
-        let reasoning = Reasoning::of_the_design(batch, None)?;
-        let mut ids = match by {
-            Some(id) => reasoning.attack_targets_of(id)?,
-            None => BTreeSet::new(),
-        };
-        for attack in attacks {
-            match attack.alignment.as_deref() {
-                Some("supporting") => {}
-                Some("conceding") => {
-                    ids.extend(reasoning.attack_targets_of_objection(&attack.to)?);
-                }
-                _ => drop(ids.insert(attack.to.clone())),
-            }
-        }
-        Ok(Self(reasoning.watch_refutations(ids)?))
-    }
-
-    /// How what a batch of links that object to nothing could turn refuted reads in `batch`, before it: the records it
-    /// names, and what each of them attacks. Only a record something contradicts can read refuted, so where nothing named
-    /// contradicts or is contradicted, nothing more is read.
-    pub fn by_links(batch: &dyn Reader, named: &BTreeSet<String>) -> Result<Self, ChecksError> {
-        let mut attacking = Vec::new();
-        let mut ids = BTreeSet::new();
-        for id in named {
-            // An argument may be any text; one that no single record holds is no record of the batch's.
-            let is_attacked = batch
-                .links_in(id, Some(names::link::CONTRADICTS))?
-                .next()
-                .transpose()?
-                .is_some();
-            let attacks = contradicts(batch, id)?;
-            if (!is_attacked && !attacks) || !matches!(batch.record_by_id(id)?, ById::One(_)) {
-                continue;
-            }
-            if is_attacked {
-                ids.insert(id.clone());
-            }
-            if attacks {
-                attacking.push(id);
-            }
-        }
-        if ids.is_empty() && attacking.is_empty() {
-            return Ok(Self::default());
-        }
-        let reasoning = Reasoning::of_the_design(batch, None)?;
-        for id in attacking {
-            ids.extend(reasoning.attack_targets_of(id)?);
-        }
-        Ok(Self(reasoning.watch_refutations(ids)?))
-    }
-
-    /// Those of them that read refuted, defeated or conceded in `batch` after the write, and did not before it, in order of
-    /// id.
-    pub fn turned(&self, batch: &dyn Reader) -> Result<Vec<TurnedRefuted>, ChecksError> {
-        if self.0.is_empty() {
-            return Ok(Vec::new());
-        }
-        let turned = Reasoning::of_the_design(batch, None)?.refuted_since(&self.0)?;
-        Ok(turned.into_iter().map(TurnedRefuted).collect())
-    }
-}
-
-/// Whether the record contradicts anything.
-fn contradicts(batch: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
-    Ok(batch
-        .links_out(id, Some(names::link::CONTRADICTS))?
-        .next()
-        .transpose()?
-        .is_some())
+/// What the changes a batch made turned refuted, defeated or conceded, in order of id: `before` is the view it writes
+/// over, `after` the batch, and `changes` what it changed. In a design that holds no contradiction nothing is read but that.
+pub fn turned_refuted(
+    before: &dyn Reader,
+    after: &dyn Reader,
+    changes: &[Change],
+) -> Result<Vec<TurnedRefuted>, ChecksError> {
+    let turned = crate::reasoning::refuted::turned_refuted(before, after, changes)?;
+    Ok(turned.into_iter().map(TurnedRefuted).collect())
 }

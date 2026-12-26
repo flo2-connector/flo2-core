@@ -11,8 +11,8 @@
 //! Two things differ. A link into another design is written unchecked (choice K5): reflow2 reads the other
 //! design's export from disk to check the far record is in it, and flo2-core opens no file by a path. reflow2
 //! writes a reference record before its core checks the links, so a refused review left it behind; here a refusal
-//! writes nothing. What a contradiction has just refuted is asked beside the write, by its handler
-//! (`checks::reports::reasoning::Watched`).
+//! writes nothing. What a contradiction has just refuted is asked of every write, where its
+//! handler is run (`checks::reports::reasoning::turned_refuted`).
 
 use schema::names;
 use serde::{Deserialize, Serialize};
