@@ -106,7 +106,7 @@ fn over_input_and_output_what_a_write_says_the_next_read_says() {
 
 const STEPS: usize = 221;
 const TESTS: usize = 53;
-const REFUTED: usize = 8;
+const REFUTED: usize = 10;
 
 /// The person a call signs for, whom the gateway names as the caller; nobody when it signs nothing.
 fn who(args: &Value) -> Option<&str> {
