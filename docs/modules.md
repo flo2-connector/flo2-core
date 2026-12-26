@@ -153,18 +153,17 @@ list is in each entry below.
 - **Units, to start:** requirement, capability, decision, constraint and targets, verification, finding, artifact
   and checksums, change event and snapshot, epoch and release, question and answer, typed links and their review,
   claims and seats, project start; and, added on 2026-12-14, part and interface.
-- **No unit evaluates a line of reasoning** (decided on 2026-12-03: the evaluator is not carried, to start). The
-  guards on a reasoning link and the note that a line is stored and not evaluated are kept here in the unit
-  "typed links and their review", and the kept-record rule in the verification unit (decided on 2026-12-03;
-  interface 4, section 9).
-- **Does the work for (37 tools):** `add_requirement`, `set_requirement_status`, `set_requirement_lineage`,
+- **No unit here evaluates a line of reasoning:** `checks` does, since 2026-12-24. What is kept here is the writing
+  of one: the guards on a reasoning link, and a step written whole with its premises and its conclusion, in the unit
+  "typed links and their review", and the kept-record rule in the verification unit (interface 4, section 9).
+- **Does the work for (38 tools):** `add_requirement`, `set_requirement_status`, `set_requirement_lineage`,
   `add_capability`, `set_capability_status`, `add_decision`, `set_decision_status`, `add_constraint`,
   `set_closure_criterion`, `set_quality_target`, `add_verification`, `set_verification_status`, `record_finding`,
   `add_artifact`, `link_artifact`, `set_artifact_checksums`, `add_change_event`, `snapshot_before_change`,
   `add_epoch`, `plan_epoch`, `close_increment`, `add_release`, `release_includes_all`, `ask_question`,
   `answer_question`, `genesis`, `draw_edges`, `governed_by`, `realizes`, `authored_by`, `review_relations`,
-  `claim_region`, `release_claim`, `mint_seat`, `add_component`, `add_interface`, `set_interface_spec`. Four
-  of them were added on 2026-12-14 (section 5).
+  `claim_region`, `release_claim`, `mint_seat`, `add_component`, `add_interface`, `set_interface_spec`,
+  `add_inference`. Four of them were added on 2026-12-14 (section 5), and the last on 2026-12-25.
 - **Answers:** rule 3. `graph` compiles without `kinds`, and at run time only the rules of the kind being read or
   written are run.
 
@@ -174,11 +173,16 @@ list is in each entry below.
   and the results kept for it, and returns findings; a report is a named set of checks. The finding of
   communities, one of reflow2's graph algorithms, lives here with the report that uses it. The comparison of a
   design with what the outside reports is `reconcile`'s.
+- **Also holds:** the evaluator, which works out how each claim of a line of reasoning reads: supported, refuted,
+  contested or conditional, and why (since 2026-12-24;
+  [detailed design 7](detailed-design/07-checks.md), section 3, "How a line of reasoning reads"). The reports here
+  ask it, and so do the handlers whose replies say how a claim reads.
 - **May use:** `graph`, `schema`, `views`, `kinds`.
-- **Does the work for (13 tools):** `loop_status`, `graph_report`, `detect_gaps`, `gap_to_prompt`,
+- **Does the work for (14 tools):** `loop_status`, `graph_report`, `detect_gaps`, `gap_to_prompt`,
   `acknowledge_gaps`, `propagate_from`, `arrival_delta`, `closure_report`, `what_next`, `unclaimed_findings`,
-  `open_questions`, `choices_in_doubt`, `repair_report`. The last two were added on 2026-12-14, when the
-  comparison of the registered files went to the module below (section 5).
+  `open_questions`, `choices_in_doubt`, `repair_report`, `reasoning_report`. `choices_in_doubt` and
+  `repair_report` were added on 2026-12-14, when the comparison of the registered files went to the module below
+  (section 5), and `reasoning_report` on 2026-12-24.
 - **How reflow2's code comes over:** one check at a time, each against its own tests. Half of what the starting
   tools reach sits behind four of these tools, so this is where most of the brought-over code lands.
 
@@ -238,9 +242,9 @@ list is in each entry below.
 
 ### skills
 
-- **Job:** the sixteen kept skill texts (the fourteen, and where-does-it-go and build-gate, kept and their texts
-  agreed by the owner on 2026-12-18) and the opening instructions, as data, and build-gate's script,
-  `build_gate.py`, kept beside its text and not in the program.
+- **Job:** the twenty kept skill texts (the fourteen; where-does-it-go and build-gate, kept and their texts agreed
+  by the owner on 2026-12-18; and the four on arguments and proofs, on 2026-12-25) and the opening instructions, as
+  data, and build-gate's script, `build_gate.py`, kept beside its text and not in the program.
 - **May use:** nothing.
 - **Does the work for:** `get_skill`, `get_instructions`.
 
@@ -259,10 +263,11 @@ list is in each entry below.
 - **Hands on to `callpath`:** the opening instructions, beside the tool list (decided on 2026-12-04).
   `callpath` answers a new connection with them and may not use `skills`.
 - **Does the work for:** `find_tools`.
-- **Tool count:** 74 (the 44 starting tools, the seventeen, the delete tool, the four hub tools, and the eight
-  added on 2026-12-14: `reconcile_verification`, `coverage_report`, `choices_in_doubt`, `repair_report`,
-  `add_component`, `add_interface`, `set_interface_spec` and `close_increment`). Listed as they are built: 70 from
-  build 6, 72 in build 7, 74 in build 8 (the owner's word of 2026-12-18).
+- **Tool count:** 76 (the 44 starting tools, the seventeen, the delete tool, the four hub tools, the eight added on
+  2026-12-14: `reconcile_verification`, `coverage_report`, `choices_in_doubt`, `repair_report`, `add_component`,
+  `add_interface`, `set_interface_spec` and `close_increment`; and the two on a line of reasoning, `reasoning_report`
+  and `add_inference`, by the owner's word of 2026-12-24). Listed as they were built: 70 from build 6, 72 in build 7,
+  74 and then 76 in build 8 (the owner's word of 2026-12-18).
 
 ### callpath
 
@@ -387,9 +392,9 @@ Settled by the owner on 2026-12-03, after the table from reflow2's files to the 
 |---|---|---|
 | Where reflow2's two small helper files go | no fourteenth crate: calendar arithmetic in `schema`, beside the value of a property, handed on by `graph`; the cleaning of incoming text in `graph`, offered with the write batch | the `schema` and `graph` entries; interface 2; [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.3 |
 | The reports that compare the design with a saved copy, and reading a file that names a folder's design | not carried, to start; they go the way of the export file kept current | interface 11; [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.5 |
-| The reasoning code | the shared evaluator is not carried, to start; the guards on a link, the small questions about a step and the kept-record rule are kept, in `kinds`; a read and an import each say that a line of reasoning is stored and not evaluated | the `kinds` entry; interfaces 4, 6, 10 and 11; [the reasoning rules](reasoning-rules.md), section 5 |
+| The reasoning code | the shared evaluator is not carried, to start; the guards on a link, the small questions about a step and the kept-record rule are kept, in `kinds`; a read and an import each say that a line of reasoning is stored and not evaluated. Changed on 2026-12-24: the evaluator is in `checks`, and the replies say how a claim reads | the `kinds` and `checks` entries; interfaces 4, 6, 10 and 11; [the reasoning rules](reasoning-rules.md), section 5 |
 | Where a design's lessons are delivered | beside a skill's text in `get_skill`, and beside one tool's description when `describe_schema` is asked about that tool; the tool list stays without lessons | the `tools` entry; interface 10; [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.7 |
-| Where the kept reasoning parts sit | the note on a read is registered for every record type; the guards and the note sit in the unit "typed links and their review" and the kept-record rule in the verification unit, with no unit of their own | the `kinds` entry; interface 4, section 9 |
+| Where the kept reasoning parts sit | the guards sit in the unit "typed links and their review" and the kept-record rule in the verification unit, with no unit of their own. The note on a read, that a line is not evaluated, went with the evaluator's coming (2026-12-24) | the `kinds` entry; interface 4, section 9 |
 | The usage file, and the memory of hints already offered | the usage file is left out, to start; the memory is a table in the running program, for each design and each caller's seat | interface 7, section 8; [the checks](checks.md), section 7 |
 | How the designs are moved from reflow2 | every design is imported from the shell, by a path; who runs it on the host is left until there is a program | interface 11, section 8 |
 | Which tools the 100-at-once load calls | each tool's share is its share of real use, counted from flo2.io's call log | [the checks](checks.md), sections 5 and 12 |
@@ -436,7 +441,7 @@ Settled by the owner on 2026-12-14:
 | Where the hash an id is made with is kept | once, in `schema`, handed on by `graph` | the `schema` entry; interface 2 |
 | Three behaviours of reflow2's two `reconcile_` tools | kept: a test run answers earlier drift events even on a look; both are writing tools even for a look; a check named twice in one call is compared twice, to be decided with reflow2's reply in front of the owner | interface 17, sections 6 and 10 |
 | Whether a seam between two modules becomes a trait | decided seam by seam on the trial of 2026-12-16: `checks` reads `graph` through its read asks and `views` through the kept results of one view; each of the two ships a stand-in for tests; `views` and `search` do their own reading the same way; `kinds` and `tools` stay as they are | interface 3, section 3; interface 14, section 2; interface 17, section 10 |
-| Two more kept skills, sixteen in all | where-does-it-go, from reflow2's onboarding, also answered as `onboarding`; and build-gate, from reflow2's ci-gate, also answered as `ci-gate`, with a small script that calls flo2-core. Both texts read and agreed by the owner on 2026-12-18 | the `skills` entry; interface 16; [detailed design 10](detailed-design/10-skills.md), S5 and S6; [the skill text changes](skill-text-changes.md), section 6 |
+| Two more kept skills, sixteen in all (twenty since 2026-12-25, with the four on arguments and proofs) | where-does-it-go, from reflow2's onboarding, also answered as `onboarding`; and build-gate, from reflow2's ci-gate, also answered as `ci-gate`, with a small script that calls flo2-core. Both texts read and agreed by the owner on 2026-12-18 | the `skills` entry; interface 16; [detailed design 10](detailed-design/10-skills.md), S5 and S6; [the skill text changes](skill-text-changes.md), section 6 |
 
 Not decided here:
 
