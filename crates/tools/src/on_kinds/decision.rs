@@ -13,7 +13,6 @@ use serde_json::{Value, json};
 
 use super::{Named, decode, nulled, refused, scheduled_for};
 use crate::answer::Answer;
-use crate::now_refuted;
 use crate::served::Given;
 use schema::names;
 
@@ -28,14 +27,6 @@ pub(crate) fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
     let (sent, increment) = scheduled_for::taken(&given.args);
     let args: AddDecision = match decode("add_decision", &sent) {
         Ok(args) => args,
-        Err(answer) => return answer,
-    };
-    // As in reflow2, a decision written with no relation is not asked what it turned refuted.
-    let relates = args.related_to.is_some() || args.no_relation_note.is_some();
-    let attacks = now_refuted::reviewed(&args.id, args.related_to.as_ref());
-    let by = relates.then_some(args.id.as_str());
-    let watched = match now_refuted::watch(batch, by, &attacks) {
-        Ok(watched) => watched,
         Err(answer) => return answer,
     };
     let added = match add(batch, given.search, &given.design.id, args, &nulled(&sent)) {
@@ -76,9 +67,6 @@ pub(crate) fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
     }
     if let Some(markup) = added.absorbed_markup {
         reply.insert("absorbed_markup".into(), json!(markup));
-    }
-    if let Err(answer) = now_refuted::put(&*batch, &watched, &mut reply) {
-        return answer;
     }
     Answer::data(Value::Object(reply))
 }

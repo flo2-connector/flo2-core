@@ -76,6 +76,16 @@ fn location_path(location: &str) -> &str {
     location.split_whitespace().next().unwrap_or("")
 }
 
+/// The Artifacts a check's `location` names by id, and the places it may name one at.
+pub(crate) fn places_named(location: &str) -> (Vec<String>, Vec<String>) {
+    let mut places = vec![location.to_string()];
+    let path = location_path(location);
+    if path != location {
+        places.push(path.to_string());
+    }
+    (artifact_ids_in(location), places)
+}
+
 /// Every Artifact by its location.
 pub(crate) fn artifacts_by_location(view: &dyn Reader) -> Result<ByLocation, ChecksError> {
     let mut index: ByLocation = HashMap::new();
@@ -111,19 +121,16 @@ pub(crate) fn records_of_check(
     }
     if let Some(loc) = str_prop(check, "location") {
         let mut found = false;
-        for id in artifact_ids_in(loc) {
+        let (ids, places) = places_named(loc);
+        for id in ids {
             if view.record(names::record::ARTIFACT, &id)?.is_some() {
                 named.entry(id).or_default();
                 found = true;
             }
         }
         if !found {
-            let path = location_path(loc);
-            for key in [Some(loc), (path != loc).then_some(path)]
-                .into_iter()
-                .flatten()
-            {
-                for id in at(key)? {
+            for place in places {
+                for id in at(&place)? {
                     named.entry(id).or_default();
                 }
             }

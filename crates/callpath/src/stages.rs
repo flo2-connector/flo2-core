@@ -813,7 +813,15 @@ fn a_write(
         batch.set_beside(beside.clone());
     }
     trace.ran(6);
-    let answer = measured(on.design, trace, || handler(&mut batch));
+    let answer = measured(on.design, trace, || {
+        let answer = handler(&mut batch);
+        // What the write turned refuted, asked here of every tool that writes. A check only writes nothing.
+        if check_only || !answer.commits() {
+            answer
+        } else {
+            tools::now_refuted::said(&batch, answer)
+        }
+    });
     trace.ran(7);
     // A call stopped before its commit writes nothing: the client has cancelled it or gone, and is not
     // there to be told what a commit made (interface 9, section 8).

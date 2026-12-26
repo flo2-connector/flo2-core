@@ -174,6 +174,15 @@ impl Reasoning<'_> {
         Ok(grounds)
     }
 
+    /// What the ruling rests on beneath the claims it goes against, and so refutes or is lost with.
+    pub(super) fn ruled_beneath(
+        &self,
+        decision: &str,
+        result: &str,
+    ) -> Result<Vec<String>, ChecksError> {
+        Ok(self.grounds(decision, result)?.hypotheses.clone())
+    }
+
     fn read_grounds(&self, decision: &str, result: &str) -> Result<Grounds, ChecksError> {
         let attacks = self.out_of(result, link::CONTRADICTS)?;
         let against: BTreeSet<String> = attacks
@@ -266,7 +275,7 @@ impl Reasoning<'_> {
         })))
     }
 
-    fn is_a_hypothesis(&self, id: &str) -> Result<bool, ChecksError> {
+    pub(super) fn is_a_hypothesis(&self, id: &str) -> Result<bool, ChecksError> {
         Ok(self
             .held(id)?
             .is_some_and(|r| says::kind(&r.properties) == Some("hypothesis")))
@@ -332,7 +341,10 @@ impl Reasoning<'_> {
 
     /// Each decision with a result it concedes that bears on the hypothesis: its result goes against one of the claims
     /// derived under it, or a step concluding the decision rests on one.
-    fn rulings_bearing_on(&self, id: &str) -> Result<BTreeSet<(String, String)>, ChecksError> {
+    pub(super) fn rulings_bearing_on(
+        &self,
+        id: &str,
+    ) -> Result<BTreeSet<(String, String)>, ChecksError> {
         let mut rulings = BTreeSet::new();
         for claim in self.derived_under(id)? {
             for l in self.into(&claim, link::CONTRADICTS)? {

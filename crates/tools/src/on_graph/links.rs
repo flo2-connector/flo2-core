@@ -29,7 +29,6 @@ use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
-use crate::now_refuted;
 use crate::on_links::resolve;
 use crate::served::Given;
 
@@ -162,14 +161,6 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
         Ok(Some(words)) => return Answer::BadArguments(words),
         Err(answer) => return answer,
     }
-    let attacks: Vec<_> = items
-        .iter()
-        .filter_map(|item| now_refuted::drawn(&item.edge_type, &item.to_id, &item.props))
-        .collect();
-    let watched = match now_refuted::watch(batch, None, &attacks) {
-        Ok(watched) => watched,
-        Err(answer) => return answer,
-    };
     let start = batch.mark();
     let mut written = Vec::with_capacity(items.len());
     let mut failures = Vec::new();
@@ -229,9 +220,6 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
     reply.insert("written".into(), items.len().into());
     reply.insert("items".into(), items.into());
     reply.append(&mut not_said);
-    if let Err(answer) = now_refuted::put(&*batch, &watched, &mut reply) {
-        return answer;
-    }
     Answer::data(Value::Object(reply))
 }
 

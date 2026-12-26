@@ -18,7 +18,7 @@ pub mod left_unanswered;
 mod lessons;
 pub mod link_tools;
 pub mod links;
-mod now_refuted;
+pub mod now_refuted;
 pub mod on_checks;
 pub mod on_exchange;
 pub mod on_graph;

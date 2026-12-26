@@ -19,7 +19,6 @@ use super::{decode, refused};
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::arguments::{check, item_refusal, refusal};
-use crate::now_refuted;
 use crate::served::Given;
 use checks::reports::reasoning::Readings;
 use kinds::Refused;
@@ -165,21 +164,10 @@ pub(crate) fn review_relations(given: &Given<'_>, batch: &mut graph::Batch) -> A
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let attacks = now_refuted::reviewed(&args.node_id, args.links.as_ref());
-    let watched = match now_refuted::watch(batch, Some(&args.node_id), &attacks) {
-        Ok(watched) => watched,
-        Err(answer) => return answer,
-    };
-    let mut reply = match review(batch, &given.design.id, args) {
-        Ok(outcome) => json!(outcome),
-        Err(r) => return refused(r),
-    };
-    if let Some(reply) = reply.as_object_mut()
-        && let Err(answer) = now_refuted::put(&*batch, &watched, reply)
-    {
-        return answer;
+    match review(batch, &given.design.id, args) {
+        Ok(outcome) => Answer::data(json!(outcome)),
+        Err(r) => refused(r),
     }
-    Answer::data(reply)
 }
 
 /// `draw_edges`' arguments (reflow2's `DrawEdgesReq`, less `budget_chars`, which the call path hands over).
@@ -243,19 +231,10 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
         Err(answer) => return answer,
     };
     let unfit: Vec<Option<String>> = args.edges.iter().map(|item| unfit(given, item)).collect();
-    let arguments = args
-        .edges
-        .iter()
-        .filter_map(|item| item.arguments.as_object());
-    let watched = match now_refuted::watch_links(batch, arguments) {
-        Ok(watched) => watched,
-        Err(answer) => return answer,
-    };
     let drawn = match draw_all(batch, &args.edges, &unfit, args.check_only) {
         Ok(drawn) => drawn,
         Err(r) => return refused(r),
     };
-    let applied = drawn.applied;
     // The links this call wrote that do not say how much of a requirement they cover (interface 10, section 11).
     let satisfying: Vec<graph::Link> = drawn
         .written
@@ -289,9 +268,6 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
     );
     if let Some(reply) = reply.as_object_mut() {
         crate::delivery_standing::on_a_write(&*batch, satisfying.iter(), reply);
-        if applied && let Err(answer) = now_refuted::put(&*batch, &watched, reply) {
-            return answer;
-        }
     }
     Answer::data(reply)
 }

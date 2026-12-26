@@ -16,7 +16,6 @@ use schema::EndMatch;
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
-use crate::now_refuted;
 use crate::served::Given;
 
 /// How many alternatives a refusal lists before it gives the count only (reflow2's `MAX_ALTERNATIVES`).
@@ -161,13 +160,6 @@ pub(crate) fn create_edge(given: &Given<'_>, batch: &mut graph::Batch) -> Answer
             Answer::BadArguments(format!("{e}{}", invalid_pair_detail(&from_type, &to_type)))
         }
     };
-    let attacks: Vec<_> = now_refuted::drawn(edge_type, to_id, &props)
-        .into_iter()
-        .collect();
-    let watched = match now_refuted::watch(batch, None, &attacks) {
-        Ok(watched) => watched,
-        Err(answer) => return answer,
-    };
     // Both ends must exist under the types named, after the link's type is known (vocabulary before instance), as
     // reflow2 does: `graph`'s link step checks both, in that order.
     match batch.put_link(edge_type, &from_type, from_id, &to_type, to_id, props) {
@@ -204,9 +196,6 @@ pub(crate) fn create_edge(given: &Given<'_>, batch: &mut graph::Batch) -> Answer
     }
     if let Value::Object(out) = &mut reply {
         crate::delivery_standing::on_a_write(&*batch, [&stored], out);
-        if let Err(answer) = now_refuted::put(&*batch, &watched, out) {
-            return answer;
-        }
     }
     Answer::data(reply)
 }

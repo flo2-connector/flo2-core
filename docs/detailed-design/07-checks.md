@@ -2009,8 +2009,7 @@ each asks here, so no two can disagree about a claim:
 
 - `reports/reasoning.rs` is what the handlers of `tools` are handed: `Readings` for `get_node`, a full
   `scan_nodes` and `add_inference` (what a record says, what the argument for a link reads, and what the step just
-  written does), and `Watched` for the eight writes that
-  say what they turned refuted;
+  written does), and `turned_refuted`, which `tools` asks of every write;
 - `propagate_from` serves what the change does to the reasoning, and `loop_status` what the design's still owes,
   with its lines in `next`;
 - the three findings are gap checks, the contradiction check leaves alone what the evaluator reads as no defect, and
@@ -2026,7 +2025,7 @@ counted as lost is kept with the view by `views::keep`, under one name, and is d
 is no longer the newest; a write asks its own batch, before and after, and keeps nothing. A design that holds no
 step, no contradiction and no statement pays a few asks a call to find that there is none, and none that grow with
 the design: `get_node` the count of the steps, which is kept, and of a requirement what governs it, which gives its
-reason to exist; a write the contradictions out of what it writes
+reason to exist; a write whether the design holds a contradiction
 (`crates/tools/tests/a_design_without_reasoning.rs`, against what the same calls read before).
 
 **What a write says is what the next read says** (the owner's word of 2026-12-25). A reply that says how a record
@@ -2036,10 +2035,9 @@ another design is read before it ([detailed design 9](09-hub.md)). Two tests hol
 captured design (`crates/tools/tests/a_reply_is_the_next_read.rs`), and on the program, over its input and output
 and hosted, with the steps that rest on another design's records (`crates/host/tests/a_reply_is_the_next_read.rs`).
 
-**What a write turned refuted.** Eight tools ask before the write and after it, in the write's own transaction
-(`now_refuted`, reflow2's words; `add_inference`, the eighth, is flo2-core's own, by the function `draw_edges`
-uses). Only a contradiction refutes, so a write that draws none, made by a record that contradicts nothing, makes no
-evaluator: it reads its own record's contradictions and stops.
+**What a write turned refuted.** Every write is asked, in its own transaction, once its handler is done and before the
+commit (`now_refuted`, reflow2's words and flo2-core's reach; the owner's word of 2026-12-25). Only a contradiction
+refutes, so in a design that holds none a write makes no evaluator: it asks for a first one and stops.
 
 **What it is handed.** `Reasoning::of` takes a view, the results kept with the view where there are any, and a trait
 of the unit's own, `Outside`, for what is known outside the reasoning: whether a record was withdrawn, what delivers
@@ -2077,7 +2075,8 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `reason_to_exist.rs`, `argued.rs` | the decisions that govern a requirement; what the argument for a link reads | `reason_to_exist.rs`; `reasoning.rs` `ClaimTruth` |
 | `tested.rs` | a statistical test, read; its record and its lock are read by the check unit of `kinds`, which writes them | `hypothesis.rs` `test_reading` |
 | `far.rs` | a premise another design holds, and what a record here reads for a reference to it in another | `far.rs`; `inference.rs` `far_read` |
-| `refuted.rs` | what a write turned refuted | `inference.rs` `watch_refutations`, `refuted_since` |
+| `refuted.rs` | what a write turned refuted | `inference.rs` `refuted_since`, `refutation_state` |
+| `reach.rs` | every record that may read otherwise once some have changed | none: flo2-core's own |
 | `change.rs` | what a change does to the lines of reasoning, as one value: its parts, the checks gone stale, the rulings lost, the equivalents reached | `propagate.rs` `BlastRadius`; `inference.rs` `InferenceWalk`; `inference_ruling.rs` `rulings_lost`; `equivalence.rs` `equivalents_of` |
 | `walk.rs`, `what_if.rs` | how far the change reaches, round by round, and the objections it brings back; the design as it reads with some records lost | `inference.rs` `inference_walk_full`, `walk_read`, `without_dropped` |
 | `impact.rs` | what it does to each step reached and leaves its claim with | `inference.rs` `InferenceImpact` |
@@ -2291,10 +2290,31 @@ absent, never empty or a stand-in. What a later step puts in a reply it so takes
 `Reasoning::argument_for` reads the claim a link names in `argued_by`. A claim that holds only under something reads
 `conditional` there, and one that holds through evidence `supported`: neither is said to hold.
 
-**What a write turned refuted.** `watch_refutations` is asked of the batch before the write and `refuted_since` after
-it, each through a `Reasoning` of its own that is handed no kept results, for what was kept is not true of a batch that
-has changed. `attack_targets_of` and `attack_targets_of_objection` name the records to watch. A claim newly refuted by
-an objection comes with how to keep both as an open dispute. One refuted by its owner's ruling does not.
+**What a write turned refuted.** `turned_refuted` is handed the design before the write, the design after it, and what
+the write changed. reflow2 watches the records a write itself objects to, so it misses a claim that a change further
+off refutes: the reply to an objection withdrawn, the test an objection rests on run again. Here `reached_from` walks
+from what changed to every record whose reading rests on it, over the design after the write. That is enough, though
+the write may have taken links away: a reading that differs came by the same links, in both designs, as far as the
+first record that did change, and both ends of a link that is gone count as changed. What no link says is looked up:
+the steps that name a rule or what covers their cases, what a step discharges, now or before the write, the checks
+whose record is at a place, now or before, and those whose criteria were locked. Two things are read of a changed
+record itself and not of how it reads, so they are followed from it alone: what type a step's conclusion is, and
+whether a step stands, which says of each record it takes up whether that is in a line of reasoning, and so a
+condition of a check. Each record reached that something contradicts is read after the write, and those refuted are
+read before it too, each through a `Reasoning` of its own that is handed no kept results, for what was kept is not
+true of a batch that has changed. A hypothesis that its owner's ruling refutes is among them, though the result goes
+against what was derived under it and not against it. A claim newly refuted by an objection comes with how to keep
+both as an open dispute. One refuted by a ruling does not.
+
+The table of links the walk follows has to go with the evaluator, so it is held to it, on designs drawn by chance with
+budgets, functions, files, tests, governing decisions, findings and withdrawals around the argument:
+`every_record_a_reading_asks_for_reaches_it` keeps the id of every record a reading asks for, and each of them must
+reach what it was asked for, but for what is read of an assumption on the way to no ruling;
+`what_a_write_turned_refuted_is_what_asking_everything_says` compares the answer with asking every record of the design
+before the write and after it. `WALKED` draws others for both, and whoever changes the walk or a rule of the evaluator
+draws some thousands. On 2026-12-25 the 300 of a usual run held, and 3,000 others showed what the walk still missed: a
+step withdrawn that alone put a condition of a check in a line of reasoning. Then 6,000 of the first and 7,000 of the
+second held.
 
 **Where the differences show.** A claim that rests on a requirement delivered in part is not shown, and that
 foundation reads unknown. A withdrawn step is on no way to the ground: a claim that only such a step concluded has no

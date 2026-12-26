@@ -13,6 +13,7 @@ mod delivery;
 mod far;
 mod objections;
 mod premises;
+mod reach;
 mod read_back;
 mod records;
 mod reflow2s_answers;
@@ -27,8 +28,10 @@ mod whole;
 mod whole_costs;
 mod withdrawn;
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use graph::stand_in::StandInReader;
-use graph::{Properties, ReadCounter, Value, props};
+use graph::{Change, Properties, ReadCounter, Reader as _, Value, props};
 use schema::names::{link, record};
 
 use super::outside::TheDesign;
@@ -159,6 +162,59 @@ impl Design {
     fn against(&self, id: &str) -> Vec<ObjectionReading> {
         self.ask(|r| r.objections_to(id).unwrap())
     }
+}
+
+/// What differs between two made-up designs, as a commit from one to the other would list it.
+fn changes(before: &Design, after: &Design) -> Vec<Change> {
+    let schema = schema::the_schema();
+    let mut changes = Vec::new();
+    for of in schema.record_types() {
+        let held = |design: &Design| -> BTreeMap<String, Properties> {
+            let records = design.0.records_of_type(of).unwrap().map(Result::unwrap);
+            records.map(|r| (r.id, r.properties)).collect()
+        };
+        let (was, is) = (held(before), held(after));
+        for id in was.keys().chain(is.keys()).collect::<BTreeSet<_>>() {
+            let (record_type, id) = (of.to_string(), id.clone());
+            changes.extend(match (was.get(&id), is.get(&id)) {
+                (None, _) => Some(Change::RecordCreated { record_type, id }),
+                (_, None) => Some(Change::RecordDeleted { record_type, id }),
+                (was, is) => (was != is).then_some(Change::RecordChanged {
+                    record_type,
+                    id,
+                    properties: Vec::new(),
+                }),
+            });
+        }
+    }
+    for of in schema.link_types() {
+        let held = |design: &Design| -> BTreeMap<(String, String), Properties> {
+            let links = design.0.links_of_type(of).unwrap().map(Result::unwrap);
+            links.map(|l| ((l.from, l.to), l.properties)).collect()
+        };
+        let (was, is) = (held(before), held(after));
+        for ends in was.keys().chain(is.keys()).collect::<BTreeSet<_>>() {
+            let (link_type, (from, to)) = (of.to_string(), ends.clone());
+            changes.extend(match (was.get(ends), is.get(ends)) {
+                (None, _) => Some(Change::LinkCreated {
+                    link_type,
+                    from,
+                    to,
+                }),
+                (_, None) => Some(Change::LinkDeleted {
+                    link_type,
+                    from,
+                    to,
+                }),
+                (was, is) => (was != is).then_some(Change::LinkChanged {
+                    link_type,
+                    from,
+                    to,
+                }),
+            });
+        }
+    }
+    changes
 }
 
 /// The reading of one premise in a step's.

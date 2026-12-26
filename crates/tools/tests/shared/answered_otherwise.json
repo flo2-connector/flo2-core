@@ -1452,6 +1452,59 @@
       ],
       "why": "the step is the first to rest on a record of that design, which the caller may not read, and the reply says so in the words of the next read",
       "where": "section 8: A write that is the first"
+    },
+    {
+      "capture": "next_and_questions",
+      "design": "decisions",
+      "label": "settle a1's rival",
+      "answers": [
+        {
+          "at": "/now_refuted",
+          "is": [
+            {
+              "by": [
+                "dec:p7"
+              ],
+              "id": "dec:r1",
+              "keep_as_dispute": "If dec:r1 and dec:p7 are rival positions in an open dispute rather than a refutation, draw a CONTRADICTS back from dec:r1 to dec:p7 as well: both then read contested and neither refuted. Or keep both under a Decision the owner sets `contested`.",
+              "reads": "refuted",
+              "why": "refuted by dec:p7, which holds"
+            }
+          ]
+        }
+      ],
+      "why": "a decision accepted makes its objection to its rival hold, and the reply names the rival it turned refuted",
+      "where": "section 8: `add_inference` does not say"
+    },
+    {
+      "capture": "steps_written",
+      "design": "a_phenomenon_is_designed_with_a_skill_that_agrees_with_the_tools::the_recipe_reads_as_the_skill_says, design 2",
+      "label": "5: set_decision_status",
+      "answers": [
+        {
+          "at": "/now_refuted",
+          "is": [
+            {
+              "by": [
+                "con:result-filtration"
+              ],
+              "id": "req:claim-sc",
+              "reads": "refuted",
+              "why": "refuted by the owner's ruling dec:ruling-scatter (signed by who:owner) on the result con:result-filtration, conditional on what is held on purpose beneath it, con:idl-monochromatic, con:model-attenuation: if one of them fails, so does the refutation. A result alone only contests; this is the owner's judgement that the miss lies here"
+            },
+            {
+              "by": [
+                "con:result-filtration"
+              ],
+              "id": "req:hyp-scatter",
+              "reads": "refuted",
+              "why": "a hypothesis refuted, through the prediction it was discharged into, by the owner's ruling dec:ruling-scatter (signed by who:owner) on the result con:result-filtration, conditional on what is held on purpose beneath it, con:idl-monochromatic, con:model-attenuation: if one of them fails, so does the refutation. A result alone only contests; this is the owner's judgement that the miss lies here"
+            }
+          ]
+        }
+      ],
+      "why": "a decision accepted rules on a result, and the reply names the prediction and the hypothesis that turned refuted by it",
+      "where": "section 8: `add_inference` does not say"
     }
   ]
 }

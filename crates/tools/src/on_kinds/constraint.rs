@@ -5,7 +5,6 @@ use serde_json::Value;
 
 use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
-use crate::now_refuted;
 use crate::served::Given;
 use kinds::constraint::{AddConstraint, LOOP_HINT, add};
 
@@ -16,10 +15,6 @@ pub(crate) fn add_constraint(given: &Given<'_>, batch: &mut graph::Batch) -> Ans
         Err(answer) => return answer,
     };
     let nulled = nulled(&given.args);
-    let watched = match now_refuted::watch(batch, Some(&args.id), &[]) {
-        Ok(watched) => watched,
-        Err(answer) => return answer,
-    };
     let added = match add(batch, given.search, args, &nulled) {
         Ok(added) => added,
         Err(r) => return refused(r),
@@ -38,8 +33,5 @@ pub(crate) fn add_constraint(given: &Given<'_>, batch: &mut graph::Batch) -> Ans
         rebuilt: &added.rebuilt,
     }
     .put(&mut reply, &given.session.held_back);
-    if let Err(answer) = now_refuted::put(&*batch, &watched, &mut reply) {
-        return answer;
-    }
     Answer::data(Value::Object(reply))
 }

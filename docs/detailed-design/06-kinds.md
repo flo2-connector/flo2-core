@@ -911,7 +911,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | nothing: reflow2's `plan_epoch` takes no steps (added 2026-12-16) | `epoch/plan.rs` is flo2-core's own. It writes through two bodies that are reflow2's, `schedule_for`'s and `depends_on`'s, as the typed links unit carries them |
 | `measure.rs` (a file's checksum from disk) | not carried, to start (K6) |
 | the far design's export, read for a link to another design | not carried (K5) |
-| the refutation watch and `now_refuted` | the handlers of the writes ask `checks` for it since 2026-12-24, eight of them since `add_inference` does (2026-12-25) ([detailed design 7](07-checks.md), "How a line of reasoning reads") |
+| the refutation watch and `now_refuted` | `callpath` has `tools` ask `checks` for it of every write since 2026-12-25; from 2026-12-24 the handlers of eight writes did ([detailed design 7](07-checks.md), "How a line of reasoning reads") |
 | `hypothesis.rs`: the record of a statistical test, its lock, and writing both | the check unit (`verification/hypothesis_test.rs`, `verification/record_test.rs`), since 2026-12-25; what a test reads is in `checks` |
 | the search-round number | not carried (decided 2026-12-03; K7) |
 | the usage file read for the cue blocks | not here: the hints table is `callpath`'s (decided 2026-12-03) |

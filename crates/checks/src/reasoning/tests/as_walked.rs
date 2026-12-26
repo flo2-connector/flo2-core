@@ -21,11 +21,11 @@ use super::{Design, list};
 use crate::check::ChecksError;
 
 /// Numbers drawn by chance, the same for the same seed.
-struct Chance(u64);
+pub(super) struct Chance(pub(super) u64);
 
 impl Chance {
     /// One below `n`.
-    fn below(&mut self, n: usize) -> usize {
+    pub(super) fn below(&mut self, n: usize) -> usize {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut x = self.0;
         x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -34,46 +34,50 @@ impl Chance {
         usize::try_from(x % n.max(1) as u64).unwrap()
     }
 
-    fn percent(&mut self, of: usize) -> bool {
+    pub(super) fn percent(&mut self, of: usize) -> bool {
         self.below(100) < of
     }
 
-    fn one_of(&mut self, all: &[&'static str]) -> &'static str {
+    pub(super) fn one_of(&mut self, all: &[&'static str]) -> &'static str {
         all[self.below(all.len())]
     }
 }
 
 /// One thing written in a design, and what it is in words.
-type Part = (String, Box<dyn Fn(Design) -> Design + Send + Sync>);
+pub(super) type Part = (String, Box<dyn Fn(Design) -> Design + Send + Sync>);
 
 /// A design under way: what is written in it, and every id a link can lead to.
 #[derive(Default)]
-struct Draft {
-    parts: Vec<Part>,
-    claims: Vec<String>,
-    steps: Vec<String>,
+pub(super) struct Draft {
+    pub(super) parts: Vec<Part>,
+    pub(super) claims: Vec<String>,
+    pub(super) steps: Vec<String>,
 }
 
 impl Draft {
-    fn write(&mut self, said: String, how: impl Fn(Design) -> Design + Send + Sync + 'static) {
+    pub(super) fn write(
+        &mut self,
+        said: String,
+        how: impl Fn(Design) -> Design + Send + Sync + 'static,
+    ) {
         self.parts.push((said, Box::new(how)));
     }
 
-    fn record(&mut self, of: &'static str, id: &str, says: Properties) {
+    pub(super) fn record(&mut self, of: &'static str, id: &str, says: Properties) {
         let id = id.to_string();
         self.write(format!("{of} {id} {says:?}"), move |d| {
             d.with(of, &id, says.clone())
         });
     }
 
-    fn link(&mut self, of: &'static str, from: &str, to: &str, says: Properties) {
+    pub(super) fn link(&mut self, of: &'static str, from: &str, to: &str, says: Properties) {
         let (from, to) = (from.to_string(), to.to_string());
         self.write(format!("{from} {of} {to} {says:?}"), move |d| {
             d.link(of, &from, &to, says.clone())
         });
     }
 
-    fn documented(&mut self, id: &str, file: String) {
+    pub(super) fn documented(&mut self, id: &str, file: String) {
         let id = id.to_string();
         self.write(format!("{file} is the source of {id}"), move |d| {
             d.documented(&id, &file)
@@ -220,7 +224,7 @@ fn step(draft: &mut Draft, chance: &mut Chance, at: usize) {
 }
 
 /// A design drawn by chance, and the ids to ask about.
-fn drawn(seed: u64) -> (Draft, Vec<String>) {
+pub(super) fn drawn(seed: u64) -> (Draft, Vec<String>) {
     let mut chance = Chance(seed);
     let mut draft = Draft::default();
     draft.record(record::CONTRIBUTOR, "who:owner", Properties::new());

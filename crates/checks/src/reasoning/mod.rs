@@ -19,7 +19,7 @@
 //! - what a whole line of reasoning reads, a claim at a time: which claims a read goes through ([`Reasoning::walked`]), each
 //!   read whole ([`Reasoning::claim`]), and what they assume, predict and fail at ([`assumptions`], [`prediction_order`],
 //!   [`routes`]);
-//! - what a write turned refuted ([`Reasoning::watch_refutations`], [`Reasoning::refuted_since`]);
+//! - what a write turned refuted ([`refuted::turned_refuted`]);
 //! - what a change to some records does to all of it ([`Reasoning::change`]);
 //! - what the reasoning of the whole design still owes ([`Reasoning::debt`]), and the findings made of it
 //!   ([`Reasoning::conclusion_does_not_follow`], [`Reasoning::unconfirmed_reasoning`],
@@ -82,6 +82,7 @@ mod own;
 mod periods;
 pub(crate) mod prediction_order;
 pub(crate) mod proof;
+mod reach;
 mod read_back;
 pub(crate) mod reading;
 mod reason_lost;

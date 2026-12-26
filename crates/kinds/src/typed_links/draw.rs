@@ -11,8 +11,7 @@
 //! flo2-core runs all 30 of reflow2's typed link tools ([`RUNS`]). Its refusal of a name it does not run ends, as
 //! reflow2's does, by pointing to `create_edges` (back on 2026-12-11, when it was served: interface 10, rule 7). The two
 //! retired link tools reflow2 still answers for (`verifies`, `gate_on`) were never flo2-core's, and are refused as
-//! any other name it does not run. What the links turned refuted is asked beside the write, by its handler
-//! (`checks::reports::reasoning::Watched`).
+//! any other name it does not run.
 
 use serde::Deserialize;
 use serde::de::DeserializeOwned;

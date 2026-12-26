@@ -169,7 +169,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `add_verification` with a statistical test says what the test reads once the whole call is done. reflow2 works it out before a null in the same call takes a field away, so it can say "supported" where the next read says unknown. | The owner's word of 2026-12-25: a write's reply matches the next read. | "`add_verification` with a statistical test and" |
 | A statistical test whose level an accepted decision has withdrawn is told that the level is withdrawn and that the test spends nothing of it. The link is still drawn. reflow2 says the test has spent it. | The same, and the owner's word of 2026-12-23 that what is withdrawn counts nowhere. | "A statistical test whose record names" |
 | A write that is the first to rest a claim on a record of another design says what that record reads there. reflow2 says it was not reached, and reads it in the next call. | The same. | "A write that is the first" |
-| `add_inference` names the claims its step turned refuted, as the other writes do. reflow2 says nothing of them. | The same. | "`add_inference` does not say" |
+| Every write names the claims it turned refuted, however far they lie from what it changed. In reflow2 seven writes do, each only of what it objects to itself. | The same, and the owner's word that every write says what it refutes. | "`add_inference` does not say" |
 
 ### Where reflow2 loses or misstates something, and flo2-core does not
 

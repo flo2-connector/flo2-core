@@ -244,6 +244,12 @@ impl Batch {
         &self.base
     }
 
+    /// What the batch has changed so far against the view it writes over, as its commit would list it: each record and
+    /// link once, those that ended as they were left out.
+    pub fn changes_so_far(&self) -> Result<Vec<Change>, GraphError> {
+        list_entries(&self.touched, &self.writes, self.shared.layout)
+    }
+
     /// Whether this is an import batch.
     pub(crate) fn is_import(&self) -> bool {
         self.import.is_some()

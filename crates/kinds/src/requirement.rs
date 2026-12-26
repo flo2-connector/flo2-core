@@ -9,8 +9,6 @@
 //! (`set_requirement_lineage`) and `inference.rs` (`is_in_a_line_of_reasoning`). reflow2's order of steps is kept,
 //! with the changes of detailed design 6, section 3: every argument is checked before anything is written, and the
 //! near-match check scores a new requirement before it is written (choice K2), so a refusal needs no undo.
-//!
-//! What the write turned refuted is asked beside it, by its handler (`checks::reports::reasoning::Watched`).
 
 use graph::{GraphError, Properties, Record, Value, Writer};
 use schema::names;

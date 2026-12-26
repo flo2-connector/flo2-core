@@ -1,35 +1,26 @@
-//! What a write turned refuted: how the records it could reach read before it, and which of them read refuted, defeated or
-//! conceded since.
+//! What a write turned refuted: which records read refuted, defeated or conceded after it that did not before it.
 //!
-//! The two questions are asked of the same batch, before the write and after it, each through a [`Reasoning`] of its own
-//! with no results kept: what one has read is not true of the batch the write has changed.
+//! The write is read whole, whatever drew it: from each record and link it changed, forward to everything whose reading
+//! rests on one ([`super::reach`]). Each of those that something contradicts is read after the write, and the ones refuted
+//! are read before it too, each through a [`Reasoning`] of its own with no results kept: what one has read is not true of
+//! the other. Where the design holds no contradiction nothing more is read, since nothing else refutes.
 //!
-//! Drawn from reflow2 0.105.0's `inference.rs` (`RefutationWatch`, `NowRefuted`, `attack_targets_of`,
-//! `attack_targets_of_objection`, `watch_refutations`, `refuted_since`, `refutation_state`), with its words. Nothing
-//! differs but what a claim reads.
+//! Drawn from reflow2 0.105.0's `inference.rs` (`NowRefuted`, `refuted_since`, `refutation_state`), with its words. What
+//! differs, on the owner's word of 2026-12-25: reflow2 asks it in seven of its writes and of what the write itself objects
+//! to alone (`RefutationWatch`, `attack_targets_of`); here any write is asked, and of all that rests on what it changed, a
+//! hypothesis that a ruling refutes among it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
+use graph::{Change, Reader};
 use schema::names::{link, record};
 
 use super::links::Reasoning;
-use super::objections::{concedes, is_an_attack};
+use super::reach::Said;
 use super::reading::ObjectionReading;
 use super::rules::{DEPTH, Truth};
 use super::truth::Evaluation;
 use crate::check::ChecksError;
-
-/// How the records a write could turn refuted read before it.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct RefutationWatch {
-    before: BTreeMap<String, Option<&'static str>>,
-}
-
-impl RefutationWatch {
-    pub(crate) fn is_empty(&self) -> bool {
-        self.before.is_empty()
-    }
-}
 
 /// A record a write turned refuted, defeated or conceded.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -46,8 +37,8 @@ pub(crate) struct NowRefuted {
 }
 
 /// How a record reads that objections hold against.
-struct Refuted {
-    reads: &'static str,
+pub(super) struct Refuted {
+    pub(super) reads: &'static str,
     by: Vec<String>,
     why: String,
     /// Whether that is by its owner's rulings alone.
@@ -67,82 +58,97 @@ impl Refuted {
     }
 }
 
+/// What the changes between two readers of one design turned refuted, defeated or conceded, in order of id.
+pub(crate) fn turned_refuted(
+    before: &dyn Reader,
+    after: &dyn Reader,
+    changes: &[Change],
+) -> Result<Vec<NowRefuted>, ChecksError> {
+    let holds_a_contradiction = || -> Result<bool, ChecksError> {
+        let first = after.links_of_type(link::CONTRADICTS)?.next();
+        Ok(first.transpose()?.is_some())
+    };
+    if changes.is_empty() || !holds_a_contradiction()? {
+        return Ok(Vec::new());
+    }
+    let (changed, said) = what_changed(before, changes)?;
+    let now = Reasoning::of_the_design(after, None)?;
+    let mut refuted = Vec::new();
+    for id in now.reached_from(changed, &said)? {
+        if let Some(how) = now.refutation_of(&id)? {
+            refuted.push((id, how));
+        }
+    }
+    if refuted.is_empty() {
+        return Ok(Vec::new());
+    }
+    let was = Reasoning::of_the_design(before, None)?;
+    let mut turned = Vec::new();
+    for (id, how) in refuted {
+        if was.refutation_of(&id)?.map(|was| was.reads) != Some(how.reads) {
+            turned.push(now.as_turned(id, how)?);
+        }
+    }
+    Ok(turned)
+}
+
+/// Every record that changed or whose links did, and what those that were there said before it that others are read by.
+fn what_changed(
+    before: &dyn Reader,
+    changes: &[Change],
+) -> Result<(BTreeSet<String>, Vec<Said>), ChecksError> {
+    let (mut changed, mut said) = (BTreeSet::new(), Vec::new());
+    for change in changes {
+        match change {
+            Change::RecordCreated { id, .. } => drop(changed.insert(id.clone())),
+            Change::RecordChanged {
+                record_type, id, ..
+            }
+            | Change::RecordDeleted { record_type, id } => {
+                if Said::is_of(record_type)
+                    && let Some(was) = before.record(record_type, id)?
+                {
+                    said.push(Said::of(record_type, &was.properties));
+                }
+                changed.insert(id.clone());
+            }
+            Change::LinkCreated { from, to, .. }
+            | Change::LinkChanged { from, to, .. }
+            | Change::LinkDeleted { from, to, .. } => {
+                changed.extend([from.clone(), to.clone()]);
+            }
+        }
+    }
+    Ok((changed, said))
+}
+
 impl Reasoning<'_> {
-    /// The records the record's own objections and concessions reach: what a write that touches it could turn refuted.
-    pub(crate) fn attack_targets_of(&self, id: &str) -> Result<BTreeSet<String>, ChecksError> {
-        let mut targets = BTreeSet::new();
-        for l in self.out_of(id, link::CONTRADICTS)? {
-            if concedes(&l) {
-                targets.extend(self.attack_targets_of_objection(&l.to)?);
-            } else if is_an_attack(&l) {
-                targets.insert(l.to);
-            }
-        }
-        Ok(targets)
-    }
-
-    /// The records the objection attacks: what a concession of it could turn refuted.
-    pub(crate) fn attack_targets_of_objection(
-        &self,
-        objection: &str,
-    ) -> Result<BTreeSet<String>, ChecksError> {
-        let links = self.out_of(objection, link::CONTRADICTS)?;
-        let attacks = links.into_iter().filter(is_an_attack);
-        Ok(attacks.map(|l| l.to).collect())
-    }
-
-    /// How each of these records reads now, before a write.
-    pub(crate) fn watch_refutations(
-        &self,
-        ids: impl IntoIterator<Item = String>,
-    ) -> Result<RefutationWatch, ChecksError> {
-        let mut before = BTreeMap::new();
-        for id in ids.into_iter().collect::<BTreeSet<_>>() {
-            let reads = self.refutation_of(&id)?.map(|r| r.reads);
-            before.insert(id, reads);
-        }
-        Ok(RefutationWatch { before })
-    }
-
-    /// Each watched record that reads refuted, defeated or conceded and did not before, in order of id.
-    pub(crate) fn refuted_since(
-        &self,
-        watch: &RefutationWatch,
-    ) -> Result<Vec<NowRefuted>, ChecksError> {
-        let mut now = Vec::new();
-        for (id, before) in &watch.before {
-            let Some(refuted) = self.refutation_of(id)? else {
-                continue;
-            };
-            if *before == Some(refuted.reads) {
-                continue;
-            }
-            // A ruling is its owner's settling, and is undone by withdrawing it: no advice to draw it as a dispute.
-            let is_a_dispute = !refuted.by_rulings && self.get(record::INFERENCE, id)?.is_none();
-            now.push(NowRefuted {
-                keep_as_dispute: is_a_dispute.then(|| {
-                    format!(
-                        "If {id} and {} are rival positions in an open dispute rather than a refutation, draw a \
-                         CONTRADICTS back from {id} to {} as well: both then read contested and neither refuted. Or keep \
-                         both under a Decision the owner sets `contested`.",
-                        refuted.by.join(", "),
-                        refuted.by.join(" and to ")
-                    )
-                }),
-                id: id.clone(),
-                reads: refuted.reads,
-                by: refuted.by,
-                why: refuted.why,
-            });
-        }
-        Ok(now)
+    /// The record as a reply names it, `refuted` being how it reads.
+    fn as_turned(&self, id: String, refuted: Refuted) -> Result<NowRefuted, ChecksError> {
+        // A ruling is its owner's settling, and is undone by withdrawing it: no advice to draw it as a dispute.
+        let is_a_dispute = !refuted.by_rulings && self.get(record::INFERENCE, &id)?.is_none();
+        Ok(NowRefuted {
+            keep_as_dispute: is_a_dispute.then(|| {
+                format!(
+                    "If {id} and {} are rival positions in an open dispute rather than a refutation, draw a \
+                     CONTRADICTS back from {id} to {} as well: both then read contested and neither refuted. Or keep \
+                     both under a Decision the owner sets `contested`.",
+                    refuted.by.join(", "),
+                    refuted.by.join(" and to ")
+                )
+            }),
+            id,
+            reads: refuted.reads,
+            by: refuted.by,
+            why: refuted.why,
+        })
     }
 
     /// How the record reads when objections that hold are why it fails; none when it does not, or fails for another reason.
-    fn refutation_of(&self, id: &str) -> Result<Option<Refuted>, ChecksError> {
-        // Nothing objects to it, so nothing refutes it, and what it rests on is not read.
+    pub(super) fn refutation_of(&self, id: &str) -> Result<Option<Refuted>, ChecksError> {
+        // Nothing objects to it, so nothing but a ruling refutes it, and what it rests on is not read.
         if self.into(id, link::CONTRADICTS)?.is_empty() {
-            return Ok(None);
+            return self.refuted_by_a_ruling(id);
         }
         if self.get(record::INFERENCE, id)?.is_some() {
             let step = Evaluation::new(self).step(id, DEPTH)?;
@@ -162,13 +168,31 @@ impl Reasoning<'_> {
         let objections = self.objections_to(id)?;
         let refuted = Refuted::by("refuted", read.why, &objections);
         if refuted.by.is_empty() {
-            return Ok(None);
+            return self.refuted_by_a_ruling(id);
         }
         let mut holding = objections.iter().filter(|o| o.counts_as_holding());
         let conceded = !refuted.by_rulings && holding.all(|o| o.standing == "conceded");
         Ok(Some(Refuted {
             reads: if conceded { "conceded" } else { "refuted" },
             ..refuted
+        }))
+    }
+
+    /// How a hypothesis reads that its owner's ruling on a result refutes, the result going against what was derived
+    /// under it and not against it.
+    fn refuted_by_a_ruling(&self, id: &str) -> Result<Option<Refuted>, ChecksError> {
+        if !self.is_a_hypothesis(id)? {
+            return Ok(None);
+        }
+        let Some(ruling) = Evaluation::new(self).ruling_on_hypothesis(id, DEPTH)? else {
+            return Ok(None);
+        };
+        let read = self.truth(id)?;
+        Ok((read.truth == Truth::Fails).then(|| Refuted {
+            reads: "refuted",
+            by: vec![ruling.result.clone()],
+            why: read.why,
+            by_rulings: true,
         }))
     }
 }
