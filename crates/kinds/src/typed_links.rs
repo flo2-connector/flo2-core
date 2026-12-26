@@ -12,7 +12,7 @@
 //! once, while a design is put together; those choice X2 names run on an import too. A step of a line of reasoning written
 //! whole in one call is [`step`]'s, and asks the same guards.
 
-use graph::{GraphError, Reader, Rule, RunsRules, Scope, Value};
+use graph::{GraphError, Reader, Record, Rule, RunsRules, Scope, Value};
 use schema::names;
 
 pub mod acting;
@@ -43,12 +43,23 @@ pub fn reference_target<R: Reader + ?Sized>(
     reader: &R,
     id: &str,
 ) -> Result<Option<(String, String)>, GraphError> {
-    if !id.starts_with("xref:") {
+    if !may_stand_for_another(id) {
         return Ok(None);
     }
-    let Some(record) = reader.record(names::record::RESOURCE, id)? else {
-        return Ok(None);
-    };
+    Ok(reader
+        .record(names::record::RESOURCE, id)?
+        .and_then(|record| stands_for(&record)))
+}
+
+/// Whether a record of this id may stand for one of another design: every reference record's id begins so. Asked
+/// before the record is read, so nothing is read for any other id.
+pub fn may_stand_for_another(id: &str) -> bool {
+    id.starts_with("xref:")
+}
+
+/// The design and the record a reference record stands for, read from the record alone; `None` for a record that is
+/// no reference, or that does not say both.
+pub fn stands_for(record: &Record) -> Option<(String, String)> {
     let text = |key: &str| {
         record
             .properties
@@ -58,9 +69,9 @@ pub fn reference_target<R: Reader + ?Sized>(
             .map(str::to_string)
     };
     if text("resource_type").as_deref() != Some(DESIGN_NODE_REFERENCE) {
-        return Ok(None);
+        return None;
     }
-    Ok(text("design_graph_id").zip(text("design_node_id")))
+    text("design_graph_id").zip(text("design_node_id"))
 }
 
 /// Register the unit's rules with `graph`, in a fixed order (interface 4, rule 6). The signature, acting-agent and

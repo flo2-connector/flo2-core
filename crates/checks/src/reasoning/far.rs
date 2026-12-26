@@ -18,6 +18,7 @@ use super::rules::Truth;
 use super::words::ours;
 use crate::check::ChecksError;
 use crate::far::{FarReading, FarState, Handed, handed, handed_for};
+use crate::reads::stands_elsewhere_for;
 
 impl Reasoning<'_> {
     /// What a record that stands for one in another design reads; none for any other.
@@ -31,7 +32,7 @@ impl Reasoning<'_> {
     /// The reading the reference has on this call: the one handed in, or that it could not be reached. None for an id that
     /// is no reference to another design.
     fn far_premise(&self, id: &str) -> Result<Option<FarReading>, ChecksError> {
-        let Some((design, record)) = kinds::typed_links::reference_target(self.view, id)? else {
+        let Some((design, record)) = stands_elsewhere_for(self.view, id)? else {
             return Ok(None);
         };
         let why = match handed_for(self.view, id)? {

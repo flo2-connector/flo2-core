@@ -32,6 +32,7 @@ use crate::gaps::delivery::{Standing, Waiting};
 use crate::gaps::quantity_provenance::sweep;
 use crate::gaps::stands::{NotWanted, Stands, that_stands_of};
 use crate::gaps::undeclared_seams::seam_sets;
+use crate::reads::stands_elsewhere_for;
 use crate::shared::live_records;
 
 /// The five legs, in the order the report walks them (reflow2's `CLOSURE_LEGS`).
@@ -434,7 +435,7 @@ fn design_trace_gap(
     if depth == 0 {
         return Ok(Some("its decomposition is too deep to follow".into()));
     }
-    if kinds::typed_links::reference_target(view, requirement_id)?.is_some() {
+    if stands_elsewhere_for(view, requirement_id)?.is_some() {
         return Ok(None);
     }
     let stands = Stands::of(view, Some(views));

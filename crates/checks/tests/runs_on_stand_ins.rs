@@ -282,6 +282,67 @@ fn every_gap_check_runs_on_the_stand_ins_and_a_finished_run_is_kept() {
     );
 }
 
+/// What a check says of itself is so: it raises only the findings it names, and one that applies only when the design
+/// holds a record of some type finds nothing where there is none.
+#[test]
+fn a_check_raises_only_what_it_names_and_only_where_it_applies() {
+    let design = tiny();
+    let kept = kept_of(&design);
+    let held = [record::REQUIREMENT, record::CAPABILITY, record::ARTIFACT];
+    let (mut raised, mut not_applied) = (0, 0);
+    for check in checks::gaps::ALL {
+        let found = run_checks(&design, &kept, &[*check], Until::none(), "detect_gaps").unwrap();
+        for finding in &found.findings {
+            assert!(
+                check.raises().contains(&finding.gap_source),
+                "{}",
+                check.name()
+            );
+            raised += 1;
+        }
+        let applies_when = check.applies_when();
+        if !applies_when.is_empty() && !applies_when.iter().any(|t| held.contains(t)) {
+            assert_eq!(found, checks::Found::default(), "{}", check.name());
+            not_applied += 1;
+        }
+    }
+    assert!(raised > 3 && not_applied > 0, "{raised}, {not_applied}");
+}
+
+/// The results the checks of one run share: how many records of each kind are wanted, and the type of every record. Each
+/// is worked out once, and a second ask reads nothing.
+#[test]
+fn the_shared_results_of_a_run_are_worked_out_once() {
+    // The counts read what is withdrawn off the links, so the decision that withdrew `cap:gone` is here too.
+    let design = tiny()
+        .with_record(
+            record::DECISION,
+            "dec:no-paper",
+            props! {"status" => "accepted"},
+        )
+        .with_link(
+            link::OBSOLETES,
+            "dec:no-paper",
+            "cap:gone",
+            Properties::new(),
+        );
+    let kept = kept_of(&design);
+    let shared = checks::Shared::new();
+    let population = shared.population(&design, &kept).unwrap();
+    assert_eq!(population.requirements, 3);
+    assert_eq!(population.capabilities, 2, "`cap:gone` is not wanted");
+    assert_eq!((population.artifacts, population.components), (1, 0));
+    assert!(!population.reasoning_only);
+    let index = shared.index(&design).unwrap();
+    assert_eq!(index.len(), 8);
+    assert_eq!(index["art:cache"], record::ARTIFACT);
+
+    let reads = design.counter().total();
+    assert_eq!(shared.population(&design, &kept).unwrap(), population);
+    assert_eq!(shared.index(&design).unwrap().len(), 8);
+    assert_eq!(design.counter().total(), reads);
+}
+
 /// The defect checks. Two of the eleven ask the kept results for the design network. Kept results given no
 /// network definition fail the whole run, in the words of a storage failure; given the definition `kinds` writes,
 /// they build the network from the stand-in reader, all eleven run, and the dead-end check finds the component
@@ -325,6 +386,15 @@ fn the_defect_checks_need_a_network_and_run_when_the_stand_in_builds_one() {
         .map(|d| d.affected_ids.as_slice())
         .collect();
     assert_eq!(dead_ends, vec![["cmp:lone".to_string()].as_slice()]);
+
+    // Each check, run alone, gives defects of its own kind and no other.
+    for check in checks::defects::ALL {
+        let one =
+            checks::defects::run_defects(&design, &with, &[*check], Until::none(), "loop_status");
+        for defect in one.unwrap().defects {
+            assert_eq!(defect.category, check.category(), "{}", check.name());
+        }
+    }
 }
 
 /// The report that needs the centrality measure: what a change to `req:fast` reaches (`propagate_from`'s report).

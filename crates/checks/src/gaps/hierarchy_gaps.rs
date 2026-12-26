@@ -14,8 +14,9 @@ use super::common::{into, out_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
+use crate::reads::ladder;
 use crate::shared::{SharedResult, live_records};
-use kinds::typed_links::spine::{DEFAULT_RUNGS, ladder};
+use kinds::typed_links::spine::DEFAULT_RUNGS;
 
 /// The hierarchy check.
 #[derive(Debug)]
@@ -59,7 +60,7 @@ fn issues(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Issue
             .to_string();
         levels.insert(c.id, lvl);
     }
-    let rungs = ladder(view)?;
+    let rungs = ladder(view, views)?;
     let rank = |level: &str| rungs.iter().position(|r| r == level);
     let mut issues = Vec::new();
     let mut ranked: BTreeMap<&str, usize> = BTreeMap::new();

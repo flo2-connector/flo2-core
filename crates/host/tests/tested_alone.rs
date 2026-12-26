@@ -28,9 +28,6 @@
 //! the module needs one more or one fewer, and when it needs none: then it is taken off the list, and its tests are
 //! named in the other table. The list holds [`ALLOWED_NOT_YET`] modules and that number only goes down.
 //!
-//! **What `checks` asks of `kinds`** is listed function by function ([`CHECKS_ASKS_OF_KINDS`]): the requirement names
-//! it, and that list only gets shorter too.
-//!
 //! What this file cannot see: a method called on a value whose type is never named, and what a plain type's own
 //! method does, but for the ones that read a design, which are listed by name ([`READS_A_DESIGN`]) and are real. A
 //! function counts as asked when one of its name is called in those tests: which type it was called on is not read.
@@ -162,6 +159,7 @@ const ALONE: &[Alone] = &[
             "tests/common/mod.rs",
             "tests/alone.rs",
             "tests/built_reading.rs",
+            "tests/handed_in.rs",
             "src/artifact/checksums.rs",
             "src/artifact/drift.rs",
             "src/artifact/register.rs",
@@ -205,6 +203,79 @@ const ALONE: &[Alone] = &[
         ],
         not_asked: &[],
     },
+    // On the stand-in reader of `graph` and the stand-in kept results of `views`. It uses `kinds` too, and only for rules
+    // that are handed what `checks` read itself (`src/reads.rs`), so nothing of `kinds` reads a design below it.
+    // `src/reads/held_to_kinds.rs` holds what it reads for them to what `kinds` and `views` read for themselves.
+    Alone {
+        module: "checks",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[
+            "tests/asked_as_the_tools_ask.rs",
+            "tests/a_function_built_with_no_requirement.rs",
+            "tests/a_part_is_never_read_as_the_whole.rs",
+            "tests/accepted_and_scheduled_for_nothing.rs",
+            "tests/runs_on_stand_ins.rs",
+            "tests/shared/one_thread.rs",
+            "tests/the_current_increment.rs",
+            "tests/the_increments_a_radius_reaches.rs",
+            "tests/unanswered_behind_a_source.rs",
+            "tests/verification_and_validation_apart.rs",
+            "tests/what_is_dropped_reads_as_withdrawn.rs",
+            "tests/what_is_next_in_the_increment.rs",
+            "tests/what_is_withdrawn_no_longer_counts.rs",
+            "tests/what_is_withdrawn_of_every_type_is_in_no_report.rs",
+            "tests/what_nobody_wants_is_in_no_report.rs",
+            "src/communities.rs",
+            "src/defects/duplicate.rs",
+            "src/defects/mod.rs",
+            "src/defects/refused_by_schema.rs",
+            "src/defects/structure.rs",
+            "src/finding.rs",
+            "src/reasoning/lines.rs",
+            "src/reasoning/links.rs",
+            "src/reasoning/memo.rs",
+            "src/reasoning/mod.rs",
+            "src/reasoning/rules.rs",
+            "src/reasoning/says.rs",
+            "src/reasoning/tests/as_walked.rs",
+            "src/reasoning/tests/captured.rs",
+            "src/reasoning/tests/change_costs.rs",
+            "src/reasoning/tests/changes.rs",
+            "src/reasoning/tests/circles.rs",
+            "src/reasoning/tests/delivery.rs",
+            "src/reasoning/tests/far.rs",
+            "src/reasoning/tests/mod.rs",
+            "src/reasoning/tests/objections.rs",
+            "src/reasoning/tests/premises.rs",
+            "src/reasoning/tests/reach.rs",
+            "src/reasoning/tests/read_back.rs",
+            "src/reasoning/tests/records.rs",
+            "src/reasoning/tests/reflow2s_answers.rs",
+            "src/reasoning/tests/reflow2s_changes.rs",
+            "src/reasoning/tests/reflow2s_records.rs",
+            "src/reasoning/tests/reflow2s_whole.rs",
+            "src/reasoning/tests/refuted.rs",
+            "src/reasoning/tests/rulings.rs",
+            "src/reasoning/tests/steps.rs",
+            "src/reasoning/tests/who_asks.rs",
+            "src/reasoning/tests/whole.rs",
+            "src/reasoning/tests/whole_costs.rs",
+            "src/reasoning/tests/withdrawn.rs",
+            "src/reasoning/truth.rs",
+            "src/reports/gaps.rs",
+            "src/reports/increment.rs",
+            "src/reports/loop_status.rs",
+            "src/reports/loop_status/follow_ups.rs",
+            "src/reports/loop_status/kept_record.rs",
+            "src/reports/loop_status/open_increments.rs",
+            "src/reports/loop_status/owed.rs",
+            "src/reports/propagate/direction.rs",
+            "src/reports/propagate/stale_wording.rs",
+            "src/size.rs",
+        ],
+        not_asked: &[],
+    },
     // On a view of two lists and a stand-in for what the kinds say, both written in its own tests.
     Alone {
         module: "reconcile",
@@ -234,16 +305,9 @@ struct NotYet {
 
 /// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
 /// written so that it is tested alone from its first change.
-const ALLOWED_NOT_YET: usize = 6;
+const ALLOWED_NOT_YET: usize = 5;
 
 const NOT_YET: &[NotYet] = &[
-    NotYet {
-        module: "checks",
-        needs: &["kinds", "views"],
-        why: "it reads the design and the kept results through stand-ins; but it asks functions of `kinds` \
-              directly, listed below, and two of `views`: whether a record is withdrawn, and a network built on \
-              the ask",
-    },
     NotYet {
         module: "exchange",
         needs: &["graph"],
@@ -282,28 +346,6 @@ const NOT_YET: &[NotYet] = &[
         why: "it opens the real store and has a real design put together, and every call goes through the real \
               steps around it",
     },
-];
-
-/// The functions of `kinds` that `checks` calls directly, so with no stand-in in between. The list only gets
-/// shorter: what a check needs of a kind is handed in, as `reconcile` is handed what the kinds say.
-const CHECKS_ASKS_OF_KINDS: [&str; 17] = [
-    "kinds::artifact::component_build",
-    "kinds::artifact::is_built_status",
-    "kinds::common::definitions::network_definition",
-    "kinds::common::definitions::part_network_definition",
-    "kinds::common::definitions::view_definitions",
-    "kinds::common::keep_prior::snapshots_of",
-    "kinds::common::owners_word::authored_roles",
-    "kinds::common::owners_word::role_via",
-    "kinds::common::pin::pins",
-    "kinds::common::prose::name_leads_with_open",
-    "kinds::common::resolve::first_type_holding",
-    "kinds::epoch::is_closed_status",
-    "kinds::epoch::plan::order_of_needs",
-    "kinds::typed_links::reference_target",
-    "kinds::typed_links::schedule::live_plan",
-    "kinds::typed_links::schedule::snapshot_plan",
-    "kinds::typed_links::spine::ladder",
 ];
 
 /// The names of each module that are plain, beside its constants. A name stands for what is below it too
@@ -364,6 +406,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::ListsAfter",
             "graph::Place",
             "graph::Properties",
+            "graph::Reading",
             "graph::ReadCounter",
             "graph::ReadKind",
             "graph::Record",
@@ -420,14 +463,38 @@ const PLAIN: &[(&str, &[&str])] = &[
     ),
     (
         "kinds",
-        // Values `checks` is handed or answers with.
         &[
+            // Values `checks` is handed or answers with.
             "kinds::artifact::BuildState",
+            "kinds::artifact::ComponentBuild",
+            "kinds::artifact::Evidence",
             "kinds::common::definitions::ThreadItem",
+            "kinds::common::definitions::ThreadRow",
             "kinds::common::definitions::ThreadSource",
             "kinds::common::pin::Pin",
             "kinds::epoch::close::Unfinished",
+            "kinds::epoch::plan::NeedsOrder",
             "kinds::typed_links::schedule::Plan",
+            // The tables `kinds` writes out, each made anew when it is asked for.
+            "kinds::common::definitions::chains_definition",
+            "kinds::common::definitions::network_definition",
+            "kinds::common::definitions::part_network_definition",
+            "kinds::common::definitions::view_definitions",
+            // Rules of their arguments alone: words, a status, or records and links the caller has read. None is handed a
+            // reader, so none can read a design.
+            "kinds::artifact::is_built_status",
+            "kinds::common::keep_prior::keeps_earlier_content",
+            "kinds::common::keep_prior::oldest_first",
+            "kinds::common::owners_word::authored_roles",
+            "kinds::common::owners_word::role_via",
+            "kinds::common::prose::name_leads_with_open",
+            "kinds::epoch::is_closed_status",
+            "kinds::epoch::plan::order_of_needs",
+            "kinds::typed_links::may_stand_for_another",
+            "kinds::typed_links::schedule::modality_of_claim",
+            "kinds::typed_links::schedule::snapshot_plan",
+            "kinds::typed_links::spine::ladder_of",
+            "kinds::typed_links::stands_for",
             // A statistical test and the lock of its criteria, read from a check's own values and from nothing else.
             "kinds::verification::hypothesis_test::AlphaSpent",
             "kinds::verification::hypothesis_test::CriteriaLock",
@@ -1282,30 +1349,6 @@ fn every_module_is_tested_alone_or_on_the_list_that_only_gets_shorter() {
         wrong.is_empty(),
         "what this file says of a module and what its code says differ:\n{}",
         wrong.join("\n")
-    );
-}
-
-#[test]
-fn what_checks_asks_of_kinds_is_listed_and_only_gets_shorter() {
-    let modules = the_modules();
-    let crates = every_crate(&modules);
-    let asked: BTreeSet<String> = source_of(&crates["checks"])
-        .real
-        .into_keys()
-        .filter(|name| name.starts_with("kinds::"))
-        .collect();
-    let listed: BTreeSet<String> = CHECKS_ASKS_OF_KINDS
-        .iter()
-        .map(|n| (*n).to_string())
-        .collect();
-    let more: Vec<&String> = asked.difference(&listed).collect();
-    let fewer: Vec<&String> = listed.difference(&asked).collect();
-    assert!(
-        more.is_empty() && fewer.is_empty(),
-        "`checks` asks functions of `kinds` that are not listed ({}): have what they say handed in, since the \
-         list only gets shorter. Listed and no longer asked, so to be taken off: {}",
-        joined(more),
-        joined(fewer)
     );
 }
 

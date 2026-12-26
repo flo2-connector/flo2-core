@@ -197,6 +197,10 @@ pub trait Kept: std::fmt::Debug {
     /// The design network.
     fn network(&self) -> Result<Arc<Network>, ViewsError>;
 
+    /// A network of another definition than the design network's, built on each ask and not kept
+    /// ([`Network::build`] of the same view).
+    fn network_by(&self, definition: &NetworkDefinition) -> Result<Network, ViewsError>;
+
     /// The centrality measure over the design network.
     fn centrality(&self) -> Result<Arc<Centrality>, ViewsError>;
 
@@ -256,6 +260,10 @@ impl Kept for KeptOf<'_> {
 
     fn network(&self) -> Result<Arc<Network>, ViewsError> {
         self.views.network(self.view)
+    }
+
+    fn network_by(&self, definition: &NetworkDefinition) -> Result<Network, ViewsError> {
+        Ok(Network::build(self.view, definition)?)
     }
 
     fn centrality(&self) -> Result<Arc<Centrality>, ViewsError> {

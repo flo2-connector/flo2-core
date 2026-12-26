@@ -26,11 +26,9 @@ use schema::names;
 use std::collections::BTreeSet;
 
 use graph::Reader;
-use kinds::common::keep_prior::snapshots_of;
-use kinds::common::resolve::first_type_holding;
 use kinds::epoch::close::Unfinished;
 use kinds::epoch::is_closed_status;
-use kinds::typed_links::schedule::{Plan, live_plan, snapshot_plan};
+use kinds::typed_links::schedule::{Plan, snapshot_plan};
 use serde::Serialize;
 use views::Kept;
 
@@ -39,6 +37,7 @@ use crate::gaps::common::{out_of, text};
 use crate::gaps::deliveries::Deliveries;
 use crate::gaps::delivery::Standing;
 use crate::gaps::stands::NotWanted;
+use crate::reads::{plan_of, snapshots_of, type_holding};
 
 /// What became of one scheduled item (reflow2's `ScheduleOutcome`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -200,7 +199,7 @@ pub fn arrival_delta(
         }
     }
 
-    let live = live_plan(view, target_id)?;
+    let live = plan_of(view, target_id)?;
     let (baseline, baseline_source) = match (first, snapshots.first()) {
         (Some(plan), Some(snap)) => (
             plan,
@@ -429,7 +428,7 @@ pub(crate) fn unfinished_by(
     epoch_id: &str,
 ) -> Result<Unfinished, ChecksError> {
     let mut unfinished = Unfinished::default();
-    for (item_type, item_id, modality) in &live_plan(view, epoch_id)? {
+    for (item_type, item_id, modality) in &plan_of(view, epoch_id)? {
         let item = scheduled_item(deliveries, view, (epoch_id, item_type, item_id), modality)?;
         match item.outcome {
             ScheduleOutcome::Delivered => unfinished.delivered += 1,
@@ -468,7 +467,7 @@ pub(crate) fn any_unfinished(view: &dyn Reader, epoch_id: &str) -> Result<bool, 
     for link in view.links_in(epoch_id, Some(names::link::SCHEDULED_FOR))? {
         let item = link?.from;
         // A link from an id no record holds is passed over, as the plan passes it over.
-        let Some(item_type) = first_type_holding(view, &item)? else {
+        let Some(item_type) = type_holding(view, &item)? else {
             continue;
         };
         // The claim's modality is not part of an item's outcome.

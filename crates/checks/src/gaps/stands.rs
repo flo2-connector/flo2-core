@@ -26,6 +26,7 @@ use std::sync::{Arc, LazyLock};
 
 use super::common::{into, out_of, text};
 use crate::check::ChecksError;
+use crate::reads;
 use graph::{ById, Properties, Reader, Record, Value};
 use schema::names;
 use views::{Kept, Withdrawn};
@@ -105,7 +106,7 @@ impl<'a> Stands<'a> {
     pub(crate) fn is_withdrawn(&self, id: &str) -> Result<bool, ChecksError> {
         Ok(match self.kept {
             Some(kept) => kept.is_withdrawn(id)?,
-            None => WITHDRAWN.is_withdrawn_in(self.view, id)?,
+            None => reads::is_withdrawn(self.view, &WITHDRAWN, id)?,
         })
     }
 

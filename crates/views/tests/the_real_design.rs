@@ -256,6 +256,11 @@ fn the_stand_in_for_the_kept_results_answers_as_views_does_on_a_real_view() {
             .with_withdrawn_by(definitions().withdrawn)
             .with_chains(chains_definition());
         assert_eq!(stand_in.network(), real.network());
+        let definition = network_definition();
+        assert_eq!(
+            stand_in.network_by(&definition),
+            real.network_by(&definition)
+        );
         assert_eq!(stand_in.centrality(), real.centrality());
         for which in [Count::Records("Requirement"), Count::Links("SATISFIES")] {
             assert_eq!(stand_in.count(which), real.count(which));

@@ -18,7 +18,7 @@
 use schema::names;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
-use graph::{ById, Link, Reader, Value};
+use graph::{Link, Reader, Value};
 
 use super::direction::{ImpactDirection, RISK_LINKS, direction_for, inference_links};
 use super::pins::{Pin, members};
@@ -26,6 +26,7 @@ use super::radius::{Arrival, BlastRadius, Continuation, Hop, ImpactedNode};
 use super::redo::redo_list;
 use crate::ChecksError;
 use crate::gaps::stands::Stands;
+use crate::reads::{stands_elsewhere_for, type_holding};
 use crate::reports::reasoning::Readings;
 
 /// The depth a walk is held to unless asked (reflow2's `PropagateOptions::default`).
@@ -81,11 +82,7 @@ impl<'a> Types<'a> {
     /// [`Types::of`], not copied: the walk asks it at every link.
     fn known(&mut self, id: &str) -> Result<Option<&str>, ChecksError> {
         if !self.known.contains_key(id) {
-            let t = match self.view.record_by_id(id)? {
-                ById::Absent => None,
-                ById::One(record) => Some(record.record_type),
-                ById::Several(types) => types.into_iter().next(),
-            };
+            let t = type_holding(self.view, id)?;
             self.known.insert(id.to_string(), t);
         }
         Ok(self.known.get(id).and_then(Option::as_deref))
@@ -422,12 +419,10 @@ fn continuations(
     // A reference reached here starts the walk there at the record it stands for, not at its own id.
     let mut theirs: BTreeSet<String> = BTreeSet::new();
     for n in impacted.iter().filter(|n| n.design.as_deref() == Some(gid)) {
-        theirs.insert(
-            match kinds::typed_links::reference_target(view, &n.node_id) {
-                Ok(Some((_, far))) => far,
-                _ => n.node_id.clone(),
-            },
-        );
+        theirs.insert(match stands_elsewhere_for(view, &n.node_id) {
+            Ok(Some((_, far))) => far,
+            _ => n.node_id.clone(),
+        });
     }
     for i in m
         .interfaces

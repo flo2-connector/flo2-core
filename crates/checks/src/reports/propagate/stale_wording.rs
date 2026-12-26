@@ -15,6 +15,7 @@ use serde::Serialize;
 
 use super::walk::Types;
 use crate::ChecksError;
+use crate::reads::snapshots_of;
 
 /// Words too common to carry a claim.
 const STOPWORDS: &[&str] = &[
@@ -132,7 +133,7 @@ pub fn stale_edge_evidence(view: &dyn Reader, id: &str) -> Result<EdgeProseRepor
         return Ok(silent(format!("'{id}' could not be read."), false));
     };
     let now = terms(&text_of(&current.properties));
-    let prior: Option<BTreeSet<String>> = kinds::common::keep_prior::snapshots_of(view, id)?
+    let prior: Option<BTreeSet<String>> = snapshots_of(view, id)?
         .last()
         .and_then(|s| s.properties.get("state").and_then(Value::as_str))
         .and_then(text_of_state)

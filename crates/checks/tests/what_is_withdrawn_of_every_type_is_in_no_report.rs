@@ -23,7 +23,7 @@ use checks::reports::unscheduled::accepted_unscheduled;
 use checks::reports::what_next::{DEFAULT_LIMIT, what_next};
 use checks::{FindingName, Until, set_acknowledged_apart};
 use graph::stand_in::StandInReader;
-use graph::{Change, Reader, Value, props};
+use graph::{Change, Value, props};
 use one_thread::*;
 use schema::names::{link, record};
 
@@ -547,7 +547,7 @@ fn a_withdrawn_change_fixes_nothing() {
     );
 }
 
-/// What a withdrawn record INVALIDATES stands: a check's standing, and the age of a claim.
+/// What a withdrawn record INVALIDATES stands. The age of a claim is `kinds`' to tell, and is held so by its tests.
 #[test]
 fn a_withdrawn_claim_overturns_nothing() {
     let claimed = || {
@@ -562,12 +562,6 @@ fn a_withdrawn_claim_overturns_nothing() {
     };
     let checks = |d: &StandInReader| invalidated_verifications(d, &["ver:v"]).unwrap().len();
     each(claimed, "chg:says", checks, 1, 0);
-    let by = |d: &StandInReader| {
-        let check = d.record(record::VERIFICATION, "ver:v").unwrap().unwrap();
-        let age = kinds::common::claim_age::claim_age(d, &check, "2026-12-24");
-        age.unwrap().superseded_by
-    };
-    each(claimed, "chg:says", by, Some("chg:says".into()), None);
 }
 
 /// An assembly is one by a part that stands inside it.

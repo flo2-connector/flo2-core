@@ -51,6 +51,7 @@ One crate, `checks`.
 | `defects/` | the defect checks, each a unit (`DefectCheck`) whose finding carries the defect's fields (decided 2026-12-02), their run (`run_defects`) and which are open | `heal.rs`, and `narrowing.rs`'s recheck of stored items |
 | `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` joined in step 15, and `reasoning_report` on 2026-12-25): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
 | `reasoning/` | how a claim in a line of reasoning reads (section 3, "How a line of reasoning reads") | `inference.rs`, `inference_memo.rs`, `inference_ruling.rs`, and what they read of `hypothesis.rs`, `kept_record.rs`, `equivalence.rs`, `failed_route.rs` |
+| `reads.rs` | what is read for a rule that is `kinds`' or `views`' (section 3, "What is read for a rule of another module"; added 2026-12-26) | what those rules read in reflow2 |
 | `communities.rs` | reflow2's Leiden communities, used by the surprising-couplings part of `graph_report` (decided 2026-12-02) | `graphalg/communities.rs`, `surprises.rs` |
 
 The public types:
@@ -432,7 +433,7 @@ that says what the word means, asked of a set in a run and of the one record aft
 
 | What | In a run of the check | After a write | The one function |
 |---|---|---|---|
-| Withdrawn | the kept set, `Kept::is_withdrawn` | `Withdrawn::is_withdrawn_in`, of the definition `kinds` gives: one narrow ask for the OBSOLETES links into the function, and the record at the other end of each | `is_withdrawn_in` is the function `views` builds the kept set from and moves it forward with. This step makes it public, which is one word in `views` ([detailed design 4](04-views.md), section 3) |
+| Withdrawn | the kept set, `Kept::is_withdrawn` | `reads::is_withdrawn`, of the definition `kinds` gives (`views`' own `Withdrawn::is_withdrawn_in` until 2026-12-26): one narrow ask for the OBSOLETES links into the function, and the record at the other end of each | `Withdrawn::withdraws` says whether the record at the other end withdraws, and is the function `views` builds the kept set by and moves it forward with ([detailed design 4](04-views.md), section 3) |
 | Under an open deferral | `deferred_subjects`, the subjects of `open_deferrals`, which reads every TemporalFact | `under_open_deferral`, new in `gaps/common.rs`: one ask of the index for the TemporalFact records whose `subject_id` is the function's id, and the test below of each | `is_open_deferral`, new in `gaps/common.rs`: of one TemporalFact, whether it is an open deferral marker. `open_deferrals` asks it of each fact it reads, where it made the same three tests in line |
 | Its finding acknowledged | `set_acknowledged_apart`, by the handler, after the run | `acknowledgement`, of the id `finding_for` gives for the function: one record | `acknowledgement`, as it stands. The id is made by the function that makes a finding's id, through `finding_for` of the check's own unit |
 
@@ -1163,6 +1164,7 @@ circle, when the needs run in one.
    reads `outstanding` for the same increment, and that the three counts are its delivered, its discontinued and its
    outstanding.
 4. **The order is asked of `kinds`**, handed the ids of the unfinished items (`kinds::epoch::plan::order_of_needs`):
+   handed, since 2026-12-26, where the DEPENDS_ON links of each run, too:
    the ids in the order their needs give, each placed once every item it needs among them is placed, the least id
    first among those free; and, when no item is free, the rest in order of id, with one circle among them
    ([interface 13](../interfaces/13-what-a-kind-offers.md), section 2). `kinds` reads the needs by the function the
@@ -1396,8 +1398,9 @@ made.
 
 **Withdrawn: one function, asked two ways.** Whether an accepted decision has withdrawn a record is one definition,
 `kinds`', and one function over it, `views::Withdrawn::is_withdrawn_in`, which reads the links of the withdrawing
-type into one record. The set `views` keeps is that function's answers, built by a scan the first time it is asked
-for and moved forward at each commit by asking the function of each record the commit may have changed
+type into one record (`checks` makes that reading itself since 2026-12-26, by the same rule: "What is read for a
+rule of another module", below). The set `views` keeps is that function's answers, built by a scan the first time it
+is asked for and moved forward at each commit by asking the function of each record the commit may have changed
 ([detailed design 4](04-views.md), section 3). The reports ask the kept set (`Kept::is_withdrawn`), as every reading
 of `loop_status` does. After a write nothing may be scanned ([interface 7](../interfaces/07-a-tool.md), rule 10), so
 for the few records a write accepted `checks` takes the definition from `kinds`
@@ -1478,6 +1481,25 @@ one and is withdrawn; a decision that is a choice, and decisions with no kind; t
 of the index; what a write reads, kind by kind, for a bare requirement, a bare idea, a scheduled record and a record
 that is not accepted; that the whole design is found by four asks of the index with no type read through; time
 used, which counts nothing; and a read that fails, which fails the reading.
+
+**What is read for a rule of another module** (2026-12-26). `checks` is tested alone, with nothing of `kinds` or
+`views` reading a design below it, so where a rule is theirs `checks` reads the records and the links, in
+`reads.rs`, and hands them to a function of theirs that reads nothing:
+
+| What is read | What it is handed to |
+|---|---|
+| the Resource an id names, when the id may be a reference | `typed_links::may_stand_for_another`, `typed_links::stands_for` |
+| the pins of other designs, by the index | `common::pin::Pin::read` |
+| the claims of a moment, and the type each item is held under | `typed_links::schedule::modality_of_claim` |
+| a record's snapshots, and the epoch each is pinned to | `common::keep_prior::keeps_earlier_content`, `oldest_first` |
+| the DEPENDS_ON links of each item | `epoch::plan::order_of_needs` |
+| the Projects that stand | `typed_links::spine::ladder_of` |
+| the functions, files and checks linked to a component, those that stand | `artifact::ComponentBuild::of` |
+| the withdrawing links into a record, and the record each leaves | `views::Withdrawn::withdraws` |
+
+`kinds` makes the same readings for its own tools. `reads/held_to_kinds.rs` asks both of 300 made-up designs and
+holds the answers alike, and holds `checks` to no more asks than `kinds` makes. That test names the real modules on
+purpose and is not among those that run `checks` alone.
 
 ### What stands unanswered behind a source
 
@@ -2474,19 +2496,18 @@ both duplicate checks, so `tools/compare-findings.py` now compares rows in place
 `releases_without_epoch`, `releases_without_manifest`, `status_contradictions`, `understated_statuses` and
 `interface_pairing`, raising 18 more of the names. Quantity provenance carries `closure.rs`'s sweep with it. What a
 statistical test's criteria read is in `gaps/hypothesis.rs`, only what the check needs of reflow2's `hypothesis.rs`
-(the record and the lock themselves are read by `kinds::verification::hypothesis_test` since 2026-12-25):
-the lock taken when the data were attached, the test's own criteria when its record reads, and each record the lock
-names; a record of a type the schema does not know reads as absent, as in reflow2. How built a component reads is
-`kinds`' `component_build`, the reading `get_node` serves. Where reflow2's words point to a tool, the sentence is said
-otherwise or left out, each a row of interface 10, section 8: `constrains`, `documents` and `deploy_to` are named as
-`draw_edges` items; a requirement is marked published, a rule's steps set and a component's status moved with
-`create_node`; the sentences naming `closure_report` and `reconcile_artifacts` are left out until each is served,
-and the names-only-served check fails then so that they are put back (those naming `closure_report` went back with
-step 9); and the words for `export_surface`,
-`set_requirement_designation`, `add_design_rule`, `ci-gate`, `release_report`, the establish-taxonomy skill,
-`reconcile_deployment` and `reconcile_verification` are said otherwise or left out. The owner's word of 2026-12-12
-settled four of these: the published-surface, conventions and manifest findings' words, and holding the
-`closure_report` sentence.
+(the record and the lock themselves are read by `kinds::verification::hypothesis_test` since 2026-12-25): the lock
+taken when the data were attached, the test's own criteria when its record reads, and each record the lock names; a
+record of a type the schema does not know reads as absent, as in reflow2. How built a component reads is `kinds`'
+`ComponentBuild`, the reading `get_node` serves, made of what `checks` has read. Where reflow2's words point to a
+tool, the sentence is said otherwise or left out, each a row of interface 10, section 8: `constrains`, `documents`
+and `deploy_to` are named as `draw_edges` items; a requirement is marked published, a rule's steps set and a
+component's status moved with `create_node`; the sentences naming `closure_report` and `reconcile_artifacts` are
+left out until each is served, and the names-only-served check fails then so that they are put back (those naming
+`closure_report` went back with step 9); and the words for `export_surface`, `set_requirement_designation`,
+`add_design_rule`, `ci-gate`, `release_report`, the establish-taxonomy skill, `reconcile_deployment` and
+`reconcile_verification` are said otherwise or left out. The owner's word of 2026-12-12 settled four of these: the
+published-surface, conventions and manifest findings' words, and holding the `closure_report` sentence.
 
 `crates/tools/tests/reflow2_findings.rs` compares them on 29 more designs made to reach each branch (200 of
 reflow2's rows), and on the earlier parts' designs (37 and 167 rows, now that more names are raised). On the backup of
@@ -2499,21 +2520,21 @@ each in `gaps/`, after interface pairing and in reflow2's order: `undeclared_sea
 `kpp_violations`, `decomposition_coverage`, `change_axis_unstated`, `fix_without_recorded_cause`,
 `defect_overtaken_by_change`, `open_breaches`, `decision_overtaken_by_promotion`, `settled_decision_named_open`,
 `prohibitions_in_prose`, `internal_only_delivery`, `unverified_published_contracts` and
-`incomplete_published_contracts`, raising 27 more of the names; with them all 48 gap checks of choice C1 are
-here. Three private units carry what several of them read: `gaps/budget.rs`, the verdict of reflow2's
-`budget_report` and `worst_path` that the key performance parameter and open breaches checks read, without the notes
-the report explains itself with (the owner's word of 2026-12-13); `gaps/delivery.rs`, whether a requirement is
-delivered, read through its satisfying and decomposing links only, which was choice C1's named difference until
-2026-12-24, when it came to read the steps too, and is read by decomposition coverage and decisions overtaken by a
-promotion, the two gap checks C1 names; and `gaps/fix_sweep.rs`, the changes that may have fixed a defect, with
-those an acknowledgement judged not to be its fix. The open breaches check leaves alone the defects the
-defect-overtaken check asks about, as reflow2's does, by reading that check's findings. The ladder of levels is
-`kinds`' own reading of it, now public, and a name still reading as open is `kinds`' `name_leads_with_open`. Where
-reflow2's words point to a tool, the sentence is said otherwise, each a row of interface 10, section 8: `provides`,
-`consumes`, `contains`, `invalidates` and `constrains` are named as `draw_edges` items; an interface, an artifact's
-audience and an interface's designation and agreement axes are set with `create_node`; a decision point is settled
-with `set_decision_status` and OBSOLETES drawn with `review_relations`; intent is linked with `review_relations`
-alone; a must-fix rule violation is written again with `create_edge`; the breach evidence says "the budget of" for
+`incomplete_published_contracts`, raising 27 more of the names; with them all 48 gap checks of choice C1 are here.
+Three private units carry what several of them read: `gaps/budget.rs`, the verdict of reflow2's `budget_report` and
+`worst_path` that the key performance parameter and open breaches checks read, without the notes the report explains
+itself with (the owner's word of 2026-12-13); `gaps/delivery.rs`, whether a requirement is delivered, read through
+its satisfying and decomposing links only, which was choice C1's named difference until 2026-12-24, when it came to
+read the steps too, and is read by decomposition coverage and decisions overtaken by a promotion, the two gap checks
+C1 names; and `gaps/fix_sweep.rs`, the changes that may have fixed a defect, with those an acknowledgement judged
+not to be its fix. The open breaches check leaves alone the defects the defect-overtaken check asks about, as
+reflow2's does, by reading that check's findings. The ladder of levels is `kinds`' own (`spine::ladder_of`, handed
+the Projects), and a name still reading as open is `kinds`' `name_leads_with_open`. Where reflow2's words point to a
+tool, the sentence is said otherwise, each a row of interface 10, section 8: `provides`, `consumes`, `contains`,
+`invalidates` and `constrains` are named as `draw_edges` items; an interface, an artifact's audience and an
+interface's designation and agreement axes are set with `create_node`; a decision point is settled with
+`set_decision_status` and OBSOLETES drawn with `review_relations`; intent is linked with `review_relations` alone; a
+must-fix rule violation is written again with `create_edge`; the breach evidence says "the budget of" for
 `budget_report`; and `what_next` was left out until it was served, and put back then (step 8). The owner's word of
 2026-12-13 settled four of these: carrying the budget verdict, the decision-point and linked-intent words, and the
 rule-violation words.
@@ -2572,8 +2593,8 @@ islands (`unthreaded_cluster`, once the design has a Component, leaving out an i
 the main body or one of parked ideas only), single points of failure, loops of dependency and dead ends. Islands and
 dead ends read the design network `views` keeps. A single point of failure is measured on the network of a design's
 parts (`kinds`' `part_network_definition`: Component, Interface, Resource, Environment and the files that make them),
-built by `checks` on each run and not kept (the owner's choice of 2026-12-13), through `views`' `Network::build`, now
-public (detailed design 4). A loop is found on who depends on whom, through DEPENDS_ON or a contract one provides and
+built on each run and not kept (the owner's choice of 2026-12-13), asked of the kept results (`Kept::network_by`;
+detailed design 4). A loop is found on who depends on whom, through DEPENDS_ON or a contract one provides and
 the other consumes. `defects/structure.rs` holds the walks, ported step for step from reflow2's `graphalg`
 (the groups of a network, the records whose loss cuts it, the groups that reach each other, the first cycle a walk
 meets), because which cycle names a loop, and so its words, follows the order each walk takes. A single point of a

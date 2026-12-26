@@ -33,7 +33,7 @@ One crate, `views`, with one optional part, built for tests only: the stand-ins 
 | `neighbours.rs` | a record's neighbours, read from the view (choice V2) |
 | `counts.rs` | records per type and links per type |
 | `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1): built, and moved forward, from any reader (since 2026-12-16) |
-| `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16). Since 2026-12-17 also whether a commit's list leaves the kept network as it was, and the count of links between two neighbours that tells it (`KeptNetwork`, private) |
+| `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16; asked through `Kept::network_by` since 2026-12-26). Since 2026-12-17 also whether a commit's list leaves the kept network as it was, and the count of links between two neighbours that tells it (`KeptNetwork`, private) |
 | `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11), and with neighbours kept as sets (2026-12-23) |
 | `chains.rs` | the ids chained to a record, by the table of chains `kinds` hands in: built whole on the first ask for a record, and changed in place by each list of changes (section 3, "The ids chained to a record"; added 2026-12-17) |
 | `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16); and one that answers `Results`, for the tests of `search` and of `kinds` (added 2026-12-23) |
@@ -259,6 +259,11 @@ the kept set is this function's answers, built once by a scan and moved forward 
 record the commit may have changed. A test holds that on the stand-in designs of `discontinued.rs`, record by
 record, before a commit and after it, and counts what one ask reads: one ask for the links, one record for each
 link, and no type read through.
+
+Since 2026-12-26 `checks` makes that reading itself, so that it can be tested alone, and asks `views` the one thing
+that is `views`' to say: whether a record it has read withdraws what it links to (`Withdrawn::withdraws`, which
+`is_withdrawn_in` and the building of the set ask too). A test of `checks` holds the two readings to one answer and
+to as many asks.
 
 ### The ids chained to a record
 

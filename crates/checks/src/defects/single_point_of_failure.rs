@@ -14,7 +14,6 @@
 use graph::Reader;
 use kinds::common::definitions::{OPERATING_TYPES, part_network_definition};
 use schema::names;
-use views::Network;
 
 use super::structure::{cut_records, groups_of_two_or_more};
 use super::{Category, Defect, DefectCheck, Severity};
@@ -39,7 +38,7 @@ impl DefectCheck for SinglePointOfFailure {
     fn run(&self, reading: &Reading<'_>) -> Result<Vec<Defect>, ChecksError> {
         let view = reading.view;
         // Worked out on each run and not kept (the owner's choice of 2026-12-13).
-        let parts = Network::build(view, &part_network_definition())?;
+        let parts = reading.views.network_by(&part_network_definition())?;
         // A part, a contract or a file that an accepted decision withdrew joins nothing, and is no other way round (the
         // owner's word of 2026-12-23).
         let stands = Stands::of(view, Some(reading.views));

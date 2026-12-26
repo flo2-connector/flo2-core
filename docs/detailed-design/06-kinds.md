@@ -364,17 +364,17 @@ function over a reader. The increment's sixth step asks the same needs for anoth
 **The order the needs give** (built on 2026-12-16, with the sixth step of the increment). The step that puts the
 current increment on `what_next`'s reply asks for the unfinished items of an increment in the order of their needs
 ([detailed design 7](07-checks.md), "What is next in the current increment"). The unit offers it as one more
-function of this file, over a reader, beside the plan's own reading (`order_of_needs`, answering `NeedsOrder`):
-handed a set of ids, it reads the needs among them by the function the chain is read by, so a need stays read in one
-place, and answers the ids in order with the circle that holds some of them up, when there is one. An item is placed
-once every item it needs among the set is placed, and among those free the least id is placed first; so no item
-comes before one it needs, and one set always gives one order. When items are left and none is free, the needs run
-in a circle: what is left is placed in order of id, nothing is refused, and one circle among them is answered, each
-item needing the next and the last the first, from its least id. The chain's reading and this one find that circle
-by one function. It reads one ask for each id, its DEPENDS_ON links out, and no record. It writes nothing and words
-nothing: the sentence a reply says of a circle is `tools`'. A test of the unit holds the order on the worked
-example's steps, with no need, with a need whose other end is not handed in, and with a circle and an item that
-waits on it.
+function of this file, beside the plan's own reading (`order_of_needs`, answering `NeedsOrder`): handed a set of ids
+and where the DEPENDS_ON links of each run (read by the caller since 2026-12-26, and by this function until then),
+it counts a need by the rule the chain counts one by, and answers the ids in order with the circle that holds some
+of them up, when there is one. An item is placed once every item it needs among the set is placed, and among those
+free the least id is placed first; so no item comes before one it needs, and one set always gives one order. When
+items are left and none is free, the needs run in a circle: what is left is placed in order of id, nothing is
+refused, and one circle among them is answered, each item needing the next and the last the first, from its least
+id. The chain's reading and this one find that circle by one function. It reads nothing itself: the caller makes one
+ask for each id, its DEPENDS_ON links out, and reads no record. It writes nothing and words nothing: the sentence a
+reply says of a circle is `tools`'. A test of the unit holds the order on the worked example's steps, with no need,
+with a need whose other end is not handed in, and with a circle and an item that waits on it.
 
 **Why DEPENDS_ON.** The schema's links were read for one that says "this one needs that one first" between two
 records that can be scheduled (a requirement, a capability, a question, a check, a decision). PRECEDES joins two
@@ -467,8 +467,8 @@ naming another gains a second claim, and the first stays as it is
 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, choice 74). A test holds it.
 
 **Whether a record is withdrawn is not asked here.** `decision::discontinued` answers from the set `views` keeps, as
-before, and nothing is added beside it. The reading `checks` makes after a write may not scan, and takes the one
-function `views` offers for a single record (`views::Withdrawn::is_withdrawn_in`), of the definition `kinds` hands
+before, and nothing is added beside it. The reading `checks` makes after a write may not scan, and reads the one
+record's own links, by the rule `views` offers (`views::Withdrawn::withdraws`), of the definition `kinds` hands
 to `views` (`common::definitions::view_definitions`); it needs no function of `kinds`' own
 ([detailed design 4](04-views.md), section 3).
 
@@ -986,6 +986,15 @@ None changes what an interface already promised to a caller.
 increment", `kinds::typed_links::schedule::schedule_accepted`, in its sections 9 and 10, and says in its section 5
 that the four accepting tools' handlers ask the schedule unit after the accepting unit. Interface 14 names
 `views::Withdrawn::is_withdrawn_in`. Each is an ask more.
+
+**What `checks` asks (2026-12-26).** `checks` reads a design itself and hands `kinds` what it read, so that each
+module can be tested alone. For that, seven readings of `kinds` were each split in two: the reading, which `kinds`'
+own tools still use, and the rule, a small function that is handed records, links or words and reads nothing. The
+reading asks the rule, so the rule is written once. The rules are `ComponentBuild::of`,
+`keep_prior::{keeps_earlier_content, oldest_first}`, `Pin::read`, `typed_links::{may_stand_for_another,
+stands_for}`, `schedule::modality_of_claim` and `spine::ladder_of`; the seventh, `epoch::plan::order_of_needs`, is
+handed the links it orders by, since `checks` alone asks it. How `checks` reads is in [detailed design
+7](07-checks.md), section 3, "What is read for a rule of another module". Interface 13 names each.
 
 ## 10. Left for the owner
 

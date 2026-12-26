@@ -319,7 +319,7 @@ impl<'a> Walk<'a> {
         if let Some(known) = self.withdrawn.get(id) {
             return Ok(Some(*known));
         }
-        // What `views` reads of one record's own links (`Withdrawn::is_withdrawn_in`), an ask at a time: the links
+        // What `views` reads of one record's own links (`crate::reads::is_withdrawn` too), an ask at a time: the links
         // of the withdrawing type into it, and the record each leaves, which withdraws it when it reads accepted.
         let Some(by) = self.into(id, &definition.link_type)? else {
             return Ok(None);
@@ -331,9 +331,7 @@ impl<'a> Walk<'a> {
             }
             let record = self.view.record(&definition.by_type, from)?;
             self.spent(usize::from(record.is_some()));
-            if record.is_some_and(|r| {
-                text(&r.properties, &definition.property) == Some(definition.value.as_str())
-            }) {
+            if record.is_some_and(|r| definition.withdraws(&r)) {
                 withdrawn = true;
                 break;
             }
