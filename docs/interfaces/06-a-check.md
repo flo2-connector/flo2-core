@@ -387,6 +387,7 @@ checks::reports::gaps::parks(gap_source: &str) -> bool
 checks::reports::gaps::parks_route() -> &'static str
 checks::reports::gaps::region(view: &dyn Reader, seed: &str, depth: usize) -> Result<BTreeSet<String>, ChecksError>
 checks::reports::graph_report::graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, ChecksError>
+checks::reports::graph_report::markdown(r: &GraphReport) -> String
 checks::reports::increment::current(view: &dyn Reader, sent: Option<&str>, held: Option<&str>) -> Result<Current, ChecksError>
 checks::reports::increment::next_in_current(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, show: usize) -> Result<Option<NextInCurrent>, ChecksError>
 checks::reports::increment::touched(view: &dyn Reader, ids: &BTreeSet<String>, events: &BTreeSet<String>, open: &[Open]) -> Result<BTreeSet<String>, ChecksError>
@@ -397,6 +398,7 @@ checks::reports::loop_status::lens_field(lens: &ReaderLens) -> String
 checks::reports::loop_status::lens_line(lens: &ReaderLens) -> String
 checks::reports::loop_status::loop_status_for(view: &dyn Reader, views: &dyn Kept, contributor: Option<&str>, until: Until) -> Result<LoopStatus, LoopStatusError>
 checks::reports::loop_status::needing_attention(all: &[VerificationRecency]) -> Vec<&str>
+checks::reports::loop_status::open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncrements, ChecksError>
 checks::reports::loop_status::reader_lens(view: &dyn Reader) -> Result<ReaderLens, ChecksError>
 checks::reports::propagate::BlastRadius::summarize(&self) -> Summary
 checks::reports::propagate::change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError>

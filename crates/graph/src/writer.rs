@@ -2,13 +2,14 @@
 //! above `graph` writes through, so that a stand-in can stand where the open design and its one write batch do
 //! (the owner's word of 2026-12-23).
 //!
-//! [`Batch`] answers [`Writer`] by its own function of the same name, and [`Design`] answers [`RunsRules`]; with the
+//! [`Batch`] answers [`Writer`] by its own function of the same name, and [`ImportWriter`], the asks `exchange` alone
+//! makes, the same way; and [`Design`] answers [`RunsRules`]; with the
 //! `stand-in` feature `stand_in::StandInBatch` and `stand_in::StandInDesign` do. Opening a batch, committing it and
 //! letting it go are not asks of a kind: they are its opener's, and stand in neither trait.
 
-use crate::batch::{Mark, WriteOutcome};
+use crate::batch::{ImportReport, ImportWrite, Mark, WriteOutcome};
 use crate::rules::Rule;
-use crate::{Batch, Design, Expect, GraphError, Properties, Reader, WriterFacts};
+use crate::{Batch, Design, Expect, GraphError, ImportedTimes, Properties, Reader, WriterFacts};
 
 /// The write asks a module above `graph` makes of the batch it is handed (interface 3, section 3). It reads its own
 /// writes, through [`Reader`]. A module takes it as `&mut dyn Writer`, or `&dyn Writer` where it only reads, and a rule
@@ -66,6 +67,38 @@ pub trait Writer: Reader {
 
     /// Undo every write made since the mark.
     fn go_back(&mut self, mark: &Mark);
+}
+
+/// The further asks `exchange` makes of the one batch it reads a whole document into (interface 3, rules 6, 7 and 13;
+/// the owner's word of 2026-12-23). An import batch answers them, the open design's or its stand-in's; one opened for
+/// an ordinary write refuses each that writes with [`GraphError::WrongBatch`]. Opening the batch is no ask of it:
+/// `exchange` alone opens one.
+pub trait ImportWriter: Writer {
+    /// Set the design's id, written with the commit: an empty design takes the id of the file it imports.
+    fn set_id(&mut self, id: String) -> Result<(), GraphError>;
+
+    /// Put a record a file states, with the times it brings. What the schema faults is listed in the report.
+    fn put_imported_record(
+        &mut self,
+        record_type: &str,
+        id: &str,
+        properties: Properties,
+        times: Option<ImportedTimes>,
+    ) -> Result<ImportWrite, GraphError>;
+
+    /// Put a link a file states, each end with its record type. One whose end is not held is skipped and named.
+    fn put_imported_link(
+        &mut self,
+        link_type: &str,
+        from_type: &str,
+        from: &str,
+        to_type: &str,
+        to: &str,
+        properties: Properties,
+    ) -> Result<ImportWrite, GraphError>;
+
+    /// What the batch met that an ordinary batch would refuse.
+    fn import_report(&self) -> &ImportReport;
 }
 
 /// What takes a kind's rules while a design is put together, and runs them from then on (interface 4): the open design,
@@ -144,5 +177,37 @@ impl Writer for Batch {
 
     fn go_back(&mut self, mark: &Mark) {
         Batch::go_back(self, mark);
+    }
+}
+
+impl ImportWriter for Batch {
+    fn set_id(&mut self, id: String) -> Result<(), GraphError> {
+        Batch::set_id(self, id)
+    }
+
+    fn put_imported_record(
+        &mut self,
+        record_type: &str,
+        id: &str,
+        properties: Properties,
+        times: Option<ImportedTimes>,
+    ) -> Result<ImportWrite, GraphError> {
+        Batch::put_imported_record(self, record_type, id, properties, times)
+    }
+
+    fn put_imported_link(
+        &mut self,
+        link_type: &str,
+        from_type: &str,
+        from: &str,
+        to_type: &str,
+        to: &str,
+        properties: Properties,
+    ) -> Result<ImportWrite, GraphError> {
+        Batch::put_imported_link(self, link_type, from_type, from, to_type, to, properties)
+    }
+
+    fn import_report(&self) -> &ImportReport {
+        Batch::import_report(self)
     }
 }

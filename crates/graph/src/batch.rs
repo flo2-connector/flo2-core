@@ -107,7 +107,7 @@ pub struct ImportReport {
 }
 
 impl ImportReport {
-    fn lens(&self) -> [usize; 4] {
+    pub(crate) fn lens(&self) -> [usize; 4] {
         [
             self.faults.len(),
             self.names_no_record.len(),
@@ -116,7 +116,7 @@ impl ImportReport {
         ]
     }
 
-    fn truncate(&mut self, lens: [usize; 4]) {
+    pub(crate) fn truncate(&mut self, lens: [usize; 4]) {
         self.faults.truncate(lens[0]);
         self.names_no_record.truncate(lens[1]);
         self.links_to_themselves.truncate(lens[2]);

@@ -690,13 +690,19 @@ fn what_is<'a>(all: &'a BTreeMap<String, Offered>, places: &[String], steps: usi
         if let Some(functions) = home.traits.get(place) {
             return What::Trait(functions);
         }
-        if home.other.contains(place) {
-            return What::Other;
-        }
+        // A module and what it hands on may share one name, `mod export; pub use export::export;`: the function is
+        // looked for first, and the module is what is left.
+        let a_thing_not_called = home.other.contains(place);
         if let Some(next) = home.uses.get(place)
             && steps < 16
         {
-            return what_is(all, next, steps + 1);
+            match what_is(all, next, steps + 1) {
+                What::Other | What::Unknown if a_thing_not_called => {}
+                found => return found,
+            }
+        }
+        if a_thing_not_called {
+            return What::Other;
         }
     }
     What::Unknown
@@ -1620,6 +1626,33 @@ fn a_function_handed_on_is_written_under_the_name_it_is_offered_by() {
         ]
     );
     assert_eq!(all["b"].calls["b::Questions::ask"].with, "b::Questions");
+}
+
+/// Until 2026-12-26 the module was taken for the name, so how such a function is called was held by nothing.
+#[test]
+fn a_function_that_shares_its_modules_name_is_written_as_it_is_called() {
+    let load = in_memory(&[
+        (
+            "a/src/lib.rs",
+            "mod export; mod kept; pub use export::export; pub use kept::{kept, Held}; pub mod held;",
+        ),
+        ("a/src/export.rs", "pub fn export(n: u8) -> bool { true }"),
+        (
+            "a/src/kept.rs",
+            "pub trait kept { fn ask(&self); } pub struct Held;",
+        ),
+        ("a/src/held.rs", "pub fn held() {}"),
+    ]);
+    let all = offered_together(&["a"], &load);
+    assert!(all["a"].unread.is_empty(), "{:?}", all["a"].unread);
+    assert_eq!(
+        lines(&all["a"].calls),
+        [
+            "a::export(n: u8) -> bool",
+            "a::held::held()",
+            "a::kept::ask(&self)"
+        ]
+    );
 }
 
 #[test]

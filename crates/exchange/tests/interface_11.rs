@@ -1,4 +1,5 @@
-//! Interface 11's checks that need no hosting (section 9), on designs held in memory. The two that need the file
+//! Interface 11's checks that need no hosting (section 9), on `graph`'s stand-in design (`common/mod.rs`). Those that ask
+//! what only a real design does are in `the_real_design.rs`. The two that need the file
 //! side (`export_graph` with a path while hosted, and over an existing file) are in `tools`' tests; the round trip on
 //! real files, and reflow2 reading a flo2-core export, are `#[ignore]`d here and read their paths from the
 //! environment.
@@ -6,11 +7,10 @@
 mod common;
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use common::*;
 use exchange::{ExportDocument, ImportOptions};
-use graph::{Design, Established, Expect, Reader as _, WriterFacts, props};
+use graph::{Established, Expect, Reader as _, Writer as _, WriterFacts, props};
 
 #[test]
 fn two_exports_of_an_unchanged_design_are_byte_equal() {
@@ -25,8 +25,8 @@ fn two_exports_of_an_unchanged_design_are_byte_equal() {
 #[test]
 fn stamped_and_unstamped_exports_have_different_hashes_each_worked_out_again() {
     let g = a_design();
-    let plain = exchange::export(&g.view(), &g.identity().id, false).unwrap();
-    let stamped = exchange::export(&g.view(), &g.identity().id, true).unwrap();
+    let plain = exchange::export(&*g.view(), &id(&g), false).unwrap();
+    let stamped = exchange::export(&*g.view(), &id(&g), true).unwrap();
     assert_ne!(plain.content_hash, stamped.content_hash);
     for d in [&plain, &stamped] {
         let read = ExportDocument::from_text(&d.to_file_text().unwrap()).unwrap();
@@ -131,7 +131,7 @@ fn an_export_without_the_new_argument_is_byte_for_byte_what_it_was_whatever_time
     let art = g.view().stamps("Artifact", "art:read").unwrap().unwrap();
     assert!(art.words.is_some() && art.answered > req.words);
 
-    let stamped = exchange::export(&g.view(), &g.identity().id, true).unwrap();
+    let stamped = exchange::export(&*g.view(), &id(&g), true).unwrap();
     let file = stamped.to_file_text().unwrap();
     assert!(file.contains(graph::STAMP_CREATED) && file.contains(graph::STAMP_CHANGED));
     for name in [graph::STAMP_WORDS, graph::STAMP_ANSWERED] {
@@ -161,7 +161,7 @@ fn an_export_without_the_new_argument_is_byte_for_byte_what_it_was_whatever_time
             node.node_id
         );
     }
-    let again = exchange::export(&neither.view(), &neither.identity().id, true).unwrap();
+    let again = exchange::export(&*neither.view(), &id(&neither), true).unwrap();
     assert_eq!(again.to_file_text().unwrap(), file);
 }
 
@@ -184,7 +184,7 @@ fn an_export_asked_for_both_newer_times_carries_them_and_an_import_brings_them_b
         Some("2099-01-01T00:00:00.000000Z")
     );
 
-    let carried = exchange::export_with_words_and_answers(&g.view(), &g.identity().id).unwrap();
+    let carried = exchange::export_with_words_and_answers(&*g.view(), &id(&g)).unwrap();
     let file = carried.to_file_text().unwrap();
     let read = ExportDocument::from_text(&file).unwrap();
     assert_eq!(read.verify_content_hash(), Some(true));
@@ -222,7 +222,7 @@ fn an_export_asked_for_both_newer_times_carries_them_and_an_import_brings_them_b
         n.stamps.remove(graph::STAMP_WORDS);
         n.stamps.remove(graph::STAMP_ANSWERED);
     }
-    let stamps_alone = exchange::export(&g.view(), &g.identity().id, true).unwrap();
+    let stamps_alone = exchange::export(&*g.view(), &id(&g), true).unwrap();
     assert_eq!(
         without.compute_content_hash(),
         stamps_alone.compute_content_hash()
@@ -244,7 +244,7 @@ fn an_export_asked_for_both_newer_times_carries_them_and_an_import_brings_them_b
         );
     }
     // Exported again the same way, the design is the file it came from.
-    let again = exchange::export_with_words_and_answers(&h.view(), &h.identity().id).unwrap();
+    let again = exchange::export_with_words_and_answers(&*h.view(), &id(&h)).unwrap();
     assert_eq!(again.content_hash, carried.content_hash);
 
     // The importing design's clock is the machine's, decades behind the file's: its next answer is still later.
@@ -345,7 +345,7 @@ fn a_check_leaves_the_commit_number_unchanged() {
         Some("2222222222222222")
     );
     assert_eq!(commit_number(&g), before);
-    assert_eq!(g.identity().id, "1111111111111111", "a check takes no id");
+    assert_eq!(id(&g), "1111111111111111", "a check takes no id");
     assert_eq!(export(&g).nodes.len(), 0);
 }
 
@@ -354,13 +354,13 @@ fn an_empty_design_takes_the_documents_id_with_the_import() {
     let g = empty();
     let report = import(&g, &export(&a_design())).unwrap();
     assert_eq!(report.adopted_identity.as_deref(), Some("2222222222222222"));
-    assert_eq!(g.identity().id, "2222222222222222");
+    assert_eq!(id(&g), "2222222222222222");
     // A design that holds records keeps its own.
     let held = a_design();
     let mut other = export(&a_design());
     other.graph_id = "3333333333333333".into();
     assert!(import(&held, &other).unwrap().adopted_identity.is_none());
-    assert_eq!(held.identity().id, "2222222222222222");
+    assert_eq!(id(&held), "2222222222222222");
 }
 
 #[test]
@@ -369,107 +369,7 @@ fn a_failed_import_leaves_the_id_as_it_was() {
     let mut d = export(&a_design());
     d.nodes[0].properties.remove("name");
     assert!(import(&g, &d).is_err());
-    assert_eq!(g.identity().id, "1111111111111111");
-}
-
-#[test]
-fn after_an_import_opening_the_design_reads_no_record_and_the_conversions_leave_nothing() {
-    // Opening costs the same for a design of 5 records as for one of 505: no record is read.
-    let mut copied = Vec::new();
-    for extra in [0usize, 500] {
-        let mut d = export(&a_design());
-        // An older file: an author link in the older shape and a link that became another (both converted as
-        // the file is read).
-        d.nodes.push(exchange::ExportedNode {
-            node_type: "Contributor".into(),
-            node_id: "who:someone".into(),
-            properties: props! {"name" => "Someone"},
-            stamps: Default::default(),
-        });
-        d.edges.push(exchange::ExportedEdge {
-            edge_type: "AUTHORED_BY".into(),
-            from_id: "req:offline".into(),
-            properties: props! {"role" => "author"},
-            to_id: "who:someone".into(),
-        });
-        for i in 0..extra {
-            d.nodes.push(exchange::ExportedNode {
-                node_type: "Requirement".into(),
-                node_id: format!("req:more-{i:04}"),
-                properties: props! {"name" => "More", "statement" => "One more"},
-                stamps: Default::default(),
-            });
-        }
-        let g = empty();
-        import(&g, &d).unwrap();
-        let after_import = export(&g);
-        let store = g.into_store().expect("nothing else holds it");
-        let before = store.stats().values_copied_out;
-        let read_at_open = {
-            let reopened = Design::from_store(schema::the_schema(), store, None).unwrap();
-            let opened = reopened.store_stats().values_copied_out - before;
-            let again = export(&reopened);
-            assert_eq!(
-                again.content_hash, after_import.content_hash,
-                "opening changed nothing"
-            );
-            // Nothing is left to convert: the author link is in the set shape, read back as it was written.
-            let link = reopened
-                .view()
-                .link("AUTHORED_BY", "req:offline", "who:someone")
-                .unwrap()
-                .unwrap();
-            assert!(link.properties.contains_key("roles") && !link.properties.contains_key("role"));
-            opened
-        };
-        copied.push(read_at_open);
-    }
-    assert_eq!(
-        copied[0], copied[1],
-        "opening read the same values whatever the design holds: {copied:?}"
-    );
-}
-
-#[test]
-fn an_export_taken_while_batches_commit_holds_all_or_none_of_each() {
-    const EACH: usize = 7;
-    let g = Arc::new(empty());
-    let done = Arc::new(AtomicBool::new(false));
-    let writer = {
-        let g = Arc::clone(&g);
-        let done = Arc::clone(&done);
-        std::thread::spawn(move || {
-            for round in 0..40 {
-                let mut batch = g.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
-                for i in 0..EACH {
-                    batch
-                        .put_record(
-                            "Requirement",
-                            &format!("req:r{round:02}-{i}"),
-                            props! {"name" => "R", "statement" => "S"},
-                            Expect::New,
-                        )
-                        .unwrap();
-                }
-                batch.commit().unwrap();
-            }
-            done.store(true, Ordering::SeqCst);
-        })
-    };
-    let mut seen = 0;
-    while !done.load(Ordering::SeqCst) {
-        let d = export(&g);
-        assert_eq!(
-            d.nodes.len() % EACH,
-            0,
-            "an export held part of a batch: {}",
-            d.nodes.len()
-        );
-        seen += 1;
-    }
-    writer.join().unwrap();
-    assert_eq!(export(&g).nodes.len(), 40 * EACH);
-    assert!(seen > 0);
+    assert_eq!(id(&g), "1111111111111111");
 }
 
 #[test]
@@ -483,14 +383,13 @@ fn an_imported_record_carries_no_author_link_the_document_did_not_hold() {
         },
         acting_agent: Some("who:an-agent".into()),
     };
-    exchange::import(
+    common::import_by(
         &g,
         &export(&a_design()),
         ImportOptions::default(),
         common::NO_SETTLING,
         &mut common::kept_by_a_stand_in,
         someone,
-        WAIT,
     )
     .unwrap();
     let view = g.view();
@@ -534,7 +433,7 @@ fn reflow2_imports_a_flo2_core_export_with_no_fault() {
     for stamps in [false, true] {
         let folder = scratch.join(format!("reflow2-reads-flo2-core-{stamps}"));
         std::fs::create_dir_all(&folder).unwrap();
-        let ours = exchange::export(&g.view(), &g.identity().id, stamps).unwrap();
+        let ours = exchange::export(&*g.view(), &id(&g), stamps).unwrap();
         let file = folder.join("ours.json");
         std::fs::write(&file, ours.to_file_text().unwrap()).unwrap();
         let run = |tool: &str, args: serde_json::Value| {
@@ -759,18 +658,16 @@ fn an_id_that_holds_a_hidden_character_is_a_fault_of_the_import() {
 #[test]
 fn an_import_into_an_empty_design_is_asked_to_keep_nothing_and_stores_the_document_alone() {
     let g = a_design_at(A_FIXED_TIME);
-    let times =
-        |g: &Design| exchange::export_with_words_and_answers(&g.view(), &g.identity().id).unwrap();
+    let times = |g: &Design| exchange::export_with_words_and_answers(&*g.view(), &id(g)).unwrap();
     let document = times(&g);
     let h = empty();
-    let report = exchange::import(
+    let report = common::import_by(
         &h,
         &document,
         ImportOptions::default(),
         common::NO_SETTLING,
         &mut |_, record, _| panic!("asked to keep {}", record.id),
         WriterFacts::nobody("a restore"),
-        WAIT,
     )
     .unwrap();
     assert_eq!(report.prior_state_preserved, None);
@@ -801,4 +698,45 @@ fn an_import_that_replaces_many_records_counts_them_all_and_names_a_few() {
     assert_eq!(kept.nodes[0].preserved_in, ["kept:req:0000"]);
     let size = serde_json::to_string(&report).unwrap().len();
     assert!(size < 4_000, "{size} characters");
+}
+
+/// A design's fingerprint is the content hash of its export without times, and how many records it holds: the same at
+/// any time and with any answer time, another once a word changes. The hash of a document that holds none is worked out.
+#[test]
+fn a_designs_fingerprint_is_the_hash_of_its_export_without_times() {
+    let g = a_design();
+    let of = |g: &Design| exchange::fingerprint(&*g.view(), &id(g)).unwrap();
+    let first = of(&g);
+    let mut document = export(&g);
+    assert_eq!(Some(&first.content_hash), document.content_hash.as_ref());
+    assert_eq!(first.records, document.nodes.len());
+    document.content_hash = None;
+    assert_eq!(document.effective_content_hash(), first.content_hash);
+    document.content_hash = Some("sha256:0".to_string());
+    assert_eq!(
+        document.effective_content_hash(),
+        "sha256:0",
+        "the one it holds"
+    );
+    let mut b = g.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
+    b.mark_answered("Artifact", "art:read").unwrap();
+    b.commit().unwrap();
+    assert_eq!(of(&g), first, "a time is no content");
+    let mut b = g.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
+    let name = props! {"name" => "Another name"};
+    b.change_record("Artifact", "art:read", name, &[]).unwrap();
+    b.commit().unwrap();
+    assert_ne!(of(&g).content_hash, first.content_hash);
+}
+
+/// A document sent as an object, as `import_graph`'s `document` is, is the one its text reads as.
+#[test]
+fn a_document_reads_the_same_from_an_object_and_from_its_text() {
+    let document = export(&a_design());
+    let text = document.to_file_text().unwrap();
+    let sent = document.to_value().unwrap();
+    let object = sent.as_object().unwrap().clone();
+    let read = ExportDocument::from_object(object).unwrap();
+    assert_eq!(read, ExportDocument::from_text(&text).unwrap());
+    assert_eq!(read, document);
 }

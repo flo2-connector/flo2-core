@@ -1,12 +1,25 @@
 //! What the exchange checks share: a small design written through ordinary batches, and the import and export
 //! as the handlers call them.
+//!
+//! The design is `graph`'s stand-in (`graph::stand_in::StandInDesign`), so these checks run with no store and no open
+//! design below (`crates/host/tests/tested_alone.rs` reads that from these files; since 2026-12-26). `exchange::import`
+//! opens a real batch, so the import here is `exchange::import_into_batch`, on a batch opened and committed as
+//! `exchange::import` does it. `tests/the_real_design.rs` holds the two to the same answers.
 
 #![allow(dead_code)]
 
 use std::time::Duration;
 
-use exchange::{EarlierContent, ExchangeError, ExportDocument, ImportOptions, ImportReport};
-use graph::{Design, Expect, Properties, Reader as _, WriterFacts, props};
+use exchange::{
+    EarlierContent, ExchangeError, ExportDocument, ImportOptions, ImportReport, KeepEarlier,
+};
+use graph::stand_in::{StandInDesign, StandInReader};
+use graph::{
+    Expect, Properties, Reader as _, TellsFollowers as _, Writer as _, WriterFacts, props,
+};
+
+/// The design these checks run on.
+pub type Design = StandInDesign;
 
 /// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
 fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
@@ -18,8 +31,18 @@ fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
 
 pub const WAIT: Duration = Duration::from_secs(10);
 
+fn of_id(id: &str) -> Design {
+    let nothing = StandInReader::new().with_schema(schema::the_schema());
+    Design::new(id, nothing)
+}
+
 pub fn empty() -> Design {
-    Design::in_memory(schema::the_schema(), "1111111111111111", "an empty design").unwrap()
+    of_id("1111111111111111")
+}
+
+/// The design's id.
+pub fn id(design: &Design) -> String {
+    design.design_id()
 }
 
 pub fn put(design: &Design, records: &[(&str, &str, Properties)], links: &[(&str, &str, &str)]) {
@@ -39,8 +62,7 @@ pub fn put(design: &Design, records: &[(&str, &str, Properties)], links: &[(&str
 /// reflow2's `a_design` in its export tests: a project, a requirement it contains, a capability that satisfies
 /// it and is allocated to a component, and a file that realizes the capability, pinned by a checksum.
 pub fn a_design() -> Design {
-    let design =
-        Design::in_memory(schema::the_schema(), "2222222222222222", "Weather station").unwrap();
+    let design = of_id("2222222222222222");
     fill(&design);
     design
 }
@@ -48,8 +70,7 @@ pub fn a_design() -> Design {
 /// `a_design` with a clock that stands still at `time`, set before anything is written: every record's created
 /// and changed time is `time`, so two such designs export alike with `stamps`.
 pub fn a_design_at(time: &'static str) -> Design {
-    let design =
-        Design::in_memory(schema::the_schema(), "2222222222222222", "Weather station").unwrap();
+    let design = of_id("2222222222222222");
     design.set_clock(std::sync::Arc::new(move || time.to_string()));
     fill(&design);
     design
@@ -92,7 +113,7 @@ fn fill(design: &Design) {
 }
 
 pub fn export(design: &Design) -> ExportDocument {
-    exchange::export(&design.view(), &design.identity().id, false).unwrap()
+    exchange::export(&*design.view(), &id(design), false).unwrap()
 }
 
 /// The table of which stored values settle intent these tests hand an import: none. The table is `kinds`', which
@@ -102,7 +123,7 @@ pub const NO_SETTLING: &[exchange::SettleRule] = &[];
 /// The keeping of a record's earlier content these tests hand an import: it stores nothing, and answers what `kinds`'
 /// would, with a name made of the record's id. `tools`' tests import with `kinds`' own.
 pub fn kept_by_a_stand_in(
-    _: &mut graph::Batch,
+    _: &mut dyn graph::Writer,
     prior: &graph::Record,
     now: &Properties,
 ) -> Result<EarlierContent, graph::GraphError> {
@@ -122,15 +143,45 @@ pub fn import_with(
     doc: &ExportDocument,
     options: ImportOptions,
 ) -> Result<ImportReport, ExchangeError> {
-    exchange::import(
+    import_by(
         design,
         doc,
         options,
         NO_SETTLING,
         &mut kept_by_a_stand_in,
         WriterFacts::nobody("a test"),
-        WAIT,
     )
+}
+
+/// The import of `exchange::import`, on this design: the batch opened, the document read into it, and the batch
+/// committed or let go.
+pub fn import_by(
+    design: &Design,
+    doc: &ExportDocument,
+    options: ImportOptions,
+    settling: &[exchange::SettleRule],
+    keep: &mut KeepEarlier<'_>,
+    facts: WriterFacts,
+) -> Result<ImportReport, ExchangeError> {
+    let mut batch = design.import_batch(WAIT, facts, false)?;
+    batch.set_stop(options.stop.clone());
+    let base = design.view().with_stop(options.stop.clone());
+    let answer = exchange::import_into_batch(
+        &id(design),
+        &base,
+        &mut batch,
+        doc,
+        &options,
+        settling,
+        keep,
+    );
+    match &answer {
+        Ok(report) if !report.checked_only && report.faults.is_empty() => {
+            batch.commit()?;
+        }
+        _ => batch.discard(),
+    }
+    answer
 }
 
 pub fn doc(text: &str) -> ExportDocument {

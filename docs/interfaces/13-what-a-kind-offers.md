@@ -457,6 +457,7 @@ kinds::common::who_acted::on_record<R: Reader + ?Sized>(reader: &R, record: &Rec
 kinds::component::add(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: AddComponent, nulled: &[String]) -> Result<Added, Refused>
 kinds::constraint::add(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: AddConstraint, nulled: &[String]) -> Result<Added, Refused>
 kinds::decision::acknowledge::record_acknowledgement(batch: &mut dyn Writer, ack: &Acknowledge) -> Result<String, Refused>
+kinds::decision::add(batch: &mut dyn Writer, search: &dyn ReadsAlike, this_design: &str, args: AddDecision, nulled: &[String]) -> Result<DecisionAdded, Refused>
 kinds::decision::discontinued(views: &dyn Results, view: &dyn CommitView, id: &str) -> Result<bool, ViewsError>
 kinds::decision::landing_hint(status: Option<&str>, owner_can_settle: bool, ask_question_served: bool) -> String
 kinds::decision::send(batch: &mut dyn Writer, this_design: &str, args: crate::requirement::handoff::SendToDesign) -> Result<crate::requirement::handoff::Sent, Refused>

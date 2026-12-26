@@ -2,7 +2,8 @@
 //! the same writes, one after another, are given to both through [`Writer`], and after each the answer or the refusal,
 //! everything held and every time are the same; so are the receipt of each commit, the list of changes in its order, and
 //! the view after it. `kinds` is tested on the stand-in, so what differs here would be wrong there. What the stand-in
-//! says it does not do (`src/stand_in/batch.rs`) is not compared.
+//! says it does not do (`src/stand_in/batch.rs`) is not compared. An import's batch is held the same way, through
+//! [`ImportWriter`]: `exchange` is tested on the stand-in's.
 #![cfg(feature = "stand-in")]
 
 mod common;
@@ -13,8 +14,9 @@ use std::time::Duration;
 use common::{Backend, all, cap, on_both_backends, req};
 use graph::stand_in::{StandInDesign, StandInReader};
 use graph::{
-    Clock, Established, Expect, Fields, GraphError, Link, Mark, Reader, Receipt, Record, Rule,
-    RunsRules, Scope, Stream, Value, Writer, WriterFacts, Written, format_stamp_time, props,
+    Clock, Established, Expect, Fields, GraphError, ImportWriter, ImportedTimes, Link, Mark,
+    Reader, Receipt, Record, Rule, RunsRules, Scope, Stream, TellsFollowers, Value, Writer,
+    WriterFacts, Written, format_stamp_time, props,
 };
 
 const WAIT: Duration = Duration::from_millis(20);
@@ -293,6 +295,198 @@ fn the_same_writes_answer_the_same_and_leave_the_same_on_both(backend: Backend) 
     assert!(commits > seeds * 8 && gone_back > seeds * 5 && times_apart > 0);
 }
 on_both_backends!(the_same_writes_answer_the_same_and_leave_the_same_on_both);
+
+/// [`rules`], some of which run on an import too, as a signature's does: one that refuses a link, one that refuses its
+/// deletion and one that adds a write. The rest are not to run there.
+fn rules_on_import() -> Vec<Rule> {
+    let too = ["not to one", "keep three", "follows"];
+    rules()
+        .into_iter()
+        .map(|rule| match too.contains(&rule.name()) {
+            true => rule.on_import_too(),
+            false => rule,
+        })
+        .collect()
+}
+
+/// One write of a file's record or link, or of the design's id: what it answers, in words.
+fn import(w: &mut dyn ImportWriter, kind: u64, x: &str, y: &str, n: u64, at: i64) -> String {
+    let fact = format!("fact:{}", n % 4);
+    let text = |yes: bool, text: String| yes.then_some(text);
+    let time = |secs| format_stamp_time(secs, 7);
+    // Times from a clock behind this one and ahead of it, some missing, and some that read as none.
+    let times = ImportedTimes {
+        created: text(!n.is_multiple_of(3), time(at - 50)),
+        changed: text(!n.is_multiple_of(4), time(at + 50)),
+        words: text(n % 5 > 1, time(at + n as i64 % 40 - 20)).or(text(n % 5 == 1, y.to_string())),
+        answered: text(n % 7 > 3, time(at + n as i64 % 60 - 30)).or(text(n % 7 == 3, y.into())),
+    };
+    let times = (!n.is_multiple_of(6)).then_some(times);
+    let link = |w: &mut dyn ImportWriter, link_type, from: [&str; 2], to: [&str; 2], given| {
+        said(w.put_imported_link(link_type, from[0], from[1], to[0], to[1], given))
+    };
+    let (of_x, of_y) = (["Requirement", x], ["Requirement", y]);
+    match kind {
+        0 | 1 => said(w.put_imported_record("Requirement", x, req(x), times)),
+        2 => said(w.put_imported_record("Requirement", x, req(y), times)),
+        3 => {
+            let faults =
+                props! {"name" => x, "priority" => "nonsense", "status" => 3, "extra" => y};
+            said(w.put_imported_record("Requirement", x, faults, times))
+        }
+        4 => said(w.put_imported_record("NoSuchType", x, req(x), times)),
+        5 => {
+            let stamped = props! {"name" => x, "statement" => y, "server_created_at" => y};
+            said(w.put_imported_record("Requirement", x, stamped, times))
+        }
+        6 => said(w.put_imported_record("Requirement", "bad\0id", req(x), times)),
+        7 | 8 => {
+            let of = props! {"subject_id" => x};
+            said(w.put_imported_record("TemporalFact", &fact, of, times))
+        }
+        9 => {
+            let given = props! {"target_id" => x, "dimension" => "cost", "score" => 1};
+            said(w.put_imported_record("DimensionAssessment", "dim:1", given, times))
+        }
+        10 => said(w.put_imported_record("Capability", x, cap(x), times)),
+        11 => link(w, "DEPENDS_ON", of_x, of_y, props! {"rationale" => fact}),
+        12 => link(w, "DECOMPOSES", of_x, of_y, props! {"coverage" => 1}),
+        13 => link(w, "DEPENDS_ON", of_x, of_x, props! {}),
+        14 => link(w, "NO_SUCH_TYPE", of_x, of_y, props! {}),
+        15 => link(w, "DEPENDS_ON", ["NoSuchType", x], of_y, props! {}),
+        16 => link(w, "SATISFIES", of_x, of_y, props! {}),
+        17 => link(w, "DEPENDS_ON", of_x, ["Requirement", "bad\0id"], props! {}),
+        18 => link(
+            w,
+            "HAS_TEMPORAL_FACT",
+            of_x,
+            ["TemporalFact", &fact],
+            props! {},
+        ),
+        19 => said(w.set_id(format!("{:016}", n % 3))),
+        _ => write(w, kind - 20, x, y, n),
+    }
+}
+
+/// An import's batch and an ordinary one, asked what `exchange` asks: every answer, everything held, every time, the
+/// report, the design's id and the receipt are the same on both, whether or not the batch keeps what is faulted.
+fn an_imports_writes_answer_the_same_and_leave_the_same_on_both(backend: Backend) {
+    let (mut commits, mut gone_back, mut ids) = (0, 0, 0);
+    // How often each part of the report was written to, and how often an ordinary batch refused an import's ask.
+    let (mut reported, mut wrong_batch) = ([0; 4], 0);
+    let mut runs = [0; 7];
+    let seeds = if backend == Backend::Memory { 8 } else { 3 };
+    for seed in 101..=100 + seeds {
+        let (real, stand_in) = (backend.design(), stand_in());
+        let time = Arc::new(Mutex::new(1_000_000i64));
+        let clock: Clock = {
+            let time = Arc::clone(&time);
+            Arc::new(move || format_stamp_time(*time.lock().unwrap(), 5))
+        };
+        real.set_clock(Arc::clone(&clock));
+        stand_in.set_clock(clock);
+        for (a, b) in rules_on_import().into_iter().zip(rules_on_import()) {
+            RunsRules::register_rule(&*real, a).unwrap();
+            stand_in.register_rule(b).unwrap();
+        }
+        let mut numbers = Numbers(seed);
+        for round in 0..15 {
+            let who = by(["who:a", "who:b"][numbers.below(2) as usize]);
+            let ordinary = numbers.below(5) == 0;
+            let keep_faulted = numbers.below(2) == 0;
+            let (mut a, mut b) = if ordinary {
+                (
+                    real.batch(WAIT, who.clone()).unwrap(),
+                    stand_in.batch(WAIT, who).unwrap(),
+                )
+            } else {
+                (
+                    real.import_batch(WAIT, who.clone(), keep_faulted).unwrap(),
+                    stand_in.import_batch(WAIT, who, keep_faulted).unwrap(),
+                )
+            };
+            let mut marks: Vec<(Mark, Mark)> = Vec::new();
+            for step in 0..25 {
+                *time.lock().unwrap() += numbers.below(9) as i64 - 3;
+                let at = *time.lock().unwrap();
+                let (kind, n) = (numbers.below(44), numbers.below(1000));
+                let (x, y) = (numbers.below(10), numbers.below(10));
+                let (x, y) = (format!("req:{x}"), format!("req:{y}"));
+                let of_real = import(&mut a, kind, &x, &y, n, at);
+                let of_stand_in = import(&mut b, kind, &x, &y, n, at);
+                let at =
+                    format!("seed {seed}, round {round}, step {step}, write {kind} of {x}, {y}");
+                assert_eq!(of_stand_in, of_real, "{at}");
+                wrong_batch += u64::from(of_real.contains("WrongBatch"));
+                assert_eq!(held(&b), held(&a), "{at}: {of_real}");
+                assert_eq!(Writer::records_named(&b), a.records_named(), "{at}");
+                let report = ImportWriter::import_report(&b);
+                assert_eq!(report, a.import_report(), "{at}");
+                if n % 100 < 8 {
+                    marks.push((a.mark(), Writer::mark(&b)));
+                } else if n % 100 > 91
+                    && let Some((of_real, of_stand_in)) = marks.pop()
+                {
+                    a.go_back(&of_real);
+                    b.go_back(&of_stand_in);
+                    gone_back += 1;
+                    assert_eq!(held(&b), held(&a), "{at}, gone back");
+                    let report = ImportWriter::import_report(&b);
+                    assert_eq!(report, a.import_report(), "{at}, gone back");
+                }
+            }
+            let report = a.import_report();
+            let parts = [
+                report.faults.len(),
+                report.names_no_record.len(),
+                report.links_to_themselves.len(),
+                report.links_skipped.len(),
+            ];
+            reported = std::array::from_fn(|n| reported[n] + parts[n]);
+            if numbers.below(5) == 0 {
+                a.discard();
+                b.discard();
+            } else {
+                let (a, b) = (a.commit().unwrap(), b.commit().unwrap());
+                assert_eq!(receipt(&b), receipt(&a), "seed {seed}, round {round}");
+                commits += u64::from(a.committed);
+            }
+            assert_eq!(held(&*stand_in.view()), held(&real.view()));
+            let id = real.identity().id;
+            assert_eq!(stand_in.design_id(), id, "seed {seed}, round {round}");
+            ids += u64::from(id.starts_with("000"));
+        }
+        assert_eq!(stand_in.reopened().design_id(), real.identity().id);
+        let of_real = real.rules().unwrap();
+        for (n, (name, ..)) in runs.iter_mut().zip(of_real.listed()) {
+            *n += of_real.runs(name);
+        }
+    }
+    println!(
+        "  {commits} commits, {gone_back} times back to a mark, {ids} rounds under an id the batch set, {wrong_batch} \
+         asks refused by an ordinary batch; the report's parts {reported:?}; runs of each rule {runs:?}"
+    );
+    assert!(reported.iter().all(|n| *n as u64 > seeds), "{reported:?}");
+    assert!(commits > seeds * 6 && gone_back > seeds * 3 && ids > 0 && wrong_batch > seeds);
+    assert!(runs.iter().all(|n| *n > 0), "{runs:?}");
+}
+on_both_backends!(an_imports_writes_answer_the_same_and_leave_the_same_on_both);
+
+/// The id a batch sets is the design's with its commit, and one that is let go of leaves it as it was.
+#[test]
+fn an_import_that_only_sets_the_id_commits_and_one_let_go_of_leaves_it() {
+    let design = stand_in();
+    let was = design.design_id();
+    let mut b = design.import_batch(WAIT, by("who:a"), false).unwrap();
+    b.set_id("fedcba9876543210".to_string()).unwrap();
+    b.discard();
+    assert_eq!(design.design_id(), was);
+    let mut b = design.import_batch(WAIT, by("who:a"), false).unwrap();
+    b.set_id("fedcba9876543210".to_string()).unwrap();
+    let receipt = b.commit().unwrap();
+    assert!(receipt.committed && receipt.changes.entries.is_empty());
+    assert_eq!(design.design_id(), "fedcba9876543210");
+}
 
 /// The two of them with the same small design in, to be asked the same question.
 fn both(ask: impl Fn(&dyn Reader) -> Vec<String>) {

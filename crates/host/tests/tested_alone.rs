@@ -276,6 +276,23 @@ const ALONE: &[Alone] = &[
         ],
         not_asked: &[],
     },
+    // On the stand-in design, whose batch for an import it writes through. `import` opens a real batch and hands it to
+    // `import_into_batch`, which the tests ask. `tests/the_real_design.rs` holds an import into the real design and one into
+    // the stand-in to the same answers.
+    Alone {
+        module: "exchange",
+        joins: &[("graph::Design", &["import"])],
+        through_a_join: &[],
+        tests: &[
+            "tests/common/mod.rs",
+            "tests/interface_11.rs",
+            "tests/restated_from_reflow2.rs",
+            "src/conversions.rs",
+            "src/document.rs",
+            "src/layout.rs",
+        ],
+        not_asked: &[],
+    },
     // On a view of two lists and a stand-in for what the kinds say, both written in its own tests.
     Alone {
         module: "reconcile",
@@ -305,14 +322,9 @@ struct NotYet {
 
 /// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
 /// written so that it is tested alone from its first change.
-const ALLOWED_NOT_YET: usize = 5;
+const ALLOWED_NOT_YET: usize = 4;
 
 const NOT_YET: &[NotYet] = &[
-    NotYet {
-        module: "exchange",
-        needs: &["graph"],
-        why: "an import writes through a real import batch, and an export is read from a real view",
-    },
     NotYet {
         module: "hub",
         needs: &["checks", "exchange", "graph", "kinds"],
@@ -377,6 +389,7 @@ const PLAIN: &[(&str, &[&str])] = &[
         &[
             // The traits a stand-in answers, or a module answers for `graph`.
             "graph::CommitView",
+            "graph::ImportWriter",
             "graph::InStepConsumer",
             "graph::Reader",
             "graph::RunsRules",
@@ -401,6 +414,9 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::Fields",
             "graph::FollowerId",
             "graph::GraphError",
+            "graph::ImportReport",
+            "graph::ImportWrite",
+            "graph::ImportedTimes",
             "graph::Link",
             "graph::LinkPut",
             "graph::ListsAfter",
@@ -412,6 +428,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::Record",
             "graph::RecordPut",
             "graph::Rule",
+            "graph::SanitizeReport",
             "graph::Scope",
             "graph::StampOrigin",
             "graph::Stamps",
@@ -421,11 +438,12 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::WriterFacts",
             "graph::Written",
             // Functions of their arguments alone. `props` writes properties out, and `dates` is the reckoning of days: both
-            // are `schema`'s, handed on.
+            // are `schema`'s, handed on. `sanitize_text` takes hidden characters out of a text.
             "graph::content_hash",
             "graph::dates",
             "graph::fnv1a",
             "graph::props",
+            "graph::sanitize_text",
         ],
     ),
     (
@@ -1530,8 +1548,8 @@ fn a_real_name_in_the_source_of_a_module_listed_as_alone_fails_wherever_it_stand
         "`graph::Design` in `f`",
     );
     says(
-        &judged("fn f() { vec![graph::sanitize_text(x)]; }"),
-        "`graph::sanitize_text` in `f`",
+        &judged("fn f() { vec![graph::key_spaces()]; }"),
+        "`graph::key_spaces` in `f`",
     );
     says(
         &judged("pub use graph::Batch;"),

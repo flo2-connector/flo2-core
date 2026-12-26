@@ -19,9 +19,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
 
 use graph::{
-    Batch, ById, Design, GraphError, ImportWrite, ImportedTimes, Properties, Reader as _,
-    STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, StopSignal, Value, View,
-    WriterFacts,
+    ById, Design, GraphError, ImportWrite, ImportWriter, ImportedTimes, Properties, Reader,
+    STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, StopSignal, Value, WriterFacts,
 };
 use serde::Serialize;
 
@@ -324,7 +323,7 @@ fn in_set_shape(p: &Properties) -> Properties {
     p
 }
 
-fn has_approver(batch: &Batch, id: &str) -> Result<bool, GraphError> {
+fn has_approver(batch: &dyn Reader, id: &str) -> Result<bool, GraphError> {
     for link in batch.links_out(id, Some(names::link::AUTHORED_BY))? {
         if authored_roles(&link?.properties)
             .iter()
@@ -440,7 +439,7 @@ fn still_going(options: &ImportOptions) -> Result<(), GraphError> {
 
 /// The design before the import, asked by id: the first type by name that holds it.
 struct Before<'v> {
-    view: &'v View,
+    view: &'v dyn Reader,
     types: HashMap<String, Option<String>>,
 }
 
@@ -470,12 +469,32 @@ fn later_version_refusal(written_by: &str) -> String {
     )
 }
 
-/// Import `doc` into `design`, in one import batch opened here, waiting up to `wait` for the design. Faults are
-/// collected; on any, nothing is written: a check reports them and an import is refused with all of them. A check
-/// always lets its batch go. `settling` is the table of which stored values settle intent, and `keep` keeps what a
-/// record held once the document replaced some of it: both are handed in from `kinds` (see [`SettleRule`] and
-/// [`KeepEarlier`]). An import whose stop signal is raised before its commit lets the batch go and ends with
-/// [`GraphError::Stopped`], having written nothing.
+/// The answer to a document a later version wrote, when `accept_newer` was not given: a check reports the refusal as its
+/// one fault. `None` for every other document.
+fn refused_as_later(
+    doc: &ExportDocument,
+    options: &ImportOptions,
+) -> Option<Result<ImportReport, ExchangeError>> {
+    let written_by = &doc.stamp.as_ref()?.reflow2_version;
+    if options.accept_newer || !is_newer(written_by, READS_AND_WRITES_AS) {
+        return None;
+    }
+    let refusal = ExchangeError::LaterVersion(later_version_refusal(written_by));
+    Some(if options.check_only {
+        Ok(ImportReport {
+            checked_only: true,
+            faults: vec![refusal.to_string()],
+            would_write: Some(WouldWrite::default()),
+            ..ImportReport::default()
+        })
+    } else {
+        Err(refusal)
+    })
+}
+
+/// Import `doc` into `design`, in one import batch opened here, waiting up to `wait` for the design, and commit it when
+/// [`import_into_batch`] answers with something to commit: on any fault, and after every check, the batch is let go and
+/// nothing is written.
 pub fn import(
     design: &Design,
     doc: &ExportDocument,
@@ -485,44 +504,53 @@ pub fn import(
     facts: WriterFacts,
     wait: Duration,
 ) -> Result<ImportReport, ExchangeError> {
-    if let Some(stamp) = &doc.stamp
-        && is_newer(&stamp.reflow2_version, READS_AND_WRITES_AS)
-        && !options.accept_newer
-    {
-        let refusal = ExchangeError::LaterVersion(later_version_refusal(&stamp.reflow2_version));
-        return if options.check_only {
-            Ok(ImportReport {
-                checked_only: true,
-                faults: vec![refusal.to_string()],
-                would_write: Some(WouldWrite::default()),
-                ..ImportReport::default()
-            })
-        } else {
-            Err(refusal)
-        };
+    // Refused before the design is waited for.
+    if let Some(refused) = refused_as_later(doc, &options) {
+        return refused;
     }
-
     let mut batch = design.import_batch(wait, facts, false)?;
     // The call's stop signal around the batch, and the view it writes over (interface 9, rule 7).
     batch.set_stop(options.stop.clone());
     // The writer is held, so the last commit is the batch's own base: the design before the import.
     let base = design.view().with_stop(options.stop.clone());
-    let outcome = walk(design, &base, &mut batch, doc, &options, settling, keep);
-    match outcome {
-        // Stopped before its commit: whatever the walk found, nothing is written.
-        _ if options.stop.is_raised() => {
-            batch.discard();
-            Err(ExchangeError::Graph(GraphError::Stopped))
-        }
-        Ok(report) if !options.check_only && report.faults.is_empty() => {
+    let design_id = design.identity().id;
+    let answer = import_into_batch(&design_id, &base, &mut batch, doc, &options, settling, keep);
+    match &answer {
+        Ok(report) if !report.checked_only && report.faults.is_empty() => {
             batch.commit()?;
-            Ok(report)
         }
-        other => {
-            batch.discard();
-            other
-        }
+        _ => batch.discard(),
     }
+    answer
+}
+
+/// Read `doc` into an import batch the caller opened, and commits or lets go: the whole of an import but its opening
+/// and its commit. `design_id` is the design's id and `base` what it held when the batch was opened; `options.stop` is to
+/// stand around both already. Faults are collected: a check reports them, and an import is refused with all of them.
+/// `settling` is the table of which stored values settle intent, and `keep` keeps what a record held once the document
+/// replaced some of it: both are handed in from `kinds` (see [`SettleRule`] and [`KeepEarlier`]). An import whose stop
+/// signal is raised before it is read whole ends with [`GraphError::Stopped`].
+///
+/// The caller commits only a report that is no check's ([`ImportReport::checked_only`]) and names no fault: whatever
+/// else is answered, the batch may hold part of the document.
+pub fn import_into_batch(
+    design_id: &str,
+    base: &dyn Reader,
+    batch: &mut dyn ImportWriter,
+    doc: &ExportDocument,
+    options: &ImportOptions,
+    settling: &[SettleRule],
+    keep: &mut KeepEarlier<'_>,
+) -> Result<ImportReport, ExchangeError> {
+    if let Some(refused) = refused_as_later(doc, options) {
+        return refused;
+    }
+    let outcome = walk(design_id, base, batch, doc, options, settling, keep);
+    // Stopped before its commit: whatever the walk found, nothing is written.
+    if options.stop.is_raised() {
+        return Err(ExchangeError::Graph(GraphError::Stopped));
+    }
+    outcome
 }
 
 /// The checksum each file's current acceptance recorded, cleaned as the link that carries it is.
@@ -536,9 +564,9 @@ fn clean_acceptances(edges: &[ExportedEdge]) -> BTreeMap<String, (String, Option
 
 #[allow(clippy::too_many_lines)]
 fn walk(
-    design: &Design,
-    base: &View,
-    batch: &mut Batch,
+    design_id: &str,
+    base: &dyn Reader,
+    batch: &mut dyn ImportWriter,
     doc: &ExportDocument,
     options: &ImportOptions,
     settling: &[SettleRule],
@@ -557,7 +585,7 @@ fn walk(
     let holds_a_design = HOLDS_A_DESIGN
         .iter()
         .any(|t| base.count_records(Some(t)).unwrap_or(0) > 0);
-    if !holds_a_design && !doc.graph_id.is_empty() && design.identity().id != doc.graph_id {
+    if !holds_a_design && !doc.graph_id.is_empty() && design_id != doc.graph_id {
         if let Some(fault) = hidden_in_an_id("the design's id", &doc.graph_id) {
             faults.push(format!("graph_id {}: {fault}", doc.graph_id));
         }
@@ -927,11 +955,14 @@ fn walk(
             }
             Ok(ImportWrite::Skipped) => {
                 // An end the file names whose own record was refused: reflow2 tried the link and found the end
-                // missing.
-                let missing = if batch.record(&ft, &e.from_id)?.is_none() {
-                    format!("{ft} {}", e.from_id)
-                } else {
+                // missing. A record of a type nobody declares is held by none, and is not asked for: that ask is
+                // refused, which would end the import before its other faults are listed.
+                let starts_here =
+                    schema.record_type(&ft).is_some() && batch.record(&ft, &e.from_id)?.is_some();
+                let missing = if starts_here {
                     format!("{tt} {}", e.to_id)
+                } else {
+                    format!("{ft} {}", e.from_id)
                 };
                 faults.push(format!(
                     "edges[{index}] {} {} -> {}: Node not found: {missing}{}",

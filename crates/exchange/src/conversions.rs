@@ -15,7 +15,7 @@
 use schema::names;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use graph::{Batch, GraphError, Properties, Reader as _, Value, View};
+use graph::{GraphError, Properties, Reader, Value, Writer};
 use schema::{PairedLink, TwinEnd};
 use serde::Serialize;
 
@@ -296,7 +296,7 @@ fn string_prop<'a>(props: &'a Properties, key: &str) -> Option<&'a str> {
 /// The type of the record a paired property names: the sibling property's type when it holds a record of that
 /// type, else the first type by name holding the id.
 fn resolve_named(
-    batch: &Batch,
+    batch: &dyn Reader,
     props: &Properties,
     pair: &PairedLink,
     id: &str,
@@ -333,7 +333,7 @@ pub(crate) fn pairs_in_order() -> Vec<&'static PairedLink> {
 /// The paired link a record's write will take away: the copy of the value the property held, when the write moves
 /// the property off it and the link is there. `graph` deletes it at the write (interface 3, rule 8).
 pub(crate) fn about_to_be_taken_away(
-    batch: &Batch,
+    batch: &dyn Reader,
     record_type: &str,
     id: &str,
     before: &Properties,
@@ -371,8 +371,8 @@ pub(crate) fn about_to_be_taken_away(
 /// reported `added` when it is there now but in neither the file (`from_file`) nor the design before the import
 /// (`base`), and the links `graph` took away (`taken`) are read as reflow2's repair read them: strays.
 pub(crate) fn repair_pairs(
-    batch: &mut Batch,
-    base: &View,
+    batch: &mut dyn Writer,
+    base: &dyn Reader,
     from_file: &HashSet<LinkKey>,
     taken: &[TakenAway],
 ) -> Result<TwinRepairs, GraphError> {

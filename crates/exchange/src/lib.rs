@@ -2,8 +2,8 @@
 //!
 //! See `docs/modules.md` and `docs/detailed-design/08-exchange.md` for what this module does and may use. It provides
 //! interface 11: reflow2 0.105.0's export file, written from one read view and read into one import batch, which
-//! only this module opens. It uses `graph` and `schema`, and touches no file: the handlers in `tools` and the shell
-//! read and write the file (choice X3).
+//! only this module opens, in [`import`] alone: the rest reads and writes through `graph`'s traits. It uses `graph` and
+//! `schema`, and touches no file: the handlers in `tools` and the shell read and write the file (choice X3).
 
 mod clean;
 mod conversions;
@@ -25,6 +25,7 @@ pub use document::{
 pub use export::{Fingerprint, export, export_with_words_and_answers, fingerprint};
 pub use import::{
     ImportOptions, ImportReport, ReasoningSteps, SettleRule, SettleWhen, WouldWrite, import,
+    import_into_batch,
 };
 pub use kept::{EarlierContent, KeepEarlier, KeptRecord, LostRecord, PriorStatePreserved};
 pub use layout::ItemLayout;

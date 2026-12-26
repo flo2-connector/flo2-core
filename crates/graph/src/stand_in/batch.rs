@@ -1,5 +1,5 @@
 //! The one write batch of a [`StandInDesign`], for tests: what a kind writes through, with no store below it. It
-//! answers [`Writer`] and [`Reader`], and commits into its design, which tells its consumers.
+//! answers [`Writer`], [`ImportWriter`] and [`Reader`], and commits into its design, which tells its consumers.
 //!
 //! What it does as a [`Batch`](crate::Batch) does, held to it by `tests/the_stand_in_batch.rs`:
 //!
@@ -11,12 +11,15 @@
 //! - the records named, the undeclared properties met, and marks;
 //! - **the times**: a record's created, changed, words and answer time, given by the same functions from the design's
 //!   clock ([`StandInDesign::set_clock`]), the words and the answer time later than every one the design holds;
+//! - **an import's batch** ([`StandInDesign::import_batch`]): what the schema faults listed and not written, unless the
+//!   batch keeps it; a property naming nothing and a link of a record to itself kept and named; a link with an end
+//!   nobody holds skipped and named; the times a file brings kept, and marked imported; only the rules registered to
+//!   run on an import run; and the design given the id the batch was told;
 //! - the commit: whether there was anything to commit, the list of changes in the order first written, and the receipt.
 //!
 //! What it does not do:
 //!
-//! - **It is no import batch**, sets no name and no id and marks no run: `exchange` and `tools` ask those of a batch, and
-//!   a kind does not.
+//! - **It sets no name and marks no run**: `tools` asks those of a batch, and neither a kind nor `exchange` does.
 //! - **It holds nothing as bytes**: no key, no encoded value, no index entry. What only those can go wrong in is
 //!   `graph`'s own to test.
 //! - **A read made to fail** ([`StandInDesign::fail`]) fails the asks made of the batch, a rule's among them, and not
@@ -29,7 +32,7 @@ use schema::{End, Refusal, RefusalKind};
 
 use super::design::{Key, OneWriter, StandInDesign, key_of};
 use super::{Contents, StandInReader};
-use crate::batch::{Mark, Receipt, WriteOutcome};
+use crate::batch::{ImportFault, ImportReport, ImportWrite, Mark, Receipt, WriteOutcome};
 use crate::beside::Beside;
 use crate::changes::{Changes, ConsumerId, DerivedState, links_before_their_records};
 use crate::checks::{self, check_id, text_of};
@@ -38,7 +41,8 @@ use crate::rules::{Fields, LinkPut, RecordPut, Written};
 use crate::stamps::{self, Stamps};
 use crate::view::{ById, ReadCounter, Reader, Reading, StopSignal, Stream};
 use crate::{
-    CommitNumber, Ends, Expect, GraphError, Link, Properties, Record, Value, Writer, WriterFacts,
+    CommitNumber, Ends, Expect, GraphError, ImportWriter, ImportedTimes, Link, Properties, Record,
+    Value, Writer, WriterFacts,
 };
 
 /// What one write put in the place of, to go back to.
@@ -48,11 +52,12 @@ enum Undo {
     Link((String, String, String), Option<Properties>),
 }
 
-/// Whether a link is written by the caller, or by the batch itself: as a paired property's copy, or gone with the
-/// record at one of its ends.
+/// Whether a link is written by the caller, of its own or as a file states it, or by the batch itself: as a paired
+/// property's copy, or gone with the record at one of its ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Origin {
     Direct,
+    FromAFile,
     Itself,
 }
 
@@ -73,6 +78,11 @@ pub struct StandInBatch {
     after_depth: u32,
     /// The newest words or answer time the design holds, this batch's writes counted.
     newest_time: Option<String>,
+    /// For an import's batch, whether it keeps what the schema faults; `None` for an ordinary one.
+    import: Option<bool>,
+    report: ImportReport,
+    /// The id the design is to have.
+    id: Option<String>,
     _turn: OneWriter,
 }
 
@@ -111,9 +121,35 @@ impl StandInBatch {
             undeclared: Vec::new(),
             after_depth: 0,
             newest_time: design.newest_time(),
+            import: None,
+            report: ImportReport::default(),
+            id: None,
             design,
             _turn: turn,
         }
+    }
+
+    pub(super) fn for_an_import(mut self, keep_faulted: bool) -> Self {
+        self.import = Some(keep_faulted);
+        self
+    }
+
+    fn is_import(&self) -> bool {
+        self.import.is_some()
+    }
+
+    /// Refuse an ask that only an import's batch answers.
+    fn an_import(&self, ask: &'static str) -> Result<(), GraphError> {
+        match self.is_import() {
+            true => Ok(()),
+            false => Err(GraphError::WrongBatch { ask }),
+        }
+    }
+
+    /// List what the schema faults in an import.
+    fn fault(&mut self, what: &str, refusals: Vec<String>) {
+        let what = what.to_string();
+        self.report.faults.push(ImportFault { what, refusals });
     }
 
     /// Put a read counter around the batch's asks.
@@ -143,6 +179,7 @@ impl StandInBatch {
             touched,
             mut undeclared,
             newest_time,
+            id,
             _turn: turn,
             ..
         } = self;
@@ -152,7 +189,8 @@ impl StandInBatch {
             entries.sort_by_key(|entry| touched.iter().position(|key| *key == key_of(entry)));
             links_before_their_records(entries)
         };
-        let mut receipt = design.commit_held(now.held, in_the_order_written, Changes::handed_on);
+        let mut receipt =
+            design.commit_held(now.held, id, in_the_order_written, Changes::handed_on);
         if receipt.committed {
             design.raise_newest_time(newest_time);
         }
@@ -222,7 +260,8 @@ impl StandInBatch {
             return Ok(Fields::new());
         };
         self.after_depth += 1;
-        let fields = rules.after_write(self, written, false);
+        let import = self.is_import();
+        let fields = rules.after_write(self, written, import);
         self.after_depth -= 1;
         fields
     }
@@ -235,13 +274,26 @@ impl StandInBatch {
         id: &str,
         mut properties: Properties,
         expect: Expect,
-    ) -> Result<WriteOutcome, GraphError> {
+        from_a_file: Option<Option<ImportedTimes>>,
+    ) -> Result<Option<WriteOutcome>, GraphError> {
         let schema = self.layout.schema();
-        let def = schema
-            .record_type(record_type)
-            .ok_or_else(|| GraphError::RecordTypeNotKnown(record_type.to_string()))?;
+        let what = format!("{record_type} {id}");
+        let Some(def) = schema.record_type(record_type) else {
+            let unknown = GraphError::RecordTypeNotKnown(record_type.to_string());
+            if from_a_file.is_none() {
+                return Err(unknown);
+            }
+            self.fault(&what, vec![unknown.to_string()]);
+            return Ok(None);
+        };
         check_id(id)?;
-        checks::refuse_stamp_names(record_type, properties.keys())?;
+        if let Err(refused) = checks::refuse_stamp_names(record_type, properties.keys()) {
+            if from_a_file.is_none() {
+                return Err(refused);
+            }
+            self.fault(&what, vec![refused.to_string()]);
+            return Ok(None);
+        }
         checks::widen(&def.properties, &mut properties);
         let old = self.now.held(record_type, id).cloned();
         match (expect, &old) {
@@ -256,15 +308,31 @@ impl StandInBatch {
         }
         let report = schema.check_record(record_type, properties);
         if let Some(first) = report.first_refusal() {
-            return Err(GraphError::RefusedBySchema(first.clone()));
+            if from_a_file.is_none() {
+                return Err(GraphError::RefusedBySchema(first.clone()));
+            }
+            self.fault(
+                &what,
+                report.refusals.iter().map(ToString::to_string).collect(),
+            );
+            if self.import != Some(true) {
+                return Ok(None);
+            }
         }
-        let naming_nothing = checks::first_naming_nothing(
+        if self.is_import() {
+            for (property, named) in checks::named_ids(&def.properties, &report.properties) {
+                if !self.holds(&named) {
+                    self.report.names_no_record.push(format!(
+                        "{record_type}.{property} on '{id}' names '{named}', which this design does not hold"
+                    ));
+                }
+            }
+        } else if let Some(e) = checks::first_naming_nothing(
             &self.now,
             record_type,
             &def.properties,
             &report.properties,
-        )?;
-        if let Some(e) = naming_nothing {
+        )? {
             return Err(e);
         }
         let record = Record {
@@ -282,34 +350,66 @@ impl StandInBatch {
                 before: before.as_ref(),
                 facts: &self.facts,
             };
-            rules.before_record_put(self, &put, false)?;
+            rules.before_record_put(self, &put, self.is_import())?;
         }
-        self.write_record(&record, old.as_ref());
+        self.write_record(&record, old.as_ref(), from_a_file);
         self.keep_pairs(&record, before.as_ref())?;
         let fields = self.after_write(&Written::RecordPut { record, before })?;
         self.named.push((record_type.to_string(), id.to_string()));
         let undeclared = report.undeclared;
         self.undeclared
             .extend(undeclared.iter().map(|p| format!("{record_type}.{p}")));
-        Ok(WriteOutcome { undeclared, fields })
+        Ok(Some(WriteOutcome { undeclared, fields }))
     }
 
-    /// The record with its stamps. A write that changes no property keeps the stamps and writes nothing.
-    fn write_record(&mut self, record: &Record, old: Option<&(Properties, Stamps)>) {
-        let now = self.design.now();
-        if old.is_some_and(|(before, _)| *before == record.properties) {
+    /// Whether a record of any type holds this id.
+    fn holds(&self, named: &str) -> bool {
+        self.now.held.records.keys().any(|(_, id)| id == named)
+    }
+
+    /// The record with its stamps. A write that changes no property keeps the stamps and writes nothing; one a file
+    /// states takes the times it brings (`from_a_file`), as does whatever else an import writes of a record held.
+    fn write_record(
+        &mut self,
+        record: &Record,
+        old: Option<&(Properties, Stamps)>,
+        from_a_file: Option<Option<ImportedTimes>>,
+    ) {
+        let changed = old.is_none_or(|(before, _)| *before != record.properties);
+        let old_stamps = old.map(|(_, stamps)| stamps);
+        let words_changed = changed
+            && old.is_some_and(|(before, _)| {
+                stamps::words_changed(
+                    self.layout.schema(),
+                    &record.record_type,
+                    before,
+                    &record.properties,
+                )
+            });
+        let stamps = if self.is_import() && (from_a_file.is_some() || old.is_some()) {
+            let times = from_a_file.flatten();
+            let clock = self.design.clone();
+            let stamps = stamps::stamps_for_import(
+                old_stamps,
+                changed,
+                times.as_ref(),
+                words_changed,
+                &mut || self.a_later_time(&clock.now()),
+            );
+            for time in [&stamps.words, &stamps.answered].into_iter().flatten() {
+                if stamps::is_stamp_time(time) && self.newest_time.as_ref() < Some(time) {
+                    self.newest_time = Some(time.clone());
+                }
+            }
+            stamps
+        } else {
+            let now = self.design.now();
+            let words = (old.is_none() || words_changed).then(|| self.a_later_time(&now));
+            stamps::stamps_for_write(old_stamps, changed, &now, words)
+        };
+        if !changed && old_stamps == Some(&stamps) {
             return;
         }
-        let words_changed = old.is_none_or(|(before, _)| {
-            stamps::words_changed(
-                self.layout.schema(),
-                &record.record_type,
-                before,
-                &record.properties,
-            )
-        });
-        let words = words_changed.then(|| self.a_later_time(&now));
-        let stamps = stamps::stamps_for_write(old.map(|(_, stamps)| stamps), true, &now, words);
         let key = (record.record_type.clone(), record.id.clone());
         self.set_record(key.clone(), Some((record.properties.clone(), stamps)));
         self.touch(Key::Record(key));
@@ -364,7 +464,7 @@ impl StandInBatch {
             return Ok(false);
         };
         if let Some(rules) = self.now.rules.get() {
-            rules.before_record_delete(self, &record, false)?;
+            rules.before_record_delete(self, &record, self.is_import())?;
         }
         let mut links = self.now.links_at(None, |from, _| from == id);
         links.extend(self.now.links_at(None, |_, to| to == id));
@@ -388,11 +488,17 @@ impl StandInBatch {
         [to_type, to]: [&str; 2],
         mut properties: Properties,
         origin: Origin,
-    ) -> Result<WriteOutcome, GraphError> {
+    ) -> Result<Option<WriteOutcome>, GraphError> {
         let schema = self.layout.schema();
-        let def = schema
-            .link_type(link_type)
-            .ok_or_else(|| GraphError::LinkTypeNotKnown(link_type.to_string()))?;
+        let what = format!("{link_type} {from} -> {to}");
+        let Some(def) = schema.link_type(link_type) else {
+            let unknown = GraphError::LinkTypeNotKnown(link_type.to_string());
+            if origin != Origin::FromAFile {
+                return Err(unknown);
+            }
+            self.fault(&what, vec![unknown.to_string()]);
+            return Ok(None);
+        };
         check_id(from)?;
         check_id(to)?;
         for (record_type, id) in [(from_type, from), (to_type, to)] {
@@ -412,8 +518,20 @@ impl StandInBatch {
         );
         // A link already there and written again is never refused for joining a record to itself.
         let to_itself = |r: &Refusal| r.kind == RefusalKind::LinksToItself;
-        let mut refusals = report.refusals.into_iter();
-        if let Some(refusal) = refusals.find(|r| !(to_itself(r) && existing.is_some())) {
+        let mut refusals = report.refusals;
+        refusals.retain(|r| !(to_itself(r) && existing.is_some()));
+        if self.is_import()
+            && let Some(at) = refusals.iter().position(to_itself)
+        {
+            self.report.links_to_themselves.push(what.clone());
+            refusals.remove(at);
+        }
+        if origin == Origin::FromAFile && !refusals.is_empty() {
+            self.fault(&what, refusals.iter().map(ToString::to_string).collect());
+            if self.import != Some(true) {
+                return Ok(None);
+            }
+        } else if let Some(refusal) = refusals.into_iter().next() {
             return Err(if to_itself(&refusal) {
                 GraphError::LinksToItself {
                     link_type: link_type.to_string(),
@@ -423,16 +541,21 @@ impl StandInBatch {
                 GraphError::RefusedBySchema(refusal)
             });
         }
-        let naming_nothing = checks::first_naming_nothing(
-            &self.now,
-            link_type,
-            &def.properties,
-            &report.properties,
-        )?;
-        if let Some(e) = naming_nothing {
+        if self.is_import() {
+            for (property, named) in checks::named_ids(&def.properties, &report.properties) {
+                if !self.holds(&named) {
+                    self.report.names_no_record.push(format!(
+                        "{what}: {link_type}.{property} names '{named}', which this design does not hold"
+                    ));
+                }
+            }
+        } else if let Some(e) =
+            checks::first_naming_nothing(&self.now, link_type, &def.properties, &report.properties)?
+        {
             return Err(e);
         }
-        if origin == Origin::Direct
+        if origin != Origin::Itself
+            && !self.is_import()
             && let Some(e) = checks::paired_refusal(&self.now, schema, link_type, from, to, false)?
         {
             return Err(e);
@@ -455,7 +578,7 @@ impl StandInBatch {
                 to: &end(to_type, to)?,
                 facts: &self.facts,
             };
-            rules.before_link_put(self, &put, false)?;
+            rules.before_link_put(self, &put, self.is_import())?;
         }
         if existing.as_ref() != Some(&link.properties) {
             self.set_link(key, Some(link.properties.clone()));
@@ -468,10 +591,12 @@ impl StandInBatch {
             ..link.clone()
         });
         let fields = match origin {
-            Origin::Direct => self.after_write(&Written::LinkPut { link, before })?,
+            Origin::Direct | Origin::FromAFile => {
+                self.after_write(&Written::LinkPut { link, before })?
+            }
             Origin::Itself => Fields::new(),
         };
-        Ok(WriteOutcome { undeclared, fields })
+        Ok(Some(WriteOutcome { undeclared, fields }))
     }
 
     fn delete_a_link(
@@ -496,11 +621,14 @@ impl StandInBatch {
         };
         if origin == Origin::Direct {
             let schema = self.layout.schema();
-            if let Some(e) = checks::paired_refusal(&self.now, schema, link_type, from, to, true)? {
+            if !self.is_import()
+                && let Some(e) =
+                    checks::paired_refusal(&self.now, schema, link_type, from, to, true)?
+            {
                 return Err(e);
             }
             if let Some(rules) = self.now.rules.get() {
-                rules.before_link_delete(self, &link, false)?;
+                rules.before_link_delete(self, &link, self.is_import())?;
             }
         }
         self.set_link(key, None);
@@ -531,7 +659,10 @@ impl Writer for StandInBatch {
         properties: Properties,
         expect: Expect,
     ) -> Result<WriteOutcome, GraphError> {
-        self.whole(|b| b.put_a_record(record_type, id, properties, expect))
+        self.whole(|b| {
+            b.put_a_record(record_type, id, properties, expect, None)
+                .map(Option::unwrap_or_default)
+        })
     }
 
     fn change_record(
@@ -559,7 +690,8 @@ impl Writer for StandInBatch {
                 properties.remove(name);
             }
             properties.extend(set);
-            b.put_a_record(record_type, id, properties, Expect::Existing)
+            b.put_a_record(record_type, id, properties, Expect::Existing, None)
+                .map(Option::unwrap_or_default)
         })
     }
 
@@ -592,6 +724,7 @@ impl Writer for StandInBatch {
         self.whole(|b| {
             let (from, to) = ([from_type, from], [to_type, to]);
             b.put_a_link(link_type, from, to, properties, Origin::Direct)
+                .map(Option::unwrap_or_default)
         })
     }
 
@@ -606,8 +739,8 @@ impl Writer for StandInBatch {
             named: self.named.len(),
             undeclared: self.undeclared.len(),
             name: None,
-            id: None,
-            report: [0; 4],
+            id: self.id.clone(),
+            report: self.report.lens(),
         }
     }
 
@@ -625,6 +758,59 @@ impl Writer for StandInBatch {
         self.touched.truncate(mark.touched);
         self.named.truncate(mark.named);
         self.undeclared.truncate(mark.undeclared);
+        self.id.clone_from(&mark.id);
+        self.report.truncate(mark.report);
+    }
+}
+
+impl ImportWriter for StandInBatch {
+    fn set_id(&mut self, id: String) -> Result<(), GraphError> {
+        self.an_import("setting the design's id")?;
+        self.id = Some(id);
+        Ok(())
+    }
+
+    fn put_imported_record(
+        &mut self,
+        record_type: &str,
+        id: &str,
+        properties: Properties,
+        times: Option<ImportedTimes>,
+    ) -> Result<ImportWrite, GraphError> {
+        self.an_import("putting an imported record")?;
+        self.whole(|b| {
+            b.put_a_record(record_type, id, properties, Expect::Either, Some(times))
+                .map(|written| written.map_or(ImportWrite::Faulted, ImportWrite::Written))
+        })
+    }
+
+    fn put_imported_link(
+        &mut self,
+        link_type: &str,
+        from_type: &str,
+        from: &str,
+        to_type: &str,
+        to: &str,
+        properties: Properties,
+    ) -> Result<ImportWrite, GraphError> {
+        self.an_import("putting an imported link")?;
+        self.whole(|b| {
+            for (record_type, end) in [(from_type, from), (to_type, to)] {
+                if b.now.held(record_type, end).is_none() {
+                    b.report.links_skipped.push(format!(
+                        "{link_type} {from} -> {to}: '{end}' is in neither the file nor the design"
+                    ));
+                    return Ok(ImportWrite::Skipped);
+                }
+            }
+            let (from, to) = ([from_type, from], [to_type, to]);
+            b.put_a_link(link_type, from, to, properties, Origin::FromAFile)
+                .map(|written| written.map_or(ImportWrite::Faulted, ImportWrite::Written))
+        })
+    }
+
+    fn import_report(&self) -> &ImportReport {
+        &self.report
     }
 }
 

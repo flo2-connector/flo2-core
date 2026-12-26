@@ -21,6 +21,12 @@ conversions of old forms are done here. It holds no rule about any one kind of r
 
 It provides interface 11. It uses `graph` (a read view, and the import batch only it may open) and `schema`.
 
+Since 2026-12-26 it names the real design in one function, `import`, which opens the batch, hands it to
+`import_into_batch` with what the design held and its id, and commits it or lets it go. Everything else reads through
+`graph`'s trait `Reader` and writes through its trait `ImportWriter`, and the function that keeps earlier content is
+handed the batch as `&mut dyn Writer`. So the module is tested on `graph`'s stand-in design with nothing real below it
+(`crates/host/tests/tested_alone.rs`).
+
 ## 2. Its parts
 
 One crate, `exchange`.
@@ -193,7 +199,13 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 ## 8. Tests
 
-The planned checks of interface 11 run against `exchange` on `graph` with the in-memory store and with RocksDB.
+Since 2026-12-26 every check of `exchange` but those of two files runs on `graph`'s stand-in design, through
+`import_into_batch` (`tests/common/mod.rs`). `tests/the_real_design.rs` imports 480 made-up documents, sound and faulty,
+with made-up options, into a real design by `import` and into a stand-in, and holds the two to the same report or
+refusal, the same records, links and times, the same id and the same commit number; what only a real design does is
+there too (opened again after an import, exported while another thread writes, busy). `tests/real_round_trip.rs` reads
+real files by hand.
+
 Its own tests:
 
 - every flo2.io design exported by reflow2 0.105.0: imported here and exported again, the same content hash; and

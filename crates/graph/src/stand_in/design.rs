@@ -160,7 +160,8 @@ struct Consumers {
 }
 
 struct Shared {
-    id: String,
+    /// Changed only by an import into a design that held none.
+    id: Mutex<String>,
     writing: Writing,
     clock: RwLock<Clock>,
     /// The newest words or answer time the design holds or held.
@@ -181,7 +182,7 @@ pub struct StandInDesign {
 impl fmt::Debug for StandInDesign {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("StandInDesign")
-            .field("id", &self.shared.id)
+            .field("id", &*lock(&self.shared.id))
             .field("commit_number", &self.current().commit)
             .finish()
     }
@@ -209,7 +210,7 @@ impl StandInDesign {
         };
         StandInDesign {
             shared: Arc::new(Shared {
-                id: id.to_string(),
+                id: Mutex::new(id.to_string()),
                 writing: Writing::default(),
                 clock: RwLock::new(system_clock()),
                 newest_time: Mutex::new(newest_of(&holding.held)),
@@ -237,7 +238,7 @@ impl StandInDesign {
             ..StandInReader::new()
         };
         let reopened = StandInDesign::at(
-            &self.shared.id,
+            &lock(&self.shared.id).clone(),
             holding,
             lock(&self.shared.confirmed).clone(),
         );
@@ -297,17 +298,18 @@ impl StandInDesign {
     ) -> Receipt {
         let turn = OneWriter::take(&self.shared.writing, A_COMMITS_TURN).expect("a turn to write");
         let held = write(self.view().copy()).held;
-        let receipt = self.commit_held(held, |entries| entries, handed_on);
+        let receipt = self.commit_held(held, None, |entries| entries, handed_on);
         drop(turn);
         self.ring(&receipt);
         receipt
     }
 
     /// Commit `held` as what the design holds now: the caller has the turn to write. `in_order` puts the entries of the
-    /// list in the order the writes were made.
+    /// list in the order the writes were made. A design given another id commits, whether or not it holds anything else.
     pub(super) fn commit_held(
         &self,
         held: Arc<Contents>,
+        id: Option<String>,
         in_order: impl FnOnce(Vec<Change>) -> Vec<Change>,
         handed_on: impl FnOnce(&ChangeList) -> Changes,
     ) -> Receipt {
@@ -323,8 +325,12 @@ impl StandInDesign {
             undeclared: Vec::new(),
             consumer_failures: Vec::new(),
         };
-        if before.held == held {
+        let id = id.filter(|id| *id != *lock(&self.shared.id));
+        if before.held == held && id.is_none() {
             return receipt;
+        }
+        if let Some(id) = id {
+            *lock(&self.shared.id) = id;
         }
         receipt.commit = CommitNumber::new(before.commit.get() + 1);
         receipt.committed = true;
@@ -387,6 +393,18 @@ impl StandInDesign {
         };
         let turn = OneWriter::take(&self.shared.writing, wait)?;
         Ok(StandInBatch::new(self.clone(), layout, facts, turn))
+    }
+
+    /// The one write batch of this design, for an import, as [`Design::import_batch`](crate::Design::import_batch)
+    /// opens one: `exchange`'s tests read a document into it. A faulted record or link is kept only when `keep_faulted`
+    /// is true.
+    pub fn import_batch(
+        &self,
+        wait: Duration,
+        facts: WriterFacts,
+        keep_faulted: bool,
+    ) -> Result<StandInBatch, GraphError> {
+        Ok(self.batch(wait, facts)?.for_an_import(keep_faulted))
     }
 
     /// Set the clock a batch reads its times from.
@@ -515,7 +533,7 @@ impl TellsInStep for StandInDesign {
 
 impl TellsFollowers for StandInDesign {
     fn design_id(&self) -> String {
-        self.shared.id.clone()
+        lock(&self.shared.id).clone()
     }
 
     fn register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError> {

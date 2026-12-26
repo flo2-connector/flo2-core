@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use exchange::{
     EarlierContent, ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen,
 };
-use graph::{Batch, GraphError, Properties, Record};
+use graph::{GraphError, Properties, Record, Writer};
 use kinds::common::keep_prior::{BeforeAnImport, Kept};
 use kinds::common::owners_word;
 use serde_json::{Map, Value, json};
@@ -49,7 +49,7 @@ pub fn settling() -> Vec<SettleRule> {
 /// keeps by, so an import keeps what it replaces as any write does (the owner's word of 2026-12-23; interface 11,
 /// section 4, rule 11).
 pub fn keeping_earlier()
--> impl FnMut(&mut Batch, &Record, &Properties) -> Result<EarlierContent, GraphError> {
+-> impl FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError> {
     let mut before = BeforeAnImport::default();
     move |batch, prior, now| {
         Ok(match before.keep(batch, prior, now)? {
