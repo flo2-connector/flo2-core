@@ -375,7 +375,8 @@ fn an_imports_writes_answer_the_same_and_leave_the_same_on_both(backend: Backend
     // How often each part of the report was written to, and how often an ordinary batch refused an import's ask.
     let (mut reported, mut wrong_batch) = ([0; 4], 0);
     let mut runs = [0; 7];
-    let seeds = if backend == Backend::Memory { 8 } else { 3 };
+    // Fewer on the disk, and as many as let every rule run: those that guard a deletion are asked the least.
+    let seeds = if backend == Backend::Memory { 8 } else { 4 };
     for seed in 101..=100 + seeds {
         let (real, stand_in) = (backend.design(), stand_in());
         let time = Arc::new(Mutex::new(1_000_000i64));
@@ -392,7 +393,7 @@ fn an_imports_writes_answer_the_same_and_leave_the_same_on_both(backend: Backend
         let mut numbers = Numbers(seed);
         for round in 0..15 {
             let who = by(["who:a", "who:b"][numbers.below(2) as usize]);
-            let ordinary = numbers.below(5) == 0;
+            let ordinary = numbers.below(5) < 2;
             let keep_faulted = numbers.below(2) == 0;
             let (mut a, mut b) = if ordinary {
                 (
@@ -409,7 +410,7 @@ fn an_imports_writes_answer_the_same_and_leave_the_same_on_both(backend: Backend
             for step in 0..25 {
                 *time.lock().unwrap() += numbers.below(9) as i64 - 3;
                 let at = *time.lock().unwrap();
-                let (kind, n) = (numbers.below(44), numbers.below(1000));
+                let (kind, n) = (numbers.below(54), numbers.below(1000));
                 let (x, y) = (numbers.below(10), numbers.below(10));
                 let (x, y) = (format!("req:{x}"), format!("req:{y}"));
                 let of_real = import(&mut a, kind, &x, &y, n, at);
