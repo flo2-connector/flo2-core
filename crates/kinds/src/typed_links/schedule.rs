@@ -66,6 +66,11 @@ fn modality_of(modality: Option<&str>) -> String {
     modality.unwrap_or("expected").to_string()
 }
 
+/// The modality of the claim a SCHEDULED_FOR link makes, `expected` when it states none.
+pub fn modality_of_claim(claim: &graph::Link) -> String {
+    modality_of(claim.properties.get("modality").and_then(Value::as_str))
+}
+
 /// Every SCHEDULED_FOR pointing at `target_id` now; a link from an id no record holds is passed over (reflow2's
 /// `live_schedule`). `arrival_delta` reads it too, so the plan a delete is held to and the plan the report reads are
 /// one reading.
@@ -78,7 +83,7 @@ pub fn live_plan<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<Plan
         let Some(item_type) = first_type_holding(reader, &link.from)? else {
             continue;
         };
-        let modality = modality_of(link.properties.get("modality").and_then(Value::as_str));
+        let modality = modality_of_claim(&link);
         plan.insert((item_type, link.from, modality));
     }
     Ok(plan)

@@ -225,9 +225,9 @@ pub fn snapshots_of<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Vec<Reco
     let held: Vec<graph::Link> = reader
         .links_out(id, Some(names::link::HAS_SNAPSHOT))?
         .collect::<Result<_, _>>()?;
-    let mut rows: Vec<(i64, usize, String, Record)> = Vec::new();
+    let mut found = Vec::new();
     for link in held {
-        if link.to.starts_with(STATUS_SNAPSHOT_PREFIX) {
+        if !keeps_earlier_content(&link.to) {
             continue;
         }
         let Some(snapshot) = reader.record(names::record::SNAPSHOT, &link.to)? else {
@@ -240,19 +240,35 @@ pub fn snapshots_of<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Vec<Reco
         let sequence = match at {
             Some(at) => reader
                 .record(names::record::DESIGN_EPOCH, &at.to)?
-                .and_then(|e| e.properties.get("sequence").and_then(Value::as_i64))
-                .unwrap_or(0),
-            None => 0,
+                .and_then(|e| e.properties.get("sequence").and_then(Value::as_i64)),
+            None => None,
         };
-        let revision = link
-            .to
-            .rsplit_once(":r")
-            .and_then(|(_, n)| n.parse::<usize>().ok())
-            .unwrap_or(1);
-        rows.push((sequence, revision, link.to, snapshot));
+        found.push((snapshot, sequence));
     }
-    rows.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
-    Ok(rows.into_iter().map(|(_, _, _, s)| s).collect())
+    Ok(oldest_first(found))
+}
+
+/// Whether the snapshot of this id keeps a record's earlier content: a release's status snapshot does not.
+pub fn keeps_earlier_content(snapshot_id: &str) -> bool {
+    !snapshot_id.starts_with(STATUS_SNAPSHOT_PREFIX)
+}
+
+/// One record's snapshots, each with the sequence of the epoch it is pinned to where that has one, put oldest first:
+/// by that sequence (0 where there is none), then its revision in that epoch, then its id.
+pub fn oldest_first(snapshots: Vec<(Record, Option<i64>)>) -> Vec<Record> {
+    let mut rows: Vec<(i64, usize, Record)> = snapshots
+        .into_iter()
+        .map(|(snapshot, sequence)| {
+            let revision = snapshot
+                .id
+                .rsplit_once(":r")
+                .and_then(|(_, n)| n.parse::<usize>().ok())
+                .unwrap_or(1);
+            (sequence.unwrap_or(0), revision, snapshot)
+        })
+        .collect();
+    rows.sort_by(|a, b| (a.0, a.1, &a.2.id).cmp(&(b.0, b.1, &b.2.id)));
+    rows.into_iter().map(|(_, _, snapshot)| snapshot).collect()
 }
 
 /// Which snapshots already hold a record's earlier content (reflow2's `PriorStateCoverage`).
@@ -281,7 +297,7 @@ pub(crate) fn coverage<R: Reader + ?Sized>(
         &Value::String(target_id.to_string()),
     )? {
         let snapshot = snapshot?;
-        if snapshot.id.starts_with(STATUS_SNAPSHOT_PREFIX) {
+        if !keeps_earlier_content(&snapshot.id) {
             continue;
         }
         let Some(Ok(state)) = snapshot

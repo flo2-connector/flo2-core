@@ -65,7 +65,31 @@ pub struct BuiltReading {
     pub checks_passing: usize,
 }
 
+/// A record linked to a component that no accepted decision has withdrawn: its id, and its own status if it has one.
+pub type Evidence = (String, Option<String>);
+
 impl ComponentBuild {
+    /// The evidence of a component, of the capabilities allocated to it, the artifacts that realize it and the
+    /// verifications that verify it. Those withdrawn are the caller's to leave out.
+    pub fn of(capabilities: Vec<Evidence>, files: Vec<Evidence>, checks: Vec<Evidence>) -> Self {
+        let ids = |of: &[Evidence], counts: fn(Option<&str>) -> bool| {
+            let mut ids: Vec<String> = of
+                .iter()
+                .filter(|(_, status)| counts(status.as_deref()))
+                .map(|(id, _)| id.clone())
+                .collect();
+            ids.sort();
+            ids.dedup();
+            ids
+        };
+        ComponentBuild {
+            capabilities_allocated: ids(&capabilities, |_| true),
+            capabilities_built: ids(&capabilities, is_built_status),
+            files_built: ids(&files, is_built_status),
+            checks_passing: ids(&checks, |status| status == Some("passing")),
+        }
+    }
+
     /// Whether anything at all is shown built.
     pub fn has_evidence(&self) -> bool {
         !(self.capabilities_built.is_empty()
@@ -133,40 +157,20 @@ pub fn component_build(
     view: &dyn Reader,
     component_id: &str,
 ) -> Result<ComponentBuild, ViewsError> {
-    let mut build = ComponentBuild::default();
-    for from in live_sources(views, view, component_id, names::link::ALLOCATED_TO)? {
-        let Some(status) = status_of(view, names::record::CAPABILITY, &from)? else {
-            continue;
-        };
-        if is_built_status(status.as_deref()) {
-            build.capabilities_built.push(from.clone());
+    let evidence = |link_type: &str, record_type: &str| -> Result<Vec<Evidence>, ViewsError> {
+        let mut found = Vec::new();
+        for from in live_sources(views, view, component_id, link_type)? {
+            if let Some(status) = status_of(view, record_type, &from)? {
+                found.push((from, status));
+            }
         }
-        build.capabilities_allocated.push(from);
-    }
-    for from in live_sources(views, view, component_id, names::link::REALIZES)? {
-        if status_of(view, names::record::ARTIFACT, &from)?
-            .is_some_and(|s| is_built_status(s.as_deref()))
-        {
-            build.files_built.push(from);
-        }
-    }
-    for from in live_sources(views, view, component_id, names::link::VERIFIES)? {
-        if status_of(view, names::record::VERIFICATION, &from)?
-            .is_some_and(|s| s.as_deref() == Some("passing"))
-        {
-            build.checks_passing.push(from);
-        }
-    }
-    for list in [
-        &mut build.capabilities_allocated,
-        &mut build.capabilities_built,
-        &mut build.files_built,
-        &mut build.checks_passing,
-    ] {
-        list.sort();
-        list.dedup();
-    }
-    Ok(build)
+        Ok(found)
+    };
+    Ok(ComponentBuild::of(
+        evidence(names::link::ALLOCATED_TO, names::record::CAPABILITY)?,
+        evidence(names::link::REALIZES, names::record::ARTIFACT)?,
+        evidence(names::link::VERIFIES, names::record::VERIFICATION)?,
+    ))
 }
 
 /// The reading served as `built_reading` on a component.

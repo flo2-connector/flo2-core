@@ -13,7 +13,7 @@
 use schema::names;
 use serde::Deserialize;
 
-use graph::{Properties, Reader, Value, Writer};
+use graph::{Properties, Reader, Record, Value, Writer};
 
 use crate::Refused;
 use crate::common::fields::not_found;
@@ -76,6 +76,12 @@ pub fn ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, graph::Grap
             projects.push(project);
         }
     }
+    Ok(ladder_of(projects))
+}
+
+/// The ladder a design's Projects declare, of those that stand: the first by id that declares
+/// `decomposition_levels`, or [`DEFAULT_RUNGS`].
+pub fn ladder_of(mut projects: Vec<Record>) -> Vec<String> {
     projects.sort_by(|a, b| a.id.cmp(&b.id));
     for project in projects {
         if let Some(Value::List(items)) = project.properties.get("decomposition_levels") {
@@ -84,11 +90,11 @@ pub fn ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, graph::Grap
                 .filter_map(|v| v.as_str().map(str::to_string))
                 .collect();
             if !rungs.is_empty() {
-                return Ok(rungs);
+                return rungs;
             }
         }
     }
-    Ok(DEFAULT_RUNGS.iter().map(|r| (*r).to_string()).collect())
+    DEFAULT_RUNGS.iter().map(|r| (*r).to_string()).collect()
 }
 
 /// A Component's declared level, or the bottom of the default ladder (reflow2's `component_level`).

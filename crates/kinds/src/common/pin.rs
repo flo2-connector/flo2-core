@@ -123,7 +123,8 @@ impl Pin {
         })
     }
 
-    fn read(record: Record) -> Self {
+    /// The pin a record says, one whose `resource_type` is [`DESIGN_DEPENDENCY`].
+    pub fn read(record: Record) -> Self {
         let get = |k: &str| {
             record
                 .properties

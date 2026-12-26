@@ -39,7 +39,6 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use graph::{Reader, Record, Value};
 use kinds::common::definitions::{OPEN_STATUS, TOUCHING_CHAINS};
-use kinds::epoch::plan::order_of_needs;
 use schema::names;
 use views::Kept;
 
@@ -47,6 +46,7 @@ use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
 use crate::gaps::deliveries::Deliveries;
 use crate::gaps::stands::Stands;
+use crate::reads::in_order_of_needs;
 use crate::reports::arrival::{any_unfinished, unfinished_by};
 use crate::reports::loop_status::open_increments::cut_name;
 
@@ -247,7 +247,7 @@ pub fn next_in_current(
         .map(|(item_type, item_id, _)| (item_id.as_str(), item_type.as_str()))
         .collect();
     let ids: BTreeSet<String> = all.items.iter().map(|(_, id, _)| id.clone()).collect();
-    let ordered = order_of_needs(view, &ids)?;
+    let ordered = in_order_of_needs(view, &ids)?;
     let mut next = Vec::with_capacity(show.min(ordered.order.len()));
     for item_id in ordered.order.iter().take(show) {
         let item_type = types.get(item_id.as_str()).copied().unwrap_or_default();
@@ -543,11 +543,11 @@ mod tests {
     use graph::stand_in::StandInReader;
     use graph::{Properties, ReadKind};
     use kinds::common::definitions::chains_definition;
-    use kinds::typed_links::schedule::live_plan;
     use views::Kept;
     use views::stand_in::StandInKept;
 
     use super::*;
+    use crate::reads::plan_of;
     use crate::reports::loop_status::open_increments::what_moves;
 
     /// Whether an increment has unfinished work is `arrival_delta`'s reading and no second one: read one link at
@@ -654,7 +654,7 @@ mod tests {
         assert_eq!(open.len(), 2);
         let mut held = 0;
         for increment in &open {
-            let plan = live_plan(&design, &increment.epoch_id).unwrap();
+            let plan = plan_of(&design, &increment.epoch_id).unwrap();
             assert!(!plan.is_empty());
             for (item_type, item_id, _) in &plan {
                 for moves in what_moves(&design, item_type, item_id).unwrap() {

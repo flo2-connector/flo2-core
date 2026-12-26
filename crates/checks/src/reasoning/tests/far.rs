@@ -7,14 +7,16 @@
 use std::time::Duration;
 
 use graph::stand_in::StandInDesign;
-use graph::{GraphError, Properties, Reader, WriterFacts, props};
-use kinds::common::design_reference::kept_references;
+use graph::{Beside, GraphError, Properties, Reader, WriterFacts, props};
 use schema::names::record;
 use views::stand_in::StandInKept;
 
 use super::super::rules::Truth::{self, Fails, Holds, Unknown};
 use super::Design;
-use crate::far::{FarReading, FarReadings, FarState, Reference, read_for_another, references};
+use crate::far::{
+    FarReading, FarReadings, FarState, Reference, beside_another_design, read_for_another,
+    references,
+};
 use crate::reasoning::Reasoning;
 
 const WALL: &str = "xref:dam:req:wall-is-sound";
@@ -243,9 +245,32 @@ fn one_that_is_gone_is_unknown_and_one_that_fails_there_fails_here() {
 }
 
 fn every_reference(view: &dyn Reader) -> Result<Vec<Reference>, GraphError> {
-    let kept = kept_references(view)?.into_iter();
-    let read = kept.map(|(id, design, record)| Reference { id, design, record });
-    Ok(read.collect())
+    let mut found = Vec::new();
+    for held in view.records_of_type(record::RESOURCE)? {
+        let held = held?;
+        if let Some((design, record)) = kinds::typed_links::stands_for(&held) {
+            let id = held.id;
+            found.push(Reference { id, design, record });
+        }
+    }
+    Ok(found)
+}
+
+/// A record whose design could not be read is unknown here and says why, and the readings a call was handed say the
+/// same put beside a view of another design.
+#[test]
+fn one_that_could_not_be_read_says_why_beside_any_design() {
+    let why = "the dam is closed for the night";
+    let not_read = FarReading::unreachable("dam", "req:wall-is-sound", why.to_string());
+    let first = village("req:wall-is-sound").handed([(WALL.to_string(), not_read)]);
+    assert_eq!(first.truth(WALL), Unknown);
+    assert!(first.why(WALL).contains(why), "{}", first.why(WALL));
+
+    let beside = beside_another_design(first.0.beside().unwrap()).unwrap();
+    let other = Design(village("req:wall-is-sound").0.with_beside(beside));
+    assert_eq!(other.why(WALL), first.why(WALL));
+    // What a caller put there for another module is not a reading.
+    assert!(beside_another_design(&Beside::of(7_u8)).is_none());
 }
 
 /// reflow2: `the_references_a_design_reasons_from_are_listed_for_the_server_to_read`.

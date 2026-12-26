@@ -26,7 +26,7 @@ impl Withdrawn {
         let mut set = BTreeSet::new();
         for record in view.records_of_type(&self.by_type)? {
             let record = record?;
-            if self.accepts(&record) {
+            if self.withdraws(&record) {
                 for link in view.links_out(&record.id, Some(&self.link_type))? {
                     set.insert(link?.to);
                 }
@@ -77,8 +77,10 @@ impl Withdrawn {
         Ok(set)
     }
 
-    fn accepts(&self, record: &graph::Record) -> bool {
-        record.properties.get(&self.property) == Some(&Value::String(self.value.clone()))
+    /// Whether the record `by`, of the withdrawing type, withdraws what its links of the withdrawing type run to: it
+    /// holds the accepted value. For a caller that has read the record itself, as `checks` does.
+    pub fn withdraws(&self, by: &graph::Record) -> bool {
+        by.properties.get(&self.property) == Some(&Value::String(self.value.clone()))
     }
 
     /// Whether the record `id` is withdrawn, read from that record's own links: one ask for the links of the
@@ -90,7 +92,7 @@ impl Withdrawn {
         for link in view.links_in(id, Some(&self.link_type))? {
             let link = link?;
             if let Some(by) = view.record(&self.by_type, &link.from)?
-                && self.accepts(&by)
+                && self.withdraws(&by)
             {
                 return Ok(true);
             }
@@ -278,6 +280,15 @@ mod tests {
                     "{id}"
                 );
             }
+        }
+        // The rule alone, of a record already read.
+        for (status, withdraws) in [("accepted", true), ("proposed", false)] {
+            let by = graph::Record {
+                record_type: "Decision".to_string(),
+                id: "dec:one".to_string(),
+                properties: decision(status),
+            };
+            assert_eq!(withdrawn.withdraws(&by), withdraws, "{status}");
         }
         // `req:kept` before the commit: one link into it, from a decision that is not accepted.
         let design = before();

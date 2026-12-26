@@ -12,8 +12,7 @@
 //! reads `realized` or `verified`. Whether a requirement is behind it is the gap check's own function
 //! (`satisfies_nothing`), so the finding `unmotivated_capability` and the line read that the same way. What the
 //! design says to leave alone is read as the gaps read it, each by the one function that says what the word means:
-//! withdrawn by the definition `kinds` gives `views` ([`views::Withdrawn::is_withdrawn_in`], the function the kept
-//! set is moved forward with), an open deferral by `under_open_deferral`, and an acknowledged finding by
+//! withdrawn by the definition `kinds` gives `views`, asked of the function's own links ([`Stands::is_withdrawn`]), an open deferral by `under_open_deferral`, and an acknowledged finding by
 //! `acknowledgement` of the id the check's finding has (`finding_for`).
 //!
 //! The reading is handed the entries of the write's list of changes, and which entries matter is this module's to
@@ -35,7 +34,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use graph::{Change, Reader};
 use schema::names;
-use views::Withdrawn;
 
 use crate::ChecksError;
 use crate::finding::{acknowledgement_id, is_an_acknowledgement};
@@ -82,7 +80,6 @@ pub fn built_with_no_requirement(
     view: &dyn Reader,
     changes: &[Change],
 ) -> Result<Option<BuiltWithNoRequirement>, ChecksError> {
-    let mut withdrawn: Option<Withdrawn> = None;
     let mut functions = Vec::new();
     for id in looked_at(view, changes)? {
         let Some(record) = view.record(names::record::CAPABILITY, &id)? else {
@@ -94,10 +91,7 @@ pub fn built_with_no_requirement(
         if !satisfies_nothing(Stands::of(view, None), &id)? {
             continue;
         }
-        // What withdraws a record is `kinds`' definition, asked for once, and only by a write that needs it.
-        let definition = withdrawn
-            .get_or_insert_with(|| kinds::common::definitions::view_definitions().withdrawn);
-        if definition.is_withdrawn_in(view, &id)? || under_open_deferral(view, &id)? {
+        if Stands::of(view, None).is_withdrawn(&id)? || under_open_deferral(view, &id)? {
             continue;
         }
         if acknowledgement(view, &finding_for(&id))?.is_some() {

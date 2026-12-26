@@ -8,7 +8,7 @@
 //! step 16 (interface 10, rule 7 and section 8).
 
 use graph::{Reader, Record};
-use kinds::artifact::{BuildState, component_build, is_built_status};
+use kinds::artifact::{BuildState, is_built_status};
 use schema::names;
 
 use super::common::{name_of, text};
@@ -16,6 +16,7 @@ use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::reads::component_build;
 use crate::shared::{SharedResult, live_records};
 
 /// The understated-statuses check.
@@ -145,7 +146,7 @@ impl Check for UnderstatedStatuses {
         let mut reads_partly = 0usize;
         let mut hits: Vec<Understated> = Vec::new();
         for cmp in &components {
-            let build = component_build(views, view, &cmp.id)?;
+            let build = component_build(view, views, &cmp.id)?;
             match build.state() {
                 BuildState::Built => reads_built += 1,
                 BuildState::PartlyBuilt => reads_partly += 1,

@@ -219,6 +219,19 @@ fn step_type(
     )
 }
 
+/// Of the records `item` depends on, the others among `items`; none when there is none.
+fn among(
+    items: &BTreeSet<String>,
+    item: &str,
+    ends: impl IntoIterator<Item = String>,
+) -> Option<BTreeSet<String>> {
+    let among: BTreeSet<String> = ends
+        .into_iter()
+        .filter(|needed| needed != item && items.contains(needed))
+        .collect();
+    (!among.is_empty()).then_some(among)
+}
+
 /// The DEPENDS_ON links among `items`: each item's links out, keeping those that end at another of them. A link to
 /// a record outside the set is not followed, so the reading never leaves the increment.
 fn needs_among<R: Reader + ?Sized>(
@@ -230,12 +243,7 @@ fn needs_among<R: Reader + ?Sized>(
         let out: Vec<Link> = reader
             .links_out(item, Some(names::link::DEPENDS_ON))?
             .collect::<Result<_, _>>()?;
-        let among: BTreeSet<String> = out
-            .into_iter()
-            .map(|link| link.to)
-            .filter(|needed| needed != item && items.contains(needed))
-            .collect();
-        if !among.is_empty() {
+        if let Some(among) = among(items, item, out.into_iter().map(|link| link.to)) {
             needs.insert(item.clone(), among);
         }
     }
@@ -304,18 +312,22 @@ pub struct NeedsOrder {
     pub circle: Vec<String>,
 }
 
-/// `items` in the order their needs give, read through `reader`. A need is a DEPENDS_ON link from an item to the
-/// item it needs first, and it counts when both its ends are among `items`: the needs are read by the function the
-/// critical path of `plan_epoch`'s reply is read by, one ask for each item and no record. The items are placed one
-/// at a time: each time, among those not yet placed whose every need is placed, the one whose id comes first. So no
-/// item comes before one it needs, and one set always gives one order. When items are left and none is free, the
-/// needs run in a circle among what is left: those are placed in order of id, and one circle among them is
-/// answered. Nothing is refused and nothing is written; the sentence a reply says of a circle is the caller's.
-pub fn order_of_needs<R: Reader + ?Sized>(
-    reader: &R,
+/// `items` in the order their needs give. A need is a DEPENDS_ON link from an item to the item it needs first, and it
+/// counts when both its ends are among `items`: `depends_on` is where those links of each item run, read by the
+/// caller, and one that ends at itself or outside the set is passed over. The items are placed one at a time: each
+/// time, among those not yet placed whose every need is placed, the one whose id comes first. So no item comes before
+/// one it needs, and one set always gives one order. When items are left and none is free, the needs run in a circle
+/// among what is left: those are placed in order of id, and one circle among them is answered. Nothing is refused and
+/// nothing is written; the sentence a reply says of a circle is the caller's.
+pub fn order_of_needs(
     items: &BTreeSet<String>,
-) -> Result<NeedsOrder, GraphError> {
-    let needs = needs_among(reader, items)?;
+    depends_on: BTreeMap<String, BTreeSet<String>>,
+) -> NeedsOrder {
+    let needs: Needs = depends_on
+        .into_iter()
+        .filter(|(item, _)| items.contains(item))
+        .filter_map(|(item, ends)| Some((item.clone(), among(items, &item, ends)?)))
+        .collect();
     // How many of its needs each item still waits on, and the items that wait on each item.
     let mut waits_on: BTreeMap<&str, usize> = items.iter().map(|i| (i.as_str(), 0)).collect();
     let mut needed_by: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -353,7 +365,7 @@ pub fn order_of_needs<R: Reader + ?Sized>(
             .order
             .extend(waits_on.keys().map(|item| (*item).to_string()));
     }
-    Ok(found)
+    found
 }
 
 /// What the needs among an increment's items give for its critical path.
@@ -1545,6 +1557,14 @@ mod tests {
     #[test]
     fn the_order_of_needs_places_each_item_after_what_it_needs_and_the_least_id_first() {
         let set = |list: &[&str]| -> BTreeSet<String> { ids(list).into_iter().collect() };
+        // Every end of each item's links is handed in, the ones outside the set too.
+        let order = |b: &dyn Writer, items: &BTreeSet<String>| {
+            let ends = |item: &String| -> BTreeSet<String> {
+                let links = b.links_out(item, Some(names::link::DEPENDS_ON)).unwrap();
+                links.map(|link| link.unwrap().to).collect()
+            };
+            order_of_needs(items, items.iter().map(|i| (i.clone(), ends(i))).collect())
+        };
         let d = farm();
         let mut b = batch(&d);
         plan(&mut b, epoch("epoch:first-write", Some(30)), &[], example()).unwrap();
@@ -1559,7 +1579,7 @@ mod tests {
         // before the requirement, by id.
         let b = batch(&d);
         assert_eq!(
-            order_of_needs(&b, &set(&example)).unwrap(),
+            order(&b, &set(&example)),
             NeedsOrder {
                 order: ids(&[
                     "cap:store-opens",
@@ -1572,26 +1592,19 @@ mod tests {
         );
         // A need counts only when both its ends are handed in: without the store, two items are free at once.
         assert_eq!(
-            order_of_needs(&b, &set(&example[..2])).unwrap().order,
+            order(&b, &set(&example[..2])).order,
             ids(&["cap:record-is-written", "cap:record-is-read"])
         );
         assert_eq!(
-            order_of_needs(&b, &set(&["req:nothing-is-lost", "cap:record-is-written"]))
-                .unwrap()
-                .order,
+            order(&b, &set(&["req:nothing-is-lost", "cap:record-is-written"])).order,
             ids(&["cap:record-is-written", "req:nothing-is-lost"])
         );
         // No need among them: by id. An id no record holds is placed as any other, and none is no order.
         assert_eq!(
-            order_of_needs(&b, &set(&["req:held", "cap:b", "no:such", "cap:a"]))
-                .unwrap()
-                .order,
+            order(&b, &set(&["req:held", "cap:b", "no:such", "cap:a"])).order,
             ids(&["cap:a", "cap:b", "no:such", "req:held"])
         );
-        assert_eq!(
-            order_of_needs(&b, &BTreeSet::new()).unwrap(),
-            NeedsOrder::default()
-        );
+        assert_eq!(order(&b, &BTreeSet::new()), NeedsOrder::default());
         drop(b);
         // A circle among three, an item that waits on it, and one item the needs still order: the free one first,
         // the rest by id, and the circle said from its least id.
@@ -1600,7 +1613,7 @@ mod tests {
         let b = batch(&d);
         let all = [&example[..], &["cap:a", "cap:b"]].concat();
         assert_eq!(
-            order_of_needs(&b, &set(&all)).unwrap(),
+            order(&b, &set(&all)),
             NeedsOrder {
                 order: ids(&[
                     "cap:a",

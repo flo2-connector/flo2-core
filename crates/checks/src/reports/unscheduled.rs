@@ -25,8 +25,7 @@
 //! Whether an accepted decision has withdrawn a record is one definition, `kinds`', read two ways. The reports
 //! read the set `views` keeps. After a write nothing may be scanned (interface 7, rule 10), and that set is built
 //! by a scan the first time it is asked for, so for the few records a write accepted the same definition is asked
-//! of one record's own links ([`views::Withdrawn::is_withdrawn_in`]), which is the function the set is moved
-//! forward with at each commit.
+//! of one record's own links ([`crate::reads::is_withdrawn`]), as `views` moves the set forward at each commit.
 
 use std::collections::{BTreeSet, HashMap};
 

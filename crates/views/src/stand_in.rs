@@ -184,6 +184,10 @@ impl Kept for StandInKept<'_> {
         self.built_network()
     }
 
+    fn network_by(&self, definition: &NetworkDefinition) -> Result<Network, ViewsError> {
+        Ok(Network::build(self.reader, definition)?)
+    }
+
     fn centrality(&self) -> Result<Arc<Centrality>, ViewsError> {
         let not_built = |failure| ViewsError::NotBuilt {
             result: Derived::Centrality,
@@ -410,6 +414,15 @@ mod tests {
         let stand_in = StandInKept::over(&*view).with_network(network_definition());
         assert_eq!(stand_in.network().unwrap(), real.network().unwrap());
         assert_eq!(stand_in.centrality().unwrap(), real.centrality().unwrap());
+        // A network of another definition: the requirements alone, which no link joins.
+        let requirements = NetworkDefinition {
+            member_types: vec!["Requirement".to_string()],
+            ..network_definition()
+        };
+        let network = real.network_by(&requirements).unwrap();
+        assert_eq!(network.ids(), ["req:a", "req:b", "req:c", "req:lone"]);
+        assert_eq!(network.link_count(), 0);
+        assert_eq!(stand_in.network_by(&requirements).unwrap(), network);
         for which in [
             Count::Records("Requirement"),
             Count::Records("Decision"),

@@ -858,6 +858,20 @@ pub fn a_question_for_a_finding_is_put_once_and_the_notes_of_a_reply_are_read(wo
         .unwrap();
         let age = claim_age(w, &record(w, "TemporalFact", "find:a"), "2026-12-23").unwrap();
         assert_eq!(age.superseded_by.as_deref(), Some("ver:a"));
+        // What a withdrawn record INVALIDATES stands.
+        w.change_record("Decision", "dec:a", props! {"status" => "accepted"}, &[])
+            .unwrap();
+        w.put_link(
+            "OBSOLETES",
+            "Decision",
+            "dec:a",
+            "Verification",
+            "ver:a",
+            props! {},
+        )
+        .unwrap();
+        let age = claim_age(w, &record(w, "TemporalFact", "find:a"), "2026-12-23").unwrap();
+        assert_eq!(age.superseded_by, None);
         let note = source_note(w, &record(w, "Requirement", "req:a"), true).unwrap();
         let without = source_note(w, &record(w, "Requirement", "req:a"), false).unwrap();
         assert!(note.is_some() || without.is_some() || note == without);

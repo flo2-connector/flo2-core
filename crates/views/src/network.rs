@@ -192,8 +192,8 @@ pub struct Network {
 impl Network {
     /// The whole network, from `view`: the records of each member type, then the links of each coupling type.
     /// One stream per type named, so the reads do not grow with the number of records. The design network is built
-    /// here and kept (`Views::network`); a caller that needs a network of another definition builds it here on its
-    /// ask and keeps it no longer than its ask (`checks`' network of a design's parts, build 5 step 7). Any reader
+    /// here and kept (`Views::network`); a caller that needs a network of another definition has it built here, on its
+    /// ask and kept no longer than its ask (`Kept::network_by`: `checks`' network of a design's parts). Any reader
     /// serves: a view, a batch, or a stand-in in a test.
     pub fn build(view: &dyn Reader, def: &NetworkDefinition) -> Result<Network, GraphError> {
         Ok(Network::build_counted(view, def)?.0)
