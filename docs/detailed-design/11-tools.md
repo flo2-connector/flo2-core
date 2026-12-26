@@ -164,8 +164,9 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-25 with the 76 tools: 309,826 bytes in the plain form and 356,746 in a hub's, `member` adding 46,920
-(298,828 and 345,131 earlier that day, with 75, before `add_inference`; 295,225 and 340,911 earlier that day, with
+2026-12-25 with the 76 tools: 309,873 bytes in the plain form and 356,793 in a hub's, `member` adding 46,920
+(309,826 and 356,746 earlier that day, before `release_includes_all` named what it leaves out as withdrawn;
+298,828 and 345,131 earlier that day, with 75, before `add_inference`; 295,225 and 340,911 earlier that day, with
 74, before `reasoning_report`; 294,326 and 340,012 the day before, when `add_verification` did not take its
 `hypothesis_block`; 293,942 and 339,628 on 2026-12-23, when the descriptions said nothing of what is read of a line
 of reasoning; 292,219 and 337,905 earlier on 2026-12-23, before `add_capability` took `coverage` and the recording

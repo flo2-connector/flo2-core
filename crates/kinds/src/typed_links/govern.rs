@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use graph::{ById, GraphError, Link, Reader, Writer};
 
+use crate::common::near_match::withdrawing;
 use crate::common::owners_word;
 use crate::common::prose::{
     OpenProse, SettledQuestionProse, open_prose, prior_status, settled_question_block,
@@ -37,7 +38,8 @@ pub struct GovernedBy {
     pub note: Option<String>,
 }
 
-/// What a `parks` ruling does, said on the write that stores it (reflow2's `parks_block`), in its three shapes.
+/// What a `parks` ruling does, said on the write that stores it (reflow2's `parks_block`), in its three shapes and one
+/// of flo2-core's own.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum Parks {
@@ -50,6 +52,14 @@ pub enum Parks {
     NotYet {
         in_force: bool,
         ruling_status: Option<String>,
+        note: String,
+    },
+    /// The ruling is an accepted decision that other accepted decisions have withdrawn. Every reader of a parks ruling
+    /// passes it over (the owner's word of 2026-12-23); reflow2 calls it in force.
+    Withdrawn {
+        in_force: bool,
+        ruling_status: &'static str,
+        withdrawn_by: Vec<String>,
         note: String,
     },
     /// Refused before the write; never in a reply.
@@ -94,9 +104,11 @@ pub(crate) fn resolved<R: Reader + ?Sized>(
 }
 
 /// Whether a `parks` ruling at `ruling` takes effect (reflow2's `parking_ruling_effect`): in force for an accepted
-/// decision, not yet for another, never for anything else, with the type that id holds.
+/// decision that stands, not for one that accepted decisions have withdrawn, with which; not yet for another, never for
+/// anything else, with the type that id holds.
 enum Effect {
     InForce,
+    Withdrawn(Vec<String>),
     NotYet(Option<String>),
     Never(Option<String>),
 }
@@ -105,7 +117,14 @@ fn effect(batch: &dyn Writer, ruling: &str) -> Result<Effect, GraphError> {
     if batch.record(names::record::DECISION, ruling)?.is_some() {
         return Ok(
             match prior_status(batch, names::record::DECISION, ruling)? {
-                Some(s) if s == "accepted" => Effect::InForce,
+                Some(s) if s == "accepted" => {
+                    let by = withdrawing(batch, ruling)?;
+                    if by.is_empty() {
+                        Effect::InForce
+                    } else {
+                        Effect::Withdrawn(by)
+                    }
+                }
                 status => Effect::NotYet(status),
             },
         );
@@ -119,8 +138,8 @@ fn effect(batch: &dyn Writer, ruling: &str) -> Result<Effect, GraphError> {
 
 /// Record that a record is shaped by a ruling (reflow2's `governed_by`): the ruling's type is resolved, then the
 /// record's; a `parks` ruling that could never park is refused; the link keeps what it held, with the ruling and
-/// note laid over it when given. A link to an accepted decision has its record's prose read for a question still
-/// open.
+/// note laid over it when given. A link to an accepted decision that stands has its record's prose read for a question
+/// still open: one that was withdrawn settles none.
 pub fn governed_by(batch: &mut dyn Writer, args: GovernedBy) -> Result<Governed, Refused> {
     let to_type = resolved(&*batch, args.to_type.as_deref(), &args.to_id, "to_type")?;
     let from_type = resolved(
@@ -171,7 +190,8 @@ pub fn governed_by(batch: &mut dyn Writer, args: GovernedBy) -> Result<Governed,
             ))
         })?;
     let settled = to_type == names::record::DECISION
-        && prior_status(batch, &to_type, to)?.as_deref() == Some("accepted");
+        && prior_status(batch, &to_type, to)?.as_deref() == Some("accepted")
+        && withdrawing(&*batch, to)?.is_empty();
     let hits: Vec<OpenProse> = if settled {
         batch
             .record(&from_type, from)?
@@ -185,6 +205,20 @@ pub fn governed_by(batch: &mut dyn Writer, args: GovernedBy) -> Result<Governed,
         Effect::InForce => Parks::InForce {
             in_force: true,
             ruling_status: "accepted",
+        },
+        Effect::Withdrawn(by) => Parks::Withdrawn {
+            in_force: false,
+            ruling_status: "accepted",
+            note: format!(
+                "Recorded, and it PARKS NOTHING: `{to}` is accepted, and withdrawn by the accepted decision(s) {}, and \
+                 what is withdrawn counts in no report. Every finding that reads parking keeps reporting `{from}` \
+                 until it is parked under a decision that stands, or the withdrawal is taken back.",
+                by.iter()
+                    .map(|d| format!("`{d}`"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            withdrawn_by: by,
         },
         Effect::NotYet(status) => {
             let is = status
@@ -240,4 +274,74 @@ pub fn authored_by(batch: &mut dyn Writer, args: AuthoredBy) -> Result<Link, Ref
                 args.from_id, args.contributor_id
             ))
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{batch, design, put, withdraw};
+
+    /// A ruling an accepted decision has withdrawn parks nothing, and the write says so with who withdrew it; nor does
+    /// it settle a question the record's words still ask. One that stands is in force, as before.
+    #[test]
+    fn a_withdrawn_ruling_is_not_said_to_be_in_force() {
+        let (d, _s) = design();
+        put(
+            &d,
+            "Requirement",
+            "req:a",
+            &[
+                ("name", "A"),
+                ("statement", "This is still open, awaiting the owner."),
+            ],
+        );
+        for id in ["dec:stands", "dec:gone"] {
+            put(
+                &d,
+                "Decision",
+                id,
+                &[("name", id), ("decision", id), ("status", "accepted")],
+            );
+        }
+        withdraw(&d, "dec:by", "Decision", "dec:gone");
+        let mut b = batch(&d);
+        let mut parked = |to: &str| {
+            governed_by(
+                &mut b,
+                GovernedBy {
+                    from_id: "req:a".into(),
+                    to_id: to.into(),
+                    ruling: Some("parks".into()),
+                    ..GovernedBy::default()
+                },
+            )
+            .unwrap()
+        };
+        let stands = parked("dec:stands");
+        assert_eq!(
+            stands.parks,
+            Some(Parks::InForce {
+                in_force: true,
+                ruling_status: "accepted"
+            })
+        );
+        assert!(
+            stands.settled_question_prose.is_some(),
+            "the words are read"
+        );
+        let gone = parked("dec:gone");
+        let said = serde_json::to_value(gone.parks.unwrap()).unwrap();
+        assert_eq!(said["in_force"], false);
+        assert_eq!(said["ruling_status"], "accepted");
+        assert_eq!(said["withdrawn_by"], serde_json::json!(["dec:by"]));
+        assert!(
+            said["note"].as_str().unwrap().starts_with(
+                "Recorded, and it PARKS NOTHING: `dec:gone` is accepted, and withdrawn by the accepted decision(s) \
+                 `dec:by`"
+            ),
+            "{said}"
+        );
+        assert!(gone.settled_question_prose.is_none());
+        b.discard();
+    }
 }
