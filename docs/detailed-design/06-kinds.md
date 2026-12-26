@@ -70,7 +70,7 @@ ones, which answer those traits, so no caller changed. The rules a unit register
 | change event and snapshot | `add_change_event`, `snapshot_before_change` | none |
 | epoch and release | `add_epoch`, `plan_epoch` (with an increment's steps since 2026-12-16), `close_increment` (added 2026-12-14, built 2026-12-16), `add_release`, `release_includes_all` | none: a delete that would lose a plan is the typed links unit's, beside `schedule_for`; a close takes its items off past that rule, the plan put on the record first (section 3). Planning with steps registers no rule either: it only adds to a plan |
 | question and answer | `ask_question`, `answer_question` | none |
-| typed links and their review | `draw_edges`, `governed_by`, `authored_by`, `review_relations` | a signature in someone else's name, and the removal of one (before a link is put or deleted); a delete that would lose a plan not on the record (before a schedule link is deleted, and before a record of each type a schedule link joins is deleted); the acting agent beside the person (after a write); the guards on a reasoning link |
+| typed links and their review | `draw_edges`, `governed_by`, `authored_by`, `review_relations` | a signature in someone else's name, and the removal of one (before a link is put or deleted); a delete that would lose a plan not on the record (before a schedule link is deleted, and before a record of each type a schedule link joins is deleted); a claim on a moment that was withdrawn (before a schedule link is put); the acting agent beside the person (after a write); the guards on a reasoning link |
 | claims and seats | `claim_region`, `release_claim`, `mint_seat` | none |
 
 The shared part, `common`:
@@ -450,7 +450,16 @@ discards the batch on it, so the accept is not written either. The unit's own re
 unit ran first. On the path that schedules it reads three stored items and writes one link; nothing is scanned.
 
 The rule that only an open increment is named is this ask's, and `schedule_for` is not changed by it: a
-`schedule_for` item of `draw_edges` still schedules for any DesignEpoch and for a Release, as reflow2's does.
+`schedule_for` item of `draw_edges` still schedules for any DesignEpoch that stands, and for a Release, as reflow2's
+does.
+
+**A moment that was withdrawn takes no claim** (2026-12-25). A rule the unit registers, run before a SCHEDULED_FOR is
+put, asks what withdraws the moment, by the links into it, when the claim is new or its modality is another, and
+refuses with the decisions that did. So every route meets it, `create_edge` among them. The planning of steps, the
+moving of an item by a close and `scheduled_for` ask first, so each refuses in its own words and names every other
+problem beside it. A claim said again as it stands is written as before. An import is not asked: a design's own
+history holds claims on moments withdrawn since, and must come back whole. The release's manifest leaves out what the
+set of withdrawn ids holds, the set its status snapshot is marked from, read once for both.
 
 **A claim on another moment is not looked at.** `schedule_for` reads only the link from the record to the moment it
 is given, and so does this ask. A record already scheduled for one open increment and accepted with `scheduled_for`
@@ -475,10 +484,10 @@ every link type, the record type, the property and the value it names are the sc
 
 ### A typed link (`governed_by`, `realizes`, `authored_by`, `review_relations`, and `draw_edges`)
 
-Each link tool checks its own guard (a ruling that parks only from an accepted decision; a file that realizes
-only a capability, a component or an interface; a review relation that needs its reason in one sentence and never
-revises one already stored), then draws the link through the batch, keeping the properties of a link already
-there where reflow2 keeps them.
+Each link tool checks its own guard (a ruling that parks only from an accepted decision, and is said to be in force
+only while no accepted decision has withdrawn it; a file that realizes only a capability, a component or an
+interface; a review relation that needs its reason in one sentence and never revises one already stored), then draws
+the link through the batch, keeping the properties of a link already there where reflow2 keeps them.
 
 The typed-links unit also registers rules, so a link is guarded however it is written (`create_edge`, an import,
 or a tool), as reflow2 guards it in its graph. Built on 2026-12-09, with `add_decision`, `governed_by`,

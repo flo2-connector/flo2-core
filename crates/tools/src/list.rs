@@ -380,6 +380,12 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     ),
     (
         "release_includes_all",
+        "without_checksum names the artifacts whose entry cannot say WHAT shipped.",
+        "without_checksum names the artifacts whose entry cannot say WHAT shipped. `withdrawn` names those left out \
+         as withdrawn.",
+    ),
+    (
+        "release_includes_all",
         "previous release's), which changelog_view's balance reads: `status_snapshot`",
         "previous release's): `status_snapshot`",
     ),

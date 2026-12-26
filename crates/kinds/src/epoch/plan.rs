@@ -27,7 +27,7 @@ use super::{AddEpoch, Written, check, write};
 use crate::Refused;
 use crate::common::fields::refuse_what_a_null_cannot_unset;
 use crate::typed_links::link_tools::{DependsOn, depends_on};
-use crate::typed_links::schedule::{ScheduleFor, live_plan, schedule_for};
+use crate::typed_links::schedule::{ScheduleFor, live_plan, moment_withdrawn_by, schedule_for};
 
 /// A list sent as null is a list not given.
 fn or_empty<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
@@ -691,6 +691,17 @@ pub fn plan(
         if !open {
             return Err(not_open(&epoch_id, &checked.leaves));
         }
+        if let Some(by) = moment_withdrawn_by(&*batch, &epoch_id)? {
+            return Err(refuse(
+                "steps",
+                format!(
+                    "'{epoch_id}' was withdrawn by the accepted decision(s) {by}, and steps are planned only for an \
+                     increment that stands, so nothing was written. Plan them for another increment; or, if this one is \
+                     wanted after all, take the withdrawal back first: record in a new decision whatever else {by} \
+                     decided that still holds, and move {by} to `superseded` with set_decision_status."
+                ),
+            ));
+        }
         check_steps(&*batch, &epoch_id, &steps)?
     };
     let written = write(batch, checked, nulled)?;
@@ -1199,6 +1210,16 @@ mod tests {
             ),
             "Validation error on DesignEpoch.status: 'epoch:gone' reads `dropped`, and steps are planned only for an \
              open increment (`planned`), so nothing was written. Reopen it first with add_epoch (`status: planned`)."
+        );
+        // One that reads open and was withdrawn takes no step either.
+        crate::testing::withdraw(&d, "dec:not-now", "DesignEpoch", "epoch:open");
+        let words = refused_whole(&d, epoch("epoch:open", None), &[], vec![step("cap:a", &[])]);
+        assert!(
+            words.starts_with(
+                "Validation error on DesignEpoch.steps: 'epoch:open' was withdrawn by the accepted decision(s) \
+                 'dec:not-now', and steps are planned only for an increment that stands, so nothing was written."
+            ),
+            "{words}"
         );
         // With no steps the same two calls are the revisions they always were.
         let mut b = batch(&d);

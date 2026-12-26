@@ -8,7 +8,7 @@
 //! and nothing is written. `kinds` registers four before a record is put, one for each type whose value settles
 //! intent: where nothing establishes the caller, no write settles (since build 7 of 8, step 4). A record's other
 //! guards, the owner's word and the near-match check, are its units' code, and reflow2 words those with each tool's
-//! own name; the replay of reflow2's captures holds them. It registers six before a link is put.
+//! own name; the replay of reflow2's captures holds them. It registers seven before a link is put.
 
 use std::time::Duration;
 
@@ -84,11 +84,31 @@ fn design() -> Assembled {
             "dec:a",
             props! {"name" => "Valves are brass", "decision" => "Every valve is brass."},
         ),
+        (
+            "DesignEpoch",
+            "epoch:gone",
+            props! {"name" => "Not wanted", "epoch_type" => "milestone", "status" => "planned"},
+        ),
+        (
+            "Decision",
+            "dec:not-wanted",
+            props! {"name" => "It is not wanted", "decision" => "It is not wanted.", "status" => "accepted"},
+        ),
     ] {
         batch
             .put_record(record_type, id, properties, Expect::New)
             .unwrap();
     }
+    batch
+        .put_link(
+            "OBSOLETES",
+            "Decision",
+            "dec:not-wanted",
+            "DesignEpoch",
+            "epoch:gone",
+            Properties::new(),
+        )
+        .unwrap();
     batch
         .put_link(
             "PREMISE_OF",
@@ -263,6 +283,29 @@ fn cases() -> Vec<Case> {
         put: Put::Link(link),
         properties,
         facts: ann_through_the_gateway(),
+        routes,
+    });
+    // A claim on a moment that was withdrawn: through `draw_edges`' `schedule_for`, and the two generic tools. The
+    // other tools of the plan ask first, each in its own words (interface 10, section 11).
+    let link = (
+        "SCHEDULED_FOR",
+        "Requirement",
+        "req:a",
+        "DesignEpoch",
+        "epoch:gone",
+    );
+    let properties = json!({"modality": "expected"});
+    let mut routes = vec![(
+        "draw_edges",
+        json!({"edges": [{"tool": "schedule_for",
+                          "arguments": {"item_id": "req:a", "target_id": "epoch:gone"}}]}),
+    )];
+    routes.extend(generic_routes(link, &properties));
+    cases.push(Case {
+        rule: "nothing is scheduled for a moment that was withdrawn".to_string(),
+        put: Put::Link(link),
+        properties,
+        facts: nobody(),
         routes,
     });
     // The reasoning guards: no circle, one conclusion to a step, and a failed route supports nothing. None of them

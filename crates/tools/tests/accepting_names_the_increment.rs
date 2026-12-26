@@ -360,8 +360,8 @@ fn the_reports_sentences() -> (String, String) {
 }
 
 /// The refusals the interface gives, in its table's order, each with its marks still in it: the status the call
-/// leaves, no such record, an epoch that is not open, and a record of another type.
-fn the_refusals() -> [String; 4] {
+/// leaves, no such record, an epoch that is not open, one that was withdrawn, and a record of another type.
+fn the_refusals() -> [String; 5] {
     let part = under(THE_REFUSALS);
     let rows: Vec<String> = part
         .lines()
@@ -372,7 +372,7 @@ fn the_refusals() -> [String; 4] {
         })
         .collect();
     rows.try_into()
-        .unwrap_or_else(|rows: Vec<String>| panic!("the table gives four refusals: {rows:?}"))
+        .unwrap_or_else(|rows: Vec<String>| panic!("the table gives five refusals: {rows:?}"))
 }
 
 /// The names the worked example of `plan_epoch` gives its four steps.
@@ -885,7 +885,7 @@ fn the_link_written_is_the_one_a_schedule_for_item_writes() {
 
 #[test]
 fn each_refusal_is_in_the_interfaces_words_and_writes_nothing() {
-    let [not_accepted, no_such, not_open, another_type] = the_refusals();
+    let [not_accepted, no_such, not_open, withdrawn, another_type] = the_refusals();
     let open = a_design_to_accept_into();
     put(
         &open,
@@ -898,6 +898,31 @@ fn each_refusal_is_in_the_interfaces_words_and_writes_nothing() {
         ],
     );
     put(&open, "Release", "rel:one", &[("name", "One")]);
+    put(
+        &open,
+        "DesignEpoch",
+        "epoch:gone",
+        &[
+            ("name", "Gone"),
+            ("epoch_type", "milestone"),
+            ("status", "planned"),
+        ],
+    );
+    put(
+        &open,
+        "Decision",
+        "dec:not-wanted",
+        &[
+            ("name", "It is not wanted"),
+            ("decision", "It is not wanted."),
+            ("status", "accepted"),
+        ],
+    );
+    Session::on(&open).wrote(
+        "create_edge",
+        &json!({"edge_type": "OBSOLETES", "from_type": "Decision", "from_id": "dec:not-wanted",
+                "to_type": "DesignEpoch", "to_id": "epoch:gone"}),
+    );
     let the_open = "The open increments: 'epoch:open'.";
     let before = exported(&open);
     let mut session = Session::on(&open);
@@ -919,6 +944,15 @@ fn each_refusal_is_in_the_interfaces_words_and_writes_nothing() {
             not_open
                 .replace("{epoch}", "epoch:done")
                 .replace("{status}", "arrived")
+                .replace("{open}", the_open),
+            "{tool}"
+        );
+        args[SCHEDULED_FOR] = json!("epoch:gone");
+        assert_eq!(
+            session.write(tool, &args).refusal(),
+            withdrawn
+                .replace("{epoch}", "epoch:gone")
+                .replace("{by}", "'dec:not-wanted'")
                 .replace("{open}", the_open),
             "{tool}"
         );
@@ -954,9 +988,15 @@ fn each_refusal_is_in_the_interfaces_words_and_writes_nothing() {
     }
     for mark in ["{id}", "{status}", "{epoch}", "{type}", "{open}"] {
         assert!(
-            [&not_accepted, &no_such, &not_open, &another_type]
-                .iter()
-                .any(|words| words.contains(mark)),
+            [
+                &not_accepted,
+                &no_such,
+                &not_open,
+                &withdrawn,
+                &another_type
+            ]
+            .iter()
+            .any(|words| words.contains(mark)),
             "no refusal of the interface holds {mark}"
         );
     }
