@@ -294,8 +294,11 @@ fn after_any_sequence_of_batches_each_derived_result_equals_the_one_built_fresh(
                 }
                 b
             };
+            let so_far = b.changes_so_far().unwrap();
             let receipt = b.commit().unwrap();
             assert!(receipt.consumer_failures.is_empty(), "seed {seed}");
+            // What the batch said it had changed is what its commit lists.
+            assert_eq!(so_far, receipt.changes.entries, "seed {seed}, batch {at}");
             committed += u64::from(receipt.committed);
             let entries = &receipt.changes.entries;
             // A record deleted in this commit whose links the same commit lists as deleted.

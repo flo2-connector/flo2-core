@@ -109,12 +109,15 @@ impl Held {
         assert_eq!(held, [steps, tests, refuted, arguments], "held");
     }
 
-    /// Each objection the reply names is listed against the record, and holds.
+    /// Each objection the reply names is listed against the record, and holds. A result that an owner's ruling counts
+    /// against what was derived under a hypothesis objects to that and not to the hypothesis, whose reason names it.
     fn objects(&mut self, at: &str, said: &Value, read: &Value) {
         let listed = read["objections"].as_array().into_iter().flatten();
         let listed: Vec<&Value> = listed.map(|objection| &objection["id"]).collect();
         for by in said["by"].as_array().into_iter().flatten() {
-            if !listed.contains(&by) {
+            let why = read["why"].as_str().unwrap_or_default();
+            let id = by.as_str().unwrap_or_default();
+            if !listed.contains(&by) && (id.is_empty() || !why.contains(id)) {
                 self.wrong.push(format!(
                     "{at}\n  said {by}, and the next read lists {listed:?}"
                 ));

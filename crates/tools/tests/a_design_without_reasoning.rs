@@ -43,17 +43,16 @@ fn without_reasoning() -> (Value, Value) {
 /// asks once whether there is a step, a contradiction or a statement, for each part that reads them. `get_node` asks the
 /// count of the steps, which is kept, and of a requirement what governs it, which gives its reason to exist; it no longer
 /// asks for the links that told whether to say its note, nor does a scan. A walk asks of what it sets out from the few links
-/// a loss could be carried over. A write asks for the contradictions out of what it writes, and `draw_edges` for those out of
-/// and into what its items name.
+/// a loss could be carried over. A write asks once whether the design holds a contradiction.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
     ("add_requirement", 1, 4, 5),
     ("closure_report", 1, 3_162, 3_163),
-    ("create_edge", 1, 1, 1),
-    ("create_edges", 1, 3, 3),
+    ("create_edge", 1, 1, 2),
+    ("create_edges", 1, 3, 4),
     ("detect_gaps", 1, 732, 732),
-    ("draw_edges", 1, 4, 8),
+    ("draw_edges", 1, 4, 5),
     ("get_node", 984, 5_557, 6_897),
     ("get_node with its links", 984, 8_646, 9_954),
     ("graph_report", 1, 7_415, 7_416),

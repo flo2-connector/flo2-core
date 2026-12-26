@@ -231,7 +231,7 @@ fn a_write_of_any_kind_names_the_claim_it_refutes_from_afar() {
     says(
         &checked(
             json!({"name": "It is worked out", "method": "analysis", "status": "passing",
-                        "computed": true, "location": "runs/one.json"}),
+                        "computed": true, "findings": "It came out as said.", "location": "runs/one.json"}),
         ),
         "add_artifact",
         json!({"id": "art:run", "name": "the run", "artifact_type": "test_result", "location": "runs/one.json",
