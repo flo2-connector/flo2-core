@@ -7,7 +7,7 @@
 //!
 //! The unit's registered rules (interface 4, section 7), each in a module of its own: a signature is the caller's
 //! own ([`signature`]), the acting agent is recorded beside the person ([`acting`]), a delete does not lose a plan
-//! that is not on the record ([`schedule`]), and the guards on a link of a line of reasoning with the note a record
+//! that is not on the record and a withdrawn moment takes no claim ([`schedule`]), and the guards on a link of a line of reasoning with the note a record
 //! in one carries when read ([`reasoning`]). [`register`] registers them,
 //! once, while a design is put together; those choice X2 names run on an import too. A step of a line of reasoning written
 //! whole in one call is [`step`]'s, and asks the same guards.
@@ -86,6 +86,11 @@ pub fn register(design: &dyn RunsRules) -> Result<(), GraphError> {
         schedule::PLAN_RULE,
         Scope::of(names::link::SCHEDULED_FOR),
         schedule::check_unscheduling,
+    ))?;
+    design.register_rule(Rule::before_link_put(
+        schedule::STANDS_RULE,
+        Scope::of(names::link::SCHEDULED_FOR),
+        schedule::check_scheduling,
     ))?;
     for record_type in schedule::planned_types() {
         design.register_rule(Rule::before_record_delete(

@@ -65,3 +65,26 @@ pub(crate) fn put(d: &StandInDesign, record_type: &str, id: &str, properties: &[
     .unwrap();
     b.commit().unwrap();
 }
+
+/// The accepted decision `by` withdraws the record `id`, written and committed.
+pub(crate) fn withdraw(d: &StandInDesign, by: &str, record_type: &str, id: &str) {
+    use graph::Writer as _;
+    let decision = schema::names::record::DECISION;
+    put(
+        d,
+        decision,
+        by,
+        &[("name", by), ("decision", by), ("status", "accepted")],
+    );
+    let mut b = batch(d);
+    b.put_link(
+        schema::names::link::OBSOLETES,
+        decision,
+        by,
+        record_type,
+        id,
+        Properties::new(),
+    )
+    .unwrap();
+    b.commit().unwrap();
+}

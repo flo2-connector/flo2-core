@@ -45,7 +45,7 @@ use crate::common::fields::not_found;
 use crate::common::keep_prior::snapshot_state;
 use crate::common::owners_word::{approver_must_exist, authored_by};
 use crate::typed_links::schedule::{
-    ScheduleFor, plan_is_recorded, schedule_for, unschedule_on_the_record,
+    ScheduleFor, moment_withdrawn_by, plan_is_recorded, schedule_for, unschedule_on_the_record,
 };
 use crate::{Refused, checked};
 
@@ -362,7 +362,14 @@ pub fn close(
                              increment, where it can still be delivered",
                             status_of(&dest)
                         )),
-                        Some(_) => {}
+                        Some(_) => {
+                            if let Some(by) = moment_withdrawn_by(&*batch, to)? {
+                                problems.push(format!(
+                                    "'{id}' moves to '{to}', which was withdrawn by the accepted decision(s) {by}: an \
+                                     item moves to an increment that stands, where it can still be delivered"
+                                ));
+                            }
+                        }
                     }
                 }
             }
@@ -962,6 +969,33 @@ mod tests {
         assert!(
             summary.contains("0 delivered, 1 withdrawn, 1 marked `dropped`; 1 unfinished"),
             "{summary}"
+        );
+        b.discard();
+    }
+
+    /// An item moves to an increment that stands, and the refusal says who withdrew the other.
+    #[test]
+    fn an_item_moves_to_no_withdrawn_increment() {
+        let d = farm();
+        crate::testing::withdraw(&d, "dec:no-summer", "DesignEpoch", "epoch:summer");
+        let told = Unfinished {
+            items: vec![("Requirement".into(), "req:fence".into(), "expected".into())],
+            ..Unfinished::default()
+        };
+        let mut b = batch(&d);
+        let mut answered = args("deferred");
+        answered.leftovers = vec![answer("req:fence", "moves", Some("epoch:summer"), None)];
+        let words = refusal(close(&mut b, answered, &told));
+        assert!(
+            words.contains(
+                "'req:fence' moves to 'epoch:summer', which was withdrawn by the accepted decision(s) 'dec:no-summer'"
+            ),
+            "{words}"
+        );
+        assert!(
+            b.link("SCHEDULED_FOR", "req:fence", "epoch:summer")
+                .unwrap()
+                .is_none()
         );
         b.discard();
     }

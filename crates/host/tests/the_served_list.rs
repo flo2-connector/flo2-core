@@ -34,8 +34,8 @@ mod captures;
 
 /// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-25 with the 76
 /// tools, each calling the program flo2-core (detailed design 11, "The tool list").
-const PLAIN_BYTES: usize = 309_826;
-const ON_A_HUB_BYTES: usize = 356_746;
+const PLAIN_BYTES: usize = 309_873;
+const ON_A_HUB_BYTES: usize = 356_793;
 
 /// The 76 kept tools, in reflow2's order, from the captured list.
 fn the_kept() -> Vec<String> {

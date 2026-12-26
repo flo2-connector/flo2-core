@@ -59,6 +59,8 @@ pub enum Disposition {
     Added,
     AlreadyPresent,
     Excluded,
+    /// Withdrawn by an accepted decision, and so left out (the owner's word of 2026-12-25; reflow2 ships it).
+    Withdrawn,
 }
 
 /// One item of the manifest.
@@ -79,6 +81,10 @@ pub struct Manifest {
     pub already_present: usize,
     pub excluded: usize,
     pub without_checksum: Vec<String>,
+    /// What an accepted decision has withdrawn and the manifest leaves out for it, in order of id; left out of the
+    /// reply when there is none, so that the reply on such a design is reflow2's.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub withdrawn: Vec<String>,
     pub applied: bool,
     pub status_snapshot: SnapshotReport,
 }
@@ -177,8 +183,8 @@ enum Kept {
     Absent,
 }
 
-/// Put every artifact and component in release `args.release_id`'s manifest but those excluded and those already
-/// there, each artifact with its checksum frozen as shipped; and, on a release's first cut, keep the statuses it saw
+/// Put every artifact and component in release `args.release_id`'s manifest but those excluded, those already there
+/// and those an accepted decision has withdrawn, which it names, each artifact with its checksum frozen as shipped; and, on a release's first cut, keep the statuses it saw
 /// (reflow2's `release_includes_all`). Nothing is written unless `args.apply`.
 pub fn includes_all(batch: &mut dyn Writer, args: IncludesAll) -> Result<Manifest, Refused> {
     let release_id = args.release_id;
@@ -219,8 +225,10 @@ pub fn includes_all(batch: &mut dyn Writer, args: IncludesAll) -> Result<Manifes
         existing.insert(link.to, frozen);
     }
 
+    let gone = withdrawn(batch)?;
     let mut entries = Vec::new();
     let mut without_checksum = Vec::new();
+    let mut left_out = Vec::new();
     let mut to_write: Vec<(&'static str, String, Option<String>)> = Vec::new();
     for record in &candidates {
         let is_artifact = record.record_type == names::record::ARTIFACT;
@@ -243,6 +251,12 @@ pub fn includes_all(batch: &mut dyn Writer, args: IncludesAll) -> Result<Manifes
             entries.push(entry(frozen.clone(), Disposition::AlreadyPresent));
             continue;
         }
+        // What shipped before it was withdrawn stays above: a release's record is not rewritten.
+        if gone.contains(&record.id) {
+            entries.push(entry(None, Disposition::Withdrawn));
+            left_out.push(record.id.clone());
+            continue;
+        }
         let checksum = if is_artifact {
             record
                 .properties
@@ -260,8 +274,9 @@ pub fn includes_all(batch: &mut dyn Writer, args: IncludesAll) -> Result<Manifes
     }
     entries.sort_by(|a, b| a.target_id.cmp(&b.target_id));
     without_checksum.sort();
+    left_out.sort();
 
-    let plan = plan_status_snapshot(batch, &release_id, existing.is_empty())?;
+    let plan = plan_status_snapshot(batch, &release_id, existing.is_empty(), &gone)?;
     if args.apply {
         for (target_type, target_id, checksum) in &to_write {
             if batch
@@ -293,6 +308,7 @@ pub fn includes_all(batch: &mut dyn Writer, args: IncludesAll) -> Result<Manifes
         release_id,
         entries,
         without_checksum,
+        withdrawn: left_out,
         applied: args.apply,
         status_snapshot,
     })
@@ -314,8 +330,7 @@ fn withdrawn(batch: &dyn Writer) -> Result<BTreeSet<String>, Refused> {
 
 /// The status of every capability, decision, requirement and check, each marked when withdrawn (reflow2's
 /// `current_statuses`).
-fn current_statuses(batch: &dyn Writer) -> Result<StatusMap, Refused> {
-    let gone = withdrawn(batch)?;
+fn current_statuses(batch: &dyn Writer, gone: &BTreeSet<String>) -> Result<StatusMap, Refused> {
     let mut out = StatusMap::new();
     for ty in STATUS_SNAPSHOT_COVERS {
         let mut by_id = BTreeMap::new();
@@ -536,6 +551,7 @@ fn plan_status_snapshot(
     batch: &dyn Writer,
     release_id: &str,
     manifest_was_empty: bool,
+    gone: &BTreeSet<String>,
 ) -> Result<Plan, Refused> {
     let snapshot_id = status_snapshot_id(release_id);
     let settled = |outcome, note: String| SnapshotReport {
@@ -598,7 +614,7 @@ fn plan_status_snapshot(
         .iter()
         .rev()
         .find(|(s, _)| own_sequence.is_none_or(|own| *s < own));
-    let now = current_statuses(batch)?;
+    let now = current_statuses(batch, gone)?;
     let statuses = status_count(&now);
     let mut base_note = None;
     let payload = match base {
@@ -807,6 +823,83 @@ mod tests {
         .unwrap();
         assert_eq!((again.added, again.already_present), (1, 2));
         assert_eq!(again.status_snapshot.outcome, Outcome::AlreadyKept);
+    }
+
+    /// What was withdrawn is left out and named, whether it holds a checksum or not; what shipped before it was
+    /// withdrawn stays in the manifest; what the call excludes reads as excluded; and once the withdrawal is taken
+    /// back it ships.
+    #[test]
+    fn what_was_withdrawn_is_left_out_and_named() {
+        let (d, _s) = design();
+        for id in ["art:a", "art:b", "art:gone", "art:not-asked"] {
+            put(&d, "Artifact", id, &[("name", id)]);
+        }
+        put(
+            &d,
+            "Component",
+            "comp:gone",
+            &[("name", "C"), ("purpose", "It held.")],
+        );
+        let mut b = batch(&d);
+        release(&mut b, "rel:1");
+        b.put_link(
+            names::link::INCLUDES,
+            "Release",
+            "rel:1",
+            "Artifact",
+            "art:a",
+            Properties::new(),
+        )
+        .unwrap();
+        b.commit().unwrap();
+        for (by, of, id) in [
+            ("dec:a", "Artifact", "art:a"),
+            ("dec:gone", "Artifact", "art:gone"),
+            ("dec:not-asked", "Artifact", "art:not-asked"),
+            ("dec:comp", "Component", "comp:gone"),
+        ] {
+            crate::testing::withdraw(&d, by, of, id);
+        }
+        let ask = |apply| IncludesAll {
+            release_id: "rel:1".into(),
+            exclude: vec!["art:not-asked".into()],
+            apply,
+        };
+        let mut b = batch(&d);
+        let applied = includes_all(&mut b, ask(true)).unwrap();
+        assert_eq!(applied.withdrawn, ["art:gone", "comp:gone"]);
+        assert_eq!(applied.without_checksum, ["art:b"]);
+        assert_eq!(
+            (applied.added, applied.already_present, applied.excluded),
+            (1, 1, 1)
+        );
+        let entry = applied
+            .entries
+            .iter()
+            .find(|e| e.target_id == "art:gone")
+            .unwrap();
+        assert_eq!(entry.disposition, Disposition::Withdrawn);
+        for (id, ships) in [("art:a", true), ("art:b", true), ("art:gone", false)] {
+            let link = b.link(names::link::INCLUDES, "rel:1", id).unwrap();
+            assert_eq!(link.is_some(), ships, "{id}");
+        }
+        b.commit().unwrap();
+
+        let mut b = batch(&d);
+        for by in ["dec:gone", "dec:comp"] {
+            let mut held = b.record("Decision", by).unwrap().unwrap().properties;
+            held.insert("status".into(), Value::String("superseded".into()));
+            b.put_record("Decision", by, held, graph::Expect::Existing)
+                .unwrap();
+        }
+        let again = includes_all(&mut b, ask(true)).unwrap();
+        assert_eq!((again.added, again.withdrawn.len()), (2, 0));
+        let said = serde_json::to_value(&again).unwrap();
+        assert!(
+            said.get("withdrawn").is_none(),
+            "left out when nothing was left out: {said}"
+        );
+        b.discard();
     }
 
     #[test]

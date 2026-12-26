@@ -14,7 +14,12 @@
 //! and before a record is deleted; the links a record's deletion takes with it are the record's rule's to guard
 //! (owner's word of 2026-12-11), so a moment whose plan is on the record is deleted whole.
 //!
-//! One caller un-schedules past that rule: a close (`crate::epoch::close`), which has put the moment's whole plan on
+//! A moment an accepted decision has withdrawn takes no claim, new or changed (the owner's word of 2026-12-25): what is
+//! withdrawn counts in no report, so the work would be owed nowhere. That is a rule too, run before a link is put, so
+//! `create_edge` meets it as a tool of the plan does. An import does not: a design's own history holds claims on
+//! moments withdrawn since, and comes back whole.
+//!
+//! One caller un-schedules past the plan's rule: a close (`crate::epoch::close`), which has put the moment's whole plan on
 //! the record itself before its first item leaves, and takes its items off through
 //! [`unschedule_on_the_record`] (reflow2's `delete_schedule_edge_on_the_record`). The rule asks that the latest
 //! snapshot hold the plan as it stands, so a close that moves three items would pass it for the first and be
@@ -26,12 +31,13 @@ use std::collections::BTreeSet;
 
 use serde::Deserialize;
 
-use graph::{GraphError, Link, Reader, Record, Value, Writer, WriterFacts};
+use graph::{GraphError, Link, LinkPut, Reader, Record, Value, Writer, WriterFacts};
 
 use super::govern::resolved;
 use super::link_tools::Linked;
 use crate::Refused;
 use crate::common::keep_prior::snapshots_of;
+use crate::common::near_match::{withdrawing, withdrawn};
 use crate::common::resolve::first_type_holding;
 
 /// `schedule_for`'s arguments.
@@ -236,6 +242,40 @@ pub(crate) fn planned_types() -> Vec<String> {
     named.into_iter().collect()
 }
 
+/// The accepted decisions that have withdrawn the moment `id`, as a refusal names them; none while it stands.
+pub(crate) fn moment_withdrawn_by<R: Reader + ?Sized>(
+    reader: &R,
+    id: &str,
+) -> Result<Option<String>, GraphError> {
+    let by = withdrawing(reader, id)?;
+    let named: Vec<String> = by.iter().map(|d| format!("'{d}'")).collect();
+    Ok((!named.is_empty()).then(|| named.join(", ")))
+}
+
+/// The name of the rule that a withdrawn moment takes no claim.
+pub(crate) const STANDS_RULE: &str = "nothing is scheduled for a moment that was withdrawn";
+
+/// Before a SCHEDULED_FOR is put: one to a moment an accepted decision has withdrawn is refused, with who withdrew it,
+/// unless it says again the claim that is there.
+pub(crate) fn check_scheduling(batch: &dyn Writer, put: &LinkPut<'_>) -> Result<(), GraphError> {
+    let claims = |l: &Link| modality_of(l.properties.get("modality").and_then(Value::as_str));
+    let (item, target) = (put.link.from.as_str(), put.link.to.as_str());
+    let had = batch.link(names::link::SCHEDULED_FOR, item, target)?;
+    if had.is_some_and(|had| claims(&had) == claims(put.link)) {
+        return Ok(());
+    }
+    let Some(by) = moment_withdrawn_by(batch, target)? else {
+        return Ok(());
+    };
+    Err(GraphError::refused(format!(
+        "Validation error on SCHEDULED_FOR.to: '{target}' was withdrawn by the accepted decision(s) {by}, and what is \
+         withdrawn counts in no report, so '{item}' would be owed nowhere: nothing was scheduled. Schedule it for a \
+         moment that stands; or, if '{target}' is wanted after all, take the withdrawal back first: record in a new \
+         decision whatever else {by} decided that still holds, and move {by} to `superseded` with \
+         set_decision_status."
+    )))
+}
+
 /// Schedule an item for a moment (reflow2's `schedule_for_on` over `schedule_for`): the moment's type is resolved
 /// first, then the item's; the modality is `expected` unless given.
 pub fn schedule_for(batch: &mut dyn Writer, a: ScheduleFor) -> Result<Linked, Refused> {
@@ -350,6 +390,13 @@ pub fn schedule_accepted(
                     open_named(&*batch)?
                 )));
             }
+            if let Some(by) = moment_withdrawn_by(&*batch, epoch_id)? {
+                return Err(Refused::Refusal(format!(
+                    "`scheduled_for` names '{epoch_id}', which was withdrawn by the accepted decision(s) {by}, and a \
+                     record is scheduled this way only for an open increment that stands: nothing was written. {}",
+                    open_named(&*batch)?
+                )));
+            }
         }
         None => {
             let held_as = match batch.record_by_id(epoch_id)? {
@@ -392,7 +439,8 @@ pub fn schedule_accepted(
 }
 
 /// The sentence that ends a refusal of [`schedule_accepted`]: the open increments by id, in order of id, the first
-/// [`OPEN_NAMED`], or that the design holds none. One ask of the index.
+/// [`OPEN_NAMED`], or that the design holds none. One that was withdrawn is not open. One ask of the index, and one for
+/// what withdraws each.
 fn open_named<R: Reader + ?Sized>(reader: &R) -> Result<String, GraphError> {
     let mut ids: Vec<String> = Vec::new();
     for record in reader.records_by_property(
@@ -402,6 +450,13 @@ fn open_named<R: Reader + ?Sized>(reader: &R) -> Result<String, GraphError> {
     )? {
         ids.push(record?.id);
     }
+    let mut stand = Vec::with_capacity(ids.len());
+    for id in ids {
+        if !withdrawn(reader, &id)? {
+            stand.push(id);
+        }
+    }
+    let mut ids = stand;
     ids.sort();
     if ids.is_empty() {
         return Ok("This design holds no open increment: plan one with plan_epoch.".to_string());
@@ -502,6 +557,91 @@ mod tests {
             "Validation error on Component.SCHEDULED_FOR.to: a schedule points at a moment, so 'Component' cannot \
              be one: use a DesignEpoch for the time axis or a Release for the capability-increment axis."
         );
+        b.discard();
+    }
+
+    /// What was withdrawn takes no claim, new or changed: an epoch and a release alike. A claim said again as it stands
+    /// is left as it is, and no withdrawn increment is named among the open ones.
+    #[test]
+    fn a_withdrawn_moment_takes_no_claim() {
+        let d = crate::testing::empty();
+        crate::register_rules(&d).unwrap();
+        put(
+            &d,
+            "Requirement",
+            "req:a",
+            &[
+                ("name", "A"),
+                ("statement", "A holds."),
+                ("status", "accepted"),
+            ],
+        );
+        for id in ["ep:gone", "ep:open"] {
+            put(
+                &d,
+                "DesignEpoch",
+                id,
+                &[
+                    ("name", id),
+                    ("epoch_type", "milestone"),
+                    ("status", "planned"),
+                ],
+            );
+        }
+        put(&d, "Release", "rel:gone", &[("name", "R")]);
+        put(
+            &d,
+            "Capability",
+            "cap:held",
+            &[("name", "C"), ("description", "It does.")],
+        );
+        let mut b = batch(&d);
+        schedule_for(&mut b, scheduled("cap:held", "ep:gone", None)).unwrap();
+        b.commit().unwrap();
+        crate::testing::withdraw(&d, "dec:no-epoch", "DesignEpoch", "ep:gone");
+        crate::testing::withdraw(&d, "dec:no-release", "Release", "rel:gone");
+
+        let mut b = batch(&d);
+        for (item, to, modality, by) in [
+            ("req:a", "ep:gone", None, "dec:no-epoch"),
+            ("req:a", "rel:gone", None, "dec:no-release"),
+        ] {
+            let words = refusal(schedule_for(&mut b, scheduled(item, to, modality)));
+            assert!(
+                words.starts_with(&format!(
+                    "Validation error on SCHEDULED_FOR.to: '{to}' was withdrawn by the accepted decision(s) '{by}', \
+                     and what is withdrawn counts in no report, so '{item}' would be owed nowhere: nothing was \
+                     scheduled."
+                )),
+                "{words}"
+            );
+        }
+        assert!(
+            b.link("SCHEDULED_FOR", "req:a", "ep:gone")
+                .unwrap()
+                .is_none()
+        );
+        // Nor does a claim there change, once its plan is on the record.
+        let state = b.record("DesignEpoch", "ep:gone").unwrap().unwrap();
+        snapshot_state(
+            &mut b,
+            "ep:gone",
+            "DesignEpoch",
+            "ep:gone",
+            &state.properties,
+        )
+        .unwrap();
+        let firmer = scheduled("cap:held", "ep:gone", Some("required"));
+        let words = refusal(schedule_for(&mut b, firmer));
+        assert!(words.contains("'ep:gone' was withdrawn by"), "{words}");
+        schedule_for(&mut b, scheduled("cap:held", "ep:gone", None)).unwrap();
+        assert_eq!(
+            refusal(schedule_accepted(&mut b, "Requirement", "req:a", "ep:gone")),
+            "`scheduled_for` names 'ep:gone', which was withdrawn by the accepted decision(s) 'dec:no-epoch', and a \
+             record is scheduled this way only for an open increment that stands: nothing was written. The open \
+             increments: 'ep:open'."
+        );
+        schedule_accepted(&mut b, "Requirement", "req:a", "ep:open").unwrap();
         b.discard();
     }
 
