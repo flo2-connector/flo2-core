@@ -20,6 +20,10 @@ use std::path::{Path, PathBuf};
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
+#[path = "shared/the_modules.rs"]
+#[allow(dead_code)]
+mod the_modules;
+
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
@@ -218,14 +222,8 @@ fn written_out_in_the_modules(root: &Path) -> (Vec<String>, usize) {
         names.len()
     );
     let mut files = Vec::new();
-    let mut modules: Vec<PathBuf> = fs::read_dir(root.join("crates"))
-        .expect("the modules' folder is read")
-        .flatten()
-        .map(|e| e.path().join("src"))
-        .collect();
-    modules.sort();
-    for src in &modules {
-        rust_files(src, &mut files);
+    for folder in the_modules::crate_folders(root).values() {
+        rust_files(&folder.join("src"), &mut files);
     }
     files.sort();
     let mut by_file = Vec::new();

@@ -23,7 +23,9 @@
 //! - a build it names is one of the eight; "since" is no later than the build under way, which `AGENTS.md` states
 //!   in one line, and a build said to be still to come is no earlier than it. So when a build is closed and that
 //!   line moves on, every document that still says something comes in the closed build fails until it is read again;
-//! - the sentence that said no code existed stands in no document under `docs/`.
+//! - the sentence that said no code existed stands in no document under `docs/`;
+//! - a document that moved to the repository of shared modules with its module leaves a page here, with its line and a
+//!   link, and the document is there at the commit flo2-core is built with (since 2026-12-27).
 //!
 //! What is not held, because the code does not say it: that the build named after "since" is the one the module's
 //! first code came in, and that a document with no "More of this document comes" has everything it describes
@@ -32,6 +34,10 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+
+#[path = "shared/the_modules.rs"]
+#[allow(dead_code)]
+mod the_modules;
 
 /// The number of builds the design plans.
 const BUILDS: u32 = 8;
@@ -422,7 +428,10 @@ fn files_under(folder: &Path, extension: &str, out: &mut Vec<PathBuf>) {
 
 /// Whether a module's source holds code. A module with no crate holds none.
 fn module_holds_code(root: &Path, module: &str) -> bool {
-    let source = root.join("crates").join(module).join("src");
+    let folders = the_modules::crate_folders(root);
+    let Some(source) = folders.get(module).map(|folder| folder.join("src")) else {
+        return false;
+    };
     if !source.is_dir() {
         return false;
     }
@@ -431,21 +440,9 @@ fn module_holds_code(root: &Path, module: &str) -> bool {
     files.iter().any(|file| is_code(&read(file)))
 }
 
-/// The modules: the folders of `crates/`.
+/// The modules: the folders of `crates/`, and the shared ones.
 fn modules(root: &Path) -> Vec<String> {
-    let mut found: Vec<String> = fs::read_dir(root.join("crates"))
-        .expect("crates/ can be listed")
-        .map(|entry| entry.expect("a folder entry can be read").path())
-        .filter(|path| path.is_dir())
-        .map(|path| {
-            path.file_name()
-                .expect("a folder has a name")
-                .to_string_lossy()
-                .into_owned()
-        })
-        .collect();
-    found.sort();
-    found
+    the_modules::crate_folders(root).into_keys().collect()
 }
 
 /// The documents that carry the line: every interface document, and every detailed design (the files of
@@ -557,6 +554,41 @@ fn the_index_names_every_module_and_only_documents_that_exist() {
                     "the index gives `{document}` to `{module}`, which is not a crate"
                 ));
             }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_document_that_moved_with_its_module_is_there_and_one_whose_module_is_here_has_not_moved() {
+    let root = workspace_root();
+    let index = index(&read(&root.join("docs/detailed-design/README.md")))
+        .unwrap_or_else(|why| panic!("{why}"));
+    let shared = the_modules::shared(&root);
+    let mut wrong = Vec::new();
+    for (document, modules) in &index {
+        let path = root.join("docs").join(document);
+        let place = the_modules::moved_to(&read(&path)).map(str::to_string);
+        let away = modules.iter().all(|module| shared.contains_key(module));
+        match (place, away) {
+            (Some(place), true) => {
+                if place != format!("docs/{document}") {
+                    wrong.push(format!("{document} leads to {place}, and keeps its place there"));
+                }
+                let there = the_modules::document(&root, &path);
+                if the_modules::moved_to(&there).is_some() || there.lines().count() < 50 {
+                    wrong.push(format!("{document} leads to a page that is not the document"));
+                }
+            }
+            (None, false) => {}
+            (Some(_), false) => wrong.push(format!(
+                "{document} says it moved, and {modules:?} are not all shared"
+            )),
+            (None, true) => wrong.push(format!(
+                "{document} stands here, and {modules:?} moved to {}: leave the link in its place, so that the \
+                 document is written once",
+                the_modules::SHARED
+            )),
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

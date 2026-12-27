@@ -1,4 +1,5 @@
-# flo2-core: one crate per module (docs/modules.md, rule 1). A module uses only the
+# flo2-core: one crate per module (docs/modules.md, rule 1), in crates/ or, for a module other
+# programs are built with too, in the repository of shared modules. A module uses only the
 # modules its entry lists; crates/host/tests/module_uses.rs fails when a crate's
 # dependencies name one its entry does not.
 [workspace]
@@ -10,6 +11,10 @@ members = ["crates/*"]
 # Choice T1 of detailed design 5: the Tantivy release reflow2 0.105.0 builds with (its Cargo.lock holds 0.27.0),
 # with its default features as reflow2 takes them. A newer release is a later step of its own.
 tantivy = "=0.27.0"
+# The shared modules, each at one whole commit of their repository, the same for all: the modules of one commit are the
+# ones tested together. A crate that uses one writes `store.workspace = true`, so the commit is named here alone
+# (crates/host/tests/module_uses.rs). To take a newer one, change it here and run `cargo update -p store`.
+store = { git = "https://github.com/flo2-connector/modules", rev = "838b2da2a631b20f94e9b33a7f3cfe525b32ba31" }
 
 [workspace.package]
 version = "0.1.0"

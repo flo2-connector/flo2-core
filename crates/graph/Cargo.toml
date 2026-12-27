@@ -8,7 +8,7 @@ publish = false
 description = "flo2-core: The records and links of one design: read, list, write, link, delete, and the design's identity"
 
 [dependencies]
-store = { path = "../store" }
+store.workspace = true
 schema = { path = "../schema" }
 # A record's properties, a link's properties, the design's `meta` value and each list of changes are stored as
 # MessagePack, as reflow2 stores its properties (schema's choice S4).
@@ -33,7 +33,7 @@ stand-in = []
 [dev-dependencies]
 # For the tests only: the stand-in store `store` ships (its `stand-in` feature), so that a design is opened over a
 # store whose read or commit fails (`tests/a_store_that_fails.rs`). No program is built with it.
-store = { path = "../store", features = ["stand-in"] }
+store = { workspace = true, features = ["stand-in"] }
 
 [lints]
 workspace = true

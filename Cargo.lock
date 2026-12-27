@@ -1687,10 +1687,10 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 [[package]]
 name = "store"
 version = "0.1.0"
+source = "git+https://github.com/flo2-connector/modules?rev=838b2da2a631b20f94e9b33a7f3cfe525b32ba31#838b2da2a631b20f94e9b33a7f3cfe525b32ba31"
 dependencies = [
  "rocksdb",
  "self_cell",
- "tempfile",
 ]
 
 [[package]]

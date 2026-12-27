@@ -10,10 +10,19 @@
 //! A module's entry may also carry a "May use in its tests only" line (added 2026-12-15, when `graph` began to be
 //! handed its schema: `views` and `search` open a design in their tests and may not use `schema` otherwise). A
 //! module named there may stand under `[dev-dependencies]` and nowhere else in the manifest.
+//!
+//! A module other programs are built with too is kept in the repository of shared modules (since 2026-12-27, `store`
+//! first). It is a module of the list like any other: its manifest is read in the copy cargo keeps of the commit named
+//! in the workspace's `Cargo.toml`. That commit is named whole, in that one place, and is the same for every shared
+//! module, since the modules of one commit are the ones tested together.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+
+#[path = "shared/the_modules.rs"]
+#[allow(dead_code)]
+mod the_modules;
 
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -171,19 +180,14 @@ fn every_crate_uses_only_the_modules_its_entry_lists() {
         allowed.keys()
     );
 
-    let crates: BTreeSet<String> = fs::read_dir(root.join("crates"))
-        .expect("crates/")
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().join("Cargo.toml").exists())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .collect();
+    let folders = the_modules::crate_folders(&root);
+    let crates: BTreeSet<String> = folders.keys().cloned().collect();
     let modules: BTreeSet<String> = allowed.keys().cloned().collect();
     assert_eq!(crates, modules, "one crate per module, and no other crate");
 
     let mut breaches = Vec::new();
     for (module, entry) in &allowed {
-        let manifest =
-            fs::read_to_string(root.join("crates").join(module).join("Cargo.toml")).unwrap();
+        let manifest = fs::read_to_string(folders[module].join("Cargo.toml")).unwrap();
         let may_use = &entry.uses;
         for dep in module_dependencies(&manifest, &modules, false) {
             if !may_use.contains(&dep) {
@@ -202,6 +206,86 @@ fn every_crate_uses_only_the_modules_its_entry_lists() {
         "the module rule is broken:\n{}",
         breaches.join("\n")
     );
+}
+
+/// The shared modules a manifest takes, each with the commit it names, and every line that names the shared repository
+/// in another form.
+fn taken_from_the_shared_repository(manifest: &str) -> (BTreeMap<String, String>, Vec<String>) {
+    let (mut taken, mut unread) = (BTreeMap::new(), Vec::new());
+    for line in manifest.lines().map(str::trim) {
+        if line.starts_with('#') || !line.contains(the_modules::SHARED) {
+            continue;
+        }
+        let commit = line
+            .split_once(&format!(
+                " = {{ git = \"{}\", rev = \"",
+                the_modules::SHARED
+            ))
+            .and_then(|(name, rest)| Some((name, rest.strip_suffix("\" }")?)))
+            .filter(|(_, commit)| {
+                commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit())
+            });
+        match commit {
+            Some((name, commit)) => {
+                taken.insert(name.to_string(), commit.to_string());
+            }
+            None => unread.push(line.to_string()),
+        }
+    }
+    (taken, unread)
+}
+
+#[test]
+fn the_shared_modules_are_taken_at_one_commit_named_in_one_place() {
+    let root = workspace_root();
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).expect("the workspace's Cargo.toml");
+    let (taken, unread) = taken_from_the_shared_repository(&manifest);
+    assert!(
+        unread.is_empty(),
+        "a shared module is taken by the whole id of a commit and in no other form:\n{}",
+        unread.join("\n")
+    );
+    let named: BTreeSet<&String> = taken.keys().collect();
+    let built_with: BTreeSet<&String> = the_modules::shared(&root).keys().collect();
+    assert_eq!(
+        named, built_with,
+        "the shared modules named in Cargo.toml are the ones flo2-core is built with"
+    );
+    let commits: BTreeSet<&String> = taken.values().collect();
+    assert_eq!(
+        commits.len(),
+        1,
+        "every shared module is taken at one commit: {taken:?}"
+    );
+    for (module, folder) in the_modules::crate_folders(&root) {
+        if taken.contains_key(&module) {
+            continue;
+        }
+        let manifest = fs::read_to_string(folder.join("Cargo.toml")).unwrap();
+        assert!(
+            !manifest.contains(the_modules::SHARED),
+            "`{module}` names the shared repository itself: write `store.workspace = true`, so that the commit is \
+             named in one place"
+        );
+    }
+}
+
+#[test]
+fn a_shared_module_taken_in_another_form_is_caught() {
+    let commit = "0123456789abcdef0123456789abcdef01234567";
+    let line = |rest: &str| format!("store = {{ git = \"{}\"{rest} }}", the_modules::SHARED);
+    let (taken, unread) = taken_from_the_shared_repository(&line(&format!(", rev = \"{commit}\"")));
+    assert_eq!(taken["store"], commit);
+    assert!(unread.is_empty());
+    for other in [
+        String::new(),
+        ", branch = \"main\"".to_string(),
+        ", rev = \"0123456\"".to_string(),
+        format!(", rev = \"{commit}\", features = [\"rocksdb\"]"),
+    ] {
+        let (taken, unread) = taken_from_the_shared_repository(&line(&other));
+        assert!(taken.is_empty() && unread.len() == 1, "`{other}` was taken");
+    }
 }
 
 #[test]

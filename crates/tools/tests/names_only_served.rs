@@ -39,6 +39,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+#[path = "../../host/tests/shared/the_modules.rs"]
+#[allow(dead_code)]
+mod the_modules;
+
 use serde_json::Value;
 
 const REFLOW2_TOOL_NAMES: &str = include_str!("captured/reflow2_tool_names.json");
@@ -956,16 +960,14 @@ fn test_only_modules(file: &Path, src: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Each `.rs` file in every crate's `src`, by its path from `crates/`, less the modules kept for tests.
+/// Each `.rs` file in every module's `src`, by its path from the folder that holds the crates, less the modules kept
+/// for tests. A shared module is read in the copy cargo keeps of the commit flo2-core is built with.
 fn sources() -> BTreeMap<String, String> {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let crates = the_modules::crate_folders(&root);
     let mut files = BTreeMap::new();
     let mut tests_only = BTreeSet::new();
-    let mut folders: Vec<PathBuf> = std::fs::read_dir(&crates)
-        .unwrap()
-        .map(|e| e.unwrap().path().join("src"))
-        .filter(|p| p.is_dir())
-        .collect();
+    let mut folders: Vec<PathBuf> = crates.values().map(|folder| folder.join("src")).collect();
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(&folder).unwrap() {
             let path = entry.unwrap().path();
@@ -982,8 +984,12 @@ fn sources() -> BTreeMap<String, String> {
         .into_iter()
         .filter(|(path, _)| !path.ancestors().any(|at| tests_only.contains(at)))
         .map(|(path, text)| {
-            let relative = path.strip_prefix(&crates).unwrap();
-            (relative.to_string_lossy().replace('\\', "/"), text)
+            let (module, place) = crates
+                .iter()
+                .find_map(|(module, folder)| Some((module, path.strip_prefix(folder).ok()?)))
+                .expect("a source file is a module's");
+            let place = place.to_string_lossy().replace('\\', "/");
+            (format!("{module}/{place}"), text)
         })
         .collect()
 }

@@ -14,6 +14,10 @@
   set this side's new checksum. By module: `store` `770e1724572d7dde`, `schema` `208c0a52f1f0be58`, `graph`
   `40160a2996eaac26`, `views` `0d21dab50908ef95`, `search` `0e118aff74ebd0a1`. What holds for more than one module
   is in the design guide, `b42450dfcd2c87bb`.
+- `store` is kept in the repository of shared modules, <https://github.com/flo2-connector/modules>, since 2026-12-27;
+  the other four are to follow, one at a time. Change it there, by that repository's own `AGENTS.md`. Then name the new
+  commit in this repository's `Cargo.toml`, run `cargo update -p store`, and run every test here: they read its source
+  and its interface document at the commit named.
 
 ## What this repository is
 
@@ -33,9 +37,10 @@ flo2.io backup, search scores and near-duplicate refusals are reflow2 0.105.0's,
 equal scores; every other difference from reflow2 is listed in
 [interface 10](docs/interfaces/10-the-tools-as-a-client-sees-them.md), section 8. A read of one record reads as
 many stored items on a design of 10,000 records as on one of 1,000 (`crates/host/tests/reads_do_not_grow.rs`).
-The fourteen crates under `crates/` are the modules of [docs/modules.md](docs/modules.md); a use between them that
-the module list does not allow fails the build (`crates/host/tests/module_uses.rs`). What a build does not carry yet
-is refused in plain words, naming the build that brings it, never dropped.
+The thirteen crates under `crates/` and `store`, from the repository of shared modules, are the fourteen modules of
+[docs/modules.md](docs/modules.md); a use between them that the module list does not allow fails the build
+(`crates/host/tests/module_uses.rs`). What a build does not carry yet is refused in plain words, naming the build that
+brings it, never dropped.
 
 Build 4 of 8, "writing as reflow2 writes", adds the write tools, each write compared with captures of reflow2
 0.105.0; 46 tools were served at its close. Build 5 of 8, "the design checks itself, within its time limits", adds
