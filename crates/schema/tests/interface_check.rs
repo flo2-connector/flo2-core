@@ -23,7 +23,7 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use schema::{End, Properties, RefusalKind, Value, props, the_schema};
+use schema::{End, Properties, RefusalKind, Value, ValueKind, props, the_schema};
 use serde_json::Value as J;
 
 fn golden(name: &str) -> J {
@@ -237,7 +237,12 @@ fn end<'a>(record_type: &'a str, id: &'a str) -> End<'a> {
 #[test]
 fn each_kind_of_refusal_is_raised() {
     let schema = the_schema();
-    let kinds = |r: &schema::CheckReport| r.refusals.iter().map(|x| x.kind).collect::<Vec<_>>();
+    let kinds = |r: &schema::CheckReport| {
+        r.refusals
+            .iter()
+            .map(|x| (*x.kind).clone())
+            .collect::<Vec<_>>()
+    };
 
     // A required property missing.
     let r = schema.check_record("Requirement", props! {"name" => "A"});
@@ -252,7 +257,8 @@ fn each_kind_of_refusal_is_raised() {
         "Requirement",
         props! {"name" => "A", "statement" => "S", "taken_as_given" => "yes"},
     );
-    assert_eq!(kinds(&r), [RefusalKind::WrongKind]);
+    let wrong = |expected, got| RefusalKind::WrongKind { expected, got };
+    assert_eq!(kinds(&r), [wrong(ValueKind::Bool, "string")]);
     assert_eq!(
         r.refusals[0].to_string(),
         "Validation error on Requirement.taken_as_given: expected type Bool, got string"
@@ -263,7 +269,10 @@ fn each_kind_of_refusal_is_raised() {
         "Requirement",
         props! {"name" => "A", "statement" => "S", "priority" => "urgent"},
     );
-    assert_eq!(kinds(&r), [RefusalKind::NotAllowed]);
+    assert!(
+        matches!(&kinds(&r)[..], [RefusalKind::NotAllowed { got, allowed }]
+            if got == "urgent" && allowed.len() == 4)
+    );
     assert_eq!(
         r.refusals[0].to_string(),
         "Validation error on Requirement.priority: invalid enum value 'urgent', expected one of \
@@ -277,7 +286,10 @@ fn each_kind_of_refusal_is_raised() {
         end("Requirement", "req:b"),
         Properties::new(),
     );
-    assert_eq!(kinds(&r), [RefusalKind::EndNotAllowed]);
+    assert!(matches!(
+        &kinds(&r)[..],
+        [RefusalKind::EndNotAllowed { .. }]
+    ));
     assert_eq!(
         r.refusals[0].to_string(),
         "Invalid edge: DECOMPOSES cannot connect Component to Requirement"
@@ -290,7 +302,7 @@ fn each_kind_of_refusal_is_raised() {
         end("Requirement", "req:a"),
         Properties::new(),
     );
-    assert_eq!(kinds(&r), [RefusalKind::LinksToItself]);
+    assert!(matches!(&kinds(&r)[..], [RefusalKind::LinksToItself { id }] if id == "req:a"));
     assert!(
         r.refusals[0].to_string().starts_with(
             "Validation error on edge CAUSES.endpoints: 'req:a' cannot be joined to itself by \
@@ -316,7 +328,8 @@ fn each_kind_of_refusal_is_raised() {
     let refusal = schema
         .check_value("DimensionAssessment", "confidence", &Value::Float(1.5))
         .expect("refused");
-    assert_eq!(refusal.kind, RefusalKind::OutOfRange);
+    let (got, min, max) = (1.5, 0.0, 1.0);
+    assert_eq!(*refusal.kind, RefusalKind::OutOfRange { got, min, max });
     assert_eq!(
         refusal.to_string(),
         "Validation error on DimensionAssessment.confidence: value 1.5 out of range [0, 1]"
@@ -363,14 +376,17 @@ fn several_refusals_come_back_together_in_the_same_order_every_time() {
         )
     };
     let first = link();
-    let kinds: Vec<RefusalKind> = first.refusals.iter().map(|r| r.kind).collect();
-    assert_eq!(
-        kinds,
-        [
-            RefusalKind::LinksToItself,
-            RefusalKind::EndNotAllowed,
-            RefusalKind::WrongKind,
-        ]
+    let kinds: Vec<RefusalKind> = first.refusals.iter().map(|r| (*r.kind).clone()).collect();
+    assert!(
+        matches!(
+            &kinds[..],
+            [
+                RefusalKind::LinksToItself { .. },
+                RefusalKind::EndNotAllowed { .. },
+                RefusalKind::WrongKind { .. },
+            ]
+        ),
+        "{kinds:?}"
     );
     assert_eq!(first.undeclared, ["extra"]);
     assert_eq!(first.first_refusal(), first.refusals.first());

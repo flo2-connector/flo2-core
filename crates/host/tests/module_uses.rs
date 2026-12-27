@@ -209,7 +209,7 @@ fn every_crate_uses_only_the_modules_its_entry_lists() {
 }
 
 /// The shared modules a manifest takes, each with the commit it names, and every line that names the shared repository
-/// in another form.
+/// in another form. One that a module here is built on, under its own name, says which package it is.
 fn taken_from_the_shared_repository(manifest: &str) -> (BTreeMap<String, String>, Vec<String>) {
     let (mut taken, mut unread) = (BTreeMap::new(), Vec::new());
     for line in manifest.lines().map(str::trim) {
@@ -221,7 +221,15 @@ fn taken_from_the_shared_repository(manifest: &str) -> (BTreeMap<String, String>
                 " = {{ git = \"{}\", rev = \"",
                 the_modules::SHARED
             ))
-            .and_then(|(name, rest)| Some((name, rest.strip_suffix("\" }")?)))
+            .and_then(
+                |(name, rest)| match name.strip_prefix(the_modules::BUILT_ON) {
+                    Some(module) => {
+                        let end = format!("\", package = \"{module}\" }}");
+                        Some((name, rest.strip_suffix(&end)?))
+                    }
+                    None => Some((name, rest.strip_suffix("\" }")?)),
+                },
+            )
             .filter(|(_, commit)| {
                 commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit())
             });
@@ -277,6 +285,16 @@ fn a_shared_module_taken_in_another_form_is_caught() {
     let (taken, unread) = taken_from_the_shared_repository(&line(&format!(", rev = \"{commit}\"")));
     assert_eq!(taken["store"], commit);
     assert!(unread.is_empty());
+    // One a module here is built on, whose package must be the one its name says.
+    let built_on = |package: &str| {
+        line(&format!(", rev = \"{commit}\", package = \"{package}\""))
+            .replace("store = ", "shared_schema = ")
+    };
+    let (taken, unread) = taken_from_the_shared_repository(&built_on("schema"));
+    assert_eq!(taken["shared_schema"], commit);
+    assert!(unread.is_empty());
+    let (taken, unread) = taken_from_the_shared_repository(&built_on("store"));
+    assert!(taken.is_empty() && unread.len() == 1);
     for other in [
         String::new(),
         ", branch = \"main\"".to_string(),

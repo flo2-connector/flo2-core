@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use schema::{PairedLink, PropertyDef, Refusal, RefusalKind, TwinEnd, TypeKind};
+use schema::{PairedLink, PropertyDef, RefusalKind, Schema, TwinEnd, TypeKind};
 
 use crate::stamps::STAMP_NAMES;
 use crate::view::Ctx;
@@ -43,18 +43,13 @@ pub(crate) fn check_id(id: &str) -> Result<(), GraphError> {
 }
 
 /// The refusal of a change that would remove a property the type requires.
-pub(crate) fn cannot_be_unset(record_type: &str, name: &str) -> GraphError {
-    GraphError::RefusedBySchema(Refusal {
-        kind: RefusalKind::MissingRequired,
-        on: TypeKind::Record,
-        type_name: record_type.to_string(),
-        property: Some(name.to_string()),
-        reason: format!(
-            "`{name}` is REQUIRED on {record_type} and cannot be unset: a null here would \
-             leave a node the schema cannot read. Omit the field to keep the stored value, \
-             or pass a value."
-        ),
-    })
+pub(crate) fn cannot_be_unset(schema: &Schema, record_type: &str, name: &str) -> GraphError {
+    GraphError::RefusedBySchema(schema.refusal(
+        RefusalKind::TakenOff,
+        TypeKind::Record,
+        record_type,
+        Some(name),
+    ))
 }
 
 /// What the two checks below read, uncounted: a batch's own writes over its view, or in a test the stand-in's.
