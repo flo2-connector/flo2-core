@@ -158,9 +158,15 @@ class Reflow2:
         self.home.cleanup()
 
 
+# What reflow2 adds to a pin with no interface to follow: a tool and a skill flo2-core does not have (MIRROR_SURFACE in
+# crates/tools/tests/reflow2_pins.rs).
+MIRROR_SURFACE = " (`mirror_surface`, the link-projects skill)"
+
+
 def said_as_here(s):
     for theirs, ours in SAID_OTHERWISE:
         s = s.replace(theirs, ours)
+    s = s.replace(MIRROR_SURFACE, "")
     for theirs, ours in SECTION_CALLS.items():
         s = s.replace(f"Call {theirs} on its own", f"Call {ours} on its own")
     return s
@@ -174,6 +180,10 @@ def common(v):
     v.get("time_budget", {}).pop("elapsed_ms", None)
     v.pop("reasoning", None)
     v["next"] = [said_as_here(l) for l in v.get("next", []) if not l.startswith(OWN_LINES)]
+    if "members_unlinked" in v:
+        v["members_unlinked"] = [said_as_here(l) for l in v["members_unlinked"]]
+    if isinstance(v.get("lens"), str):
+        v["lens"] = said_as_here(v["lens"])
     for nc in v.get("not_computed", []):
         nc["call"] = SECTION_CALLS.get(nc.get("call"), nc.get("call"))
     return v
