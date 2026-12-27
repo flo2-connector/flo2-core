@@ -15,7 +15,7 @@ use super::{decode, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
 use crate::writers::is_served;
-use kinds::question::{AnswerQuestion, AskQuestion, answer, ask};
+use kinds::question::{AnswerQuestion, AskQuestion};
 
 /// What `ask_question`'s `loop` says, a part for each tool, in reflow2's order: each part is said only while its tool
 /// is served.
@@ -60,7 +60,7 @@ pub(crate) fn ask_question<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         Err(answer) => return answer,
     };
     let (asked_of, about) = (args.asked_of.clone(), args.about.clone());
-    let asked = match ask(batch, args) {
+    let asked = match B::ask_question(batch, args) {
         Ok(asked) => asked,
         Err(r) => return refused(r),
     };
@@ -77,7 +77,7 @@ pub(crate) fn ask_question<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
     }
     // A question asked again after it was answered keeps its answer: when no agent was recorded for it, that is
     // said beside reflow2's fields (interface 10, section 11).
-    if let Err(e) = crate::who_acted::beside_record(&*batch, &asked.record, &mut reply) {
+    if let Err(e) = crate::who_acted::beside_record::<B>(&*batch, &asked.record, &mut reply) {
         return Answer::Failure(e.to_string());
     }
     Answer::data(Value::Object(reply))
@@ -93,7 +93,7 @@ pub(crate) fn answer_question<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::B
         return Answer::Refusal(no_question_named(is_served("open_questions")));
     };
     let (answered_by, record) = (args.answered_by.clone(), args.record.clone());
-    let answered = match answer(batch, &named, args) {
+    let answered = match B::answer_question(batch, &named, args) {
         Ok(answered) => answered,
         Err(r) => return refused(r),
     };
@@ -122,7 +122,7 @@ pub(crate) fn answer_question<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::B
     // section 11).
     match batch.record(schema::names::record::QUESTION, &answered.question_id) {
         Ok(Some(stored)) => {
-            if let Err(e) = crate::who_acted::beside_record(&*batch, &stored, &mut reply) {
+            if let Err(e) = crate::who_acted::beside_record::<B>(&*batch, &stored, &mut reply) {
                 return Answer::Failure(e.to_string());
             }
         }

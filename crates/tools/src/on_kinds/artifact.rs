@@ -12,16 +12,13 @@ use super::{decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
 use kinds::Refused;
-use kinds::artifact::checksums::{Checksums, SetChecksums, set_artifact_checksums as accept};
-use kinds::artifact::register::{
-    AddArtifact, LINK_LOOP_HINT, LinkArtifact, Realizes, add_artifact as add,
-    link_artifact as link, realizes as draw,
-};
+use kinds::artifact::checksums::{Checksums, SetChecksums};
+use kinds::artifact::register::{AddArtifact, LINK_LOOP_HINT, LinkArtifact, Realizes};
 use kinds::common::bulk::rejected_words;
-use kinds::common::resolve::{Unresolved, resolve};
+use kinds::common::resolve::Unresolved;
 
-fn resolved(batch: &dyn Reader, given: Option<&str>, id: &str) -> Result<String, Answer> {
-    resolve(batch, given, id, "target_type").map_err(|u| match u {
+fn resolved<B: Below>(batch: &dyn Reader, given: Option<&str>, id: &str) -> Result<String, Answer> {
+    B::resolve(batch, given, id, "target_type").map_err(|u| match u {
         Unresolved::Refusal(words) => Answer::BadArguments(words),
         Unresolved::Failure(words) => Answer::Failure(words),
     })
@@ -33,7 +30,7 @@ pub(crate) fn add_artifact<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match add(batch, args, &nulled(&given.args)) {
+    match B::add_artifact(batch, args, &nulled(&given.args)) {
         Ok(added) => {
             let mut reply = crate::record::shape(given.design, &added.record);
             if !added.unset.is_empty() {
@@ -54,11 +51,11 @@ pub(crate) fn link_artifact<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let target_type = match resolved(batch, args.target_type.as_deref(), &args.target_id) {
+    let target_type = match resolved::<B>(batch, args.target_type.as_deref(), &args.target_id) {
         Ok(t) => t,
         Err(answer) => return answer,
     };
-    match link(batch, args, &target_type) {
+    match B::link_artifact(batch, args, &target_type) {
         Ok(linked) => {
             let mut reply = match serde_json::to_value(&linked) {
                 Ok(Value::Object(map)) => map,
@@ -87,7 +84,7 @@ pub(crate) fn set_artifact_checksums<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match accept(batch, args) {
+    match B::set_artifact_checksums(batch, args) {
         Ok(outcome) => match checksums_reply(given, outcome) {
             Ok(reply) => Answer::data(reply),
             // reflow2 also hands the failures over as the error's data; an answer here carries words only, and
@@ -150,11 +147,11 @@ pub(crate) fn realizes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let target_type = match resolved(batch, args.target_type.as_deref(), &args.target_id) {
+    let target_type = match resolved::<B>(batch, args.target_type.as_deref(), &args.target_id) {
         Ok(t) => t,
         Err(answer) => return answer,
     };
-    match draw(
+    match B::realizes(
         batch,
         &args.artifact_id,
         &target_type,

@@ -18,7 +18,7 @@ use super::{decode, nulled, put_drawn};
 use crate::answer::Answer;
 use crate::on_kinds::typed_links::link_refused;
 use crate::served::GivenOf;
-use kinds::finding::{RecordFinding, record};
+use kinds::finding::RecordFinding;
 
 /// Every name a step may give: the kept skills and the kept tools.
 fn step_names() -> BTreeSet<String> {
@@ -119,7 +119,7 @@ pub(crate) fn record_finding<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Ba
         }
     }
     let nulled = nulled(&given.args);
-    let recorded = match record(batch, args, &nulled) {
+    let recorded = match B::record_finding(batch, args, &nulled) {
         Ok(recorded) => recorded,
         Err(r) => return link_refused(r),
     };

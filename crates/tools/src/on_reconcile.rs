@@ -12,6 +12,8 @@
 //! itself. Nothing is measured here, so no observation is refused in reflow2's own words for a server that holds no
 //! folder, and the module is not asked.
 
+use std::marker::PhantomData;
+
 use crate::below::Below;
 use graph::CommitView;
 use graph::GraphError;
@@ -26,8 +28,8 @@ use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_sampling};
 use crate::on_kinds::{decode, refused};
 use crate::served::GivenOf;
 use kinds::artifact::checksums::{NOT_MEASURED, canonical_checksum, checksums_agree};
-use kinds::artifact::drift::{self, DriftEvent, mark_confirmed, record_drift_event};
-use kinds::verification::reconciled::{mark_drift_resolved, stamp_compared};
+use kinds::artifact::drift;
+use kinds::artifact::drift::DriftEvent;
 use reconcile::{
     DependsOn, Failed, FilesAsked, ObservedFile, ObservedOutcome, ObservedPath, ObservedTestFile,
     RunAsked, ToRecord, Types, WhatTheKindsSay,
@@ -50,14 +52,15 @@ fn types() -> Types<'static> {
 
 /// What the kinds say, made from `kinds`: "withdrawn" from the decision kind, as of the view the batch began from,
 /// and the one form and the agreement of checksums from the artifact unit's two functions.
-struct Says<'a> {
+struct Says<'a, B> {
     views: &'a dyn Results,
     view: &'a dyn CommitView,
+    below: PhantomData<B>,
 }
 
-impl WhatTheKindsSay for Says<'_> {
+impl<B: Below> WhatTheKindsSay for Says<'_, B> {
     fn withdrawn(&self, id: &str) -> Result<bool, Failed> {
-        kinds::decision::discontinued(self.views, self.view, id).map_err(|e| match e {
+        B::discontinued(self.views, self.view, id).map_err(|e| match e {
             ViewsError::Read(GraphError::Stopped)
             | ViewsError::NotBuilt {
                 failure: GraphError::Stopped,
@@ -110,11 +113,11 @@ const CUT_HINT: &str = "`unchanged`, `measurement` and every count survive trimm
      artifacts you care about to read their findings in full, or raise `budget_chars`.";
 
 /// Have `kinds` write each item of what a comparison says is to be recorded, through the batch, in order.
-fn record(batch: &mut dyn Writer, items: &[ToRecord]) -> Result<(), kinds::Refused> {
+fn record<B: Below>(batch: &mut dyn Writer, items: &[ToRecord]) -> Result<(), kinds::Refused> {
     for item in items {
         match item {
             ToRecord::Event(event) => {
-                record_drift_event(
+                B::record_drift_event(
                     batch,
                     &DriftEvent {
                         id: &event.id,
@@ -131,17 +134,17 @@ fn record(batch: &mut dyn Writer, items: &[ToRecord]) -> Result<(), kinds::Refus
                 )?;
             }
             ToRecord::FileConfirmed { artifact_id, at } => {
-                mark_confirmed(batch, artifact_id, at)?;
+                B::mark_confirmed(batch, artifact_id, at)?;
             }
             ToRecord::CheckCompared {
                 verification_id,
                 outcome,
                 at,
             } => {
-                stamp_compared(batch, verification_id, outcome, at.as_deref())?;
+                B::stamp_compared(batch, verification_id, outcome, at.as_deref())?;
             }
             ToRecord::EventResolved { id } => {
-                mark_drift_resolved(batch, id)?;
+                B::mark_drift_resolved(batch, id)?;
             }
         }
     }
@@ -183,13 +186,14 @@ pub(crate) fn reconcile_artifacts<B: Below>(
         let says = Says {
             views: given.views,
             view: B::before(batch),
+            below: PhantomData::<B>,
         };
         match B::compare_files(batch, &says, &types(), &observed, &asked) {
             Ok(compared) => compared,
             Err(e) => return Answer::Failure(e.to_string()),
         }
     };
-    if let Err(r) = record(batch, &compared.to_record) {
+    if let Err(r) = record::<B>(batch, &compared.to_record) {
         return refused(r);
     }
     // A complete, recording sweep is marked, an empty one included, for the loop's reading (interface 10, section
@@ -280,7 +284,7 @@ pub(crate) fn reconcile_verification<B: Below>(
         Ok(compared) => compared,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    if let Err(r) = record(batch, &compared.to_record) {
+    if let Err(r) = record::<B>(batch, &compared.to_record) {
         return refused(r);
     }
     // A complete, recording run is marked, a run of nothing included, as `reconcile_artifacts`' is.

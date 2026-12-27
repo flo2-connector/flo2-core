@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
-use kinds::capability::{AddCapability, SetCapabilityStatus, add, set_status};
+use kinds::capability::{AddCapability, SetCapabilityStatus};
 
 /// `add_capability`.
 pub(crate) fn add_capability<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
@@ -19,7 +19,7 @@ pub(crate) fn add_capability<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Ba
         Err(answer) => return answer,
     };
     let nulled = nulled(&given.args);
-    let added = match add(batch, given.search, args, &nulled) {
+    let added = match B::add_capability(batch, given.search, args, &nulled) {
         Ok(added) => added,
         Err(r) => return refused(r),
     };
@@ -50,7 +50,7 @@ pub(crate) fn set_capability_status<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match set_status(batch, args) {
+    match B::set_capability_status(batch, args) {
         Ok(moved) => {
             let mut reply = crate::record::shape(given.design, &moved.record);
             if let Some(note) = moved.prose_currency {

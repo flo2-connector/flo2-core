@@ -11,10 +11,7 @@ use serde_json::{Map, Value, json};
 use super::{decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
-use kinds::change_event::{
-    AddChangeEvent, SnapshotBeforeChange, UNDATED, add_change_event as add,
-    snapshot_before_change as record_change,
-};
+use kinds::change_event::{AddChangeEvent, SnapshotBeforeChange, UNDATED};
 
 /// `snapshot_before_change`.
 pub(crate) fn snapshot_before_change<B: Below>(
@@ -25,7 +22,7 @@ pub(crate) fn snapshot_before_change<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match record_change(batch, args) {
+    match B::snapshot_before_change(batch, args) {
         Ok(recorded) => {
             let mut reply = Map::new();
             reply.insert(
@@ -54,7 +51,7 @@ pub(crate) fn add_change_event<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
         Err(answer) => return answer,
     };
     let id = args.id.clone();
-    let added = match add(batch, args, &nulled(&given.args)) {
+    let added = match B::add_change_event(batch, args, &nulled(&given.args)) {
         Ok(added) => added,
         Err(r) => return refused(r),
     };

@@ -98,18 +98,16 @@ pub fn invalid_pair_detail(from_type: &str, to_type: &str) -> String {
 
 /// The type of the record an id names, when the caller did not name it: `kinds`' one copy of reflow2's
 /// `resolve_node_type` (owner's word of 2026-12-08). `create_edges` asks it too.
-pub(crate) fn resolve(
+pub(crate) fn resolve<B: Below>(
     batch: &dyn Reader,
     given: Option<&str>,
     id: &str,
     field: &str,
 ) -> Result<String, Answer> {
-    kinds::common::resolve::resolve(batch, given, id, field).map_err(
-        |unresolved| match unresolved {
-            Unresolved::Refusal(words) => Answer::BadArguments(words),
-            Unresolved::Failure(words) => Answer::Failure(words),
-        },
-    )
+    B::resolve(batch, given, id, field).map_err(|unresolved| match unresolved {
+        Unresolved::Refusal(words) => Answer::BadArguments(words),
+        Unresolved::Failure(words) => Answer::Failure(words),
+    })
 }
 
 fn text<'a, B: Below>(given: &'a GivenOf<'_, B>, name: &str) -> Option<&'a str> {
@@ -147,11 +145,11 @@ pub(crate) fn create_edge<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
             Err(e) => return Answer::BadArguments(format!("invalid props object: {e}")),
         },
     };
-    let to_type = match resolve(batch, text(given, "to_type"), to_id, "to_type") {
+    let to_type = match resolve::<B>(batch, text(given, "to_type"), to_id, "to_type") {
         Ok(t) => t,
         Err(refused) => return refused,
     };
-    let from_type = match resolve(batch, text(given, "from_type"), from_id, "from_type") {
+    let from_type = match resolve::<B>(batch, text(given, "from_type"), from_id, "from_type") {
         Ok(t) => t,
         Err(refused) => return refused,
     };
@@ -192,7 +190,7 @@ pub(crate) fn create_edge<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
     // An author link that names no agent for one of its roles says so beside reflow2's fields (interface 10,
     // section 11).
     if let Value::Object(out) = &mut reply
-        && let Err(e) = crate::who_acted::beside_link(&*batch, &stored, out)
+        && let Err(e) = crate::who_acted::beside_link::<B>(&*batch, &stored, out)
     {
         return Answer::Failure(e.to_string());
     }

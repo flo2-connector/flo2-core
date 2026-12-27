@@ -10,7 +10,7 @@ use serde_json::Value;
 use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
-use kinds::component::{AddComponent, add};
+use kinds::component::AddComponent;
 
 /// `add_component`.
 pub(crate) fn add_component<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
@@ -19,7 +19,7 @@ pub(crate) fn add_component<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
         Err(answer) => return answer,
     };
     let nulled = nulled(&given.args);
-    let added = match add(batch, given.search, args, &nulled) {
+    let added = match B::add_component(batch, given.search, args, &nulled) {
         Ok(added) => added,
         Err(r) => return refused(r),
     };

@@ -58,6 +58,7 @@ handler file uses one module below it.
 | `lessons.rs` | a design's lessons for one tool or skill (choice L4) | `lessons.rs` |
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 | `below.rs` | the trait `Below`: what the tools ask of the modules below, in one place (added 2026-12-27; section 3, "What the tools ask of the modules below") | none: reflow2's tools call its core themselves |
+| `below/of_kinds.rs` | the trait `Kinds`, which `Below` includes: what the tools ask of `kinds` (added 2026-12-27, the same section) | none |
 | `as_it_runs.rs` | `AsItRuns`, which answers `Below` with the real modules, the list of tools over it, and what `callpath` hands `host` to open a design with (added 2026-12-27) | none |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
@@ -1177,12 +1178,22 @@ it asks, so every handler is written over the type `B` that answers, `served::ev
 `callpath` and `host` write what they wrote. What asks only which tools there are, and what their entries say, reads the
 entries (`list::captured`) and no handler.
 
+`Kinds`, in `below/of_kinds.rs`, is the part of it that is asked of `kinds`: every function of `kinds` a tool calls that is
+handed a reader or a batch, one for one and with the same arguments, which is each write of a kind and each reading of what
+a record is (the type an id is held under, who acted, what a reference stands for, whether a decision withdrew it). A
+design's views and its batch are handed on as `graph`'s traits, so these functions name no type of `Below`. What `kinds`
+offers that reads no design is used as it is: an argument type a call is decoded into, what a write answers with, a
+constant sentence, and the small rules of their arguments alone (`gate`, `newly_settles`, `landing_hint`, `route_to` and
+the like), each listed as plain in `crates/host/tests/tested_alone.rs`. The keeping of earlier content during an import
+remembers something from one record to the next, so what it remembers is a type of the trait (`Keeping`).
+
 `as_it_runs.rs` is the joining file: each of its functions hands an ask on in one expression and decides nothing. The checks
 over the real modules (section 8) hold the joining itself.
 
 It is done in three parts, each its own change. The first, of 2026-12-27, holds what is asked of `graph`, `views`,
-`search`, `exchange`, `hub`, `reconcile` and `store`. The second is what is asked of `kinds`, the third of `checks`; until
-then the tools ask those two themselves, and `tools` stands on the list of the modules not tested alone yet.
+`search`, `exchange`, `hub`, `reconcile` and `store`; the second, of the same day, what is asked of `kinds`. The third is
+what is asked of `checks`; until then the tools ask that one themselves, and `tools` stands on the list of the modules not
+tested alone yet.
 
 ## 4. Choices
 
@@ -1298,8 +1309,10 @@ store. Its own tests:
 - on stand-ins for the modules below (`crates/tools/tests/alone/`, 2026-12-27): a design put together in order, with each
   step's failure in its words, its index beside a store that is written and in memory otherwise, and taken apart once the
   index has confirmed; what an export and an import are asked, what a file is written with or refused for, and the reply
-  made of an import's report; and what each tool that asks `graph`, `views`, `search`, `hub` or `reconcile` asks of it,
-  makes of its answer and says of its failure (section 3, "What the tools ask of the modules below").
+  made of an import's report; what each tool that asks `graph`, `views`, `search`, `hub` or `reconcile` asks of it,
+  makes of its answer and says of its failure; and of `kinds` (the same day), that every write of a kind is asked once
+  with what the call says and that its refusal leaves nothing written, the reply made of every part of its answer, and
+  what each reading adds to a reply (section 3, "What the tools ask of the modules below").
 
 ## 9. Changes this asks of interface documents
 

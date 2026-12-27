@@ -150,7 +150,7 @@ pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answ
         Ok(reasoning) => reasoning,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    let node = match crate::record::decorate(
+    let node = match crate::record::decorate::<B>(
         given.views,
         view,
         Some(&reasoning),
@@ -162,7 +162,7 @@ pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answ
     };
     // A question that shows an answer says, beside its properties, when no agent was recorded for it; it is put on
     // once the reply is bounded.
-    let node_said = match kinds::common::who_acted::on_record(view, &found) {
+    let node_said = match B::on_record(view, &found) {
         Ok(said) => said,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -361,12 +361,16 @@ pub(crate) fn scan_nodes<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> An
             crate::record::shape(given.design, &record)
         };
         // Decorated before the size is measured, so the budget counts what goes out.
-        let rendered =
-            match crate::record::decorate(given.views, view, reasoning.as_ref(), rendered, &record)
-            {
-                Ok(rendered) => Value::Object(rendered),
-                Err(e) => return Answer::Failure(e.to_string()),
-            };
+        let rendered = match crate::record::decorate::<B>(
+            given.views,
+            view,
+            reasoning.as_ref(),
+            rendered,
+            &record,
+        ) {
+            Ok(rendered) => Value::Object(rendered),
+            Err(e) => return Answer::Failure(e.to_string()),
+        };
         let size = rendered.to_string().len();
         // At least one record is always returned, so a record larger than the whole budget is still
         // readable. The comma before it counts too: the budget is the wire's.
@@ -380,7 +384,7 @@ pub(crate) fn scan_nodes<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> An
         let mut rendered = rendered;
         if !brief
             && let Value::Object(out) = &mut rendered
-            && let Err(e) = crate::who_acted::beside_record(view, &record, out)
+            && let Err(e) = crate::who_acted::beside_record::<B>(view, &record, out)
         {
             return Answer::Failure(e.to_string());
         }

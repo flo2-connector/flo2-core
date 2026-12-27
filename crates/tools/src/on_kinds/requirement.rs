@@ -14,10 +14,7 @@ use crate::answer::Answer;
 use crate::served::GivenOf;
 use schema::names;
 
-use kinds::requirement::{
-    AddRequirement, LOOP_HINT, SetRequirementLineage, SetRequirementStatus, add, set_lineage,
-    set_status,
-};
+use kinds::requirement::{AddRequirement, LOOP_HINT, SetRequirementLineage, SetRequirementStatus};
 
 /// `add_requirement`.
 pub(crate) fn add_requirement<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
@@ -28,13 +25,13 @@ pub(crate) fn add_requirement<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::B
         Err(answer) => return answer,
     };
     let nulled = nulled(&sent);
-    let added = match add(batch, given.search, args, &nulled) {
+    let added = match B::add_requirement(batch, given.search, args, &nulled) {
         Ok(added) => added,
         Err(r) => return refused(r),
     };
     // The accepted record goes to the increment the call named, in this batch; a refusal ends the call with
     // nothing written.
-    if let Some(answer) = scheduled_for::place(
+    if let Some(answer) = scheduled_for::place::<B>(
         batch,
         names::record::REQUIREMENT,
         &added.record.id,
@@ -69,9 +66,9 @@ pub(crate) fn set_requirement_status<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match set_status(batch, args) {
+    match B::set_requirement_status(batch, args) {
         Ok(moved) => {
-            if let Some(answer) = scheduled_for::place(
+            if let Some(answer) = scheduled_for::place::<B>(
                 batch,
                 names::record::REQUIREMENT,
                 &moved.record.id,
@@ -98,7 +95,7 @@ pub(crate) fn set_requirement_lineage<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match set_lineage(batch, args) {
+    match B::set_requirement_lineage(batch, args) {
         Ok(record) => Answer::data(Value::Object(crate::record::shape(given.design, &record))),
         Err(r) => refused(r),
     }

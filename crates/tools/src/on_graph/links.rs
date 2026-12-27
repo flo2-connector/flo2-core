@@ -132,7 +132,7 @@ fn shaped<B: Below>(
     out.insert("graph_id".into(), json!(given.design.id));
     out.insert("properties".into(), json!(link.properties));
     out.insert("to_id".into(), json!(link.to));
-    crate::who_acted::beside_link(reader, &link, &mut out)?;
+    crate::who_acted::beside_link::<B>(reader, &link, &mut out)?;
     Ok(Value::Object(out))
 }
 
@@ -151,12 +151,12 @@ pub(crate) fn create_edges<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
     // refuses the call, before anything else is read.
     let mut ends = Vec::with_capacity(items.len());
     for item in &items {
-        let from_type = match resolve(batch, item.from_type.as_deref(), &item.from_id, "from_type")
-        {
-            Ok(t) => t,
-            Err(refused) => return refused,
-        };
-        let to_type = match resolve(batch, item.to_type.as_deref(), &item.to_id, "to_type") {
+        let from_type =
+            match resolve::<B>(batch, item.from_type.as_deref(), &item.from_id, "from_type") {
+                Ok(t) => t,
+                Err(refused) => return refused,
+            };
+        let to_type = match resolve::<B>(batch, item.to_type.as_deref(), &item.to_id, "to_type") {
             Ok(t) => t,
             Err(refused) => return refused,
         };

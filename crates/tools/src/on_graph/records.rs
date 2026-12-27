@@ -37,11 +37,7 @@ use graph::Writer;
 use graph::{GraphError, Properties, Reader, Record};
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use kinds::common::drawn::Drawn;
-use kinds::common::fields::revise_or_create;
-use kinds::common::keep_prior::{preserve_prior, revision_of};
-use kinds::common::owners_word::{
-    Unsigned, approver_must_exist, gate, newly_settles, settles_intent, sign_as_approver,
-};
+use kinds::common::owners_word::{Unsigned, gate, newly_settles, settles_intent};
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
@@ -230,14 +226,14 @@ fn unchanged(
 
 /// Write `set` onto the record and unset `unset`, as reflow2's `upsert_node` then `remove_properties` do. Answers
 /// the record as it now stands.
-fn write(
+fn write<B: Below>(
     batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     set: Properties,
     unset: &[String],
 ) -> Result<Record, GraphError> {
-    revise_or_create(batch, record_type, id, set)?;
+    B::revise_or_create(batch, record_type, id, set)?;
     if !unset.is_empty() {
         batch.change_record(record_type, id, Properties::new(), unset)?;
     }
@@ -250,7 +246,7 @@ fn write(
 }
 
 /// The owner's signature on a record whose stored values settle intent, when an approver is named.
-fn sign(
+fn sign<B: Below>(
     batch: &mut dyn Writer,
     record: &Record,
     approver: Option<&str>,
@@ -259,7 +255,7 @@ fn sign(
     if !settles_intent(&record.record_type, &record.properties) {
         return Ok(());
     }
-    match sign_as_approver(batch, &record.record_type, &record.id, approver, acted_at) {
+    match B::sign_as_approver(batch, &record.record_type, &record.id, approver, acted_at) {
         Ok(Ok(())) => Ok(()),
         Ok(Err(words)) => Err(Answer::Refusal(words)),
         Err(e) if below(&e) => Err(Answer::Failure(e.to_string())),
@@ -287,7 +283,7 @@ pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
         Ok(prior) => prior,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    match approver_must_exist(&*batch, approver, "create_node") {
+    match B::approver_must_exist(&*batch, approver, "create_node") {
         Ok(Ok(())) => {}
         Ok(Err(words)) => return Answer::Refusal(words),
         Err(e) => return Answer::Failure(e.to_string()),
@@ -308,18 +304,18 @@ pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
     {
         return Answer::BadArguments(node_error(record_type, &words));
     }
-    let record = match write(batch, record_type, id, set, &unset) {
+    let record = match write::<B>(batch, record_type, id, set, &unset) {
         Ok(record) => record,
         Err(e) if below(&e) => return Answer::Failure(e.to_string()),
         Err(e) => return Answer::BadArguments(node_error(record_type, &e.to_string())),
     };
-    if let Err(answer) = sign(batch, &record, approver, text(given, "acted_at")) {
+    if let Err(answer) = sign::<B>(batch, &record, approver, text(given, "acted_at")) {
         return answer;
     }
     let revision = match &prior {
         Some(prior) => {
-            let kept = preserve_prior(batch, prior, &record.properties)
-                .and_then(|()| revision_of(&*batch, prior, &record.properties));
+            let kept = B::preserve_prior(batch, prior, &record.properties)
+                .and_then(|()| B::revision_of(&*batch, prior, &record.properties));
             match kept {
                 Ok(revision) => Some(revision),
                 Err(e) => return Answer::Failure(e.to_string()),
@@ -330,7 +326,7 @@ pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
     let mut reply = crate::record::shape(given.design, &record);
     // A question written with an answer says, beside its properties, when no agent was recorded for the answer
     // (interface 10, section 11).
-    if let Err(e) = crate::who_acted::beside_record(&*batch, &record, &mut reply) {
+    if let Err(e) = crate::who_acted::beside_record::<B>(&*batch, &record, &mut reply) {
         return Answer::Failure(e.to_string());
     }
     if !undeclared.is_empty() {
@@ -389,11 +385,15 @@ fn items<B: Below>(given: &GivenOf<'_, B>) -> Result<Vec<Item>, String> {
 
 /// The owner's word on every item, read against the design as the call found it, every refusal named (reflow2's
 /// pre-check in `create_nodes`).
-fn every_items_word(batch: &dyn Writer, items: &[Item]) -> Result<Result<(), String>, GraphError> {
+fn every_items_word<B: Below>(
+    batch: &dyn Writer,
+    items: &[Item],
+) -> Result<Result<(), String>, GraphError> {
     let mut refusals = Vec::new();
     let mut nobody_there = false;
     for (i, item) in items.iter().enumerate() {
-        if let Err(words) = approver_must_exist(batch, item.approver.as_deref(), "create_nodes")? {
+        if let Err(words) = B::approver_must_exist(batch, item.approver.as_deref(), "create_nodes")?
+        {
             nobody_there = true;
             refusals.push(format!("nodes[{i}]: {words}"));
             continue;
@@ -437,7 +437,7 @@ pub(crate) fn create_nodes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         .get("check_only")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    match every_items_word(batch, &items) {
+    match every_items_word::<B>(batch, &items) {
         Ok(Ok(())) => {}
         Ok(Err(words)) => return Answer::Refusal(words),
         Err(e) => return Answer::Failure(e.to_string()),
@@ -447,7 +447,7 @@ pub(crate) fn create_nodes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
     let mut failures = Vec::new();
     for (index, item) in items.iter().enumerate() {
         let mark = batch.mark();
-        match write(
+        match write::<B>(
             batch,
             &item.record_type,
             &item.id,
@@ -490,7 +490,7 @@ pub(crate) fn create_nodes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
             Ok(None) => record.clone(),
             Err(e) => return Answer::Failure(e.to_string()),
         };
-        if let Err(answer) = sign(
+        if let Err(answer) = sign::<B>(
             batch,
             &stands,
             item.approver.as_deref(),
@@ -499,7 +499,7 @@ pub(crate) fn create_nodes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
             return answer;
         }
         let mut reply = crate::record::shape(given.design, record);
-        if let Err(e) = crate::who_acted::beside_record(&*batch, record, &mut reply) {
+        if let Err(e) = crate::who_acted::beside_record::<B>(&*batch, record, &mut reply) {
             return Answer::Failure(e.to_string());
         }
         if !item.unset.is_empty() {

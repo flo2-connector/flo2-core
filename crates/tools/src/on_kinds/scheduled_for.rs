@@ -11,8 +11,9 @@
 use graph::Writer;
 use serde_json::{Map, Value};
 
+use crate::below::Below;
+
 use crate::answer::Answer;
-use kinds::typed_links::schedule::schedule_accepted;
 
 /// The argument's name.
 pub(crate) const ARGUMENT: &str = "scheduled_for";
@@ -34,14 +35,14 @@ pub(crate) fn taken(args: &Map<String, Value>) -> (Map<String, Value>, Option<St
 
 /// Schedule the record the call left accepted for the increment it named, when it named one. Answers the refusal
 /// that ends the call, or nothing when the record is scheduled or none was named.
-pub(crate) fn place(
+pub(crate) fn place<B: Below>(
     batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     named: Option<&str>,
 ) -> Option<Answer> {
     let epoch = named?;
-    schedule_accepted(batch, record_type, id, epoch)
+    B::schedule_accepted(batch, record_type, id, epoch)
         .err()
         .map(super::refused)
 }

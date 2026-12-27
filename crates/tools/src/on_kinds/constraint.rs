@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
-use kinds::constraint::{AddConstraint, LOOP_HINT, add};
+use kinds::constraint::{AddConstraint, LOOP_HINT};
 
 /// `add_constraint`.
 pub(crate) fn add_constraint<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
@@ -16,7 +16,7 @@ pub(crate) fn add_constraint<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Ba
         Err(answer) => return answer,
     };
     let nulled = nulled(&given.args);
-    let added = match add(batch, given.search, args, &nulled) {
+    let added = match B::add_constraint(batch, given.search, args, &nulled) {
         Ok(added) => added,
         Err(r) => return refused(r),
     };

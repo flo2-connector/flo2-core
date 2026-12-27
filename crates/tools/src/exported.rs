@@ -75,7 +75,8 @@ impl Export {
             // The design is this call's own: no other writer is waited for.
             wait: std::time::Duration::ZERO,
         };
-        B::import(design.design(), asked, &mut keeping_earlier()).map_err(|e| e.to_string())?;
+        B::import(design.design(), asked, &mut keeping_earlier::<B>())
+            .map_err(|e| e.to_string())?;
         B::wait_confirmed(design.search()).map_err(|e| e.to_string())?;
         // The index of a design just read is always new, which is no news to who asks: the report of it, which the
         // first search is given, is taken here.

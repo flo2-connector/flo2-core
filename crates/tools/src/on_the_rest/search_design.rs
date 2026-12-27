@@ -88,7 +88,7 @@ pub(crate) fn search_design<B: Below>(given: &GivenOf<'_, B>, view: &B::View) ->
     };
     let mut hits = Vec::with_capacity(found.hits.len());
     for one in &found.hits {
-        match hit(view, one, &given.today) {
+        match hit::<B>(view, one, &given.today) {
             Ok(shaped) => hits.push(Value::Object(shaped)),
             Err(e) => return Answer::Failure(e.to_string()),
         }
@@ -103,7 +103,7 @@ pub(crate) fn search_design<B: Below>(given: &GivenOf<'_, B>, view: &B::View) ->
     let is_there = |path: &str| {
         (given.files != Files::NotServed).then(|| crate::on_exchange::on_disk(given, path).exists())
     };
-    let pinned = match kinds::common::pin::pins(view) {
+    let pinned = match B::pins(view) {
         Ok(pins) => hub::pins::not_searched(pins, is_there),
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -155,7 +155,7 @@ pub(crate) fn report_rebuilt(reply: &mut Map<String, Value>, rebuilt: &[search::
 /// One hit as reflow2 0.105.0 serves it (`SearchHit`): its id, type and score; its name, empty when it has none; an
 /// excerpt only when it has no name; its status and kind; its claim's age, flattened; its linked records; and the
 /// record a failed route was a route to.
-fn hit(
+fn hit<B: Below>(
     view: &dyn Reader,
     one: &search::Hit,
     today: &str,
@@ -177,7 +177,7 @@ fn hit(
             out.insert(key.into(), json!(v));
         }
     }
-    let age = kinds::common::claim_age::claim_age(view, &one.record, today)?;
+    let age = B::claim_age(view, &one.record, today)?;
     if let Value::Object(age) = json!(age) {
         out.extend(age);
     }
@@ -194,7 +194,7 @@ fn hit(
                     views::Direction::In => "in",
                 }),
             );
-            if let Some((design, far)) = kinds::typed_links::reference_target(view, n.other())? {
+            if let Some((design, far)) = B::reference_target(view, n.other())? {
                 l.insert("design".into(), json!(design));
                 l.insert("design_node_id".into(), json!(far));
             }

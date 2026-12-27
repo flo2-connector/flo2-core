@@ -6,7 +6,7 @@
 
 use crate::below::Below;
 use checks::reports::reasoning::{Readings, says_both_intent_and_delivery};
-use kinds::typed_links::step::{AddInference, write};
+use kinds::typed_links::step::AddInference;
 use serde_json::{Value, json};
 
 use super::{decode, nulled, put_drawn, typed_links::link_refused};
@@ -23,7 +23,7 @@ pub(crate) fn add_inference<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let step = match write(
+    let step = match B::add_inference(
         batch,
         &args,
         &nulled(&given.args),

@@ -19,7 +19,7 @@ use crate::answer::Answer;
 use crate::on_kinds::typed_links::link_refused;
 use crate::served::GivenOf;
 use kinds::Refused;
-use kinds::verification::{AddVerification, SetVerificationStatus, add, set_status};
+use kinds::verification::{AddVerification, SetVerificationStatus};
 
 /// `add_verification`.
 pub(crate) fn add_verification<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
@@ -33,7 +33,7 @@ pub(crate) fn add_verification<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
             .and_then(|reasoning| reasoning.of_a_claim(id))
             .map_err(|e| Refused::Failure(e.to_string()))
     };
-    let added = match add(batch, args, &nulled, &reads) {
+    let added = match B::add_verification(batch, args, &nulled, &reads) {
         Ok(added) => added,
         Err(r) => return link_refused(r),
     };
@@ -61,7 +61,7 @@ pub(crate) fn set_verification_status<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match set_status(batch, args) {
+    match B::set_verification_status(batch, args) {
         Ok(moved) => {
             let mut reply = crate::record::shape(given.design, &moved.record);
             if let Some(note) = moved.prose_currency {
