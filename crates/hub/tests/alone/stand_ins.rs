@@ -15,7 +15,7 @@ use graph::stand_in::StandInReader;
 use graph::{Beside, GraphError, Properties, Reader, StopSignal, Value, props};
 use hub::far::AnswersForOthers;
 use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
-use hub::place::SaysOfOthers;
+use hub::place::{Says, SaysOfOthers};
 use hub::walk::{Reached, Walkable};
 use kinds::common::pin::Pin;
 
@@ -39,6 +39,8 @@ pub struct Finds<D> {
     pub members: Option<Members>,
     /// The designs the caller may read; `None` with no gateway.
     pub may_read: Option<BTreeSet<String>>,
+    /// What a closed design said of the others, where that is known.
+    pub said_when_closed: BTreeMap<String, Says>,
     pub files: Option<Files>,
     /// When the last design asked for was to be open.
     pub by: Mutex<Option<Instant>>,
@@ -53,6 +55,7 @@ impl<D> Default for Finds<D> {
             not_found: BTreeMap::new(),
             members: None,
             may_read: None,
+            said_when_closed: BTreeMap::new(),
             files: None,
             by: Mutex::default(),
             log: Log::default(),
@@ -126,6 +129,10 @@ impl<D: std::fmt::Debug + Send + Sync + 'static> Finder<D> for Finds<D> {
 
     fn may_read(&self, id: &str) -> Option<bool> {
         Some(self.may_read.as_ref()?.contains(id))
+    }
+
+    fn said_when_closed(&self, id: &str) -> Option<Says> {
+        self.said_when_closed.get(id).cloned()
     }
 
     fn readable(&self) -> Option<Vec<String>> {

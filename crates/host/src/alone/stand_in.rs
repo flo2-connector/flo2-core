@@ -13,6 +13,7 @@ use callpath::reply::refused_before_running;
 use callpath::session::{CallFacts, Connection, Counts, Stop};
 use hub::finder::Exported;
 use hub::pins::{Pinned, Pins, ReadAt};
+use hub::place::Says;
 use rmcp::ErrorData;
 use rmcp::model::{
     CallToolResult, ContentBlock, InitializeResult, ListToolsResult, ServerCapabilities, Tool,
@@ -200,6 +201,18 @@ impl Design for Whole {
                     design,
                 })
                 .collect(),
+        })
+    }
+
+    /// Every design it pins is one it uses.
+    fn says_of_others(&self, id: &str) -> Result<Says, String> {
+        self.store.below.ask("says_of_others")?;
+        let held = self.held.lock().unwrap();
+        Ok(Says {
+            design: id.to_string(),
+            name: held.name.clone(),
+            uses: held.pins.iter().map(|(design, _)| design.clone()).collect(),
+            ..Says::default()
         })
     }
 

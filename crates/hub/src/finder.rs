@@ -21,6 +21,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::pins::Pins;
+use crate::place::Says;
 
 /// The time a call that reads other designs is allowed for reaching them, counted from when it arrived, as in
 /// reflow2 (interface 8, rule 5).
@@ -50,6 +51,14 @@ pub trait Finder<D>: Debug + Send + Sync {
     /// Every design the caller may read, as the host said on this call, in its order. `None` where no other design is
     /// reached by its id, and where the host sent no list.
     fn readable(&self) -> Option<Vec<String>> {
+        None
+    }
+
+    /// What the design `id` said of the others when it was last closed, when it is still closed and nothing has written to
+    /// it since: known without opening it. `None` for one the caller may not read, for one that is open, whose own pins
+    /// say it now, and wherever that cannot be told; it is then found and read.
+    fn said_when_closed(&self, id: &str) -> Option<Says> {
+        let _ = id;
         None
     }
 
@@ -352,6 +361,7 @@ mod tests {
         assert!(finder.pins().is_none() && finder.exports().is_none());
         assert!(!finder.is_here("0123456789abcdef"));
         assert_eq!(finder.may_read("0123456789abcdef"), None);
+        assert_eq!(finder.said_when_closed("0123456789abcdef"), None);
         let why = finder.find("0123456789abcdef", None).unwrap_err();
         assert!(matches!(why, NotFound::NotHere(_)), "{why:?}");
         assert!(

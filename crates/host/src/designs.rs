@@ -29,13 +29,20 @@
 //! asks): a design open here is held for its copy as for a request, though a copy is not a use, and one that is not
 //! is [`Claim`]ed, so an open of it waits until its copy has ended. A design claimed counts against the limit of
 //! designs open at once, since its store is open while it is copied.
+//!
+//! **What a design closed here says of others is kept** (2026-12-27; [`Kept`]). `loop_status` asks it of every design the
+//! caller may read, which can be more than are open at once; opened for it, each would push out one the next call needs. It
+//! is read as the design is closed, and held good only while the design stays closed and its store's files are the same ones,
+//! so what another program writes there is never missed.
 
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
+use hub::place::Says;
 use store::{Found, OpenMode, Place, StoreError};
 use tokio::sync::{Mutex, watch};
 
@@ -250,6 +257,9 @@ pub enum ForACopy<B: Below> {
 pub struct Claim<B: Below> {
     designs: Designs<B>,
     store: PathBuf,
+    /// The design as it was kept when the claim was made, when that still held good: a copy may change the store's files
+    /// and changes nothing the design says, so it is kept again after it.
+    kept: Option<(String, Says)>,
     /// Dropped with the claim, which ends the wait of every open of the design.
     _gate: watch::Sender<()>,
 }
@@ -263,8 +273,45 @@ impl<B: Below> Claim<B> {
 
 impl<B: Below> Drop for Claim<B> {
     fn drop(&mut self) {
+        if let Some((id, says)) = self.kept.take() {
+            self.designs.keep(&id, self.store.clone(), Some(says));
+        }
         // The claim first, then the gate, so an open that stops waiting finds the store free.
         *self.designs.copying() = None;
+    }
+}
+
+/// The files of a store that is closed: each one's name, size and time. A store opened to be written makes new files,
+/// whatever is then written, so while these are the same nothing was.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Files(Vec<(OsString, u64, SystemTime)>);
+
+impl Files {
+    /// Of the store at `place` now; `None` when they cannot be read, which holds nothing good.
+    fn of(place: &Path) -> Option<Self> {
+        let mut files = Vec::new();
+        for entry in std::fs::read_dir(place).ok()? {
+            let entry = entry.ok()?;
+            let about = entry.metadata().ok()?;
+            files.push((entry.file_name(), about.len(), about.modified().ok()?));
+        }
+        files.sort();
+        Some(Self(files))
+    }
+}
+
+/// What a design said of the others when it was closed here, and its store's files as the close left them.
+#[derive(Debug, Clone)]
+struct Kept {
+    store: PathBuf,
+    files: Files,
+    says: Says,
+}
+
+impl Kept {
+    /// What it said, when the store's files are still the ones the close left.
+    fn if_untouched(&self) -> Option<&Says> {
+        (Files::of(&self.store).as_ref() == Some(&self.files)).then_some(&self.says)
     }
 }
 
@@ -280,6 +327,8 @@ struct Inner<B: Below> {
     table: Mutex<HashMap<String, Arc<Slot<B>>>>,
     /// The designs being closed, by id: an open of one waits until its close has ended.
     closing: std::sync::Mutex<HashMap<String, Closing>>,
+    /// What each design closed here said of the others, by its id, until it is opened again.
+    kept: std::sync::Mutex<HashMap<String, Kept>>,
     /// The design whose store is claimed for a copy, if any ([`Claim`]). Claimed under the table's lock.
     copying: std::sync::Mutex<Option<Closing>>,
     /// Set once the program has begun to close every design for a stop: nothing is opened after that. Set and read
@@ -316,6 +365,7 @@ impl<B: Below> Designs<B> {
                 epoch: Instant::now(),
                 table: Mutex::new(HashMap::new()),
                 closing: std::sync::Mutex::new(HashMap::new()),
+                kept: std::sync::Mutex::new(HashMap::new()),
                 copying: std::sync::Mutex::new(None),
                 stopping: AtomicBool::new(false),
                 #[cfg(test)]
@@ -421,18 +471,55 @@ impl<B: Below> Designs<B> {
             closed: gate,
         } in leaving
         {
-            match closed_store(&self.inner.below, slot).await {
-                Ok(true) => {
+            let store = slot.store.clone();
+            match closed_store(&self.inner.below, slot, Some(&id)).await {
+                Ok(Closed::WasOpen(says)) => {
+                    self.keep(&id, store, says);
                     // reflow2's line, which flo2.io's logs are read by. Closing a design ends no session here.
                     eprintln!("flo2-core: closed design {id} ({why}); 0 session(s) ended.");
                     closed.push(id.clone());
                 }
-                Ok(false) => {}
+                Ok(Closed::NotOpen) => {}
                 Err(e) => eprintln!("flo2-core: design {id} could not be closed ({why}): {e}"),
             }
             self.let_the_gate_go(&id, gate);
         }
         closed
+    }
+
+    fn kept(&self) -> std::sync::MutexGuard<'_, HashMap<String, Kept>> {
+        self.inner
+            .kept
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Keep what the design `id`, closed a moment ago, said of the others. Before its gate is let go, so no open of it
+    /// has begun.
+    fn keep(&self, id: &str, store: PathBuf, says: Option<Says>) {
+        if let (Some(says), Some(files)) = (says, Files::of(&store)) {
+            let kept = Kept { store, files, says };
+            self.kept().insert(id.to_string(), kept);
+        }
+    }
+
+    /// The design kept whose store is `store`, by its id, when what it said still holds good.
+    fn kept_of(&self, store: &Path) -> Option<(String, Says)> {
+        let kept = self.kept();
+        let (id, kept) = kept.iter().find(|(_, kept)| kept.store == store)?;
+        Some((id.clone(), kept.if_untouched()?.clone()))
+    }
+
+    /// What the design `id` said of the others when it was last closed here, when it is still closed and its store was not
+    /// written since. Nothing is opened for it, and it is no use of the design.
+    pub async fn said_when_closed(&self, id: &str) -> Option<Says> {
+        if self.inner.table.lock().await.contains_key(id) {
+            return None;
+        }
+        // An open that begins after the look above changes the files, or comes too late to be missed: what is answered is
+        // what the design said when it was asked.
+        let kept = self.kept().get(id).cloned()?;
+        kept.if_untouched().cloned()
     }
 
     /// The close of `id` has ended: an open of it waits no longer.
@@ -519,7 +606,7 @@ impl<B: Below> Designs<B> {
         let closed = if released {
             match tokio::time::timeout_at(
                 deadline,
-                closed_store(&self.inner.below, Arc::clone(&slot)),
+                closed_store(&self.inner.below, Arc::clone(&slot), None),
             )
             .await
             {
@@ -537,8 +624,8 @@ impl<B: Below> Designs<B> {
         };
         self.let_the_gate_go(&id, gate);
         let outcome = match closed {
-            Some(true) => Outcome::Closed,
-            Some(false) => Outcome::NotOpen,
+            Some(Closed::WasOpen(_)) => Outcome::Closed,
+            Some(Closed::NotOpen) => Outcome::NotOpen,
             None if was_open => Outcome::StillHeld,
             None => Outcome::NotOpen,
         };
@@ -739,6 +826,7 @@ impl<B: Below> Designs<B> {
                         let claim = Claim {
                             designs: self.clone(),
                             store: store.to_path_buf(),
+                            kept: self.kept_of(store),
                             _gate: gate,
                         };
                         drop(table);
@@ -901,6 +989,7 @@ impl<B: Below> Designs<B> {
         }
         #[cfg(test)]
         self.inner.opens.fetch_add(1, Ordering::SeqCst);
+        self.kept().remove(id);
         let read_only = self.inner.settings.read_only;
         let (below, asked, at) = (
             self.inner.below.clone(),
@@ -939,19 +1028,37 @@ fn least_recently_used<B: Below>(table: &HashMap<String, Arc<Slot<B>>>) -> Optio
         .map(|(id, _)| id.clone())
 }
 
-/// Close the store of the design in `slot`, on the blocking pool: whether it was open. No hold is left on a design
+/// What a close found.
+#[derive(Debug)]
+enum Closed {
+    /// The design was open, and is closed; with what it said of the others, when that was asked and could be read.
+    WasOpen(Option<Says>),
+    /// It was not open.
+    NotOpen,
+}
+
+/// Close the store of the design in `slot`, on the blocking pool. With `keep_as`, what the design says of the others is
+/// read first, as the design of that id; one it cannot be read of is closed all the same. No hold is left on a design
 /// taken out (`take_idle`, `hold`, `close_all`), and a hold lets its design go before it is counted as gone.
-async fn closed_store<B: Below>(below: &B, slot: Arc<Slot<B>>) -> Result<bool, String> {
-    let below = below.clone();
+async fn closed_store<B: Below>(
+    below: &B,
+    slot: Arc<Slot<B>>,
+    keep_as: Option<&str>,
+) -> Result<Closed, String> {
+    let (below, keep_as) = (below.clone(), keep_as.map(str::to_string));
     tokio::task::spawn_blocking(move || {
         let state = std::mem::replace(&mut *slot.state.blocking_lock(), State::NotYet);
         let State::Open(opened) = state else {
-            return Ok(false);
+            return Ok(Closed::NotOpen);
         };
         let opened = Arc::try_unwrap(opened).map_err(|_| "a request still holds it".to_string())?;
+        // One that took another id while it was open is no longer found under this one, so nothing is kept for it.
+        let says = keep_as
+            .filter(|id| opened.design.id() == *id)
+            .and_then(|id| opened.design.says_of_others(&id).ok());
         let store = below.take_apart(opened.design)?;
         below.close(store).map_err(|e| e.to_string())?;
-        Ok::<bool, String>(true)
+        Ok(Closed::WasOpen(says))
     })
     .await
     .unwrap_or_else(|e| Err(format!("the close stopped before it ended: {e}")))
@@ -1183,6 +1290,55 @@ pub(crate) mod tests {
         drop(holds);
         assert_eq!(d.hold(&id).await.unwrap().id(), id);
         assert_eq!(d.opens(), 1, "reused while open");
+        closed_and_removed(&d, &root).await;
+    }
+
+    /// The cause found on flo2.io on 2026-12-27: `loop_status` at a design's own address asks every design the caller may
+    /// read what it says of the others. With more of them than are held open at once, each call closed the designs the next
+    /// one needed, and opened every one again.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn more_designs_than_places_are_asked_what_they_say_of_one_another_and_opened_once_for_it()
+     {
+        use crate::session::{CallerRule, Finder};
+        let root = scratch("asked");
+        let ids = ["one", "two", "three", "four", "five"].map(|name| made(&root, name));
+        let d = designs(&root, 2, None);
+        let ask = || {
+            let meta = serde_json::json!({"reflow2/readable_graph_ids": ids});
+            let gateway = CallerRule::hosted(Some("a gateway"));
+            let stop = callpath::session::Stop::default();
+            let finder = Finder::for_call(&d, &ids[0], &gateway, meta.as_object(), stop.clone());
+            let (here, until) = (
+                ids[0].clone(),
+                hub::far::Until {
+                    by: None,
+                    stop: stop.signal(),
+                },
+            );
+            tokio::task::spawn_blocking(move || {
+                hub::place::places(&finder, &here, &until).expect("others are reached")
+            })
+        };
+        let first = ask().await.unwrap();
+        assert_eq!(
+            (first.said.len(), first.not_read.len()),
+            (4, 0),
+            "{first:?}"
+        );
+        assert_eq!(d.opens(), 4);
+        let second = ask().await.unwrap();
+        assert_eq!(second, first);
+        assert_eq!(d.opens(), 4, "nothing was opened for the second");
+        // Another program opens one of them: its files are other ones, so it is opened and read here again.
+        let own = OwnDesign::at_start(
+            real(),
+            store_under(&root.join("two")),
+            Making::AtStart,
+            false,
+        );
+        own.unwrap().close().unwrap();
+        assert_eq!(ask().await.unwrap(), first);
+        assert_eq!(d.opens(), 5);
         closed_and_removed(&d, &root).await;
     }
 

@@ -8,7 +8,7 @@ use hub::finder::{Finder as _, Members, NotFound};
 use serde_json::{Value, json};
 
 use super::Folder;
-use super::stand_in::StandIn;
+use super::stand_in::{StandIn, held_at, put_at};
 use crate::below::Design as _;
 use crate::designs::{Designs, Settings};
 use crate::session::{CallerRule, Finder};
@@ -130,4 +130,71 @@ async fn a_find_waits_no_longer_than_the_calls_clock_or_its_stop() {
     let stopped = found(&finder, &one, None).await.unwrap_err();
     assert!(matches!(&stopped, NotFound::NotNow(why) if why.contains("stopped")));
     assert!(begun.elapsed() < long, "neither waited for the open");
+}
+
+/// What a closed design said of the others is known without opening it: once it was closed here, for a caller who may read
+/// it, and for as long as nobody else writes its store.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_a_closed_design_said_is_known_until_it_is_opened_or_written() {
+    let (below, folder) = (StandIn::default(), Folder::new("said"));
+    let [here, one, hidden] = ["here", "one", "hidden"].map(|name| folder.design(&below, name));
+    let store = folder.store("one");
+    let mut held = held_at(&store).unwrap();
+    held.pins = vec![(here.clone(), String::new())];
+    put_at(&store, &held);
+    let settings = Settings {
+        read_only: false,
+        max_open: 8,
+        idle: Some(Duration::ZERO),
+    };
+    let d = Designs::without_the_sweep(below.clone(), folder.0.clone(), settings);
+    let gateway = CallerRule::hosted(Some("a gateway"));
+    let meta = json!({"reflow2/readable_graph_ids": [here, one]});
+    let asker = finder(&d, &here, &gateway, meta.clone(), Stop::default());
+    let nobody = finder(&d, &here, &CallerRule::Undeclared, meta, Stop::default());
+    let said = async |by: &Arc<Finder<StandIn>>, id: &str| {
+        let (by, id) = (Arc::clone(by), id.to_string());
+        let said = tokio::task::spawn_blocking(move || by.said_when_closed(&id));
+        said.await.unwrap().map(|says| says.uses)
+    };
+    let pins = |of: &[&String]| Some(of.iter().map(ToString::to_string).collect());
+    // Every design is opened and closed, and `here` is held open.
+    let opened_and_closed = async || {
+        for id in [&one, &hidden] {
+            drop(d.hold(id).await.unwrap());
+        }
+        d.sweep().await;
+        d.hold(&here).await.unwrap()
+    };
+    assert_eq!(said(&asker, &one).await, None, "it was never open here");
+    let open = opened_and_closed().await;
+    let opens = below.asked("open");
+    assert_eq!(said(&asker, &one).await, pins(&[&here]));
+    assert_eq!(said(&nobody, &one).await, None);
+    assert_eq!(
+        said(&asker, &hidden).await,
+        None,
+        "the caller may not read it"
+    );
+    assert_eq!(said(&asker, &here).await, None, "open: it says it now");
+    drop(open);
+
+    // A copy is not a write: what was kept holds good after it.
+    let copied = d.for_a_copy(&one, &store, Duration::from_secs(20)).await;
+    std::fs::write(store.join("LOG"), "a copy was made").unwrap();
+    drop(copied.unwrap());
+    assert_eq!(said(&asker, &one).await, pins(&[&here]));
+    assert_eq!(below.asked("open"), opens, "nothing was opened for these");
+
+    // Another program writes it: what was kept is out of date.
+    held.pins.push((hidden.clone(), String::new()));
+    put_at(&store, &held);
+    assert_eq!(said(&asker, &one).await, None);
+    // Opened and closed here again, it is what it says now; and one it cannot be read of is closed, and not kept.
+    opened_and_closed().await;
+    assert_eq!(said(&asker, &one).await, pins(&[&here, &hidden]));
+    below.fail("says_of_others", "it will not say");
+    opened_and_closed().await;
+    assert!(!below.is_open(&store));
+    assert_eq!(said(&asker, &one).await, None);
 }
