@@ -259,6 +259,7 @@ impl fmt::Display for TypeCode {
 
 /// One record type's definition.
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecordType {
     /// Its properties, by name.
     pub properties: BTreeMap<String, PropertyDef>,
@@ -286,6 +287,7 @@ pub struct RecordType {
 
 /// One link type's definition.
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LinkType {
     /// The record types allowed at the start of the link; `*` is any.
     pub from: Ends,
@@ -340,6 +342,7 @@ struct TypeTables {
 
 /// One property of a record type or link type.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PropertyDef {
     /// The kind of value it holds. (The files call it `type`.)
     #[serde(rename = "type")]
@@ -454,6 +457,7 @@ impl Default for Ends {
 
 /// The link a [`PropertyDef::twin_of`] property is the authority for.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TwinOf {
     /// The link type that is the property's copy.
     pub edge: String,
@@ -503,6 +507,7 @@ pub(crate) type AlsoCalled = BTreeMap<String, Vec<FieldTerm>>;
 
 /// One word a field uses for what a type holds, and what that mapping means.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FieldTerm {
     /// The field's word, as the field writes it.
     pub term: String,
@@ -517,6 +522,7 @@ pub(crate) const TERM_FIELDS: [&str; 4] = ["mathematics", "argument", "law", "sc
 
 /// What tells a record type apart from the one it is confused with.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Discrimination {
     /// The words a person says that route here.
     #[serde(default)]
@@ -531,6 +537,7 @@ pub struct Discrimination {
 
 /// One neighbouring type, and the sentence that separates them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ConfusedWith {
     /// The neighbouring record type's name.
     #[serde(rename = "type")]
@@ -542,6 +549,7 @@ pub struct ConfusedWith {
 /// Where an end of a link is `*` on purpose: the types the link is meant for.
 /// An empty side is genuinely any.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DeliberateOpenness {
     #[serde(default)]
     pub from: Vec<String>,
@@ -562,6 +570,7 @@ impl DeliberateOpenness {
 /// One reading of one relation: the primitive it is an instance of, or the
 /// composition of primitives it stands for, with the operators on it.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Reading {
     /// `primitive`, `composite` or `leftover`.
     pub form: String,
@@ -662,6 +671,7 @@ impl Reading {
 /// each property, and, where one type is several relations told apart by a
 /// property value, the reading each value selects.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LinkReading {
     /// The reading a link carries when no split applies.
     #[serde(flatten)]
@@ -715,6 +725,7 @@ impl LinkReading {
 
 /// One property whose value selects which relation a link is.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ReadingSplit {
     /// The link property whose value decides.
     pub property: String,
@@ -799,6 +810,7 @@ enum ResolutionStrategy {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 #[allow(dead_code)]
 struct ResolutionConfig {
     strategy: ResolutionStrategy,
@@ -821,6 +833,7 @@ fn default_auto_merge() -> u32 {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 #[allow(dead_code)]
 struct ExtractionMode {
     include: ExtractionInclude,

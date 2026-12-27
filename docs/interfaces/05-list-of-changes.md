@@ -228,7 +228,8 @@ For step 4.
 - A consumer that panics is reported as failed, and the write stands.
 - With the program killed between the store's commit and the index taking the list in, the next search is correct
   and no scan was made (counted at the store).
-- A search asked on a view at commit N finds a record written in commit N.
+- A search asked on a view at commit N finds a record written in commit N, and not one deleted in it (the second half
+  added 2026-12-27).
 - The stand-in design and the open design, given the same writes, tell their consumers the same: the same list at each
   commit (its order aside), the same views before and after, the same state attached, the same bells, the same lists
   after every commit number, a failing consumer reported and dropped alike, a list over the limit handed on alike, and

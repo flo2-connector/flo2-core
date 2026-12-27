@@ -194,6 +194,8 @@ commit and the index loses nothing, are points of interface 5 and are not repeat
 - An index built again, as after a restore or an import, finds the same records for the same words, and may give them
   other scores and so another order: the index kept before also weighed what was since reworded or deleted, as the
   long-kept ones above did. Held by the key reads (added 2026-12-23; [the checks](../checks.md), section 6).
+- Hits of equal score come in the same order from two indexes built from the same records in opposite orders, and a
+  limit keeps the same ones (added 2026-12-27).
 - A new requirement that reads like a committed one is refused in reflow2's words, and the refusal names the same
   record.
 - A search reads a hit's linked records without a link scan of its own (read counter).
