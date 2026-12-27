@@ -20,6 +20,7 @@ use callpath::session::{
     Allows, CallFacts, Connection, Established, Increments, Named, Stop, WayOfRunning,
 };
 use hub::finder::{Alone, Members, NotFound};
+use hub::place::Says;
 use serde_json::{Map, Value};
 
 use crate::below::{Below, Design as _};
@@ -557,6 +558,14 @@ impl<B: Below> hub::finder::Finder<B::Design> for Finder<B> {
         let mut seen = HashSet::new();
         let ids = self.readable.as_ref()?.iter();
         Some(ids.filter(|id| seen.insert(*id)).cloned().collect())
+    }
+
+    /// Of a design the caller may read, by the same rule as [`Finder::find`]; and never of one that is open.
+    fn said_when_closed(&self, id: &str) -> Option<Says> {
+        if self.may_read(id) != Some(true) {
+            return None;
+        }
+        self.runtime.block_on(self.designs.said_when_closed(id))
     }
 
     /// By the list alone, before anything is opened; and nothing with no gateway to say it (reflow2's

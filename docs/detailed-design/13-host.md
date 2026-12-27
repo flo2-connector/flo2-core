@@ -111,7 +111,7 @@ Added on 2026-12-27, so that `host` is tested with nothing real below it (the ow
 - **of `store`:** look first whether a place may be opened for writing, open it, copy a store while it is open, close
   it; set the memory every store shares, and say what of it is used;
 - **of `callpath`, a design:** put one together over a store, new or as it is, and take it apart again; its id, its
-  name, its pins, the counts of its store, and a copy of it while it is open;
+  name, its pins, what it says of other designs, the counts of its store, and a copy of it while it is open;
 - **of `callpath`, an export:** read one from a text or from the files of a folder, say what it holds, and import it into
   a design in memory;
 - **of `callpath`, a call:** the answer to a connection, the two forms of the tool list, whether a tool writes, the
@@ -520,6 +520,14 @@ for the gateway's line in the opening):
   `list_tools`), which it reads from the metadata alone: no design is opened for it. A call that carried such a list
   where no hub is served, with no gateway named or on a person's own machine, is told why, in reflow2's words, which
   are put among its facts (`CallFacts::hub_not_served`).
+- **What a closed design said of the others** (`said_when_closed`, added 2026-12-27; `designs.rs`, `Kept`). As a design is
+  closed to make room or for being unused, which designs it names as a part and which it uses are read off it and kept,
+  with the name, size and time of each file of its store as the close left them. It is answered only while the design has
+  no place in the table and those files are the same: a store opened to be written makes new files, so what another program
+  writes there is never missed, and the design is then opened and read. What is kept is dropped when the design is opened.
+  A copy of a closed design may change its files and changes nothing it says, so it is kept again once the copy has ended.
+  One that took another id while it was open is not kept, nor is anything at a stop. A test opens five designs under a limit
+  of two and counts the opens of the second asking: none.
 - **A member's identity file follows its record.** What the finder gives remembers the design's id when it was
   found, and `callpath` says when a call has run on it (`Held::follow_the_record`): an import into an empty member
   writes the id it took beside its store, as the door does for the design a call came to (`designs.rs`,

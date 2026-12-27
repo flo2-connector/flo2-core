@@ -12,7 +12,9 @@
 //!
 //! `callpath` reads them, since it holds the finder that gives open designs, and hands `loop_status` what was read
 //! ([`Places`]) and no way to another design. One design is held at a time (choice H3), under a clock of its own
-//! ([`PLACES_TIME`]). A design that was not read is named with why, so that one it may name is not said for certain to have
+//! ([`PLACES_TIME`]). A design that is closed is not opened for it when `host` still has what it said as it was closed
+//! ([`Finder::said_when_closed`]): the caller may read more designs than are held open at once, and opening each would push
+//! out the ones the next call needs. A design that was not read is named with why, so that one it may name is not said for certain to have
 //! no place.
 
 use std::collections::BTreeSet;
@@ -155,6 +157,13 @@ pub fn places<D: SaysOfOthers>(
         }
     };
     for id in among {
+        // The hub is read as it is: what a person answered in it is no pin, and is not kept.
+        if places.hub.as_deref() != Some(id.as_str())
+            && let Some(says) = finder.said_when_closed(&id)
+        {
+            places.said.push(says);
+            continue;
+        }
         let held = match finder.find(&id, until.by) {
             Ok(held) => held,
             Err(why) => {
@@ -200,7 +209,7 @@ fn in_words(why: &NotFound) -> String {
 }
 
 /// What the open design `id` says of the others. A pin of itself says nothing of another.
-fn says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError> {
+pub fn says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError> {
     let mut says = Says {
         design: id.into(),
         name: design.called(),

@@ -7,8 +7,10 @@ use std::sync::Arc;
 
 use callpath::session::{CallFacts, Connection, Counts, Stop};
 use callpath::{Export, ExportFiles, OpenDesign, Program, Ready, Stage};
+use hub::far::AnswersForOthers as _;
 use hub::finder::Exported;
 use hub::pins::Pins;
+use hub::place::Says;
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, InitializeResult, ListToolsResult};
 use serde_json::{Map, Value};
@@ -40,6 +42,10 @@ impl Design for OpenDesign {
         OpenDesign::pins(self)
             .map(|pins| Pins::of(OpenDesign::id(self), pins))
             .map_err(|e| e.to_string())
+    }
+
+    fn says_of_others(&self, id: &str) -> Result<Says, String> {
+        hub::place::says(self, &self.view(Stop::default().signal(), None), id).map_err(|e| e.to_string())
     }
 
     fn stats(&self) -> StoreStats {

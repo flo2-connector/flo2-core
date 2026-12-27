@@ -14,6 +14,7 @@ use callpath::Stage;
 use callpath::session::{CallFacts, Connection, Counts, Stop};
 use hub::finder::Exported;
 use hub::pins::Pins;
+use hub::place::Says;
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, InitializeResult, ListToolsResult};
 use serde_json::{Map, Value};
@@ -26,6 +27,9 @@ pub trait Design: Debug + Send + Sync + 'static {
 
     /// Its name.
     fn name(&self) -> String;
+
+    /// What it says of other designs, as the design `id`: which are a part of it, and which it uses.
+    fn says_of_others(&self, id: &str) -> Result<Says, String>;
 
     /// The other designs it pins.
     fn pins(&self) -> Result<Pins, String>;

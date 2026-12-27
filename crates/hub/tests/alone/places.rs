@@ -8,7 +8,7 @@ use checks::belongs_to_nothing_id;
 use graph::StopSignal;
 use hub::far::Until;
 use hub::finder::{Members, NotFound};
-use hub::place::{Places, places};
+use hub::place::{Places, Says, places};
 
 use crate::stand_ins::{Finds, Open, at, taken};
 
@@ -131,6 +131,28 @@ fn a_member_a_person_said_belongs_to_nothing_waits_for_no_answer_and_only_the_hu
     for here in ["H", "farm"] {
         assert!(not_placed(&read(&finds, here), here).is_empty());
     }
+}
+
+/// One that is closed is not looked for when what it said is known; the hub is, since a person's answers are read in it.
+#[test]
+fn what_a_closed_design_said_stands_for_reading_it_except_the_hub() {
+    let mut finds = a_hub();
+    let whole = read(&finds, "H");
+    for says in &whole.said {
+        finds
+            .said_when_closed
+            .insert(says.design.clone(), says.clone());
+    }
+    taken(&finds.log);
+    assert_eq!(read(&finds, "H"), whole);
+    assert_eq!(taken(&finds.log), ["find H", "let go H"]);
+    let names_the_farm = Says {
+        design: "dam".into(),
+        parts: ["farm".to_string()].into(),
+        ..Says::default()
+    };
+    finds.said_when_closed.insert("dam".into(), names_the_farm);
+    assert!(not_placed(&read(&finds, "H"), "H").is_empty());
 }
 
 #[test]

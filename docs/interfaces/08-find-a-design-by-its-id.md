@@ -103,6 +103,7 @@ the empty finder.
 | Is this the design the call came to | an id | yes or no |
 | May the caller read this design | an id | yes or no, as the host said with the call; or that no other design is reached by its id at all, whatever a call says: on a person's own machine, and where no gateway is trusted. Asked before a design is looked for whose name the caller did not give, so that all that is said of one they may not read is that. Added 2026-12-25 |
 | Every design the caller may read | nothing | their ids, each once, in the order the host sent them with the call; or that none is reached by its id, or that no list was sent. Added 2026-12-27 |
+| What a design said of the others when it was closed | an id | which designs are a part of it and which it uses, as its pins said it, without opening it; or nothing: for one the caller may not read, one that is open, one not closed here since the program started, and one whose store was written since. It is then found and read. Added 2026-12-27 |
 | The designs this one pins | nothing | on a person's own machine, the id of the design the call came to and the designs it pins by their ids, each once, by the first pin that names it, with where each could be read; or why they could not be read. Nothing hosted, where a pin is no way to another design. Added 2026-12-22 (build 8, step 12) |
 | The export files pins name | nothing; then a path, as a pin writes it | on a person's own machine, what the file there holds, or the folder of one file for each record and link: its design's id, its content hash as worked out from it, and the ids of its records; or why it was not read. Nothing hosted: no path is ever opened there, whatever a pin says. Added 2026-12-22 (build 8, step 12) |
 
@@ -667,7 +668,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | The marks on a member's reply, and the notes on it (section 3) | `hub::together::Its`, `hub::together::Its::new`, `hub::together::Its::mark`, `hub::together::Its::mark_words`, `hub::together::ran_on`, `hub::together::read_from_its_export`, `hub::together::held_to` |
 | The replies of every design put together (section 3), and what a search through a hub says of `tracked_designs` | `hub::together::Answers`, `hub::together::Answers::new`, `hub::together::Answers::answered`, `hub::together::Answers::not_reached`, `hub::together::Answers::by_design`, `hub::together::Answers::merged_search`, `hub::together::Answers::over_pins`, `hub::together::Answers::search_sentence`, `hub::together::Part`, `hub::together::TRACKED_DESIGNS` |
 | What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what a write names of other designs; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::NamedElsewhere`, `hub::far::NamedElsewhere::in_arguments`, `hub::far::far_ends_of_a_write`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
-| How the designs a call may read stand to one another (section 3): the reading and how long it may take; what is asked of an open design, which `tools` answers; what each design says; a design that names another; and what is made of them | `hub::place::places`, `hub::place::PLACES_TIME`, `hub::place::SaysOfOthers`, `hub::place::Says`, `hub::place::Names`, `hub::place::Places`, `hub::place::Places::named_by`, `hub::place::Places::is_a_part_elsewhere`, `hub::place::Places::not_placed`, `hub::place::Places::is_partial` |
+| How the designs a call may read stand to one another (section 3): the reading and how long it may take; what is asked of an open design, which `tools` answers; what each design says, and the reading of it; a design that names another; and what is made of them | `hub::place::places`, `hub::place::PLACES_TIME`, `hub::place::SaysOfOthers`, `hub::place::Says`, `hub::place::says`, `hub::place::Names`, `hub::place::Places`, `hub::place::Places::named_by`, `hub::place::Places::is_a_part_elsewhere`, `hub::place::Places::not_placed`, `hub::place::Places::is_partial` |
 | What a pin leaves unsaid of how its design stands to this one (section 5), for `loop_status`' `members_unlinked` | `hub::pins::unlinked` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
@@ -718,6 +719,7 @@ hub::finder::Finder::may_read(&self, id: &str) -> Option<bool>
 hub::finder::Finder::members(&self) -> Option<Members>
 hub::finder::Finder::pins(&self) -> Option<Result<Pins, String>>
 hub::finder::Finder::readable(&self) -> Option<Vec<String>>
+hub::finder::Finder::said_when_closed(&self, id: &str) -> Option<Says>
 hub::finder::Held::design(&self) -> &D
 hub::finder::Held::follow_the_record(&self) -> Result<(), String>
 hub::finder::NotFound::words(&self) -> &str
@@ -744,6 +746,7 @@ hub::place::SaysOfOthers::accepted(&self, view: &Self::View, id: &str) -> Result
 hub::place::SaysOfOthers::called(&self) -> String
 hub::place::SaysOfOthers::pins_of(&self, view: &Self::View) -> Result<Vec<Pin>, GraphError>
 hub::place::places<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, until: &Until) -> Option<Places>
+hub::place::says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError>
 hub::together::Answers::answered(&mut self, design: &str, part: Part)
 hub::together::Answers::by_design(self) -> (Value, String)
 hub::together::Answers::merged_search(&self, tracked: Option<&str>) -> Value

@@ -4077,7 +4077,9 @@ Once the mill, or the dam, pins the farm as a part of it, `not_placed` and what 
 
 **What it costs.** Each design is found once for a call, one held at a time, for at most 5 seconds in all
 (`hub::place::PLACES_TIME`), and its pins are read by the index of their type. A call to every design of a hub reads them
-once. A design that is not open is opened; one given up on goes on opening, so the same call again reads it.
+once. A design closed since the program started is not opened for it: what it said as it was closed is kept, and holds
+good until it is opened or its files are written. Any other that is not open is opened; one given up on goes on
+opening, so the same call again reads it.
 
 **How it is held.** One row of `fields` in `crates/tools/tests/shared/added.json` and the row of `loop_status` in the table
 "The additions". The sentences and the worked example by the unit tests of `tools`' `stands_to_others.rs`; what the reply

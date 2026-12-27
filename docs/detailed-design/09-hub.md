@@ -270,9 +270,13 @@ Built on 2026-12-27, in `place.rs`, for `loop_status`' field `stands_to_others`.
 - **What is made of the pins is `hub`'s**: who names a design, which member has no place, and whether what was read could be
   all. `tools` makes the words of the reply, and the id of the answer "it belongs to nothing" is `checks`'
   (`belongs_to_nothing_id`), beside the ids of the findings, since it is accepted as one is.
-- **Read on every call, and not kept.** Measured on flo2.io's own log of 25 to 27 December 2026, a change's spread
-  through a hub of twelve and more, which opens the same designs, took 0.02 to 1.9 seconds, half of them under 1.0. A register
-  kept beside the designs would be right only until one of them is written to.
+- **An open design is read on every call; what a closed one said is kept** (`Finder::said_when_closed`, which `host`
+  answers; [detailed design 13](13-host.md), section 3). First built with nothing kept, on a measure of walks through one
+  hub. On flo2.io a caller may read about 98 designs, and 64 are held open at once: at a design's own address each call
+  closed the designs the next one needed and opened them all again, 3.5 and 5.5 seconds where the call had taken 0.2 to 0.4
+  (its log, 27 December 2026). A register of what open designs say would be right only until one is written to. What a
+  closed one said cannot change while it is closed, and its files show whether another program wrote to it.
+- **The hub itself is always read**, since what a person answered in it is asked too, and that is no pin.
 
 ### A premise another design holds
 
