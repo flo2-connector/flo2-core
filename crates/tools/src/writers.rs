@@ -81,6 +81,47 @@ const DRAWS: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// Which link type each item of `draw_edges` draws that is not a served tool of its own, by the item's name. A link a
+/// call draws beside its own (`part_of_flow`'s to the parts it joins) is not here.
+const ITEMS: &[(&str, &str)] = &[
+    ("allocate", names::link::ALLOCATED_TO),
+    ("answers", names::link::ANSWERS),
+    ("calibrated_against", names::link::CALIBRATED_AGAINST),
+    ("complies_with", names::link::COMPLIES_WITH),
+    ("constrains", names::link::CONSTRAINS),
+    ("consumes", names::link::CONSUMES),
+    ("contain_component", names::link::CONTAINS),
+    ("contains", names::link::CONTAINS),
+    ("decomposes", names::link::DECOMPOSES),
+    ("depends_on", names::link::DEPENDS_ON),
+    ("deploy_to", names::link::DEPLOYED_TO),
+    ("documents", names::link::DOCUMENTS),
+    ("imposes", names::link::IMPOSES),
+    ("invalidates", names::link::INVALIDATES),
+    ("move_component", names::link::CONTAINS),
+    ("operates_in", names::link::OPERATES_IN),
+    ("owned_by", names::link::OWNED_BY),
+    ("part_of_flow", names::link::PART_OF_FLOW),
+    ("performed_in", names::link::PERFORMED_IN),
+    ("pin_at_epoch", names::link::AT_EPOCH),
+    ("precedes", names::link::PRECEDES),
+    ("provides", names::link::PROVIDES),
+    ("release_includes", names::link::INCLUDES),
+    ("require_resource", names::link::REQUIRES_RESOURCE),
+    ("satisfies", names::link::SATISFIES),
+    ("schedule_for", names::link::SCHEDULED_FOR),
+    ("violates_rule", names::link::VIOLATES_RULE),
+];
+
+/// The items of `draw_edges` that draw `link_type` and are not served on their own, sorted.
+pub(crate) fn items_that_draw(link_type: &str) -> Vec<&'static str> {
+    ITEMS
+        .iter()
+        .filter(|(_, draws)| *draws == link_type)
+        .map(|(item, _)| *item)
+        .collect()
+}
+
 /// What `describe_schema` says of a record type no typed tool writes (reflow2's `NO_TYPED_WRITER`).
 pub(crate) const NO_TYPED_WRITER: &str =
     "No typed tool writes this type; `create_node` does, validated against its properties.";
@@ -194,6 +235,24 @@ pub(crate) fn edge_tools(link_type: &str) -> Vec<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_item_not_served_on_its_own_says_which_link_it_draws() {
+        let schema = schema::the_schema();
+        let listed: Vec<&str> = ITEMS.iter().map(|(item, _)| *item).collect();
+        let run: Vec<&str> = kinds::typed_links::draw::RUNS
+            .iter()
+            .copied()
+            .filter(|item| !is_served(item))
+            .collect();
+        assert_eq!(listed, run);
+        for (item, link_type) in ITEMS {
+            assert!(
+                schema.link_type(link_type).is_some(),
+                "{item} draws {link_type}"
+            );
+        }
+    }
 
     #[test]
     fn every_tool_named_is_one_of_the_66_and_every_type_named_is_declared() {

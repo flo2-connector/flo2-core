@@ -560,12 +560,23 @@ fn score_relation(relation: &Relation, weighted: &[(&str, f64)]) -> f64 {
     score / length_norm(relation.prose.len())
 }
 
-/// The call that draws a relation: its served typed tools, and `create_edge` always (reflow2's `draw_with`).
+/// The call that draws a relation: its served typed tools, the items of `draw_edges` that draw it, and `create_edge`
+/// always (reflow2's `draw_with`, which knows no items: there each is a tool of its own).
 fn draw_with(link_type: &str) -> Value {
     let typed = writers::edge_type_writers(link_type);
     let generic = format!("create_edge with edge_type \"{link_type}\"");
     let how = match typed.as_slice() {
-        [] => format!("{generic} (no typed tool draws it)"),
+        [] => match writers::items_that_draw(link_type).as_slice() {
+            [] => format!("{generic} (no typed tool draws it)"),
+            [one] => format!("a `draw_edges` item `{one}`, or {generic}"),
+            [first @ .., last] => {
+                let first: Vec<String> = first.iter().map(|item| format!("`{item}`")).collect();
+                format!(
+                    "a `draw_edges` item {} or `{last}`, or {generic}",
+                    first.join(", ")
+                )
+            }
+        },
         [one] => format!("{one}, or {generic}"),
         many => format!("{} (any one), or {generic}", many.join(", ")),
     };

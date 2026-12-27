@@ -437,8 +437,9 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     (
         "kinds/src/typed_links/link_tools.rs",
         "the item a refusal says to send again, in `draw_edges` (`as_an_item`), and the tool `owners_word` names in \
-         its refusal, which `as_an_item` turns into the item",
-        &[("owned_by", 2)],
+         its refusal, which `as_an_item` turns into the item; and `contains` and `allocate` as items, in the refusal \
+         of a part holding what is not a part",
+        &[("allocate", 1), ("contains", 1), ("owned_by", 2)],
     ),
     (
         "kinds/src/typed_links/spine.rs",
@@ -509,6 +510,40 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
+        "tools/src/writers.rs",
+        "`ITEMS`, the link each `draw_edges` item draws, which `find_tools` gives beside a relation: items to send, not \
+         tools to call",
+        &[
+            ("allocate", 1),
+            ("answers", 1),
+            ("calibrated_against", 1),
+            ("complies_with", 1),
+            ("constrains", 1),
+            ("consumes", 1),
+            ("contain_component", 1),
+            ("contains", 1),
+            ("decomposes", 1),
+            ("depends_on", 1),
+            ("deploy_to", 1),
+            ("documents", 1),
+            ("imposes", 1),
+            ("invalidates", 1),
+            ("move_component", 1),
+            ("operates_in", 1),
+            ("owned_by", 1),
+            ("part_of_flow", 1),
+            ("performed_in", 1),
+            ("pin_at_epoch", 1),
+            ("precedes", 1),
+            ("provides", 1),
+            ("release_includes", 1),
+            ("require_resource", 1),
+            ("satisfies", 1),
+            ("schedule_for", 1),
+            ("violates_rule", 1),
+        ],
+    ),
+    (
         "tools/src/with_no_module.rs",
         "each of the two sentences a write's reply holds for a function no module delivers names `allocate` as a \
          `draw_edges` item: an item to send, not a tool to call",
@@ -573,9 +608,9 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
         &[("add_constraint", 2), ("set_interface_spec", 1)],
     ),
     (
-        "contains",
-        "in `add_component`, the `draw_edges` item that nests one part in another",
-        &[("add_component", 1)],
+        "contain_component",
+        "the `draw_edges` item that nests one part in another: in `add_component`, and in the words of an item's `tool`",
+        &[("add_component", 1), ("draw_edges", 1)],
     ),
     (
         "documents",

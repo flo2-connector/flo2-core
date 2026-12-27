@@ -360,7 +360,7 @@ pub fn consumes(batch: &mut dyn Writer, a: Consumes) -> Result<Linked, Refused> 
     .map(Linked::Link)
 }
 
-/// `contains`' arguments: a Project that CONTAINS a record.
+/// `contains`' arguments: a Project that CONTAINS a record, or a Component that CONTAINS a Component.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(expecting = "struct ContainsReq", deny_unknown_fields)]
 pub struct Contains {
@@ -372,9 +372,36 @@ pub struct Contains {
     pub child_id: String,
 }
 
-/// A Project CONTAINS a record.
+/// A Project CONTAINS a record. A Component in the holder's place holds a Component, by `contain_component`'s own body,
+/// so the part stands in one place whichever name was sent; reflow2 answers that there is no Project of that id.
 pub fn contains(batch: &mut dyn Writer, a: Contains) -> Result<Linked, Refused> {
     let child_type = resolved(&*batch, a.child_type.as_deref(), &a.child_id, "child_type")?;
+    let holder_is_a_part = batch
+        .record(names::record::PROJECT, &a.project_id)?
+        .is_none()
+        && batch
+            .record(names::record::COMPONENT, &a.project_id)?
+            .is_some();
+    if holder_is_a_part {
+        if child_type != names::record::COMPONENT {
+            return Err(Refused::Refusal(format!(
+                "'{holder}' is a Component, and '{child}' is a {child_type}: a `contains` item puts a Component inside a \
+                 Component, or any record under the Project. For what a part does, send an `allocate` item from the \
+                 Capability to the part; for another record a part may hold, use `create_edges` with edge_type \
+                 \"CONTAINS\".",
+                holder = a.project_id,
+                child = a.child_id,
+            )));
+        }
+        return super::spine::contain_component(
+            batch,
+            super::spine::ContainComponent {
+                from_id: a.project_id,
+                to_id: a.child_id,
+            },
+        )
+        .map(Linked::Moved);
+    }
     keeping(
         batch,
         names::link::CONTAINS,

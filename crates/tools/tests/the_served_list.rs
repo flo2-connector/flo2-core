@@ -145,8 +145,8 @@ const REWORDED: &[(&str, &str, &[&str], &str)] = &[
     (
         "add_component",
         "description",
-        &["contain_component", "hierarchy_issues"],
-        SOME_AS_ITEMS,
+        &["hierarchy_issues"],
+        NOT_KEPT,
     ),
     (
         "add_component",
