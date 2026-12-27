@@ -142,6 +142,13 @@ fn walked(
 
 /// What the walk of a hub's other designs asks of an open one.
 impl Walkable for Assembled {
+    fn kept_references(
+        &self,
+        view: &graph::View,
+    ) -> Result<Vec<checks::far::Reference>, graph::GraphError> {
+        super::far::every_reference(view)
+    }
+
     fn walk(
         &self,
         view: &graph::View,

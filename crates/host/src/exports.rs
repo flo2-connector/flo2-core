@@ -409,7 +409,8 @@ impl Finder {
     }
 
     fn pins_here(&self) -> Result<Pins, String> {
-        Pins::of(self.here.id(), &self.here.design().view()).map_err(|e| e.to_string())
+        let pins = self.here.pins().map_err(|e| e.to_string())?;
+        Ok(Pins::of(self.here.id(), pins))
     }
 }
 

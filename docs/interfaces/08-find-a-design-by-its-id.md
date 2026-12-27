@@ -386,7 +386,8 @@ names (`graph_id`), whatever place the pin says it is watched at, and is held on
 out and the records this design's links point to in it are looked for. A pin that names no design's id is read
 nowhere, and both tools say so. `external_dependency` asks while its own batch is open, so it waits at most five
 seconds, half of what another write waits for its turn. `upstream_status` asks for at most 16, one after another,
-under the call's one clock of rule 5. Whatever the finder does not give reads `not_observed`, with the finder's own
+under the call's one clock of rule 5. What this design keeps of others, its pins and its references, the handler in
+`tools` has `kinds` read, and hands to `hub` as it was read (since 2026-12-26; section 8). Whatever the finder does not give reads `not_observed`, with the finder's own
 words, and never as unchanged; a link into it reads as one whose other end is unknown. An error in reading a design
 the finder did give is said the same way, and a call that was stopped ends there.
 
@@ -488,6 +489,10 @@ Decided on 2026-12-05, with [detailed design 9](../detailed-design/09-hub.md):
 - **How a pinned design reaches `exchange`** (choice H4): `hub` hands `exchange` a read view of the pinned design,
   found through the finder, and the fingerprint is worked out from it as from an export; the same view lets
   `upstream_status` check that each reference's far end still exists.
+- **`hub` is handed what it does not reach itself** (2026-12-26). What a design keeps of others comes as `kinds` read it,
+  and the functions that write a pin or a hand-off (`kinds`') and work out a fingerprint (`exchange`'s) are given with
+  the call, by the handler in `tools`. `hub` names no view and no batch, so its rules are tested with nothing real below
+  them. What each tool answers did not change.
 - **What `hub` asks of `views`** (choice H6): nothing. None of reflow2's cross-design code reads a derived result,
   and `views` is taken off `hub`'s "may use" list ([interface 14](14-derived-results.md); the module list).
 - **The rules `hub`'s two writes meet** (choice H1): the registered rules, and not the near-match check, as in
@@ -633,12 +638,14 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what a write names of other designs; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::NamedElsewhere`, `hub::far::NamedElsewhere::in_arguments`, `hub::far::far_ends_of_a_write`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
+| What `hub` is handed for the two (section 8): what a design keeps of others, how a pin is written, and how a fingerprint is worked out | `hub::pins::KeptOfOthers`, `hub::pins::Declares`, `hub::pins::Fingerprints` |
 | `upstream_status`: what it answers, its findings, how each pinned design stands to this one, and what the pass had no room for (section 5) | `hub::pins::upstream_status`, `hub::pins::UpstreamReport`, `hub::pins::UpstreamFinding`, `hub::pins::MemberRelation`, `hub::pins::NotRead` |
 | The pinned designs a search did not look in, where each could be read, and the sentence beside them (rule 9) | `hub::pins::not_searched`, `hub::pins::not_searched_note`, `hub::pins::NotSearched`, `hub::pins::ReadAt` |
 | A write's links into a pinned design that name no record there (section 5) | `hub::pins::links_to_nothing` |
 | `receive_from_design`: what it is given and what it answers (section 5) | `hub::flowdown::receive_from_design`, `hub::flowdown::ReceiveFromDesign`, `hub::flowdown::Received` |
 | `send_to_design`: what it is given and what it answers (section 5) | `hub::flowdown::send_to_design`, `hub::flowdown::SendToDesign`, `hub::flowdown::Sent` |
 | Which handing over it is: a requirement moved, a piece of one, or what a decision makes the receiver do (section 5) | `hub::flowdown::Handoff` |
+| How the units of `kinds` write a hand-off, received and sent, handed in for the two (section 8) | `hub::flowdown::Receives`, `hub::flowdown::Sends`, `hub::flowdown::SentFrom` |
 
 ## 11. How each function is called
 
@@ -660,9 +667,10 @@ hub::clock::Clock::allowing(self, allowed: Duration) -> Self
 hub::clock::Clock::ends(&self) -> Instant
 hub::clock::Clock::spent(&self) -> bool
 hub::clock::Clock::start(arrived: Instant, asked_ms: Option<u64>) -> Self
-hub::far::AnswersForOthers::read_for_another(&self, view: &View, records: &[String]) -> Result<Vec<FarReading>, ChecksError>
-hub::far::AnswersForOthers::references(&self, view: &View) -> Result<Arc<Vec<Reference>>, ChecksError>
-hub::far::AnswersForOthers::view(&self) -> View
+hub::far::AnswersForOthers::read_for_another(&self, view: &Self::View, records: &[String]) -> Result<Vec<FarReading>, ChecksError>
+hub::far::AnswersForOthers::references(&self, view: &Self::View) -> Result<Arc<Vec<Reference>>, ChecksError>
+hub::far::AnswersForOthers::stands_for(&self, view: &Self::View, id: &str) -> Result<Option<(String, String)>, GraphError>
+hub::far::AnswersForOthers::view(&self, stop: StopSignal, beside: Option<Beside>) -> Self::View
 hub::far::NamedElsewhere::in_arguments(args: &Map<String, Value>) -> Self
 hub::far::far_ends_of_a_call<D>(finder: &dyn Finder<D>) -> FarEnds<'_, D>
 hub::far::far_ends_of_a_write<D>(finder: &dyn Finder<D>, named: NamedElsewhere) -> FarEnds<'_, D>
@@ -681,18 +689,18 @@ hub::finder::Held::follow_the_record(&self) -> Result<(), String>
 hub::finder::NotFound::words(&self) -> &str
 hub::finder::Unread::state(&self) -> &'static str
 hub::finder::Unread::words(&self, path: &str) -> String
-hub::flowdown::receive_from_design(batch: &mut Batch, this_design: &str, args: ReceiveFromDesign) -> Result<Received, Refused>
-hub::flowdown::send_to_design(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<Sent, Refused>
+hub::flowdown::receive_from_design<B>(batch: &mut B, this_design: &str, receive: Receives<B>, args: ReceiveFromDesign) -> Result<Received, Refused>
+hub::flowdown::send_to_design<B>(batch: &mut B, this_design: &str, units: &SentFrom<B>, args: SendToDesign) -> Result<Sent, Refused>
 hub::pins::Pinned::not_searched(&self, state: &'static str, why: String) -> NotSearched
 hub::pins::Pinned::readable(&self, exports: &dyn Exports) -> Result<&str, NotFound>
 hub::pins::Pins::as_members(&self) -> Members
 hub::pins::Pins::named(&self, id: &str) -> Option<&Pinned>
-hub::pins::Pins::of<R: Reader + ?Sized>(here: String, reader: &R) -> Result<Self, GraphError>
-hub::pins::external_dependency(batch: &mut Batch, others: &dyn Finder<View>, args: ExternalDependency) -> Result<Declaration, Refused>
-hub::pins::links_to_nothing<'a, R: Reader + ?Sized>(reader: &R, exports: &dyn Exports, argument: impl Fn(&str) -> Option<&'a serde_json::Value>) -> Result<Option<String>, GraphError>
-hub::pins::not_searched<R: Reader + ?Sized>(reader: &R, is_there: impl Fn(&str) -> Option<bool>) -> Result<Vec<NotSearched>, GraphError>
+hub::pins::Pins::of(here: String, pins: Vec<Pin>) -> Self
+hub::pins::external_dependency<D: Reader, B>(batch: &mut B, pins: Vec<Pin>, others: &dyn Finder<D>, fingerprint: Fingerprints<D>, declare: Declares<B>, args: ExternalDependency) -> Result<Declaration, Refused>
+hub::pins::links_to_nothing<'a>(pins: impl FnOnce() -> Result<Vec<Pin>, GraphError>, exports: &dyn Exports, argument: impl Fn(&str) -> Option<&'a serde_json::Value>) -> Result<Option<String>, GraphError>
+hub::pins::not_searched(pins: Vec<Pin>, is_there: impl Fn(&str) -> Option<bool>) -> Vec<NotSearched>
 hub::pins::not_searched_note(count: usize, through_a_hub: bool) -> String
-hub::pins::upstream_status(view: &View, others: &dyn Finder<View>, arrived: Instant) -> Result<UpstreamReport, GraphError>
+hub::pins::upstream_status<D: Reader>(kept: KeptOfOthers, others: &dyn Finder<D>, fingerprint: Fingerprints<D>, arrived: Instant) -> Result<UpstreamReport, GraphError>
 hub::together::Answers::answered(&mut self, design: &str, part: Part)
 hub::together::Answers::by_design(self) -> (Value, String)
 hub::together::Answers::merged_search(&self, tracked: Option<&str>) -> Value
@@ -702,12 +710,13 @@ hub::together::Answers::over_pins(&self, pins: &Pins, searched: &[&Pinned], unse
 hub::together::Answers::search_sentence(&self, reply: &Value) -> String
 hub::together::Its::mark(&mut self, reply: &mut Value)
 hub::together::Its::mark_words(&mut self, words: &str) -> String
-hub::together::Its::new(member: &'a str, view: &'a View, passed: &'a BTreeSet<String>) -> Self
+hub::together::Its::new(member: &'a str, view: &'a dyn Reader, passed: &'a BTreeSet<String>) -> Self
 hub::together::held_to(note: &str, size: usize, asked: usize) -> String
 hub::together::ran_on(member: &str) -> String
 hub::together::read_from_its_export(design: &str, path: &str) -> String
 hub::walk::Carried::starting(from: Reached) -> Self
-hub::walk::Walkable::walk(&self, view: &View, seeds: &[String], max_depth: usize) -> Result<Reached, ChecksError>
+hub::walk::Walkable::kept_references(&self, view: &Self::View) -> Result<Vec<Reference>, GraphError>
+hub::walk::Walkable::walk(&self, view: &Self::View, seeds: &[String], max_depth: usize) -> Result<Reached, ChecksError>
 hub::walk::carry_on<D: Walkable>(walks: &mut Walks<'_, D>, far: &mut FarEnds<'_, D>, start: &mut Carried)
 hub::walk::walks_of_a_call<D>(finder: &dyn Finder<D>, clock: Clock, stop: StopSignal) -> Option<Walks<'_, D>>
 ```

@@ -1564,7 +1564,10 @@ words, and its reply offers `claim_region` as its next call, as reflow2's does.
 
 On 2026-12-22, in step 2 of build 8, `external_dependency` and `upstream_status` were served (`on_hub.rs`), the 73rd
 and 74th tools and the last of the list, one writing and one reading, each handed the finder. Their work is `hub`'s
-(`pins.rs`; detailed design 9, section 3), and the pin is written by `kinds` (`common/pin.rs`). The handler of
+(`pins.rs`; detailed design 9, section 3), and the pin is written by `kinds` (`common/pin.rs`). Since 2026-12-26 the
+handlers of the four tools of `hub` hand it what it works with: what `kinds` reads of this design's pins and references,
+and the functions of `kinds` and `exchange` that write and that work out a fingerprint (detailed design 9, section 1).
+The handler of
 `external_dependency` refuses a path where no file is served, in reflow2's words, before anything is looked at. With
 them `search_design` names, on every search, the pinned designs it did not look in: `hub` answers which, and the
 handler tells it whether an export file a pin names is there, where a tool may open a file. On every captured call

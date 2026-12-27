@@ -101,8 +101,8 @@ pub(crate) fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
     let is_there = |path: &str| {
         (given.files != Files::NotServed).then(|| crate::on_exchange::on_disk(given, path).exists())
     };
-    let pinned = match hub::pins::not_searched(view, is_there) {
-        Ok(pinned) => pinned,
+    let pinned = match kinds::common::pin::pins(view) {
+        Ok(pins) => hub::pins::not_searched(pins, is_there),
         Err(e) => return Answer::Failure(e.to_string()),
     };
     if tracked {

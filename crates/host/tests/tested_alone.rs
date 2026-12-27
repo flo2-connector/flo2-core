@@ -311,6 +311,30 @@ const ALONE: &[Alone] = &[
             "reconcile::WhatTheKindsSay::one_form",
         ],
     },
+    // On the stand-in reader for a view, and stand-ins of its own tests for the rest: the finder `host` answers, the open
+    // designs `tools` puts together, the export files, and the functions of `kinds` and `exchange` that `tools` hands in.
+    // `crates/tools/tests/reflow2_pins.rs` and `crates/host/tests/reflow2_hub.rs` with the files beside it hold the same
+    // rules to reflow2's answers over real designs.
+    Alone {
+        module: "hub",
+        joins: &[],
+        through_a_join: &[],
+        tests: &[
+            "tests/alone/main.rs",
+            "tests/alone/handed_over.rs",
+            "tests/alone/pins.rs",
+            "tests/alone/replies.rs",
+            "tests/alone/rests_on.rs",
+            "tests/alone/stand_ins.rs",
+            "tests/alone/walks.rs",
+            "src/aim.rs",
+            "src/clock.rs",
+            "src/far.rs",
+            "src/finder.rs",
+            "src/together.rs",
+        ],
+        not_asked: &[],
+    },
 ];
 
 /// A module that is not tested alone yet: the modules below whose real code it needs, and why.
@@ -322,15 +346,9 @@ struct NotYet {
 
 /// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
 /// written so that it is tested alone from its first change.
-const ALLOWED_NOT_YET: usize = 4;
+const ALLOWED_NOT_YET: usize = 3;
 
 const NOT_YET: &[NotYet] = &[
-    NotYet {
-        module: "hub",
-        needs: &["checks", "exchange", "graph", "kinds"],
-        why: "it reads members through real views, writes through a real batch, and calls `kinds`, `checks` and \
-              `exchange` directly",
-    },
     NotYet {
         module: "tools",
         needs: &[
@@ -490,6 +508,18 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::definitions::ThreadRow",
             "kinds::common::definitions::ThreadSource",
             "kinds::common::pin::Pin",
+            // What `hub` is handed of other designs, and what it answers with: a call's arguments, a pin or a reference as it
+            // was read, what a write did, and a refusal's words.
+            "kinds::Refused",
+            "kinds::common::design_reference::Reference",
+            "kinds::common::keep_prior::Revision",
+            "kinds::common::pin::Declared",
+            "kinds::common::pin::WatchedAt",
+            "kinds::requirement::handoff::Handoff",
+            "kinds::requirement::handoff::ReceiveFromDesign",
+            "kinds::requirement::handoff::Received",
+            "kinds::requirement::handoff::SendToDesign",
+            "kinds::requirement::handoff::Sent",
             "kinds::epoch::close::Unfinished",
             "kinds::epoch::plan::NeedsOrder",
             "kinds::typed_links::schedule::Plan",
@@ -501,10 +531,13 @@ const PLAIN: &[(&str, &[&str])] = &[
             // Rules of their arguments alone: words, a status, or records and links the caller has read. None is handed a
             // reader, so none can read a design.
             "kinds::artifact::is_built_status",
+            "kinds::common::design_reference::reference_id",
             "kinds::common::keep_prior::keeps_earlier_content",
             "kinds::common::keep_prior::oldest_first",
             "kinds::common::owners_word::authored_roles",
             "kinds::common::owners_word::role_via",
+            "kinds::common::pin::may_declare",
+            "kinds::common::pin::stated",
             "kinds::common::prose::name_leads_with_open",
             "kinds::epoch::is_closed_status",
             "kinds::epoch::plan::order_of_needs",
@@ -518,6 +551,33 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::verification::hypothesis_test::CriteriaLock",
             "kinds::verification::hypothesis_test::HypothesisTest",
             "kinds::verification::hypothesis_test::LockedField",
+        ],
+    ),
+    (
+        "checks",
+        &[
+            // Values: why a check did not answer; a reference to another design's record and what was read of it there; and
+            // what a change reaches, which a test writes out itself.
+            "checks::ChecksError",
+            "checks::far::FarReading",
+            "checks::far::FarReadings",
+            "checks::far::Reference",
+            "checks::reports::increment::Open",
+            "checks::reports::propagate::BlastRadius",
+            "checks::reports::propagate::Hop",
+            "checks::reports::propagate::ImpactDirection",
+            "checks::reports::propagate::ImpactedNode",
+            "checks::reports::propagate::IncrementsReached",
+            // Of its argument alone: the same readings again, to be put beside another design.
+            "checks::far::beside_another_design",
+        ],
+    ),
+    (
+        "exchange",
+        &[
+            // Values: a design's fingerprint as it was worked out, and why it was not.
+            "exchange::ExchangeError",
+            "exchange::Fingerprint",
         ],
     ),
 ];

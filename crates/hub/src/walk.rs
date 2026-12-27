@@ -23,9 +23,9 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use checks::ChecksError;
+use checks::far::Reference;
 use checks::reports::propagate::{BlastRadius, IncrementsReached};
-use graph::{Beside, StopSignal, View};
-use kinds::common::design_reference::kept_references;
+use graph::{GraphError, StopSignal};
 use serde_json::{Value, json};
 
 use crate::clock::Clock;
@@ -35,9 +35,16 @@ use crate::together::Its;
 
 /// What a walk asks of an open design.
 pub trait Walkable: AnswersForOthers {
+    /// Every reference it keeps to a record of another design, in order of id.
+    fn kept_references(&self, view: &Self::View) -> Result<Vec<Reference>, GraphError>;
+
     /// What a change to `seeds` reaches in it, to `max_depth` links, read through `view`.
-    fn walk(&self, view: &View, seeds: &[String], max_depth: usize)
-    -> Result<Reached, ChecksError>;
+    fn walk(
+        &self,
+        view: &Self::View,
+        seeds: &[String],
+        max_depth: usize,
+    ) -> Result<Reached, ChecksError>;
 }
 
 /// A walk of one design.
@@ -90,14 +97,6 @@ pub struct Entry {
     /// The open increments the walk there reached, each id marked; `None` when that design holds none, and when it was
     /// not read.
     pub increments: Option<IncrementsReached>,
-}
-
-/// A reference a design keeps: its id there, and the design and the record it stands for.
-#[derive(Debug, Clone)]
-struct Reference {
-    id: String,
-    design: String,
-    record: String,
 }
 
 /// What is known of a design that may be entered.
@@ -235,16 +234,9 @@ impl<D: Walkable> Walks<'_, D> {
         let (known, held) = match self.found(design) {
             Err(why) => (why, None),
             Ok(held) => {
-                let view = held.design().view().with_stop(self.stop.clone());
-                match kept_references(&view) {
-                    Ok(kept) => {
-                        let kept = kept.into_iter().map(|(id, design, record)| Reference {
-                            id,
-                            design,
-                            record,
-                        });
-                        (Known::Keeps(kept.collect()), Some(held))
-                    }
+                let view = held.design().view(self.stop.clone(), None);
+                match held.design().kept_references(&view) {
+                    Ok(kept) => (Known::Keeps(kept), Some(held)),
                     Err(e) => (self.failed(&e), None),
                 }
             }
@@ -295,10 +287,8 @@ impl<D: Walkable> Walks<'_, D> {
         let held = far
             .for_one_within(design, held, Some(from), &until)
             .map_err(|why| self.instead(design, why))?;
-        let view = reads_with(
-            held.design().view().with_stop(until.stop),
-            far.known_within(design, Some(from)),
-        );
+        let beside = far.known_within(design, Some(from));
+        let view = held.design().view(until.stop, beside);
         let there = held
             .design()
             .walk(&view, into, max_depth)
@@ -335,14 +325,6 @@ impl<D: Walkable> Walks<'_, D> {
             );
         }
         across.not_reached.push(named);
-    }
-}
-
-/// The view, with what was read of other designs beside it where anything was.
-fn reads_with(view: View, beside: Option<Beside>) -> View {
-    match beside {
-        Some(beside) => view.with_beside(beside),
-        None => view,
     }
 }
 
