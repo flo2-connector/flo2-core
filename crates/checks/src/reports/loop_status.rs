@@ -40,7 +40,9 @@ pub(crate) mod repair;
 
 pub use lens::{ReaderLens, lens_field, lens_line, reader_lens};
 pub use open_increments::{OPEN_INCREMENTS_LISTED, OpenIncrements, open_increments};
-pub use recency::{InvalidatedCheck, VerificationRecency, digest, invalidated_verifications, needing_attention};
+pub use recency::{
+    InvalidatedCheck, VerificationRecency, digest, invalidated_verifications, needing_attention,
+};
 
 use schema::names;
 use std::collections::{BTreeSet, HashSet};
