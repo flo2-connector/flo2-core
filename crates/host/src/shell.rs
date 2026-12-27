@@ -15,12 +15,12 @@
 use std::io::Read as _;
 use std::path::Path;
 
-use callpath::Program;
 use callpath::session::Counts;
 use rmcp::ErrorData;
 use rmcp::model::CallToolResult;
 use serde_json::{Map, Value};
 
+use crate::below::Below;
 use crate::holder::OneCall;
 use crate::local::{Asking, Making, OwnDesign, call};
 
@@ -103,8 +103,8 @@ pub struct Design<'a> {
 
 /// One call from the shell, through the holder when one holds the design, and on the design opened here otherwise,
 /// which is closed again before the answer is handed back: `Err` is refused before the tool ran.
-fn one_call(
-    program: &Program,
+fn one_call<B: Below>(
+    below: &B,
     design: Design<'_>,
     tool: &str,
     args: Map<String, Value>,
@@ -113,8 +113,12 @@ fn one_call(
         OneCall::Answered(answer) => Ok(answer),
         OneCall::Refused(words) => Err(words),
         OneCall::NoHolder => {
-            let own =
-                OwnDesign::at_start(design.place.to_path_buf(), design.making, design.read_only)?;
+            let own = OwnDesign::at_start(
+                below.clone(),
+                design.place.to_path_buf(),
+                design.making,
+                design.read_only,
+            )?;
             let connection = crate::session::own_machine(design.read_only, true);
             let facts = crate::session::facts_on_own_machine(None);
             let counts = Counts::default();
@@ -124,7 +128,7 @@ fn one_call(
                 facts: &facts,
                 counts: &counts,
             };
-            let answer = call(program, &own, tool, Some(args), &asking);
+            let answer = call(&own, tool, Some(args), &asking);
             own.close()?;
             Ok(answer)
         }
@@ -133,20 +137,20 @@ fn one_call(
 
 /// One call from the shell: printed, and how it ended. The design is made by a write, never by a read
 /// (detailed design 13, choice R2).
-pub fn run(program: &Program, design: Design<'_>, tool: &str, args: Option<&str>) -> Ending {
+pub fn run<B: Below>(below: &B, design: Design<'_>, tool: &str, args: Option<&str>) -> Ending {
     let args = match read_arguments(args) {
         Ok(args) => args,
         Err(words) => return refused(&words),
     };
-    if program.writes(tool).is_none() {
+    if below.writes(tool).is_none() {
         // reflow2's shell words for a tool it does not serve, with the served tools named.
         return refused(&format!(
             "{} --call takes a served tool name;{}",
-            program.not_served(tool),
-            program.where_to_look().trim_start_matches('.')
+            below.not_served(tool),
+            below.where_to_look().trim_start_matches('.')
         ));
     }
-    match one_call(program, design, tool, args) {
+    match one_call(below, design, tool, args) {
         Err(words) => refused(&words),
         Ok(Ok(result)) => {
             let ending = if result.is_error == Some(true) {
@@ -167,7 +171,7 @@ pub fn run(program: &Program, design: Design<'_>, tool: &str, args: Option<&str>
 /// `--import FILE` (or `-`, the input): the `import_graph` tool through `callpath`, with the path, or with the
 /// document read from the input; what it did said on the error stream in reflow2's lines, with this program's
 /// name. Nothing is printed on the output.
-pub fn import(program: &Program, design: Design<'_>, source: &str, accept_newer: bool) -> Ending {
+pub fn import<B: Below>(below: &B, design: Design<'_>, source: &str, accept_newer: bool) -> Ending {
     let mut args = Map::new();
     if source == "-" {
         let mut raw = String::new();
@@ -197,7 +201,7 @@ pub fn import(program: &Program, design: Design<'_>, source: &str, accept_newer:
     if accept_newer {
         args.insert("accept_newer".into(), Value::Bool(true));
     }
-    match one_call(program, design, "import_graph", args) {
+    match one_call(below, design, "import_graph", args) {
         Err(words) => refused(&words),
         Ok(Ok(result)) => match serde_json::to_value(&result) {
             Ok(value) if result.is_error != Some(true) => {

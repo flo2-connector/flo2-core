@@ -25,6 +25,7 @@ use bytes::Bytes;
 use http::{HeaderValue, Method, Response, StatusCode};
 use http_body_util::{BodyExt as _, Full, combinators::BoxBody};
 
+use crate::below::Below;
 use crate::designs::Designs;
 
 /// The readiness address: 200 while the designs are served.
@@ -61,13 +62,17 @@ pub struct Limits {
 
 /// The answer to a probe at `path`, which [`is_a_probe`] said is one. `calls` is the requests given room now, how many
 /// may be, and how many wait for it.
-pub async fn answer(path: &str, designs: &Designs, calls: (usize, usize, usize)) -> Answer {
+pub async fn answer<B: Below>(
+    path: &str,
+    designs: &Designs<B>,
+    calls: (usize, usize, usize),
+) -> Answer {
     if path == LIVE_PATH {
         return plain(StatusCode::OK, "alive\n".to_string());
     }
     let (open, limit) = crate::files::headroom();
     let (views, oldest) = designs.views().await;
-    let memory = store::memory_in_use();
+    let memory = designs.below().memory_in_use();
     let limits = Limits {
         designs: designs.places().await,
         calls: (calls.0, calls.1),

@@ -28,12 +28,16 @@
 //! and answer that trait with the real modules in one file, which the table names ([`Alone::joining_file`]). That file may
 //! name anything real, and is held to this: each function in it is one ask handed on, a body of one expression that
 //! chooses nothing, repeats nothing and fails nothing of itself; no other file of the module names what the file makes or
-//! hands on, but `lib.rs`, which offers it, and the default of a type parameter; and no test alone names any of it. So
+//! hands on, but the crate's root (`lib.rs`, which offers it, or `main.rs`, where the program starts on it), and the default
+//! of a type parameter; and no test alone names any of it. So
 //! what a test on stand-ins does not run is a list of asks, and nothing that could be wrong in a way it would not show.
 //!
 //! **Not yet** ([`NOT_YET`]) names the modules below whose real code the module needs, and why. The test fails when
 //! the module needs one more or one fewer, and when it needs none: then it is taken off the list, and its tests are
 //! named in the other table. The list holds [`ALLOWED_NOT_YET`] modules and that number only goes down.
+//!
+//! **A program.** `host` is a program and offers no module anything, so no interface document lists its functions. Its own
+//! are the ones its files make public, by file and name, and its tests alone are held to asking those.
 //!
 //! What this file cannot see: a method called on a value whose type is never named, and what a plain type's own
 //! method does, but for the ones that read a design, which are listed by name ([`READS_A_DESIGN`]) and are real. A
@@ -394,6 +398,50 @@ const ALONE: &[Alone] = &[
             "callpath::below::Below::with_no_module",
         ],
     },
+    // On a stand-in for the trait that holds what the program asks of the modules below: a store that is a folder with one
+    // file, a design that is what the file holds, and a call path with six tools. `src/as_it_runs.rs` answers that trait with
+    // the real ones. The tests beside each file that need the real store, and the ones in `tests/`, run the same ways on it.
+    Alone {
+        module: "host",
+        joins: &[],
+        through_a_join: &[],
+        joining_file: Some("src/as_it_runs.rs"),
+        tests: &[
+            "src/alone/copies.rs",
+            "src/alone/door.rs",
+            "src/alone/exports.rs",
+            "src/alone/finder.rs",
+            "src/alone/many_designs.rs",
+            "src/alone/mod.rs",
+            "src/alone/own_machine.rs",
+            "src/alone/sessions.rs",
+            "src/alone/shell.rs",
+            "src/alone/stand_in.rs",
+            "src/backup.rs",
+            "src/command.rs",
+            "src/door.rs",
+            "src/files.rs",
+            "src/folder.rs",
+            "src/making.rs",
+            "src/probes.rs",
+            "src/roots.rs",
+            "src/session.rs",
+            "src/shell.rs",
+            "src/stopping.rs",
+            "src/threads.rs",
+        ],
+        // These act on the process itself: its signals, its input and output, its environment. The tests in `tests/` that
+        // start the program hold them.
+        not_asked: &[
+            "host::local::pass",
+            "host::local::session_through_the_holder",
+            "host::roots::plugin_folder",
+            "host::roots::session",
+            "host::stopping::next",
+            "host::stopping::second_ends_at_once",
+            "host::stopping::signal",
+        ],
+    },
 ];
 
 /// A module that is not tested alone yet: the modules below whose real code it needs, and why.
@@ -405,32 +453,24 @@ struct NotYet {
 
 /// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
 /// written so that it is tested alone from its first change.
-const ALLOWED_NOT_YET: usize = 2;
+const ALLOWED_NOT_YET: usize = 1;
 
-const NOT_YET: &[NotYet] = &[
-    NotYet {
-        module: "tools",
-        needs: &[
-            "checks",
-            "exchange",
-            "graph",
-            "hub",
-            "kinds",
-            "reconcile",
-            "search",
-            "skills",
-            "store",
-            "views",
-        ],
-        why: "a handler is given a real view or batch and calls the module that does its work directly",
-    },
-    NotYet {
-        module: "host",
-        needs: &["callpath", "hub", "store"],
-        why: "it opens the real store and has a real design put together, and every call goes through the real \
-              steps around it",
-    },
-];
+const NOT_YET: &[NotYet] = &[NotYet {
+    module: "tools",
+    needs: &[
+        "checks",
+        "exchange",
+        "graph",
+        "hub",
+        "kinds",
+        "reconcile",
+        "search",
+        "skills",
+        "store",
+        "views",
+    ],
+    why: "a handler is given a real view or batch and calls the module that does its work directly",
+}];
 
 /// The names of each module that are plain, beside its constants. A name stands for what is below it too
 /// (`graph::Value` for `graph::Value::as_str`). What is not here is real.
@@ -447,7 +487,9 @@ const PLAIN: &[(&str, &[&str])] = &[
             "store::Batch",
             "store::CommitNumber",
             "store::Direction",
+            "store::Found",
             "store::KeyRange",
+            "store::MemoryUse",
             "store::KeySpace",
             "store::OpenMode",
             "store::Place",
@@ -655,6 +697,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::finder::Alone",
             "hub::finder::Exported",
             "hub::finder::Members",
+            "hub::finder::NotALayout",
             "hub::finder::NotFound",
             "hub::finder::Unread",
             "hub::pins::NotSearched",
@@ -678,6 +721,24 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::together::held_to",
             "hub::together::ran_on",
             "hub::together::read_from_its_export",
+        ],
+    ),
+    (
+        "callpath",
+        &[
+            // Values: a session's facts and what a call brings, where a call stands before it needs a design, and the
+            // reply that is a refusal's words.
+            "callpath::Stage",
+            "callpath::reply::refused_before_running",
+            "callpath::session::Allows",
+            "callpath::session::CallFacts",
+            "callpath::session::Connection",
+            "callpath::session::Counts",
+            "callpath::session::Established",
+            "callpath::session::Increments",
+            "callpath::session::Named",
+            "callpath::session::Stop",
+            "callpath::session::WayOfRunning",
         ],
     ),
     (
@@ -934,14 +995,26 @@ impl Reader<'_> {
             }
             if !attributes.is_empty() {
                 let is = |a: &str| attributes.iter().any(|held| held == a);
-                let test = is("test");
-                let only_tests = test || is("cfg(test)") || is("cfg(feature=\"stand-in\")");
-                let on_the_disk = is("cfg(feature=\"rocksdb\")");
+                let test = is("test")
+                    || attributes
+                        .iter()
+                        .any(|held| held.starts_with("tokio::test"));
+                let tests_on_the_disk = attributes.iter().any(|held| {
+                    held.starts_with("cfg(all(test,") && held.contains("feature=\"rocksdb\"")
+                });
+                let only_tests =
+                    test || tests_on_the_disk || is("cfg(test)") || is("cfg(feature=\"stand-in\")");
+                let on_the_disk = tests_on_the_disk || is("cfg(feature=\"rocksdb\")");
                 attributes.clear();
                 if test {
                     self.found.tests += 1;
                 }
-                if on_the_disk && self.part == Part::Whole {
+                // What tests run on the real store alone is no test alone, wherever it stands.
+                if on_the_disk
+                    && (self.part == Part::Whole
+                        || for_tests
+                        || self.part == Part::Tests && tests_on_the_disk)
+                {
                     at = end_of_item(&trees, at);
                     continue;
                 }
@@ -1160,6 +1233,7 @@ fn source_of(held: &Crate, joining: Option<&str>) -> Source {
         let read = read_text(text, &held.below, Part::Program);
         let below = match place
             .strip_suffix("/lib.rs")
+            .or(place.strip_suffix("/main.rs"))
             .or(place.strip_suffix("/mod.rs"))
         {
             Some(folder) => folder.to_string(),
@@ -1364,7 +1438,8 @@ fn wrongly_joined(entry: &Alone, held: &Crate, only_for_tests: &BTreeSet<String>
     let roots: BTreeSet<String> = ["crate", "self", "super"].map(str::to_string).into();
     for (file, text) in &held.files {
         let of_the_source = file.starts_with("src/") && !only_for_tests.contains(file);
-        if !of_the_source || file == place || file == "src/lib.rs" {
+        let the_root = file == "src/lib.rs" || file == "src/main.rs";
+        if !of_the_source || file == place || the_root {
             continue;
         }
         let tokens = without_defaults(text.parse().expect("the source reads as Rust tokens"));
@@ -1378,7 +1453,7 @@ fn wrongly_joined(entry: &Alone, held: &Crate, only_for_tests: &BTreeSet<String>
                 .unwrap_or("");
             if named == stem || made.names.contains(named) {
                 wrong.push(format!(
-                    "crates/{module}/{file} names `{name}`, which {place} makes or hands on: only `lib.rs` offers that, \
+                    "crates/{module}/{file} names `{name}`, which {place} makes or hands on: only the crate's root names that, \
                      and what a step needs of it is asked through the module's own trait"
                 ));
             }
@@ -1391,7 +1466,11 @@ fn wrongly_joined(entry: &Alone, held: &Crate, only_for_tests: &BTreeSet<String>
         };
         let whole = !file.starts_with("src/") || only_for_tests.contains(*file);
         let part = if whole { Part::Whole } else { Part::Tests };
-        let below = if whole { &itself } else { &roots };
+        let below = if file.starts_with("src/") {
+            &roots
+        } else {
+            &itself
+        };
         let read = read_text(text, below, part);
         let mut names: Vec<String> = Vec::new();
         for name in read.uses.keys() {
@@ -1748,6 +1827,56 @@ fn offered() -> BTreeMap<String, BTreeSet<String>> {
     out
 }
 
+/// The public functions of a program's own files, `host::designs::hold` for `hold` in `src/designs.rs`: outside its tests,
+/// and outside its joining file, whose functions no test alone may ask.
+fn own_functions(module: &str, files: &BTreeMap<String, String>) -> BTreeSet<String> {
+    fn of(items: &[syn::Item], out: &mut Vec<String>) {
+        let for_tests = |attributes: &[syn::Attribute]| {
+            attributes.iter().any(|a| {
+                let text = written(a).to_string();
+                a.path().is_ident("cfg") && text.contains("test")
+            })
+        };
+        let public = |vis: &syn::Visibility| !matches!(vis, syn::Visibility::Inherited);
+        for item in items {
+            match item {
+                syn::Item::Fn(f) if public(&f.vis) && !for_tests(&f.attrs) => {
+                    out.push(f.sig.ident.to_string());
+                }
+                syn::Item::Impl(block) if !for_tests(&block.attrs) => {
+                    for one in &block.items {
+                        if let syn::ImplItem::Fn(f) = one
+                            && public(&f.vis)
+                            && !for_tests(&f.attrs)
+                        {
+                            out.push(f.sig.ident.to_string());
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut found = BTreeSet::new();
+    for (place, text) in files {
+        let stem = place
+            .strip_prefix("src/")
+            .and_then(|p| p.strip_suffix(".rs"));
+        let Some(stem) = stem.filter(|stem| !stem.contains('/') && *stem != "as_it_runs") else {
+            continue;
+        };
+        let mut names = Vec::new();
+        of(
+            &syn::parse_file(text)
+                .expect("the source reads as Rust")
+                .items,
+            &mut names,
+        );
+        found.extend(names.iter().map(|name| format!("{module}::{stem}::{name}")));
+    }
+    found
+}
+
 fn every_crate(modules: &[String]) -> BTreeMap<String, Crate> {
     let mut offers = offered();
     let mut out = BTreeMap::new();
@@ -1761,11 +1890,14 @@ fn every_crate(modules: &[String]) -> BTreeMap<String, Crate> {
         let mut files = BTreeMap::new();
         rust_files(&root, &root.join("src"), &mut files);
         rust_files(&root, &root.join("tests"), &mut files);
+        let offers = offers
+            .remove(module)
+            .unwrap_or_else(|| own_functions(module, &files));
         let held = Crate {
             files,
             below,
             below_in_tests,
-            offers: offers.remove(module).unwrap_or_default(),
+            offers,
         };
         out.insert(module.clone(), held);
     }
@@ -2154,7 +2286,7 @@ fn what_a_joining_file_makes_is_named_by_no_other_file_and_no_test_alone() {
     ] {
         says(
             &joined_by(HANDS_ON, other, ON_A_STAND_IN),
-            "only `lib.rs` offers that",
+            "only the crate's root names that",
         );
     }
     for used in [
@@ -2195,5 +2327,64 @@ fn a_module_with_no_test_files_named_must_use_no_module() {
     says(
         &judged,
         "for a module that uses none, and its manifest names `graph`",
+    );
+}
+
+#[test]
+fn a_programs_own_public_functions_are_what_its_tests_are_held_to() {
+    let own = "pub fn ask() {} fn quiet() {} pub struct S; impl S { pub fn on(&self) {} fn off(&self) {} \
+               #[cfg(test)] pub fn for_a_test(&self) {} } #[cfg(test)] mod tests { pub fn t() {} }";
+    let files = [
+        ("src/one.rs", own),
+        ("src/as_it_runs.rs", "pub fn new() {}"),
+        ("src/alone/mod.rs", "pub fn made() {}"),
+        ("tests/one.rs", "pub fn helps() {}"),
+    ];
+    let held = files.map(|(place, text)| (place.to_string(), text.to_string()));
+    let found = own_functions("views", &BTreeMap::from(held));
+    assert_eq!(joined(&found), "`views::one::ask`, `views::one::on`");
+}
+
+#[test]
+fn a_program_starts_on_its_joining_file_and_its_tests_alone_may_not() {
+    let main = "#[cfg(test)] mod alone; mod as_it_runs; use as_it_runs::AsItRuns; pub trait Below { fn all(&self); }
+                fn main() { ask(&AsItRuns::open()); } pub fn ask(of: &dyn Below) { of.all() }";
+    let judged = |test: &str| {
+        let files = [
+            ("src/main.rs", main),
+            ("src/as_it_runs.rs", HANDS_ON),
+            ("src/alone/mod.rs", test),
+        ];
+        let entry = Alone {
+            joining_file: Some("src/as_it_runs.rs"),
+            tests: &["src/alone/mod.rs"],
+            ..views_is_alone()
+        };
+        let held = made_up(&files, &["graph"], &["views::ask"]);
+        let crates = BTreeMap::from([("views".to_string(), held)]);
+        judge(&views_alone(), &crates, &[entry], &[], 0)
+    };
+    let alone = "use graph::stand_in::StandInReader; #[test] fn t() { crate::ask(&Mine(StandInReader::new())); }";
+    assert_eq!(judged(alone), Vec::<String>::new());
+    let real = alone.replace("&Mine(StandInReader::new())", "&crate::AsItRuns::open()");
+    says(&judged(&real), "answers with the real modules below");
+}
+
+#[test]
+fn tests_in_the_source_that_need_the_real_store_are_neither_the_program_nor_tests_alone() {
+    let on_the_disk = "use graph::Reader; pub fn ask(of: &dyn Reader) {}
+        #[cfg(all(test, feature = \"rocksdb\"))] mod on_the_disk { fn f() { graph::Design::open(); } }
+        #[cfg(test)] mod tests { use graph::stand_in::StandInReader;
+            #[tokio::test(flavor = \"multi_thread\")] async fn t() { super::ask(&StandInReader::new()); }
+            #[cfg(feature = \"rocksdb\")] #[test] fn on_disk() { graph::Design::open(); } }";
+    let entry = Alone {
+        tests: &["src/lib.rs"],
+        ..views_is_alone()
+    };
+    let held = made_up(&[("src/lib.rs", on_the_disk)], &["graph"], &["views::ask"]);
+    let crates = BTreeMap::from([("views".to_string(), held)]);
+    assert_eq!(
+        judge(&views_alone(), &crates, &[entry], &[], 0),
+        Vec::<String>::new()
     );
 }

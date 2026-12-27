@@ -19,8 +19,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use callpath::session::Stop;
-use callpath::{Export, ExportFiles};
 use hub::finder::{NotALayout, Unread};
+
+use crate::below::Below;
 
 /// The file that names the design a folder holds.
 const STAMP: &str = "design.json";
@@ -297,16 +298,22 @@ impl Seen {
     }
 
     /// The document at `at`, of which at most `most` bytes are read, and nothing more once the call is stopped.
-    pub fn read(&self, at: &Path, most: u64, stop: &Stop) -> Result<Export, Unread> {
+    pub fn read<B: Below>(
+        &self,
+        below: &B,
+        at: &Path,
+        most: u64,
+        stop: &Stop,
+    ) -> Result<B::Export, Unread> {
         match &self.folder {
-            None => read_a_file(at, self.mark.bytes, most),
-            Some(folder) => folder.read(at, most, stop),
+            None => read_a_file(below, at, self.mark.bytes, most),
+            Some(folder) => folder.read(below, at, most, stop),
         }
     }
 }
 
 /// The document of the file at `at`, of so many `bytes` when it was looked at.
-fn read_a_file(at: &Path, bytes: u64, most: u64) -> Result<Export, Unread> {
+fn read_a_file<B: Below>(below: &B, at: &Path, bytes: u64, most: u64) -> Result<B::Export, Unread> {
     let could_not = |e: std::io::Error| Unread::CouldNot(e.to_string());
     if bytes > most {
         return Err(Unread::TooLarge { bytes, most });
@@ -322,12 +329,18 @@ fn read_a_file(at: &Path, bytes: u64, most: u64) -> Result<Export, Unread> {
     if bytes > most {
         return Err(Unread::TooLarge { bytes, most });
     }
-    Export::read(&text).map_err(Unread::NotAnExport)
+    below.read_export(&text).map_err(Unread::NotAnExport)
 }
 
 impl Folder {
     /// The document of its files, or the first thing wrong, in the order reflow2 finds it.
-    fn read(&self, at: &Path, most: u64, stop: &Stop) -> Result<Export, Unread> {
+    fn read<B: Below>(
+        &self,
+        below: &B,
+        at: &Path,
+        most: u64,
+        stop: &Stop,
+    ) -> Result<B::Export, Unread> {
         let not = |why| Unread::NotALayout(why);
         let mut read = 0;
         let mut content = Vec::new();
@@ -351,11 +364,11 @@ impl Folder {
             }
             Ok(())
         };
-        let mut files = ExportFiles::default();
+        let mut files = B::ExportFiles::default();
         if self.named {
             hold(Path::new(STAMP), &mut content)?;
-            files
-                .name(&content)
+            below
+                .name_export(&mut files, &content)
                 .map_err(|e| not(NotALayout::NotAStamp(e)))?;
         }
         for (place, is) in &self.items {
@@ -374,15 +387,15 @@ impl Folder {
                 return Err(not(NotALayout::NotAFile(name)));
             }
             hold(place, &mut content)?;
-            files
-                .add(&name, &content)
+            below
+                .add_to_export(&mut files, &name, &content)
                 .map_err(|e| not(NotALayout::NotAnItem(e)))?;
         }
         if !self.named {
             return Err(not(NotALayout::NoStamp));
         }
-        files
-            .together()
+        below
+            .export_of(files)
             .map_err(|e| not(NotALayout::NotOneDesign(e)))
     }
 }

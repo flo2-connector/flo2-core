@@ -2,8 +2,15 @@
 //! shares it with every session on the machine; one tool from the shell; or, hosted, every design in one folder over
 //! HTTP (detailed design 13, file `main.rs`). Started in its own plugin's folder, it keeps the design in the client's
 //! first folder instead (`roots.rs`).
+//!
+//! What it asks of the modules below is one trait (`below.rs`), answered here, where the program starts, with the real
+//! ones (`as_it_runs.rs`); every way of running is written over the trait.
 
+#[cfg(test)]
+mod alone;
+mod as_it_runs;
 mod backup;
+mod below;
 mod command;
 mod designs;
 mod door;
@@ -22,17 +29,25 @@ mod stopping;
 mod threads;
 
 use std::process::ExitCode;
-use std::sync::Arc;
 
+use as_it_runs::AsItRuns;
+use below::Below;
 use local::Making;
 
 fn main() -> ExitCode {
-    let command = command::Command::read();
+    run(&command::Command::read(), AsItRuns::new)
+}
+
+/// Run the program as `command` says, over the modules below that `below` makes once a way to run is known.
+fn run<B: Below>(
+    command: &command::Command,
+    below: impl FnOnce() -> Result<B, String>,
+) -> ExitCode {
     if let Some(why) = command.refused() {
         return failed(&why);
     }
     if command.way() == command::Way::Hosted {
-        return hosted(&command);
+        return hosted(command, below);
     }
     let (place, named) = command.place();
     // Started on the default place in its own plugin's folder, the program keeps no design there (`roots.rs`).
@@ -42,8 +57,8 @@ fn main() -> ExitCode {
     {
         return failed(&roots::shell_refused(plugin));
     }
-    let program = match callpath::Program::new(callpath::VERSION) {
-        Ok(program) => Arc::new(program),
+    let below = match below() {
+        Ok(below) => below,
         Err(why) => return failed(&format!("the tool list could not be made: {why}")),
     };
     let making = match (command.read_only, &command.call, named) {
@@ -57,21 +72,19 @@ fn main() -> ExitCode {
         read_only: command.read_only,
     };
     if let Some(source) = &command.import {
-        return ExitCode::from(
-            shell::import(&program, design, source, command.accept_newer).code(),
-        );
+        return ExitCode::from(shell::import(&below, design, source, command.accept_newer).code());
     }
     if let Some(tool) = &command.call {
-        return ExitCode::from(shell::run(&program, design, tool, command.args.as_deref()).code());
+        return ExitCode::from(shell::run(&below, design, tool, command.args.as_deref()).code());
     }
     let runtime = match threads::runtime(None) {
         Ok(runtime) => runtime,
         Err(e) => return failed(&format!("the runtime could not start: {e}")),
     };
     let ended = if command.hold {
-        runtime.block_on(holder::hold(program, place))
+        runtime.block_on(holder::hold(below, place))
     } else if let Some(plugin) = plugin_folder {
-        runtime.block_on(roots::session(program, plugin, command.read_only))
+        runtime.block_on(roots::session(below, plugin, command.read_only))
     } else {
         runtime.block_on(local::through_the_holder(
             &place,
@@ -89,10 +102,17 @@ fn main() -> ExitCode {
 
 /// Hosted: the memory every store shares is set before anything can open one, then the program listens until it is
 /// told to stop (`door.rs`).
-fn hosted(command: &command::Command) -> ExitCode {
+fn hosted<B: Below>(
+    command: &command::Command,
+    below: impl FnOnce() -> Result<B, String>,
+) -> ExitCode {
+    let below = match below() {
+        Ok(below) => below,
+        Err(why) => return failed(&format!("the tool list could not be made: {why}")),
+    };
     // reflow2 takes at least 8 MB, whatever is asked.
     let memory = command.store_memory.max(8).saturating_mul(1024 * 1024);
-    if let Err(why) = store::set_memory_limit(memory) {
+    if let Err(why) = below.set_memory_limit(memory) {
         return failed(&format!(
             "the memory every store shares could not be set: {why}"
         ));
@@ -101,10 +121,6 @@ fn hosted(command: &command::Command) -> ExitCode {
         return failed(
             "--registry-root and --http are both needed to serve the designs of a folder over HTTP",
         );
-    };
-    let program = match callpath::Program::new(callpath::VERSION) {
-        Ok(program) => Arc::new(program),
-        Err(why) => return failed(&format!("the tool list could not be made: {why}")),
     };
     let runtime = match threads::runtime(Some(door::blocking_threads(command.calls_at_once))) {
         Ok(runtime) => runtime,
@@ -126,7 +142,7 @@ fn hosted(command: &command::Command) -> ExitCode {
             grace: command.shutdown_grace,
             checkpoint_dir: command.checkpoint_dir.as_deref(),
         },
-        program,
+        below,
     ));
     runtime.shutdown_background();
     match ended {
