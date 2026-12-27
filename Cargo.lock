@@ -674,7 +674,7 @@ checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 name = "graph"
 version = "0.1.0"
 dependencies = [
- "graph 0.1.0 (git+https://github.com/flo2-connector/modules?rev=e34b9989474c3f468feb585bd7e80f304eb9aad3)",
+ "graph 0.1.0 (git+https://github.com/flo2-connector/modules?rev=6dcda45ab5acaa305492b18f29725d441b8e0739)",
  "schema 0.1.0",
  "store",
 ]
@@ -682,10 +682,10 @@ dependencies = [
 [[package]]
 name = "graph"
 version = "0.1.0"
-source = "git+https://github.com/flo2-connector/modules?rev=e34b9989474c3f468feb585bd7e80f304eb9aad3#e34b9989474c3f468feb585bd7e80f304eb9aad3"
+source = "git+https://github.com/flo2-connector/modules?rev=6dcda45ab5acaa305492b18f29725d441b8e0739#6dcda45ab5acaa305492b18f29725d441b8e0739"
 dependencies = [
  "rmp-serde",
- "schema 0.1.0 (git+https://github.com/flo2-connector/modules?rev=e34b9989474c3f468feb585bd7e80f304eb9aad3)",
+ "schema 0.1.0 (git+https://github.com/flo2-connector/modules?rev=6dcda45ab5acaa305492b18f29725d441b8e0739)",
  "serde",
  "serde_json",
  "sha2",
@@ -1479,7 +1479,7 @@ name = "schema"
 version = "0.1.0"
 dependencies = [
  "rmp-serde",
- "schema 0.1.0 (git+https://github.com/flo2-connector/modules?rev=e34b9989474c3f468feb585bd7e80f304eb9aad3)",
+ "schema 0.1.0 (git+https://github.com/flo2-connector/modules?rev=6dcda45ab5acaa305492b18f29725d441b8e0739)",
  "serde",
  "serde_json",
  "sha2",
@@ -1488,7 +1488,7 @@ dependencies = [
 [[package]]
 name = "schema"
 version = "0.1.0"
-source = "git+https://github.com/flo2-connector/modules?rev=e34b9989474c3f468feb585bd7e80f304eb9aad3#e34b9989474c3f468feb585bd7e80f304eb9aad3"
+source = "git+https://github.com/flo2-connector/modules?rev=6dcda45ab5acaa305492b18f29725d441b8e0739#6dcda45ab5acaa305492b18f29725d441b8e0739"
 dependencies = [
  "serde",
  "serde_yaml_ng",
@@ -1707,7 +1707,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 [[package]]
 name = "store"
 version = "0.1.0"
-source = "git+https://github.com/flo2-connector/modules?rev=e34b9989474c3f468feb585bd7e80f304eb9aad3#e34b9989474c3f468feb585bd7e80f304eb9aad3"
+source = "git+https://github.com/flo2-connector/modules?rev=6dcda45ab5acaa305492b18f29725d441b8e0739#6dcda45ab5acaa305492b18f29725d441b8e0739"
 dependencies = [
  "rocksdb",
  "self_cell",

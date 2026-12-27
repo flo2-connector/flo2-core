@@ -16,9 +16,9 @@ tantivy = "=0.27.0"
 # (crates/host/tests/module_uses.rs). To take a newer one, change it in every line and run `cargo update -p store`.
 # A module that flo2-core builds one of its own on, under the same name, is taken as `shared_<name>`: `schema` and
 # `graph`, which keep here what is about designs.
-store = { git = "https://github.com/flo2-connector/modules", rev = "e34b9989474c3f468feb585bd7e80f304eb9aad3" }
-shared_schema = { git = "https://github.com/flo2-connector/modules", rev = "e34b9989474c3f468feb585bd7e80f304eb9aad3", package = "schema" }
-shared_graph = { git = "https://github.com/flo2-connector/modules", rev = "e34b9989474c3f468feb585bd7e80f304eb9aad3", package = "graph" }
+store = { git = "https://github.com/flo2-connector/modules", rev = "6dcda45ab5acaa305492b18f29725d441b8e0739" }
+shared_schema = { git = "https://github.com/flo2-connector/modules", rev = "6dcda45ab5acaa305492b18f29725d441b8e0739", package = "schema" }
+shared_graph = { git = "https://github.com/flo2-connector/modules", rev = "6dcda45ab5acaa305492b18f29725d441b8e0739", package = "graph" }
 
 [workspace.package]
 version = "0.1.0"
