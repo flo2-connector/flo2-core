@@ -4,7 +4,7 @@
 //! which `exchange` may not use (docs/modules.md), so `tools` hands it in for each import, as it does the table of which
 //! stored values settle intent.
 
-use graph::{Batch, GraphError, Properties, Record};
+use graph::{GraphError, Properties, Record, Writer};
 use serde::Serialize;
 
 /// Where the content a record held is kept, once an import replaced some of it.
@@ -21,7 +21,7 @@ pub enum EarlierContent {
 /// Keep what a record held: handed the import's batch, with the whole document in it, the record as the design held it
 /// before the import, and its properties now. `kinds`' function, handed in by `tools`.
 pub type KeepEarlier<'k> =
-    dyn FnMut(&mut Batch, &Record, &Properties) -> Result<EarlierContent, GraphError> + 'k;
+    dyn FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError> + 'k;
 
 /// One record whose earlier content is kept, and where.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

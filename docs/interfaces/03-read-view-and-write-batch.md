@@ -194,15 +194,23 @@ batch's writes. It is a read ask too, since a batch reads its own writes. A modu
 and letting it go are not in it, since they are its opener's, and neither is what only `exchange` or `tools` asks: an
 import's writes, the design's name and id, a run marked, a link's refusal asked ahead of its put.
 
+**What only an import asks is a trait of its own (added 2026-12-26).** `ImportWriter` is `Writer` and four asks more:
+put an imported record, put an imported link, set the design's id, and the report of what the batch met. `exchange`
+reads a document into a `&mut dyn ImportWriter`, handed what the design held before beside it, and names no batch but in
+the one function that opens it. A batch opened for an ordinary write refuses the three that write, as `Batch`'s own
+functions do.
+
 **A stand-in batch, for tests only (added 2026-12-23).** The stand-in design (interface 5, section 5) opens one, when it
 was given a schema, and there can be one at a time, as of the real design. It answers `Writer` and the read asks, makes
 every check of an ordinary write in the order and the words of a real one, by `graph`'s own functions and the schema's,
 runs the rules registered with its design by the same functions, keeps a paired property and its link in step, and gives
 a record its times from the design's clock by the same functions, the words and the answer time later than every one the
-design held. Its commit makes the list of changes in the order first written and tells the design's consumers. It holds no
-key and no encoded value, it is no import batch, and a read made to fail fails what is asked of it and not the reads its own
-checks make. It is one thing with the stand-in design and not a second stand-in beside it: a kind's write, the commit and the
-list a consumer is handed are then one path in a test as in the program.
+design held. Its commit makes the list of changes in the order first written and tells the design's consumers. It holds
+no key and no encoded value, and a read made to fail fails what is asked of it and not the reads its own checks make.
+Since 2026-12-26 the stand-in design opens an import batch too, which answers `ImportWriter` and keeps rules 6, 7 and 13
+below as the real one does, for the tests of `exchange`. It is one thing with the stand-in design and not a second
+stand-in beside it: a kind's write, the commit and the list a consumer is handed are then one path in a test as in the
+program.
 
 ## 4. Rules that hold
 
@@ -416,7 +424,8 @@ For step 4.
   rule at each of the six points, with marks gone back to, batches thrown away and a clock that goes back as well as on.
   After each write the answer or the refusal, every record with its times, its content hash and its reading in full, every
   link in its order and the records named are the same; and so are each commit's receipt, its list in its order, and the
-  view after it.
+  view after it. The import batch is held the same way (added 2026-12-26): 3,000 random writes, imported and ordinary,
+  with and without keeping what is faulted, and beside all of the above the report of what the batch met and the design's id.
 - An import through `import_graph` with one record the schema faults writes nothing and lists that record.
 - Only `exchange` opens an import batch (read from the crates' sources).
 - Writing a record with a paired property writes its link; putting that link directly is refused where it
@@ -460,6 +469,7 @@ with.
 | A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16); a record or a link taken out of it, and a counter or a stop signal put around a copy (added 2026-12-23) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::without_record`, `graph::stand_in::StandInReader::without_link`, `graph::stand_in::StandInReader::with_counter`, `graph::stand_in::StandInReader::with_stop`, `graph::stand_in::StandInReader::with_beside`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::with_schema`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
 | The write asks a kind makes of a batch, answered alike by a batch and by its stand-in (section 3; added 2026-12-23) | `graph::Writer` |
+| The further asks of an import, answered alike by an import batch and by its stand-in (section 3; added 2026-12-26) | `graph::ImportWriter` |
 | A stand-in batch, for tests only, behind the build switch `stand-in` (section 3; added 2026-12-23), which the stand-in design opens (interface 5) | `graph::stand_in::StandInBatch`, `graph::stand_in::StandInBatch::commit`, `graph::stand_in::StandInBatch::discard`, `graph::stand_in::StandInBatch::set_counter`, `graph::stand_in::StandInBatch::set_stop`, `graph::stand_in::StandInBatch::set_beside` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
 | Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
@@ -565,6 +575,10 @@ graph::View::runs(&self) -> Result<Runs, GraphError>
 graph::View::with_beside(&self, beside: Beside) -> View
 graph::View::with_counter(&self, counter: ReadCounter) -> View
 graph::View::with_stop(&self, stop: StopSignal) -> View
+graph::ImportWriter::import_report(&self) -> &ImportReport
+graph::ImportWriter::put_imported_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<ImportWrite, GraphError>
+graph::ImportWriter::put_imported_record(&mut self, record_type: &str, id: &str, properties: Properties, times: Option<ImportedTimes>) -> Result<ImportWrite, GraphError>
+graph::ImportWriter::set_id(&mut self, id: String) -> Result<(), GraphError>
 graph::Writer::before_writes(&self) -> &dyn Reader
 graph::Writer::change_record(&mut self, record_type: &str, id: &str, set: Properties, remove: &[String]) -> Result<WriteOutcome, GraphError>
 graph::Writer::delete_link(&mut self, link_type: &str, from: &str, to: &str) -> Result<bool, GraphError>

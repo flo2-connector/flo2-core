@@ -358,6 +358,7 @@ views::Withdrawn::is_withdrawn_in(&self, view: &dyn Reader, id: &str) -> Result<
 views::Withdrawn::withdraws(&self, by: &graph::Record) -> bool
 views::keep<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str, result: Arc<T>) -> Arc<T>
 views::kept<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str) -> Option<Arc<T>>
+views::neighbours<R: Reader + ?Sized>(reader: &R, id: &str, link_types: Option<&[String]>) -> Result<Vec<Neighbour>, ViewsError>
 views::stand_in::StandInKept::over(reader: &'a dyn Reader) -> Self
 views::stand_in::StandInKept::with_chains(self, definition: Chains) -> Self
 views::stand_in::StandInKept::with_count(self, which: Count<'_>, n: u64) -> Self

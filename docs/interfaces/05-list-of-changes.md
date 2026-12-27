@@ -251,7 +251,7 @@ how the test reads these sections (`crates/host/tests/public_names.rs`; `graph` 
 | An in-step consumer: registering it, the state it keeps with a view, and its failure at a commit (sections 3 to 5) | `graph::InStepConsumer`, `graph::Design::register_in_step`, `graph::ConsumerId`, `graph::DerivedState`, `graph::View::attach_derived`, `graph::ConsumerFailure` |
 | A follow-behind consumer: registering it with its bell, and "caught up to commit number N" | `graph::Design::register_follower`, `graph::FollowerId`, `graph::Bell`, `graph::Design::confirm` |
 | What a consumer asks of the open design and of a view of it, as traits (section 5; added 2026-12-23) | `graph::TellsInStep`, `graph::TellsFollowers`, `graph::CommitView` |
-| A stand-in for the open design, for tests only, behind the build switch `stand-in` (section 5; added 2026-12-23) | `graph::stand_in::StandInDesign`, `graph::stand_in::StandInDesign::new`, `graph::stand_in::StandInDesign::view`, `graph::stand_in::StandInDesign::batch`, `graph::stand_in::StandInDesign::commit`, `graph::stand_in::StandInDesign::commit_with_no_list`, `graph::stand_in::StandInDesign::fail`, `graph::stand_in::StandInDesign::fail_lists`, `graph::stand_in::StandInDesign::mend`, `graph::stand_in::StandInDesign::forget_lists_through`, `graph::stand_in::StandInDesign::confirmed`, `graph::stand_in::StandInDesign::counter`, `graph::stand_in::StandInDesign::reopened`, `graph::stand_in::StandInDesign::set_clock` |
+| A stand-in for the open design, for tests only, behind the build switch `stand-in` (section 5; added 2026-12-23) | `graph::stand_in::StandInDesign`, `graph::stand_in::StandInDesign::new`, `graph::stand_in::StandInDesign::view`, `graph::stand_in::StandInDesign::import_batch`, `graph::stand_in::StandInDesign::batch`, `graph::stand_in::StandInDesign::commit`, `graph::stand_in::StandInDesign::commit_with_no_list`, `graph::stand_in::StandInDesign::fail`, `graph::stand_in::StandInDesign::fail_lists`, `graph::stand_in::StandInDesign::mend`, `graph::stand_in::StandInDesign::forget_lists_through`, `graph::stand_in::StandInDesign::confirmed`, `graph::stand_in::StandInDesign::counter`, `graph::stand_in::StandInDesign::reopened`, `graph::stand_in::StandInDesign::set_clock` |
 | The lists after commit number N, and how many unconfirmed lists are kept | `graph::Design::lists_after`, `graph::View::lists_after`, `graph::ListsAfter`, `graph::LISTS_KEPT` |
 
 ## 11. How each function is called
@@ -287,6 +287,7 @@ graph::stand_in::StandInDesign::counter(&self) -> ReadCounter
 graph::stand_in::StandInDesign::fail(&self, read: ReadKind, type_name: Option<&str>, message: &str)
 graph::stand_in::StandInDesign::fail_lists(&self, message: &str)
 graph::stand_in::StandInDesign::forget_lists_through(&self, through: CommitNumber)
+graph::stand_in::StandInDesign::import_batch(&self, wait: Duration, facts: WriterFacts, keep_faulted: bool) -> Result<StandInBatch, GraphError>
 graph::stand_in::StandInDesign::mend(&self)
 graph::stand_in::StandInDesign::new(id: &str, holding: StandInReader) -> Self
 graph::stand_in::StandInDesign::reopened(&self) -> Self

@@ -14,5 +14,10 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 sha2 = "0.11.3"
 
+# For the tests only: the stand-in design `graph` ships (its `stand-in` feature), so that a document is read into a
+# batch and written out of a view with no store and no open design below (`tests/common/mod.rs`).
+[dev-dependencies]
+graph = { path = "../graph", features = ["stand-in"] }
+
 [lints]
 workspace = true

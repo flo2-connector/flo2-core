@@ -7,7 +7,7 @@ mod common;
 
 use common::*;
 use exchange::{ExportDocument, ExportedNode, ImportOptions};
-use graph::{Expect, Reader as _, Value, WriterFacts, props};
+use graph::{Expect, Reader as _, Value, Writer as _, WriterFacts, props};
 
 /// The property the whole item rests on: a design survives the round trip.
 #[test]
@@ -484,4 +484,89 @@ fn a_link_to_a_refused_record_is_a_fault_of_its_own() {
         ),
         "{msg}"
     );
+}
+
+/// A file that holds a record of a type nobody declares, and links at it, is refused with every fault listed, in the
+/// words of reflow2 0.105.0's own refusal of this document (captured with its program on 2026-12-26). Until then the
+/// import ended at the first such link with the type alone, and listed nothing.
+#[test]
+fn links_at_a_record_of_an_unknown_type_are_faults_beside_every_other() {
+    let document = doc(r#"{"nodes": [
+            {"node_type": "Gizmo", "node_id": "giz:1", "properties": {"name": "g"}},
+            {"node_type": "Requirement", "node_id": "req:1",
+             "properties": {"name": "r", "statement": "s", "status": "nonsense"}},
+            {"node_type": "Requirement", "node_id": "req:2", "properties": {"name": "r", "statement": "s"}}],
+        "edges": [
+            {"edge_type": "DEPENDS_ON", "from_id": "giz:1", "to_id": "req:2", "properties": {}},
+            {"edge_type": "DEPENDS_ON", "from_id": "req:2", "to_id": "giz:1", "properties": {}},
+            {"edge_type": "DEPENDS_ON", "from_id": "req:2", "to_id": "req:1", "properties": {}},
+            {"edge_type": "DEPENDS_ON", "from_id": "req:1", "to_id": "giz:1", "properties": {}}]}"#);
+    let refused = import(&empty(), &document).unwrap_err().to_string();
+    let listed: Vec<&str> = refused.split("\n  - ").skip(1).collect();
+    assert_eq!(
+        listed,
+        [
+            "nodes[0] giz:1: Unknown node type: Gizmo",
+            "nodes[1] req:1: Validation error on Requirement.status: invalid enum value 'nonsense', expected one of \
+             [\"proposed\", \"accepted\", \"deferred\", \"dropped\", \"met\"]",
+            "edges[0] DEPENDS_ON giz:1 -> req:2: Node not found: Gizmo giz:1",
+            "edges[1] DEPENDS_ON req:2 -> giz:1: Node not found: Gizmo giz:1",
+            "edges[2] DEPENDS_ON req:2 -> req:1: Node not found: Requirement req:1",
+            "edges[3] DEPENDS_ON req:1 -> giz:1: Node not found: Requirement req:1",
+        ]
+    );
+}
+
+/// The paired properties and links brought into step, each of the four ways, as reflow2 0.105.0's own reply to this document
+/// says it (captured with its program on 2026-12-26), and the one line of them for a person.
+#[test]
+fn a_pair_out_of_step_is_repaired_and_each_repair_is_said() {
+    let document = doc(r#"{"nodes": [
+            {"node_type": "Requirement", "node_id": "req:1", "properties": {"name": "r", "statement": "s"}},
+            {"node_type": "Requirement", "node_id": "req:2", "properties": {"name": "r2", "statement": "s2"}},
+            {"node_type": "TemporalFact", "node_id": "fact:1", "properties": {"name": "f", "subject_id": "req:1"}},
+            {"node_type": "DimensionAssessment", "node_id": "dim:1",
+             "properties": {"target_id": "req:1", "dimension": "performance"}},
+            {"node_type": "Flow", "node_id": "flow:1", "properties": {"name": "f", "entry_point": "cap:a"}}],
+        "edges": [
+            {"edge_type": "HAS_TEMPORAL_FACT", "from_id": "req:2", "to_id": "fact:1", "properties": {}},
+            {"edge_type": "ASSESSED_ON", "from_id": "dim:1", "to_id": "req:2", "properties": {}}]}"#);
+    let g = empty();
+    let repairs = import(&g, &document).unwrap().twin_repairs;
+    assert_eq!(
+        repairs.added,
+        [
+            "ASSESSED_ON dim:1 -> req:1 (the copy of DimensionAssessment.target_id)",
+            "HAS_TEMPORAL_FACT req:1 -> fact:1 (the copy of TemporalFact.subject_id)",
+        ]
+    );
+    assert_eq!(
+        repairs.moved,
+        [
+            "HAS_TEMPORAL_FACT req:2 -> fact:1 became ABOUT_ENTITY fact:1 -> req:2 (TemporalFact.subject_id names 'req:1')"
+        ]
+    );
+    assert_eq!(
+        repairs.removed,
+        ["ASSESSED_ON dim:1 -> req:2 removed (DimensionAssessment.target_id names 'req:1')"]
+    );
+    assert_eq!(
+        repairs.retired_properties,
+        ["Flow flow:1.entry_point = 'cap:a' removed \
+             (dec:a-flows-order-is-its-step-order-and-entry-and-exit-are-computed)"]
+    );
+    let summary = repairs.summary().unwrap();
+    assert!(
+        summary.starts_with("repaired 5 relation(s) stored twice"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains(
+            "2 derived edge(s) added, 1 moved to the edge that means it, 1 removed, 1 retired"
+        ),
+        "{summary}"
+    );
+    // Imported again, nothing is left to repair, and nothing is said.
+    let again = import(&g, &export(&g)).unwrap().twin_repairs;
+    assert!(again.is_empty() && again.summary().is_none(), "{again:?}");
 }

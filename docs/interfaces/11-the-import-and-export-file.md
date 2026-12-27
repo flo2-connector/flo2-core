@@ -362,6 +362,9 @@ For step 4.
   the two names are taken out; imported into an empty design, both times are the record's again, neither is a
   property, and the next time written there is later than both. A file made with `stamps` alone brings neither.
 - An import with one faulty record writes nothing and lists that record.
+- A file that holds a record of a type nobody declares, and links at it, is refused with every fault listed, those links
+  among them, in reflow2 0.105.0's words. Until 2026-12-26 the import ended at the first such link, with the type
+  alone (`crates/exchange/tests/restated_from_reflow2.rs`).
 - An import with `check_only` leaves the commit number unchanged.
 - An import takes the hidden characters out of a document's texts, at any depth and on links, names the fields and leaves
   the file's own hash to stand; the same document again changes nothing; an id that holds one is a fault, beside every
@@ -396,6 +399,7 @@ changing this table in the same pull request.
 | An export (section 3), and the export with `stamps` that also carries the two times reflow2 0.105.0 does not know (rule 4; added 2026-12-17) | `exchange::export`, `exchange::export_with_words_and_answers` |
 | A design's content fingerprint, worked out from a read view as from an export of it without times (section 1; added 2026-12-22) | `exchange::fingerprint`, `exchange::Fingerprint` |
 | An import and its arguments (section 4) | `exchange::import`, `exchange::ImportOptions` |
+| The whole of an import but opening its batch and committing it: a document read into an import batch the caller opened, handed over as `graph`'s trait `ImportWriter` (added 2026-12-26) | `exchange::import_into_batch` |
 | The report (section 4, rule 6): what was written, what a check would write, the count of reasoning steps | `exchange::ImportReport`, `exchange::WouldWrite`, `exchange::ReasoningSteps` |
 | The third one-time conversion's part of the report (section 4, rule 4), and its line for a person | `exchange::TwinRepairs`, `exchange::TwinRepairs::is_empty`, `exchange::TwinRepairs::total`, `exchange::TwinRepairs::summary` |
 | What was taken out of a document's texts in hidden characters (section 4, rule 7; until 2026-12-23 the ask that said what it held) | `exchange::HiddenCharacters` |
@@ -426,6 +430,9 @@ exchange::ItemLayout::name(&mut self, stamp: &[u8]) -> Result<(), serde_json::Er
 exchange::TwinRepairs::is_empty(&self) -> bool
 exchange::TwinRepairs::summary(&self) -> Option<String>
 exchange::TwinRepairs::total(&self) -> usize
+exchange::export(view: &impl Reader, graph_id: &str, stamps: bool) -> Result<ExportDocument, ExchangeError>
 exchange::export_with_words_and_answers(view: &impl Reader, graph_id: &str) -> Result<ExportDocument, ExchangeError>
 exchange::fingerprint(view: &impl Reader, graph_id: &str) -> Result<Fingerprint, ExchangeError>
+exchange::import(design: &Design, doc: &ExportDocument, options: ImportOptions, settling: &[SettleRule], keep: &mut KeepEarlier<'_>, facts: WriterFacts, wait: Duration) -> Result<ImportReport, ExchangeError>
+exchange::import_into_batch(design_id: &str, base: &dyn Reader, batch: &mut dyn ImportWriter, doc: &ExportDocument, options: &ImportOptions, settling: &[SettleRule], keep: &mut KeepEarlier<'_>) -> Result<ImportReport, ExchangeError>
 ```

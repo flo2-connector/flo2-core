@@ -79,7 +79,7 @@ pub use stamps::{
     StampOrigin, Stamps, format_stamp_time,
 };
 pub use view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream, View};
-pub use writer::{RunsRules, Writer};
+pub use writer::{ImportWriter, RunsRules, Writer};
 
 /// The value of a property, and the properties of a record or link, handed on from `schema` so that a module that
 /// may use `graph` and not `schema` still reads them (interface 2, section 3). Calendar arithmetic and the hash an

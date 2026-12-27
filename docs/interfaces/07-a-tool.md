@@ -430,7 +430,7 @@ tools::on_checks::findings(view: &View, views: &Views) -> Result<Findings, check
 tools::on_checks::names_raised() -> Vec<checks::FindingName>
 tools::on_checks::propagate::set_out<'a>(design: &Assembled, view: &graph::View, arg: impl Fn(&str) -> Option<&'a Value>) -> Result<Option<Carried>, String>
 tools::on_checks::propagate::size_held(reply: &Value) -> usize
-tools::on_exchange::keeping_earlier() -> impl FnMut(&mut Batch, &Record, &Properties) -> Result<EarlierContent, GraphError>
+tools::on_exchange::keeping_earlier() -> impl FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError>
 tools::on_exchange::settling() -> Vec<SettleRule>
 tools::opening::fixed_text() -> &'static str
 tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String
