@@ -337,7 +337,7 @@ each find it by the tool's name. Each name has one path.
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
 | A tool's entry as reflow2 0.105.0 served it, and in a hub's form with `member` (since build 6, step 6), whether it reads or writes, whether it stays on a hub's own design (since build 8, step 3), the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the program's own name in them (since 2026-12-23), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Entry::as_served_on_a_hub`, `tools::list::Entry::stays_on_the_hub`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::OWN_NAME`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
 | An open design put together with its rules and consumers, the key spaces its store is opened with, whether it is under a schema version the program knows, and taking it apart to close (section 3; `callpath` hands the first four on to `host`). `tools::assemble::put_together` makes one over whatever answers for the modules below, and `tools::put_together` the one the program runs on (since 2026-12-27); and the pins it keeps of other designs, which `callpath` and `host` hand to `hub` ([interface 8](08-find-a-design-by-its-id.md), section 8) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::put_together`, `tools::key_spaces`, `tools::look_first`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::pins`, `tools::assemble::Assembled::take_apart` |
-| What the tools ask of the modules below, as one trait, with what an import is asked and what keeps a record's earlier content; and the real modules' answer to it, which the program runs on (added 2026-12-27, so that `tools` is tested on a stand-in; [detailed design 11](../detailed-design/11-tools.md), section 3) | `tools::below::Below`, `tools::below::ToImport`, `tools::below::Keeps`, `tools::AsItRuns` |
+| What the tools ask of the modules below, as one trait, with what an import is asked and what keeps a record's earlier content; and the real modules' answer to it, which the program runs on (added 2026-12-27, so that `tools` is tested on a stand-in; [detailed design 11](../detailed-design/11-tools.md), section 3) | `tools::below::Below`, `tools::below::Kinds` (what they ask of `kinds`, which `Below` includes), `tools::below::ToImport`, `tools::below::Keeps`, `tools::AsItRuns` |
 | The document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12; `callpath` hands it on to `host`, which opens the file) | `tools::exported::Export`, `tools::exported::Export::read`, `tools::exported::Export::says`, `tools::exported::Export::put_into` |
 | The files of an export that is a folder, one for each record and link, taken in one at a time and made into that document (added the same day) | `tools::exported::ExportFiles`, `tools::exported::ExportFiles::name`, `tools::exported::ExportFiles::add`, `tools::exported::ExportFiles::together` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
@@ -461,6 +461,73 @@ tools::below::Below::view(design: &Self::Design) -> Self::View
 tools::below::Below::wait_confirmed(search: &Self::Search) -> Result<(), SearchError>
 tools::below::Below::with_beside(view: &Self::View, beside: Beside) -> Self::View
 tools::below::Below::with_stop(view: &Self::View, stop: StopSignal) -> Self::View
+tools::below::Kinds::add_artifact(batch: &mut dyn Writer, args: artifact::register::AddArtifact, nulled: &[String]) -> Result<artifact::register::Added, Refused>
+tools::below::Kinds::add_capability(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: capability::AddCapability, nulled: &[String]) -> Result<capability::Added, Refused>
+tools::below::Kinds::add_change_event(batch: &mut dyn Writer, args: change_event::AddChangeEvent, nulled: &[String]) -> Result<change_event::ChangeAdded, Refused>
+tools::below::Kinds::add_component(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: component::AddComponent, nulled: &[String]) -> Result<component::Added, Refused>
+tools::below::Kinds::add_constraint(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: constraint::AddConstraint, nulled: &[String]) -> Result<constraint::Added, Refused>
+tools::below::Kinds::add_decision(batch: &mut dyn Writer, search: &dyn ReadsAlike, this_design: &str, args: decision::AddDecision, nulled: &[String]) -> Result<decision::DecisionAdded, Refused>
+tools::below::Kinds::add_epoch(batch: &mut dyn Writer, args: epoch::AddEpoch, nulled: &[String], planned: bool) -> Result<epoch::Written, Refused>
+tools::below::Kinds::add_inference(batch: &mut dyn Writer, args: &typed_links::step::AddInference, nulled: &[String], says_both: &dyn Fn(&Record) -> bool) -> Result<typed_links::step::StepWritten, Refused>
+tools::below::Kinds::add_interface(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: interface::AddInterface, nulled: &[String]) -> Result<interface::Added, Refused>
+tools::below::Kinds::add_release(batch: &mut dyn Writer, args: epoch::AddRelease, nulled: &[String]) -> Result<epoch::Written, Refused>
+tools::below::Kinds::add_requirement(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: requirement::AddRequirement, nulled: &[String]) -> Result<requirement::Added, Refused>
+tools::below::Kinds::add_verification(batch: &mut dyn Writer, args: verification::AddVerification, nulled: &[String], reads: &dyn Fn(&dyn Reader, &str) -> Result<String, Refused>) -> Result<verification::Added, Refused>
+tools::below::Kinds::answer_question(batch: &mut dyn Writer, named: &str, args: question::AnswerQuestion) -> Result<question::Answered, Refused>
+tools::below::Kinds::approver_must_exist(batch: &dyn Writer, approver: Option<&str>, tool: &str) -> Result<Result<(), String>, GraphError>
+tools::below::Kinds::ask_question(batch: &mut dyn Writer, args: question::AskQuestion) -> Result<question::Asked, Refused>
+tools::below::Kinds::authored_by(batch: &mut dyn Writer, args: typed_links::govern::AuthoredBy) -> Result<Link, Refused>
+tools::below::Kinds::built_reading(views: &dyn Results, view: &dyn CommitView, component_id: &str) -> Result<artifact::BuiltReading, ViewsError>
+tools::below::Kinds::claim_age(reader: &dyn Reader, record: &Record, today: &str) -> Result<ClaimAge, GraphError>
+tools::below::Kinds::claim_region(batch: &mut dyn Writer, claim: &claims::ClaimRegion<'_>, liveness: &dyn Fn(&str) -> claims::Liveness) -> Result<claims::Claim, Refused>
+tools::below::Kinds::close_increment(batch: &mut dyn Writer, args: epoch::close::CloseIncrement, unfinished: &epoch::close::Unfinished) -> Result<epoch::close::Closed, Refused>
+tools::below::Kinds::discontinued(views: &dyn Results, view: &dyn CommitView, id: &str) -> Result<bool, ViewsError>
+tools::below::Kinds::draw_edges(batch: &mut dyn Writer, items: &[typed_links::draw::Item], unfit: &[Option<String>], check_only: bool) -> Result<typed_links::draw::Drawn, Refused>
+tools::below::Kinds::first_type_holding(reader: &dyn Reader, id: &str) -> Result<Option<String>, GraphError>
+tools::below::Kinds::genesis(batch: &mut dyn Writer, args: project_start::Genesis) -> Result<project_start::Started, Refused>
+tools::below::Kinds::governed_by(batch: &mut dyn Writer, args: typed_links::govern::GovernedBy) -> Result<typed_links::govern::Governed, Refused>
+tools::below::Kinds::includes_all(batch: &mut dyn Writer, args: epoch::includes_all::IncludesAll) -> Result<epoch::includes_all::Manifest, Refused>
+tools::below::Kinds::interfaces_not_here(reader: &dyn Reader, pin: &common::pin::Pin) -> Result<Vec<String>, GraphError>
+tools::below::Kinds::is_an_agent(reader: &dyn Reader, id: &str) -> Result<bool, GraphError>
+tools::below::Kinds::keep_before_an_import(keeping: &mut Self::Keeping, batch: &mut dyn Writer, prior: &Record, now: &Properties) -> Result<common::keep_prior::Kept, GraphError>
+tools::below::Kinds::kept_references(reader: &dyn Reader) -> Result<Vec<(String, String, String)>, GraphError>
+tools::below::Kinds::link_artifact(batch: &mut dyn Writer, args: artifact::register::LinkArtifact, target_type: &str) -> Result<artifact::register::Linked, Refused>
+tools::below::Kinds::mark_confirmed(batch: &mut dyn Writer, artifact_id: &str, at: &str) -> Result<bool, Refused>
+tools::below::Kinds::mark_drift_resolved(batch: &mut dyn Writer, event_id: &str) -> Result<bool, Refused>
+tools::below::Kinds::on_link(reader: &dyn Reader, link: &Link) -> Result<Option<common::who_acted::WhoActed>, GraphError>
+tools::below::Kinds::on_record(reader: &dyn Reader, record: &Record) -> Result<Option<common::who_acted::WhoActed>, GraphError>
+tools::below::Kinds::owner_can_settle(batch: &dyn Writer) -> Result<bool, GraphError>
+tools::below::Kinds::pins(reader: &dyn Reader) -> Result<Vec<common::pin::Pin>, GraphError>
+tools::below::Kinds::plan_epoch(batch: &mut dyn Writer, args: epoch::AddEpoch, nulled: &[String], steps: Vec<epoch::plan::Step>) -> Result<epoch::plan::Planned, Refused>
+tools::below::Kinds::preserve_prior(batch: &mut dyn Writer, prior: &Record, now: &Properties) -> Result<(), GraphError>
+tools::below::Kinds::realizes(batch: &mut dyn Writer, artifact_id: &str, target_type: &str, target_id: &str, completeness: Option<&str>, conformance: Option<&str>) -> Result<Properties, GraphError>
+tools::below::Kinds::received(reader: &dyn Reader) -> Result<Vec<requirement::handoff::Received>, GraphError>
+tools::below::Kinds::record_acknowledgement(batch: &mut dyn Writer, ack: &decision::acknowledge::Acknowledge) -> Result<String, Refused>
+tools::below::Kinds::record_drift_event(batch: &mut dyn Writer, event: &artifact::drift::DriftEvent<'_>) -> Result<bool, Refused>
+tools::below::Kinds::record_finding(batch: &mut dyn Writer, args: finding::RecordFinding, nulled: &[String]) -> Result<finding::Recorded, Refused>
+tools::below::Kinds::record_put_for_finding(batch: &mut dyn Writer, put: &question::PutForFinding) -> Result<String, Refused>
+tools::below::Kinds::reference_target(reader: &dyn Reader, id: &str) -> Result<Option<(String, String)>, GraphError>
+tools::below::Kinds::references(reader: &dyn Reader) -> Result<Vec<common::design_reference::Reference>, GraphError>
+tools::below::Kinds::release_claim(batch: &mut dyn Writer, contributor_id: &str, seed_id: &str) -> Result<bool, Refused>
+tools::below::Kinds::require_contributor(reader: &dyn Reader, id: &str, tool: &str, verb: &str) -> Result<Result<(), String>, GraphError>
+tools::below::Kinds::resolve(reader: &dyn Reader, given: Option<&str>, id: &str, field: &str) -> Result<String, common::resolve::Unresolved>
+tools::below::Kinds::review_relations(batch: &mut dyn Writer, this_design: &str, args: typed_links::review::Review) -> Result<typed_links::review::Reviewed, Refused>
+tools::below::Kinds::revise_or_create(batch: &mut dyn Writer, record_type: &str, id: &str, set: Properties) -> Result<Option<Record>, GraphError>
+tools::below::Kinds::revision_of(reader: &dyn Reader, prior: &Record, now: &Properties) -> Result<common::keep_prior::Revision, GraphError>
+tools::below::Kinds::schedule_accepted(batch: &mut dyn Writer, item_type: &str, item_id: &str, epoch_id: &str) -> Result<(), Refused>
+tools::below::Kinds::sent(reader: &dyn Reader) -> Result<Vec<requirement::handoff::Sent>, GraphError>
+tools::below::Kinds::set_artifact_checksums(batch: &mut dyn Writer, args: artifact::checksums::SetChecksums) -> Result<artifact::checksums::Checksums, Refused>
+tools::below::Kinds::set_capability_status(batch: &mut dyn Writer, args: capability::SetCapabilityStatus) -> Result<capability::StatusMoved, Refused>
+tools::below::Kinds::set_closure_criterion(batch: &mut dyn Writer, args: project_start::SetClosureCriterion) -> Result<Record, Refused>
+tools::below::Kinds::set_decision_status(batch: &mut dyn Writer, args: decision::SetDecisionStatus) -> Result<decision::StatusMoved, Refused>
+tools::below::Kinds::set_interface_spec(batch: &mut dyn Writer, args: interface::SetInterfaceSpec) -> Result<Record, Refused>
+tools::below::Kinds::set_quality_target(batch: &mut dyn Writer, args: decision::SetQualityTarget) -> Result<Record, Refused>
+tools::below::Kinds::set_requirement_lineage(batch: &mut dyn Writer, args: requirement::SetRequirementLineage) -> Result<Record, Refused>
+tools::below::Kinds::set_requirement_status(batch: &mut dyn Writer, args: requirement::SetRequirementStatus) -> Result<requirement::StatusMoved, Refused>
+tools::below::Kinds::set_verification_status(batch: &mut dyn Writer, args: verification::SetVerificationStatus) -> Result<verification::StatusMoved, Refused>
+tools::below::Kinds::sign_as_approver(batch: &mut dyn Writer, record_type: &str, id: &str, approver: Option<&str>, acted_at: Option<&str>) -> Result<Result<(), String>, GraphError>
+tools::below::Kinds::snapshot_before_change(batch: &mut dyn Writer, args: change_event::SnapshotBeforeChange) -> Result<change_event::Recorded, Refused>
+tools::below::Kinds::stamp_compared(batch: &mut dyn Writer, verification_id: &str, outcome: &str, at: Option<&str>) -> Result<bool, Refused>
 tools::exported::Export::put_into<B: Below>(&self, design: &Assembled<B>, stop: graph::StopSignal) -> Result<(), String>
 tools::exported::Export::read(text: &str) -> Result<Self, String>
 tools::exported::Export::says(&self) -> Exported
@@ -492,7 +559,7 @@ tools::on_checks::findings(view: &dyn CommitView, views: &dyn Results) -> Result
 tools::on_checks::names_raised() -> Vec<checks::FindingName>
 tools::on_checks::propagate::set_out<'a, B: Below>(design: &Assembled<B>, view: &B::View, arg: impl Fn(&str) -> Option<&'a Value>) -> Result<Option<Carried>, String>
 tools::on_checks::propagate::size_held(reply: &Value) -> usize
-tools::on_exchange::keeping_earlier() -> impl FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError>
+tools::on_exchange::keeping_earlier<B: Below>() -> impl FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError>
 tools::on_exchange::settling() -> Vec<SettleRule>
 tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String
 tools::opening::fixed_text() -> &'static str

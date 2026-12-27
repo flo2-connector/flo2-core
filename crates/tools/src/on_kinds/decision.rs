@@ -17,10 +17,7 @@ use crate::answer::Answer;
 use crate::served::GivenOf;
 use schema::names;
 
-use kinds::decision::{
-    AddDecision, SetDecisionStatus, SetQualityTarget, add, landing_hint,
-    set_quality_target as set_target, set_status,
-};
+use kinds::decision::{AddDecision, SetDecisionStatus, SetQualityTarget, landing_hint};
 
 /// `add_decision`.
 pub(crate) fn add_decision<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
@@ -30,13 +27,13 @@ pub(crate) fn add_decision<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let added = match add(batch, given.search, &given.design.id, args, &nulled(&sent)) {
+    let added = match B::add_decision(batch, given.search, &given.design.id, args, &nulled(&sent)) {
         Ok(added) => added,
         Err(r) => return refused(r),
     };
     // The accepted record goes to the increment the call named, in this batch; a refusal ends the call with
     // nothing written.
-    if let Some(answer) = scheduled_for::place(
+    if let Some(answer) = scheduled_for::place::<B>(
         batch,
         names::record::DECISION,
         &added.record.id,
@@ -82,9 +79,9 @@ pub(crate) fn set_decision_status<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match set_status(batch, args) {
+    match B::set_decision_status(batch, args) {
         Ok(moved) => {
-            if let Some(answer) = scheduled_for::place(
+            if let Some(answer) = scheduled_for::place::<B>(
                 batch,
                 names::record::DECISION,
                 &moved.record.id,
@@ -114,7 +111,7 @@ pub(crate) fn set_quality_target<B: Below>(given: &GivenOf<'_, B>, batch: &mut B
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match set_target(batch, args) {
+    match B::set_quality_target(batch, args) {
         Ok(record) => Answer::data(Value::Object(crate::record::shape(given.design, &record))),
         Err(r) => refused(r),
     }

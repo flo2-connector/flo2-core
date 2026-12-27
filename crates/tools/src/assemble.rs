@@ -95,7 +95,7 @@ impl<B: Below> Assembled<B> {
     /// The pins it keeps of other designs, as it stands: what a call on a person's own machine may be aimed at (interface
     /// 8, section 3). Read here for `callpath` and `host`, which hand them to `hub`.
     pub fn pins(&self) -> Result<Vec<Pin>, GraphError> {
-        kinds::common::pin::pins(&B::view(&self.design))
+        B::pins(&B::view(&self.design))
     }
 
     /// Take the design apart: once the text index has confirmed the last commit, the store, ready to

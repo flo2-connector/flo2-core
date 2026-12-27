@@ -22,8 +22,6 @@ use std::collections::BTreeMap;
 use graph::GraphError;
 use hub::finder::Finder;
 use hub::pins::KeptOfOthers;
-use kinds::common::{design_reference, pin};
-use kinds::requirement::handoff;
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
@@ -54,7 +52,7 @@ pub(crate) fn external_dependency<B: Below>(
     {
         return Answer::BadArguments(path_not_served("design_export", path, PIN_ROUTE));
     }
-    let pins = match pin::pins(&*batch) {
+    let pins = match B::pins(&*batch) {
         Ok(pins) => pins,
         Err(e) => return refused(e.into()),
     };
@@ -79,11 +77,11 @@ pub(crate) fn external_dependency<B: Below>(
 
 /// What the design keeps of others, as `kinds` reads it: its pins, with the interfaces a `uses` names that are not
 /// here, its references, and what was sent and received.
-fn kept_of_others(view: &dyn Reader) -> Result<KeptOfOthers, GraphError> {
-    let pins = pin::pins(view)?;
+fn kept_of_others<B: Below>(view: &dyn Reader) -> Result<KeptOfOthers, GraphError> {
+    let pins = B::pins(view)?;
     let mut interfaces_not_here = BTreeMap::new();
     for pin in pins.iter().filter(|pin| pin.is("uses")) {
-        let missing = pin::interfaces_not_here(view, pin)?;
+        let missing = B::interfaces_not_here(view, pin)?;
         if !missing.is_empty() {
             interfaces_not_here.insert(pin.id.clone(), missing);
         }
@@ -91,9 +89,9 @@ fn kept_of_others(view: &dyn Reader) -> Result<KeptOfOthers, GraphError> {
     Ok(KeptOfOthers {
         pins,
         interfaces_not_here,
-        references: design_reference::references(view)?,
-        received: handoff::received(view)?,
-        sent: handoff::sent(view)?,
+        references: B::references(view)?,
+        received: B::received(view)?,
+        sent: B::sent(view)?,
     })
 }
 
@@ -104,7 +102,8 @@ pub(crate) fn upstream_status<B: Below>(
     others: &dyn Finder<B::View>,
 ) -> Answer {
     let arrived = given.session.arrived;
-    let report = kept_of_others(view).and_then(|kept| B::upstream_status(kept, others, arrived));
+    let report =
+        kept_of_others::<B>(view).and_then(|kept| B::upstream_status(kept, others, arrived));
     match report {
         Ok(report) => Answer::data(json!(report)),
         Err(e) => Answer::Failure(e.to_string()),

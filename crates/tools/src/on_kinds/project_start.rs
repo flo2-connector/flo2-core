@@ -16,10 +16,7 @@ use super::{decode, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
 use crate::writers::is_served;
-use kinds::project_start::{
-    GENESIS_EPOCH_ID, Genesis, SetClosureCriterion, genesis as start,
-    set_closure_criterion as set_criterion,
-};
+use kinds::project_start::{GENESIS_EPOCH_ID, Genesis, SetClosureCriterion};
 
 /// reflow2's first step, with both links it names said to be drawn with `draw_edges`.
 const SEED: &str = "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to \
@@ -95,7 +92,7 @@ pub(crate) fn genesis<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) ->
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let started = match start(batch, args) {
+    let started = match B::genesis(batch, args) {
         Ok(started) => started,
         Err(r) => return refused(r),
     };
@@ -123,7 +120,7 @@ pub(crate) fn set_closure_criterion<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match set_criterion(batch, args) {
+    match B::set_closure_criterion(batch, args) {
         Ok(record) => Answer::data(Value::Object(crate::record::shape(given.design, &record))),
         Err(r) => refused(r),
     }

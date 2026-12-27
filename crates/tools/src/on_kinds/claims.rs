@@ -163,7 +163,7 @@ pub(crate) fn claim_region<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         session_seat: given.session.own_seat.as_deref(),
         held: given.session.seat_held,
     };
-    match kinds::claims::claim_region(batch, &claim, |seat| {
+    match B::claim_region(batch, &claim, &|seat| {
         kinds::claims::seat_liveness(seat, here, running)
     }) {
         Ok(made) => Answer::data(json!(made)),
@@ -180,7 +180,7 @@ pub(crate) fn release_claim<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
             "`release_claim` needs `contributor_id` and `seed_id`.".into(),
         );
     };
-    match kinds::claims::release_claim(batch, contributor_id, seed_id) {
+    match B::release_claim(batch, contributor_id, seed_id) {
         Ok(released) => Answer::data(json!({ "released": released })),
         Err(r) => refused(r),
     }

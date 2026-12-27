@@ -13,8 +13,10 @@
 use std::collections::BTreeMap;
 
 use graph::{GraphError, Link, Reader, Record};
-use kinds::common::who_acted::{MEMBER, WhoActed, on_link, on_record};
+use kinds::common::who_acted::{MEMBER, WhoActed};
 use serde_json::{Map, Value, json};
+
+use crate::below::Below;
 
 /// Put the member on `out` when `said` holds something.
 fn put(out: &mut Map<String, Value>, said: Option<WhoActed>) {
@@ -24,41 +26,41 @@ fn put(out: &mut Map<String, Value>, said: Option<WhoActed>) {
 }
 
 /// Put the member beside the reply of `link`, an author link, when one of its roles names no agent.
-pub(crate) fn beside_link<R: Reader + ?Sized>(
-    reader: &R,
+pub(crate) fn beside_link<B: Below>(
+    reader: &dyn Reader,
     link: &Link,
     out: &mut Map<String, Value>,
 ) -> Result<(), GraphError> {
-    put(out, on_link(reader, link)?);
+    put(out, B::on_link(reader, link)?);
     Ok(())
 }
 
 /// Put the member beside the reply of `record`, a question, when it shows an answer with no agent recorded.
-pub(crate) fn beside_record<R: Reader + ?Sized>(
-    reader: &R,
+pub(crate) fn beside_record<B: Below>(
+    reader: &dyn Reader,
     record: &Record,
     out: &mut Map<String, Value>,
 ) -> Result<(), GraphError> {
-    put(out, on_record(reader, record)?);
+    put(out, B::on_record(reader, record)?);
     Ok(())
 }
 
 /// `record` as a reply gives it whole (`crate::record::shape`), with the member beside its properties when it is a
 /// question that shows an answer with no agent recorded.
-pub(crate) fn shaped_record<R: Reader + ?Sized>(
+pub(crate) fn shaped_record<B: Below>(
     design: &graph::Identity,
-    reader: &R,
+    reader: &dyn Reader,
     record: &Record,
 ) -> Result<Map<String, Value>, GraphError> {
     let mut out = crate::record::shape(design, record);
-    beside_record(reader, record, &mut out)?;
+    beside_record::<B>(reader, record, &mut out)?;
     Ok(out)
 }
 
 /// `open_questions`' rows, each as reflow2 gives it, with the member beside the fields of an answered question that
 /// records no agent for its answer.
-pub(crate) fn asked_rows<R: Reader + ?Sized>(
-    reader: &R,
+pub(crate) fn asked_rows<B: Below>(
+    reader: &dyn Reader,
     records: &[checks::reports::questions::AskedRecord],
 ) -> Result<Vec<Value>, GraphError> {
     let mut rows = Vec::with_capacity(records.len());
@@ -69,7 +71,7 @@ pub(crate) fn asked_rows<R: Reader + ?Sized>(
         let answered_by = record.answered_by.as_ref().and_then(Option::as_deref);
         let said = if record.status == "answered" {
             let answerer_is_an_agent = match answered_by {
-                Some(id) => kinds::common::who_acted::is_an_agent(reader, id)?,
+                Some(id) => B::is_an_agent(reader, id)?,
                 None => false,
             };
             kinds::common::who_acted::of_answer(

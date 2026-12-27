@@ -24,12 +24,10 @@ use crate::arguments::{check, item_refusal, refusal};
 use crate::served::GivenOf;
 use checks::reports::reasoning::Readings;
 use kinds::Refused;
-use kinds::typed_links::draw::{Drawn, Drew, Item, draw_edges as draw_all};
-use kinds::typed_links::govern::{
-    AuthoredBy, Governed, GovernedBy, authored_by as author, governed_by as govern,
-};
+use kinds::typed_links::draw::{Drawn, Drew, Item};
+use kinds::typed_links::govern::{AuthoredBy, Governed, GovernedBy};
 use kinds::typed_links::link_tools::Linked;
-use kinds::typed_links::review::{Review, review};
+use kinds::typed_links::review::Review;
 
 /// A link as reflow2's `EdgeDto` gives it.
 pub(crate) fn edge<B: Below>(given: &GivenOf<'_, B>, link: &graph::Link) -> Map<String, Value> {
@@ -135,7 +133,7 @@ pub(crate) fn governed_by<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match govern(batch, args) {
+    match B::governed_by(batch, args) {
         Ok(governed) => Answer::data(Value::Object(governed_reply(given, &governed))),
         Err(r) => link_refused(r),
     }
@@ -147,11 +145,11 @@ pub(crate) fn authored_by<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match author(batch, args) {
+    match B::authored_by(batch, args) {
         Ok(link) => {
             let mut reply = edge(given, &link);
             // Beside reflow2's fields, each role the link names no agent for (interface 10, section 11).
-            match crate::who_acted::beside_link(&*batch, &link, &mut reply) {
+            match crate::who_acted::beside_link::<B>(&*batch, &link, &mut reply) {
                 Ok(()) => Answer::data(Value::Object(reply)),
                 Err(e) => Answer::Failure(e.to_string()),
             }
@@ -166,7 +164,7 @@ pub(crate) fn review_relations<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match review(batch, &given.design.id, args) {
+    match B::review_relations(batch, &given.design.id, args) {
         Ok(outcome) => Answer::data(json!(outcome)),
         Err(r) => refused(r),
     }
@@ -233,7 +231,7 @@ pub(crate) fn draw_edges<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch)
         Err(answer) => return answer,
     };
     let unfit: Vec<Option<String>> = args.edges.iter().map(|item| unfit(given, item)).collect();
-    let drawn = match draw_all(batch, &args.edges, &unfit, args.check_only) {
+    let drawn = match B::draw_edges(batch, &args.edges, &unfit, args.check_only) {
         Ok(drawn) => drawn,
         Err(r) => return refused(r),
     };
@@ -320,7 +318,7 @@ fn drawn_reply<B: Below>(
             Drew::Linked(linked) => linked_reply(given, linked),
         };
         if let (Drew::Linked(Linked::Link(link)), Value::Object(out)) = (&drew, &mut reply) {
-            crate::who_acted::beside_link(reader, link, out)
+            crate::who_acted::beside_link::<B>(reader, link, out)
                 .map_err(|e| Answer::Failure(e.to_string()))?;
             if drawn.applied && ARGUED.contains(&tool.as_str()) {
                 with_its_argument(reader, &mut reasoning, link, out)

@@ -18,8 +18,7 @@
 use crate::below::Below;
 use graph::Writer;
 use graph::{GraphError, Properties, Reader as _, Value as GraphValue};
-use kinds::common::keep_prior::{preserve_prior, revision_of};
-use kinds::common::owners_word::{newly_settles, owner_can_settle};
+use kinds::common::owners_word::newly_settles;
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
@@ -93,7 +92,7 @@ pub(crate) fn replace_text<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         return Answer::BadArguments("`replace_text` needs `node_id`, `field` and `new`.".into());
     };
     let record_type =
-        match crate::on_links::resolve(batch, text(given, "node_type"), id, "node_type") {
+        match crate::on_links::resolve::<B>(batch, text(given, "node_type"), id, "node_type") {
             Ok(t) => t,
             Err(refused) => return refused,
         };
@@ -123,7 +122,7 @@ pub(crate) fn replace_text<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         Err(words) => return Answer::BadArguments(words),
     };
     if next == current {
-        let node = match crate::who_acted::shaped_record(given.design, &*batch, &prior) {
+        let node = match crate::who_acted::shaped_record::<B>(given.design, &*batch, &prior) {
             Ok(node) => node,
             Err(e) => return Answer::Failure(e.to_string()),
         };
@@ -165,18 +164,18 @@ pub(crate) fn replace_text<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         }
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    let revision = match preserve_prior(batch, &prior, &stored.properties)
-        .and_then(|()| revision_of(&*batch, &prior, &stored.properties))
+    let revision = match B::preserve_prior(batch, &prior, &stored.properties)
+        .and_then(|()| B::revision_of(&*batch, &prior, &stored.properties))
     {
         Ok(revision) => revision,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    let hint = match owner_can_settle(batch) {
+    let hint = match B::owner_can_settle(batch) {
         Ok(true) => MOVED_FOR_AN_OWNER,
         Ok(false) => MOVED_FOR_NO_OWNER,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    let node = match crate::who_acted::shaped_record(given.design, &*batch, &stored) {
+    let node = match crate::who_acted::shaped_record::<B>(given.design, &*batch, &stored) {
         Ok(node) => node,
         Err(e) => return Answer::Failure(e.to_string()),
     };

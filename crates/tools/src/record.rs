@@ -16,6 +16,8 @@ use checks::reports::reasoning::Readings;
 use graph::CommitView;
 use schema::names;
 use serde_json::{Map, Value, json};
+
+use crate::below::Below;
 use views::Results;
 
 /// `{graph_id, node_id, node_type, properties}`, the fields reflow2 gives every record it returns.
@@ -58,7 +60,7 @@ pub(crate) fn brief(record: &graph::Record) -> Map<String, Value> {
 /// Add what is worked out when a record is read: `discontinued` on every record, and `built_reading` on a
 /// component (reflow2's `decorate`), with what the record says of its part in a line of reasoning when
 /// `reasoning` is handed in: a read in brief hands in none.
-pub(crate) fn decorate(
+pub(crate) fn decorate<B: Below>(
     views: &dyn Results,
     view: &dyn CommitView,
     reasoning: Option<&Readings<'_>>,
@@ -66,10 +68,10 @@ pub(crate) fn decorate(
     record: &graph::Record,
 ) -> Result<Map<String, Value>, checks::ChecksError> {
     let (record_type, id) = (record.record_type.as_str(), record.id.as_str());
-    let withdrawn = kinds::decision::discontinued(views, view, id)?;
+    let withdrawn = B::discontinued(views, view, id)?;
     rendered.insert("discontinued".into(), Value::Bool(withdrawn));
     if record_type == names::record::COMPONENT {
-        let reading = kinds::artifact::built_reading(views, view, id)?;
+        let reading = B::built_reading(views, view, id)?;
         rendered.insert(
             "built_reading".into(),
             serde_json::to_value(reading).unwrap_or(Value::Null),

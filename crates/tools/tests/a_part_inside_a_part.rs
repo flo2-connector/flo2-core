@@ -7,7 +7,7 @@
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use tools::assemble::{Assembled, key_spaces, put_together};
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -134,18 +134,13 @@ fn a_part_is_put_inside_a_part_by_either_name() {
 /// What the part's own tool says to send is an item that puts a part inside a part.
 #[test]
 fn the_parts_own_tool_names_the_item_that_nests() {
-    let entry = &tools::served::find("add_component").unwrap().entry;
+    let entry = &tools::served_tool("add_component").unwrap().entry;
     let words = &entry.description;
     assert!(
         words.contains("then nest it with a `contain_component` item of `draw_edges`"),
         "{words}"
     );
-    let item = json!(
-        tools::served::find("draw_edges")
-            .unwrap()
-            .entry
-            .input_schema
-    );
+    let item = json!(tools::served_tool("draw_edges").unwrap().entry.input_schema);
     let words = item["$defs"]["DrawEdgeItem"]["properties"]["tool"]["description"]
         .as_str()
         .unwrap()

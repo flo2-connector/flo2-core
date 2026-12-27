@@ -21,7 +21,7 @@ use exchange::{
     EarlierContent, ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen,
 };
 use graph::{GraphError, Properties, Record, Writer};
-use kinds::common::keep_prior::{BeforeAnImport, Kept};
+use kinds::common::keep_prior::Kept;
 use kinds::common::owners_word;
 use serde_json::{Map, Value, json};
 
@@ -50,15 +50,17 @@ pub fn settling() -> Vec<SettleRule> {
 /// `kinds`' keeping of a record's earlier content, as `exchange` is handed it for each import: the one every revise
 /// keeps by, so an import keeps what it replaces as any write does (the owner's word of 2026-12-23; interface 11,
 /// section 4, rule 11).
-pub fn keeping_earlier()
+pub fn keeping_earlier<B: Below>()
 -> impl FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError> {
-    let mut before = BeforeAnImport::default();
+    let mut before = B::Keeping::default();
     move |batch, prior, now| {
-        Ok(match before.keep(batch, prior, now)? {
-            Kept::NothingReplaced => EarlierContent::NothingReplaced,
-            Kept::In(snapshots) => EarlierContent::KeptIn(snapshots),
-            Kept::Not(why) => EarlierContent::NotKept(why),
-        })
+        Ok(
+            match B::keep_before_an_import(&mut before, batch, prior, now)? {
+                Kept::NothingReplaced => EarlierContent::NothingReplaced,
+                Kept::In(snapshots) => EarlierContent::KeptIn(snapshots),
+                Kept::Not(why) => EarlierContent::NotKept(why),
+            },
+        )
     }
 }
 
@@ -517,7 +519,7 @@ pub(crate) fn import_graph<B: Below>(
         facts,
         wait: IMPORT_WAIT,
     };
-    let imported = B::import(design, asked, &mut keeping_earlier());
+    let imported = B::import(design, asked, &mut keeping_earlier::<B>());
     let report = match imported {
         Ok(report) => report,
         Err(exchange::ExchangeError::Graph(e)) => return Err(e),

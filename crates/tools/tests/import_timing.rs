@@ -49,7 +49,7 @@ fn exchange_import(place: &Place, doc: &ExportDocument, with_views: bool) {
             doc,
             ImportOptions::default(),
             &tools::on_exchange::settling(),
-            &mut tools::on_exchange::keeping_earlier(),
+            &mut tools::on_exchange::keeping_earlier::<tools::AsItRuns>(),
             facts(),
             WAIT,
         );
@@ -66,7 +66,7 @@ fn exchange_import(place: &Place, doc: &ExportDocument, with_views: bool) {
             doc,
             ImportOptions::default(),
             &tools::on_exchange::settling(),
-            &mut tools::on_exchange::keeping_earlier(),
+            &mut tools::on_exchange::keeping_earlier::<tools::AsItRuns>(),
             facts(),
             WAIT,
         );
@@ -170,7 +170,7 @@ fn an_import_over_a_design_that_holds_its_records() {
                 doc,
                 ImportOptions::default(),
                 &tools::on_exchange::settling(),
-                &mut tools::on_exchange::keeping_earlier(),
+                &mut tools::on_exchange::keeping_earlier::<tools::AsItRuns>(),
                 facts(),
                 WAIT,
             )

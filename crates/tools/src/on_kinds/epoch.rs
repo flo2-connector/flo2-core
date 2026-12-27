@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use super::{decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
-use kinds::epoch::close::{CloseIncrement, close};
-use kinds::epoch::includes_all::{IncludesAll, includes_all};
-use kinds::epoch::plan::{Step, plan};
-use kinds::epoch::{AddEpoch, AddRelease, Written, add, add_release as add_a_release};
+use kinds::epoch::close::CloseIncrement;
+use kinds::epoch::includes_all::IncludesAll;
+use kinds::epoch::plan::Step;
+use kinds::epoch::{AddEpoch, AddRelease, Written};
 
 fn written<B: Below>(given: &GivenOf<'_, B>, w: Written) -> Answer {
     let mut reply = crate::record::shape(given.design, &w.record);
@@ -32,7 +32,7 @@ pub(crate) fn add_epoch<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) 
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match add(batch, args, &nulled(&given.args), false) {
+    match B::add_epoch(batch, args, &nulled(&given.args), false) {
         Ok(w) => written(given, w),
         Err(r) => refused(r),
     }
@@ -58,7 +58,7 @@ pub(crate) fn plan_epoch<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch)
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match plan(batch, args, &nulled(&epochs), steps) {
+    match B::plan_epoch(batch, args, &nulled(&epochs), steps) {
         Ok(planned) => {
             let mut reply = crate::record::shape(given.design, &planned.written.record);
             if !planned.written.unset.is_empty() {
@@ -90,7 +90,7 @@ pub(crate) fn close_increment<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::B
         Ok(unfinished) => unfinished,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    match close(batch, args, &unfinished) {
+    match B::close_increment(batch, args, &unfinished) {
         Ok(closed) => Answer::data(json!(closed)),
         Err(r) => refused(r),
     }
@@ -102,7 +102,7 @@ pub(crate) fn add_release<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match add_a_release(batch, args, &nulled(&given.args)) {
+    match B::add_release(batch, args, &nulled(&given.args)) {
         Ok(w) => written(given, w),
         Err(r) => refused(r),
     }
@@ -117,7 +117,7 @@ pub(crate) fn release_includes_all<B: Below>(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match includes_all(batch, args) {
+    match B::includes_all(batch, args) {
         Ok(manifest) => Answer::data(json!(manifest)),
         Err(r) => refused(r),
     }

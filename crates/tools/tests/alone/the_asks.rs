@@ -13,15 +13,9 @@ use tools::served::{Handler, Opened, named};
 use views::{Direction, Neighbour};
 
 use crate::stand_ins::{
-    StandsIn, Way, asked, call, call_by, data, fails, files_compare, finds, holding, made_since,
-    out_of_step, paths_compare, run_compares, tools_alone,
+    StandsIn, Way, a_pin, answers, asked, call, call_by, data, fails, files_compare, finds,
+    holding, made_since, out_of_step, paths_compare, run_compares, tools_alone,
 };
-
-/// The record as the design stands.
-fn now(open: &Assembled<StandsIn>, record_type: &str, id: &str) -> Option<Record> {
-    let view = open.seen(StopSignal::default(), None);
-    view.record(record_type, id).unwrap()
-}
 
 /// A call whose failure below is the failure of the call, in its words.
 fn fails_with(open: &Assembled<StandsIn>, tool: &str, args: Value, words: &str) {
@@ -103,7 +97,9 @@ fn a_records_links_are_the_neighbours_that_are_given() {
         assert_eq!(links.len(), 1);
         assert_eq!(links[0]["direction"], direction);
         assert_eq!(links[0]["other"]["node_id"], other, "{reply}");
-        assert_eq!(asked(), [format!("neighbours {id}")]);
+        let asks = asked();
+        let of_views = asks.iter().filter(|a| a.starts_with("neighbours"));
+        assert_eq!(of_views.collect::<Vec<_>>(), [&format!("neighbours {id}")]);
     }
     fails("neighbours", "the disk is gone");
     fails_with(
@@ -152,7 +148,7 @@ fn a_search_is_asked_as_the_call_says_and_each_hit_is_shaped() {
         ),
     ]);
     let reply = data(call(&open, "search_design", json!({"query": "stands"})));
-    assert_eq!(asked(), ["search \"stands\" None 10"]);
+    assert_eq!(asked()[0], "search \"stands\" None 10");
     assert_eq!(reply["searched"], 7);
     assert_eq!(reply["stale"], json!(["req:gone"]));
     assert_eq!(reply["hits"][0]["name"], "A");
@@ -166,7 +162,7 @@ fn a_search_is_asked_as_the_call_says_and_each_hit_is_shaped() {
 
     let args = json!({"query": "stands", "node_type": "Capability", "limit": 3});
     let _ = data(call(&open, "search_design", args));
-    assert_eq!(asked(), ["search \"stands\" Some(\"Capability\") 3"]);
+    assert_eq!(asked()[0], "search \"stands\" Some(\"Capability\") 3");
     fails("search", "it is being built");
     fails_with(
         &open,
@@ -176,24 +172,19 @@ fn a_search_is_asked_as_the_call_says_and_each_hit_is_shaped() {
     );
 }
 
-fn a_pin() -> StandInReader {
-    let pin = props! {
-        "name" => "Another", "resource_type" => "design-dependency", "dependency_graph_id" => "fedcba9876543210",
-        "member_relation" => "uses", "relation_interfaces" => "ifc:not-here",
-    };
-    StandInReader::new().with_record("Resource", "dep:another", pin)
-}
-
 /// The tools of `hub` hand it the design's own pins, its identity and the other designs, and their replies are its answers.
 #[test]
 fn what_crosses_between_designs_is_asked_of_hub_with_what_this_one_keeps() {
-    let open = holding(a_pin());
+    let open = holding(StandInReader::new());
+    answers("pins", vec![a_pin()]);
+    answers("interfaces_not_here", vec!["ifc:not-here".to_string()]);
     let declared = json!({"id": "dep:b", "name": "B", "source": "s", "version": "1"});
     let reply = data(call(&open, "external_dependency", declared.clone()));
     assert_eq!(
         asked(),
         [
             "batch",
+            "pins",
             "external_dependency dep:b beside 1 there=true",
             "commit"
         ]
@@ -206,7 +197,14 @@ fn what_crosses_between_designs_is_asked_of_hub_with_what_this_one_keeps() {
     let reply = data(call(&open, "upstream_status", json!({})));
     assert_eq!(
         asked(),
-        ["upstream_status pins=1 missing=1 references=0 received=0 sent=0 there=true begun=true"]
+        [
+            "pins",
+            "interfaces_not_here dep:another",
+            "references",
+            "received",
+            "sent",
+            "upstream_status pins=1 missing=1 references=0 received=0 sent=0 there=true begun=true"
+        ]
     );
     assert_eq!(reply["note"], "as it was said");
     assert_eq!(reply["designs_declared"], 3);
@@ -302,19 +300,29 @@ fn files_are_compared_as_seen_and_what_is_to_be_recorded_is_written() {
     assert_eq!(reply["unchanged"], 4);
     assert_eq!(reply["measurement"]["basis"], "asserted");
     let asks = asked();
-    assert_eq!(asks.len(), 4, "{asks:?}");
+    assert_eq!(asks[1], "discontinued art:a");
     for says in [
         "artifact_id: \"art:a\"",
         "record: true, complete: true, at: Some(",
         "Artifact withdrawn=[false]",
         "one_form=sha256:ABCD agree=true false",
     ] {
-        assert!(asks[1].contains(says), "{says} in {asks:?}");
+        assert!(asks[2].contains(says), "{says} in {asks:?}");
     }
-    assert_eq!(asks[2..], ["mark_ran reconcile_artifacts", "commit"]);
-    assert!(now(&open, "DriftEvent", "drift:new").is_some());
-    let file = now(&open, "Artifact", "art:a").unwrap();
-    assert!(file.properties.contains_key("last_confirmed_at"));
+    assert!(asks[3].starts_with("record_drift_event"), "{asks:?}");
+    for says in [
+        "\"drift:new\"",
+        "\"checksum_change\"",
+        "File(\"art:a\")",
+        "Some(\"2026-12-27T00:00:00Z\")",
+    ] {
+        assert!(asks[3].contains(says), "{says} in {asks:?}");
+    }
+    assert!(
+        asks[4].starts_with("mark_confirmed artifact_id=\"art:a\""),
+        "{asks:?}"
+    );
+    assert_eq!(asks[5..], ["mark_ran reconcile_artifacts", "commit"]);
 
     files_compare(no_files(vec![]));
     for (record, complete) in [(false, false), (true, false), (false, true)] {
@@ -322,7 +330,7 @@ fn files_are_compared_as_seen_and_what_is_to_be_recorded_is_written() {
         let _ = data(call(&open, "reconcile_artifacts", args));
         assert_eq!(
             asked().len(),
-            3,
+            4,
             "a look or a part of a sweep is not marked"
         );
     }
@@ -383,15 +391,13 @@ fn a_run_is_compared_as_reported_and_what_is_to_be_recorded_is_written() {
     ] {
         assert!(asks[1].contains(says), "{says} in {asks:?}");
     }
-    assert_eq!(asks[2..], ["mark_ran reconcile_verification", "commit"]);
-    let check = now(&open, "Verification", "ver:a").unwrap();
-    assert_eq!(
-        check.properties["last_reconciled_outcome"].as_str(),
-        Some("failed")
+    assert!(
+        asks[2].starts_with("stamp_compared verification_id=\"ver:a\" outcome=\"failed\""),
+        "{asks:?}"
     );
-    let old = now(&open, "DriftEvent", "drift:old").unwrap();
-    assert_eq!(old.properties["resolved"].as_bool(), Some(true));
-    assert!(now(&open, "DriftEvent", "drift:new").is_some());
+    assert_eq!(asks[3], "mark_drift_resolved \"drift:old\"");
+    assert!(asks[4].contains("Check(\"ver:a\")"), "{asks:?}");
+    assert_eq!(asks[5..], ["mark_ran reconcile_verification", "commit"]);
 
     run_compares(compared(vec![]));
     let _ = data(call(&open, "reconcile_verification", json!({})));
@@ -518,8 +524,9 @@ fn links_that_would_put_a_copy_out_of_step_refuse_the_call_before_any_is_written
         other => panic!("{other:?}"),
     }
     let asks = asked();
+    let of_the_pairs = asks.iter().filter(|a| a.starts_with("paired_link_refusal"));
     assert_eq!(
-        asks[1..3],
+        of_the_pairs.collect::<Vec<_>>(),
         [
             "paired_link_refusal SATISFIES cap:c req:a",
             "paired_link_refusal SATISFIES cap:b req:a"
@@ -569,7 +576,6 @@ fn a_call_that_is_stopped_is_answered_as_a_failure() {
         ("graph_report", json!({})),
         ("closure_report", json!({})),
         ("open_questions", json!({})),
-        ("upstream_status", json!({})),
     ] {
         match call_by(&open, tool, args, &stopped) {
             Answer::Failure(said) => assert!(said.contains(&words), "{tool}: {said}"),

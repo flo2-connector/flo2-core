@@ -31,6 +31,10 @@ use search::{IndexPlace, ReadsAlike, SearchError, SearchResult};
 use store::StoreStats;
 use views::{Neighbour, Results, ViewsError};
 
+mod of_kinds;
+
+pub use of_kinds::Kinds;
+
 /// How an import keeps what a record held before it, as `exchange` is handed it.
 pub type Keeps<'a> =
     &'a mut dyn FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError>;
@@ -51,7 +55,7 @@ pub struct ToImport<'a> {
 }
 
 /// What the tools ask of the modules below them.
-pub trait Below: Debug + Sized + 'static {
+pub trait Below: Kinds + Debug + Sized + 'static {
     /// An open store.
     type Store: Debug;
     /// An open design (`graph`).

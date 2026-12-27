@@ -400,12 +400,7 @@ pub(crate) fn open_questions<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -
         .and_then(Value::as_str)
         .map(str::to_string);
     if let Some(who) = &asked_of {
-        match kinds::common::owners_word::require_contributor(
-            view,
-            who,
-            "open_questions",
-            "read the questions put to",
-        ) {
+        match B::require_contributor(view, who, "open_questions", "read the questions put to") {
             Ok(Ok(())) => {}
             Ok(Err(words)) => return Answer::Refusal(words),
             Err(e) => return Answer::Failure(e.to_string()),
@@ -418,7 +413,7 @@ pub(crate) fn open_questions<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -
     let empty = found.is_empty();
     // Each row as reflow2 gives it, with `who_acted` beside an answer no agent was recorded for, outside the budget
     // (interface 10, section 11).
-    let records = match crate::who_acted::asked_rows(view, &found) {
+    let records = match crate::who_acted::asked_rows::<B>(view, &found) {
         Ok(rows) => rows,
         Err(e) => return Answer::Failure(e.to_string()),
     };

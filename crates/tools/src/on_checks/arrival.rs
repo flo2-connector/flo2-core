@@ -14,7 +14,6 @@ use views::Results;
 
 use checks::reports::arrival::arrival_delta as delta_of;
 use kinds::common::fields::not_found;
-use kinds::common::resolve::first_type_holding;
 
 use crate::answer::Answer;
 use crate::delivery_standing::{FIELD, of_a_schedule};
@@ -29,7 +28,7 @@ pub(crate) fn arrival_delta<B: Below>(given: &GivenOf<'_, B>, view: &B::View) ->
     let Some(target_id) = named else {
         return Answer::BadArguments("arrival_delta: `target_id` is required.".into());
     };
-    let target_type = match first_type_holding(view, target_id) {
+    let target_type = match B::first_type_holding(view, target_id) {
         Ok(Some(t)) => t,
         Ok(None) => return Answer::BadArguments(not_found("*", target_id)),
         Err(e) => return Answer::Failure(e.to_string()),

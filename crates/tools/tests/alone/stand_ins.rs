@@ -4,6 +4,7 @@
 //! A served tool is a plain function and has nowhere to hold what it asks, so what was asked and what is answered are kept
 //! for the thread a test runs on: each test runs on its own.
 
+use std::any::Any;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -12,8 +13,7 @@ use std::time::{Duration, Instant};
 use exchange::{ExchangeError, ExportDocument, ImportReport};
 use graph::stand_in::{StandInBatch, StandInDesign, StandInReader};
 use graph::{
-    Beside, Change, ChangeList, GraphError, Identity, ReadCounter, RunsRules, StopSignal,
-    WriterFacts,
+    Beside, Change, ChangeList, GraphError, Identity, ReadCounter, StopSignal, WriterFacts,
 };
 use hub::finder::{Finder, Held, Members, NotFound};
 use hub::pins::{Declaration, ExternalDependency, KeptOfOthers, UpstreamReport};
@@ -47,6 +47,7 @@ struct Script {
     imported: ImportReport,
     made_since: BTreeMap<String, u64>,
     out_of_step: BTreeMap<String, &'static str>,
+    answers: BTreeMap<&'static str, Box<dyn Any>>,
 }
 
 thread_local! {
@@ -65,6 +66,11 @@ pub fn asked() -> Vec<String> {
 /// From now on the ask of this name fails with these words.
 pub fn fails(ask: &'static str, words: &'static str) {
     scripted(|s| s.fails.insert(ask, words));
+}
+
+/// The ask of this name is answered again.
+pub fn no_longer_fails(ask: &str) {
+    scripted(|s| s.fails.remove(ask));
 }
 
 /// A search finds these.
@@ -102,19 +108,42 @@ pub fn out_of_step(from: &str, words: &'static str) {
     scripted(|s| s.out_of_step.insert(from.to_string(), words));
 }
 
+/// From now on the ask of this name is answered with this.
+pub fn answers<T: 'static>(ask: &'static str, answer: T) {
+    scripted(|s| s.answers.insert(ask, Box::new(answer)));
+}
+
+/// This ask is answered with nothing again.
+pub fn no_answer(ask: &str) {
+    scripted(|s| s.answers.remove(ask));
+}
+
+/// What a test wrote out as the answer of this ask, if it did.
+pub fn the_answer<T: Clone + 'static>(ask: &'static str) -> Option<T> {
+    scripted(|s| {
+        let answer = s.answers.get(ask)?;
+        let answer = answer.downcast_ref::<T>();
+        Some(
+            answer
+                .unwrap_or_else(|| panic!("the answer of {ask} is of another type"))
+                .clone(),
+        )
+    })
+}
+
 /// Note an ask, and say the words it is to fail with, if it is.
-fn told(ask: &'static str, of: &str) -> Result<(), &'static str> {
+pub fn told(ask: &'static str, of: &str) -> Result<(), &'static str> {
     scripted(|s| {
         s.said.push(format!("{ask} {of}").trim_end().to_string());
         s.fails.get(ask).map_or(Ok(()), |words| Err(*words))
     })
 }
 
-fn stored(ask: &'static str, of: &str) -> Result<(), GraphError> {
+pub fn stored(ask: &'static str, of: &str) -> Result<(), GraphError> {
     told(ask, of).map_err(|words| GraphError::Storage(words.into()))
 }
 
-fn refusable(ask: &'static str, of: &str) -> Result<(), Refused> {
+pub fn refusable(ask: &'static str, of: &str) -> Result<(), Refused> {
     told(ask, of).map_err(|words| Refused::Refusal(words.into()))
 }
 
@@ -176,9 +205,8 @@ impl Below for StandsIn {
         })
     }
 
-    fn register_rules(design: &Open) -> Result<(), GraphError> {
-        stored("register_rules", "")?;
-        kinds::register_rules(&design.design as &dyn RunsRules)
+    fn register_rules(_design: &Open) -> Result<(), GraphError> {
+        stored("register_rules", "")
     }
 
     fn register_views(_design: &Open) -> Result<StandInResults, GraphError> {
@@ -533,6 +561,29 @@ fn a_baseline(of: &str) -> hub::pins::Baseline {
         nodes: None,
         state: None,
         note: Some(of.into()),
+    }
+}
+
+/// A pin on another design, which this one uses through an interface.
+pub fn a_pin() -> Pin {
+    Pin {
+        id: "dep:another".into(),
+        name: "Another".into(),
+        source: "s".into(),
+        version: "1".into(),
+        components: vec![],
+        features: vec![],
+        declared_in: None,
+        graph_id: Some("fedcba9876543210".into()),
+        design_export: None,
+        design_export_hash: None,
+        design_export_seen_at: None,
+        design_address: None,
+        design_address_hash: None,
+        design_address_seen_at: None,
+        note: None,
+        relation: vec!["uses".into()],
+        interfaces: vec!["ifc:not-here".into()],
     }
 }
 

@@ -41,8 +41,8 @@ use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed
 use kinds::Refused;
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use kinds::common::definitions::DIRECT_THREAD;
-use kinds::decision::acknowledge::{Acknowledge, record_acknowledgement};
-use kinds::question::{PutForFinding, record_put_for_finding};
+use kinds::decision::acknowledge::Acknowledge;
+use kinds::question::PutForFinding;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
@@ -317,7 +317,7 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
     let mut failures = Vec::new();
     for (index, item) in items.iter().enumerate() {
         let mark = batch.mark();
-        match record_acknowledgement(batch, item) {
+        match B::record_acknowledgement(batch, item) {
             Ok(id) => written.push(id),
             Err(Refused::Failure(words)) => return Answer::Failure(words),
             Err(Refused::Refusal(error)) => {
@@ -544,7 +544,7 @@ pub(crate) fn gap_to_prompt<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
         batch: text(args, "batch"),
         evidence: strings(args.get("evidence")),
     };
-    let question_id = match record_put_for_finding(batch, &put) {
+    let question_id = match B::record_put_for_finding(batch, &put) {
         Ok(id) => id,
         Err(Refused::Refusal(words)) => return Answer::BadArguments(words),
         Err(Refused::Failure(words)) => return Answer::Failure(words),

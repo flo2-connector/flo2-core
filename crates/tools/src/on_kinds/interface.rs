@@ -10,7 +10,7 @@ use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
 use kinds::common::drawn::Drawn;
-use kinds::interface::{AddInterface, SetInterfaceSpec, add, set_spec};
+use kinds::interface::{AddInterface, SetInterfaceSpec};
 
 /// `add_interface`.
 pub(crate) fn add_interface<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
@@ -19,7 +19,7 @@ pub(crate) fn add_interface<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
         Err(answer) => return answer,
     };
     let nulled = nulled(&given.args);
-    let added = match add(batch, given.search, args, &nulled) {
+    let added = match B::add_interface(batch, given.search, args, &nulled) {
         Ok(added) => added,
         Err(r) => return refused(r),
     };
@@ -47,7 +47,7 @@ pub(crate) fn set_interface_spec<B: Below>(given: &GivenOf<'_, B>, batch: &mut B
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match set_spec(batch, args) {
+    match B::set_interface_spec(batch, args) {
         Ok(record) => Answer::data(Value::Object(crate::record::shape(given.design, &record))),
         Err(r) => refused(r),
     }

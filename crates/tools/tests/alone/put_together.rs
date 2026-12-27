@@ -9,7 +9,7 @@ use store::Place;
 use tools::assemble::{Assembled, put_together};
 use tools::served::Opened;
 
-use crate::stand_ins::{Shelf, StandsIn, asked, fails, holding};
+use crate::stand_ins::{Shelf, StandsIn, a_pin, answers, asked, fails, holding};
 
 fn shelf(read_only: bool) -> Shelf {
     Shelf {
@@ -168,11 +168,10 @@ fn a_view_and_a_batch_are_handed_on_with_what_the_call_puts_around_them() {
 /// The pins a design keeps are read as it stands.
 #[test]
 fn the_pins_are_the_ones_it_holds() {
-    let pin = props! {"name" => "Another", "resource_type" => "design-dependency", "dependency_graph_id" => "fedcba9876543210"};
-    let open = holding(StandInReader::new().with_record("Resource", "dep:another", pin));
-    let pins = open.pins().unwrap();
-    assert_eq!(pins.len(), 1);
-    assert_eq!(pins[0].id, "dep:another");
-    assert_eq!(pins[0].graph_id.as_deref(), Some("fedcba9876543210"));
-    assert!(holding(StandInReader::new()).pins().unwrap().is_empty());
+    let open = holding(StandInReader::new());
+    assert!(open.pins().unwrap().is_empty());
+    answers("pins", vec![a_pin()]);
+    assert_eq!(open.pins().unwrap(), [a_pin()]);
+    fails("pins", "the disk is gone");
+    assert!(open.pins().is_err());
 }

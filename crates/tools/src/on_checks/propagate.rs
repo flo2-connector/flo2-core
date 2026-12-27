@@ -149,7 +149,7 @@ impl<B: Below> Walkable for Assembled<B> {
         &self,
         view: &B::View,
     ) -> Result<Vec<checks::far::Reference>, graph::GraphError> {
-        super::far::every_reference(view)
+        super::far::every_reference::<B>(view)
     }
 
     fn walk(
