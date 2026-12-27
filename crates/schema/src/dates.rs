@@ -24,7 +24,7 @@
 //! One change from reflow2: [`civil_from_days`] is public, because the code
 //! that reads it now sits in another crate.
 
-use crate::value::{Properties, Value};
+use crate::{Properties, Value};
 
 /// Days from the civil date 1970-01-01 to `y-m-d`, negative before it.
 ///

@@ -23,7 +23,7 @@ use serde::Serialize;
 
 use crate::{
     AlsoCalled, Discrimination, Ends, LinkReading, LinkType, PropertyDef, RecordType, Schema,
-    TypeKind,
+    TypeKind, words::kind_name,
 };
 
 /// A type that is not known, in reflow2's words: `Unknown node type: X`.
@@ -77,7 +77,7 @@ impl PropertySpec {
     fn new(name: &str, def: &PropertyDef) -> Self {
         Self {
             name: name.to_string(),
-            prop_type: def.kind.name().to_lowercase(),
+            prop_type: kind_name(def.kind).to_lowercase(),
             required: def.required,
             values: def.values.clone(),
             range: def.range,

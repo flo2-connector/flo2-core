@@ -254,7 +254,7 @@ version = "0.1.0"
 dependencies = [
  "graph",
  "kinds",
- "schema",
+ "schema 0.1.0",
  "serde",
  "serde_json",
  "views",
@@ -500,7 +500,7 @@ name = "exchange"
 version = "0.1.0"
 dependencies = [
  "graph",
- "schema",
+ "schema 0.1.0",
  "serde",
  "serde_json",
  "sha2",
@@ -675,7 +675,7 @@ name = "graph"
 version = "0.1.0"
 dependencies = [
  "rmp-serde",
- "schema",
+ "schema 0.1.0",
  "serde",
  "serde_json",
  "sha2",
@@ -944,7 +944,7 @@ name = "kinds"
 version = "0.1.0"
 dependencies = [
  "graph",
- "schema",
+ "schema 0.1.0",
  "search",
  "serde",
  "serde_json",
@@ -1469,8 +1469,18 @@ name = "schema"
 version = "0.1.0"
 dependencies = [
  "rmp-serde",
+ "schema 0.1.0 (git+https://github.com/flo2-connector/modules?rev=1e29e532b126f71d98623af50cd51dd480fa7577)",
  "serde",
  "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "schema"
+version = "0.1.0"
+source = "git+https://github.com/flo2-connector/modules?rev=1e29e532b126f71d98623af50cd51dd480fa7577#1e29e532b126f71d98623af50cd51dd480fa7577"
+dependencies = [
+ "serde",
  "serde_yaml_ng",
  "sha2",
 ]
@@ -1505,7 +1515,7 @@ name = "search"
 version = "0.1.0"
 dependencies = [
  "graph",
- "schema",
+ "schema 0.1.0",
  "serde",
  "serde_json",
  "tantivy",
@@ -1687,7 +1697,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 [[package]]
 name = "store"
 version = "0.1.0"
-source = "git+https://github.com/flo2-connector/modules?rev=838b2da2a631b20f94e9b33a7f3cfe525b32ba31#838b2da2a631b20f94e9b33a7f3cfe525b32ba31"
+source = "git+https://github.com/flo2-connector/modules?rev=1e29e532b126f71d98623af50cd51dd480fa7577#1e29e532b126f71d98623af50cd51dd480fa7577"
 dependencies = [
  "rocksdb",
  "self_cell",
@@ -1879,7 +1889,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -2003,7 +2013,7 @@ dependencies = [
  "hub",
  "kinds",
  "reconcile",
- "schema",
+ "schema 0.1.0",
  "search",
  "serde",
  "serde_json",
@@ -2150,7 +2160,7 @@ name = "views"
 version = "0.1.0"
 dependencies = [
  "graph",
- "schema",
+ "schema 0.1.0",
 ]
 
 [[package]]

@@ -9,42 +9,9 @@
 //! copy of the widening and of the reference reader, and `kinds` and `exchange` each a copy of the file hint.
 
 use crate::names;
-use std::collections::BTreeMap;
+use crate::{EndMatch, Ends, Schema};
 
-use crate::{EndMatch, Ends, Properties, PropertyDef, Schema, Value, ValueKind};
-
-/// Write a whole number in a property declared as a number as a number, when a number holds it exactly (within
-/// 2^53): reflow2's rule, since JSON clients write `confidence: 1`.
-pub fn widen_whole_numbers(defs: &BTreeMap<String, PropertyDef>, props: &mut Properties) {
-    for (name, value) in props.iter_mut() {
-        if let Value::Int(i) = value
-            && defs.get(name).is_some_and(|d| d.kind == ValueKind::Float)
-            && i.unsigned_abs() <= (1u64 << 53)
-        {
-            *value = Value::Float(*i as f64);
-        }
-    }
-}
-
-/// The properties a definition declares as naming a record, with the id each names, sorted. An absent or empty value,
-/// or one that is not text, names nothing and is not returned.
-pub fn declared_refs(
-    defs: &BTreeMap<String, PropertyDef>,
-    props: &Properties,
-) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = defs
-        .iter()
-        .filter(|(_, d)| d.node_ref)
-        .filter_map(|(name, _)| match props.get(name) {
-            Some(Value::String(target)) if !target.is_empty() => {
-                Some((name.clone(), target.clone()))
-            }
-            _ => None,
-        })
-        .collect();
-    out.sort();
-    out
-}
+pub use shared_schema::{declared_refs, widen_whole_numbers};
 
 /// The types a file may realize (reflow2's `REALIZES_TARGETS`).
 pub const REALIZES_TARGETS: &[&str] = &[
@@ -154,30 +121,6 @@ impl Schema {
 mod tests {
     use super::*;
     use crate::the_schema;
-
-    #[test]
-    fn a_whole_number_is_widened_only_where_a_number_is_declared_and_holds_it() {
-        let defs: BTreeMap<String, PropertyDef> = the_schema()
-            .link_type("DEPENDS_ON")
-            .expect("DEPENDS_ON is a link type")
-            .properties
-            .clone();
-        let number = defs
-            .iter()
-            .find(|(_, d)| d.kind == ValueKind::Float)
-            .map(|(n, _)| n.clone())
-            .expect("DEPENDS_ON declares a number");
-        let mut props = Properties::new();
-        props.insert(number.clone(), Value::Int(1));
-        props.insert("not_declared".into(), Value::Int(1));
-        widen_whole_numbers(&defs, &mut props);
-        assert_eq!(props.get(&number), Some(&Value::Float(1.0)));
-        assert_eq!(props.get("not_declared"), Some(&Value::Int(1)));
-        let mut far = Properties::new();
-        far.insert(number.clone(), Value::Int((1i64 << 53) + 1));
-        widen_whole_numbers(&defs, &mut far);
-        assert_eq!(far.get(&number), Some(&Value::Int((1i64 << 53) + 1)));
-    }
 
     #[test]
     fn the_replacement_is_named_for_a_file_and_a_check_only() {

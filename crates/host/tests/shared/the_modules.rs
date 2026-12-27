@@ -30,7 +30,12 @@ fn cargo(root: &Path, arguments: &[&str]) -> String {
     String::from_utf8(out.stdout).expect("cargo answers in UTF-8")
 }
 
-/// The modules flo2-core is built with from the shared repository, each with its crate's folder in cargo's copy.
+/// How `Cargo.toml` names a shared module that one of flo2-core's own is built on and shares its name with: `schema`
+/// here keeps what is about designs, and takes the shared `schema` as `shared_schema`.
+pub const BUILT_ON: &str = "shared_";
+
+/// The modules flo2-core is built with from the shared repository, by the name `Cargo.toml` takes each under, with its
+/// crate's folder in cargo's copy.
 pub fn shared(root: &Path) -> &'static BTreeMap<String, PathBuf> {
     static FOUND: OnceLock<BTreeMap<String, PathBuf>> = OnceLock::new();
     FOUND.get_or_init(|| {
@@ -70,15 +75,20 @@ pub fn shared(root: &Path) -> &'static BTreeMap<String, PathBuf> {
                 let folder = Path::new(text("manifest_path"))
                     .parent()
                     .expect("a manifest is in a folder");
-                (text("name").to_string(), folder.to_path_buf())
+                let name = text("name");
+                let own = root.join("crates").join(name).join("Cargo.toml").is_file();
+                let taken_as = if own { BUILT_ON } else { "" };
+                (format!("{taken_as}{name}"), folder.to_path_buf())
             })
             .collect()
     })
 }
 
-/// Every module's crate folder, by the module's name: those of `crates/`, and the shared ones.
+/// Every module's crate folder, by the module's name: those of `crates/`, and the shared ones. A shared one that a
+/// module here is built on is a part of that module, held to the rules of its own repository.
 pub fn crate_folders(root: &Path) -> BTreeMap<String, PathBuf> {
     let mut found = shared(root).clone();
+    found.retain(|name, _| !name.starts_with(BUILT_ON));
     for entry in fs::read_dir(root.join("crates")).expect("crates/ can be listed") {
         let folder = entry.expect("a folder entry can be read").path();
         if !folder.join("Cargo.toml").is_file() {

@@ -105,7 +105,7 @@ impl DefectCheck for RefusedBySchema {
                     )
                     .refusals
                     .into_iter()
-                    .filter(|r| r.kind != RefusalKind::LinksToItself)
+                    .filter(|r| !matches!(*r.kind, RefusalKind::LinksToItself { .. }))
                     .collect();
                 if refusals.is_empty() {
                     if says_nothing {
@@ -115,7 +115,7 @@ impl DefectCheck for RefusedBySchema {
                 }
                 let pair_refused = refusals
                     .iter()
-                    .any(|r| r.kind == RefusalKind::EndNotAllowed);
+                    .any(|r| matches!(*r.kind, RefusalKind::EndNotAllowed { .. }));
                 found.push(defect(StoredRefusal {
                     refused_by: refusals.iter().map(refused_by).collect(),
                     replacement: named_replacement(schema, edge_type, ft, tt),
@@ -140,8 +140,8 @@ impl DefectCheck for RefusedBySchema {
 
 /// The rule a refusal is, in reflow2's words for it (`RefusedBy::from_error`).
 fn refused_by(r: &Refusal) -> RefusedBy {
-    let (rule, property) = match (r.kind, r.on) {
-        (RefusalKind::EndNotAllowed, _) => ("endpoint_pair", None),
+    let (rule, property) = match (&*r.kind, r.on) {
+        (RefusalKind::EndNotAllowed { .. }, _) => ("endpoint_pair", None),
         (RefusalKind::UnknownType, TypeKind::Link) => ("edge_type", None),
         (RefusalKind::UnknownType, TypeKind::Record) => ("node_type", None),
         _ => ("property", r.property.clone()),

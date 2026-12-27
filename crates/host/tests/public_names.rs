@@ -44,7 +44,8 @@
 //! All thirteen modules that offer names are under it from its first day.
 //!
 //! A module kept in the repository of shared modules is read there, its source and its interface document both, at the
-//! commit flo2-core is built with (since 2026-12-27; `shared/the_modules.rs`).
+//! commit flo2-core is built with (since 2026-12-27; `shared/the_modules.rs`). Where a module here is built on one of
+//! them, a type it hands on is listed here by its name, as any type handed on is, and its functions there.
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -802,11 +803,20 @@ fn from_disk(path: &Path) -> Option<String> {
 /// What every module of the workspace offers, by module.
 fn every_module() -> BTreeMap<String, Offered> {
     let mut out = BTreeMap::new();
-    for (name, folder) in the_modules::crate_folders(&workspace_root()) {
-        let found = read(&name, &folder.join("src"), &from_disk);
-        out.insert(name, found);
+    let root = workspace_root();
+    let modules = the_modules::crate_folders(&root);
+    // A shared module that one here is built on is read too, so that a name handed on from it is found; what it offers
+    // is held to its own document in its own repository.
+    let built_on: Vec<_> = the_modules::shared(&root)
+        .iter()
+        .filter(|(name, _)| !modules.contains_key(*name))
+        .collect();
+    for (name, folder) in modules.iter().chain(built_on.iter().copied()) {
+        let found = read(name, &folder.join("src"), &from_disk);
+        out.insert(name.clone(), found);
     }
     settle(&mut out);
+    out.retain(|name, _| modules.contains_key(name));
     out
 }
 
