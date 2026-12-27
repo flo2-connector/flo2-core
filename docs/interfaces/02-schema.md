@@ -6,6 +6,12 @@ calls for. It says what `schema` offers the modules that use it.
 
 **Built:** `schema` holds code, since build 1 of 8.
 
+**In two parts since 2026-12-27.** Reading schema files and checking a record or a link against them is the shared
+module of the same name, which other programs are built with too; its boundary is in
+[its own interface document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/02-schema.md). What is about designs is here: the 11 files
+and their versions, the keys only they use, the description, the names. `schema` here hands the shared part on, so a
+module of flo2-core uses this one alone and sees one schema. What it is asked and what it answers did not change.
+
 It is built on [reflow2 as found](../reflow2-as-found.md), section 2.
 
 ## 1. The sides
@@ -19,7 +25,7 @@ It is built on [reflow2 as found](../reflow2-as-found.md), section 2.
 | Uses | `exchange` | checks what an import carries, and lists every fault it finds |
 | Uses | `tools` | builds the reply of `describe_schema` |
 
-`schema` uses no module and reads no design. Everything it is asked about is handed to it in the ask.
+`schema` uses no module of flo2-core and reads no design. Everything it is asked about is handed to it in the ask.
 
 ```mermaid
 flowchart LR
@@ -67,8 +73,7 @@ flowchart LR
 | The type of a code | an 8-byte code, and whether a record type or a link type is meant | the name of the type with that code, or "not known": the ask above, the other way round, so that a module reading a code out of a key needs no table of its own (added 2026-12-15) |
 
 **A record type's definition** holds, for each property: the kind of value (text, whole number, number, true or
-false, date and time, one of a fixed list, list of text); whether it is required, indexed, full-text, allowed to
-be empty; its default; its allowed values or range; its description; whether it names another record; and whether
+false, date and time, one of a fixed list, list of text); whether it is required, indexed, full-text; its default; its allowed values or range; its description; whether it names another record; and whether
 it is paired with a link. It also holds the notes that tell this type from ones it is confused with, and the
 names other fields use for it.
 
@@ -113,8 +118,8 @@ The hash an id is made with (reflow2's 64-bit FNV-1a) is defined beside it too a
    flo2.io design needs it (interface 11, section 8). The measurement of 2026-12-02 found none that does, so it
    is not built. Reworded on 2026-12-02, on the owner's word.
 3. **A refusal names the type, the property and the reason.** A write that is refused tells the caller the first
-   refusal in the fixed order, in reflow2's words, as reflow2 does. Which refusals an acceptance check reads is
-   settled in step 4.
+   refusal in the fixed order, in reflow2's words, as reflow2 does. A refusal also carries what is wrong as data, and no module reads it out of the words (2026-12-27). Which
+   refusals an acceptance check reads is settled in step 4.
 4. **The schema cannot be changed while the program runs.** There is no ask that adds a type or a property.
 5. **Asking about a type that is not known is not a failure.** The answer is "not known", and the asker decides
    what that means.
@@ -192,6 +197,12 @@ when it and the module's public names differ, either way (`crates/host/tests/pub
 it on 2026-12-15). A name that is not here is private to the module. Each name has one path. Changing what `schema`
 offers means changing this table in the same pull request.
 
+**A type handed on from the shared `schema` is listed by its name**, and what it offers is in
+[the shared interface document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/02-schema.md), sections 8 and 9. `Schema`,
+`RecordType` and `LinkType` are flo2-core's own, and each can be asked whatever the shared one of its name can: the types'
+names, the indexed and the full-text properties, the full-text mark, the paired links, the codes and the three checks
+are asked of `Schema` this way.
+
 Only `graph`, `kinds`, `checks`, `exchange` and `tools` may use `schema` ([the module list](../modules.md)); the
 others reach a value, a property map, the date arithmetic and the hash through `graph`, which hands them on
 ([interface 3](03-read-view-and-write-batch.md), section 9).
@@ -200,19 +211,16 @@ others reach a value, a property map, the date arithmetic and the hash through `
 |---|---|
 | The one schema of the program, read from the built-in files (`tools` hands it to `graph` when it puts a design together); and the same, or why the files do not make one (only tests ask that way yet) | `schema::the_schema`, `schema::try_the_schema`, `schema::LoadError` |
 | The schema, its name and its version, and the versions the program knows (section 3) | `schema::Schema`, `schema::Schema::name`, `schema::Schema::version`, `schema::Schema::versions_known` |
-| The record types and the link types, by name | `schema::Schema::record_types`, `schema::Schema::link_types` |
 | One record type and one link type: its definition | `schema::Schema::record_type`, `schema::RecordType`, `schema::Schema::link_type`, `schema::LinkType` |
-| What a definition holds for a property: its kind of value, and the link it is paired with | `schema::PropertyDef`, `schema::ValueKind`, `schema::ValueKind::name`, `schema::TwinOf`, `schema::TwinEnd` |
-| What a definition holds besides: the record types allowed at an end, where an end is open on purpose, what tells a type from one it is confused with, and the names other fields use for it | `schema::Ends`, `schema::Ends::WILDCARD`, `schema::Ends::accepts`, `schema::Ends::names`, `schema::DeliberateOpenness`, `schema::DeliberateOpenness::covers`, `schema::Discrimination`, `schema::ConfusedWith`, `schema::FieldTerm` |
+| What a definition holds for a property: its kind of value, and the link it is paired with | `schema::PropertyDef`, `schema::ValueKind`, `schema::TwinOf`, `schema::TwinEnd` |
+| What a definition holds besides: the record types allowed at an end, where an end is open on purpose, what tells a type from one it is confused with, and the names other fields use for it | `schema::Ends`, `schema::DeliberateOpenness`, `schema::DeliberateOpenness::covers`, `schema::Discrimination`, `schema::ConfusedWith`, `schema::FieldTerm` |
 | How a link type is read | `schema::LinkReading`, `schema::LinkReading::uses`, `schema::LinkReading::summary`, `schema::LinkReading::resolve`, `schema::Reading`, `schema::Reading::uses`, `schema::Reading::summary`, `schema::ReadingSplit` |
-| The indexed and the full-text properties of a record type, and the full-text mark | `schema::Schema::indexed_properties`, `schema::Schema::fulltext_properties`, `schema::Schema::fulltext_mark` |
-| The paired links | `schema::Schema::paired_links`, `schema::PairedLink` |
-| The code of a type, and the type of a code | `schema::TypeCode`, `schema::TypeCode::LEN`, `schema::TypeCode::bytes`, `schema::Schema::type_code`, `schema::Schema::record_type_coded`, `schema::Schema::link_type_coded`, `schema::TypeKind` |
+| A paired link; the code of a type | `schema::PairedLink`, `schema::TypeCode`, `schema::TypeKind` |
 | The schema, described, for `describe_schema`: the whole vocabulary, one record type, one link type, what may link two types, and where a field's word lives | `schema::Schema::describe`, `schema::Vocabulary`, `schema::RecordTypeSpec`, `schema::LinkTypeSpec`, `schema::PropertySpec`, `schema::Schema::describe_record_type`, `schema::Schema::describe_record_type_required`, `schema::RecordTypeDetail`, `schema::Schema::describe_link_type`, `schema::Schema::link_types_between`, `schema::LinkQuery`, `schema::LinkTypeMatch`, `schema::LinkTypeMatch::is_exact`, `schema::EndMatch`, `schema::NotKnown`, `schema::Schema::field_terms`, `schema::Schema::types_called`, `schema::TermHome` |
 | Each description flo2-core says otherwise, whole, with reflow2's own words for it (section 2): what a comparison with reflow2's replies reads them back with (only tests ask) | `schema::reflow2s_words` |
-| Check a record, a link and one value, and what a check answers (section 3) | `schema::Schema::check_record`, `schema::Schema::check_link`, `schema::End`, `schema::Schema::check_value`, `schema::CheckReport`, `schema::CheckReport::is_accepted`, `schema::CheckReport::first_refusal`, `schema::Refusal`, `schema::RefusalKind` |
+| What a check is given and answers (section 3) | `schema::End`, `schema::CheckReport`, `schema::Refusal`, `schema::RefusalKind` |
 | What a refused write should have been, in reflow2's words, for the refusals `kinds` and `tools` word (kept from reflow2) | `schema::Schema::modelled_fits`, `schema::Schema::link_types_naming_records`, `schema::hints::REALIZES_TARGETS`, `schema::hints::realizes_target_hint`, `schema::hints::named_replacement`, `schema::hints::declared_refs`, `schema::hints::widen_whole_numbers` |
-| The value of a property, and a property map, whose copies share one map until one of them is changed (`props!` writes one out) | `schema::Value`, `schema::Value::as_str`, `schema::Value::as_i64`, `schema::Value::as_f64`, `schema::Value::as_bool`, `schema::Value::is_null`, `schema::Value::type_name`, `schema::Properties`, `schema::Properties::new`, `schema::props!` |
+| The value of a property, and a property map, whose copies share one map until one of them is changed (`props!` writes one out) | `schema::Value`, `schema::Properties`, `schema::props` |
 | Calendar arithmetic on the dates a property holds (reflow2's `dates.rs`, kept as it is) | `schema::dates::parse_day`, `schema::dates::days_between`, `schema::dates::civil_from_days`, `schema::dates::today_utc`, `schema::dates::claim_age`, `schema::dates::ClaimAge`, `schema::dates::ClaimAge::is_silent` |
 | The hash an id is made with | `schema::fnv1a` |
 | The record type names, as constants, and all of them in the order of the schema files ([detailed design 2](../detailed-design/02-schema.md), choice S5) | `schema::names::record::ACTOR`, `schema::names::record::ALL`, `schema::names::record::ARTIFACT`, `schema::names::record::CAPABILITY`, `schema::names::record::CHANGE_EVENT`, `schema::names::record::COMPONENT`, `schema::names::record::CONSTRAINT`, `schema::names::record::CONTRIBUTOR`, `schema::names::record::DECISION`, `schema::names::record::DESIGN_EPOCH`, `schema::names::record::DESIGN_RULE`, `schema::names::record::DIMENSION_ASSESSMENT`, `schema::names::record::DIMENSION_OBSERVATION`, `schema::names::record::DRIFT_EVENT`, `schema::names::record::ENVIRONMENT`, `schema::names::record::ENVIRONMENT_RULE`, `schema::names::record::FLOW`, `schema::names::record::FRAGMENT`, `schema::names::record::INFERENCE`, `schema::names::record::INTERFACE`, `schema::names::record::PROJECT`, `schema::names::record::QUESTION`, `schema::names::record::READINESS_ASSESSMENT`, `schema::names::record::RELEASE`, `schema::names::record::REQUIREMENT`, `schema::names::record::RESOURCE`, `schema::names::record::SNAPSHOT`, `schema::names::record::TEMPORAL_FACT`, `schema::names::record::VERIFICATION` |
@@ -226,52 +234,27 @@ way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a func
 line here in the same pull request.
 
 ```text
-schema::CheckReport::first_refusal(&self) -> Option<&Refusal>
-schema::CheckReport::is_accepted(&self) -> bool
 schema::DeliberateOpenness::covers(&self, from_type: &str, to_type: &str) -> bool
-schema::Ends::accepts(&self, record_type: &str) -> bool
-schema::Ends::names(&self) -> &[String]
 schema::LinkReading::resolve(&self, value_of: impl Fn(&str) -> Vec<String>) -> Vec<Reading>
 schema::LinkReading::summary(&self) -> String
 schema::LinkReading::uses(&self, primitive: &str) -> bool
 schema::LinkTypeMatch::is_exact(&self) -> bool
 schema::Reading::summary(&self) -> String
 schema::Reading::uses(&self, primitive: &str) -> bool
-schema::Properties::new() -> Self
-schema::Schema::check_link(&self, link_type: &str, from: End<'_>, to: End<'_>, properties: Properties) -> CheckReport
-schema::Schema::check_record(&self, record_type: &str, properties: Properties) -> CheckReport
-schema::Schema::check_value(&self, type_name: &str, property: &str, value: &Value) -> Option<Refusal>
 schema::Schema::describe(&self) -> Vocabulary
 schema::Schema::describe_link_type(&self, name: &str) -> Result<LinkTypeSpec, NotKnown>
 schema::Schema::describe_record_type(&self, name: &str) -> Result<RecordTypeDetail, NotKnown>
 schema::Schema::describe_record_type_required(&self, name: &str) -> Result<RecordTypeSpec, NotKnown>
 schema::Schema::field_terms(&self) -> Vec<TermHome>
-schema::Schema::fulltext_mark(&self) -> &str
-schema::Schema::fulltext_properties(&self, record_type: &str) -> Option<&[String]>
-schema::Schema::indexed_properties(&self, record_type: &str) -> Option<&[String]>
 schema::Schema::link_type(&self, name: &str) -> Option<&LinkType>
-schema::Schema::link_type_coded(&self, code: [u8; TypeCode::LEN]) -> Option<&str>
-schema::Schema::link_types(&self) -> impl ExactSizeIterator<Item = &str> + '_
 schema::Schema::link_types_between(&self, from_type: &str, to_type: &str) -> Result<LinkQuery, NotKnown>
 schema::Schema::link_types_naming_records(&self) -> Vec<&str>
 schema::Schema::modelled_fits(&self, link_type: &str, from_type: &str, to_type: &str) -> Vec<String>
 schema::Schema::name(&self) -> &str
-schema::Schema::paired_links(&self) -> &[PairedLink]
 schema::Schema::record_type(&self, name: &str) -> Option<&RecordType>
-schema::Schema::record_type_coded(&self, code: [u8; TypeCode::LEN]) -> Option<&str>
-schema::Schema::record_types(&self) -> impl ExactSizeIterator<Item = &str> + '_
-schema::Schema::type_code(&self, name: &str) -> Option<TypeCode>
 schema::Schema::types_called(&self, word: &str) -> Vec<TermHome>
 schema::Schema::version(&self) -> u32
 schema::Schema::versions_known(&self) -> &[u32]
-schema::TypeCode::bytes(self) -> [u8; 8]
-schema::Value::as_bool(&self) -> Option<bool>
-schema::Value::as_f64(&self) -> Option<f64>
-schema::Value::as_i64(&self) -> Option<i64>
-schema::Value::as_str(&self) -> Option<&str>
-schema::Value::is_null(&self) -> bool
-schema::Value::type_name(&self) -> &'static str
-schema::ValueKind::name(self) -> &'static str
 schema::dates::ClaimAge::is_silent(&self) -> bool
 schema::dates::civil_from_days(z: i64) -> String
 schema::dates::claim_age(props: &Properties, today: &str) -> ClaimAge
@@ -279,10 +262,10 @@ schema::dates::days_between(from: &str, to: &str) -> Option<i64>
 schema::dates::parse_day(s: &str) -> Option<i64>
 schema::dates::today_utc() -> String
 schema::fnv1a(input: &str) -> u64
-schema::hints::declared_refs(defs: &BTreeMap<String, PropertyDef>, props: &Properties) -> Vec<(String, String)>
+schema::hints::declared_refs(declared: &BTreeMap<String, PropertyDef>, properties: &Properties) -> Vec<(String, String)>
 schema::hints::named_replacement(schema: &Schema, link_type: &str, _from_type: &str, to_type: &str) -> Option<String>
 schema::hints::realizes_target_hint(target_type: &str) -> Option<String>
-schema::hints::widen_whole_numbers(defs: &BTreeMap<String, PropertyDef>, props: &mut Properties)
+schema::hints::widen_whole_numbers(declared: &BTreeMap<String, PropertyDef>, properties: &mut Properties)
 schema::reflow2s_words() -> Result<BTreeMap<String, String>, LoadError>
 schema::the_schema() -> &'static Schema
 schema::try_the_schema() -> Result<&'static Schema, &'static LoadError>

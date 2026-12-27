@@ -6,6 +6,11 @@ change of section 9). It is the second of the thirteen detailed designs
 
 **Built:** `schema` holds code, since build 1 of 8.
 
+**Built on a shared module since 2026-12-27** (the owner's word that the shared modules come first). What any program can
+use of it moved to [flo2-connector/modules](https://github.com/flo2-connector/modules), whose
+[detailed design 2](https://github.com/flo2-connector/modules/blob/main/docs/detailed-design/02-schema.md) says how files are read and joined, how a record or
+a link is checked, and how a value is read. This document says what stays here, and keeps the owner's six choices.
+
 It is built on interface 2; on the `schema` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 `foundation/core/schema.rs` and `value.rs`, its `src/schema.rs` (which builds the schema in), `nodes.rs` (type names
 as constants) and `dates.rs` (calendar arithmetic), all read as source.
@@ -13,10 +18,10 @@ as constants) and `dates.rs` (calendar arithmetic), all read as source.
 ## 1. What `schema` is for
 
 It says what the 28 record types and 71 link types are, and checks one record or link against them. It also
-defines a property's value and the calendar arithmetic on dates. It reads no design and uses no module.
+hands on a property's value and holds the calendar arithmetic on dates. It reads no design.
 
 - **Provides:** [interface 2](../interfaces/02-schema.md), to `graph`, `kinds`, `checks`, `exchange` and `tools`.
-- **Uses:** nothing.
+- **Uses:** no module of flo2-core; the shared `schema`, which its code names `shared_schema`.
 
 ## 2. Its parts
 
@@ -26,12 +31,11 @@ One crate, `schema`.
 |---|---|
 | `files/*.yaml` | the 11 schema files, copied unchanged from reflow2 0.105.0 (decided 2026-12-02) |
 | `lib.rs` | `the_schema()`, which hands every caller the one schema of the program; the public types |
-| `load.rs` | the versions of the schema the program knows, each with its files (section 3); reads the 11 files, joins them, checks they agree, and builds the lookup tables of section 3 |
+| `load.rs` | the versions of the schema the program knows, each with its files (section 3); hands the 11 files to the shared module with the names of the keys only they use, checks that they give one version, and reads those keys into types of its own |
+| `words.rs` | reflow2's words for each refusal, made from the refusal's data |
 | `said_otherwise.rs` | flo2-core's words where a description names a tool or a skill it does not keep, or promises what it does not work out (since 2026-12-22; interface 10, section 8): one table of edits, each with every place it is made, reflow2's words and flo2-core's, put in as the files are read, so the files stay as copied; and a second, `OWN_NAME`, where a description calls the program by its name (since 2026-12-23) |
-| `check.rs` | the three checks (a record, a link, one value) |
-| `hints.rs` | what a check says beyond yes or no, held once for every module that checks: a whole number widened where a number is declared, the properties that name a record, what a refused link should have been, the link types modelled for a pair (build 5 step 7: before it, `graph`, `kinds` and `exchange` held copies) |
+| `hints.rs` | what a check says beyond yes or no, held once for every module that checks: what a refused link should have been, the link types modelled for a pair (build 5 step 7: before it, `graph`, `kinds` and `exchange` held copies). It hands on the shared module's widening of a whole number and its reading of the properties that name a record |
 | `describe.rs` | the data `describe_schema` replies with |
-| `value.rs` | the value of a property, and how one is read from stored bytes: by hand, since build 5 step 11 (below the choices) |
 | `dates.rs` | calendar arithmetic on the dates a property holds |
 | `fnv.rs` | the hash an id is made with, held once (decided 2026-12-14: before it, `checks` and `kinds` held copies) |
 | `names.rs` | the type names the code uses, as constants (choice S5) |
@@ -40,27 +44,27 @@ The public types:
 
 | Type | What it is |
 |---|---|
-| `Schema` | the whole schema: name, version, every type, the lookup tables. Built once, never changed |
-| `RecordType`, `LinkType` | one type's definition, as interface 2 section 3 lists it |
-| `PropertyDef` | one property: its kind of value, required, indexed, full-text, empty allowed, default, allowed values or range, description, names another record, paired with a link |
-| `CheckReport` | what a check answers: every refusal in the fixed order, the undeclared properties, and the properties with defaults filled in |
-| `Refusal` | one refusal: the type, the property and the reason, with reflow2's words |
-| `Value` | the value of a property (section 3) |
-| `TypeCode` | a short fixed-length code for each type (choice S3) |
+| `Schema` | the shared `Schema`, with the versions the program knows and this module's definitions. Built once, never changed |
+| `RecordType`, `LinkType` | the shared definition, with what tells a person which type to use and how a link is read |
+| `PropertyDef`, `CheckReport`, `Refusal`, `Value`, `TypeCode` and the rest of a check | the shared module's, handed on |
+
+`Schema`, `RecordType` and `LinkType` each hold the shared one and dereference to it, so a module above asks one thing and
+does not see that it has two parts. A definition here is a copy, because `said_otherwise.rs` changes descriptions and the
+shared schema never changes. So the definitions are held twice, once each for the whole program.
 
 ```mermaid
 flowchart LR
   files["11 schema files, built into the program"]
-  load["load.rs: read, join, check they agree, build tables"]
+  load["load.rs: name the keys only these files use, check one version, read those keys"]
+  shared["the shared schema: read, join, compare, build tables, check"]
   schema["the one Schema, made at start"]
-  check["check.rs: a record, a link, one value"]
+  words["words.rs: reflow2's words for a refusal"]
   describe["describe.rs: describe_schema's data"]
   users["graph, kinds, checks, exchange, tools"]
-  files --> load --> schema
-  schema --> check
+  files --> load --> shared --> schema
+  words --> shared
   schema --> describe
   users -- "asks" --> schema
-  users -- "checks" --> check
 ```
 
 ## 3. How each ask is carried out
@@ -77,7 +81,7 @@ When the schema is made it also builds each type's code and the same table the o
 type's name and whether that is a record type (added 2026-12-15): `graph` reads a code out of every key and asks for
 the name, and no longer keeps that table itself.
 
-While reading, `load.rs` builds the tables every later ask uses, so no ask walks the files:
+While reading, the shared module builds the tables every later ask uses, so no ask walks the files:
 
 - the type name to its definition, for record types and for link types;
 - for each record type: its required properties, its defaults, its indexed properties, its full-text properties;
@@ -122,6 +126,9 @@ Each is a lookup in a table made at start. "Not known" is an answer, not a failu
 
 ### The three checks
 
+They are the shared module's. What follows is what they do with these 11 files, which declare no retired name and no
+direction.
+
 `check_record(type, properties)`:
 
 1. If the type is not known, the report has one refusal: the type is not known.
@@ -136,7 +143,9 @@ the link type's ends ("any" is allowed, and where the type is left open on purpo
 linked to itself. The link to itself is looked for first, as reflow2 0.105.0 does, so a link refused for both gives
 reflow2's first refusal (settled 2026-12-15). `check_value` is step 4 alone, for one property.
 
-The words of each refusal are reflow2 0.105.0's, so a refused tool call reads the same (interface 2, rule 3).
+The words of each refusal are reflow2 0.105.0's, so a refused tool call reads the same (interface 2, rule 3). The shared
+module gives what is wrong as data and `words.rs` words it. `graph` makes its own refusal, a required property taken off,
+the same way, so its words are in `words.rs` too.
 
 ### The value of a property
 
@@ -172,9 +181,9 @@ derived reading of an enum whose variants carry no tag: it keeps a copy of each 
 order, and writes the words of an error for each one that does not fit, so a text value pays for two errors
 before it is read as text. Every property of every record and link a tool reads comes through it. Sampled on a
 design of the everyday size, about half the time of `detect_gaps` and `loop_status` went there. The reading is
-now written out in `value.rs`: one pass, no error on the way. It gives what the derived reading gave, input for
+now written out by hand (now in the shared module): one pass, no error on the way. It gives what the derived reading gave, input for
 input, from MessagePack, JSON and YAML, including where the derived reading refused; and it takes at most two
-thirds of the derived reading's time on a record's properties (measured: a little over a third). `crates/schema/tests/decoding_a_value.rs` holds both.
+thirds of the derived reading's time on a record's properties (measured: a little over a third). The shared module's `tests/decoding_a_value.rs` holds both.
 
 ## 5. Failures
 
@@ -189,7 +198,7 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 ## 6. Threads, memory and disk
 
 - The schema is read by every thread at once, with no lock: it never changes after start.
-- It is held once for the program, whatever the number of open designs. Its size is about that of the 11 files.
+- It is held once for the program, whatever the number of open designs; its definitions twice (section 2).
 - It reads no file at run time: the files are built in.
 - A check allocates only its report. The lookups it uses were made at start.
 

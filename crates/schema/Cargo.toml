@@ -7,21 +7,23 @@ license.workspace = true
 publish = false
 description = "flo2-core: The record types and link types, and the check of one record or link against them"
 
-# `schema` uses no other module (docs/modules.md). Its 11 schema files are under
-# files/, copied unchanged from reflow2 0.105.0, and built into the program.
+# `schema` uses no other module of flo2-core (docs/modules.md). Its 11 schema files are under files/, copied unchanged
+# from reflow2 0.105.0, and built into the program.
 
 [dependencies]
+# The shared module it is built on, of the same name: it reads schema files and checks a record or a link. Two packages
+# have the name, so cargo is told which: `cargo test --manifest-path crates/schema/Cargo.toml`, not `-p schema`.
+shared_schema.workspace = true
 serde = { version = "1", features = ["derive"] }
-# The same YAML reader as reflow2, at its latest release (detailed design 2, choice S2).
-serde_yaml_ng = "0.10"
-# The full-text mark (as reflow2's) and each type's 8-byte code (choice S3).
-sha2 = "0.11"
 
 [dev-dependencies]
 # `float_roundtrip`: a number read back is the number written, as in reflow2.
 serde_json = { version = "1", features = ["float_roundtrip"] }
 # A record's properties as `graph` stores them: one MessagePack map (choice S4).
 rmp-serde = "1"
+
+# A type's code and the described schema are held against hashes made in the tests.
+sha2 = "0.11"
 
 [lints]
 workspace = true

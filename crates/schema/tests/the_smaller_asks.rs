@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use schema::hints::{declared_refs, realizes_target_hint};
+use schema::hints::{declared_refs, realizes_target_hint, widen_whole_numbers};
 use schema::{
     DeliberateOpenness, LinkReading, Properties, Reading, ReadingSplit, Value, dates, the_schema,
 };
@@ -137,4 +137,18 @@ fn a_link_is_read_by_its_types_reading_or_by_the_one_its_value_selects() {
     };
     assert_eq!(reading.resolve(held("against")), [not_a_part]);
     assert_eq!(reading.resolve(held("for")), [part]);
+}
+
+#[test]
+fn a_whole_number_is_widened_where_the_files_declare_a_number() {
+    let schema = the_schema();
+    let assessed = schema
+        .record_type("DimensionAssessment")
+        .expect("a declared type");
+    let mut given = Properties::new();
+    given.insert("confidence".to_string(), Value::Int(1));
+    given.insert("not_declared".to_string(), Value::Int(1));
+    widen_whole_numbers(&assessed.properties, &mut given);
+    assert_eq!(given["confidence"], Value::Float(1.0));
+    assert_eq!(given["not_declared"], Value::Int(1));
 }

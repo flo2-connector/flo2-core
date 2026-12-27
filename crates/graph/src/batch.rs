@@ -491,7 +491,7 @@ impl Batch {
             };
             for name in remove {
                 if def.properties.get(name).is_some_and(|d| d.required) {
-                    return Err(checks::cannot_be_unset(record_type, name));
+                    return Err(checks::cannot_be_unset(schema, record_type, name));
                 }
                 properties.remove(name);
             }
@@ -1045,12 +1045,14 @@ impl Batch {
         let mut refusals: Vec<&Refusal> = report
             .refusals
             .iter()
-            .filter(|r| !(r.kind == RefusalKind::LinksToItself && existing.is_some()))
+            .filter(|r| {
+                !(matches!(*r.kind, RefusalKind::LinksToItself { .. }) && existing.is_some())
+            })
             .collect();
         if self.is_import()
             && let Some(at) = refusals
                 .iter()
-                .position(|r| r.kind == RefusalKind::LinksToItself)
+                .position(|r| matches!(*r.kind, RefusalKind::LinksToItself { .. }))
         {
             // An import keeps a link to itself and names it (interface 3, rule 13).
             self.report.links_to_themselves.push(what.clone());
@@ -1065,14 +1067,16 @@ impl Batch {
                 }
             } else {
                 let first = refusals[0].clone();
-                return Err(if first.kind == RefusalKind::LinksToItself {
-                    GraphError::LinksToItself {
-                        link_type: link_type.to_string(),
-                        refusal: first,
-                    }
-                } else {
-                    GraphError::RefusedBySchema(first)
-                });
+                return Err(
+                    if matches!(*first.kind, RefusalKind::LinksToItself { .. }) {
+                        GraphError::LinksToItself {
+                            link_type: link_type.to_string(),
+                            refusal: first,
+                        }
+                    } else {
+                        GraphError::RefusedBySchema(first)
+                    },
+                );
             }
         }
         let properties = report.properties;

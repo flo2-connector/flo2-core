@@ -169,7 +169,9 @@ pub(crate) fn realizes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -
             Answer::data(Value::Object(reply))
         }
         // A target the link does not allow names what does, as reflow2's `dyno_err` does for an invalid edge.
-        Err(GraphError::RefusedBySchema(r)) if r.kind == schema::RefusalKind::EndNotAllowed => {
+        Err(GraphError::RefusedBySchema(r))
+            if matches!(*r.kind, schema::RefusalKind::EndNotAllowed { .. }) =>
+        {
             Answer::Refusal(format!(
                 "{}{}",
                 GraphError::RefusedBySchema(r.clone()),

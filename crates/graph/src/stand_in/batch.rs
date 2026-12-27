@@ -531,7 +531,7 @@ impl StandInBatch {
             properties,
         );
         // A link already there and written again is never refused for joining a record to itself.
-        let to_itself = |r: &Refusal| r.kind == RefusalKind::LinksToItself;
+        let to_itself = |r: &Refusal| matches!(*r.kind, RefusalKind::LinksToItself { .. });
         let mut refusals = report.refusals;
         refusals.retain(|r| !(to_itself(r) && existing.is_some()));
         if self.is_import()
@@ -699,7 +699,11 @@ impl Writer for StandInBatch {
             };
             for name in remove {
                 if def.properties.get(name).is_some_and(|d| d.required) {
-                    return Err(checks::cannot_be_unset(record_type, name));
+                    return Err(checks::cannot_be_unset(
+                        b.layout.schema(),
+                        record_type,
+                        name,
+                    ));
                 }
                 properties.remove(name);
             }

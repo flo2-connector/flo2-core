@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{AlsoCalled, LoadError, Schema, TypeCode, load};
+use crate::{AlsoCalled, LoadError, Schema, load};
 
 /// One edit: every place the words stand, reflow2's words, and flo2-core's. A place is `Type, its own words`,
 /// `Type.property` for a property's, `Type, called term` for what a field's word means, and `LINK, read as value` for
@@ -477,7 +477,7 @@ fn texts(schema: &mut Schema) -> BTreeMap<String, &mut String> {
     }
     let mut out = BTreeMap::new();
     for (name, record) in &mut schema.record_types {
-        for (property, def) in &mut record.properties {
+        for (property, def) in &mut record.definition.properties {
             if let Some(words) = &mut def.description {
                 out.insert(format!("{name}.{property}"), words);
             }
@@ -488,7 +488,7 @@ fn texts(schema: &mut Schema) -> BTreeMap<String, &mut String> {
         }
     }
     for (name, link) in &mut schema.link_types {
-        for (property, def) in &mut link.properties {
+        for (property, def) in &mut link.definition.properties {
             if let Some(words) = &mut def.description {
                 out.insert(format!("{name}.{property}"), words);
             }
@@ -533,7 +533,7 @@ pub(crate) fn say_otherwise(schema: &mut Schema) {
 /// As [`crate::try_the_schema`], if the built-in files do not make a schema.
 pub fn reflow2s_words() -> Result<BTreeMap<String, String>, LoadError> {
     let (_, files) = load::VERSIONS.last().copied().unwrap_or_default();
-    let mut theirs = load::read(files, TypeCode::of_name)?;
+    let mut theirs = load::read(files)?;
     let mut ours = theirs.clone();
     say_otherwise(&mut ours);
     let theirs = texts(&mut theirs);
@@ -556,8 +556,8 @@ mod tests {
 
     fn read_twice() -> (Schema, Schema) {
         let (_, files) = load::VERSIONS.last().copied().expect("a version");
-        let theirs = load::read(files, TypeCode::of_name).expect("reads");
-        let ours = load::newest(load::VERSIONS, TypeCode::of_name).expect("reads");
+        let theirs = load::read(files).expect("reads");
+        let ours = load::newest(load::VERSIONS).expect("reads");
         (theirs, ours)
     }
 
