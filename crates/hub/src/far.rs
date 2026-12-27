@@ -29,26 +29,36 @@ use std::time::Instant;
 
 use checks::ChecksError;
 use checks::far::{FarReading, FarReadings, Reference, beside_another_design};
-use graph::{Beside, StopSignal, View};
+use graph::{Beside, GraphError, Reader, StopSignal};
 use kinds::common::design_reference::reference_id;
-use kinds::typed_links::reference_target;
 use serde_json::{Map, Value};
 
 use crate::finder::{Finder, Held, NotFound};
 
 /// What is asked of an open design for another that rests on it, and of the one that rests on others. `tools` answers it.
 pub trait AnswersForOthers {
-    /// A view of it as it stands.
-    fn view(&self) -> View;
+    /// What a view of it is.
+    type View: Reader;
+
+    /// A view of it as it stands, with `stop` around it and `beside` beside it where there is any.
+    fn view(&self, stop: StopSignal, beside: Option<Beside>) -> Self::View;
 
     /// The references to other designs its reasoning rests on, read through `view` ([`checks::far::references`]).
-    fn references(&self, view: &View) -> Result<Arc<Vec<Reference>>, ChecksError>;
+    fn references(&self, view: &Self::View) -> Result<Arc<Vec<Reference>>, ChecksError>;
+
+    /// The design and the record the reference `id` stands for in another, as it keeps it; `None` when `id` is none of its
+    /// references.
+    fn stands_for(
+        &self,
+        view: &Self::View,
+        id: &str,
+    ) -> Result<Option<(String, String)>, GraphError>;
 
     /// What each of `records` reads in it, for a reference to it in another design
     /// ([`checks::far::read_for_another`]).
     fn read_for_another(
         &self,
-        view: &View,
+        view: &Self::View,
         records: &[String],
     ) -> Result<Vec<FarReading>, ChecksError>;
 }
@@ -112,12 +122,17 @@ impl NamedElsewhere {
         }
     }
 
-    /// The reference to each, as the design has it or the write makes it, but for those `known` already, which are in order
+    /// The reference to each, as `design` has it or the write makes it, but for those `known` already, which are in order
     /// of id.
-    fn references(&self, view: &View, known: &[Reference]) -> Vec<Reference> {
+    fn references<D: AnswersForOthers>(
+        &self,
+        design: &D,
+        view: &D::View,
+        known: &[Reference],
+    ) -> Vec<Reference> {
         let mut found = BTreeMap::new();
         for id in &self.ids {
-            if let Ok(Some(target)) = reference_target(view, id) {
+            if let Ok(Some(target)) = design.stands_for(view, id) {
                 found.insert(id.clone(), target);
             }
         }
@@ -224,9 +239,9 @@ impl<D: AnswersForOthers> FarEnds<'_, D> {
     /// other design. A design that cannot be read for them is read without, and says itself what is wrong with it.
     fn rests_on(&self, id: &str, design: &D, until: &Until) -> Option<ToRead> {
         self.finder.may_read(id)?;
-        let view = design.view().with_stop(until.stop.clone());
+        let view = design.view(until.stop.clone(), None);
         let rests_on = design.references(&view).ok()?;
-        let named = self.named.references(&view, &rests_on);
+        let named = self.named.references(design, &view, &rests_on);
         (!rests_on.is_empty() || !named.is_empty()).then_some(ToRead { rests_on, named })
     }
 
@@ -282,10 +297,8 @@ impl<D: AnswersForOthers> FarEnds<'_, D> {
             }
             Err(NotFound::NotNow(why) | NotFound::NotRead { why, .. }) => return Ok(Err(why)),
         };
-        let mut view = held.design().view().with_stop(until.stop.clone());
-        if let Some(beside) = within.and_then(beside_another_design) {
-            view = view.with_beside(beside);
-        }
+        let beside = within.and_then(beside_another_design);
+        let view = held.design().view(until.stop.clone(), beside);
         match held.design().read_for_another(&view, records) {
             Ok(read) => Ok(Ok(read)),
             Err(_) if until.stop.time_stopped_it() => Err(NotFound::NotInTime(format!(

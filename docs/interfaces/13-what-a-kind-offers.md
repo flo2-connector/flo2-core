@@ -27,7 +27,7 @@ This document is the other half: what another module asks of a kind by calling i
 | Uses | `tools` | its handlers call a kind's constructor or status move; it has every unit register its rules, once, when it puts a design together |
 | Uses | `callpath` | asks for the writer's credit, once per batch, before the commit |
 | Uses | `checks` | asks what a kind says about one of its records, and writes through a kind's constructor |
-| Uses | `hub` | makes its own records through a kind's constructor, as `checks` does (decided on 2026-12-04; section 2) |
+| Uses | `hub` | makes its own records through a kind's functions, as `checks` does (decided on 2026-12-04; section 2). Since 2026-12-26 the handler in `tools` hands it those functions, and what `kinds` read for it |
 
 ```mermaid
 flowchart TB
@@ -124,6 +124,11 @@ public for the handler. The two of the verification unit are built too (step 13,
 | Is this record withdrawn; do these two checksums agree | a read view and a record's id; two checksums | the two answers `reconcile` is handed, from the decision kind and the artifact unit |
 
 ### Asked by `hub`
+
+**Handed to it (2026-12-26).** `hub` still says which of these is asked, and when; it no longer names the function that
+does it. The handler in `tools` hands it the three that write, and has the last row read before `hub` is called, so that
+`hub` is tested with a stand-in for each. What is written, the refusals and their order did not change. A few small rules
+of words alone `hub` calls itself: whether a pin may be declared as it is given, and the id a reference has.
 
 | Ask | Given | Answer |
 |---|---|---|

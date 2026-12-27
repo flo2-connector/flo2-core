@@ -10,8 +10,19 @@
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/capture.rs` (`send_to_design`, `receive_from_design`) and
 //! `crates/reflow2-mcp/src/tools/built.rs` (`external_dependency`, `upstream_status`). Each replies with what the
 //! write recorded or the read found, as reflow2 does.
+//!
+//! `hub` reads no view of this design and writes through no function of its own choosing: it is handed what the design
+//! keeps of others, as `kinds` reads it, the functions of `kinds` that write, and `exchange`'s that works out a
+//! fingerprint (since 2026-12-26), so that `hub` is tested with none of them.
 
+use std::collections::BTreeMap;
+
+use graph::{Batch, GraphError, View};
 use hub::finder::Finder;
+use hub::flowdown::SentFrom;
+use hub::pins::KeptOfOthers;
+use kinds::common::{design_reference, pin};
+use kinds::requirement::handoff;
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
@@ -42,7 +53,19 @@ pub(crate) fn external_dependency(
     {
         return Answer::BadArguments(path_not_served("design_export", path, PIN_ROUTE));
     }
-    match hub::pins::external_dependency(batch, others, args) {
+    let pins = match pin::pins(&*batch) {
+        Ok(pins) => pins,
+        Err(e) => return refused(e.into()),
+    };
+    let declared = hub::pins::external_dependency(
+        batch,
+        pins,
+        others,
+        exchange::fingerprint,
+        |batch, pin| pin::declare(batch, pin),
+        args,
+    );
+    match declared {
         Ok(declared) => {
             let mut reply = crate::record::shape(given.design, &declared.record);
             if let Some(revision) = declared.revision {
@@ -60,13 +83,36 @@ pub(crate) fn external_dependency(
     }
 }
 
+/// What the design keeps of others, as `kinds` reads it: its pins, with the interfaces a `uses` names that are not
+/// here, its references, and what was sent and received.
+fn kept_of_others(view: &View) -> Result<KeptOfOthers, GraphError> {
+    let pins = pin::pins(view)?;
+    let mut interfaces_not_here = BTreeMap::new();
+    for pin in pins.iter().filter(|pin| pin.is("uses")) {
+        let missing = pin::interfaces_not_here(view, pin)?;
+        if !missing.is_empty() {
+            interfaces_not_here.insert(pin.id.clone(), missing);
+        }
+    }
+    Ok(KeptOfOthers {
+        pins,
+        interfaces_not_here,
+        references: design_reference::references(view)?,
+        received: handoff::received(view)?,
+        sent: handoff::sent(view)?,
+    })
+}
+
 /// `upstream_status`.
 pub(crate) fn upstream_status(
     given: &Given<'_>,
     view: &graph::View,
     others: &dyn Finder<graph::View>,
 ) -> Answer {
-    match hub::pins::upstream_status(view, others, given.session.arrived) {
+    let arrived = given.session.arrived;
+    let report = kept_of_others(view)
+        .and_then(|kept| hub::pins::upstream_status(kept, others, exchange::fingerprint, arrived));
+    match report {
         Ok(report) => Answer::data(json!(report)),
         Err(e) => Answer::Failure(e.to_string()),
     }
@@ -82,7 +128,8 @@ pub(crate) fn receive_from_design(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match hub::flowdown::receive_from_design(batch, &given.design.id, args) {
+    let receive = |batch: &mut Batch, here: &str, args| handoff::receive(batch, here, args);
+    match hub::flowdown::receive_from_design(batch, &given.design.id, receive, args) {
         Ok(received) => Answer::data(serde_json::to_value(received).unwrap_or(Value::Null)),
         Err(r) => refused(r),
     }
@@ -98,7 +145,11 @@ pub(crate) fn send_to_design(
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match hub::flowdown::send_to_design(batch, &given.design.id, args) {
+    let units = SentFrom {
+        requirement: |batch: &mut Batch, here, args| handoff::send(batch, here, args),
+        decision: |batch: &mut Batch, here, args| kinds::decision::send(batch, here, args),
+    };
+    match hub::flowdown::send_to_design(batch, &given.design.id, &units, args) {
         Ok(sent) => Answer::data(serde_json::to_value(sent).unwrap_or(Value::Null)),
         Err(r) => refused(r),
     }

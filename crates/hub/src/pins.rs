@@ -12,6 +12,12 @@
 //!
 //! **One design is held at a time**, and let go before the next is asked for (choice H3).
 //!
+//! **What a design keeps of others is handed in, and so are the ways to write a pin and to work out a fingerprint**
+//! (since 2026-12-26): `tools` has `kinds` read the pins and the references, and hands them here as they were read
+//! ([`KeptOfOthers`]); a declaration is written by the function of `kinds` it is handed ([`Declares`]), and a pinned
+//! design's fingerprint is worked out by `exchange`'s ([`Fingerprints`]). So nothing here names a store, a view or a
+//! batch, and it is tested with none.
+//!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/depends.rs` (`reconcile_upstream`, `upstream_targets` and
 //! their types), `crates/reflow2-mcp/src/tools/built.rs` (the two handlers) and `crates/reflow2-mcp/src/upstream.rs`
 //! (`MAX_UPSTREAMS_READ`, `not_read_note`, `observe_one`, `pins_not_searched`, `not_searched_note`,
@@ -21,12 +27,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
-use graph::{Batch, ById, GraphError, Reader, Record, View};
+use exchange::{ExchangeError, Fingerprint};
+use graph::{ById, GraphError, Reader, Record};
 use kinds::Refused;
-use kinds::common::design_reference::{Reference, references};
+use kinds::common::design_reference::Reference;
 use kinds::common::keep_prior::Revision;
-use kinds::common::pin::{Pin, WatchedAt, declare, interfaces_not_here, may_declare, pins, stated};
-use kinds::requirement::handoff::{Received, Sent, received, sent};
+use kinds::common::pin::{Declared, Pin, WatchedAt, may_declare, stated};
+use kinds::requirement::handoff::{Received, Sent};
 use serde::{Deserialize, Serialize};
 
 use crate::finder::{CALL_TIME, Exports, Finder, Members, NotFound, Unread};
@@ -48,6 +55,28 @@ const NAMES_NO_ID: &str =
 /// Why, on a person's own machine, nobody looked at a design watched at a server.
 const FETCHES_NOTHING: &str = "This program fetches no design from a server: watch it here by its export \
                                (`design_export`), or ask through a hub of the server that holds it.";
+
+/// How the content fingerprint of a found design, whose id is given, is worked out: `exchange`'s, handed in by `tools`.
+pub type Fingerprints<D> = fn(&D, &str) -> Result<Fingerprint, ExchangeError>;
+
+/// How a pin is written into a batch `B`, with the refusals and the revision of it: `kinds`', handed in by `tools`.
+pub type Declares<B> = fn(&mut B, &Pin) -> Result<Declared, Refused>;
+
+/// What a design keeps of others, as `kinds` reads it from the design's view: plain data, read by `tools`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct KeptOfOthers {
+    /// Every pin, in order of id.
+    pub pins: Vec<Pin>,
+    /// Of the interfaces a pin that says `uses` names, those this design holds no Interface for, by the pin's id. A pin
+    /// that is not in it has none missing.
+    pub interfaces_not_here: BTreeMap<String, Vec<String>>,
+    /// Every reference to a record of another design, with its links.
+    pub references: Vec<Reference>,
+    /// Every requirement another design sent here.
+    pub received: Vec<Received>,
+    /// Everything this design sent to another.
+    pub sent: Vec<Sent>,
+}
 
 /// `external_dependency`'s arguments (reflow2's `ExternalDependencyReq`).
 #[derive(Debug, Clone, Deserialize)]
@@ -157,8 +186,9 @@ struct Seen {
 /// `asked` after it does not hold. On a person's own machine it is the export file the pin names that is looked at,
 /// whatever design the pin says it holds, as reflow2 looks at it; elsewhere it is the design of the id the pin names,
 /// whatever place the pin says.
-fn look(
-    others: &dyn Finder<View>,
+fn look<D: Reader>(
+    others: &dyn Finder<D>,
+    fingerprint: Fingerprints<D>,
     pin: &Pin,
     by: Instant,
     asked: &[&str],
@@ -175,8 +205,8 @@ fn look(
         .map_err(|why| nobody(why.words().to_string()))?;
     let view = held.design();
     let could_not = |e: String| nobody(format!("design {id} could not be read right now: {e}"));
-    let content = exchange::fingerprint(view, id).map_err(|e| match e {
-        exchange::ExchangeError::Graph(e @ GraphError::Stopped) => NotLooked::Stopped(e),
+    let content = fingerprint(view, id).map_err(|e| match e {
+        ExchangeError::Graph(e @ GraphError::Stopped) => NotLooked::Stopped(e),
         e => could_not(e.to_string()),
     })?;
     let mut gone = BTreeSet::new();
@@ -226,12 +256,14 @@ fn look_at_its_export(exports: &dyn Exports, pin: &Pin, asked: &[&str]) -> Resul
 }
 
 /// The fingerprint a declaration records, and what its reply says of it.
-fn take_baseline(
-    others: &dyn Finder<View>,
+fn take_baseline<D: Reader>(
+    others: &dyn Finder<D>,
+    fingerprint: Fingerprints<D>,
     pin: &Pin,
     place: &str,
 ) -> Result<(Option<String>, Baseline), Refused> {
-    match look(others, pin, Instant::now() + DECLARE_WAIT, &[]) {
+    let by = Instant::now() + DECLARE_WAIT;
+    match look(others, fingerprint, pin, by, &[]) {
         Ok(seen) => Ok((
             Some(seen.content_hash.clone()),
             Baseline {
@@ -276,10 +308,15 @@ fn take_baseline(
 /// Declare a design or a library this one depends on (reflow2's `external_dependency`). A declaration of an id
 /// already here revises it: what it leaves out is kept, its watch included, and the baseline is taken again, because
 /// declaring is the acknowledgement that someone has looked. `""` stops a watch, and naming one place drops the
-/// other. A design that is not reached is declared all the same, and the reply says no baseline was taken.
-pub fn external_dependency(
-    batch: &mut Batch,
-    others: &dyn Finder<View>,
+/// other. A design that is not reached is declared all the same, and the reply says no baseline was taken. `pins` are
+/// this design's as they stand in `batch`, and `declare` writes the one that comes of it: what a batch is, is not known
+/// here, so nothing here can write through one itself.
+pub fn external_dependency<D: Reader, B>(
+    batch: &mut B,
+    pins: Vec<Pin>,
+    others: &dyn Finder<D>,
+    fingerprint: Fingerprints<D>,
+    declare: Declares<B>,
     args: ExternalDependency,
 ) -> Result<Declaration, Refused> {
     if stated(&args.design_export).is_some() && stated(&args.design_address).is_some() {
@@ -290,7 +327,7 @@ pub fn external_dependency(
                 .into(),
         ));
     }
-    let before = pins(&*batch)?.into_iter().find(|p| p.id == args.id);
+    let before = pins.into_iter().find(|p| p.id == args.id);
     let kept = before.clone().unwrap_or_default();
     let names_a_place =
         stated(&args.design_export).is_some() || stated(&args.design_address).is_some();
@@ -329,7 +366,7 @@ pub fn external_dependency(
     });
     let (mut address_baseline, mut export_baseline) = (None, None);
     if let Some((at_an_address, place)) = watched {
-        let (hash, baseline) = take_baseline(others, &pin, &place)?;
+        let (hash, baseline) = take_baseline(others, fingerprint, &pin, &place)?;
         if at_an_address {
             pin.design_address_hash = hash;
             address_baseline = Some(baseline);
@@ -435,13 +472,20 @@ type Looked = BTreeMap<String, Result<Seen, Unseen>>;
 /// Has a design this one depends on moved since it was declared (reflow2's `upstream_status`)? Each watched pin's
 /// design, at most [`MOST_READ`], is looked at through the finder under the call's one clock, counted from when it
 /// `arrived`; the finding of one not reached says so and why. Nothing is written: the baselines stay as they are.
-pub fn upstream_status(
-    view: &View,
-    others: &dyn Finder<View>,
+/// `kept` is what this design keeps of others.
+pub fn upstream_status<D: Reader>(
+    kept: KeptOfOthers,
+    others: &dyn Finder<D>,
+    fingerprint: Fingerprints<D>,
     arrived: Instant,
 ) -> Result<UpstreamReport, GraphError> {
-    let declared = pins(view)?;
-    let references = references(view)?;
+    let KeptOfOthers {
+        pins: declared,
+        interfaces_not_here,
+        references,
+        received,
+        sent,
+    } = kept;
     let watched: Vec<&Pin> = declared.iter().filter(|p| p.watch().is_some()).collect();
     let (read, skipped) = watched.split_at(watched.len().min(MOST_READ));
     let mut looked = Looked::new();
@@ -451,7 +495,7 @@ pub fn upstream_status(
             .filter(|r| pin.graph_id.as_deref() == Some(r.design.as_str()))
             .map(|r| r.node_id.as_str())
             .collect();
-        let seen = match look(others, pin, arrived + CALL_TIME, &asked) {
+        let seen = match look(others, fingerprint, pin, arrived + CALL_TIME, &asked) {
             Ok(seen) => Ok(seen),
             Err(NotLooked::Because(why)) => Err(why),
             Err(NotLooked::Stopped(e)) => return Err(e),
@@ -475,7 +519,10 @@ pub fn upstream_status(
         let Some(graph_id) = stated(&pin.graph_id) else {
             continue;
         };
-        if let Some(finding) = of_the_relation(view, pin, graph_id)? {
+        let missing = interfaces_not_here
+            .get(&pin.id)
+            .map_or(&[][..], Vec::as_slice);
+        if let Some(finding) = of_the_relation(pin, graph_id, missing) {
             unlinked += 1;
             findings.push(finding);
         }
@@ -504,8 +551,6 @@ pub fn upstream_status(
             .filter_map(|r| of_a_link(r, &declared, &looked)),
     );
 
-    let received = received(view)?;
-    let sent = sent(view)?;
     findings.extend(waiting(&received));
 
     Ok(UpstreamReport {
@@ -691,15 +736,11 @@ fn the_note(declared: &[Pin], watched: usize, findings: &[UpstreamFinding]) -> S
 }
 
 /// Whether a change here could be followed into the pinned design: `None` when the pin says how it stands to this
-/// one and names what a change crosses.
-fn of_the_relation(
-    view: &View,
-    pin: &Pin,
-    graph_id: &str,
-) -> Result<Option<UpstreamFinding>, GraphError> {
+/// one and names what a change crosses. `missing` are the interfaces it names that are not here.
+fn of_the_relation(pin: &Pin, graph_id: &str, missing: &[String]) -> Option<UpstreamFinding> {
     let name = &pin.name;
     if pin.relation.is_empty() {
-        return Ok(Some(on_the_pin(
+        return Some(on_the_pin(
             pin,
             "relation_not_stated",
             format!(
@@ -708,12 +749,11 @@ fn of_the_relation(
                  (or both), and for a peer which interfaces it crosses; record it with external_dependency `relation` \
                  and `interfaces`."
             ),
-        )));
+        ));
     }
     if !pin.is("uses") {
-        return Ok(None);
+        return None;
     }
-    let missing = interfaces_not_here(view, pin)?;
     let detail = if pin.interfaces.is_empty() {
         format!(
             "'{name}' is recorded as a peer this design USES, and the pin names no interface the use crosses, so a \
@@ -727,9 +767,9 @@ fn of_the_relation(
             missing.join(", ")
         )
     } else {
-        return Ok(None);
+        return None;
     };
-    Ok(Some(on_the_pin(pin, "no_interface_to_follow", detail)))
+    Some(on_the_pin(pin, "no_interface_to_follow", detail))
 }
 
 /// What can be said of a link into another design, from this design's pin of it and what the pass saw there.
@@ -867,16 +907,13 @@ impl ReadAt {
     }
 }
 
-/// Every design this one pins that a search of this design did not look in, in the pins' order (reflow2's
-/// `pins_not_searched`): a pin that names a design by its id, since a library left unsearched is no design. Nothing
+/// Every design that `pins`, a design's own, name and a search of that design did not look in, in the pins' order
+/// (reflow2's `pins_not_searched`): a pin that names a design by its id, since a library left unsearched is no design. Nothing
 /// is read. `is_there` says whether the export file a pin names is there: the caller looks, since `hub` touches no
 /// file, and answers `None` where no file is looked at, which is a server that holds many designs.
-pub fn not_searched<R: Reader + ?Sized>(
-    reader: &R,
-    is_there: impl Fn(&str) -> Option<bool>,
-) -> Result<Vec<NotSearched>, GraphError> {
+pub fn not_searched(pins: Vec<Pin>, is_there: impl Fn(&str) -> Option<bool>) -> Vec<NotSearched> {
     let mut out = Vec::new();
-    for pin in pins(reader)? {
+    for pin in pins {
         let Some(design) = trimmed(&pin.graph_id) else {
             continue;
         };
@@ -912,7 +949,7 @@ pub fn not_searched<R: Reader + ?Sized>(
             why,
         });
     }
-    Ok(out)
+    out
 }
 
 /// The sentence beside [`not_searched`]: how many, and what an empty answer does not say (reflow2's
@@ -1004,11 +1041,11 @@ pub struct Pins {
 }
 
 impl Pins {
-    /// Those of the design `here`, read through `reader` (reflow2's `pins_of`). A pin that names no design's id is a
+    /// Those of the design `here`, of the pins it keeps (reflow2's `pins_of`). A pin that names no design's id is a
     /// library, and none of these.
-    pub fn of<R: Reader + ?Sized>(here: String, reader: &R) -> Result<Self, GraphError> {
+    pub fn of(here: String, pins: Vec<Pin>) -> Self {
         let mut pinned: Vec<Pinned> = Vec::new();
-        for pin in pins(reader)? {
+        for pin in pins {
             let Some(design) = trimmed(&pin.graph_id) else {
                 continue;
             };
@@ -1022,7 +1059,7 @@ impl Pins {
                 dependency: pin.id,
             });
         }
-        Ok(Self { here, pinned })
+        Self { here, pinned }
     }
 
     /// The pinned design of this id.
@@ -1046,9 +1083,9 @@ impl Pins {
 /// is written (reflow2's `far_nodes_not_in_their_export`); `None` when there is nothing to refuse. `argument` gives the
 /// write's own, by name: a link into another design is one of `links` or `related_to` that names an `other_design`. Only a
 /// design pinned by an export that reads is looked in: a link into any other is drawn, and `upstream_status` says that
-/// its other end is unknown.
-pub fn links_to_nothing<'a, R: Reader + ?Sized>(
-    reader: &R,
+/// its other end is unknown. `pins` answers this design's, and is asked only of a write that links into another.
+pub fn links_to_nothing<'a>(
+    pins: impl FnOnce() -> Result<Vec<Pin>, GraphError>,
     exports: &dyn Exports,
     argument: impl Fn(&str) -> Option<&'a serde_json::Value>,
 ) -> Result<Option<String>, GraphError> {
@@ -1067,7 +1104,7 @@ pub fn links_to_nothing<'a, R: Reader + ?Sized>(
     if across.is_empty() {
         return Ok(None);
     }
-    let declared = pins(reader)?;
+    let declared = pins()?;
     let mut missing = Vec::new();
     for (design, id) in &across {
         let pin = declared

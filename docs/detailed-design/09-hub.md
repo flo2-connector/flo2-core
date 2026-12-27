@@ -31,6 +31,20 @@ It reaches another design only through the finder `host` provides, and makes no 
 It provides interface 8. It uses `graph`, `kinds` (its two writes), `checks` (`propagate_from` on a member) and
 `exchange` (the content fingerprint).
 
+**What it uses is handed to it** (since 2026-12-26, when it became a module tested alone; section 8). By the owner's rule
+of 2026-12-15, plain data goes in wherever it fits, and a trait only where a module must read as it goes:
+
+| What `hub` needs | How it comes | From |
+|---|---|---|
+| this design's pins, references, and what was received and sent | as plain data, read before the call (`KeptOfOthers`, or the pins alone) | the handler in `tools`, which has `kinds` read them; `callpath` and `host` ask `tools` for the pins |
+| to write a pin, or a hand-off received or sent | the function that does it (`Declares`, `Receives`, `SentFrom`), and the batch as something `hub` passes on and cannot look into | the handler, from the units of `kinds` |
+| a found design's fingerprint | the function that works it out (`Fingerprints`) | the handler, from `exchange` |
+| a found design's records | any reader (`graph::Reader`) | the finder |
+| an open design, for a walk or for what another rests on | the traits `Walkable` and `AnswersForOthers`, since what is read depends on what was found | `tools` |
+
+So the source of `hub` names no store, no view, no batch and no function of `kinds`, `checks` or `exchange` that reads or
+writes a design; what it names of them is values, and rules of their arguments alone.
+
 ## 2. Its parts
 
 One crate, `hub`.
@@ -42,13 +56,13 @@ One crate, `hub`.
 | `clock.rs` | the one clock of a call to every design, and of a change's spread: when it ends, and what the reply says of it (added 2026-12-22, build 8, step 3) | `time_budget.rs` `ViewBudget` |
 | `together.rs` | putting the replies together: each id a member holds marked with its design (reflow2's rules for which fields are marked); a call to every member listed by design, with those not reached and why; the merged search (choice H5) | `service/view.rs` `prefix_reply`, `merged_search_payload` |
 | `pins.rs` | `external_dependency` and `upstream_status`: the baseline, the findings; and the pinned designs a search did not look in. The pin record itself is written and read by `kinds` (its `common/pin.rs`) | `depends.rs`, `upstream.rs`, `crosslink.rs` |
-| `flowdown.rs` | `receive_from_design` and `send_to_design`, through `kinds` (choice H1) | `flowdown.rs`, `crosslink.rs` |
+| `flowdown.rs` | `receive_from_design` and `send_to_design`, through the functions of `kinds` it is handed (choice H1): which unit writes a hand-off | `flowdown.rs`, `crosslink.rs` |
 | `walk.rs` | carrying `propagate_from`'s spread into the hub's designs a change reaches (choice H2): which are entered, from where, and in what order; what a walk asks of an open design, as a trait `tools` answers | `service/far.rs` `walk_on`; reflow2-core `far.rs` `references_into` |
 
 ```mermaid
 flowchart TB
   cp["callpath: runs the tool on each design named"]
-  tl["tools: the four handlers"]
+  tl["tools: the four handlers, and an open design"]
   subgraph hb["hub"]
     aim["aim.rs"]
     clock["clock.rs"]
@@ -58,8 +72,8 @@ flowchart TB
     walk["walk.rs"]
   end
   finder["the finder, from host"]
-  kd["kinds: the two writes, the references a design keeps"]
-  ck["checks: what a walk of one design answers"]
+  kd["kinds: the writes, and what a design keeps of others"]
+  ck["checks: a walk of one design"]
   ex["exchange: a design's content fingerprint"]
   cp --> aim
   cp --> clock
@@ -72,11 +86,10 @@ flowchart TB
   aim --> finder
   pins --> finder
   walk --> finder
-  pins --> ex
-  flow --> kd
-  walk --> ck
+  tl -- "hands over what each does" --> kd
+  tl -- "the same" --> ex
+  tl -- "the same" --> ck
   walk --> clock
-  walk --> kd
   walk --> tog
 ```
 
@@ -90,8 +103,8 @@ the open design `tools` puts together:
 
 - **`Finder` of an open design**, which `host` supplies and `callpath` holds. `aim.rs` needs only `members` and
   `is_here`, so it takes a finder of any `D`; `callpath` finds the design and runs the stages on it.
-- **`Finder` of a read view** (`graph::View`), which the tools of `hub` are handed. `pins.rs` takes this one: it asks
-  `exchange` for a fingerprint from the view, and reads a far record through it (choice H4).
+- **`Finder` of a read view** (`graph::View`), which the tools of `hub` are handed. `pins.rs` takes this one, as a finder
+  of any reader: it has the view's fingerprint worked out, and reads a far record through it (choice H4).
 
 `find` is a plain function that waits: `host` opens a design on tasks of its own and does the waiting on the call's
 thread. It is given when the call's clock ends, so a call across members never waits past it for one that opens
@@ -144,7 +157,7 @@ the finder (choice H4). A design the finder does not give is recorded with "not 
 read. Hosted, a `design_export` path is refused in reflow2's words.
 
 Built on 2026-12-22 (build 8, step 2). The record is written by `kinds` (`common/pin.rs`), since `hub` writes none of
-its own. What a declaration may not say is asked before another design is looked for. The reply's `address_baseline`
+its own; the handler hands `hub` that function, with the pins as they stand in the batch (since 2026-12-26). What a declaration may not say is asked before another design is looked for. The reply's `address_baseline`
 is reflow2's, taken or not; not taken, its state is `not_observed`, with the finder's words. On a person's own machine
 a `design_export` path is recorded and not read, and the reply says so in `export_baseline`, a field reflow2 has no
 need of, since it reads the file there. As in reflow2, a declaration made again while the design cannot be reached
@@ -216,10 +229,12 @@ change's spread carried on"; rule 11).
   design go, asks `carry_on` here for the rest, and hands the handler what came of it (`Carried`), in a kind of
   handler of its own (`Handler::ReadsCarried`). The handler puts it on the reply before the reply is held to its
   size, as reflow2 does: that is why the walk is carried on before the handler and not after it.
-- **`hub` may not name the open design, nor `views`.** What it asks of a design is the trait `Walkable`: a view, and
-  the walk from some seeds, with the open increments that walk reaches. `tools`, which puts an open design together,
-  answers it with the walk of `checks` and the results kept for that design. So the module list stands as it is:
-  `hub` uses `checks` for what a walk answers, `kinds` for the references a design keeps, and `graph`.
+- **`hub` may not name the open design, nor `views`.** What it asks of a design is the trait `Walkable`: a view, the
+  references it keeps, and the walk from some seeds, with the open increments that walk reaches. `tools`, which puts an
+  open design together, answers it with the walk of `checks` and the results kept for that design, and with the
+  references as `kinds` reads them. So the module list stands as it is: `hub` uses `checks` for what a walk answers,
+  `kinds` for the references a design keeps, and `graph`. What a view is, is the answering design's own type
+  (`AnswersForOthers::View`), so a test answers with a stand-in reader (since 2026-12-26).
 - **A reply made again walks nothing again.** The walk made before is the one the reply is made from, so when a reply
   is asked for again to fit its size, neither this design nor another is walked a second time.
 - **What is reached** is each seed, held or not, and each record the radius lists. With them go the steps and the
@@ -331,7 +346,15 @@ Interface 8, section 6, as written, with reflow2's words. Also:
 ## 8. Tests
 
 The planned checks of interface 8 run against `hub` with `host`'s finder over designs in the in-memory store.
-Its own tests:
+
+**`hub` is tested alone** (since 2026-12-26): `crates/hub/tests/alone/` and the tests in its sources ask every function it
+offers with nothing real below, on `graph`'s stand-in reader and on stand-ins of their own for the finder, the export
+files, an open design, and each function handed in. They hold which design is asked for and in what order, that no second
+one is held while one is, that nothing is written after a refusal or a stop, and what is said of a design not reached.
+`crates/host/tests/tested_alone.rs` reads that they name nothing real. The tests below hold the same rules to reflow2's
+answers over real designs.
+
+Its other tests:
 
 - a search across a hub of real exported designs gives the same hits, in the same order, with the same marked
   ids, as reflow2 0.105.0 (H5);

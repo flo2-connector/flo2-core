@@ -16,7 +16,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use graph::{ById, Reader, View};
+use graph::{ById, Reader};
 use serde_json::{Map, Value, json};
 
 use crate::aim::MEMBER;
@@ -36,14 +36,14 @@ pub struct Its<'a> {
     member: &'a str,
     /// The ids the call passed.
     passed: &'a BTreeSet<String>,
-    view: &'a View,
+    view: &'a dyn Reader,
     /// What was looked up already: each id is read once for a reply.
     looked: BTreeMap<String, bool>,
 }
 
 impl<'a> Its<'a> {
     /// The ids of `member`, read through `view`, a view of it, and those the call `passed` with its mark.
-    pub fn new(member: &'a str, view: &'a View, passed: &'a BTreeSet<String>) -> Self {
+    pub fn new(member: &'a str, view: &'a dyn Reader, passed: &'a BTreeSet<String>) -> Self {
         Self {
             member,
             passed,

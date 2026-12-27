@@ -8,8 +8,9 @@
 //!
 //! **What a found design is** is the finder's own type, `D`. `hub` may not name what `tools` puts together, so the
 //! finder `callpath` holds gives an open design as `tools` made it, which its stages run on, and the one a tool of
-//! `hub` is handed gives a read view (`graph::View`). A function here that only asks who the members are takes a
-//! finder of any `D`.
+//! `hub` is handed gives a read view (`graph::View`). A function here that reads a pinned design takes a finder of any
+//! reader (`graph::Reader`), and one that only asks who the members are a finder of any `D`; so a test hands either a
+//! stand-in (since 2026-12-26).
 //!
 //! **A find waits for its answer.** `host` opens a design on tasks of its own, and a call runs on a thread it may
 //! block, so the asks are plain functions: the waiting is `host`'s, behind them.
@@ -340,10 +341,11 @@ mod tests {
 
     #[test]
     fn the_empty_finder_has_no_members_and_no_pins_opens_no_path_and_finds_nothing() {
-        let finder: &dyn Finder<graph::View> = &Alone;
+        let finder: &dyn Finder<()> = &Alone;
         assert_eq!(finder.members(), None);
         assert!(finder.pins().is_none() && finder.exports().is_none());
         assert!(!finder.is_here("0123456789abcdef"));
+        assert_eq!(finder.may_read("0123456789abcdef"), None);
         let why = finder.find("0123456789abcdef", None).unwrap_err();
         assert!(matches!(why, NotFound::NotHere(_)), "{why:?}");
         assert!(

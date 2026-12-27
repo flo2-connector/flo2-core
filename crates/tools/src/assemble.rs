@@ -103,6 +103,12 @@ impl Assembled {
         self.design.identity().name
     }
 
+    /// The pins it keeps of other designs, as it stands: what a call on a person's own machine may be aimed at (interface
+    /// 8, section 3). Read here for `callpath` and `host`, which hand them to `hub`.
+    pub fn pins(&self) -> Result<Vec<kinds::common::pin::Pin>, graph::GraphError> {
+        kinds::common::pin::pins(&self.design.view())
+    }
+
     /// Take the design apart: once the text index has confirmed the last commit, the store, ready to
     /// close (interface 7, section 3).
     pub fn take_apart(self) -> Result<store::Store, String> {

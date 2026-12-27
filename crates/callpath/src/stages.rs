@@ -688,7 +688,7 @@ fn check_the_far_ends(
     let Some(exports) = facts.finder.exports() else {
         return Ok(());
     };
-    match hub::pins::links_to_nothing(&design.design().view(), exports, |name| args.get(name)) {
+    match hub::pins::links_to_nothing(|| design.pins(), exports, |name| args.get(name)) {
         Ok(None) => Ok(()),
         Ok(Some(words)) => Err(Err(ErrorData::invalid_params(words, None))),
         Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),

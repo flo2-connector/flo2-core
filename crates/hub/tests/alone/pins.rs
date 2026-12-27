@@ -1,0 +1,693 @@
+//! The pins: `external_dependency`, `upstream_status`, what a search did not look in, and a write's links into a pinned
+//! design. The words of each are held to reflow2's elsewhere; here, which is said when.
+
+use std::cell::Cell;
+use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
+
+use graph::stand_in::StandInReader;
+use graph::{GraphError, Properties, ReadKind, Record, StopSignal};
+use hub::finder::{CALL_TIME, NotFound, Unread};
+use hub::pins::{
+    Declaration, ExternalDependency, KeptOfOthers, MOST_READ, Pinned, Pins, UpstreamReport,
+    external_dependency, links_to_nothing, not_searched, not_searched_note, upstream_status,
+};
+use kinds::Refused;
+use kinds::common::design_reference::Reference;
+use kinds::common::pin::{Declared, Pin};
+use kinds::requirement::handoff::{Received, Sent};
+use serde_json::json;
+
+use crate::stand_ins::{Files, Finds, at, exported, fingerprint, taken};
+
+const B: &str = "bbbbbbbbbbbbbbbb";
+const ADDRESS: &str = "https://designs.example/b";
+
+fn some(text: &str) -> Option<String> {
+    Some(text.to_string())
+}
+
+fn pin(id: &str, design: &str) -> Pin {
+    Pin {
+        id: id.into(),
+        name: format!("the pin {id}"),
+        version: "v1".into(),
+        graph_id: some(design),
+        ..Pin::default()
+    }
+}
+
+/// A pin watched at an address, with the state its baseline was taken of.
+fn watched(id: &str, design: &str, seen: Option<&str>) -> Pin {
+    Pin {
+        design_address: some(ADDRESS),
+        design_address_hash: seen.map(|state| format!("hash of {state}")),
+        ..pin(id, design)
+    }
+}
+
+/// A pin watched at an export file.
+fn by_file(id: &str, design: &str, path: &str, seen: Option<&str>) -> Pin {
+    Pin {
+        design_export: some(path),
+        design_export_hash: seen.map(|state| format!("hash of {state}")),
+        ..pin(id, design)
+    }
+}
+
+// ---- external_dependency --------------------------------------------------------------------------------------------
+
+/// The pins written, in the place of a batch.
+type Written = Vec<Pin>;
+
+fn declare(batch: &mut Written, pin: &Pin) -> Result<Declared, Refused> {
+    batch.push(pin.clone());
+    Ok(Declared {
+        record: Record {
+            record_type: "Resource".into(),
+            id: pin.id.clone(),
+            properties: Properties::new(),
+        },
+        revision: None,
+    })
+}
+
+fn asking(id: &str) -> ExternalDependency {
+    serde_json::from_value(json!({"id": id, "name": "B", "source": "a design", "version": "v1"}))
+        .unwrap()
+}
+
+/// A declaration, made on these pins with these designs to be found, and what it wrote.
+fn declared(
+    pins: &[Pin],
+    others: &Finds<StandInReader>,
+    args: ExternalDependency,
+) -> (Result<Declaration, Refused>, Written) {
+    let mut batch = Written::new();
+    let answer = external_dependency(
+        &mut batch,
+        pins.to_vec(),
+        others,
+        fingerprint,
+        declare,
+        args,
+    );
+    (answer, batch)
+}
+
+#[test]
+fn a_declaration_takes_the_fingerprint_of_the_design_it_reaches_and_writes_one_pin() {
+    let others = Finds::with([(B, at("one", &["req:a", "req:b"]))]);
+    let args = ExternalDependency {
+        graph_id: some(B),
+        design_address: some(ADDRESS),
+        ..asking("dep:b")
+    };
+    let before = Instant::now();
+    let (answer, written) = declared(&[], &others, args);
+    let baseline = answer.unwrap().address_baseline.unwrap();
+    assert_eq!((baseline.taken, baseline.nodes), (true, Some(2)));
+    assert_eq!(baseline.fingerprint, some("hash of one"));
+    assert_eq!(written.len(), 1);
+    assert_eq!(written[0].design_address_hash, some("hash of one"));
+    assert_eq!(
+        taken(&others.log),
+        [format!("find {B}"), format!("let go {B}")]
+    );
+    // It waits for five seconds, counted from the ask, for every other writer waits with it.
+    let by = others.by.lock().unwrap().unwrap();
+    assert!(by >= before + Duration::from_secs(5) && by <= Instant::now() + Duration::from_secs(5));
+}
+
+#[test]
+fn a_declaration_made_again_keeps_what_it_leaves_out_and_the_day_only_while_it_is_true() {
+    let held = Pin {
+        design_address_seen_at: some("2026-01-02"),
+        components: vec!["frame".into()],
+        relation: vec!["uses".into()],
+        interfaces: vec!["ifc:a".into()],
+        ..watched("dep:b", B, Some("one"))
+    };
+    let another = pin("dep:a", "cccccccccccccccc");
+    for (state, day) in [("one", some("2026-01-02")), ("two", None)] {
+        let others = Finds::with([(B, at(state, &[]))]);
+        let pins = [another.clone(), held.clone()];
+        let (answer, written) = declared(&pins, &others, asking("dep:b"));
+        assert!(answer.unwrap().address_baseline.unwrap().taken);
+        let now = &written[0];
+        assert_eq!(now.graph_id, some(B));
+        assert_eq!(
+            (&now.components, &now.relation),
+            (&held.components, &held.relation)
+        );
+        assert_eq!(now.interfaces, held.interfaces);
+        assert_eq!(now.design_address, held.design_address);
+        assert_eq!(now.design_address_hash, Some(format!("hash of {state}")));
+        assert_eq!(now.design_address_seen_at, day, "{state}");
+    }
+    // Naming the other place drops this one, and a blank place stops the watch.
+    let others = Finds {
+        files: Some(Files(BTreeMap::from([(
+            "b.json",
+            Ok(exported(B, "one", &[])),
+        )]))),
+        ..Finds::default()
+    };
+    let to_a_file = ExternalDependency {
+        design_export: some("b.json"),
+        ..asking("dep:b")
+    };
+    let (answer, written) = declared(std::slice::from_ref(&held), &others, to_a_file);
+    let answer = answer.unwrap();
+    assert!(answer.address_baseline.is_none() && answer.export_baseline.is_none());
+    assert_eq!(written[0].design_address, None);
+    assert_eq!(written[0].design_export_hash, some("hash of one"));
+    let stopped = ExternalDependency {
+        design_address: some(""),
+        ..asking("dep:b")
+    };
+    let (answer, written) = declared(&[held], &others, stopped);
+    assert!(answer.unwrap().address_baseline.is_none());
+    assert_eq!(written[0].watch(), None);
+}
+
+#[test]
+fn a_declaration_that_may_not_be_made_looks_for_no_design_and_writes_nothing() {
+    let others = Finds::with([(B, at("one", &[]))]);
+    let in_two_places = ExternalDependency {
+        design_export: some("b.json"),
+        design_address: some(ADDRESS),
+        ..asking("dep:b")
+    };
+    let of_no_version = ExternalDependency {
+        version: " ".into(),
+        graph_id: some(B),
+        design_address: some(ADDRESS),
+        ..asking("dep:b")
+    };
+    for (args, says) in [
+        (in_two_places, "not both"),
+        (of_no_version, "Resource.version"),
+    ] {
+        let (answer, written) = declared(&[], &others, args);
+        let Err(Refused::Refusal(words)) = answer else {
+            panic!("refused")
+        };
+        assert!(words.contains(says), "{words}");
+        assert!(written.is_empty() && taken(&others.log).is_empty());
+    }
+}
+
+/// A design nobody reached is declared all the same, with no fingerprint, and the reply says why; a call that was stopped
+/// writes nothing.
+#[test]
+fn a_declaration_of_a_design_not_reached_says_so_and_a_stopped_one_writes_nothing() {
+    let args = |graph_id: Option<&str>| ExternalDependency {
+        graph_id: graph_id.map(Into::into),
+        design_address: some(ADDRESS),
+        ..asking("dep:b")
+    };
+    let broken = at("one", &[]).failing(ReadKind::RecordsOfType, None, "the disk said no");
+    let busy = Finds {
+        not_found: BTreeMap::from([(B.into(), NotFound::NotNow("every design is busy".into()))]),
+        ..Finds::default()
+    };
+    for (others, id, why) in [
+        (Finds::default(), Some(B), format!("{B} is not here")),
+        (Finds::default(), None, "names no design's id".into()),
+        (busy, Some(B), "every design is busy".into()),
+        (
+            Finds::with([(B, broken)]),
+            Some(B),
+            format!("design {B} could not be read right now: "),
+        ),
+    ] {
+        let (answer, written) = declared(&[], &others, args(id));
+        let baseline = answer.unwrap().address_baseline.unwrap();
+        assert_eq!(
+            (baseline.taken, baseline.state),
+            (false, Some("not_observed"))
+        );
+        let said = baseline.note.unwrap();
+        assert!(said.contains(&why), "{said}");
+        assert_eq!(written[0].design_address_hash, None);
+        assert_eq!(written[0].design_address, some(ADDRESS));
+    }
+    let raised = StopSignal::new();
+    raised.raise();
+    let others = Finds::with([(B, at("one", &["req:a"]).with_stop(raised))]);
+    let (answer, written) = declared(&[], &others, args(Some(B)));
+    assert_eq!(answer, Err(GraphError::Stopped.into()));
+    assert!(written.is_empty());
+}
+
+#[test]
+fn a_declaration_says_why_an_export_file_gave_no_fingerprint() {
+    let others = Finds {
+        files: Some(Files(BTreeMap::from([
+            ("cut.json", Err(Unread::NotAnExport("EOF".into()))),
+            ("late.json", Err(Unread::Stopped)),
+        ]))),
+        ..Finds::<StandInReader>::default()
+    };
+    let args = |path: &str| ExternalDependency {
+        graph_id: some(B),
+        design_export: some(path),
+        ..asking("dep:b")
+    };
+    for (path, state, why) in [
+        ("none.json", "missing", "there is no file at none.json."),
+        ("cut.json", "unreadable", "cut.json is not a"),
+    ] {
+        let (answer, written) = declared(&[], &others, args(path));
+        let answer = answer.unwrap();
+        assert!(answer.address_baseline.is_none());
+        let baseline = answer.export_baseline.unwrap();
+        assert_eq!((baseline.taken, baseline.state), (false, Some(state)));
+        let said = baseline.note.unwrap();
+        assert!(
+            said.contains(why) && said.contains("until the file reads"),
+            "{said}"
+        );
+        assert_eq!(written.len(), 1);
+    }
+    let (answer, written) = declared(&[], &others, args("late.json"));
+    assert_eq!(answer, Err(GraphError::Stopped.into()));
+    assert!(written.is_empty() && taken(&others.log).is_empty());
+}
+
+// ---- upstream_status ------------------------------------------------------------------------------------------------
+
+fn status(kept: KeptOfOthers, others: &Finds<StandInReader>) -> UpstreamReport {
+    upstream_status(kept, others, fingerprint, Instant::now()).unwrap()
+}
+
+/// Each finding's kind and what it is about, in the report's order.
+fn found(report: &UpstreamReport) -> Vec<(&str, &str)> {
+    let findings = report.findings.iter();
+    findings.map(|f| (f.dependency.as_str(), f.kind)).collect()
+}
+
+#[test]
+fn each_pin_reads_moved_unchanged_never_seen_not_observed_or_not_watched_and_a_library_nothing() {
+    let peer = |pin: Pin| Pin {
+        relation: vec!["part_of".into()],
+        ..pin
+    };
+    let kept = KeptOfOthers {
+        pins: vec![
+            peer(watched("dep:changed", "1111", Some("old"))),
+            peer(watched("dep:gone", "2222", Some("old"))),
+            Pin {
+                graph_id: None,
+                ..pin("dep:library", "")
+            },
+            peer(watched("dep:new", "3333", None)),
+            peer(watched("dep:same", "4444", Some("now"))),
+            peer(pin("dep:unwatched", "5555")),
+        ],
+        ..KeptOfOthers::default()
+    };
+    let now = || at("now", &[]);
+    let others = Finds::with([("1111", now()), ("3333", now()), ("4444", now())]);
+    let arrived = Instant::now();
+    let report = upstream_status(kept, &others, fingerprint, arrived).unwrap();
+    assert_eq!(
+        found(&report),
+        [
+            ("dep:changed", "moved"),
+            ("dep:gone", "not_observed"),
+            ("dep:new", "never_seen"),
+            ("dep:same", "unchanged"),
+            ("dep:unwatched", "not_watched"),
+        ]
+    );
+    assert_eq!((report.designs_declared, report.watched), (5, 4));
+    assert!(report.note.starts_with("1 of 4 watched"), "{}", report.note);
+    let states: Vec<&str> = report
+        .members
+        .iter()
+        .map(|m| m.record_state.as_str())
+        .collect();
+    assert_eq!(
+        states,
+        [
+            "moved",
+            "not_observed",
+            "never_seen",
+            "unchanged",
+            "not_watched"
+        ]
+    );
+    // Each is waited for until the call's own clock ends, and none is looked for twice.
+    assert_eq!(*others.by.lock().unwrap(), Some(arrived + CALL_TIME));
+    let asked = taken(&others.log);
+    assert_eq!(asked.iter().filter(|a| a.starts_with("find")).count(), 4);
+}
+
+/// What nobody has said is a finding too: how a pinned design stands to this one, and what a change crosses to it.
+#[test]
+fn a_pin_that_a_change_could_not_follow_is_said() {
+    let uses = |id: &str, interfaces: &[&str]| Pin {
+        relation: vec!["uses".into()],
+        interfaces: interfaces.iter().map(ToString::to_string).collect(),
+        ..pin(id, B)
+    };
+    let kept = KeptOfOthers {
+        pins: vec![
+            pin("dep:silent", B),
+            uses("dep:bare", &[]),
+            uses("dep:whole", &["ifc:a"]),
+            uses("dep:missing", &["ifc:a", "ifc:none"]),
+        ],
+        interfaces_not_here: BTreeMap::from([("dep:missing".into(), vec!["ifc:none".into()])]),
+        ..KeptOfOthers::default()
+    };
+    let report = status(kept, &Finds::default());
+    let relations: Vec<_> = found(&report)
+        .into_iter()
+        .filter(|(_, kind)| *kind != "not_watched")
+        .collect();
+    assert_eq!(
+        relations,
+        [
+            ("dep:silent", "relation_not_stated"),
+            ("dep:bare", "no_interface_to_follow"),
+            ("dep:missing", "no_interface_to_follow"),
+        ]
+    );
+    assert!(
+        report
+            .findings
+            .last()
+            .unwrap()
+            .detail
+            .contains("no Interface ifc:none")
+    );
+    assert!(
+        report
+            .note
+            .contains("3 member design(s) are linked by nothing")
+    );
+    assert_eq!(report.members[0].relation, ["not stated"]);
+}
+
+fn link(id: &str, design: &str, record: &str, seen: Option<&str>) -> Reference {
+    Reference {
+        id: id.into(),
+        design: design.into(),
+        node_id: record.into(),
+        node_type: None,
+        name: format!("the link {id}"),
+        fingerprint_at_link: seen.map(|state| format!("hash of {state}")),
+        links: Vec::new(),
+    }
+}
+
+#[test]
+fn each_link_into_another_design_reads_by_what_was_seen_there() {
+    let links = [
+        ("xref:holds", B, "req:a", Some("now")),
+        ("xref:moved", B, "req:a", Some("old")),
+        ("xref:stale", B, "req:left", Some("now")),
+        ("xref:unbaselined", B, "req:a", None),
+        ("xref:unreached", "2222", "req:a", Some("now")),
+        ("xref:unwatched", "3333", "req:a", Some("now")),
+        ("xref:undeclared", "4444", "req:a", Some("now")),
+    ];
+    let kept = KeptOfOthers {
+        pins: vec![
+            watched("dep:b", B, Some("now")),
+            watched("dep:gone", "2222", None),
+            pin("dep:unwatched", "3333"),
+        ],
+        references: links.map(|(id, d, r, seen)| link(id, d, r, seen)).to_vec(),
+        ..KeptOfOthers::default()
+    };
+    let report = status(kept, &Finds::with([(B, at("now", &["req:a"]))]));
+    let links: Vec<_> = found(&report)
+        .into_iter()
+        .filter(|(id, _)| id.starts_with("xref:"))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            ("xref:moved", "link_far_end_moved"),
+            ("xref:stale", "link_far_end_stale"),
+            ("xref:unbaselined", "link_unbaselined"),
+            ("xref:unreached", "link_far_end_unreachable"),
+            ("xref:undeclared", "link_into_undeclared_design"),
+        ]
+    );
+    assert_eq!(report.references.len(), 7);
+}
+
+#[test]
+fn what_was_sent_here_waits_on_the_owner_by_the_design_that_sent_it() {
+    let received = |id: &str, from: &str, status: &str| Received {
+        requirement_id: id.into(),
+        name: String::new(),
+        status: status.into(),
+        kind: "piece".into(),
+        from_design: from.into(),
+        from_node_id: "req:origin".into(),
+    };
+    let gone = Sent {
+        node_id: "req:mine".into(),
+        kind: "moved".into(),
+        to_design: B.into(),
+        to_node_id: "req:theirs".into(),
+        reference: "xref:theirs".into(),
+    };
+    let kept = KeptOfOthers {
+        received: vec![
+            received("req:1", "2222", "proposed"),
+            received("req:2", "1111", "proposed"),
+            received("req:3", "2222", "accepted"),
+            received("req:4", "2222", "proposed"),
+        ],
+        sent: vec![gone.clone()],
+        ..KeptOfOthers::default()
+    };
+    let report = status(kept, &Finds::default());
+    assert_eq!(
+        found(&report),
+        [
+            ("received:1111", "received_waiting"),
+            ("received:2222", "received_waiting"),
+        ]
+    );
+    assert!(report.findings[1].detail.starts_with("2 requirement(s)"));
+    assert!(report.findings[1].detail.contains("req:1, req:4"));
+    assert_eq!((report.received.len(), report.sent), (4, vec![gone]));
+    assert!(report.note.starts_with("Nothing is declared"));
+}
+
+#[test]
+fn a_pass_reads_so_many_pinned_designs_and_names_the_ones_it_left() {
+    let many = (0..=MOST_READ).map(|n| watched(&format!("dep:{n:02}"), B, Some("now")));
+    let kept = KeptOfOthers {
+        pins: many.collect(),
+        ..KeptOfOthers::default()
+    };
+    let others = Finds::with([(B, at("now", &[]))]);
+    let report = status(kept, &others);
+    assert_eq!(taken(&others.log).len(), 2 * MOST_READ);
+    let left = report.not_read.clone().unwrap();
+    assert_eq!(
+        (left.count, left.dependencies),
+        (1, vec!["the pin dep:16".to_string()])
+    );
+    let watch = |kind: &str| report.findings.iter().filter(|f| f.kind == kind).count();
+    assert_eq!((watch("unchanged"), watch("not_observed")), (MOST_READ, 1));
+}
+
+/// On a person's own machine it is the file a pin names that is looked at, and no design is asked for.
+#[test]
+fn an_export_file_reads_in_reflow2s_states_and_an_address_is_not_looked_at() {
+    let kept = KeptOfOthers {
+        pins: vec![
+            by_file("dep:another", B, "another.json", Some("now")),
+            by_file("dep:cut", B, "cut.json", Some("now")),
+            by_file("dep:moved", B, "b.json", Some("old")),
+            by_file("dep:none", B, "none.json", Some("now")),
+            by_file("dep:same", B, "b.json", Some("now")),
+            watched("dep:served", B, Some("now")),
+        ],
+        references: vec![link("xref:left", B, "req:left", None)],
+        ..KeptOfOthers::default()
+    };
+    let others = Finds {
+        files: Some(Files(BTreeMap::from([
+            ("b.json", Ok(exported(B, "now", &["req:a"]))),
+            ("another.json", Ok(exported("cccccccccccccccc", "now", &[]))),
+            ("cut.json", Err(Unread::NotAFile)),
+        ]))),
+        ..Finds::with([(B, at("now", &[]))])
+    };
+    let report = status(kept, &others);
+    let found: Vec<_> = found(&report)
+        .into_iter()
+        .filter(|(_, kind)| *kind != "relation_not_stated")
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("dep:another", "graph_id_mismatch"),
+            ("dep:cut", "unreadable"),
+            ("dep:moved", "moved"),
+            ("dep:none", "missing"),
+            ("dep:same", "unchanged"),
+            ("dep:served", "not_observed"),
+            ("xref:left", "link_far_end_stale"),
+        ]
+    );
+    assert!(taken(&others.log).is_empty());
+}
+
+/// Stopped while a design is read, the whole answer ends; a reading that fails is that design's alone.
+#[test]
+fn a_stop_ends_the_pass_and_a_reading_that_fails_does_not() {
+    let kept = |record: &str| KeptOfOthers {
+        pins: vec![watched("dep:b", B, Some("now"))],
+        references: vec![link("xref:a", B, record, Some("now"))],
+        ..KeptOfOthers::default()
+    };
+    let raised = StopSignal::new();
+    raised.raise();
+    let stopped = Finds::with([(B, at("now", &["req:a"]).with_stop(raised))]);
+    let answer = upstream_status(kept("req:a"), &stopped, fingerprint, Instant::now());
+    assert_eq!(answer, Err(GraphError::Stopped));
+
+    let broken = at("now", &["req:a"]).failing(ReadKind::RecordById, None, "the disk said no");
+    let report = status(kept("req:a"), &Finds::with([(B, broken)]));
+    assert_eq!(found(&report)[0], ("dep:b", "not_observed"));
+    assert!(report.findings[0].detail.contains("the disk said no"));
+}
+
+// ---- the pins a design keeps ----------------------------------------------------------------------------------------
+
+/// Two pins of one design, a library, and one that names nowhere.
+fn several() -> Vec<Pin> {
+    vec![
+        by_file("dep:1", " 1111 ", "one.json", None),
+        watched("dep:2", "2222", None),
+        Pin {
+            graph_id: some(" "),
+            ..pin("dep:library", "")
+        },
+        pin("dep:nowhere", "3333"),
+        watched("dep:twice", "1111", None),
+    ]
+}
+
+#[test]
+fn a_search_names_each_pinned_design_it_did_not_look_in_and_why() {
+    for (is_there, why) in [
+        (None, "which a server holding many designs does not read"),
+        (Some(true), "search that design itself"),
+        (Some(false), "which is missing"),
+    ] {
+        let named = not_searched(several(), |path| {
+            assert_eq!(path, "one.json");
+            is_there
+        });
+        let designs: Vec<&str> = named.iter().map(|n| n.design.as_str()).collect();
+        assert_eq!(designs, ["1111", "2222", "3333", "1111"]);
+        assert!(named[0].why.contains(why), "{}", named[0].why);
+        assert!(named[1].why.contains(ADDRESS));
+        assert!(named[2].why.contains("nowhere to read it"));
+        assert!(named.iter().all(|n| n.state.is_none()));
+    }
+    assert!(
+        not_searched_note(2, false).starts_with("This search covered THIS design only. It pins 2")
+    );
+    assert!(not_searched_note(1, true).contains("`designs_searched`, and they pin 1"));
+}
+
+#[test]
+fn a_design_pins_each_other_design_once_and_each_is_read_from_its_own_export_or_says_why_not() {
+    let pins = Pins::of("aaaa".into(), several());
+    let ids: Vec<&str> = pins.pinned.iter().map(|p| p.design.as_str()).collect();
+    assert_eq!(ids, ["1111", "2222", "3333"]);
+    assert_eq!(pins.named("1111").unwrap().dependency, "dep:1");
+    assert!(pins.named("4444").is_none());
+    let members = pins.as_members();
+    assert_eq!(
+        (members.hub.as_str(), &members.named),
+        ("aaaa", &members.readable)
+    );
+    assert!(members.not_readable.is_empty());
+
+    let there = |design: &str| {
+        Files(BTreeMap::from([(
+            "one.json",
+            Ok(exported(design, "now", &[])),
+        )]))
+    };
+    let state = |pin: &Pinned, files: &Files| match pin.readable(files) {
+        Ok(path) => path.to_string(),
+        Err(NotFound::NotRead { state, .. }) => state.to_string(),
+        Err(other) => panic!("{other:?}"),
+    };
+    let [one, served, nowhere] = pins.pinned.as_slice() else {
+        panic!("three")
+    };
+    assert_eq!(state(one, &there("1111")), "one.json");
+    assert_eq!(state(one, &there("9999")), "unreadable");
+    assert_eq!(state(one, &Files::default()), "missing");
+    assert_eq!(state(served, &Files::default()), "not_reached");
+    assert_eq!(state(nowhere, &Files::default()), "nowhere");
+    let left = one.not_searched("not_read", "16 were read".into());
+    assert_eq!(
+        (left.design.as_str(), left.state),
+        ("1111", Some("not_read"))
+    );
+}
+
+/// A link into a design pinned by an export that reads must name a record there. The pins are read only for a write that
+/// links into another design.
+#[test]
+fn a_write_that_links_to_nothing_in_a_pinned_design_is_refused() {
+    let files = Files(BTreeMap::from([(
+        "one.json",
+        Ok(exported("1111", "now", &["req:a"])),
+    )]));
+    let asked = Cell::new(0);
+    let refused = |links: serde_json::Value| {
+        let args = json!({ "links": links, "related_to": "no list" });
+        let pins = || {
+            asked.set(asked.get() + 1);
+            Ok(several())
+        };
+        links_to_nothing(pins, &files, |name| args.get(name)).unwrap()
+    };
+    let to = |design: &str, id: &str| json!({"other_design": design, "other_id": id});
+    assert_eq!(
+        refused(json!([{"other_id": "req:here"}, to(" ", "req:a")])),
+        None
+    );
+    assert_eq!(asked.get(), 0);
+    assert_eq!(
+        refused(json!([
+            to("1111", "req:a"),
+            to("2222", "req:x"),
+            to("9999", "req:x")
+        ])),
+        None
+    );
+    assert_eq!(asked.get(), 1);
+    let words = refused(json!([to(" 1111 ", "req:left"), to("1111", "req:a")])).unwrap();
+    assert!(
+        words.starts_with("Nothing was written: 1 link(s)"),
+        "{words}"
+    );
+    assert!(
+        words.contains("req:left is not in design 1111's"),
+        "{words}"
+    );
+
+    let args = json!({"links": [to("1111", "req:a")]});
+    let failed = links_to_nothing(|| Err(GraphError::Stopped), &files, |name| args.get(name));
+    assert_eq!(failed, Err(GraphError::Stopped));
+}
