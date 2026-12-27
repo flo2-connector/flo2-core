@@ -21,7 +21,8 @@
 
 use serde_json::{Value, json};
 use tools::list::Access;
-use tools::served::{Handler, find};
+use tools::served::Handler;
+use tools::served_tool;
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -321,7 +322,7 @@ fn what_only_an_import_brings_is_reported_as_found() {
 #[test]
 fn both_are_reading_tools() {
     for name in [REPAIRS, DOUBT] {
-        let tool = find(name).unwrap();
+        let tool = served_tool(name).unwrap();
         assert_eq!(tool.access(), Access::Reads, "{name}");
         assert!(matches!(tool.handler, Handler::Reads(_)), "{name}");
     }

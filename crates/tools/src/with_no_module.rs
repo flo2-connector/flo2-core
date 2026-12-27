@@ -128,7 +128,10 @@ mod tests {
         for tool in ["draw_edges", "add_component"] {
             assert!(QUESTION.contains(tool), "{tool}");
             assert!(QUESTION_WITHDRAWN.contains(tool), "{tool}");
-            assert!(crate::served::find(tool).is_some(), "{tool} is not served");
+            assert!(
+                crate::list::captured_entry(tool).is_some(),
+                "{tool} is not served"
+            );
         }
         assert!(QUESTION.contains("`allocate` item of draw_edges"));
         let takes = crate::link_tools::schema_of("allocate").expect("draw_edges runs `allocate`");

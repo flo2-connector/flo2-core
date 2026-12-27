@@ -28,8 +28,8 @@ fn facts() -> WriterFacts {
 
 /// A new design as `host` puts one together: the store, `graph`, and `views` registered.
 fn new_design(place: &Place) -> tools::assemble::Assembled {
-    let store = Store::open(place, &tools::assemble::key_spaces(), OpenMode::MakeNew).unwrap();
-    tools::assemble::put_together(
+    let store = Store::open(place, &tools::key_spaces(), OpenMode::MakeNew).unwrap();
+    tools::put_together(
         place,
         store,
         Some(("0000000000000000".into(), "timing".into())),
@@ -110,13 +110,8 @@ fn an_import_by_step() {
         exchange_import(&Place::Folder(folder.join("exchange")), &doc, true);
         let started = Instant::now();
         let place = Place::Folder(folder.join("exchange"));
-        let store = Store::open(
-            &place,
-            &tools::assemble::key_spaces(),
-            OpenMode::OpenExisting,
-        )
-        .unwrap();
-        let assembled = tools::assemble::put_together(&place, store, None).unwrap();
+        let store = Store::open(&place, &tools::key_spaces(), OpenMode::OpenExisting).unwrap();
+        let assembled = tools::put_together(&place, store, None).unwrap();
         println!(
             "  reopened in {:?}, {} records",
             started.elapsed(),
@@ -153,13 +148,12 @@ fn an_import_over_a_design_that_holds_its_records() {
         ("in memory", Place::Memory),
         ("on disk", Place::Folder(folder.clone())),
     ] {
-        let Ok(store) = Store::open(&place, &tools::assemble::key_spaces(), OpenMode::MakeNew)
-        else {
+        let Ok(store) = Store::open(&place, &tools::key_spaces(), OpenMode::MakeNew) else {
             println!("TIME {at}: not built");
             continue;
         };
         let named = Some(("0000000000000000".into(), "timing".into()));
-        let design = tools::assemble::put_together(&place, store, named).unwrap();
+        let design = tools::put_together(&place, store, named).unwrap();
         for (what, doc) in [
             ("into an empty design", &as_made),
             ("again, unchanged", &as_made),

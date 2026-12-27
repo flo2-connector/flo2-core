@@ -1,12 +1,17 @@
 //! `tools`: One handler per tool, and the tool list.
 //!
 //! See `docs/modules.md` and `docs/detailed-design/` for what this module does and may use.
+//!
+//! What it asks of the modules below is one trait (`below.rs`), answered with the real ones in one file (`as_it_runs.rs`);
+//! every tool is written over the trait.
 
 pub mod list;
 
 pub mod answer;
 pub mod arguments;
+mod as_it_runs;
 pub mod assemble;
+pub mod below;
 mod carriers;
 mod delivery_standing;
 pub mod exported;
@@ -36,3 +41,5 @@ mod unscheduled;
 mod who_acted;
 pub mod with_no_module;
 pub mod writers;
+
+pub use as_it_runs::{AsItRuns, key_spaces, look_first, put_together, served_tool, served_tools};

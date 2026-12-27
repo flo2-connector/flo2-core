@@ -6,11 +6,12 @@
 //! `attach_not_drawn`, `with_source_note`, `with_capture_notes`; `set_requirement_status`: `with_approval_note`).
 //! The fields a call unset sit on the record, as reflow2's `NodeDto::unset` puts them.
 
+use crate::below::Below;
 use serde_json::Value;
 
 use super::{Named, decode, nulled, refused, scheduled_for};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use schema::names;
 
 use kinds::requirement::{
@@ -19,7 +20,7 @@ use kinds::requirement::{
 };
 
 /// `add_requirement`.
-pub(crate) fn add_requirement(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_requirement<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     // `scheduled_for` is flo2-core's own: it is taken out before reflow2's arguments are read.
     let (sent, increment) = scheduled_for::taken(&given.args);
     let args: AddRequirement = match decode("add_requirement", &sent) {
@@ -59,7 +60,10 @@ pub(crate) fn add_requirement(given: &Given<'_>, batch: &mut graph::Batch) -> An
 }
 
 /// `set_requirement_status`.
-pub(crate) fn set_requirement_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_requirement_status<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let (sent, increment) = scheduled_for::taken(&given.args);
     let args: SetRequirementStatus = match decode("set_requirement_status", &sent) {
         Ok(args) => args,
@@ -86,7 +90,10 @@ pub(crate) fn set_requirement_status(given: &Given<'_>, batch: &mut graph::Batch
 }
 
 /// `set_requirement_lineage`.
-pub(crate) fn set_requirement_lineage(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_requirement_lineage<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let args: SetRequirementLineage = match decode("set_requirement_lineage", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

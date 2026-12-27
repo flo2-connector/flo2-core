@@ -329,14 +329,15 @@ each find it by the tool's name. Each name has one path.
 
 | What it belongs to | Names in `tools` |
 |---|---|
-| The served tools, each with its entry and its handler; and one of them by name (section 2) | `tools::served::served`, `tools::served::find`, `tools::served::Tool`, `tools::served::Tool::access`, `tools::served::Handler` |
+| The served tools, each with its entry and its handler; and one of them by name (section 2). Since 2026-12-27 the list is made over whatever answers for the modules below, and the first two are the ones the program runs | `tools::served_tools`, `tools::served_tool`, `tools::served::every_tool`, `tools::served::named`, `tools::served::Tool`, `tools::served::Tool::access`, `tools::served::Handler` |
 | An open design as `callpath` handles it: what a view, a batch, the derived results and the text index of it are, taking a view, opening a batch, and committing it or letting it go (added 2026-12-26, so that `callpath` is tested on a stand-in). `tools::assemble::Assembled` is the one that runs, and the one a name generic over it stands for where no other is said | `tools::served::Opened` |
-| What a handler is handed beside the design, what the session says of the call, and whether a file may be opened by a path (section 3) | `tools::served::Given`, `tools::served::Session`, `tools::served::Files` |
+| What a handler is handed beside the design, what the session says of the call, and whether a file may be opened by a path (section 3) | `tools::served::Given`, `tools::served::GivenOf`, `tools::served::Session`, `tools::served::Files` |
 | A handler's answer, and a reply's one sentence of text beside its data (section 3; [interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `tools::answer::Answer`, `tools::answer::Answer::data`, `tools::answer::Answer::commits`, `tools::answer::Reply`, `tools::answer::structured_only` |
 | The default size a reply is held to, for a check that holds a reply to it; and, for `callpath`, which holds what comes back through a hub to its size: how a reply's size is counted, and a search of every design held to one (added 2026-12-22); and the reply of any other tool on every design held to one, the size where the tool takes none, and the share of each design (added 2026-12-24) | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS`, `tools::answer::budget::chars_of`, `tools::answer::budget::hold_a_merged_search`, `tools::answer::budget::hold_every_design`, `tools::answer::budget::EVERY_DESIGN_REPLY_CHARS`, `tools::answer::budget::fair_share` |
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
 | A tool's entry as reflow2 0.105.0 served it, and in a hub's form with `member` (since build 6, step 6), whether it reads or writes, whether it stays on a hub's own design (since build 8, step 3), the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the program's own name in them (since 2026-12-23), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Entry::as_served_on_a_hub`, `tools::list::Entry::stays_on_the_hub`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::OWN_NAME`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
-| An open design put together with its rules and consumers, the key spaces its store is opened with, whether it is under a schema version the program knows, and taking it apart to close (section 3; `callpath` hands the first four on to `host`); and the pins it keeps of other designs, which `callpath` and `host` hand to `hub` ([interface 8](08-find-a-design-by-its-id.md), section 8) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::assemble::key_spaces`, `tools::assemble::look_first`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::pins`, `tools::assemble::Assembled::take_apart` |
+| An open design put together with its rules and consumers, the key spaces its store is opened with, whether it is under a schema version the program knows, and taking it apart to close (section 3; `callpath` hands the first four on to `host`). `tools::assemble::put_together` makes one over whatever answers for the modules below, and `tools::put_together` the one the program runs on (since 2026-12-27); and the pins it keeps of other designs, which `callpath` and `host` hand to `hub` ([interface 8](08-find-a-design-by-its-id.md), section 8) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::put_together`, `tools::key_spaces`, `tools::look_first`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::pins`, `tools::assemble::Assembled::take_apart` |
+| What the tools ask of the modules below, as one trait, with what an import is asked and what keeps a record's earlier content; and the real modules' answer to it, which the program runs on (added 2026-12-27, so that `tools` is tested on a stand-in; [detailed design 11](../detailed-design/11-tools.md), section 3) | `tools::below::Below`, `tools::below::ToImport`, `tools::below::Keeps`, `tools::AsItRuns` |
 | The document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12; `callpath` hands it on to `host`, which opens the file) | `tools::exported::Export`, `tools::exported::Export::read`, `tools::exported::Export::says`, `tools::exported::Export::put_into` |
 | The files of an export that is a folder, one for each record and link, taken in one at a time and made into that document (added the same day) | `tools::exported::ExportFiles`, `tools::exported::ExportFiles::name`, `tools::exported::ExportFiles::add`, `tools::exported::ExportFiles::together` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
@@ -398,13 +399,13 @@ callpath::below::Below::served(&self) -> &'static [Tool<Self::Design>]
 callpath::below::Below::set_out(&self, design: &Self::Design, view: &<Self::Design as Opened>::View, argument: Argument<'_, '_>) -> Result<Option<Carried>, String>
 callpath::below::Below::walks<'a>(&self, finder: &'a dyn Finder<Self::Design>, clock: Clock, stop: StopSignal) -> Option<Self::Walks<'a>>
 callpath::below::Below::with_no_module(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> Option<Value>
-callpath::key_spaces() -> Vec<store::KeySpace>
+callpath::key_spaces() -> Vec<KeySpace>
 callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Result<Self, String>
 callpath::listing::Listing::result(&self) -> ListToolsResult
 callpath::listing::Listing::result_on_a_hub(&self) -> ListToolsResult
 callpath::listing::Listing::tools(&self) -> &[Tool]
-callpath::look_first(place: &store::Place) -> Result<(), String>
-callpath::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
+callpath::look_first(place: &Place) -> Result<(), String>
+callpath::put_together(place: &Place, store: Store, new: Option<(String, String)>) -> Result<Assembled, String>
 callpath::reply::refused_before_running(words: String) -> CallToolResult
 tools::answer::Answer::commits(&self) -> bool
 tools::answer::Answer::data(value: Value) -> Self
@@ -415,17 +416,52 @@ tools::answer::budget::hold_every_design(reply: Value, budget: usize, tool: &str
 tools::answer::structured_only() -> &'static str
 tools::arguments::check(schema: &Map<String, Value>, args: &Map<String, Value>) -> Vec<Violation>
 tools::arguments::refusal(tool: &str, violations: &[Violation], transport: Transport) -> String
-tools::assemble::Assembled::design(&self) -> &graph::Design
-tools::assemble::Assembled::id(&self) -> String
-tools::assemble::Assembled::name(&self) -> String
-tools::assemble::Assembled::pins(&self) -> Result<Vec<kinds::common::pin::Pin>, graph::GraphError>
-tools::assemble::Assembled::search(&self) -> &search::Search
-tools::assemble::Assembled::take_apart(self) -> Result<store::Store, String>
-tools::assemble::Assembled::views(&self) -> &views::Views
-tools::assemble::key_spaces() -> Vec<store::KeySpace>
-tools::assemble::look_first(place: &store::Place) -> Result<(), String>
-tools::assemble::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
-tools::exported::Export::put_into(&self, design: &Assembled, stop: graph::StopSignal) -> Result<(), String>
+tools::assemble::Assembled::design(&self) -> &B::Design in impl<B: Below> Assembled<B>
+tools::assemble::Assembled::id(&self) -> String in impl<B: Below> Assembled<B>
+tools::assemble::Assembled::name(&self) -> String in impl<B: Below> Assembled<B>
+tools::assemble::Assembled::pins(&self) -> Result<Vec<Pin>, GraphError> in impl<B: Below> Assembled<B>
+tools::assemble::Assembled::search(&self) -> &B::Search in impl<B: Below> Assembled<B>
+tools::assemble::Assembled::take_apart(self) -> Result<B::Store, String> in impl<B: Below> Assembled<B>
+tools::assemble::Assembled::views(&self) -> &B::Views in impl<B: Below> Assembled<B>
+tools::assemble::put_together<B: Below>(place: &store::Place, store: B::Store, new: Option<(String, String)>) -> Result<Assembled<B>, String>
+tools::below::Below::attach_search(design: &Self::Design, place: &IndexPlace, views: Self::Views) -> Result<Self::Search, SearchError>
+tools::below::Below::batch(design: &Self::Design, wait: Duration, facts: WriterFacts) -> Result<Self::Batch, GraphError>
+tools::below::Below::before(batch: &Self::Batch) -> &Self::View
+tools::below::Below::changes_so_far(batch: &Self::Batch) -> Result<Vec<Change>, GraphError>
+tools::below::Below::commit(batch: Self::Batch) -> Result<ChangeList, GraphError>
+tools::below::Below::compare_files(batch: &Self::Batch, says: &dyn WhatTheKindsSay, types: &Types<'_>, observed: &[ObservedFile], asked: &FilesAsked) -> Result<FilesCompared, Failed>
+tools::below::Below::compare_paths(view: &Self::View, types: &Types<'_>, observed: &[ObservedPath], exclusions: &[String], swept_at: Option<&str>) -> Result<PathsCompared, Failed>
+tools::below::Below::compare_run(batch: &Self::Batch, types: &Types<'_>, by_id: &[ObservedOutcome], by_file: &[ObservedTestFile], asked: &RunAsked) -> Result<RunCompared, Failed>
+tools::below::Below::discard(batch: Self::Batch)
+tools::below::Below::export(view: &Self::View, id: &str, stamps: bool) -> Result<ExportDocument, ExchangeError>
+tools::below::Below::export_with_words_and_answers(view: &Self::View, id: &str) -> Result<ExportDocument, ExchangeError>
+tools::below::Below::external_dependency(batch: &mut Self::Batch, pins: Vec<Pin>, others: &dyn Finder<Self::View>, args: ExternalDependency) -> Result<Declaration, Refused>
+tools::below::Below::identity(design: &Self::Design) -> Identity
+tools::below::Below::import(design: &Self::Design, import: ToImport<'_>, keeps: Keeps<'_>) -> Result<ImportReport, ExchangeError>
+tools::below::Below::into_store(design: Self::Design) -> Option<Self::Store>
+tools::below::Below::is_read_only(store: &Self::Store) -> bool
+tools::below::Below::let_go(search: &Self::Search)
+tools::below::Below::made_since(view: &Self::View, run: &str, record_type: &str) -> Result<Option<u64>, GraphError>
+tools::below::Below::mark_ran(batch: &mut Self::Batch, name: &str)
+tools::below::Below::neighbours(view: &Self::View, id: &str, link_types: Option<&[String]>) -> Result<Vec<Neighbour>, ViewsError>
+tools::below::Below::on_store(store: Self::Store, new: Option<Identity>) -> Result<Self::Design, GraphError>
+tools::below::Below::paired_link_refusal(batch: &Self::Batch, link_type: &str, from: &str, to: &str) -> Result<Option<GraphError>, GraphError>
+tools::below::Below::receive_from_design(batch: &mut Self::Batch, here: &str, args: ReceiveFromDesign) -> Result<Received, Refused>
+tools::below::Below::register_rules(design: &Self::Design) -> Result<(), GraphError>
+tools::below::Below::register_views(design: &Self::Design) -> Result<Self::Views, GraphError>
+tools::below::Below::seal(design: &Self::Design)
+tools::below::Below::search(search: &Self::Search, view: &Self::View, words: &str, record_type: Option<&str>, limit: usize) -> Result<SearchResult, SearchError>
+tools::below::Below::send_to_design(batch: &mut Self::Batch, here: &str, args: SendToDesign) -> Result<Sent, Refused>
+tools::below::Below::set_beside(batch: &mut Self::Batch, beside: Beside)
+tools::below::Below::set_name(batch: &mut Self::Batch, name: &str)
+tools::below::Below::set_stop(batch: &mut Self::Batch, stop: StopSignal)
+tools::below::Below::store_stats(design: &Self::Design) -> StoreStats
+tools::below::Below::upstream_status(kept: KeptOfOthers, others: &dyn Finder<Self::View>, arrived: Instant) -> Result<UpstreamReport, GraphError>
+tools::below::Below::view(design: &Self::Design) -> Self::View
+tools::below::Below::wait_confirmed(search: &Self::Search) -> Result<(), SearchError>
+tools::below::Below::with_beside(view: &Self::View, beside: Beside) -> Self::View
+tools::below::Below::with_stop(view: &Self::View, stop: StopSignal) -> Self::View
+tools::exported::Export::put_into<B: Below>(&self, design: &Assembled<B>, stop: graph::StopSignal) -> Result<(), String>
 tools::exported::Export::read(text: &str) -> Result<Self, String>
 tools::exported::Export::says(&self) -> Exported
 tools::exported::ExportFiles::add(&mut self, place: &str, content: &[u8]) -> Result<(), String>
@@ -440,24 +476,27 @@ tools::hints::put_block(reply: &mut Map<String, Value>, offers: &[Offer], budget
 tools::increment::Held::said(&self) -> Option<&str>
 tools::increment::Said::of(sent: Option<&Value>) -> Self
 tools::increment::after_a_write(view: &dyn Reader, tool: &str, wrote: &Wrote, said: &Said, held: &Held) -> (Option<Map<String, Value>>, Held)
+tools::key_spaces() -> Vec<KeySpace>
 tools::left_unanswered::after_a_write(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64)
 tools::link_tools::link_tools() -> &'static [LinkTool]
-tools::links::node_edges(view: &View, reasoning: &Readings<'_>, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>
+tools::links::node_edges<B: Below>(view: &B::View, reasoning: &Readings<'_>, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>
 tools::list::Entry::access(&self) -> Access
 tools::list::Entry::as_served(&self) -> Value
 tools::list::Entry::as_served_on_a_hub(&self) -> Value
 tools::list::Entry::stays_on_the_hub(&self) -> bool
 tools::list::captured() -> &'static [Entry]
 tools::list::captured_entry(name: &str) -> Option<&'static Entry>
-tools::now_refuted::said(batch: &Batch, answer: Answer) -> Answer
-tools::on_checks::findings(view: &View, views: &Views) -> Result<Findings, checks::ChecksError>
+tools::look_first(place: &Place) -> Result<(), String>
+tools::now_refuted::said<B: Below>(batch: &B::Batch, answer: Answer) -> Answer
+tools::on_checks::findings(view: &dyn CommitView, views: &dyn Results) -> Result<Findings, checks::ChecksError>
 tools::on_checks::names_raised() -> Vec<checks::FindingName>
-tools::on_checks::propagate::set_out<'a>(design: &Assembled, view: &graph::View, arg: impl Fn(&str) -> Option<&'a Value>) -> Result<Option<Carried>, String>
+tools::on_checks::propagate::set_out<'a, B: Below>(design: &Assembled<B>, view: &B::View, arg: impl Fn(&str) -> Option<&'a Value>) -> Result<Option<Carried>, String>
 tools::on_checks::propagate::size_held(reply: &Value) -> usize
 tools::on_exchange::keeping_earlier() -> impl FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError>
 tools::on_exchange::settling() -> Vec<SettleRule>
 tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String
 tools::opening::fixed_text() -> &'static str
+tools::put_together(place: &Place, store: Store, new: Option<(String, String)>) -> Result<Assembled, String>
 tools::served::Opened::commit(batch: Self::Batch) -> Result<graph::ChangeList, graph::GraphError>
 tools::served::Opened::discard(batch: Self::Batch)
 tools::served::Opened::identity(&self) -> graph::Identity
@@ -468,8 +507,10 @@ tools::served::Opened::seen(&self, stop: graph::StopSignal, beside: Option<graph
 tools::served::Opened::whole(&self) -> &Self::Design
 tools::served::Opened::write(&self, wait: std::time::Duration, facts: graph::WriterFacts, stop: graph::StopSignal, beside: Option<graph::Beside>) -> Result<Self::Batch, graph::GraphError>
 tools::served::Tool::access(&self) -> Access in impl<D: Opened> Tool<D>
-tools::served::find(name: &str) -> Option<&'static Tool>
-tools::served::served() -> &'static [Tool]
+tools::served::every_tool<B: Below>() -> Vec<Tool<Assembled<B>>>
+tools::served::named<'a, D: Opened>(tools: &'a [Tool<D>], name: &str) -> Option<&'a Tool<D>>
+tools::served_tool(name: &str) -> Option<&'static Tool>
+tools::served_tools() -> &'static [Tool]
 tools::unknown_tool::refused(name: &str) -> String
 tools::with_no_module::after_a_write(view: &dyn Reader, wrote: &Wrote) -> Option<Value>
 tools::writers::names(text: &str, tool: &str) -> bool

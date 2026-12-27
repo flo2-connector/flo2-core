@@ -102,7 +102,7 @@ impl NotHere {
             .unwrap()
             .iter()
             .map(|n| n.as_str().unwrap().to_string())
-            .filter(|n| tools::served::find(n).is_none())
+            .filter(|n| tools::served_tool(n).is_none())
             .collect();
         let skills = REFLOW2_SKILLS
             .into_iter()

@@ -25,17 +25,18 @@
 //! says to call `add_contributor`, which is not kept; here it says to record the Contributor (interface 10,
 //! section 8).
 
+use crate::below::Below;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
 use crate::on_kinds::refused;
-use crate::served::Given;
+use crate::served::GivenOf;
 use crate::writers;
 
 /// The handler of `mint_seat`. It writes nothing.
-pub(crate) fn mint_seat(given: &Given<'_>, _view: &graph::View) -> Answer {
+pub(crate) fn mint_seat<B: Below>(given: &GivenOf<'_, B>, _view: &B::View) -> Answer {
     static MINTED: AtomicU64 = AtomicU64::new(0);
     let count = MINTED.fetch_add(1, Ordering::Relaxed);
     let made_from = format!("{:?}|{count}", given.session.arrived);
@@ -106,7 +107,7 @@ fn no_session_seat() -> String {
 
 /// The seat a claim carries (reflow2's `seat_for_claim`): the one passed; else this session's own. The seat a
 /// gateway names for the caller is not read: in reflow2 it names no claim's owner.
-fn seat_for_claim(given: &Given<'_>) -> Result<String, Answer> {
+fn seat_for_claim<B: Below>(given: &GivenOf<'_, B>) -> Result<String, Answer> {
     match given.args.get("seat").and_then(Value::as_str) {
         Some(seat) if !seat.trim().is_empty() => Ok(seat.to_string()),
         Some(_) => Err(Answer::BadArguments(EMPTY_SEAT.to_string())),
@@ -137,7 +138,7 @@ fn running(process: u32) -> Option<bool> {
 }
 
 /// The handler of `claim_region`.
-pub(crate) fn claim_region(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn claim_region<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let text = |name: &str| given.args.get(name).and_then(Value::as_str);
     let (Some(contributor_id), Some(seed_id)) = (text("contributor_id"), text("seed_id")) else {
         // The argument check refuses a call without these before the handler runs.
@@ -171,7 +172,7 @@ pub(crate) fn claim_region(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
 }
 
 /// The handler of `release_claim`.
-pub(crate) fn release_claim(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn release_claim<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let text = |name: &str| given.args.get(name).and_then(Value::as_str);
     let (Some(contributor_id), Some(seed_id)) = (text("contributor_id"), text("seed_id")) else {
         // The argument check refuses a call without these before the handler runs.

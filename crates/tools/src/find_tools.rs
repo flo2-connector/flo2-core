@@ -30,6 +30,7 @@
 //! `describe` names the shell door under this program's name and leaves out reflow2's `--describe`, which flo2-core
 //! does not carry (detailed design 13, section 7).
 
+use crate::below::Below;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
@@ -37,7 +38,7 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::list::{ADDED_ON_EVERY_WRITE, Access};
-use crate::served::Given;
+use crate::served::GivenOf;
 use crate::writers;
 
 /// Matches answered when the call names no limit (reflow2's `DEFAULT_TOOL_SEARCH_RESULTS`).
@@ -143,10 +144,9 @@ fn one_name(lowered: &str) -> String {
 
 fn made() -> Index {
     let added_on_every_write: Vec<&str> = ADDED_ON_EVERY_WRITE.iter().map(|(a, _)| *a).collect();
-    let tools: Vec<Listed> = crate::served::served()
+    let tools: Vec<Listed> = crate::list::captured()
         .iter()
-        .map(|tool| {
-            let entry = tool.entry;
+        .map(|entry| {
             let description = entry
                 .description
                 .strip_suffix(bulk_route(&entry.name).as_str())
@@ -212,7 +212,7 @@ fn made() -> Index {
 }
 
 /// The handler of `find_tools`.
-pub(crate) fn find_tools(given: &Given<'_>, _view: &graph::View) -> Answer {
+pub(crate) fn find_tools<B: Below>(given: &GivenOf<'_, B>, _view: &B::View) -> Answer {
     let Some(query) = given.args.get("query").and_then(Value::as_str) else {
         return Answer::BadArguments("`find_tools` needs `query`.".into());
     };
@@ -685,7 +685,7 @@ mod tests {
     #[test]
     fn the_index_holds_the_tools_listed_without_echo_or_the_bulk_sentence() {
         let index = index();
-        assert_eq!(index.tools.len(), crate::served::served().len());
+        assert_eq!(index.tools.len(), crate::list::captured().len());
         for tool in &index.tools {
             assert!(!tool.parameters.iter().any(|p| p == ECHO), "{}", tool.name);
             assert!(

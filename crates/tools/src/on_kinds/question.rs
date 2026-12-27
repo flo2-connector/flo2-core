@@ -7,12 +7,13 @@
 //! say so. Where a reply shows a question's answer and no agent was recorded for it, flo2-core's member `who_acted`
 //! says "unknown agent" beside reflow2's fields (interface 10, section 11).
 
+use crate::below::Below;
 use graph::Reader as _;
 use serde_json::{Map, Value, json};
 
 use super::{decode, refused};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use crate::writers::is_served;
 use kinds::question::{AnswerQuestion, AskQuestion, answer, ask};
 
@@ -53,7 +54,7 @@ fn no_question_named(open_questions_served: bool) -> String {
 }
 
 /// `ask_question`.
-pub(crate) fn ask_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn ask_question<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AskQuestion = match decode("ask_question", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -83,7 +84,7 @@ pub(crate) fn ask_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
 }
 
 /// `answer_question`.
-pub(crate) fn answer_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn answer_question<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AnswerQuestion = match decode("answer_question", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

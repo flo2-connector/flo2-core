@@ -19,9 +19,9 @@ use std::time::Duration;
 
 use graph::{Expect, Properties, Reader, Value as GraphValue, WriterFacts};
 use serde_json::{Value, json};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::increment::Wrote;
 use tools::left_unanswered::after_a_write;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/added.rs"]
 #[allow(dead_code)]

@@ -10,8 +10,8 @@ use checks::reports::gaps::{in_scope, region};
 use exchange::{ExportDocument, ImportOptions};
 use graph::{Reader as _, WriterFacts};
 use serde_json::json;
-use tools::assemble::{key_spaces, put_together};
 use tools::on_checks::{findings, names_raised};
+use tools::{key_spaces, put_together};
 
 fn main() {
     let mut args = std::env::args().skip(1);

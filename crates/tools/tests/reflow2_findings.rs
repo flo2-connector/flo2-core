@@ -16,8 +16,8 @@ use checks::reports::said_of_delivery::in_the_design;
 use exchange::{ExportDocument, ImportOptions};
 use graph::WriterFacts;
 use serde_json::Value;
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::on_checks::{findings, names_raised};
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 const PHASE_COVERAGE: &str = include_str!("captured/findings_phase_coverage.json");
 const UNSATISFIED_TO_UNIT_SWEEP: &str =

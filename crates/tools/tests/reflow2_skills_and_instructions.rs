@@ -42,7 +42,8 @@ use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::assemble::Assembled;
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, Session, find};
+use tools::served::{Files, Given, Handler, Session};
+use tools::served_tool;
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -97,7 +98,7 @@ fn ask(open: &Assembled, tool: &str, args: &Value, files: Files) -> Asked {
         session: Session::default(),
     };
     let counter = ReadCounter::new();
-    let Handler::Reads(handler) = find(tool).unwrap().handler else {
+    let Handler::Reads(handler) = served_tool(tool).unwrap().handler else {
         panic!("{tool} reads");
     };
     let answer = match handler(&given, &open.design().view().with_counter(counter.clone())) {
@@ -569,7 +570,7 @@ fn describe_schema_gives_a_tools_lessons_as_reflow2_ranks_them() {
                 }
                 // The rest of the answer is reflow2's: the full form is the entry as listed, which carries no lessons.
                 if c["args"]["full"] == json!(true) {
-                    let entry = find(tool).unwrap().entry.as_served();
+                    let entry = served_tool(tool).unwrap().entry.as_served();
                     assert_eq!(ours["served"], entry, "{at}");
                 } else {
                     // Its description and arguments are the tool's entry as listed here, edited where reflow2's name a

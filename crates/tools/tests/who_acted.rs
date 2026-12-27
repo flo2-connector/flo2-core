@@ -15,7 +15,8 @@ use std::time::Duration;
 use graph::{Design, Expect, Properties, Value as GraphValue, WriterFacts};
 use serde_json::{Value, json};
 use tools::answer::{Answer, Reply};
-use tools::served::{Files, Given, Handler, Session, find};
+use tools::served::{Files, Given, Handler, Session};
+use tools::served_tool;
 
 #[path = "shared/added.rs"]
 mod added;
@@ -123,7 +124,7 @@ impl Fixture {
             transport: tools::arguments::Transport::Session,
             session: Session::default(),
         };
-        let answer = match find(tool).unwrap().handler {
+        let answer = match served_tool(tool).unwrap().handler {
             Handler::Writes(handler) => {
                 let mut batch = self.batch(writes_for, agent);
                 let answer = handler(&given, &mut batch);

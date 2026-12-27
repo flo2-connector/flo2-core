@@ -633,7 +633,7 @@ fn reflow2s_published_entries_are_read_for_the_75_kept_tools() {
 
 #[test]
 fn the_served_list_is_exactly_the_tools_built() {
-    let served: Vec<&str> = tools::served::served()
+    let served: Vec<&str> = tools::served_tools()
         .iter()
         .map(|t| t.entry.name.as_str())
         .collect();
@@ -642,7 +642,7 @@ fn the_served_list_is_exactly_the_tools_built() {
     assert_eq!(served, kept);
     assert_eq!(served.len(), 76);
     // Each served tool's entry is its captured entry, as it is listed.
-    for tool in tools::served::served() {
+    for tool in tools::served_tools() {
         let captured = tools::list::captured_entry(&tool.entry.name).unwrap();
         assert_eq!(
             tool.entry.as_served(),

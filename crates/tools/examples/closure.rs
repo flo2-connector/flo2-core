@@ -12,15 +12,15 @@ use graph::{Reader as _, WriterFacts};
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::Transport;
-use tools::assemble::{key_spaces, put_together};
 use tools::served::{Files, Given, Session};
+use tools::{key_spaces, put_together};
 
 /// An id no design holds.
 const NAMES_NOTHING: &str = "epoch:names-nothing-compare-closure";
 
 /// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
 fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
-    match tools::served::find(name).map(|tool| tool.handler) {
+    match tools::served_tool(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Reads(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that reads"),
     }

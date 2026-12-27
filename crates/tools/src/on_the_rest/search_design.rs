@@ -14,11 +14,13 @@
 //! files (`tracked_designs`; since step 12), are `callpath`'s and `hub`'s: this handler answers for each design, and
 //! `hub` puts the hits in one list.
 
+use crate::below::Below;
+use graph::Reader;
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_rows_first};
-use crate::served::{Files, Given};
+use crate::served::{Files, GivenOf};
 
 /// How long an excerpt may be, in characters, its mark of a cut included (reflow2's `EXCERPT_CHARS`).
 pub(crate) const EXCERPT_CHARS: usize = 160;
@@ -61,7 +63,7 @@ fn to_usize(n: u64) -> usize {
 }
 
 /// The handler of `search_design`.
-pub(crate) fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn search_design<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let Some(query) = given.args.get("query").and_then(Value::as_str) else {
         return Answer::BadArguments("`search_design` needs `query`.".into());
     };
@@ -80,7 +82,7 @@ pub(crate) fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
         .budget_chars
         .map_or(DEFAULT_REPLY_BUDGET_CHARS, to_usize);
 
-    let found = match given.search.search(view, query, node_type, limit, None) {
+    let found = match B::search(given.search, view, query, node_type, limit) {
         Ok(found) => found,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -154,11 +156,10 @@ pub(crate) fn report_rebuilt(reply: &mut Map<String, Value>, rebuilt: &[search::
 /// excerpt only when it has no name; its status and kind; its claim's age, flattened; its linked records; and the
 /// record a failed route was a route to.
 fn hit(
-    view: &graph::View,
+    view: &dyn Reader,
     one: &search::Hit,
     today: &str,
 ) -> Result<Map<String, Value>, graph::GraphError> {
-    use graph::Reader as _;
     let props = &one.record.properties;
     let text = |key: &str| props.get(key).and_then(graph::Value::as_str);
     let mut out = Map::new();

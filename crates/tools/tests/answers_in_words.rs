@@ -22,7 +22,7 @@ use checks::reports::behind::{
 use graph::{Expect, Properties, Reader, Value as GraphValue, WriterFacts};
 use kinds::common::definitions::DIRECT_THREAD;
 use serde_json::{Value, json};
-use tools::assemble::{Assembled, key_spaces, put_together};
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]

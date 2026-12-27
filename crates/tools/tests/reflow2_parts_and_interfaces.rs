@@ -38,7 +38,8 @@
 
 use serde_json::{Value, json};
 use tools::list::Access;
-use tools::served::{Handler, find};
+use tools::served::Handler;
+use tools::served_tool;
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -172,7 +173,7 @@ fn two_modules_and_the_contract_between_them_are_stated_and_read_back() {
 #[test]
 fn all_three_are_writing_tools() {
     for name in TOOLS {
-        let tool = find(name).unwrap();
+        let tool = served_tool(name).unwrap();
         assert_eq!(tool.access(), Access::Writes, "{name}");
         assert!(matches!(tool.handler, Handler::Writes(_)), "{name}");
     }

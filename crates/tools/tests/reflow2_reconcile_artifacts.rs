@@ -31,7 +31,8 @@ use graph::Reader as _;
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
 use tools::list::Access;
-use tools::served::{Handler, find};
+use tools::served::Handler;
+use tools::served_tool;
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -244,7 +245,7 @@ fn a_drift_event_recorded_here_is_raised_until_it_is_resolved() {
 /// a design served for reading only it is refused as every writing tool is, by the stage that refuses them.
 #[test]
 fn reconcile_artifacts_is_a_writing_tool() {
-    let tool = find("reconcile_artifacts").unwrap();
+    let tool = served_tool("reconcile_artifacts").unwrap();
     assert_eq!(tool.access(), Access::Writes);
     assert!(matches!(tool.handler, Handler::Writes(_)));
 }

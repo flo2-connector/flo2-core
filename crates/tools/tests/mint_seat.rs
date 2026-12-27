@@ -31,7 +31,7 @@ fn mint(session: Session) -> Value {
         session,
     };
     let Some(tools::served::Handler::Reads(handler)) =
-        tools::served::find("mint_seat").map(|t| t.handler)
+        tools::served_tool("mint_seat").map(|t| t.handler)
     else {
         panic!("mint_seat is a served tool that reads");
     };
@@ -100,7 +100,7 @@ fn the_reply_names_no_tool_not_served() {
     for name in ["claim_region", "release_claim", "claim_report"] {
         assert_eq!(
             text.contains(name),
-            tools::served::find(name).is_some(),
+            tools::served_tool(name).is_some(),
             "{name} in {text}"
         );
     }

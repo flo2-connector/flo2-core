@@ -16,8 +16,8 @@ pub mod unclaimed;
 pub mod what_next;
 
 use checks::{Finding, Found, NotComputed, Until, run_checks, set_acknowledged_apart};
-use graph::View;
-use views::Views;
+use graph::CommitView;
+use views::Results;
 
 /// What the gap checks brought over so far find on `view`: the open findings in reflow2's order, the acknowledged
 /// ones set apart, and what was not computed.
@@ -32,13 +32,16 @@ pub struct Findings {
 }
 
 /// Run the gap checks on `view`, with no time limit.
-pub fn findings(view: &View, views: &Views) -> Result<Findings, checks::ChecksError> {
+pub fn findings(
+    view: &dyn CommitView,
+    views: &dyn Results,
+) -> Result<Findings, checks::ChecksError> {
     let Found {
         findings,
         not_computed,
     } = run_checks(
         view,
-        &views.of(view),
+        &*views.kept_of(view),
         checks::gaps::ALL,
         Until::none(),
         "detect_gaps",

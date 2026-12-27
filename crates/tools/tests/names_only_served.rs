@@ -757,7 +757,7 @@ fn kept() -> BTreeSet<String> {
 }
 
 fn served(name: &str) -> bool {
-    tools::served::find(name).is_some()
+    tools::served_tool(name).is_some()
 }
 
 /// How many times `text` names `tool` as a word of its own.

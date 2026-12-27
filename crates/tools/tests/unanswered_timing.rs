@@ -50,9 +50,9 @@ use exchange::{ExportDocument, ImportOptions};
 use graph::{ReadCounter, ReadKind, Reader as _, WriterFacts};
 use kinds::common::definitions::DIRECT_THREAD;
 use serde_json::{Value, json};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::increment::Wrote;
 use tools::left_unanswered::after_a_write;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]

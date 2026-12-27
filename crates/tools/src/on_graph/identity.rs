@@ -12,17 +12,17 @@
 //! of 2026-12-11; interface 10, section 8). A design held in memory only, for which reflow2 answers a note, is not
 //! carried (detailed design 13).
 
-use graph::Batch;
+use crate::below::Below;
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// The handler of `design_identity`.
-pub(crate) fn design_identity(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn design_identity<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let label = match given.args.get("label") {
         Some(Value::String(label)) => {
-            batch.set_name(label.clone());
+            B::set_name(batch, label);
             label.clone()
         }
         // `null` reads, as reflow2's `Option` does.

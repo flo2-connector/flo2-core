@@ -106,7 +106,7 @@ impl Fixture {
             transport: tools::arguments::Transport::Session,
             session: Default::default(),
         };
-        let Handler::Reads(handler) = tools::served::find(tool).expect("served").handler else {
+        let Handler::Reads(handler) = tools::served_tool(tool).expect("served").handler else {
             panic!("{tool} reads");
         };
         match handler(&given, &self.design.view()) {

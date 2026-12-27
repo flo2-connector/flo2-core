@@ -28,11 +28,12 @@ use graph::{
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::increment::Wrote;
 use tools::left_unanswered::{ALLOWANCE, FIELD, after_a_write};
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, Session, find};
+use tools::served::{Files, Given, Handler, Session};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/added.rs"]
 #[allow(dead_code)]
@@ -159,7 +160,7 @@ impl Design {
             transport: Transport::Session,
             session: Session::default(),
         };
-        let Handler::Writes(handler) = find(tool).unwrap().handler else {
+        let Handler::Writes(handler) = served_tool(tool).unwrap().handler else {
             panic!("`{tool}` does not write in a batch of the call path's");
         };
         let mut batch = self.batch();

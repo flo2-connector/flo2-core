@@ -15,11 +15,12 @@
 //! keeps of others, as `kinds` reads it, the functions of `kinds` that write, and `exchange`'s that works out a
 //! fingerprint (since 2026-12-26), so that `hub` is tested with none of them.
 
+use crate::below::Below;
+use graph::Reader;
 use std::collections::BTreeMap;
 
-use graph::{Batch, GraphError, View};
+use graph::GraphError;
 use hub::finder::Finder;
-use hub::flowdown::SentFrom;
 use hub::pins::KeptOfOthers;
 use kinds::common::{design_reference, pin};
 use kinds::requirement::handoff;
@@ -28,7 +29,7 @@ use serde_json::{Value, json};
 use crate::answer::Answer;
 use crate::on_exchange::path_not_served;
 use crate::on_kinds::{decode, refused};
-use crate::served::{Files, Given};
+use crate::served::{Files, GivenOf};
 
 /// The route the refusal of `external_dependency`'s path names, in reflow2's words.
 const PIN_ROUTE: &str = "declare the dependency with its `graph_id`, and watch its design at an address \
@@ -36,10 +37,10 @@ const PIN_ROUTE: &str = "declare the dependency with its `graph_id`, and watch i
 
 /// `external_dependency`. The reply is the pin as stored, what a declaration made again moved, and whether the
 /// fingerprint of the design it watches was taken.
-pub(crate) fn external_dependency(
-    given: &Given<'_>,
-    batch: &mut graph::Batch,
-    others: &dyn Finder<graph::View>,
+pub(crate) fn external_dependency<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+    others: &dyn Finder<B::View>,
 ) -> Answer {
     let args: hub::pins::ExternalDependency = match decode("external_dependency", &given.args) {
         Ok(args) => args,
@@ -57,14 +58,7 @@ pub(crate) fn external_dependency(
         Ok(pins) => pins,
         Err(e) => return refused(e.into()),
     };
-    let declared = hub::pins::external_dependency(
-        batch,
-        pins,
-        others,
-        exchange::fingerprint,
-        |batch, pin| pin::declare(batch, pin),
-        args,
-    );
+    let declared = B::external_dependency(batch, pins, others, args);
     match declared {
         Ok(declared) => {
             let mut reply = crate::record::shape(given.design, &declared.record);
@@ -85,7 +79,7 @@ pub(crate) fn external_dependency(
 
 /// What the design keeps of others, as `kinds` reads it: its pins, with the interfaces a `uses` names that are not
 /// here, its references, and what was sent and received.
-fn kept_of_others(view: &View) -> Result<KeptOfOthers, GraphError> {
+fn kept_of_others(view: &dyn Reader) -> Result<KeptOfOthers, GraphError> {
     let pins = pin::pins(view)?;
     let mut interfaces_not_here = BTreeMap::new();
     for pin in pins.iter().filter(|pin| pin.is("uses")) {
@@ -104,14 +98,13 @@ fn kept_of_others(view: &View) -> Result<KeptOfOthers, GraphError> {
 }
 
 /// `upstream_status`.
-pub(crate) fn upstream_status(
-    given: &Given<'_>,
-    view: &graph::View,
-    others: &dyn Finder<graph::View>,
+pub(crate) fn upstream_status<B: Below>(
+    given: &GivenOf<'_, B>,
+    view: &B::View,
+    others: &dyn Finder<B::View>,
 ) -> Answer {
     let arrived = given.session.arrived;
-    let report = kept_of_others(view)
-        .and_then(|kept| hub::pins::upstream_status(kept, others, exchange::fingerprint, arrived));
+    let report = kept_of_others(view).and_then(|kept| B::upstream_status(kept, others, arrived));
     match report {
         Ok(report) => Answer::data(json!(report)),
         Err(e) => Answer::Failure(e.to_string()),
@@ -119,37 +112,32 @@ pub(crate) fn upstream_status(
 }
 
 /// `receive_from_design`.
-pub(crate) fn receive_from_design(
-    given: &Given<'_>,
-    batch: &mut graph::Batch,
-    _others: &dyn Finder<graph::View>,
+pub(crate) fn receive_from_design<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+    _others: &dyn Finder<B::View>,
 ) -> Answer {
     let args: hub::flowdown::ReceiveFromDesign = match decode("receive_from_design", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let receive = |batch: &mut Batch, here: &str, args| handoff::receive(batch, here, args);
-    match hub::flowdown::receive_from_design(batch, &given.design.id, receive, args) {
+    match B::receive_from_design(batch, &given.design.id, args) {
         Ok(received) => Answer::data(serde_json::to_value(received).unwrap_or(Value::Null)),
         Err(r) => refused(r),
     }
 }
 
 /// `send_to_design`.
-pub(crate) fn send_to_design(
-    given: &Given<'_>,
-    batch: &mut graph::Batch,
-    _others: &dyn Finder<graph::View>,
+pub(crate) fn send_to_design<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+    _others: &dyn Finder<B::View>,
 ) -> Answer {
     let args: hub::flowdown::SendToDesign = match decode("send_to_design", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let units = SentFrom {
-        requirement: |batch: &mut Batch, here, args| handoff::send(batch, here, args),
-        decision: |batch: &mut Batch, here, args| kinds::decision::send(batch, here, args),
-    };
-    match hub::flowdown::send_to_design(batch, &given.design.id, &units, args) {
+    match B::send_to_design(batch, &given.design.id, args) {
         Ok(sent) => Answer::data(serde_json::to_value(sent).unwrap_or(Value::Null)),
         Err(r) => refused(r),
     }

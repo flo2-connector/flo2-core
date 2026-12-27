@@ -10,8 +10,8 @@ use std::time::Duration;
 use exchange::{ExportDocument, ImportOptions};
 use graph::WriterFacts;
 use serde_json::json;
-use tools::assemble::{key_spaces, put_together};
 use tools::on_checks::{findings, names_raised};
+use tools::{key_spaces, put_together};
 
 fn main() {
     let path = std::env::args()

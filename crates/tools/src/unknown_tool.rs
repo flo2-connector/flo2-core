@@ -153,7 +153,7 @@ mod tests {
         let names: Vec<&str> = names.split(", ").collect();
         assert_eq!(names.len(), 5, "{near}");
         for name in names {
-            assert!(crate::served::find(name).is_some(), "{name}");
+            assert!(crate::list::captured_entry(name).is_some(), "{name}");
         }
         assert_eq!(
             refused("no_such_tool"),

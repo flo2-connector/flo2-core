@@ -16,8 +16,9 @@ use graph::{Established, Expect, Properties, Reader as _, WriterFacts, props};
 use serde_json::{Value, json};
 use store::{OpenMode, Place, Store};
 use tools::answer::{Answer, Reply};
-use tools::assemble::{Assembled, key_spaces, put_together};
-use tools::served::{Files, Given, Handler, find};
+use tools::served::{Files, Given, Handler};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 const SIGNATURE_RULE: &str = kinds::typed_links::signature::SIGNATURE_RULE;
 const SETTLE_RULE: &str = kinds::typed_links::signature::SETTLE_RULE;
@@ -164,7 +165,7 @@ fn write(design: &Assembled, tool: &str, args: Value, facts: &WriterFacts) -> An
         transport: tools::arguments::Transport::Session,
         session: Default::default(),
     };
-    let Handler::Writes(handler) = find(tool).expect("a served tool").handler else {
+    let Handler::Writes(handler) = served_tool(tool).expect("a served tool").handler else {
         panic!("`{tool}` writes through a batch");
     };
     let mut batch = design

@@ -262,12 +262,21 @@ fn the_same_writes_answer_the_same_and_leave_the_same_on_both(backend: Backend) 
                 "the view before is as it was"
             );
             assert_eq!(held(b.before_writes()), before);
+            assert_eq!(held(b.view_before_writes()), before);
+            // What each says it has changed so far is the same, and what its commit lists.
+            let so_far = b.changes_so_far();
+            assert_eq!(
+                so_far,
+                a.changes_so_far().unwrap(),
+                "seed {seed}, round {round}"
+            );
             if numbers.below(5) == 0 {
                 a.discard();
                 b.discard();
             } else {
                 let (a, b) = (a.commit().unwrap(), b.commit().unwrap());
                 assert_eq!(receipt(&b), receipt(&a), "seed {seed}, round {round}");
+                assert_eq!(so_far, b.changes.entries);
                 commits += u64::from(a.committed);
             }
             assert_eq!(held(&*stand_in.view()), held(&real.view()));

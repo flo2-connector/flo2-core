@@ -9,11 +9,12 @@
 //! the establish-taxonomy skill, which flo2-core does not keep, is left out and the advice stays; and `detect_gaps`
 //! and `gap_to_prompt` are named only while each is served.
 
+use crate::below::Below;
 use serde_json::{Value, json};
 
 use super::{decode, refused};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use crate::writers::is_served;
 use kinds::project_start::{
     GENESIS_EPOCH_ID, Genesis, SetClosureCriterion, genesis as start,
@@ -89,7 +90,7 @@ fn already_started(served: impl Fn(&str) -> bool) -> Vec<String> {
 }
 
 /// `genesis`.
-pub(crate) fn genesis(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn genesis<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: Genesis = match decode("genesis", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -114,7 +115,10 @@ pub(crate) fn genesis(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `set_closure_criterion`.
-pub(crate) fn set_closure_criterion(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_closure_criterion<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let args: SetClosureCriterion = match decode("set_closure_criterion", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

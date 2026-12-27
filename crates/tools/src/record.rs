@@ -13,8 +13,10 @@
 //! reflow2: a claim given without what it reads would be taken for one that says nothing.
 
 use checks::reports::reasoning::Readings;
+use graph::CommitView;
 use schema::names;
 use serde_json::{Map, Value, json};
+use views::Results;
 
 /// `{graph_id, node_id, node_type, properties}`, the fields reflow2 gives every record it returns.
 pub(crate) fn shape(design: &graph::Identity, record: &graph::Record) -> Map<String, Value> {
@@ -57,8 +59,8 @@ pub(crate) fn brief(record: &graph::Record) -> Map<String, Value> {
 /// component (reflow2's `decorate`), with what the record says of its part in a line of reasoning when
 /// `reasoning` is handed in: a read in brief hands in none.
 pub(crate) fn decorate(
-    views: &views::Views,
-    view: &graph::View,
+    views: &dyn Results,
+    view: &dyn CommitView,
     reasoning: Option<&Readings<'_>>,
     mut rendered: Map<String, Value>,
     record: &graph::Record,

@@ -13,13 +13,15 @@
 //! tools' (reflow2's `draw_one`, `sentence_of`; `query.rs`, `draw_edges`). A refused link of a type that does not
 //! join the two ends names what does, as reflow2's `dyno_err` adds to every link tool's refusal.
 
+use crate::below::Below;
+use graph::Reader;
 use serde_json::{Map, Value, json};
 
 use super::{decode, refused};
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::arguments::{check, item_refusal, refusal};
-use crate::served::Given;
+use crate::served::GivenOf;
 use checks::reports::reasoning::Readings;
 use kinds::Refused;
 use kinds::typed_links::draw::{Drawn, Drew, Item, draw_edges as draw_all};
@@ -30,7 +32,7 @@ use kinds::typed_links::link_tools::Linked;
 use kinds::typed_links::review::{Review, review};
 
 /// A link as reflow2's `EdgeDto` gives it.
-pub(crate) fn edge(given: &Given<'_>, link: &graph::Link) -> Map<String, Value> {
+pub(crate) fn edge<B: Below>(given: &GivenOf<'_, B>, link: &graph::Link) -> Map<String, Value> {
     let mut out = Map::new();
     out.insert("edge_type".into(), json!(link.link_type));
     out.insert("from_id".into(), json!(link.from));
@@ -41,7 +43,7 @@ pub(crate) fn edge(given: &Given<'_>, link: &graph::Link) -> Map<String, Value> 
 }
 
 /// `governed_by`'s reply: the link, with `parks` and `settled_question_prose` when there is something to say.
-fn governed_reply(given: &Given<'_>, governed: &Governed) -> Map<String, Value> {
+fn governed_reply<B: Below>(given: &GivenOf<'_, B>, governed: &Governed) -> Map<String, Value> {
     let mut reply = edge(given, &governed.link);
     if let Some(parks) = &governed.parks {
         reply.insert("parks".into(), json!(parks));
@@ -53,7 +55,7 @@ fn governed_reply(given: &Given<'_>, governed: &Governed) -> Map<String, Value> 
 }
 
 /// What a typed link tool answers, as reflow2's tool answers it.
-pub(crate) fn linked_reply(given: &Given<'_>, linked: &Linked) -> Value {
+pub(crate) fn linked_reply<B: Below>(given: &GivenOf<'_, B>, linked: &Linked) -> Value {
     match linked {
         Linked::Link(link) => Value::Object(edge(given, link)),
         Linked::Complies {
@@ -128,7 +130,7 @@ pub(crate) fn link_refused(r: Refused) -> Answer {
 }
 
 /// `governed_by`.
-pub(crate) fn governed_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn governed_by<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: GovernedBy = match decode("governed_by", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -140,7 +142,7 @@ pub(crate) fn governed_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer
 }
 
 /// `authored_by`.
-pub(crate) fn authored_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn authored_by<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AuthoredBy = match decode("authored_by", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -159,7 +161,7 @@ pub(crate) fn authored_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer
 }
 
 /// `review_relations`.
-pub(crate) fn review_relations(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn review_relations<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: Review = match decode("review_relations", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -187,7 +189,7 @@ const ITEMS_WHOLE: &str = "Each item's own reply is what the helper would have s
 /// arguments that tool takes, in the served tool's words for the three served on their own and in words naming
 /// `draw_edges` for the others. An item `draw_edges` does not run, or whose arguments are not an object, is not
 /// checked here: its body refuses it.
-fn unfit(given: &Given<'_>, item: &Item) -> Option<String> {
+fn unfit<B: Below>(given: &GivenOf<'_, B>, item: &Item) -> Option<String> {
     let schema = crate::link_tools::schema_of(&item.tool)?;
     let arguments = item.arguments.as_object()?;
     let violations = check(schema, arguments);
@@ -225,7 +227,7 @@ fn sentence(reply: &Value) -> Option<String> {
 }
 
 /// `draw_edges`.
-pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn draw_edges<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: DrawEdges = match decode("draw_edges", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -279,7 +281,7 @@ const ARGUED: [&str; 2] = ["depends_on", "satisfies"];
 /// `edge_with_argument`), as the design stands once every item is drawn. One evaluator, `reasoning`, reads them all, made
 /// for the first link that names one.
 fn with_its_argument<'a>(
-    reader: &'a graph::Batch,
+    reader: &'a dyn Reader,
     reasoning: &mut Option<Readings<'a>>,
     link: &graph::Link,
     out: &mut Map<String, Value>,
@@ -300,7 +302,11 @@ fn with_its_argument<'a>(
 /// The reply for what `draw_edges` did (reflow2's `bulk_edges::reply`). An item that drew an author link naming no
 /// agent for one of its roles says so beside reflow2's fields, as `authored_by`'s own reply does, outside the budget
 /// (interface 10, section 11).
-fn drawn_reply(given: &Given<'_>, reader: &graph::Batch, drawn: Drawn) -> Result<Value, Answer> {
+fn drawn_reply<B: Below>(
+    given: &GivenOf<'_, B>,
+    reader: &dyn Reader,
+    drawn: Drawn,
+) -> Result<Value, Answer> {
     let failures: Vec<Value> = drawn
         .failures
         .into_iter()

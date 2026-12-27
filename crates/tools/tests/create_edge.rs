@@ -21,7 +21,7 @@ struct Fixture {
 
 /// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
 fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
-    match tools::served::find(name).map(|tool| tool.handler) {
+    match tools::served_tool(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Reads(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that reads"),
     }
@@ -29,7 +29,7 @@ fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
 
 /// A served tool that writes, by its name: its handler as the served list holds it, which is the one way in.
 fn writes(name: &str) -> fn(&Given<'_>, &mut graph::Batch) -> Answer {
-    match tools::served::find(name).map(|tool| tool.handler) {
+    match tools::served_tool(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Writes(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that writes"),
     }

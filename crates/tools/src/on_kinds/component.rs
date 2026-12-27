@@ -4,15 +4,16 @@
 //! (`crates/reflow2-mcp/src/tools/capture.rs`, `add_component`). reflow2's hint after a part is written points to
 //! its defect report, which flo2-core does not keep, so no hint is given (interface 10, rule 7 and section 8).
 
+use crate::below::Below;
 use serde_json::Value;
 
 use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use kinds::component::{AddComponent, add};
 
 /// `add_component`.
-pub(crate) fn add_component(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_component<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AddComponent = match decode("add_component", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

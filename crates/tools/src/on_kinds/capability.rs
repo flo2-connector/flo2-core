@@ -4,15 +4,16 @@
 //! (`crates/reflow2-mcp/src/tools/capture.rs`, `add_capability`). `set_capability_status`'s is the record, then
 //! `prose_currency` when the status moved past prose the call did not touch (reflow2's `with_prose_currency`).
 
+use crate::below::Below;
 use serde_json::{Value, json};
 
 use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use kinds::capability::{AddCapability, SetCapabilityStatus, add, set_status};
 
 /// `add_capability`.
-pub(crate) fn add_capability(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_capability<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AddCapability = match decode("add_capability", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -41,7 +42,10 @@ pub(crate) fn add_capability(given: &Given<'_>, batch: &mut graph::Batch) -> Ans
 }
 
 /// `set_capability_status`.
-pub(crate) fn set_capability_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_capability_status<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let args: SetCapabilityStatus = match decode("set_capability_status", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

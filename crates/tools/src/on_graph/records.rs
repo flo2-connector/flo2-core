@@ -32,7 +32,9 @@
 //! - The note on the near-match check does not point to `relation_candidates`, which flo2-core does not keep, and
 //!   the loop hint, which names `detect_gaps`, is given only once it is served (interface 10, rule 7).
 
-use graph::{Batch, GraphError, Properties, Reader as _, Record};
+use crate::below::Below;
+use graph::Writer;
+use graph::{GraphError, Properties, Reader, Record};
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use kinds::common::drawn::Drawn;
 use kinds::common::fields::revise_or_create;
@@ -44,7 +46,7 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::on_kinds::Named;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// How many properties a refusal lists before it gives the count only (reflow2's `MAX_SUGGESTIONS`).
 const MAX_SUGGESTIONS: usize = 12;
@@ -59,7 +61,7 @@ pub(crate) const NO_NEAR_MATCH_CHECK: &str = "NO NEAR-MATCH CHECK RAN: this gene
 /// `create_node`'s hint, given only while every tool it names is served (`Named::put`).
 pub(crate) const LOOP_HINT: &str = "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands";
 
-fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
+fn text<'a, B: Below>(given: &'a GivenOf<'_, B>, name: &str) -> Option<&'a str> {
     given.args.get(name).and_then(Value::as_str)
 }
 
@@ -156,7 +158,7 @@ fn undeclared(record_type: &str, set: &Properties) -> Vec<String> {
 }
 
 /// The record as stored, `None` for one not there or a type the schema does not declare (the write refuses that).
-fn stored(batch: &Batch, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
+fn stored(batch: &dyn Reader, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
     match batch.record(record_type, id) {
         Err(GraphError::RecordTypeNotKnown(_)) => Ok(None),
         other => other,
@@ -229,7 +231,7 @@ fn unchanged(
 /// Write `set` onto the record and unset `unset`, as reflow2's `upsert_node` then `remove_properties` do. Answers
 /// the record as it now stands.
 fn write(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     set: Properties,
@@ -249,7 +251,7 @@ fn write(
 
 /// The owner's signature on a record whose stored values settle intent, when an approver is named.
 fn sign(
-    batch: &mut Batch,
+    batch: &mut dyn Writer,
     record: &Record,
     approver: Option<&str>,
     acted_at: Option<&str>,
@@ -266,7 +268,7 @@ fn sign(
 }
 
 /// The handler of `create_node`.
-pub(crate) fn create_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let (Some(record_type), Some(id)) = (text(given, "node_type"), text(given, "id")) else {
         // The argument check refuses a call without these before the handler runs.
         return Answer::BadArguments("`create_node` needs `node_type` and `id`.".into());
@@ -361,7 +363,7 @@ struct Item {
     acted_at: Option<String>,
 }
 
-fn items(given: &Given<'_>) -> Result<Vec<Item>, String> {
+fn items<B: Below>(given: &GivenOf<'_, B>) -> Result<Vec<Item>, String> {
     let Some(Value::Array(nodes)) = given.args.get("nodes") else {
         // The argument check refuses a call without them before the handler runs.
         return Err("`create_nodes` needs `nodes`.".into());
@@ -387,7 +389,7 @@ fn items(given: &Given<'_>) -> Result<Vec<Item>, String> {
 
 /// The owner's word on every item, read against the design as the call found it, every refusal named (reflow2's
 /// pre-check in `create_nodes`).
-fn every_items_word(batch: &Batch, items: &[Item]) -> Result<Result<(), String>, GraphError> {
+fn every_items_word(batch: &dyn Writer, items: &[Item]) -> Result<Result<(), String>, GraphError> {
     let mut refusals = Vec::new();
     let mut nobody_there = false;
     for (i, item) in items.iter().enumerate() {
@@ -425,7 +427,7 @@ fn every_items_word(batch: &Batch, items: &[Item]) -> Result<Result<(), String>,
 }
 
 /// The handler of `create_nodes`.
-pub(crate) fn create_nodes(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn create_nodes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let items = match items(given) {
         Ok(items) => items,
         Err(words) => return Answer::BadArguments(words),
@@ -516,7 +518,7 @@ pub(crate) fn create_nodes(given: &Given<'_>, batch: &mut Batch) -> Answer {
 /// The type `delete_node` deletes when none is passed: the one type holding `id`, and only when it is the type its
 /// prefix names by convention; `None` when no record holds the id. Every other case is refused, naming what the id
 /// holds and the way through (reflow2's `delete_type_from_prefix`, with its words).
-fn type_from_prefix(batch: &Batch, id: &str) -> Result<Option<String>, Answer> {
+fn type_from_prefix(batch: &dyn Reader, id: &str) -> Result<Option<String>, Answer> {
     let failed = |e: GraphError| Answer::Failure(e.to_string());
     let held = match batch.record_by_id(id).map_err(failed)? {
         graph::ById::Absent => return Ok(None),
@@ -551,19 +553,19 @@ fn type_from_prefix(batch: &Batch, id: &str) -> Result<Option<String>, Answer> {
 }
 
 /// The handler of `delete_node`.
-pub(crate) fn delete_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn delete_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let Some(id) = text(given, "id") else {
         // The argument check refuses a call without it before the handler runs.
         return Answer::BadArguments("`delete_node` needs `id`.".into());
     };
-    let deleted = |batch: &mut Batch, record_type: &str| match batch.delete_record(record_type, id)
-    {
-        Ok(deleted) => Ok(deleted),
-        Err(e) if below(&e) || matches!(e, GraphError::RuleFailed { .. }) => {
-            Err(Answer::Failure(e.to_string()))
-        }
-        Err(e) => Err(Answer::BadArguments(e.to_string())),
-    };
+    let deleted =
+        |batch: &mut B::Batch, record_type: &str| match batch.delete_record(record_type, id) {
+            Ok(deleted) => Ok(deleted),
+            Err(e) if below(&e) || matches!(e, GraphError::RuleFailed { .. }) => {
+                Err(Answer::Failure(e.to_string()))
+            }
+            Err(e) => Err(Answer::BadArguments(e.to_string())),
+        };
     if let Some(record_type) = text(given, "node_type") {
         return match deleted(batch, record_type) {
             Ok(deleted) => Answer::data(json!({ "deleted": deleted })),

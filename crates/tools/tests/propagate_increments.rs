@@ -24,9 +24,10 @@ use graph::{Expect, Properties, Value as GraphValue, WriterFacts};
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, Session as Facts, find};
+use tools::served::{Files, Given, Handler, Session as Facts};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/added.rs"]
 mod added;
@@ -129,7 +130,7 @@ fn write(open: &Assembled, tool: &str, args: &Value) {
     args.remove("echo");
     let identity = open.design().identity();
     let given = given(open, &identity, args, None);
-    let Handler::Writes(handler) = find(tool).unwrap().handler else {
+    let Handler::Writes(handler) = served_tool(tool).unwrap().handler else {
         panic!("`{tool}` does not write in a batch of the call path's");
     };
     let mut batch = open
@@ -156,7 +157,7 @@ fn ask(open: &Assembled, args: &Value) -> Result<Value, String> {
     let budget_chars = args.remove("budget_chars").and_then(|v| v.as_u64());
     let identity = open.design().identity();
     let given = given(open, &identity, args, budget_chars);
-    let Handler::ReadsCarried(handler) = find(TOOL).unwrap().handler else {
+    let Handler::ReadsCarried(handler) = served_tool(TOOL).unwrap().handler else {
         panic!("propagate_from reads");
     };
     match handler(&given, &open.design().view(), None) {

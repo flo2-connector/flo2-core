@@ -35,7 +35,8 @@
 
 use serde_json::{Value, json};
 use tools::list::Access;
-use tools::served::{Handler, find};
+use tools::served::Handler;
+use tools::served_tool;
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -199,7 +200,7 @@ fn two_increments_are_folded_into_a_third_and_each_item_reads_deferred_to_it() {
 
 #[test]
 fn it_is_a_writing_tool() {
-    let tool = find(TOOL).unwrap();
+    let tool = served_tool(TOOL).unwrap();
     assert_eq!(tool.access(), Access::Writes);
     assert!(matches!(tool.handler, Handler::Writes(_)));
 }

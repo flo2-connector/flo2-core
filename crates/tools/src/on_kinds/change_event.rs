@@ -5,18 +5,22 @@
 //! the event, what it changed and answered, and the notes reflow2 adds, with the checksums it accepted when it
 //! named files (asked of `kinds`, not of `set_artifact_checksums`' handler, which shares only the reply's shape).
 
+use crate::below::Below;
 use serde_json::{Map, Value, json};
 
 use super::{decode, nulled, refused};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use kinds::change_event::{
     AddChangeEvent, SnapshotBeforeChange, UNDATED, add_change_event as add,
     snapshot_before_change as record_change,
 };
 
 /// `snapshot_before_change`.
-pub(crate) fn snapshot_before_change(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn snapshot_before_change<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let args: SnapshotBeforeChange = match decode("snapshot_before_change", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -44,7 +48,7 @@ pub(crate) fn snapshot_before_change(given: &Given<'_>, batch: &mut graph::Batch
 }
 
 /// `add_change_event`.
-pub(crate) fn add_change_event(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_change_event<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AddChangeEvent = match decode("add_change_event", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

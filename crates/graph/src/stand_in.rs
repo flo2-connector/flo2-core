@@ -233,10 +233,12 @@ impl StandInReader {
     }
 
     /// A copy of this reader with `counter` put around it: the same design, commit and derived state, as a view with a
-    /// counter put around it is the same view. The asks made through the copy are counted there and not here.
+    /// counter put around it is the same view, and it keeps the view's stop signal. The asks made through the copy are
+    /// counted there and not here.
     pub fn with_counter(&self, counter: ReadCounter) -> Self {
         StandInReader {
             counter,
+            stop: self.stop.clone(),
             ..self.copy()
         }
     }
@@ -249,10 +251,11 @@ impl StandInReader {
         }
     }
 
-    /// A copy of this reader with `beside` put beside it, as a view with something beside it.
+    /// A copy of this reader with `beside` put beside it, as a view with something beside it, which keeps its stop signal.
     pub fn with_beside(&self, beside: Beside) -> Self {
         StandInReader {
             beside: Some(beside),
+            stop: self.stop.clone(),
             ..self.copy()
         }
     }
@@ -862,6 +865,22 @@ mod tests {
         assert_eq!(stream.next(), None);
         assert!(design.record("Requirement", "req:a").unwrap().is_some());
         assert_eq!(design.count_records(None).unwrap(), 5);
+    }
+
+    /// What is put around a view stays around it when more is, in either order.
+    #[test]
+    fn a_copy_with_a_counter_or_something_beside_it_is_stopped_with_the_one_it_is_of() {
+        let stop = StopSignal::new();
+        let stopped = design().with_stop(stop.clone());
+        let beside = stopped.with_beside(Beside::of(7_u8));
+        let counted = beside.with_counter(ReadCounter::new());
+        assert!(!counted.is_stopped());
+        stop.raise();
+        for copy in [&stopped, &beside, &counted] {
+            assert!(copy.is_stopped());
+            let mut stream = copy.records_of_type("Requirement").unwrap();
+            assert_eq!(stream.next(), Some(Err(GraphError::Stopped)));
+        }
     }
 
     #[test]

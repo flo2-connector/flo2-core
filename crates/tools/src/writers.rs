@@ -87,7 +87,7 @@ pub(crate) const NO_TYPED_WRITER: &str =
 
 /// Whether the tool of this name is served.
 pub(crate) fn is_served(tool: &str) -> bool {
-    crate::served::find(tool).is_some()
+    crate::list::captured_entry(tool).is_some()
 }
 
 /// Whether every kept tool `text` names is served. A hint that names one that is not is left out whole until it
@@ -155,9 +155,8 @@ pub(crate) fn constructors_of(record_type: &str) -> Vec<&'static str> {
     node_type_writers(record_type)
         .into_iter()
         .filter(|tool| {
-            crate::served::find(tool).is_some_and(|t| {
-                t.entry
-                    .input_schema
+            crate::list::captured_entry(tool).is_some_and(|t| {
+                t.input_schema
                     .get("required")
                     .and_then(serde_json::Value::as_array)
                     .is_some_and(|r| r.iter().any(|f| f == "id"))

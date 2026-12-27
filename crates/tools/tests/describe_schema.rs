@@ -21,7 +21,7 @@ use tools::served::{Files, Given};
 
 /// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
 fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
-    match tools::served::find(name).map(|tool| tool.handler) {
+    match tools::served_tool(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Reads(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that reads"),
     }
@@ -478,7 +478,7 @@ fn strip_prose(v: &Value) -> Value {
 /// the served one), fits the reply budget, and the full form IS the served entry.
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
-    let served = tools::served::served();
+    let served = tools::served_tools();
     assert_eq!(served.len(), 76);
     let mut failures = Vec::new();
     for tool in served {
@@ -512,7 +512,7 @@ fn a_tools_brief_form_cuts_each_property_to_its_first_sentence_and_says_how_to_r
          input schema, exactly as tools/list serves them on this design."
     );
     assert_eq!(brief["annotations"]["readOnlyHint"], true, "{brief:#}");
-    let entry = tools::served::find("get_node").unwrap().entry.as_served();
+    let entry = tools::served_tool("get_node").unwrap().entry.as_served();
     let served_about = entry["inputSchema"]["properties"]["include_edges"]["description"]
         .as_str()
         .unwrap();

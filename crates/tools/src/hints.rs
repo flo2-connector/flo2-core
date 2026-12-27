@@ -284,18 +284,14 @@ struct Vocabulary {
 fn vocabulary() -> &'static Vocabulary {
     static VOCABULARY: OnceLock<Vocabulary> = OnceLock::new();
     VOCABULARY.get_or_init(|| {
-        let served = crate::served::served();
+        let served = crate::list::captured();
         let reads = served
             .iter()
             .filter(|t| t.access() == Access::Reads)
             .map(|t| {
-                let properties = t
-                    .entry
-                    .input_schema
-                    .get("properties")
-                    .and_then(Value::as_object);
+                let properties = t.input_schema.get("properties").and_then(Value::as_object);
                 let has = |k: &str| properties.is_some_and(|p| p.contains_key(k));
-                let name = t.entry.name.as_str();
+                let name = t.name.as_str();
                 let bound = if has("budget_chars") && !BUDGET_KEEPS_EVERY_ROW.contains(&name) {
                     ReadBound::Budget
                 } else if has("limit") {
@@ -309,7 +305,7 @@ fn vocabulary() -> &'static Vocabulary {
         let skills: Vec<&skills::Skill> =
             crate::on_the_rest::skill_texts::served_skills().collect();
         Vocabulary {
-            tools: served.iter().map(|t| t.entry.name.clone()).collect(),
+            tools: served.iter().map(|t| t.name.clone()).collect(),
             skills: skills.iter().map(|s| s.name.to_string()).collect(),
             reads,
             skill_chars: skills

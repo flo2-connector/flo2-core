@@ -15,21 +15,23 @@
 //! step 3 (detailed design 11, "A design's lessons"): the tool list carries none, so they are given here in both
 //! forms, as records, and say so (interface 10, section 8).
 
+use crate::below::Below;
+use graph::Reader;
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply, bound_reply_sampling};
-use crate::served::Given;
+use crate::served::GivenOf;
 use crate::writers;
 
 pub mod search_design;
 pub(crate) mod skill_texts;
 
-fn text<'a>(given: &'a Given<'_>, field: &str) -> Option<&'a str> {
+fn text<'a, B: Below>(given: &'a GivenOf<'_, B>, field: &str) -> Option<&'a str> {
     given.args.get(field).and_then(Value::as_str)
 }
 
-fn flag(given: &Given<'_>, field: &str) -> bool {
+fn flag<B: Below>(given: &GivenOf<'_, B>, field: &str) -> bool {
     given
         .args
         .get(field)
@@ -38,7 +40,7 @@ fn flag(given: &Given<'_>, field: &str) -> bool {
 }
 
 /// The handler of `describe_schema`.
-pub(crate) fn describe_schema(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn describe_schema<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let budget = given
         .budget_chars
         .map(|b| usize::try_from(b).unwrap_or(usize::MAX));
@@ -317,9 +319,9 @@ fn not_served(name: &str) -> String {
 
 /// The served names nearest to one that is not served, at most five.
 pub(crate) fn nearest_served(asked: &str) -> Vec<String> {
-    let served: Vec<&str> = crate::served::served()
+    let served: Vec<&str> = crate::list::captured()
         .iter()
-        .map(|t| t.entry.name.as_str())
+        .map(|t| t.name.as_str())
         .collect();
     nearest(asked, &served)
 }
@@ -433,17 +435,12 @@ fn brief_schema(schema: &Value) -> Value {
 /// (interface 10, section 9), so the entry is the one listed, and the design's lessons for the tool are beside it.
 /// They are read only for a tool that is served, and a design that cannot be read gives none, as reflow2's listing
 /// does.
-fn describe_one(
-    view: &graph::View,
-    name: &str,
-    full: bool,
-    budget: usize,
-) -> Result<Value, String> {
-    let Some(tool) = crate::served::find(name) else {
+fn describe_one(view: &dyn Reader, name: &str, full: bool, budget: usize) -> Result<Value, String> {
+    let Some(tool) = crate::list::captured_entry(name) else {
         return Err(not_served(name));
     };
     let lessons = crate::lessons::for_step(view, &[name]).unwrap_or_default();
-    let served = tool.entry.as_served();
+    let served = tool.as_served();
     if full {
         return Ok(json!({
             "tool": name,
@@ -452,16 +449,16 @@ fn describe_one(
             "lessons": lessons_block(name, &lessons),
         }));
     }
-    let annotations = if tool.entry.annotations.is_empty() {
+    let annotations = if tool.annotations.is_empty() {
         Value::Null
     } else {
-        Value::Object(tool.entry.annotations.clone())
+        Value::Object(tool.annotations.clone())
     };
     let brief = json!({
         "tool": name,
         "form": "brief",
         "annotations": annotations,
-        "description": tool.entry.description,
+        "description": tool.description,
         "input_schema": brief_schema(&served["inputSchema"]),
         "lessons": lessons_block(name, &lessons),
         "full_form": full_route(name),

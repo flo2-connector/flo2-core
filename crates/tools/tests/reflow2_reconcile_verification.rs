@@ -30,7 +30,8 @@
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
 use tools::list::Access;
-use tools::served::{Handler, find};
+use tools::served::Handler;
+use tools::served_tool;
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -265,7 +266,7 @@ fn a_run_recorded_here_is_raised_until_a_run_agrees_and_closes_the_loop() {
 /// E8): on a design served for reading only it is refused as every writing tool is, by the stage that refuses them.
 #[test]
 fn reconcile_verification_is_a_writing_tool() {
-    let tool = find(TOOL).unwrap();
+    let tool = served_tool(TOOL).unwrap();
     assert_eq!(tool.access(), Access::Writes);
     assert!(matches!(tool.handler, Handler::Writes(_)));
 }

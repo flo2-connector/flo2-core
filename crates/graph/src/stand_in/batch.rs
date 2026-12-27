@@ -15,6 +15,7 @@
 //!   batch keeps it; a property naming nothing and a link of a record to itself kept and named; a link with an end
 //!   nobody holds skipped and named; the times a file brings kept, and marked imported; only the rules registered to
 //!   run on an import run; and the design given the id the batch was told;
+//! - the view it writes over, and what it has changed against it so far;
 //! - the commit: whether there was anything to commit, the list of changes in the order first written, and the receipt.
 //!
 //! What it does not do:
@@ -30,11 +31,11 @@ use std::sync::Arc;
 
 use schema::{End, Refusal, RefusalKind};
 
-use super::design::{Key, OneWriter, StandInDesign, key_of};
+use super::design::{Key, OneWriter, StandInDesign, entries, key_of};
 use super::{Contents, StandInReader};
 use crate::batch::{ImportFault, ImportReport, ImportWrite, Mark, Receipt, WriteOutcome};
 use crate::beside::Beside;
-use crate::changes::{Changes, ConsumerId, DerivedState, links_before_their_records};
+use crate::changes::{Change, Changes, ConsumerId, DerivedState, links_before_their_records};
 use crate::checks::{self, check_id, text_of};
 use crate::layout::Layout;
 use crate::rules::{Fields, LinkPut, RecordPut, Written};
@@ -100,6 +101,12 @@ fn absent(record_type: &str, id: &str) -> GraphError {
         record_type: Some(record_type.to_string()),
         id: id.to_string(),
     }
+}
+
+/// A list of changes in the order they were first written, a link's before its records'.
+fn in_order(touched: &[Key], mut changes: Vec<Change>) -> Vec<Change> {
+    changes.sort_by_key(|change| touched.iter().position(|key| *key == key_of(change)));
+    links_before_their_records(changes)
 }
 
 impl StandInBatch {
@@ -168,6 +175,16 @@ impl StandInBatch {
         self.base = Arc::new(self.base.with_beside(beside));
     }
 
+    /// The view the batch writes over: what the design held when it was opened.
+    pub fn view_before_writes(&self) -> &StandInReader {
+        &self.base
+    }
+
+    /// What the batch has changed so far against that view, as its commit would list it.
+    pub fn changes_so_far(&self) -> Vec<Change> {
+        in_order(&self.touched, entries(&self.base.held, &self.now.held))
+    }
+
     /// Nothing is written, and the next batch can be opened. Letting the batch go does the same.
     pub fn discard(self) {}
 
@@ -185,10 +202,7 @@ impl StandInBatch {
         } = self;
         undeclared.sort();
         undeclared.dedup();
-        let in_the_order_written = |mut entries: Vec<_>| {
-            entries.sort_by_key(|entry| touched.iter().position(|key| *key == key_of(entry)));
-            links_before_their_records(entries)
-        };
+        let in_the_order_written = |entries| in_order(&touched, entries);
         let mut receipt =
             design.commit_held(now.held, id, in_the_order_written, Changes::handed_on);
         if receipt.committed {

@@ -24,7 +24,7 @@ use checks::defects::{ALL, open};
 use exchange::{ExportDocument, ImportOptions};
 use graph::WriterFacts;
 use serde_json::Value;
-use tools::assemble::{Assembled, key_spaces, put_together};
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/said_otherwise.rs"]
 #[allow(dead_code)]
