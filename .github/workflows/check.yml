@@ -114,9 +114,12 @@ jobs:
       - name: Every crate that has a RocksDB feature is built with it on
         run: |
           status=0
-          for manifest in crates/*/Cargo.toml; do
-            crate=$(basename "$(dirname "$manifest")")
-            grep -q '^rocksdb *=' "$manifest" || continue
+          # The workspace's crates and the shared modules it takes from their own repository.
+          with=$(cargo metadata --format-version 1 --locked | jq -r '.packages[]
+            | select(.source == null or (.source | startswith("git+https://github.com/flo2-connector/modules?")))
+            | select(.features | has("rocksdb")) | .name')
+          echo "$with" | grep -qx store || { echo "::error::store was not found among the crates"; exit 1; }
+          for crate in $with; do
             if cargo tree --workspace $ALL_BACKENDS -e features -i "$crate" | grep -qE "(^|[^a-z_])$crate feature \"rocksdb\""; then
               echo "$crate: on"
             else

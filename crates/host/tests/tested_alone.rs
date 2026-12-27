@@ -2095,6 +2095,10 @@ fn judge(
 // The repository
 // =================================================================================================================
 
+#[path = "shared/the_modules.rs"]
+#[allow(dead_code)]
+mod the_modules;
+
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
@@ -2160,14 +2164,15 @@ fn named_by(manifest: &str, modules: &[String]) -> (BTreeSet<String>, BTreeSet<S
 /// The functions the interface documents list, by the module each belongs to. `public_names.rs` holds the lists
 /// equal to the code.
 fn offered() -> BTreeMap<String, BTreeSet<String>> {
-    let folder = workspace_root().join("docs/interfaces");
+    let root = workspace_root();
+    let folder = root.join("docs/interfaces");
     let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for entry in fs::read_dir(&folder).expect("docs/interfaces") {
         let path = entry.expect("an interface document can be listed").path();
         if path.extension().is_none_or(|ext| ext != "md") {
             continue;
         }
-        let text = fs::read_to_string(&path).expect("an interface document can be read");
+        let text = the_modules::document(&root, &path);
         let (mut inside, mut fenced) = (false, false);
         for line in text.lines() {
             if line.starts_with("## ") && !fenced {
@@ -2244,17 +2249,18 @@ fn own_functions(module: &str, files: &BTreeMap<String, String>) -> BTreeSet<Str
 
 fn every_crate(modules: &[String]) -> BTreeMap<String, Crate> {
     let mut offers = offered();
+    let folders = the_modules::crate_folders(&workspace_root());
     let mut out = BTreeMap::new();
     for module in modules {
-        let root = workspace_root().join("crates").join(module);
         // A module with no crate yet is for `module_uses.rs` to say; here it is on neither list.
-        let Ok(manifest) = fs::read_to_string(root.join("Cargo.toml")) else {
+        let Some(root) = folders.get(module) else {
             continue;
         };
+        let manifest = fs::read_to_string(root.join("Cargo.toml")).expect("a crate has a manifest");
         let (below, below_in_tests) = named_by(&manifest, modules);
         let mut files = BTreeMap::new();
-        rust_files(&root, &root.join("src"), &mut files);
-        rust_files(&root, &root.join("tests"), &mut files);
+        rust_files(root, &root.join("src"), &mut files);
+        rust_files(root, &root.join("tests"), &mut files);
         let offers = offers
             .remove(module)
             .unwrap_or_else(|| own_functions(module, &files));

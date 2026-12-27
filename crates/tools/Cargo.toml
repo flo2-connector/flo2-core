@@ -10,7 +10,7 @@ description = "flo2-core: One handler per tool, and the tool list"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-store = { path = "../store" }
+store.workspace = true
 schema = { path = "../schema" }
 graph = { path = "../graph" }
 views = { path = "../views" }

@@ -42,6 +42,9 @@
 //! may be broken inside its brackets, or carried on with an indent. Its failure prints the lines as
 //! they should read, and `print_how_each_function_is_called` prints every document's lines whole.
 //! All thirteen modules that offer names are under it from its first day.
+//!
+//! A module kept in the repository of shared modules is read there, its source and its interface document both, at the
+//! commit flo2-core is built with (since 2026-12-27; `shared/the_modules.rs`).
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -54,6 +57,10 @@ use syn::{
     Attribute, FnArg, GenericParam, ImplItem, Item, Pat, ReturnType, Signature, TraitItem, UseTree,
     Visibility,
 };
+
+#[path = "shared/the_modules.rs"]
+#[allow(dead_code)]
+mod the_modules;
 
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -794,15 +801,9 @@ fn from_disk(path: &Path) -> Option<String> {
 
 /// What every module of the workspace offers, by module.
 fn every_module() -> BTreeMap<String, Offered> {
-    let crates = workspace_root().join("crates");
     let mut out = BTreeMap::new();
-    for entry in fs::read_dir(&crates).expect("the workspace has a crates folder") {
-        let entry = entry.expect("a folder under crates can be read");
-        if !entry.path().join("Cargo.toml").is_file() {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let found = read(&name, &entry.path().join("src"), &from_disk);
+    for (name, folder) in the_modules::crate_folders(&workspace_root()) {
+        let found = read(&name, &folder.join("src"), &from_disk);
         out.insert(name, found);
     }
     settle(&mut out);
@@ -840,15 +841,15 @@ fn listed(document: &str) -> BTreeSet<String> {
 /// Every interface document, in the order of their file names: the file as the repository names it,
 /// and its text.
 fn interface_documents() -> Vec<(String, String)> {
-    let folder = workspace_root().join("docs").join("interfaces");
+    let root = workspace_root();
+    let folder = root.join("docs").join("interfaces");
     let mut out = Vec::new();
     for entry in fs::read_dir(&folder).expect("the documents have an interfaces folder") {
         let path = entry.expect("an interface document can be listed").path();
         if path.extension().is_none_or(|ext| ext != "md") {
             continue;
         }
-        let text = fs::read_to_string(&path)
-            .unwrap_or_else(|e| panic!("{} cannot be read: {e}", path.display()));
+        let text = the_modules::document(&root, &path);
         let file = path.file_name().map_or_else(String::new, |name| {
             format!("docs/interfaces/{}", name.to_string_lossy())
         });

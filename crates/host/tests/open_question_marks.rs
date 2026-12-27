@@ -18,6 +18,10 @@ use std::path::{Path, PathBuf};
 /// out and this was not lowered; at zero the one comparison says both.
 const ALLOWED: usize = 0;
 
+#[path = "shared/the_modules.rs"]
+#[allow(dead_code)]
+mod the_modules;
+
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
@@ -56,7 +60,9 @@ fn marks_in(text: &str) -> usize {
 fn no_question_mark_is_added_and_the_count_only_goes_down() {
     let root = workspace_root();
     let mut files = Vec::new();
-    rust_files(&root.join("crates"), &mut files);
+    for folder in the_modules::crate_folders(&root).values() {
+        rust_files(folder, &mut files);
+    }
     files.sort();
     let mut found = Vec::new();
     let mut total = 0;
