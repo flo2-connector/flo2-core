@@ -83,7 +83,7 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "add_component",
         "then use contain_component to nest it — that pair is what gives hierarchy_issues something to check.",
-        "then nest it with a `contains` item of `draw_edges`.",
+        "then nest it with a `contain_component` item of `draw_edges`.",
     ),
     (
         "add_component",
@@ -228,7 +228,7 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "draw_edges",
         "(`allocate`,\n`constrains`, `governed_by`, …)",
-        "(`governed_by`,\n`authored_by`, `realizes`, …)",
+        "(`governed_by`,\n`authored_by`, `realizes`, …). `contain_component` puts a part inside a part.",
     ),
     (
         "external_dependency",

@@ -559,6 +559,8 @@ The other five, which do more of their own, were added the same day, so `draw_ed
   the old containment is design history when one came off. The note on the levels ranks both ends on the design's
   own ladder (the first Project by id that stands and declares `decomposition_levels`, or reflow2's five rungs), and
   says it, never refusing.
+- `contains` with a Component in the holder's place is `contain_component` (2026-12-27; interface 10, section 8), so
+  either name leaves the part in one place. A Component holding what is not one is refused, and told what to send.
 - `part_of_flow` (`typed_links::flow_step`) makes a capability a step of a flow, with a link to each part it puts
   together and each join it makes. Every id is checked first and each wrong one named, with what it is, in one
   refusal; the reply names each link to a part or join, drawn or already there, and `draw_edges` counts them among
