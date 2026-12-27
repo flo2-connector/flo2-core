@@ -202,7 +202,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | No description says that the server measures a file, or reads a setting for `loop_status`' time. | flo2-core does neither. | "The words of `link_artifact`" |
 | A hosted import that names nobody, with a status there is not, is refused for the status, with the list of statuses. reflow2 says nobody is named to sign. | The owner's word of 2026-12-23: it says what to put right. | "A hosted import that" |
 | When a requirement is split with the names `child_id` and `parent_id`, the child is the piece. reflow2 has the two the wrong way round, and records the whole as a piece of its piece. | The owner's word of 2026-12-23. | "A `decomposes` item of" |
-| A `contains` item with a part as the holder puts the other part inside it, as `contain_component` does. reflow2 answers that there is no Project of that id. | Asked for by the owner on 2026-12-27, after a chat could not put four parts inside a part. | "`add_component` says to nest" |
+| A `contains` item with a part as the holder puts the other part inside it, as `contain_component` does, and `add_component` names that item for nesting a part. reflow2 answers that there is no Project of that id. | Asked for by the owner on 2026-12-27, after a chat could not put four parts inside a part. | "`add_component` says to nest" |
 | `add_change_event` takes a commit id of up to 64 characters, so a full id of a SHA-256 repository is recorded. reflow2 takes up to 40 and refuses it. | The owner's word of 2026-12-26. Every id reflow2 takes is taken. | "`add_change_event` takes a commit" |
 
 ### What a reply says to do next, where reflow2 names a tool or a skill that is not here
@@ -232,7 +232,6 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | A release that records shipping nothing: `release_report` is not named. | Not here. | "The finding on a deployed" |
 | Parts built and still planned: reflow2's words. No difference is left. | It held only until `add_component` was served. | "The finding on components" |
 | Parts coupled with no contract: draw `provides` and `consumes` with `draw_edges`. | Items of `draw_edges`. | "The finding on parts coupled" |
-| `add_component` says to nest a part with a `draw_edges` item `contain_component`. | An item of `draw_edges`. | "`add_component` says to nest" |
 | `find_tools` names the `draw_edges` items that draw a relation. | An item of `draw_edges`. | "`find_tools` names, for a relation" |
 | `add_component` offers no hint. | reflow2's points to `detect_defects`, which is not here; `loop_status` counts the defects. | "`add_component`'s reply ends with" |
 | `add_interface`'s hint ends before the same pointer. | The same. | "`add_interface`'s hint says the" |
