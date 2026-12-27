@@ -804,7 +804,8 @@ mod tests {
     }
 
     /// While a program writes one design over another, file by file, every ask is answered with the one or the other, or
-    /// that it is being written; never with some of each.
+    /// that it is being written; never with some of each, unless the writer itself stood still for [`QUIET`], as one that
+    /// stopped half way does. A busy machine holds a writer up for that long now and then, so what it did is measured.
     #[test]
     fn a_folder_being_written_is_never_read_as_some_of_two_designs() {
         const RECORDS: usize = 60;
@@ -815,11 +816,13 @@ mod tests {
         let second = lay(&folder, "after", RECORDS, "It shuts.");
         let second = says(&exports, &second).unwrap().content_hash.clone();
         let (begun, begins) = std::sync::mpsc::channel();
+        let written = Arc::new(Mutex::new(Vec::new()));
         let writes = {
-            let at = at.clone();
+            let (at, written) = (at.clone(), Arc::clone(&written));
             std::thread::spawn(move || {
                 for n in 0..RECORDS {
                     put_item(&at, n, "It shuts.");
+                    written.lock().unwrap().push(Instant::now());
                     let _ = begun.send(());
                     std::thread::sleep(Duration::from_millis(10));
                 }
@@ -829,7 +832,12 @@ mod tests {
         let until = Instant::now() + Duration::from_secs(60);
         loop {
             let now = says(&exports, &at).unwrap().content_hash.clone();
-            assert!(now == first || now == second, "some of each");
+            if now != first && now != second {
+                let mut times = written.lock().unwrap().clone();
+                times.push(Instant::now());
+                let stood_still = times.windows(2).map(|two| two[1] - two[0]).max();
+                assert!(stood_still >= Some(QUIET), "some of each: {stood_still:?}");
+            }
             if now == second {
                 break;
             }

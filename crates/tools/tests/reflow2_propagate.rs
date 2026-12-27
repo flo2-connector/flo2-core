@@ -19,9 +19,10 @@ use graph::WriterFacts;
 use serde_json::{Map, Value};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, find};
+use tools::served::{Files, Given, Handler};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/added.rs"]
 mod added;
@@ -88,7 +89,7 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
         transport: Transport::Session,
         session: Default::default(),
     };
-    let Handler::ReadsCarried(handler) = find("propagate_from").unwrap().handler else {
+    let Handler::ReadsCarried(handler) = served_tool("propagate_from").unwrap().handler else {
         panic!("propagate_from reads");
     };
     match handler(&given, &open.design().view(), None) {

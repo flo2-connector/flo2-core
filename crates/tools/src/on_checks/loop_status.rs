@@ -31,8 +31,10 @@
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
+use crate::below::Below;
 use schema::names;
 use std::time::Duration;
+use views::Results;
 
 use serde_json::{Value, json};
 
@@ -47,7 +49,7 @@ use crate::answer::Answer;
 use crate::answer::budget::{
     DEFAULT_REPLY_BUDGET_CHARS, bound_reply_list_first, bound_reply_sampling,
 };
-use crate::served::{Given, Session};
+use crate::served::{GivenOf, Session};
 use crate::unanswered::{self, Report};
 
 /// How long `loop_status` may take when the call names no time (reflow2's `DEFAULT_MS`).
@@ -95,7 +97,7 @@ struct CallTime {
 }
 
 impl CallTime {
-    fn of(given: &Given<'_>, asked: Option<u64>) -> Self {
+    fn of<B: Below>(given: &GivenOf<'_, B>, asked: Option<u64>) -> Self {
         Self {
             budget_ms: asked.unwrap_or(DEFAULT_MS),
             by_argument: asked.is_some(),
@@ -196,13 +198,14 @@ fn session_block(session: &Session) -> (Value, Option<String>) {
 }
 
 /// `loop_status`: what the coherence loop owes.
-pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let contributor = given.args.get("contributor_id").and_then(Value::as_str);
     let time = CallTime::of(
         given,
         given.args.get("time_budget_ms").and_then(Value::as_u64),
     );
-    let status = match loop_status_for(view, &given.views.of(view), contributor, time.until()) {
+    let status = match loop_status_for(view, &*given.views.kept_of(view), contributor, time.until())
+    {
         Ok(status) => status,
         Err(e) => return refused(e),
     };
@@ -266,7 +269,12 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
     // reflow2's reply is held to its size, and read last, with what is left of the call's time. On a design with
     // no open increment nothing is asked and the reply is reflow2's.
     if status.open_increments.open > 0 {
-        match crate::unscheduled::on_a_report(view, &given.views.of(view), false, time.until()) {
+        match crate::unscheduled::on_a_report(
+            view,
+            &*given.views.kept_of(view),
+            false,
+            time.until(),
+        ) {
             Ok(Some(field)) => {
                 if let Some(reply) = reply.as_object_mut() {
                     reply.insert(crate::unscheduled::FIELD.into(), field);
@@ -281,7 +289,7 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
     // absent.
     match unanswered::on_a_report(
         view,
-        &given.views.of(view),
+        &*given.views.kept_of(view),
         Report::Loop,
         None,
         budget,
@@ -293,7 +301,7 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
     // Whether a carrier back from the build is overdue (interface 10, section 11): flo2-core's own field, put on
     // last, outside `budget_chars`. It reads the view's marks, one stored item, and does not stop for the call's
     // time. When neither carrier is overdue the field is absent.
-    match crate::carriers::on_the_loop(view) {
+    match crate::carriers::on_the_loop::<B>(view) {
         Ok(field) => unanswered::put_on(&mut reply, crate::carriers::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
@@ -309,7 +317,7 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
     // the call's time. It adds no line to `next` and is not counted against `clean`: nothing is broken, a question waits.
     match crate::delivery_standing::on_a_report(
         view,
-        &given.views.of(view),
+        &*given.views.kept_of(view),
         None,
         Some(budget),
         false,
@@ -364,18 +372,18 @@ pub(crate) fn read_debt_summary(s: &LoopStatus, ours: Vec<&str>) -> String {
 
 /// What keeps the design from reading clean beside reflow2's own reading, in words for the one line: the two fields
 /// that make `loop_status`' `clean` false.
-fn owed_beside_reflow2s(
-    given: &Given<'_>,
-    view: &graph::View,
+fn owed_beside_reflow2s<B: Below>(
+    given: &GivenOf<'_, B>,
+    view: &B::View,
     until: Until,
 ) -> Result<Vec<&'static str>, String> {
-    let kept = given.views.of(view);
+    let kept = given.views.kept_of(view);
     let mut owed = Vec::new();
-    let stands = unanswered::on_a_report(view, &kept, Report::Loop, None, usize::MAX, until);
+    let stands = unanswered::on_a_report(view, &*kept, Report::Loop, None, usize::MAX, until);
     if stands.map_err(|e| e.to_string())?.is_some() {
         owed.push("what a change of words left unanswered");
     }
-    if crate::carriers::on_the_loop(view)
+    if crate::carriers::on_the_loop::<B>(view)
         .map_err(|e| e.to_string())?
         .is_some()
     {
@@ -385,7 +393,7 @@ fn owed_beside_reflow2s(
 }
 
 /// `open_questions`: the questions put and not settled, all of them or one addressee's batch.
-pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn open_questions<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let asked_of = given
         .args
         .get("asked_of")
@@ -403,7 +411,7 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
             Err(e) => return Answer::Failure(e.to_string()),
         }
     }
-    let found = match open_questions_for(view, &given.views.of(view), asked_of.as_deref()) {
+    let found = match open_questions_for(view, &*given.views.kept_of(view), asked_of.as_deref()) {
         Ok(r) => r,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -417,7 +425,7 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
     let reply = match &asked_of {
         None => json!({ "count": records.len(), "items": records }),
         Some(who) => {
-            let all = match open_questions_for(view, &given.views.of(view), None) {
+            let all = match open_questions_for(view, &*given.views.kept_of(view), None) {
                 Ok(all) => all.len(),
                 Err(e) => return Answer::Failure(e.to_string()),
             };
@@ -432,7 +440,7 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
     if empty {
         // An empty list is never bare: it says whether anything else is owed, under loop_status' own time.
         let time = CallTime::of(given, None);
-        let status = match loop_status_for(view, &given.views.of(view), None, time.until()) {
+        let status = match loop_status_for(view, &*given.views.kept_of(view), None, time.until()) {
             Ok(status) => status,
             Err(e) => return refused(e),
         };

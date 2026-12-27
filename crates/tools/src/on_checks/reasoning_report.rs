@@ -8,15 +8,17 @@
 mod page;
 mod said_once;
 
+use crate::below::Below;
 use checks::reports::reasoning_report::{Asked, reasoning_report as report};
 use serde_json::Value;
+use views::Results;
 
 use crate::answer::Answer;
 use crate::answer::budget::DEFAULT_REPLY_BUDGET_CHARS;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// `reasoning_report`: a line of reasoning read back, claim by claim.
-pub(crate) fn reasoning_report(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn reasoning_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let number = |field: &str| {
         let n = given.args.get(field).and_then(Value::as_u64);
         n.map(|n| usize::try_from(n).unwrap_or(usize::MAX))
@@ -27,7 +29,7 @@ pub(crate) fn reasoning_report(given: &Given<'_>, view: &graph::View) -> Answer 
         limit: number("limit"),
         offset: number("offset"),
     };
-    let full = match report(view, &given.views.of(view), asked) {
+    let full = match report(view, &*given.views.kept_of(view), asked) {
         Ok(Some(report)) => serde_json::to_value(report),
         Ok(None) => {
             // Of the kind reflow2's answer is, as well as in its words: a query that failed.

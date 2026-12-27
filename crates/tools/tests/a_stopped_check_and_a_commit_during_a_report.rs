@@ -41,8 +41,9 @@ use graph::{Reader as _, StopSignal, View, WriterFacts};
 use schema::names;
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
-use tools::assemble::{Assembled, key_spaces, put_together};
-use tools::served::{Files, Given, Handler, Session, find};
+use tools::served::{Files, Given, Handler, Session};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 const CAPTURED: &str = include_str!("captured/gaps_and_questions.json");
 
@@ -239,7 +240,7 @@ fn asked(open: &Assembled, view: &View, tool: &str) -> Value {
         transport: tools::arguments::Transport::Session,
         session: Session::default(),
     };
-    let Handler::Reads(handler) = find(tool).unwrap().handler else {
+    let Handler::Reads(handler) = served_tool(tool).unwrap().handler else {
         panic!("`{tool}` is not a served tool that reads");
     };
     let mut reply = match handler(&given, view) {
@@ -271,7 +272,7 @@ fn commit_a_requirement_without_waiting(open: &Assembled) {
         transport: tools::arguments::Transport::Session,
         session: Session::default(),
     };
-    let Handler::Writes(handler) = find("add_requirement").unwrap().handler else {
+    let Handler::Writes(handler) = served_tool("add_requirement").unwrap().handler else {
         panic!("`add_requirement` is not a served tool that writes");
     };
     let mut batch = open

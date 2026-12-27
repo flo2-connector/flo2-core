@@ -564,7 +564,7 @@ impl TellsFollowers for StandInDesign {
 }
 
 /// What differs between two contents, as the entries of a list of changes.
-fn entries(before: &Contents, after: &Contents) -> Vec<Change> {
+pub(super) fn entries(before: &Contents, after: &Contents) -> Vec<Change> {
     let link = |make: fn(String, String, String) -> Change, key: &(String, String, String)| {
         make(key.0.clone(), key.1.clone(), key.2.clone())
     };

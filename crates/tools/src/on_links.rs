@@ -10,13 +10,15 @@
 //! directly. Each is refused in reflow2's words and nothing is written. No kind's rules run here:
 //! those `kinds` registers with `graph` run on every link a batch puts, this one included.
 
-use graph::{GraphError, Properties, Reader as _};
+use crate::below::Below;
+use graph::Writer;
+use graph::{GraphError, Properties, Reader};
 use kinds::common::resolve::Unresolved;
 use schema::EndMatch;
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// How many alternatives a refusal lists before it gives the count only (reflow2's `MAX_ALTERNATIVES`).
 const MAX_ALTERNATIVES: usize = 12;
@@ -97,7 +99,7 @@ pub fn invalid_pair_detail(from_type: &str, to_type: &str) -> String {
 /// The type of the record an id names, when the caller did not name it: `kinds`' one copy of reflow2's
 /// `resolve_node_type` (owner's word of 2026-12-08). `create_edges` asks it too.
 pub(crate) fn resolve(
-    batch: &graph::Batch,
+    batch: &dyn Reader,
     given: Option<&str>,
     id: &str,
     field: &str,
@@ -110,7 +112,7 @@ pub(crate) fn resolve(
     )
 }
 
-fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
+fn text<'a, B: Below>(given: &'a GivenOf<'_, B>, name: &str) -> Option<&'a str> {
     given.args.get(name).and_then(Value::as_str)
 }
 
@@ -123,7 +125,7 @@ fn below(e: &GraphError) -> bool {
 }
 
 /// The handler.
-pub(crate) fn create_edge(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn create_edge<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let (Some(edge_type), Some(from_id), Some(to_id)) = (
         text(given, "edge_type"),
         text(given, "from_id"),

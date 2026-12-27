@@ -9,6 +9,7 @@
 //! The reply is reflow2's: the finding, with `unset` when a null unset a field; its subject and its cause; and the
 //! links drawn and found (`temporal_tools.rs`, `record_finding`).
 
+use crate::below::Below;
 use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
@@ -16,7 +17,7 @@ use serde_json::{Map, Value, json};
 use super::{decode, nulled, put_drawn};
 use crate::answer::Answer;
 use crate::on_kinds::typed_links::link_refused;
-use crate::served::Given;
+use crate::served::GivenOf;
 use kinds::finding::{RecordFinding, record};
 
 /// Every name a step may give: the kept skills and the kept tools.
@@ -106,7 +107,7 @@ fn id_and_type((id, record_type): &(String, String)) -> Value {
 }
 
 /// `record_finding`.
-pub(crate) fn record_finding(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn record_finding<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let mut args: RecordFinding = match decode("record_finding", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

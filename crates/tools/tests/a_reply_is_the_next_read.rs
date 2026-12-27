@@ -6,7 +6,8 @@
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
 use tools::list::Access;
-use tools::served::{Handler, find};
+use tools::served::Handler;
+use tools::served_tool;
 
 #[path = "shared/captures.rs"]
 #[allow(dead_code)]
@@ -58,7 +59,7 @@ fn what_every_captured_write_says_the_next_read_says() {
             let calls = before.map(|(tool, args)| (tool.as_str(), args));
             let itself = (asked.call["tool"].as_str().unwrap(), &asked.call["args"]);
             for (tool, args) in calls.chain([itself]) {
-                let writes = find(tool).is_some_and(|t| {
+                let writes = served_tool(tool).is_some_and(|t| {
                     t.access() == Access::Writes && !matches!(t.handler, Handler::Imports(_))
                 });
                 if !writes || !args.is_object() {

@@ -28,13 +28,16 @@
 //! sentence once; the finding `gap_to_prompt` phrases from carries it in its description, on both passes, so the
 //! prompt ids still match.
 
+use crate::below::Below;
+use graph::CommitView;
+use graph::Writer;
 use std::collections::{BTreeMap, BTreeSet};
+use views::Results;
 
 use checks::reports::behind::recorded_answer;
 use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, holds, in_scope, parks, parks_route, region};
 use checks::reports::said_of_delivery::together_answer;
 use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed, cut_to_size};
-use graph::{Batch, View};
 use kinds::Refused;
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use kinds::common::definitions::DIRECT_THREAD;
@@ -45,7 +48,7 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::{Answer, Reply};
 use crate::delivery_standing;
-use crate::served::Given;
+use crate::served::GivenOf;
 use crate::unanswered::{self, Report};
 
 /// What `detect_gaps` says when nothing is open.
@@ -114,8 +117,8 @@ fn lift_parks_route(mut out: Value) -> Value {
 
 /// The open findings of `view`, and the checks that did not run or finish.
 fn open_findings(
-    view: &View,
-    views: &views::Views,
+    view: &dyn CommitView,
+    views: &dyn Results,
 ) -> Result<(Vec<Finding>, Vec<NotComputed>), checks::ChecksError> {
     let found = crate::on_checks::findings(view, views)?;
     Ok((found.open, found.not_computed))
@@ -133,7 +136,7 @@ fn with_not_computed(mut v: Value, not_computed: Vec<NotComputed>) -> Value {
 }
 
 /// `detect_gaps`: the open findings of the whole design, or of one part of it.
-pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
+pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let budget = given
         .budget_chars
         .map_or(DEFAULT_REPLY_BUDGET_CHARS, to_usize);
@@ -165,7 +168,7 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
     let unanswered = |region: Option<&BTreeSet<String>>| {
         unanswered::on_a_report(
             view,
-            &given.views.of(view),
+            &*given.views.kept_of(view),
             Report::Gaps,
             region,
             budget,
@@ -177,7 +180,7 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
     let standing = |region: Option<&BTreeSet<String>>| {
         delivery_standing::on_a_report(
             view,
-            &given.views.of(view),
+            &*given.views.kept_of(view),
             region,
             Some(budget),
             true,
@@ -277,7 +280,7 @@ const RECORDED_ANSWERS: &str = "recorded_answers";
 /// it, as the source's words now stand, is one of the two answers in words. It is written as every other is, and
 /// the reply names it in `recorded_answers`. A reply with no such acknowledgement holds no such field, so it is
 /// reflow2's.
-pub(crate) fn acknowledge_gaps(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let items: Vec<Acknowledge> = given
         .args
         .get("gaps")
@@ -447,7 +450,7 @@ fn gap_is_gone(gap_id: &str) -> Answer {
 }
 
 /// `gap_to_prompt`: a finding phrased as a plain question, in two passes, the second recording that it was put.
-pub(crate) fn gap_to_prompt(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn gap_to_prompt<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args = &given.args;
     let gap_id = match args
         .get("gap")
@@ -464,7 +467,7 @@ pub(crate) fn gap_to_prompt(given: &Given<'_>, batch: &mut Batch) -> Answer {
             );
         }
     };
-    let open = match open_findings(batch.view_before_writes(), given.views) {
+    let open = match open_findings(B::before(batch), given.views) {
         Ok((open, _)) => open,
         Err(e) => return failed(e),
     };

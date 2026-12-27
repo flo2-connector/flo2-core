@@ -14,15 +14,17 @@
 //! reflow2 also gives a read a `loop_hint`. It is not carried: read from the source it now says only that
 //! an export file beside the store has moved, and no such file is kept (detailed design 11, "Hints").
 
+use crate::below::Below;
 use checks::reports::reasoning::Readings;
-use graph::{ById, Reader as _, Record};
+use graph::{ById, Reader, Record};
 use schema::names;
 use serde_json::{Map, Value, json};
+use views::Results;
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::links::{self as read_links, EdgesError};
-use crate::served::Given;
+use crate::served::GivenOf;
 
 pub mod identity;
 pub mod links;
@@ -80,7 +82,7 @@ fn bounded(
 }
 
 /// The handler of `get_node`.
-pub(crate) fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let id = match given.args.get("id").or_else(|| given.args.get("node_id")) {
         Some(Value::String(id)) => id.clone(),
         _ => return Answer::BadArguments("`get_node` needs `id`.".into()),
@@ -143,8 +145,8 @@ pub(crate) fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
         }
     };
     // The record and its links are read with one evaluator, so a claim that both rest on is read once.
-    let kept = given.views.of(view);
-    let reasoning = match Readings::of(view, Some(&kept)) {
+    let kept = given.views.kept_of(view);
+    let reasoning = match Readings::of(view, Some(&*kept)) {
         Ok(reasoning) => reasoning,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -173,7 +175,7 @@ pub(crate) fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
     let edge_budget = given
         .budget_chars
         .map_or(edge_budget, |b| to_usize(b).min(edge_budget));
-    match read_links::node_edges(view, &reasoning, &found, &query, edge_budget, spent_chars) {
+    match read_links::node_edges::<B>(view, &reasoning, &found, &query, edge_budget, spent_chars) {
         Ok(edges) => bounded(
             json!({ "node": node, "edges": edges }),
             given.budget_chars,
@@ -213,7 +215,7 @@ fn not_a_type(node_type: &str, empty: &str, meant: &str) -> String {
     )
 }
 
-fn absent_of_type(view: &graph::View, node_type: &str, id: &str, edges_asked: bool) -> Value {
+fn absent_of_type(view: &dyn Reader, node_type: &str, id: &str, edges_asked: bool) -> Value {
     let elsewhere: Vec<String> = match view.record_by_id(id) {
         Ok(ById::One(r)) => vec![r.record_type],
         Ok(ById::Several(types)) => types,
@@ -258,7 +260,7 @@ fn absent_of_type(view: &graph::View, node_type: &str, id: &str, edges_asked: bo
 /// "reads do not grow with the size of the design" found on 2026-12-07. With `level`, the type is read through
 /// and only the page is kept (detailed design 11, choice L4: one of the two counted reads of a whole type; its
 /// limit is set by measurement, and is not set yet).
-pub(crate) fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn scan_nodes<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let Some(node_type) = given.args.get("node_type").and_then(Value::as_str) else {
         return Answer::BadArguments("`scan_nodes` needs `node_type`.".into());
     };
@@ -316,9 +318,9 @@ pub(crate) fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
         .saturating_sub(SCAN_REPLY_RESERVE_CHARS);
 
     // One evaluator for the page. In brief a record says nothing of a line of reasoning, and none is made.
-    let kept = given.views.of(view);
+    let kept = given.views.kept_of(view);
     let reasoning = match (!brief)
-        .then(|| Readings::of(view, Some(&kept)))
+        .then(|| Readings::of(view, Some(&*kept)))
         .transpose()
     {
         Ok(reasoning) => reasoning,
@@ -386,7 +388,11 @@ pub(crate) fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
     }
     let total = match level {
         Some(_) => matching,
-        None => match given.views.count(view, views::Count::Records(node_type)) {
+        None => match given
+            .views
+            .kept_of(view)
+            .count(views::Count::Records(node_type))
+        {
             Ok(n) => to_usize(n),
             Err(e) => return Answer::Failure(e.to_string()),
         },

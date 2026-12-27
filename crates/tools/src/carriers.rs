@@ -6,7 +6,7 @@
 //! (`reconcile_artifacts`), the feeding back of test results (`reconcile_verification`), and the finding of files
 //! nobody registered (`coverage_report`). flo2-core runs none of them itself. The two that write mark each complete,
 //! recording run in the design's `meta` (`record_events` and `exhaustive` both true), an empty one included
-//! ([`graph::Batch::mark_ran`]), under their own tool's name: a look writes nothing of the design and a partial
+//! ([`crate::below::Below::mark_ran`]), under their own tool's name: a look writes nothing of the design and a partial
 //! sweep covers only what it was handed, so neither marks. The third
 //! is a read and leaves nothing: it is counted from build 6, where the push recipe that runs all three is placed.
 //!
@@ -16,6 +16,7 @@
 //! keys. Past [`CHANGES_BEFORE_OVERDUE`] a carrier is overdue. When neither is, no field is there and the reply is
 //! reflow2's. The shapes and every sentence are here, each once.
 
+use crate::below::Below;
 use graph::{GraphError, Reader};
 use schema::names;
 use serde_json::{Value, json};
@@ -48,13 +49,12 @@ const HOW: &str = "Each row is a tool that brings back what the build found: `re
 
 /// The field for `loop_status`, or none when neither carrier is overdue. Reads the view's marks, one stored item,
 /// and, for a carrier that never ran, how many change records the design holds.
-pub(crate) fn on_the_loop(view: &graph::View) -> Result<Option<Value>, GraphError> {
-    let runs = view.runs()?;
+pub(crate) fn on_the_loop<B: Below>(view: &B::View) -> Result<Option<Value>, GraphError> {
     let mut held: Option<u64> = None;
     let mut rows = Vec::new();
     let mut overdue_any = false;
     for tool in [FILES_RECONCILED, CHECKS_RECONCILED] {
-        let (changes, never_ran) = match runs.made_since(tool, names::record::CHANGE_EVENT) {
+        let (changes, never_ran) = match B::made_since(view, tool, names::record::CHANGE_EVENT)? {
             Some(made) => (made, false),
             None => {
                 let all = match held {

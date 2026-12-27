@@ -14,7 +14,7 @@ use checks::reports::what_next::{DEFAULT_LIMIT, what_next};
 use exchange::{ExportDocument, ImportOptions};
 use graph::{Reader as _, WriterFacts};
 use serde_json::{Map, Value, json};
-use tools::assemble::{key_spaces, put_together};
+use tools::{key_spaces, put_together};
 
 /// A limit no band reaches.
 const NO_LIMIT: usize = 1_000_000;

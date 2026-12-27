@@ -24,10 +24,11 @@ use graph::{Expect, Properties, Reader, Value as GraphValue, WriterFacts};
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::increment::{ARGUMENT, Held, Said, Wrote, after_a_write};
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, Session as Facts, find};
+use tools::served::{Files, Given, Handler, Session as Facts};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 /// The design's id.
 const DESIGN: &str = "0123456789abcdef";
@@ -242,7 +243,7 @@ impl<'a> Session<'a> {
         let said = Said::of(args.remove(ARGUMENT).as_ref());
         let identity = self.open.design().identity();
         let given = self.given(&identity, args, budget_chars);
-        let Handler::Writes(handler) = find(tool).unwrap().handler else {
+        let Handler::Writes(handler) = served_tool(tool).unwrap().handler else {
             panic!("`{tool}` does not write in a batch of the call path's");
         };
         let mut batch = self
@@ -289,7 +290,7 @@ impl<'a> Session<'a> {
         let budget_chars = args.remove("budget_chars").and_then(|v| v.as_u64());
         let identity = self.open.design().identity();
         let given = self.given(&identity, args, budget_chars);
-        let Handler::Reads(handler) = find(tool).unwrap().handler else {
+        let Handler::Reads(handler) = served_tool(tool).unwrap().handler else {
             panic!("`{tool}` reads");
         };
         match handler(&given, &self.open.design().view()) {

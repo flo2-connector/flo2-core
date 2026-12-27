@@ -15,14 +15,16 @@
 //! gives the whole hint (as every unit's hint here), so, naming `loop_status`, it is given once that tool is served
 //! (interface 10, rule 7).
 
-use graph::{Batch, GraphError, Properties, Reader as _, Value as GraphValue};
+use crate::below::Below;
+use graph::Writer;
+use graph::{GraphError, Properties, Reader as _, Value as GraphValue};
 use kinds::common::keep_prior::{preserve_prior, revision_of};
 use kinds::common::owners_word::{newly_settles, owner_can_settle};
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
 use crate::on_kinds::Named;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// The hint when the text already read as asked: nothing moved.
 pub(crate) const NOTHING_MOVED: &str = "loop: nothing moved — the text already read this way";
@@ -34,7 +36,7 @@ pub(crate) const MOVED_FOR_NO_OWNER: &str = "loop: one field moved — if the ch
                                       and this call was made for nobody who owns this design: a question for the \
                                       owner (ask_question), not your next call; loop_status says what else is owed";
 
-fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
+fn text<'a, B: Below>(given: &'a GivenOf<'_, B>, name: &str) -> Option<&'a str> {
     given.args.get(name).and_then(Value::as_str)
 }
 
@@ -81,7 +83,7 @@ fn edited(
 }
 
 /// The handler of `replace_text`.
-pub(crate) fn replace_text(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn replace_text<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let (Some(id), Some(field), Some(new)) = (
         text(given, "node_id"),
         text(given, "field"),

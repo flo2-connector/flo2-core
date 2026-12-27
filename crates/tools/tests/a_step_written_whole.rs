@@ -73,8 +73,7 @@ fn a_reply_reads_the_step_as_get_node_does_and_a_refused_one_writes_nothing() {
             let asked = whole(asked, parts);
             let (tool, args) = (asked["tool"].as_str().unwrap(), asked["args"].clone());
             if tool != TOOL {
-                let writes =
-                    tools::served::find(tool).is_some_and(|t| t.access() == Access::Writes);
+                let writes = tools::served_tool(tool).is_some_and(|t| t.access() == Access::Writes);
                 if writes && asked.get("meta").is_none() {
                     let _ = call(&open, tool, &args);
                 }

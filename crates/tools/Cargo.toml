@@ -35,3 +35,6 @@ workspace = true
 # about the increment is tested when the reading after the write fails (tests/increment_on_writes.rs). No new crate:
 # `graph` is a dependency above.
 graph = { path = "../graph", features = ["stand-in"] }
+# The stand-ins `views` and `search` ship, with that one, so that the tools run with nothing real below (tests/alone).
+search = { path = "../search", features = ["stand-in"] }
+views = { path = "../views", features = ["stand-in"] }

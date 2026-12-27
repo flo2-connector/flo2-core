@@ -16,13 +16,14 @@
 //!   that reaches it through a terminal command (detailed design 10, choice S3), and its note names `get_skill`
 //!   alone where reflow2's names `list_skills`, which is not kept.
 
+use crate::below::Below;
 use serde_json::{Value, json};
 
 use checks::reports::loop_status::{lens_line, reader_lens};
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, keep_ranked_rows_whole};
-use crate::served::{Files, Given};
+use crate::served::{Files, GivenOf};
 
 /// The names reflow2 0.105.0 served a kept skill under, where flo2-core serves it under another (choices S5, S6): a
 /// lesson whose `steps` name one was filed in reflow2 for that skill, and is given at it here.
@@ -72,7 +73,7 @@ fn steps_of(skill: &str) -> Vec<&str> {
 }
 
 /// The handler of `get_skill`.
-pub(crate) fn get_skill(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn get_skill<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let asked = given
         .args
         .get("name")
@@ -153,7 +154,7 @@ pub(crate) fn get_skill(given: &Given<'_>, view: &graph::View) -> Answer {
 }
 
 /// The handler of `get_instructions`. It needs nothing of the design.
-pub(crate) fn get_instructions(given: &Given<'_>, _view: &graph::View) -> Answer {
+pub(crate) fn get_instructions<B: Below>(given: &GivenOf<'_, B>, _view: &B::View) -> Answer {
     let section = given.args.get("section").and_then(Value::as_str);
     let budget = given
         .budget_chars

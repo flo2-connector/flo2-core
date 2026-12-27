@@ -9,11 +9,12 @@
 //! `with_approval_and_settled_question`): `carries_nobodys_name`, `name_still_reads_open`, `settled_question_prose`,
 //! each only when it speaks. `set_quality_target`'s is the record alone.
 
+use crate::below::Below;
 use serde_json::{Value, json};
 
 use super::{Named, decode, nulled, refused, scheduled_for};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use schema::names;
 
 use kinds::decision::{
@@ -22,7 +23,7 @@ use kinds::decision::{
 };
 
 /// `add_decision`.
-pub(crate) fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_decision<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     // `scheduled_for` is flo2-core's own: it is taken out before reflow2's arguments are read.
     let (sent, increment) = scheduled_for::taken(&given.args);
     let args: AddDecision = match decode("add_decision", &sent) {
@@ -72,7 +73,10 @@ pub(crate) fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
 }
 
 /// `set_decision_status`.
-pub(crate) fn set_decision_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_decision_status<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let (sent, increment) = scheduled_for::taken(&given.args);
     let args: SetDecisionStatus = match decode("set_decision_status", &sent) {
         Ok(args) => args,
@@ -105,7 +109,7 @@ pub(crate) fn set_decision_status(given: &Given<'_>, batch: &mut graph::Batch) -
 }
 
 /// `set_quality_target`.
-pub(crate) fn set_quality_target(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_quality_target<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: SetQualityTarget = match decode("set_quality_target", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

@@ -4,20 +4,21 @@
 //! there before (`revised`), what it now reads (`inference_reading`, the evaluator's, as `get_node` gives it) and what asks
 //! after it from now on (`loop`): reflow2's `tools/capture.rs`, `add_inference`.
 
+use crate::below::Below;
 use checks::reports::reasoning::{Readings, says_both_intent_and_delivery};
 use kinds::typed_links::step::{AddInference, write};
 use serde_json::{Value, json};
 
 use super::{decode, nulled, put_drawn, typed_links::link_refused};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// What asks after a step once it is written.
 const LOOP: &str = "the step is checked from now on: propagate_from a changed premise says whether it is BROKEN or \
                     WEAKENED, and detect_gaps reports a conclusion whose status claims more than its steps support";
 
 /// `add_inference`.
-pub(crate) fn add_inference(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_inference<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AddInference = match decode("add_inference", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

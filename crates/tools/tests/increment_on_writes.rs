@@ -24,10 +24,11 @@ use graph::{
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::increment::{ARGUMENT, Held, Said, Wrote, after_a_write};
 use tools::list::{Access, captured_entry};
-use tools::served::{Files, Given, Handler, Session as Facts, find, served};
+use tools::served::{Files, Given, Handler, Session as Facts};
+use tools::{assemble::Assembled, key_spaces, put_together};
+use tools::{served_tool, served_tools};
 
 /// The design's id the worked example shows.
 const DESIGN: &str = "0123456789abcdef";
@@ -116,7 +117,7 @@ impl<'a> Session<'a> {
             transport: Transport::Session,
             session: Facts::default(),
         };
-        let Handler::Writes(handler) = find(tool).unwrap().handler else {
+        let Handler::Writes(handler) = served_tool(tool).unwrap().handler else {
             panic!("`{tool}` does not write in a batch of the call path's");
         };
         let mut batch = self
@@ -1522,7 +1523,7 @@ fn no_other_tool_that_writes_holds_either_member_for_the_same_list_of_changes() 
         assert_eq!(of_the_change["touched"], touches);
         assert!(of_the_change.remove("change_touches").is_some());
         assert_eq!(of_the_change.remove("change_in_none").is_none(), touches);
-        for tool in served() {
+        for tool in served_tools() {
             let name = tool.entry.name.as_str();
             if tool.access() != Access::Writes || name == CHANGE {
                 continue;

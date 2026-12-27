@@ -20,7 +20,7 @@ use std::time::Duration;
 use exchange::{ExportDocument, ImportOptions};
 use graph::{Expect, Properties, Value as GraphValue, WriterFacts};
 use serde_json::{Value, json};
-use tools::assemble::{Assembled, key_spaces, put_together};
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/added.rs"]
 #[allow(dead_code)]

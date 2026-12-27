@@ -1,0 +1,622 @@
+//! What the tools make of what `graph`, `views`, `search`, `hub` and `reconcile` answer: what each is asked, the reply made of
+//! its answer, and its failure in its own words.
+
+use graph::stand_in::StandInReader;
+use graph::{GraphError, Link, ReadKind, Reader, Record, StopSignal, props};
+use reconcile::{DependsOn, EventToWrite, FilesCompared, PathsCompared, RunCompared, ToRecord};
+use search::Hit;
+use serde_json::{Value, json};
+use tools::answer::Answer;
+use tools::assemble::Assembled;
+use tools::list::Access;
+use tools::served::{Handler, Opened, named};
+use views::{Direction, Neighbour};
+
+use crate::stand_ins::{
+    StandsIn, Way, asked, call, call_by, data, fails, files_compare, finds, holding, made_since,
+    out_of_step, paths_compare, run_compares, tools_alone,
+};
+
+/// The record as the design stands.
+fn now(open: &Assembled<StandsIn>, record_type: &str, id: &str) -> Option<Record> {
+    let view = open.seen(StopSignal::default(), None);
+    view.record(record_type, id).unwrap()
+}
+
+/// A call whose failure below is the failure of the call, in its words.
+fn fails_with(open: &Assembled<StandsIn>, tool: &str, args: Value, words: &str) {
+    match call(open, tool, args) {
+        Answer::Failure(said) | Answer::BadArguments(said) | Answer::Refusal(said) => {
+            assert!(said.contains(words), "{tool}: {said}");
+        }
+        other => panic!("{tool} did not fail: {other:?}"),
+    }
+}
+
+/// The list over the stand-ins is the one served: 76 tools in the order of the entries, each reading or writing as its entry
+/// says; and one that is not served is not found.
+#[test]
+fn the_tools_alone_are_the_ones_served() {
+    let tools = tools_alone();
+    let entries = tools::list::captured();
+    assert_eq!(tools.len(), 76);
+    for (tool, entry) in tools.iter().zip(entries) {
+        assert_eq!(tool.entry.name, entry.name);
+        let writes = matches!(
+            tool.handler,
+            Handler::Writes(_) | Handler::WritesAcross(_) | Handler::Imports(_)
+        );
+        assert_eq!(writes, tool.access() == Access::Writes, "{}", entry.name);
+        assert_eq!(named(&tools, &entry.name).unwrap().entry.name, entry.name);
+    }
+    assert!(named(&tools, "set_epoch_status").is_none());
+}
+
+/// `design_identity` answers the name, and gives the design another when the call says one.
+#[test]
+fn a_design_is_named_when_the_call_names_it() {
+    let open = holding(StandInReader::new());
+    let reply = data(call(&open, "design_identity", json!({})));
+    assert_eq!(
+        reply,
+        json!({"graph_id": "0123456789abcdef", "label": "alone"})
+    );
+    assert_eq!(asked(), ["batch", "commit"]);
+    let reply = data(call(
+        &open,
+        "design_identity",
+        json!({"label": "another name"}),
+    ));
+    assert_eq!(reply["label"], "another name");
+    assert_eq!(asked(), ["batch", "set_name another name", "commit"]);
+}
+
+fn two_joined() -> StandInReader {
+    StandInReader::new()
+        .with_record(
+            "Requirement",
+            "req:a",
+            props! {"name" => "A", "statement" => "It stands."},
+        )
+        .with_record("Capability", "cap:b", props! {"name" => "B"})
+        .with_link(
+            "SATISFIES",
+            "cap:b",
+            "req:a",
+            props! {"coverage" => "whole"},
+        )
+}
+
+/// `get_node` lists the links `views` gives, each from the side of the record read.
+#[test]
+fn a_records_links_are_the_neighbours_that_are_given() {
+    let open = holding(two_joined());
+    for (id, direction, other) in [("req:a", "in", "cap:b"), ("cap:b", "out", "req:a")] {
+        let reply = data(call(
+            &open,
+            "get_node",
+            json!({"id": id, "include_edges": true}),
+        ));
+        let links = reply["edges"]["items"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{reply}"));
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0]["direction"], direction);
+        assert_eq!(links[0]["other"]["node_id"], other, "{reply}");
+        assert_eq!(asked(), [format!("neighbours {id}")]);
+    }
+    fails("neighbours", "the disk is gone");
+    fails_with(
+        &open,
+        "get_node",
+        json!({"id": "req:a", "include_edges": true}),
+        "the disk is gone",
+    );
+}
+
+/// `search_design` asks for the words, the type and as many as the call says, ten when it says none; a hit is shaped from its
+/// record and its linked records.
+#[test]
+fn a_search_is_asked_as_the_call_says_and_each_hit_is_shaped() {
+    let open = holding(two_joined());
+    let record = |id: &str, properties| Record {
+        record_type: "Requirement".into(),
+        id: id.into(),
+        properties,
+    };
+    let hit = |record: Record, linked| Hit {
+        id: record.id.clone(),
+        record_type: record.record_type.clone(),
+        score: 1.5,
+        record,
+        linked,
+    };
+    let link = Link {
+        link_type: "SATISFIES".into(),
+        from: "cap:b".into(),
+        to: "req:a".into(),
+        properties: props! {},
+    };
+    let linked = vec![Neighbour {
+        link,
+        direction: Direction::In,
+    }];
+    finds(vec![
+        hit(
+            record("req:a", props! {"name" => "A", "status" => "accepted"}),
+            linked,
+        ),
+        hit(
+            record("req:nameless", props! {"statement" => "It  has no\nname."}),
+            vec![],
+        ),
+    ]);
+    let reply = data(call(&open, "search_design", json!({"query": "stands"})));
+    assert_eq!(asked(), ["search \"stands\" None 10"]);
+    assert_eq!(reply["searched"], 7);
+    assert_eq!(reply["stale"], json!(["req:gone"]));
+    assert_eq!(reply["hits"][0]["name"], "A");
+    assert_eq!(reply["hits"][0]["status"], "accepted");
+    assert_eq!(
+        reply["hits"][0]["linked"],
+        json!([{"node_id": "cap:b", "relation": "SATISFIES", "direction": "in"}])
+    );
+    assert!(reply["hits"][0].get("excerpt").is_none());
+    assert_eq!(reply["hits"][1]["excerpt"], "It has no name.");
+
+    let args = json!({"query": "stands", "node_type": "Capability", "limit": 3});
+    let _ = data(call(&open, "search_design", args));
+    assert_eq!(asked(), ["search \"stands\" Some(\"Capability\") 3"]);
+    fails("search", "it is being built");
+    fails_with(
+        &open,
+        "search_design",
+        json!({"query": "stands"}),
+        "it is being built",
+    );
+}
+
+fn a_pin() -> StandInReader {
+    let pin = props! {
+        "name" => "Another", "resource_type" => "design-dependency", "dependency_graph_id" => "fedcba9876543210",
+        "member_relation" => "uses", "relation_interfaces" => "ifc:not-here",
+    };
+    StandInReader::new().with_record("Resource", "dep:another", pin)
+}
+
+/// The tools of `hub` hand it the design's own pins, its identity and the other designs, and their replies are its answers.
+#[test]
+fn what_crosses_between_designs_is_asked_of_hub_with_what_this_one_keeps() {
+    let open = holding(a_pin());
+    let declared = json!({"id": "dep:b", "name": "B", "source": "s", "version": "1"});
+    let reply = data(call(&open, "external_dependency", declared.clone()));
+    assert_eq!(
+        asked(),
+        [
+            "batch",
+            "external_dependency dep:b beside 1 there=true",
+            "commit"
+        ]
+    );
+    assert_eq!(reply["node_id"], "dep:b");
+    assert_eq!(reply["address_baseline"]["note"], "an address");
+    assert_eq!(reply["export_baseline"]["note"], "an export");
+    assert!(reply.get("revision").is_none());
+
+    let reply = data(call(&open, "upstream_status", json!({})));
+    assert_eq!(
+        asked(),
+        ["upstream_status pins=1 missing=1 references=0 received=0 sent=0 there=true begun=true"]
+    );
+    assert_eq!(reply["note"], "as it was said");
+    assert_eq!(reply["designs_declared"], 3);
+
+    let received = json!({
+        "id": "req:c", "name": "C", "statement": "S", "from_design": "fedcba9876543210",
+        "from_node_id": "req:theirs", "kind": "moved",
+    });
+    let reply = data(call(&open, "receive_from_design", received.clone()));
+    assert_eq!(
+        asked(),
+        ["batch", "receive_from_design 0123456789abcdef", "commit"]
+    );
+    assert_eq!(reply["requirement_id"], "req:c");
+    let sent = json!({
+        "node_id": "req:c", "to_design": "fedcba9876543210", "to_node_id": "req:theirs", "kind": "moved",
+    });
+    let reply = data(call(&open, "send_to_design", sent.clone()));
+    assert_eq!(
+        asked(),
+        ["batch", "send_to_design 0123456789abcdef", "commit"]
+    );
+    assert_eq!(reply["reference"], "ref:there");
+
+    for (tool, args) in [
+        ("external_dependency", declared),
+        ("receive_from_design", received),
+        ("send_to_design", sent),
+        ("upstream_status", json!({})),
+    ] {
+        fails(tool, "it may not");
+        fails_with(&open, tool, args, "it may not");
+        assert!(
+            !asked().contains(&"commit".to_string()),
+            "{tool} left nothing written"
+        );
+    }
+}
+
+fn a_file_and_a_check() -> StandInReader {
+    StandInReader::new()
+        .with_record("Artifact", "art:a", props! {"name" => "a.rs"})
+        .with_record(
+            "Verification",
+            "ver:a",
+            props! {"name" => "It passes", "status" => "passing"},
+        )
+        .with_record("DriftEvent", "drift:old", props! {"name" => "It failed"})
+}
+
+fn event(id: &str, about: DependsOn) -> ToRecord {
+    ToRecord::Event(EventToWrite {
+        id: id.into(),
+        name: "It moved".into(),
+        summary: "It is not as recorded.".into(),
+        drift_type: "checksum_change",
+        severity: "medium",
+        detected_at: Some("2026-12-27T00:00:00Z".into()),
+        depends_on: Some(about),
+    })
+}
+
+fn no_files(to_record: Vec<ToRecord>) -> FilesCompared {
+    FilesCompared {
+        findings: vec![],
+        unchanged: 4,
+        confirmed: vec![],
+        unconfirmed_undated: vec![],
+        unobserved: vec![],
+        propagation_seeds: vec![],
+        recorded_events: vec![],
+        to_record,
+    }
+}
+
+/// `reconcile_artifacts` hands on what was seen, with what the kinds say of it; writes what is to be recorded; and marks the
+/// run when it is complete and recording, and never otherwise.
+#[test]
+fn files_are_compared_as_seen_and_what_is_to_be_recorded_is_written() {
+    let open = holding(a_file_and_a_check());
+    files_compare(no_files(vec![
+        event("drift:new", DependsOn::File("art:a".into())),
+        ToRecord::FileConfirmed {
+            artifact_id: "art:a".into(),
+            at: "2026-12-27T00:00:00Z".into(),
+        },
+    ]));
+    let seen = json!([{"artifact_id": "art:a", "present": true, "checksum": "ab"}]);
+    let args = json!({
+        "observed": seen, "record_events": true, "exhaustive": true, "detected_at": "2026-12-27T00:00:00Z",
+    });
+    let reply = data(call(&open, "reconcile_artifacts", args));
+    assert_eq!(reply["unchanged"], 4);
+    assert_eq!(reply["measurement"]["basis"], "asserted");
+    let asks = asked();
+    assert_eq!(asks.len(), 4, "{asks:?}");
+    for says in [
+        "artifact_id: \"art:a\"",
+        "record: true, complete: true, at: Some(",
+        "Artifact withdrawn=[false]",
+        "one_form=sha256:ABCD agree=true false",
+    ] {
+        assert!(asks[1].contains(says), "{says} in {asks:?}");
+    }
+    assert_eq!(asks[2..], ["mark_ran reconcile_artifacts", "commit"]);
+    assert!(now(&open, "DriftEvent", "drift:new").is_some());
+    let file = now(&open, "Artifact", "art:a").unwrap();
+    assert!(file.properties.contains_key("last_confirmed_at"));
+
+    files_compare(no_files(vec![]));
+    for (record, complete) in [(false, false), (true, false), (false, true)] {
+        let args = json!({"observed": seen, "record_events": record, "exhaustive": complete});
+        let _ = data(call(&open, "reconcile_artifacts", args));
+        assert_eq!(
+            asked().len(),
+            3,
+            "a look or a part of a sweep is not marked"
+        );
+    }
+    let nothing = call(&open, "reconcile_artifacts", json!({"observed": []}));
+    assert!(matches!(nothing, Answer::Refusal(_)), "{nothing:?}");
+    assert_eq!(asked(), ["batch", "discard"]);
+    fails("compare_files", "it was stopped");
+    fails_with(
+        &open,
+        "reconcile_artifacts",
+        json!({"observed": seen}),
+        "it was stopped",
+    );
+}
+
+/// `reconcile_verification` does the same of a run, a run of nothing included.
+#[test]
+fn a_run_is_compared_as_reported_and_what_is_to_be_recorded_is_written() {
+    let open = holding(a_file_and_a_check());
+    let compared = |to_record| RunCompared {
+        findings: vec![],
+        agreements: 5,
+        unknown_ids: vec!["ver:other".into()],
+        rejected: vec![],
+        unobserved: vec![],
+        resolved_events: vec![],
+        recorded_events: vec![],
+        propagation_seeds: vec![],
+        stamped: vec![],
+        unmapped_locations: None,
+        to_record,
+    };
+    run_compares(compared(vec![
+        ToRecord::CheckCompared {
+            verification_id: "ver:a".into(),
+            outcome: "failed".into(),
+            at: None,
+        },
+        ToRecord::EventResolved {
+            id: "drift:old".into(),
+        },
+        event("drift:new", DependsOn::Check("ver:a".into())),
+    ]));
+    let args = json!({
+        "observed": [{"verification_id": "ver:a", "outcome": "failed"}],
+        "observed_by_file": [{"location": "tests/a.rs", "outcome": "passed"}],
+        "record_events": true, "exhaustive": true,
+    });
+    let reply = data(call(&open, "reconcile_verification", args));
+    assert_eq!(reply["agreements"], 5);
+    assert_eq!(reply["unknown_ids"], json!(["ver:other"]));
+    let asks = asked();
+    for says in [
+        "\"ver:a\"",
+        "\"tests/a.rs\"",
+        "record: true, complete: true, at: None",
+        "Verification",
+    ] {
+        assert!(asks[1].contains(says), "{says} in {asks:?}");
+    }
+    assert_eq!(asks[2..], ["mark_ran reconcile_verification", "commit"]);
+    let check = now(&open, "Verification", "ver:a").unwrap();
+    assert_eq!(
+        check.properties["last_reconciled_outcome"].as_str(),
+        Some("failed")
+    );
+    let old = now(&open, "DriftEvent", "drift:old").unwrap();
+    assert_eq!(old.properties["resolved"].as_bool(), Some(true));
+    assert!(now(&open, "DriftEvent", "drift:new").is_some());
+
+    run_compares(compared(vec![]));
+    let _ = data(call(&open, "reconcile_verification", json!({})));
+    assert_eq!(
+        asked().len(),
+        3,
+        "a run of nothing is compared, and not marked"
+    );
+    fails("compare_run", "the disk is gone");
+    fails_with(
+        &open,
+        "reconcile_verification",
+        json!({}),
+        "the disk is gone",
+    );
+}
+
+/// `coverage_report` hands on the sweep and answers what it comes to, and writes nothing.
+#[test]
+fn a_sweep_is_compared_as_it_was_taken() {
+    let open = holding(a_file_and_a_check());
+    paths_compare(PathsCompared {
+        observed: 3,
+        claimed: 1,
+        unclaimed: 2,
+        claimed_mass: 10,
+        unclaimed_mass: 20,
+        unclaimed_regions: vec![],
+        excluded: vec![],
+        unobserved_locations: vec![],
+        swept_at: Some("2026-12-27".into()),
+        pending_expansion: vec![],
+        opaque_claims: vec![],
+    });
+    let args = json!({
+        "observed": [{"path": "src/a.rs", "mass": 10}, {"path": "src/b.rs"}],
+        "exclusions": ["target"], "swept_at": "2026-12-27",
+    });
+    let reply = data(call(&open, "coverage_report", args));
+    assert_eq!(
+        (&reply["observed"], &reply["unclaimed"]),
+        (&json!(3), &json!(2))
+    );
+    let asks = asked();
+    assert_eq!(asks.len(), 1);
+    for says in [
+        "\"src/a.rs\", mass: 10",
+        "\"src/b.rs\", mass: 0",
+        "[\"target\"]",
+        "Some(\"2026-12-27\")",
+        "Artifact",
+    ] {
+        assert!(asks[0].contains(says), "{says} in {asks:?}");
+    }
+    fails("compare_paths", "the disk is gone");
+    fails_with(
+        &open,
+        "coverage_report",
+        json!({"observed": []}),
+        "the disk is gone",
+    );
+}
+
+/// `loop_status` asks when each comparison last ran: overdue at more than ten change records since, or of every one the
+/// design holds when it never ran.
+#[test]
+fn a_comparison_is_overdue_by_the_changes_made_since_it_ran() {
+    let mut holds = StandInReader::new();
+    for n in 0..11 {
+        holds = holds.with_record(
+            "ChangeEvent",
+            &format!("chg:{n}"),
+            props! {"name" => "A change"},
+        );
+    }
+    let open = holding(holds);
+    let overdue = |open: &Assembled<StandsIn>| {
+        let reply = data(call(open, "loop_status", json!({})));
+        let rows = reply["carriers_overdue"]["carriers"].clone();
+        rows.as_array().map(|rows| {
+            let row = |r: &Value| (r["changes_since"].as_u64().unwrap(), r["overdue"] == true);
+            rows.iter().map(row).collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(overdue(&open), Some(vec![(11, true), (11, true)]));
+    let asks = asked();
+    let of_the_runs = |tool: &str| format!("made_since {tool} ChangeEvent");
+    assert_eq!(
+        asks,
+        [
+            of_the_runs("reconcile_artifacts"),
+            of_the_runs("reconcile_verification")
+        ]
+    );
+    made_since("reconcile_artifacts", 0);
+    assert_eq!(overdue(&open), Some(vec![(0, false), (11, true)]));
+    made_since("reconcile_verification", 10);
+    assert_eq!(overdue(&open), None);
+    made_since("reconcile_verification", 11);
+    assert_eq!(overdue(&open), Some(vec![(0, false), (11, true)]));
+    fails("made_since", "the disk is gone");
+    fails_with(&open, "loop_status", json!({}), "the disk is gone");
+}
+
+/// `create_edges` asks of every item, before it writes any, whether it would put a property's copy out of step: one that would
+/// refuses the call and names each such item, and an ask that fails is the answer.
+#[test]
+fn links_that_would_put_a_copy_out_of_step_refuse_the_call_before_any_is_written() {
+    let holds = two_joined().with_record("Capability", "cap:c", props! {"name" => "C"});
+    let open = holding(holds);
+    let args = json!({"edges": [
+        {"edge_type": "SATISFIES", "from_id": "cap:c", "to_id": "req:a", "props": {"coverage": "part"}},
+        {"edge_type": "SATISFIES", "from_id": "cap:b", "to_id": "req:a", "props": {"coverage": "part"}},
+    ]});
+    out_of_step("cap:b", "it is said otherwise");
+    match call(&open, "create_edges", args.clone()) {
+        Answer::BadArguments(said) => {
+            assert!(said.contains("1 edge(s) would"), "{said}");
+            assert!(
+                said.contains("edges[1]: ") && said.contains("it is said otherwise"),
+                "{said}"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    let asks = asked();
+    assert_eq!(
+        asks[1..3],
+        [
+            "paired_link_refusal SATISFIES cap:c req:a",
+            "paired_link_refusal SATISFIES cap:b req:a"
+        ]
+    );
+    assert_eq!(asks.last().unwrap(), "discard");
+    let view = open.seen(StopSignal::default(), None);
+    assert!(view.link("SATISFIES", "cap:c", "req:a").unwrap().is_none());
+    fails("paired_link_refusal", "the disk is gone");
+    fails_with(&open, "create_edges", args, "the disk is gone");
+}
+
+/// What a batch turned refuted is read from the commit it writes over and what it changed so far; a reading that fails is the
+/// answer, and an answer with no data is left as it is.
+#[test]
+fn what_a_write_turned_refuted_is_read_from_the_batch_and_what_it_changed() {
+    let open = holding(two_joined());
+    let write = || {
+        let (wait, facts) = (
+            std::time::Duration::from_secs(1),
+            graph::WriterFacts::nobody("a test"),
+        );
+        open.write(wait, facts, StopSignal::default(), None)
+            .unwrap()
+    };
+    let said = |answer| tools::now_refuted::said::<StandsIn>(&write(), answer);
+    let reply = Answer::data(json!({"node_id": "req:a"}));
+    assert_eq!(said(reply.clone()), reply);
+    assert_eq!(asked(), ["batch", "changes_so_far"]);
+    let refused = Answer::Refusal("no".into());
+    assert_eq!(said(refused.clone()), refused);
+    assert_eq!(asked(), ["batch"], "nothing is read for a refusal");
+    fails("changes_so_far", "the disk is gone");
+    assert!(matches!(said(reply), Answer::Failure(words) if words.contains("the disk is gone")));
+}
+
+/// A tool that reads a stream of the design answers a call that was stopped with a failure, not with a part of it. The ones that
+/// run checks name each check that did not run instead (`tests/a_stopped_check_and_a_commit_during_a_report.rs`).
+#[test]
+fn a_call_that_is_stopped_is_answered_as_a_failure() {
+    let open = holding(two_joined());
+    let stopped = Way::default();
+    stopped.stop.raise();
+    let words = GraphError::Stopped.to_string();
+    for (tool, args) in [
+        ("scan_nodes", json!({"node_type": "Requirement"})),
+        ("graph_report", json!({})),
+        ("closure_report", json!({})),
+        ("open_questions", json!({})),
+        ("upstream_status", json!({})),
+    ] {
+        match call_by(&open, tool, args, &stopped) {
+            Answer::Failure(said) => assert!(said.contains(&words), "{tool}: {said}"),
+            other => panic!("{tool}: {other:?}"),
+        }
+    }
+}
+
+/// Each kind of read `propagate_from` makes, made to fail, is the failure of the call in its words: no part of a walk is
+/// answered as the whole of it.
+#[test]
+fn a_read_that_fails_under_the_walk_is_its_answer() {
+    let holds = || {
+        two_joined()
+            .with_record(
+                "DesignEpoch",
+                "epoch:next",
+                props! {"name" => "Next", "status" => "planned"},
+            )
+            .with_link("SCHEDULED_FOR", "cap:b", "epoch:next", props! {})
+    };
+    let args = || json!({"seed_ids": ["req:a"]});
+    let open = holding(holds());
+    let reply = data(call(&open, "propagate_from", args()));
+    assert!(reply.to_string().contains("cap:b"), "{reply}");
+    let counted = open.design().design.counter();
+    let mut failed = 0;
+    for kind in [
+        ReadKind::Record,
+        ReadKind::RecordById,
+        ReadKind::RecordsOfType,
+        ReadKind::CountRecords,
+        ReadKind::LinksOut,
+        ReadKind::LinksIn,
+        ReadKind::Link,
+        ReadKind::LinksOfType,
+        ReadKind::RecordsByProperty,
+        ReadKind::Stamps,
+        ReadKind::Reading,
+    ] {
+        if counted.get(kind) == 0 {
+            continue;
+        }
+        let open = holding(holds());
+        open.design().design.fail(kind, None, "the disk is gone");
+        fails_with(&open, "propagate_from", args(), "the disk is gone");
+        failed += 1;
+    }
+    assert!(failed >= 3, "{failed} kinds of read");
+}

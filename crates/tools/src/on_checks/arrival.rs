@@ -7,8 +7,10 @@
 //! covered in part, or rest on a check that says what it did not show (interface 10, section 11;
 //! `crate::delivery_standing`).
 
+use crate::below::Below;
 use schema::names;
 use serde_json::Value;
+use views::Results;
 
 use checks::reports::arrival::arrival_delta as delta_of;
 use kinds::common::fields::not_found;
@@ -16,11 +18,11 @@ use kinds::common::resolve::first_type_holding;
 
 use crate::answer::Answer;
 use crate::delivery_standing::{FIELD, of_a_schedule};
-use crate::served::Given;
+use crate::served::GivenOf;
 use crate::unanswered::put_on;
 
 /// `arrival_delta`: what was planned for a moment against what was delivered.
-pub(crate) fn arrival_delta(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn arrival_delta<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let named = ["target_id", "id", "node_id"]
         .iter()
         .find_map(|k| given.args.get(*k).and_then(Value::as_str));
@@ -41,13 +43,13 @@ pub(crate) fn arrival_delta(given: &Given<'_>, view: &graph::View) -> Answer {
              at a moment, so ask this of a DesignEpoch or a Release."
         ));
     }
-    let kept = given.views.of(view);
-    match delta_of(view, &kept, &target_type, target_id) {
+    let kept = given.views.kept_of(view);
+    match delta_of(view, &*kept, &target_type, target_id) {
         Ok(d) => {
             // What is not said of how much of it is delivered (interface 10, section 11): flo2-core's own field,
             // absent when there is nothing to say.
             let ids = d.items.iter().chain(&d.added_after_baseline);
-            let standing = match of_a_schedule(view, &kept, ids.map(|i| i.item_id.as_str())) {
+            let standing = match of_a_schedule(view, &*kept, ids.map(|i| i.item_id.as_str())) {
                 Ok(field) => field,
                 Err(e) => return Answer::Failure(e.to_string()),
             };

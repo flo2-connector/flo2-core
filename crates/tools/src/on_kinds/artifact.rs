@@ -2,13 +2,15 @@
 //! design 6 and 11), answering as reflow2 0.105.0's `crates/reflow2-mcp/src/tools/built.rs` does: a record, with
 //! `unset` and `inputs` when there are any; the link made, with what was measured; the bulk report; the link drawn.
 
+use crate::below::Below;
 use graph::GraphError;
+use graph::Reader;
 use schema::names;
 use serde_json::{Map, Value, json};
 
 use super::{decode, nulled, refused};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use kinds::Refused;
 use kinds::artifact::checksums::{Checksums, SetChecksums, set_artifact_checksums as accept};
 use kinds::artifact::register::{
@@ -18,7 +20,7 @@ use kinds::artifact::register::{
 use kinds::common::bulk::rejected_words;
 use kinds::common::resolve::{Unresolved, resolve};
 
-fn resolved(batch: &graph::Batch, given: Option<&str>, id: &str) -> Result<String, Answer> {
+fn resolved(batch: &dyn Reader, given: Option<&str>, id: &str) -> Result<String, Answer> {
     resolve(batch, given, id, "target_type").map_err(|u| match u {
         Unresolved::Refusal(words) => Answer::BadArguments(words),
         Unresolved::Failure(words) => Answer::Failure(words),
@@ -26,7 +28,7 @@ fn resolved(batch: &graph::Batch, given: Option<&str>, id: &str) -> Result<Strin
 }
 
 /// `add_artifact`.
-pub(crate) fn add_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_artifact<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AddArtifact = match decode("add_artifact", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -47,7 +49,7 @@ pub(crate) fn add_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
 }
 
 /// `link_artifact`.
-pub(crate) fn link_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn link_artifact<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: LinkArtifact = match decode("link_artifact", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -77,7 +79,10 @@ pub(crate) fn link_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answ
 }
 
 /// `set_artifact_checksums`.
-pub(crate) fn set_artifact_checksums(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_artifact_checksums<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let args: SetChecksums = match decode("set_artifact_checksums", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -95,7 +100,10 @@ pub(crate) fn set_artifact_checksums(given: &Given<'_>, batch: &mut graph::Batch
 
 /// `set_artifact_checksums`' reply, as `add_change_event` with checksums gives it too: the report, or the refusal
 /// of a batch with a failure in it.
-pub(crate) fn checksums_reply(given: &Given<'_>, outcome: Checksums) -> Result<Value, String> {
+pub(crate) fn checksums_reply<B: Below>(
+    given: &GivenOf<'_, B>,
+    outcome: Checksums,
+) -> Result<Value, String> {
     let measurements = |ids: &[String]| -> Vec<Value> {
         ids.iter()
             .map(|id| json!({"artifact_id": id, "measurement": {"basis": "asserted"}}))
@@ -137,7 +145,7 @@ pub(crate) fn checksums_reply(given: &Given<'_>, outcome: Checksums) -> Result<V
 }
 
 /// `realizes`.
-pub(crate) fn realizes(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn realizes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: Realizes = match decode("realizes", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

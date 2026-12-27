@@ -5,12 +5,15 @@ use std::sync::Arc;
 
 use checks::ChecksError;
 use checks::far::{FarReading, Reference};
-use graph::{Beside, GraphError, Reader, StopSignal, View};
+use graph::{Beside, GraphError, Reader, StopSignal};
 use hub::far::AnswersForOthers;
 use kinds::common::design_reference::kept_references;
 use kinds::typed_links::reference_target;
+use views::Results as _;
 
 use crate::assemble::Assembled;
+use crate::below::Below;
+use crate::served::Opened as _;
 
 /// Every reference to another design's record the design keeps, as `kinds` reads them.
 pub(super) fn every_reference(view: &dyn Reader) -> Result<Vec<Reference>, GraphError> {
@@ -19,30 +22,30 @@ pub(super) fn every_reference(view: &dyn Reader) -> Result<Vec<Reference>, Graph
     Ok(read.collect())
 }
 
-impl AnswersForOthers for Assembled {
-    type View = View;
+impl<B: Below> AnswersForOthers for Assembled<B> {
+    type View = B::View;
 
-    fn view(&self, stop: StopSignal, beside: Option<Beside>) -> View {
-        let view = self.design().view().with_stop(stop);
-        match beside {
-            Some(beside) => view.with_beside(beside),
-            None => view,
-        }
+    fn view(&self, stop: StopSignal, beside: Option<Beside>) -> B::View {
+        self.seen(stop, beside)
     }
 
-    fn references(&self, view: &View) -> Result<Arc<Vec<Reference>>, ChecksError> {
-        checks::far::references(view, &self.views().of(view), every_reference)
+    fn references(&self, view: &Self::View) -> Result<Arc<Vec<Reference>>, ChecksError> {
+        checks::far::references(view, &*self.views().kept_of(view), every_reference)
     }
 
-    fn stands_for(&self, view: &View, id: &str) -> Result<Option<(String, String)>, GraphError> {
+    fn stands_for(
+        &self,
+        view: &Self::View,
+        id: &str,
+    ) -> Result<Option<(String, String)>, GraphError> {
         reference_target(view, id)
     }
 
     fn read_for_another(
         &self,
-        view: &View,
+        view: &Self::View,
         records: &[String],
     ) -> Result<Vec<FarReading>, ChecksError> {
-        checks::far::read_for_another(view, &self.views().of(view), &self.id(), records)
+        checks::far::read_for_another(view, &*self.views().kept_of(view), &self.id(), records)
     }
 }

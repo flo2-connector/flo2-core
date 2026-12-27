@@ -24,15 +24,17 @@
 //! - A link that is not there is `deleted: false` before any rule is asked, as `graph` deletes (interface 3); reflow2
 //!   asks its plan and signature checks first, so it can refuse to delete a link it does not hold.
 
-use graph::{Batch, GraphError, Properties, Reader as _};
+use crate::below::Below;
+use graph::Writer;
+use graph::{GraphError, Properties, Reader};
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
 use crate::on_links::resolve;
-use crate::served::Given;
+use crate::served::GivenOf;
 
-fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
+fn text<'a, B: Below>(given: &'a GivenOf<'_, B>, name: &str) -> Option<&'a str> {
     given.args.get(name).and_then(Value::as_str)
 }
 
@@ -64,7 +66,7 @@ impl Item {
     }
 }
 
-fn items(given: &Given<'_>) -> Result<Vec<Item>, String> {
+fn items<B: Below>(given: &GivenOf<'_, B>) -> Result<Vec<Item>, String> {
     let Some(Value::Array(edges)) = given.args.get("edges") else {
         // The argument check refuses a call without them before the handler runs.
         return Err("`create_edges` needs `edges`.".into());
@@ -96,10 +98,10 @@ fn items(given: &Given<'_>) -> Result<Vec<Item>, String> {
 
 /// Every item that would put a property's copy out of step, read against the design as the call found it, each
 /// named (reflow2's pre-check in `create_edges`, over `twin_edge_refusal`).
-fn out_of_step(batch: &Batch, items: &[Item]) -> Result<Option<String>, Answer> {
+fn out_of_step<B: Below>(batch: &B::Batch, items: &[Item]) -> Result<Option<String>, Answer> {
     let mut refusals = Vec::new();
     for (i, item) in items.iter().enumerate() {
-        match batch.paired_link_refusal(&item.edge_type, &item.from_id, &item.to_id) {
+        match B::paired_link_refusal(batch, &item.edge_type, &item.from_id, &item.to_id) {
             Ok(Some(why)) => refusals.push(format!("edges[{i}]: {why}")),
             Ok(None) => {}
             Err(e) if below(&e) => return Err(Answer::Failure(e.to_string())),
@@ -119,7 +121,11 @@ fn out_of_step(batch: &Batch, items: &[Item]) -> Result<Option<String>, Answer> 
 
 /// A link as a reply gives it (reflow2's `EdgeDto`), with `who_acted` beside reflow2's fields on an author link that
 /// names no agent for one of its roles (interface 10, section 11).
-fn shaped(given: &Given<'_>, reader: &Batch, link: graph::Link) -> Result<Value, GraphError> {
+fn shaped<B: Below>(
+    given: &GivenOf<'_, B>,
+    reader: &dyn Reader,
+    link: graph::Link,
+) -> Result<Value, GraphError> {
     let mut out = serde_json::Map::new();
     out.insert("edge_type".into(), json!(link.link_type));
     out.insert("from_id".into(), json!(link.from));
@@ -131,7 +137,7 @@ fn shaped(given: &Given<'_>, reader: &Batch, link: graph::Link) -> Result<Value,
 }
 
 /// The handler of `create_edges`.
-pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn create_edges<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let items = match items(given) {
         Ok(items) => items,
         Err(words) => return Answer::BadArguments(words),
@@ -156,7 +162,7 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
         };
         ends.push((from_type, to_type));
     }
-    match out_of_step(batch, &items) {
+    match out_of_step::<B>(batch, &items) {
         Ok(None) => {}
         Ok(Some(words)) => return Answer::BadArguments(words),
         Err(answer) => return answer,
@@ -224,7 +230,7 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
 }
 
 /// The handler of `delete_edge`.
-pub(crate) fn delete_edge(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn delete_edge<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let (Some(edge_type), Some(from_id), Some(to_id)) = (
         text(given, "edge_type"),
         text(given, "from_id"),

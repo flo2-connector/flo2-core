@@ -132,7 +132,10 @@ mod tests {
     fn every_tool_the_sentence_names_is_served() {
         for tool in ["draw_edges", "add_requirement"] {
             assert!(LINE.contains(tool), "{tool}");
-            assert!(crate::served::find(tool).is_some(), "{tool} is not served");
+            assert!(
+                crate::list::captured_entry(tool).is_some(),
+                "{tool} is not served"
+            );
         }
         assert!(LINE.contains("`satisfies` item of draw_edges"));
         let takes = crate::link_tools::schema_of("satisfies").expect("draw_edges runs `satisfies`");

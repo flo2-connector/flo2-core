@@ -12,8 +12,10 @@
 //! two times and something stands unanswered: how many items, behind how many sources, the file cannot say stand
 //! unanswered (interface 10, section 11; `crate::unanswered`).
 
+use crate::below::{Below, ToImport};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use views::Results;
 
 use exchange::{
     EarlierContent, ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen,
@@ -24,7 +26,7 @@ use kinds::common::owners_word;
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
-use crate::served::{Files, Given};
+use crate::served::{Files, GivenOf};
 use crate::unanswered;
 
 /// `kinds`' table of which stored values settle intent, as `exchange` is handed it for each import: one copy, in
@@ -63,11 +65,11 @@ pub fn keeping_earlier()
 /// How long an import waits for the design before it answers "busy" (`callpath`'s choice P1).
 const IMPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 
-fn flag(given: &Given<'_>, name: &str) -> bool {
+fn flag<B: Below>(given: &GivenOf<'_, B>, name: &str) -> bool {
     matches!(given.args.get(name), Some(Value::Bool(true)))
 }
 
-fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
+fn text<'a, B: Below>(given: &'a GivenOf<'_, B>, name: &str) -> Option<&'a str> {
     given.args.get(name).and_then(Value::as_str)
 }
 
@@ -99,7 +101,7 @@ fn is_item_layout(path: &str, at: &Path) -> bool {
 /// Where a path a tool is sent names on disk: read against the session's working folder when the holder serves the
 /// call, and against this program's own otherwise, so it names what it names to the program the caller started
 /// (interface 9, section 2). Every sentence names the path as it was sent, as reflow2's do.
-pub(crate) fn on_disk(given: &Given<'_>, path: &str) -> PathBuf {
+pub(crate) fn on_disk<B: Below>(given: &GivenOf<'_, B>, path: &str) -> PathBuf {
     match &given.session.working_folder {
         Some(folder) => folder.join(path),
         None => PathBuf::from(path),
@@ -119,7 +121,7 @@ fn item_layout_refused(path: &str) -> String {
 const WORDS_AND_ANSWER_STAMPS: &str = "words_and_answer_stamps";
 
 /// The handler.
-pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let stamps = flag(given, "stamps");
     let path = text(given, "path").map(str::to_string);
     if let Some(path) = &path {
@@ -135,9 +137,9 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
     // `path`: given alone it does nothing, and the export is the one reflow2 gives.
     let with_times = stamps && flag(given, WORDS_AND_ANSWER_STAMPS);
     let exported = if with_times {
-        exchange::export_with_words_and_answers(view, &given.design.id)
+        B::export_with_words_and_answers(view, &given.design.id)
     } else {
-        exchange::export(view, &given.design.id, stamps)
+        B::export(view, &given.design.id, stamps)
     };
     let mut export = match exported {
         Ok(export) => export,
@@ -149,7 +151,7 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
     let left_out = if with_times {
         None
     } else {
-        match unanswered::left_out_of_an_export(view, &given.views.of(view)) {
+        match unanswered::left_out_of_an_export(view, &*given.views.kept_of(view)) {
             Ok(field) => field,
             Err(e) => return Answer::Failure(e.to_string()),
         }
@@ -451,9 +453,9 @@ pub(crate) fn read_document(path: &str, at: &Path) -> Result<ExportDocument, Str
 /// no imported record is credited to the caller (detailed design 8, choice X1). `Err` is the design being busy, or
 /// failing, before the import began, or the call's stop signal raised before its commit (interface 9, rule 7):
 /// `stop` is put around the import batch, so a cancelled import writes nothing.
-pub(crate) fn import_graph(
-    given: &Given<'_>,
-    design: &graph::Design,
+pub(crate) fn import_graph<B: Below>(
+    given: &GivenOf<'_, B>,
+    design: &B::Design,
     facts: graph::WriterFacts,
     stop: graph::StopSignal,
 ) -> Result<Answer, graph::GraphError> {
@@ -507,15 +509,15 @@ pub(crate) fn import_graph(
         stop,
     };
     let check_only = options.check_only;
-    let imported = exchange::import(
-        design,
-        &doc,
+    let settling = settling();
+    let asked = ToImport {
+        document: &doc,
         options,
-        &settling(),
-        &mut keeping_earlier(),
+        settling: &settling,
         facts,
-        IMPORT_WAIT,
-    );
+        wait: IMPORT_WAIT,
+    };
+    let imported = B::import(design, asked, &mut keeping_earlier());
     let report = match imported {
         Ok(report) => report,
         Err(exchange::ExchangeError::Graph(e)) => return Err(e),

@@ -2,15 +2,16 @@
 //! the open findings the named changes reached that nothing has claimed, with their count, how many changed records
 //! were read, and the ids that name no recorded change.
 
+use crate::below::Below;
 use serde_json::{Value, json};
 
 use checks::reports::unclaimed::unclaimed_findings_near;
 
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// `unclaimed_findings`: what a session's changes may have made false.
-pub(crate) fn unclaimed_findings(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn unclaimed_findings<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let ids: Vec<&str> = given
         .args
         .get("change_event_ids")

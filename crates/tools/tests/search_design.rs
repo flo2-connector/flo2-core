@@ -18,9 +18,9 @@ use graph::{Expect, Properties, Value as GraphValue, WriterFacts};
 use serde_json::{Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler};
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 /// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
 fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
@@ -102,7 +102,7 @@ impl Fixture {
             transport: tools::arguments::Transport::Session,
             session: Default::default(),
         };
-        let answer = match tools::served::find(tool).expect("served").handler {
+        let answer = match tools::served_tool(tool).expect("served").handler {
             Handler::Reads(handler) => handler(&given, &self.open.design().view()),
             Handler::Writes(handler) => {
                 let mut batch = self

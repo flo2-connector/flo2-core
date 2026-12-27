@@ -44,9 +44,10 @@ use graph::WriterFacts;
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, Session, find};
+use tools::served::{Files, Given, Handler, Session};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/added.rs"]
 #[allow(dead_code)]
@@ -112,7 +113,7 @@ fn call(open: &Assembled, tool: &str, args: &Value, session: Session) -> Result<
         transport: Transport::Session,
         session,
     };
-    let answer = match find(tool).unwrap().handler {
+    let answer = match served_tool(tool).unwrap().handler {
         Handler::Writes(handler) => {
             let mut batch = open
                 .design()

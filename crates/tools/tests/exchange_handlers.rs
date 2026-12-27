@@ -58,7 +58,7 @@ fn folder(name: &str) -> PathBuf {
 
 /// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
 fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
-    match tools::served::find(name).map(|tool| tool.handler) {
+    match tools::served_tool(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Reads(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that reads"),
     }
@@ -69,7 +69,7 @@ fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
 fn imports(
     name: &str,
 ) -> fn(&Given<'_>, &Design, WriterFacts, graph::StopSignal) -> Result<Answer, graph::GraphError> {
-    match tools::served::find(name).map(|tool| tool.handler) {
+    match tools::served_tool(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Imports(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that imports"),
     }
@@ -722,10 +722,10 @@ fn a_pinned_export_is_watched_as_it_stands_and_read_without_its_hidden_character
     };
     let read = |export: &tools::exported::Export| {
         let place = store::Place::Memory;
-        let spaces = tools::assemble::key_spaces();
+        let spaces = tools::key_spaces();
         let store = store::Store::open(&place, &spaces, store::OpenMode::MakeNew).unwrap();
         let named = Some(("0000000000000000".into(), "a pinned design".into()));
-        let into = tools::assemble::put_together(&place, store, named).unwrap();
+        let into = tools::put_together(&place, store, named).unwrap();
         export.put_into(&into, graph::StopSignal::new()).map(|()| {
             let read = into
                 .design()

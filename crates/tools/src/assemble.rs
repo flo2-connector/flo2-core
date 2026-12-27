@@ -11,29 +11,19 @@
 
 use std::time::Duration;
 
-use graph::{Beside, ChangeList, GraphError, StopSignal, WriterFacts};
-use hub::far::AnswersForOthers;
+use graph::{Beside, ChangeList, GraphError, Identity, StopSignal, WriterFacts};
+use kinds::common::pin::Pin;
+use search::IndexPlace;
 
+use crate::below::Below;
 use crate::served::Opened;
 
 /// An open design. `host` holds it without looking inside it.
 #[derive(Debug)]
-pub struct Assembled {
-    design: graph::Design,
-    views: views::Views,
-    search: search::Search,
-}
-
-/// The key spaces `graph` names, for `host` to open a store with (interface 1: "named by `graph`").
-pub fn key_spaces() -> Vec<store::KeySpace> {
-    graph::key_spaces()
-}
-
-/// Before `host` opens the store at `place` for writing: whether the design there is written under a schema version
-/// this program knows, asked without writing anything, or the refusal in `graph`'s words. Any other fault is left for
-/// the open itself to say.
-pub fn look_first(place: &store::Place) -> Result<(), String> {
-    graph::Design::look_first(schema::the_schema(), place).map_err(|e| e.to_string())
+pub struct Assembled<B: Below = crate::AsItRuns> {
+    design: B::Design,
+    views: B::Views,
+    search: B::Search,
 }
 
 /// Put a design together from the store `host` opened at `place` (interface 7, section 3): its text index kept in a
@@ -45,38 +35,30 @@ pub fn look_first(place: &store::Place) -> Result<(), String> {
 /// The index stays in memory for the in-memory store, and for a store opened read-only: such an open may be a second
 /// program reading a design another one holds (flo2.io times `loop_status` that way), and it may not write an index
 /// beside a store it may not change, nor take the lock of the index the holder writes.
-pub fn put_together(
+pub fn put_together<B: Below>(
     place: &store::Place,
-    store: store::Store,
+    store: B::Store,
     new: Option<(String, String)>,
-) -> Result<Assembled, String> {
-    let index = if store.is_read_only() {
-        search::IndexPlace::Memory
+) -> Result<Assembled<B>, String> {
+    let index = if B::is_read_only(&store) {
+        IndexPlace::Memory
     } else {
-        search::IndexPlace::beside(place)
+        IndexPlace::beside(place)
     };
     assemble(store, &index, new)
 }
 
-fn assemble(
-    store: store::Store,
-    index: &search::IndexPlace,
+fn assemble<B: Below>(
+    store: B::Store,
+    index: &IndexPlace,
     new: Option<(String, String)>,
-) -> Result<Assembled, String> {
-    let identity = new.map(|(id, name)| graph::Identity::new(id, name));
-    let design = graph::Design::from_store(schema::the_schema(), store, identity)
-        .map_err(|e| e.to_string())?;
-    kinds::register_rules(&design).map_err(|e| e.to_string())?;
-    let views = views::Views::register(&design, kinds::common::definitions::view_definitions())
-        .map_err(|e| e.to_string())?;
-    let search = search::Search::attach(
-        &design,
-        kinds::common::definitions::search_definitions(),
-        index,
-        views.clone(),
-    )
-    .map_err(|e| e.to_string())?;
-    design.seal();
+) -> Result<Assembled<B>, String> {
+    let identity = new.map(|(id, name)| Identity::new(id, name));
+    let design = B::on_store(store, identity).map_err(|e| e.to_string())?;
+    B::register_rules(&design).map_err(|e| e.to_string())?;
+    let views = B::register_views(&design).map_err(|e| e.to_string())?;
+    let search = B::attach_search(&design, index, views.clone()).map_err(|e| e.to_string())?;
+    B::seal(&design);
     Ok(Assembled {
         design,
         views,
@@ -84,81 +66,83 @@ fn assemble(
     })
 }
 
-impl Assembled {
+impl<B: Below> Assembled<B> {
     /// The open design.
-    pub fn design(&self) -> &graph::Design {
+    pub fn design(&self) -> &B::Design {
         &self.design
     }
 
     /// The results kept current from each commit.
-    pub fn views(&self) -> &views::Views {
+    pub fn views(&self) -> &B::Views {
         &self.views
     }
 
     /// The text index, following behind.
-    pub fn search(&self) -> &search::Search {
+    pub fn search(&self) -> &B::Search {
         &self.search
     }
 
     /// The design's id.
     pub fn id(&self) -> String {
-        self.design.identity().id
+        B::identity(&self.design).id
     }
 
     /// The design's name.
     pub fn name(&self) -> String {
-        self.design.identity().name
+        B::identity(&self.design).name
     }
 
     /// The pins it keeps of other designs, as it stands: what a call on a person's own machine may be aimed at (interface
     /// 8, section 3). Read here for `callpath` and `host`, which hand them to `hub`.
-    pub fn pins(&self) -> Result<Vec<kinds::common::pin::Pin>, graph::GraphError> {
-        kinds::common::pin::pins(&self.design.view())
+    pub fn pins(&self) -> Result<Vec<Pin>, GraphError> {
+        kinds::common::pin::pins(&B::view(&self.design))
     }
 
     /// Take the design apart: once the text index has confirmed the last commit, the store, ready to
     /// close (interface 7, section 3).
-    pub fn take_apart(self) -> Result<store::Store, String> {
+    pub fn take_apart(self) -> Result<B::Store, String> {
         let Assembled {
             design,
             views,
             search,
         } = self;
-        search.wait_confirmed().map_err(|e| e.to_string())?;
-        search.let_go();
+        B::wait_confirmed(&search).map_err(|e| e.to_string())?;
+        B::let_go(&search);
         drop((views, search));
-        design
-            .into_store()
-            .map_err(|_| "the design is still in use".to_string())
+        B::into_store(design).ok_or_else(|| "the design is still in use".to_string())
     }
 }
 
 /// The design the program runs on, as `callpath` holds it.
-impl Opened for Assembled {
-    type Design = graph::Design;
-    type View = graph::View;
-    type Batch = graph::Batch;
-    type Views = views::Views;
-    type Search = search::Search;
+impl<B: Below> Opened for Assembled<B> {
+    type Design = B::Design;
+    type View = B::View;
+    type Batch = B::Batch;
+    type Views = B::Views;
+    type Search = B::Search;
 
-    fn identity(&self) -> graph::Identity {
-        self.design.identity()
+    fn identity(&self) -> Identity {
+        B::identity(&self.design)
     }
 
-    fn whole(&self) -> &graph::Design {
+    fn whole(&self) -> &B::Design {
         &self.design
     }
 
-    fn kept(&self) -> &views::Views {
+    fn kept(&self) -> &B::Views {
         &self.views
     }
 
-    fn index(&self) -> &search::Search {
+    fn index(&self) -> &B::Search {
         &self.search
     }
 
-    fn seen(&self, stop: StopSignal, beside: Option<Beside>) -> graph::View {
-        self.view(stop, beside)
+    fn seen(&self, stop: StopSignal, beside: Option<Beside>) -> B::View {
+        let view = B::with_stop(&B::view(&self.design), stop);
+        match beside {
+            Some(beside) => B::with_beside(&view, beside),
+            None => view,
+        }
     }
 
     fn write(
@@ -167,32 +151,32 @@ impl Opened for Assembled {
         facts: WriterFacts,
         stop: StopSignal,
         beside: Option<Beside>,
-    ) -> Result<graph::Batch, GraphError> {
-        let mut batch = self.design.batch(wait, facts)?;
-        batch.set_stop(stop);
+    ) -> Result<B::Batch, GraphError> {
+        let mut batch = B::batch(&self.design, wait, facts)?;
+        B::set_stop(&mut batch, stop);
         if let Some(beside) = beside {
-            batch.set_beside(beside);
+            B::set_beside(&mut batch, beside);
         }
         Ok(batch)
     }
 
-    fn commit(batch: graph::Batch) -> Result<ChangeList, GraphError> {
-        batch.commit().map(|receipt| receipt.changes)
+    fn commit(batch: B::Batch) -> Result<ChangeList, GraphError> {
+        B::commit(batch)
     }
 
-    fn discard(batch: graph::Batch) {
-        batch.discard();
+    fn discard(batch: B::Batch) {
+        B::discard(batch);
     }
 
     fn reads(&self) -> u64 {
-        let stats = self.design.store_stats();
+        let stats = B::store_stats(&self.design);
         stats.values_copied_out + stats.keys_passed_over
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::{key_spaces, put_together};
 
     #[test]
     fn a_design_put_together_finds_what_was_written_and_comes_apart_with_its_index_confirmed() {

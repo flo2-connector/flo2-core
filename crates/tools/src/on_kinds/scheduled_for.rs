@@ -8,6 +8,7 @@
 //! same batch. A refusal there is the call's refusal, and the call path discards the batch, so the accept is not
 //! written either: a call does all it says or nothing.
 
+use graph::Writer;
 use serde_json::{Map, Value};
 
 use crate::answer::Answer;
@@ -34,7 +35,7 @@ pub(crate) fn taken(args: &Map<String, Value>) -> (Map<String, Value>, Option<St
 /// Schedule the record the call left accepted for the increment it named, when it named one. Answers the refusal
 /// that ends the call, or nothing when the record is scheduled or none was named.
 pub(crate) fn place(
-    batch: &mut graph::Batch,
+    batch: &mut dyn Writer,
     record_type: &str,
     id: &str,
     named: Option<&str>,

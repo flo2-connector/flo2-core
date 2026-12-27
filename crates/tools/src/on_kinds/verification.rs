@@ -9,6 +9,7 @@
 //! Both take `does_not_show`, what the run did not show, and answer `still_does_not_show` when a passing run is recorded
 //! that says nothing of what the check held to be not shown (interface 10, section 11; `crate::delivery_standing`).
 
+use crate::below::Below;
 use checks::reports::reasoning::Readings;
 use graph::Reader;
 use serde_json::{Value, json};
@@ -16,12 +17,12 @@ use serde_json::{Value, json};
 use super::{decode, nulled, put_drawn, refused};
 use crate::answer::Answer;
 use crate::on_kinds::typed_links::link_refused;
-use crate::served::Given;
+use crate::served::GivenOf;
 use kinds::Refused;
 use kinds::verification::{AddVerification, SetVerificationStatus, add, set_status};
 
 /// `add_verification`.
-pub(crate) fn add_verification(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_verification<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AddVerification = match decode("add_verification", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -52,7 +53,10 @@ pub(crate) fn add_verification(given: &Given<'_>, batch: &mut graph::Batch) -> A
 }
 
 /// `set_verification_status`.
-pub(crate) fn set_verification_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_verification_status<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let args: SetVerificationStatus = match decode("set_verification_status", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

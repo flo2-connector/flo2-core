@@ -24,9 +24,10 @@ use std::time::Duration;
 
 use graph::{Expect, Properties, Reader as _, Value as GraphValue, WriterFacts};
 use serde_json::{Value, json};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::Access;
-use tools::served::{Handler, find, served};
+use tools::served::Handler;
+use tools::{assemble::Assembled, key_spaces, put_together};
+use tools::{served_tool, served_tools};
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -134,7 +135,7 @@ fn a_design() -> Assembled {
 #[test]
 fn every_served_tool_is_handed_only_what_its_access_says() {
     let mut names = BTreeSet::new();
-    for tool in served() {
+    for tool in served_tools() {
         let name = tool.entry.name.as_str();
         assert!(names.insert(name), "{name} is served once");
         match (&tool.handler, tool.access()) {
@@ -159,7 +160,7 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
             (_, access) => panic!("{name} is marked {access:?} and handed something else"),
         }
         assert!(
-            find(name).is_some_and(|found| std::ptr::eq(found, tool)),
+            served_tool(name).is_some_and(|found| std::ptr::eq(found, tool)),
             "{name} is found as served"
         );
     }
@@ -172,7 +173,7 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
         kept.insert(file.trim_end_matches(".json").to_string());
     }
     for name in &kept {
-        assert!(find(name).is_some(), "{name} is served");
+        assert!(served_tool(name).is_some(), "{name} is served");
     }
     for name in names {
         assert!(kept.contains(name), "{name} is a kept tool");
@@ -184,7 +185,7 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
         "reflow2_start_design",
         "set_violation_status",
     ] {
-        assert!(find(name).is_none(), "{name} reaches nothing here");
+        assert!(served_tool(name).is_none(), "{name} reaches nothing here");
     }
 }
 
@@ -192,7 +193,7 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
 fn a_read_writes_nothing_and_a_refused_write_writes_nothing() {
     let open = a_design();
     let before = exported(&open);
-    for tool in served() {
+    for tool in served_tools() {
         let name = tool.entry.name.as_str();
         match tool.access() {
             Access::Reads => {

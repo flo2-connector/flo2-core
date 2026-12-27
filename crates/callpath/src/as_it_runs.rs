@@ -15,8 +15,9 @@ use tools::answer::Answer;
 use tools::increment::{Said, Wrote};
 use tools::served::Tool;
 
-pub use tools::assemble::{Assembled as OpenDesign, key_spaces, look_first, put_together};
+pub use tools::assemble::Assembled as OpenDesign;
 pub use tools::exported::{Export, ExportFiles};
+pub use tools::{key_spaces, look_first, put_together};
 
 use crate::below::{Argument, Below};
 use crate::stages::{Program, StepFour};
@@ -44,7 +45,7 @@ impl Below for AsItRuns {
     type Walks<'a> = Walks<'a, OpenDesign>;
 
     fn served(&self) -> &'static [Tool] {
-        tools::served::served()
+        tools::served_tools()
     }
 
     fn fixed_text(&self) -> &'static str {
@@ -56,7 +57,7 @@ impl Below for AsItRuns {
     }
 
     fn now_refuted(&self, batch: &Batch, answer: Answer) -> Answer {
-        tools::now_refuted::said(batch, answer)
+        tools::now_refuted::said::<tools::AsItRuns>(batch, answer)
     }
 
     fn increment(

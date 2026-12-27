@@ -119,7 +119,8 @@ fn read_with(design: &Design, id: &str, q: &EdgeQuery, budget: usize, spent: usi
         graph::ById::One(r) => r,
         other => panic!("{id}: {other:?}"),
     };
-    node_edges(&view, &reasoning(&view), &record, q, budget, spent).expect("the links are read")
+    node_edges::<tools::AsItRuns>(&view, &reasoning(&view), &record, q, budget, spent)
+        .expect("the links are read")
 }
 
 fn read(design: &Design, id: &str, q: &EdgeQuery) -> NodeEdges {
@@ -292,7 +293,7 @@ fn a_filter_naming_a_link_type_that_does_not_exist_is_refused_with_the_right_nam
         ),
     ] {
         let Err(EdgesError::Refused(msg)) =
-            node_edges(&view, &reasoning(&view), &record, &q, BUDGET, 0)
+            node_edges::<tools::AsItRuns>(&view, &reasoning(&view), &record, &q, BUDGET, 0)
         else {
             panic!("an unknown link type is refused, not matched against nothing");
         };

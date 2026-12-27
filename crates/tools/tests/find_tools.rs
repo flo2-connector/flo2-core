@@ -205,7 +205,7 @@ fn captured() -> Value {
 }
 
 fn listed() -> BTreeSet<String> {
-    tools::served::served()
+    tools::served_tools()
         .iter()
         .map(|t| t.entry.name.clone())
         .collect()
@@ -213,7 +213,7 @@ fn listed() -> BTreeSet<String> {
 
 /// A served tool that reads, by its name.
 fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
-    match tools::served::find(name).map(|tool| tool.handler) {
+    match tools::served_tool(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Reads(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that reads"),
     }

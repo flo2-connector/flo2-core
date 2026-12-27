@@ -14,7 +14,7 @@ use checks::{Until, is_a_statement, takes_part_in_reasoning};
 use exchange::{ExportDocument, ImportOptions};
 use graph::{Reader as _, WriterFacts};
 use serde_json::json;
-use tools::assemble::{key_spaces, put_together};
+use tools::{key_spaces, put_together};
 
 fn main() {
     let path = std::env::args()

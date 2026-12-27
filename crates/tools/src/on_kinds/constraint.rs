@@ -1,15 +1,16 @@
 //! The constraint unit's tool: `add_constraint` (detailed design 6 and 11). Its reply is the record, then the
 //! constructor's named fields in reflow2's order (`crates/reflow2-mcp/src/tools/capture.rs`, `add_constraint`).
 
+use crate::below::Below;
 use serde_json::Value;
 
 use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
-use crate::served::Given;
+use crate::served::GivenOf;
 use kinds::constraint::{AddConstraint, LOOP_HINT, add};
 
 /// `add_constraint`.
-pub(crate) fn add_constraint(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_constraint<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch) -> Answer {
     let args: AddConstraint = match decode("add_constraint", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

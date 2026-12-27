@@ -470,7 +470,7 @@ with.
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
 | The write asks a kind makes of a batch, answered alike by a batch and by its stand-in (section 3; added 2026-12-23) | `graph::Writer` |
 | The further asks of an import, answered alike by an import batch and by its stand-in (section 3; added 2026-12-26) | `graph::ImportWriter` |
-| A stand-in batch, for tests only, behind the build switch `stand-in` (section 3; added 2026-12-23), which the stand-in design opens (interface 5) | `graph::stand_in::StandInBatch`, `graph::stand_in::StandInBatch::commit`, `graph::stand_in::StandInBatch::discard`, `graph::stand_in::StandInBatch::set_counter`, `graph::stand_in::StandInBatch::set_stop`, `graph::stand_in::StandInBatch::set_beside` |
+| A stand-in batch, for tests only, behind the build switch `stand-in` (section 3; added 2026-12-23), which the stand-in design opens (interface 5) | `graph::stand_in::StandInBatch`, `graph::stand_in::StandInBatch::commit`, `graph::stand_in::StandInBatch::discard`, `graph::stand_in::StandInBatch::set_counter`, `graph::stand_in::StandInBatch::set_stop`, `graph::stand_in::StandInBatch::set_beside`, `graph::stand_in::StandInBatch::view_before_writes`, `graph::stand_in::StandInBatch::changes_so_far` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
 | Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
 | Mark a point and go back to it | `graph::Batch::mark`, `graph::Mark`, `graph::Batch::go_back` |
@@ -596,11 +596,13 @@ graph::fnv1a(input: &str) -> u64
 graph::format_stamp_time(secs: i64, micros: u32) -> String
 graph::key_spaces() -> Vec<KeySpace>
 graph::sanitize_text(input: &str) -> (Cow<'_, str>, SanitizeReport)
+graph::stand_in::StandInBatch::changes_so_far(&self) -> Vec<Change>
 graph::stand_in::StandInBatch::commit(self) -> Result<Receipt, GraphError>
 graph::stand_in::StandInBatch::discard(self)
 graph::stand_in::StandInBatch::set_beside(&mut self, beside: Beside)
 graph::stand_in::StandInBatch::set_counter(&mut self, counter: ReadCounter)
 graph::stand_in::StandInBatch::set_stop(&mut self, stop: StopSignal)
+graph::stand_in::StandInBatch::view_before_writes(&self) -> &StandInReader
 graph::stand_in::StandInReader::counter(&self) -> &ReadCounter
 graph::stand_in::StandInReader::failing(self, read: ReadKind, type_name: Option<&str>, message: &str) -> Self
 graph::stand_in::StandInReader::new() -> Self

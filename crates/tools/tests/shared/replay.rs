@@ -9,9 +9,10 @@ use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, Session, find};
+use tools::served::{Files, Given, Handler, Session};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "as_here.rs"]
 #[allow(dead_code)]
@@ -138,7 +139,7 @@ pub fn call_across(
         batch.set_counter(counter.clone());
         let mut answer = handler(&mut batch);
         if !checks_only {
-            answer = tools::now_refuted::said(&batch, answer);
+            answer = tools::now_refuted::said::<tools::AsItRuns>(&batch, answer);
         }
         let (committed, changes) = if matches!(answer, Answer::Reply(_)) {
             let receipt = batch.commit().unwrap();
@@ -150,7 +151,7 @@ pub fn call_across(
         (answer, committed, changes)
     };
     let view = || open.design().view().with_counter(counter.clone());
-    let (answer, committed, changes) = match find(tool).unwrap().handler {
+    let (answer, committed, changes) = match served_tool(tool).unwrap().handler {
         Handler::Writes(handler) => written(&|batch| handler(&given, batch)),
         Handler::WritesAcross(handler) => written(&|batch| handler(&given, batch, others)),
         Handler::Reads(handler) => (handler(&given, &view()), false, 0),

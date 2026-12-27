@@ -37,9 +37,10 @@ use graph::WriterFacts;
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, Session, find};
+use tools::served::{Files, Given, Handler, Session};
+use tools::served_tool;
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -106,7 +107,7 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
             ..Session::default()
         },
     };
-    let Handler::Reads(handler) = find("graph_report").unwrap().handler else {
+    let Handler::Reads(handler) = served_tool("graph_report").unwrap().handler else {
         panic!("graph_report reads");
     };
     match handler(&given, &open.design().view()) {

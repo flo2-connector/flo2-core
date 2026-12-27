@@ -16,9 +16,9 @@ use graph::{Expect, Properties, Reader as _, Value as GraphValue, WriterFacts};
 use serde_json::{Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
-use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given};
+use tools::{assemble::Assembled, key_spaces, put_together};
 
 /// The pair used throughout `search_first_fires_at_the_tool.rs`: one idea, in different words.
 const IDEA_A: &str = "A lost reading heals itself because the outdoor unit sends cumulative \
@@ -36,7 +36,7 @@ struct Fixture {
 
 /// A served tool that writes, by its name: its handler as the served list holds it, which is the one way in.
 fn writes(name: &str) -> fn(&Given<'_>, &mut graph::Batch) -> Answer {
-    match tools::served::find(name).map(|tool| tool.handler) {
+    match tools::served_tool(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Writes(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that writes"),
     }

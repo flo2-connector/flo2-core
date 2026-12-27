@@ -18,10 +18,11 @@
 //! The links are `views`' neighbours of the record (where-reflow2s-code-goes, `node_edges.rs`: "In
 //! flo2-core the neighbours come from `views`"); the reply's shape, which is `get_node`'s, is written here.
 
+use crate::below::Below;
 use std::collections::{BTreeMap, HashMap};
 
 use checks::reports::reasoning::{OfALink, Readings};
-use graph::{ById, GraphError, Link, Reader as _, Record, View};
+use graph::{ById, GraphError, Link, Reader, Record};
 use schema::{Properties, TwinEnd, Value};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
@@ -264,8 +265,11 @@ impl From<GraphError> for EdgesError {
 ///
 /// The one place the listing reads links: `views`' neighbours of the record (interface 14, "a record's
 /// neighbours"), every link type.
-pub(crate) fn links_of(view: &View, id: &str) -> Result<Vec<(EdgeSide, Link)>, GraphError> {
-    let found = views::neighbours(view, id, None).map_err(|e| match e {
+pub(crate) fn links_of<B: Below>(
+    view: &B::View,
+    id: &str,
+) -> Result<Vec<(EdgeSide, Link)>, GraphError> {
+    let found = B::neighbours(view, id, None).map_err(|e| match e {
         views::ViewsError::Read(failure) => failure,
         // The neighbours ask keeps no result, so it fails only by reading.
         other => GraphError::Storage(other.to_string()),
@@ -291,7 +295,7 @@ fn json_len<T: Serialize + ?Sized>(v: &T) -> usize {
 type Resolved = (Option<Record>, Vec<String>);
 
 struct Ends<'a> {
-    view: &'a View,
+    view: &'a dyn Reader,
     reasoning: &'a Readings<'a>,
     read: &'a Record,
     cache: HashMap<String, Resolved>,
@@ -436,8 +440,8 @@ fn check_edge_type_names(field: &str, names: &[String]) -> Result<(), EdgesError
 /// reply, of which `spent_chars` are already taken by what the caller sends beside the links (`get_node`
 /// sends the record). At least one matching link is always listed when any remains, so a link larger than
 /// the whole budget is still readable.
-pub fn node_edges(
-    view: &View,
+pub fn node_edges<B: Below>(
+    view: &B::View,
     reasoning: &Readings<'_>,
     read: &Record,
     q: &EdgeQuery,
@@ -447,7 +451,7 @@ pub fn node_edges(
     check_edge_type_names("edge_types", &q.edge_types)?;
     check_edge_type_names("exclude_edge_types", &q.exclude_edge_types)?;
     let id = read.id.as_str();
-    let links = links_of(view, id)?;
+    let links = links_of::<B>(view, id)?;
 
     // Every link, counted before any filter. A link to itself is in both directions and is one link.
     let mut by_type: BTreeMap<String, DirectionCounts> = BTreeMap::new();

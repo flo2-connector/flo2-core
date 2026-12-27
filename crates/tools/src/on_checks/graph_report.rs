@@ -17,7 +17,9 @@
 //! (interface 10, section 11; `crate::delivery_standing`). The document gives the counts in the delivery line's own
 //! paragraph.
 
+use crate::below::Below;
 use serde_json::{Value, json};
+use views::Results;
 
 use checks::Until;
 use checks::reports::graph_report::{GraphReport, graph_report as report_of, markdown};
@@ -28,7 +30,7 @@ use checks::reports::loop_status::{
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::answer::{Answer, Reply};
 use crate::on_checks::loop_status::served_by;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// What a trimmed reply says survives (reflow2's words).
 const BOUND_HINT: &str = "Every count and id survives trimming; read a section's subject in full with get_node, or \
@@ -45,7 +47,7 @@ fn failed(e: impl std::fmt::Display) -> Answer {
 }
 
 /// Whether the argument is `true`.
-fn flag(given: &Given<'_>, name: &str) -> bool {
+fn flag<B: Below>(given: &GivenOf<'_, B>, name: &str) -> bool {
     given
         .args
         .get(name)
@@ -54,7 +56,7 @@ fn flag(given: &Given<'_>, name: &str) -> bool {
 }
 
 /// `graph_report`.
-pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn graph_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let include_verifications = flag(given, "include_verifications");
     let include_open_increments = flag(given, "include_open_increments");
     match given.args.get("format").and_then(Value::as_str) {
@@ -63,7 +65,7 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
             if include_verifications || include_open_increments || given.budget_chars.is_some() {
                 return Answer::BadArguments(MARKDOWN_ALONE.to_string());
             }
-            return match report_of(view, &given.views.of(view)) {
+            return match report_of(view, &*given.views.kept_of(view)) {
                 Ok(r) => Answer::Reply(Reply::Prose(markdown(&r))),
                 Err(e) => failed(e),
             };
@@ -74,7 +76,7 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
             ));
         }
     }
-    let report: GraphReport = match report_of(view, &given.views.of(view)) {
+    let report: GraphReport = match report_of(view, &*given.views.kept_of(view)) {
         Ok(r) => r,
         Err(e) => return failed(e),
     };
@@ -95,7 +97,7 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
             Err(e) => return failed(e),
         }
     };
-    let open = match open_increments(view, &given.views.of(view)) {
+    let open = match open_increments(view, &*given.views.kept_of(view)) {
         Ok(o) => o,
         Err(e) => return failed(e),
     };
@@ -115,7 +117,7 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
     if open.open > 0 {
         match crate::unscheduled::on_a_report(
             view,
-            &given.views.of(view),
+            &*given.views.kept_of(view),
             include_open_increments,
             Until::none(),
         ) {
@@ -132,7 +134,7 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
     // flo2-core's own field, put on last. When every link says how much it covers it is absent.
     match crate::delivery_standing::on_a_report(
         view,
-        &given.views.of(view),
+        &*given.views.kept_of(view),
         None,
         Some(budget),
         false,

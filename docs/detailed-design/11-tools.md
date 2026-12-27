@@ -57,6 +57,8 @@ handler file uses one module below it.
 | `find_tools.rs` | `find_tools`, the one tool whose work is `tools`' own (choice L5) | `tools/query.rs`, `find_relations.rs`, `field_terms.rs` |
 | `lessons.rs` | a design's lessons for one tool or skill (choice L4) | `lessons.rs` |
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
+| `below.rs` | the trait `Below`: what the tools ask of the modules below, in one place (added 2026-12-27; section 3, "What the tools ask of the modules below") | none: reflow2's tools call its core themselves |
+| `as_it_runs.rs` | `AsItRuns`, which answers `Below` with the real modules, the list of tools over it, and what `callpath` hands `host` to open a design with (added 2026-12-27) | none |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
 | `now_refuted.rs` | what a write turned refuted, said on its answer: the one function `callpath`'s stage 6 hands the answer of every write to, before the commit (since 2026-12-25) | `service.rs` `with_now_refuted`, `bulk_result_refuting` |
@@ -591,12 +593,9 @@ What follows was designed on 2026-12-16 with the reading from the increments' si
   three.
 - **A reading that fails is not made to fail under the handler.** `checks` holds, on a stand-in, that a
   failed read fails the reading, and the handler passes that failure on by the same path as a failed read of
-  the walk; no test of `tools` sees the two together. The handler takes a view of a real store, and the tests
-  of `tools` put a design together with `tools::assemble::put_together`, which takes `store::Store` itself and
-  so cannot be handed `store`'s stand-in that fails. What would test it: `put_together` taking any open
-  store, as `graph::Design::from_store` does, and then one test that fails each read of a call in turn. That
-  changes a public function of `tools` and its line in the interface documents, and no reply of any tool. It
-  is not part of this change. A walk too large to be read was the second thing not tested through the
+  the walk; no test of `tools` saw the two together when this was built, for the handler took a view of a real
+  store. Since 2026-12-27 a test puts a design together on `graph`'s stand-in, whose reads can be made to fail
+  (`crates/tools/tests/alone/`), and one fails each kind of read under the walk. A walk too large to be read was the second thing not tested through the
   handler, and is no longer a case.
 - **The timing run** (`crates/host/tests/tool_timing.rs`) keeps its made-up design, which holds 19 open
   increments that nothing is scheduled for, and its four timed walks: the run's own call, and three from a
@@ -1159,6 +1158,32 @@ id is a key written with the record (detailed design 3).
 Taking a design apart waits until `search` has confirmed the last commit, then hands the store back for `host`
 to close.
 
+### What the tools ask of the modules below
+
+Added on 2026-12-27, so that `tools` is tested with nothing real below it (the owner's requirement of 2026-12-23). No
+client sees a difference: every reply is as it was.
+
+`below.rs` states each ask as one function of the trait `Below`, and says what a store, an open design, a view, a batch,
+the derived results and the text index are. A view reads as `graph::CommitView` says, a batch writes as `graph::Writer`
+says, the results answer `views::Results` and the index `search::ReadsAlike`, so what a tool reads or writes one item at a
+time goes through those traits, and `Below` holds the rest: opening, sealing and taking apart; a batch opened, committed
+or let go; a search; an export and an import; what `hub` declares, watches, sends and receives; and the three comparisons
+of `reconcile`. A plain value, a constant and a small function of its arguments alone are used as they are, and so are the
+texts of `skills`, which are fixed when the program is built.
+
+No function of `Below` takes `self`. A served tool is a plain function in a list (choice L2) and has nowhere to hold what
+it asks, so every handler is written over the type `B` that answers, `served::every_tool::<B>()` is the list over it, and
+`Assembled<B>` the design it is handed. `Assembled` where nothing else is said is the design the program runs on, so
+`callpath` and `host` write what they wrote. What asks only which tools there are, and what their entries say, reads the
+entries (`list::captured`) and no handler.
+
+`as_it_runs.rs` is the joining file: each of its functions hands an ask on in one expression and decides nothing. The checks
+over the real modules (section 8) hold the joining itself.
+
+It is done in three parts, each its own change. The first, of 2026-12-27, holds what is asked of `graph`, `views`,
+`search`, `exchange`, `hub`, `reconcile` and `store`. The second is what is asked of `kinds`, the third of `checks`; until
+then the tools ask those two themselves, and `tools` stands on the list of the modules not tested alone yet.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
@@ -1269,7 +1294,12 @@ store. Its own tests:
   or the question is listed (L5);
 - `design_identity` with `label` moves the commit number and is read back (L6);
 - the crate names no protocol SDK and no file library outside `on_exchange.rs` (L7; read from the crate);
-- a design exported from reflow2 is put together, and opening it reads no record (read counter).
+- a design exported from reflow2 is put together, and opening it reads no record (read counter);
+- on stand-ins for the modules below (`crates/tools/tests/alone/`, 2026-12-27): a design put together in order, with each
+  step's failure in its words, its index beside a store that is written and in memory otherwise, and taken apart once the
+  index has confirmed; what an export and an import are asked, what a file is written with or refused for, and the reply
+  made of an import's report; and what each tool that asks `graph`, `views`, `search`, `hub` or `reconcile` asks of it,
+  makes of its answer and says of its failure (section 3, "What the tools ask of the modules below").
 
 ## 9. Changes this asks of interface documents
 

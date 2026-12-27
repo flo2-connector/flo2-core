@@ -9,6 +9,7 @@ use exchange::{ExportDocument, ImportOptions, ItemLayout};
 use hub::finder::Exported;
 
 use crate::assemble::Assembled;
+use crate::below::{Below, ToImport};
 use crate::on_exchange::{keeping_earlier, settling};
 
 /// The document of an export, a file or a folder of them, whichever program wrote it.
@@ -57,30 +58,28 @@ impl Export {
     /// Import it into `design`, a new one in memory, whole or not at all, and wait for its text index to take it in: a
     /// search of it answers at once and of everything. As any import of a file nobody signs for here, and, as in
     /// reflow2, a file a later version wrote is refused. Fails with why, in the words of an import.
-    pub fn put_into(&self, design: &Assembled, stop: graph::StopSignal) -> Result<(), String> {
-        let options = ImportOptions {
-            stop,
-            ..ImportOptions::default()
+    pub fn put_into<B: Below>(
+        &self,
+        design: &Assembled<B>,
+        stop: graph::StopSignal,
+    ) -> Result<(), String> {
+        let settling = settling();
+        let asked = ToImport {
+            document: &self.0,
+            options: ImportOptions {
+                stop,
+                ..ImportOptions::default()
+            },
+            settling: &settling,
+            facts: graph::WriterFacts::nobody("a pinned design is read, not written"),
+            // The design is this call's own: no other writer is waited for.
+            wait: std::time::Duration::ZERO,
         };
-        let nobody = graph::WriterFacts::nobody("a pinned design is read, not written");
-        // The design is this call's own: no other writer is waited for.
-        let wait = std::time::Duration::ZERO;
-        exchange::import(
-            design.design(),
-            &self.0,
-            options,
-            &settling(),
-            &mut keeping_earlier(),
-            nobody,
-            wait,
-        )
-        .map_err(|e| e.to_string())?;
-        let index = design.search();
-        index.wait_confirmed().map_err(|e| e.to_string())?;
+        B::import(design.design(), asked, &mut keeping_earlier()).map_err(|e| e.to_string())?;
+        B::wait_confirmed(design.search()).map_err(|e| e.to_string())?;
         // The index of a design just read is always new, which is no news to who asks: the report of it, which the
         // first search is given, is taken here.
-        index
-            .search(&design.design().view(), "new", None, 1, None)
+        B::search(design.search(), &B::view(design.design()), "new", None, 1)
             .map(|_| ())
             .map_err(|e| e.to_string())
     }

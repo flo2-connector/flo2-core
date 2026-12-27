@@ -19,7 +19,8 @@
 
 use serde_json::{Value, json};
 use tools::list::Access;
-use tools::served::{Handler, find};
+use tools::served::Handler;
+use tools::served_tool;
 
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
@@ -168,7 +169,7 @@ fn with_no_registered_file_every_path_is_unclaimed_and_none_is_named_as_not_swep
 
 #[test]
 fn coverage_report_is_a_reading_tool() {
-    let tool = find(TOOL).unwrap();
+    let tool = served_tool(TOOL).unwrap();
     assert_eq!(tool.access(), Access::Reads);
     assert!(matches!(tool.handler, Handler::Reads(_)));
 }
@@ -178,11 +179,11 @@ fn coverage_report_is_a_reading_tool() {
 fn the_handler_of_coverage_report_is_handed_a_view_and_asks_reconcile() {
     let source = include_str!("../src/on_reconcile.rs");
     let from = source
-        .find("fn coverage_report(")
+        .find("fn coverage_report<B: Below>(")
         .expect("the handler is in on_reconcile.rs");
     let handler = &source[from..];
     let handler = &handler[..handler.find("\n}\n").unwrap()];
-    assert!(handler.contains("view: &graph::View"));
+    assert!(handler.contains("view: &B::View"));
     assert!(handler.contains("compare_paths("));
     for not_named in [
         "Batch",

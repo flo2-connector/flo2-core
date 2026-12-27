@@ -12,21 +12,25 @@
 //! itself. Nothing is measured here, so no observation is refused in reflow2's own words for a server that holds no
 //! folder, and the module is not asked.
 
+use crate::below::Below;
+use graph::CommitView;
 use graph::GraphError;
+use graph::Writer;
 use schema::names;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use views::Results;
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_sampling};
 use crate::on_kinds::{decode, refused};
-use crate::served::Given;
+use crate::served::GivenOf;
 use kinds::artifact::checksums::{NOT_MEASURED, canonical_checksum, checksums_agree};
 use kinds::artifact::drift::{self, DriftEvent, mark_confirmed, record_drift_event};
 use kinds::verification::reconciled::{mark_drift_resolved, stamp_compared};
 use reconcile::{
     DependsOn, Failed, FilesAsked, ObservedFile, ObservedOutcome, ObservedPath, ObservedTestFile,
-    RunAsked, ToRecord, Types, WhatTheKindsSay, compare_files, compare_paths, compare_run,
+    RunAsked, ToRecord, Types, WhatTheKindsSay,
 };
 use views::ViewsError;
 
@@ -47,8 +51,8 @@ fn types() -> Types<'static> {
 /// What the kinds say, made from `kinds`: "withdrawn" from the decision kind, as of the view the batch began from,
 /// and the one form and the agreement of checksums from the artifact unit's two functions.
 struct Says<'a> {
-    views: &'a views::Views,
-    view: &'a graph::View,
+    views: &'a dyn Results,
+    view: &'a dyn CommitView,
 }
 
 impl WhatTheKindsSay for Says<'_> {
@@ -106,7 +110,7 @@ const CUT_HINT: &str = "`unchanged`, `measurement` and every count survive trimm
      artifacts you care about to read their findings in full, or raise `budget_chars`.";
 
 /// Have `kinds` write each item of what a comparison says is to be recorded, through the batch, in order.
-fn record(batch: &mut graph::Batch, items: &[ToRecord]) -> Result<(), kinds::Refused> {
+fn record(batch: &mut dyn Writer, items: &[ToRecord]) -> Result<(), kinds::Refused> {
     for item in items {
         match item {
             ToRecord::Event(event) => {
@@ -145,7 +149,10 @@ fn record(batch: &mut graph::Batch, items: &[ToRecord]) -> Result<(), kinds::Ref
 }
 
 /// `reconcile_artifacts`.
-pub(crate) fn reconcile_artifacts(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn reconcile_artifacts<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let args: ReconcileArtifacts = match decode("reconcile_artifacts", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -175,9 +182,9 @@ pub(crate) fn reconcile_artifacts(given: &Given<'_>, batch: &mut graph::Batch) -
     let compared = {
         let says = Says {
             views: given.views,
-            view: batch.view_before_writes(),
+            view: B::before(batch),
         };
-        match compare_files(&*batch, &says, &types(), &observed, &asked) {
+        match B::compare_files(batch, &says, &types(), &observed, &asked) {
             Ok(compared) => compared,
             Err(e) => return Answer::Failure(e.to_string()),
         }
@@ -189,7 +196,7 @@ pub(crate) fn reconcile_artifacts(given: &Given<'_>, batch: &mut graph::Batch) -
     // 11, "`loop_status`: the reply field `carriers_overdue`"). A look writes nothing of the design and a partial
     // sweep covers only what it was handed, so neither is; nor is a refused run, whose batch is discarded.
     if carried {
-        batch.mark_ran(crate::carriers::FILES_RECONCILED);
+        B::mark_ran(batch, crate::carriers::FILES_RECONCILED);
     }
     let mut out = match serde_json::to_value(&compared) {
         Ok(Value::Object(map)) => map,
@@ -238,7 +245,10 @@ struct ReconcileVerification {
 
 /// `reconcile_verification`. A run of nothing is answered, as reflow2 answers it: nothing is refused here. The
 /// reply is not cut to size (detailed design 14, choice E12).
-pub(crate) fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn reconcile_verification<B: Below>(
+    given: &GivenOf<'_, B>,
+    batch: &mut B::Batch,
+) -> Answer {
     let args: ReconcileVerification = match decode("reconcile_verification", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -266,7 +276,7 @@ pub(crate) fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch
         at: args.detected_at,
     };
     // Read through the batch, which holds no write yet, as `reconcile_artifacts` reads.
-    let compared = match compare_run(&*batch, &types(), &by_id, &by_file, &asked) {
+    let compared = match B::compare_run(batch, &types(), &by_id, &by_file, &asked) {
         Ok(compared) => compared,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -275,7 +285,7 @@ pub(crate) fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch
     }
     // A complete, recording run is marked, a run of nothing included, as `reconcile_artifacts`' is.
     if carried {
-        batch.mark_ran(crate::carriers::CHECKS_RECONCILED);
+        B::mark_ran(batch, crate::carriers::CHECKS_RECONCILED);
     }
     match serde_json::to_value(&compared) {
         Ok(reply @ Value::Object(_)) => Answer::data(reply),
@@ -305,7 +315,7 @@ struct CoverageReport {
 
 /// `coverage_report`. It reads and writes nothing: the sweep is the caller's and is not kept. An empty sweep is
 /// answered, as reflow2 answers it, and the reply is not cut to size (detailed design 14, choice E12).
-pub(crate) fn coverage_report(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn coverage_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let args: CoverageReport = match decode("coverage_report", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -318,7 +328,7 @@ pub(crate) fn coverage_report(given: &Given<'_>, view: &graph::View) -> Answer {
             mass: o.mass,
         })
         .collect();
-    let compared = match compare_paths(
+    let compared = match B::compare_paths(
         view,
         &types(),
         &observed,

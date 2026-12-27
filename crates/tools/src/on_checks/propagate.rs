@@ -18,9 +18,12 @@
 //! and counted in no size. On a design with no open increment it is absent and the reply is reflow2's. The walk of each
 //! other design under `across_designs` holds the same field, on the same terms.
 
+use crate::below::Below;
+use graph::CommitView;
 use graph::Reader;
 use schema::names;
 use serde_json::{Map, Value, json};
+use views::Results;
 
 use checks::reports::propagate::{
     BlastRadius, DEFAULT_DEPTH, IncrementsReached, NO_PRIOR_STATE, change_seeds,
@@ -32,7 +35,7 @@ use hub::walk::{Across, Carried, Reached, Walkable};
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_rows_first, chars_of};
 use crate::answer::{Answer, Reply};
 use crate::assemble::Assembled;
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// The short pointer each record no snapshot covers carries, to the one note said for them all.
 const SILENT_POINTER: &str = "No prior snapshot: see stale_edge_evidence_silent_on.";
@@ -128,30 +131,30 @@ pub fn size_held(reply: &Value) -> usize {
 
 /// The walk of one design, with the open increments it reaches. A reading of either that fails fails the walk.
 fn walked(
-    view: &graph::View,
-    views: &views::Views,
+    view: &dyn CommitView,
+    views: &dyn Results,
     here: &str,
     seeds: &[String],
     max_depth: usize,
 ) -> Result<Reached, checks::ChecksError> {
-    let kept = views.of(view);
-    let radius = walk(view, &kept, here, seeds, max_depth)?;
-    let increments = increments_reached(view, &kept, &radius)?;
+    let kept = views.kept_of(view);
+    let radius = walk(view, &*kept, here, seeds, max_depth)?;
+    let increments = increments_reached(view, &*kept, &radius)?;
     Ok(Reached { radius, increments })
 }
 
 /// What the walk of a hub's other designs asks of an open one.
-impl Walkable for Assembled {
+impl<B: Below> Walkable for Assembled<B> {
     fn kept_references(
         &self,
-        view: &graph::View,
+        view: &B::View,
     ) -> Result<Vec<checks::far::Reference>, graph::GraphError> {
         super::far::every_reference(view)
     }
 
     fn walk(
         &self,
-        view: &graph::View,
+        view: &B::View,
         seeds: &[String],
         max_depth: usize,
     ) -> Result<Reached, checks::ChecksError> {
@@ -162,9 +165,9 @@ impl Walkable for Assembled {
 /// The walk a call of `propagate_from` makes of `design`, before it is carried on into the hub's others; `arg` gives an
 /// argument by its name. `None` when nothing is carried on: a change arriving from another design, whose walk stays in
 /// this one as reflow2's does, and a call the handler refuses. Fails with the words of a reading that failed.
-pub fn set_out<'a>(
-    design: &Assembled,
-    view: &graph::View,
+pub fn set_out<'a, B: Below>(
+    design: &Assembled<B>,
+    view: &B::View,
     arg: impl Fn(&str) -> Option<&'a Value>,
 ) -> Result<Option<Carried>, String> {
     let asked = Asked::of(arg);
@@ -183,8 +186,8 @@ pub fn set_out<'a>(
 
 /// The walk from the seeds given, or, of one recorded change alone, from what it CHANGED.
 fn walk_out(
-    view: &graph::View,
-    views: &views::Views,
+    view: &dyn CommitView,
+    views: &dyn Results,
     here: &str,
     asked: &Asked,
     change: Option<&str>,
@@ -199,7 +202,7 @@ fn walk_out(
 
 /// The seeds that are recorded changes.
 fn changes_among<'a>(
-    view: &graph::View,
+    view: &dyn Reader,
     seeds: &'a [String],
 ) -> Result<Vec<&'a str>, checks::ChecksError> {
     let mut changes = Vec::new();
@@ -269,9 +272,9 @@ impl Asked {
 
 /// `propagate_from`: what a change to some records reaches. `carried` is the walk of this design and what it was carried
 /// into, on a call that came through a hub's address and set out on one.
-pub(crate) fn propagate_from(
-    given: &Given<'_>,
-    view: &graph::View,
+pub(crate) fn propagate_from<B: Below>(
+    given: &GivenOf<'_, B>,
+    view: &B::View,
     carried: Option<&Carried>,
 ) -> Answer {
     match answer(given, view, carried) {
@@ -280,9 +283,9 @@ pub(crate) fn propagate_from(
     }
 }
 
-fn answer(
-    given: &Given<'_>,
-    view: &graph::View,
+fn answer<B: Below>(
+    given: &GivenOf<'_, B>,
+    view: &B::View,
     carried: Option<&Carried>,
 ) -> Result<Answer, checks::ChecksError> {
     let asked = Asked::of(|name| given.args.get(name));
@@ -296,9 +299,9 @@ fn answer(
                     .into(),
             ));
         }
-        let kept = given.views.of(view);
+        let kept = given.views.kept_of(view);
         let Some(arriving) =
-            propagate_arriving(view, &kept, here, from, &asked.interfaces, asked.max_depth)?
+            propagate_arriving(view, &*kept, here, from, &asked.interfaces, asked.max_depth)?
         else {
             let given_interfaces = if asked.interfaces.is_empty() {
                 "none were given".to_string()
@@ -326,7 +329,7 @@ fn answer(
             obj.insert("arrived_via".into(), json!(arriving.arrivals));
         }
         let walked = Reached {
-            increments: increments_reached(view, &kept, &arriving.radius)?,
+            increments: increments_reached(view, &*kept, &arriving.radius)?,
             radius: arriving.radius,
         };
         return Ok(with_increments(bound_radius(out, budget), &walked, None));
@@ -394,7 +397,7 @@ fn carried_into(across: &Across, out: &mut Map<String, Value>) {
 
 /// Beside one recorded change's spread, which starts from the records it CHANGED: the notes on their links that still
 /// use words they dropped (reflow2's `propagate_change_kept`).
-fn stale_wording(view: &graph::View, seeds: &[String], out: &mut Map<String, Value>) {
+fn stale_wording(view: &dyn Reader, seeds: &[String], out: &mut Map<String, Value>) {
     let mut edge_prose = Map::new();
     let mut silent: Vec<&str> = Vec::new();
     for seed in seeds {

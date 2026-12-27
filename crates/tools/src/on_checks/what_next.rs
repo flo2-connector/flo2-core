@@ -14,27 +14,29 @@
 //! that the session's increment is no longer open are the ones a write's `increment` says, made by the same
 //! functions.
 
+use crate::below::Below;
 use serde_json::{Map, Value};
+use views::Results;
 
 use checks::reports::increment::{NextInCurrent, next_in_current};
 use checks::reports::what_next::{DEFAULT_LIMIT, what_next as bands};
 
 use crate::answer::{Answer, Reply};
 use crate::increment::{named, no_longer, none_because};
-use crate::served::Given;
+use crate::served::GivenOf;
 
 /// The field flo2-core adds to `what_next`'s reply, on a design with an open increment.
 const CURRENT_INCREMENT: &str = "current_increment";
 
 /// `what_next`: which decisions to settle next, and, on a design with an open increment, what is next in the
 /// current one.
-pub(crate) fn what_next(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn what_next<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let limit = given
         .args
         .get("limit")
         .and_then(Value::as_u64)
         .map_or(DEFAULT_LIMIT, |n| usize::try_from(n).unwrap_or(usize::MAX));
-    let mut answer = match bands(view, &given.views.of(view), limit) {
+    let mut answer = match bands(view, &*given.views.kept_of(view), limit) {
         Ok(w) => match serde_json::to_value(&w) {
             Ok(v) => Answer::data(v),
             Err(e) => return Answer::Failure(e.to_string()),
@@ -44,7 +46,7 @@ pub(crate) fn what_next(given: &Given<'_>, view: &graph::View) -> Answer {
     // What is next in the current increment, put on last: a reading that fails fails the call, as a failed read of
     // the bands does.
     let held = given.session.working_on.as_deref();
-    match next_in_current(view, &given.views.of(view), held, limit) {
+    match next_in_current(view, &*given.views.kept_of(view), held, limit) {
         Ok(None) => {}
         Ok(Some(next)) => {
             if let Answer::Reply(Reply::Data(map)) = &mut answer {
