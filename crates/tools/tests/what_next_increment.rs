@@ -144,7 +144,8 @@ impl<'a> Session<'a> {
             Answer::Reply(Reply::Data(_)) => {
                 let wrote = Wrote::Changes(batch.commit().unwrap().changes);
                 let view = self.open.design().view();
-                let (field, held) = after_a_write(&view, tool, &wrote, &said, &self.held);
+                let (field, held) =
+                    after_a_write::<tools::AsItRuns>(&view, tool, &wrote, &said, &self.held);
                 self.held = held;
                 field.map_or(Value::Null, Value::Object)
             }

@@ -497,7 +497,7 @@ fn the_three_replies_and_a_write_are_timed_with_what_stands_unanswered() {
                     }],
                 };
                 let started = Instant::now();
-                let (left, read) = after_a_write(&view, &Wrote::Changes(list));
+                let (left, read) = after_a_write::<tools::AsItRuns>(&view, &Wrote::Changes(list));
                 let reading = started.elapsed().as_secs_f64();
                 let seconds = write + reading;
                 worst_write = worst_write.max(seconds);

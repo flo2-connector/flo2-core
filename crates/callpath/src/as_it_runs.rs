@@ -68,15 +68,15 @@ impl Below for AsItRuns {
         said: &Said,
         held: &tools::increment::Held,
     ) -> (Option<Map<String, Value>>, tools::increment::Held) {
-        tools::increment::after_a_write(view, tool, wrote, said, held)
+        tools::increment::after_a_write::<tools::AsItRuns>(view, tool, wrote, said, held)
     }
 
     fn left_unanswered(&self, view: &View, wrote: &Wrote) -> (Option<Value>, u64) {
-        tools::left_unanswered::after_a_write(view, wrote)
+        tools::left_unanswered::after_a_write::<tools::AsItRuns>(view, wrote)
     }
 
     fn with_no_module(&self, view: &View, wrote: &Wrote) -> Option<Value> {
-        tools::with_no_module::after_a_write(view, wrote)
+        tools::with_no_module::after_a_write::<tools::AsItRuns>(view, wrote)
     }
 
     fn set_out(

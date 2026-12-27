@@ -59,6 +59,7 @@ handler file uses one module below it.
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 | `below.rs` | the trait `Below`: what the tools ask of the modules below, in one place (added 2026-12-27; section 3, "What the tools ask of the modules below") | none: reflow2's tools call its core themselves |
 | `below/of_kinds.rs` | the trait `Kinds`, which `Below` includes: what the tools ask of `kinds` (added 2026-12-27, the same section) | none |
+| `below/of_checks.rs` | the traits `Checks`, which `Below` includes, and `ReadsReasoning`: what the tools ask of `checks` (added 2026-12-27, the same section) | none |
 | `as_it_runs.rs` | `AsItRuns`, which answers `Below` with the real modules, the list of tools over it, and what `callpath` hands `host` to open a design with (added 2026-12-27) | none |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
@@ -593,12 +594,11 @@ What follows was designed on 2026-12-16 with the reading from the increments' si
   sees the example unchanged. The record and the file at the depth a walk was held to name their increment as
   before. One thing is added: no reply of the 52 calls of every shape holds a member of the field beside the
   three.
-- **A reading that fails is not made to fail under the handler.** `checks` holds, on a stand-in, that a
-  failed read fails the reading, and the handler passes that failure on by the same path as a failed read of
-  the walk; no test of `tools` saw the two together when this was built, for the handler took a view of a real
-  store. Since 2026-12-27 a test puts a design together on `graph`'s stand-in, whose reads can be made to fail
-  (`crates/tools/tests/alone/`), and one fails each kind of read under the walk. A walk too large to be read was the second thing not tested through the
-  handler, and is no longer a case.
+- **A reading that fails is made to fail on both sides of the handler** (since 2026-12-27; when this was built no
+  test of `tools` could, for the handler took a view of a real store). `checks` holds, on a stand-in, that a failed
+  read of any kind fails the walk and the reading (`crates/checks/tests/runs_on_stand_ins.rs`), and `tools` holds, on
+  its own, that a walk or a reading that fails is the answer of the call (`crates/tools/tests/alone/`). A walk too
+  large to be read was the second thing not tested through the handler, and is no longer a case.
 - **The timing run** (`crates/host/tests/tool_timing.rs`) keeps its made-up design, which holds 19 open
   increments that nothing is scheduled for, and its four timed walks: the run's own call, and three from a
   release, whole and cut at two links and at three. They are timed before the change and after. It has a
@@ -1191,10 +1191,17 @@ remembers something from one record to the next, so what it remembers is a type 
 `as_it_runs.rs` is the joining file: each of its functions hands an ask on in one expression and decides nothing. The checks
 over the real modules (section 8) hold the joining itself.
 
-It is done in three parts, each its own change. The first, of 2026-12-27, holds what is asked of `graph`, `views`,
-`search`, `exchange`, `hub`, `reconcile` and `store`; the second, of the same day, what is asked of `kinds`. The third is
-what is asked of `checks`; until then the tools ask that one themselves, and `tools` stands on the list of the modules not
-tested alone yet.
+`Checks`, in `below/of_checks.rs`, is the part that is asked of `checks`: every report, run and reading of it that a tool
+asks and that is handed a reader or the kept results, one for one. What reads a line of reasoning is made once for a call
+and asked many times, so it is a type of the trait, and `ReadsReasoning` says what it is asked: of a record, a step, a
+claim and a link. The reports are plain values, which a test writes out, and `tools` puts them in its replies as they
+serialize; those that `checks` keeps to itself (what reads a step, a record or a link, what a write turned refuted, and
+the reasoning read back) are types of the trait too, of which a reply needs only that they serialize. What `checks` offers
+of its arguments alone, such as cutting findings to a size or a report as a document, is used as it is and listed as plain.
+
+It was done in three parts on 2026-12-27, each its own change: what is asked of `graph`, `views`, `search`, `exchange`,
+`hub`, `reconcile` and `store`; then of `kinds`; then of `checks`. With the third `tools` is tested alone, the last of the
+fourteen modules to be.
 
 ## 4. Choices
 
@@ -1313,7 +1320,9 @@ store. Its own tests:
   made of an import's report; what each tool that asks `graph`, `views`, `search`, `hub` or `reconcile` asks of it,
   makes of its answer and says of its failure; and of `kinds` (the same day), that every write of a kind is asked once
   with what the call says and that its refusal leaves nothing written, the reply made of every part of its answer, and
-  what each reading adds to a reply (section 3, "What the tools ask of the modules below").
+  what each reading adds to a reply; and of `checks` (the same day), that every report is asked with what the call says,
+  that one that fails is the answer of the call with nothing read after it, that one that is stopped is said not to be
+  worked out, and what stands in a reply beside each (section 3, "What the tools ask of the modules below").
 
 ## 9. Changes this asks of interface documents
 

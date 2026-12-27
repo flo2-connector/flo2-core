@@ -88,7 +88,7 @@ impl<'a> Session<'a> {
     /// The same, for the tool that was called.
     fn after_tool(&mut self, tool: &str, wrote: &Wrote, said: &Said) -> Option<Value> {
         let view = self.open.design().view();
-        let (field, held) = after_a_write(&view, tool, wrote, said, &self.held);
+        let (field, held) = after_a_write::<tools::AsItRuns>(&view, tool, wrote, said, &self.held);
         self.held = held;
         field.map(Value::Object)
     }
@@ -555,7 +555,7 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
         None,
         "the stand-in's disk failed",
     );
-    let (field, _) = after_a_write(
+    let (field, _) = after_a_write::<tools::AsItRuns>(
         &failing,
         "add_requirement",
         &Wrote::Nothing,
@@ -1028,7 +1028,8 @@ fn a_reading_that_fails_is_said_in_the_field_and_the_session_is_left_as_it_was()
             .failing(ReadKind::LinksIn, None, "the plan is gone"),
     ] {
         for wrote in [Wrote::Nothing, Wrote::NotRead] {
-            let (field, after) = after_a_write(&failing, CHANGE, &wrote, &Said::Clear, &held);
+            let (field, after) =
+                after_a_write::<tools::AsItRuns>(&failing, CHANGE, &wrote, &Said::Clear, &held);
             let field = field.expect("the failure is said");
             assert_eq!(
                 field.keys().collect::<Vec<_>>(),
@@ -1484,7 +1485,7 @@ fn neither_member_is_there_when_nothing_was_written_or_the_changes_were_not_read
     // A reading that fails says so and nothing else.
     let failing =
         StandInReader::new().failing(ReadKind::RecordsByProperty, None, "the index is gone");
-    let (field, _) = after_a_write(
+    let (field, _) = after_a_write::<tools::AsItRuns>(
         &failing,
         CHANGE,
         &Wrote::Changes(entries(1)),
@@ -1516,7 +1517,13 @@ fn no_other_tool_that_writes_holds_either_member_for_the_same_list_of_changes() 
             ..ChangeList::default()
         });
         let field_of = |tool: &str| {
-            let (field, _) = after_a_write(&view, tool, &wrote, &Said::Nothing, &Held::default());
+            let (field, _) = after_a_write::<tools::AsItRuns>(
+                &view,
+                tool,
+                &wrote,
+                &Said::Nothing,
+                &Held::default(),
+            );
             field.expect("the design holds an open increment")
         };
         let mut of_the_change = field_of(CHANGE);

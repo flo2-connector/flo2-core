@@ -207,7 +207,7 @@ pub struct OpenIncrementsById {
 }
 
 /// Every open increment, with the counts.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct OpenIncrements {
     /// How many are open.
     pub open: usize,

@@ -38,9 +38,9 @@ pub(crate) mod owed;
 pub(crate) mod recency;
 pub(crate) mod repair;
 
-pub use lens::{lens_field, lens_line, reader_lens};
-pub use open_increments::{OPEN_INCREMENTS_LISTED, open_increments};
-pub use recency::{digest, invalidated_verifications, needing_attention};
+pub use lens::{ReaderLens, lens_field, lens_line, reader_lens};
+pub use open_increments::{OPEN_INCREMENTS_LISTED, OpenIncrements, open_increments};
+pub use recency::{InvalidatedCheck, VerificationRecency, digest, invalidated_verifications, needing_attention};
 
 use schema::names;
 use std::collections::{BTreeSet, HashSet};
@@ -63,9 +63,7 @@ use crate::gaps::unresolved_drift::is_of_nothing_wanted;
 use awaiting::{AwaitingKind, AwaitingWord};
 use follow_ups::FollowUp;
 use loop_closure::{LoopClosure, LoopClosureState};
-use open_increments::OpenIncrements;
 use owed::{OwedComputation, RestingOnStale};
-use recency::VerificationRecency;
 use repair::RepairLine;
 
 /// How many open breaches the answer lists; the count is the whole.
@@ -178,7 +176,7 @@ pub struct LoopScope {
 }
 
 /// What the loop owes. The fields, their order and the rules for leaving them out are reflow2's.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct LoopStatus {
     /// Open findings about records that no question was asked about; null when the gaps were not worked out.
     pub unsurfaced_gaps: Option<usize>,

@@ -40,10 +40,8 @@ use serde_json::{Value, json};
 
 use checks::Until;
 use checks::reports::loop_status::{
-    LOOP_SECTIONS, LoopStatus, LoopStatusError, attention_ids, digest, invalidated_verifications,
-    lens_field, loop_status_for, reader_lens,
+    LOOP_SECTIONS, LoopStatus, LoopStatusError, attention_ids, digest, lens_field,
 };
-use checks::reports::questions::open_questions_for;
 
 use crate::answer::Answer;
 use crate::answer::budget::{
@@ -204,16 +202,16 @@ pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
         given,
         given.args.get("time_budget_ms").and_then(Value::as_u64),
     );
-    let status = match loop_status_for(view, &*given.views.kept_of(view), contributor, time.until())
-    {
-        Ok(status) => status,
-        Err(e) => return refused(e),
-    };
+    let status =
+        match B::loop_status_for(view, &*given.views.kept_of(view), contributor, time.until()) {
+            Ok(status) => status,
+            Err(e) => return refused(e),
+        };
     let mut payload = match serde_json::to_value(&status) {
         Ok(v) => v,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    let invalidated = match invalidated_verifications(view, &attention_ids(&status)) {
+    let invalidated = match B::invalidated_verifications(view, &attention_ids(&status)) {
         Ok(i) => i,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -221,7 +219,7 @@ pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
         Ok(d) => d,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    let lens = match reader_lens(view) {
+    let lens = match B::reader_lens(view) {
         Ok(lens) => Some(lens_field(&lens)),
         // A lens that could withhold the debt would trade a reminder for an outage (reflow2's rule).
         Err(_) => None,
@@ -269,7 +267,7 @@ pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
     // reflow2's reply is held to its size, and read last, with what is left of the call's time. On a design with
     // no open increment nothing is asked and the reply is reflow2's.
     if status.open_increments.open > 0 {
-        match crate::unscheduled::on_a_report(
+        match crate::unscheduled::on_a_report::<B>(
             view,
             &*given.views.kept_of(view),
             false,
@@ -287,7 +285,7 @@ pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
     // What stands unanswered (interface 10, section 11): flo2-core's own field, put on last, with what is left of
     // the call's time. The design does not read clean while it is there. When nothing stands unanswered the field is
     // absent.
-    match unanswered::on_a_report(
+    match unanswered::on_a_report::<B>(
         view,
         &*given.views.kept_of(view),
         Report::Loop,
@@ -315,7 +313,7 @@ pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
     }
     // What is not said of how much is delivered (interface 10, section 11): flo2-core's own field, with what is left of
     // the call's time. It adds no line to `next` and is not counted against `clean`: nothing is broken, a question waits.
-    match crate::delivery_standing::on_a_report(
+    match crate::delivery_standing::on_a_report::<B>(
         view,
         &*given.views.kept_of(view),
         None,
@@ -379,7 +377,7 @@ fn owed_beside_reflow2s<B: Below>(
 ) -> Result<Vec<&'static str>, String> {
     let kept = given.views.kept_of(view);
     let mut owed = Vec::new();
-    let stands = unanswered::on_a_report(view, &*kept, Report::Loop, None, usize::MAX, until);
+    let stands = unanswered::on_a_report::<B>(view, &*kept, Report::Loop, None, usize::MAX, until);
     if stands.map_err(|e| e.to_string())?.is_some() {
         owed.push("what a change of words left unanswered");
     }
@@ -406,7 +404,8 @@ pub(crate) fn open_questions<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -
             Err(e) => return Answer::Failure(e.to_string()),
         }
     }
-    let found = match open_questions_for(view, &*given.views.kept_of(view), asked_of.as_deref()) {
+    let found = match B::open_questions_for(view, &*given.views.kept_of(view), asked_of.as_deref())
+    {
         Ok(r) => r,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -420,7 +419,7 @@ pub(crate) fn open_questions<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -
     let reply = match &asked_of {
         None => json!({ "count": records.len(), "items": records }),
         Some(who) => {
-            let all = match open_questions_for(view, &*given.views.kept_of(view), None) {
+            let all = match B::open_questions_for(view, &*given.views.kept_of(view), None) {
                 Ok(all) => all.len(),
                 Err(e) => return Answer::Failure(e.to_string()),
             };
@@ -435,7 +434,8 @@ pub(crate) fn open_questions<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -
     if empty {
         // An empty list is never bare: it says whether anything else is owed, under loop_status' own time.
         let time = CallTime::of(given, None);
-        let status = match loop_status_for(view, &*given.views.kept_of(view), None, time.until()) {
+        let status = match B::loop_status_for(view, &*given.views.kept_of(view), None, time.until())
+        {
             Ok(status) => status,
             Err(e) => return refused(e),
         };

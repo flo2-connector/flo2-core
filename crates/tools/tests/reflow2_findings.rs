@@ -116,7 +116,7 @@ fn compare(capture: &str, captured: &str) -> usize {
         let name = d["design"].as_str().unwrap();
         let open = imported(&captured["stamp"], &d["export"]);
         let view = open.design().view();
-        let found = findings(&view, open.views()).unwrap();
+        let found = findings::<tools::AsItRuns>(&view, open.views()).unwrap();
         assert!(found.not_computed.is_empty(), "{name}");
         let ours = checks::cut_to_size(found.open, 10_000_000, checks::NARROW_WITH_SCOPE);
         let ours: Vec<Value> = ours

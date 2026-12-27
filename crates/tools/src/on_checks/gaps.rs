@@ -34,9 +34,7 @@ use graph::Writer;
 use std::collections::{BTreeMap, BTreeSet};
 use views::Results;
 
-use checks::reports::behind::recorded_answer;
-use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, holds, in_scope, parks, parks_route, region};
-use checks::reports::said_of_delivery::together_answer;
+use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, in_scope, parks, parks_route};
 use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed, cut_to_size};
 use kinds::Refused;
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
@@ -116,11 +114,11 @@ fn lift_parks_route(mut out: Value) -> Value {
 }
 
 /// The open findings of `view`, and the checks that did not run or finish.
-fn open_findings(
+fn open_findings<B: Below>(
     view: &dyn CommitView,
     views: &dyn Results,
 ) -> Result<(Vec<Finding>, Vec<NotComputed>), checks::ChecksError> {
-    let found = crate::on_checks::findings(view, views)?;
+    let found = crate::on_checks::findings::<B>(view, views)?;
     Ok((found.open, found.not_computed))
 }
 
@@ -151,7 +149,7 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
         .and_then(Value::as_u64)
         .map_or(DEFAULT_SCOPE_DEPTH, to_usize);
     if let Some(seed) = &scope {
-        match holds(view, seed) {
+        match B::holds_a_record(view, seed) {
             Ok(true) => {}
             Ok(false) => {
                 return Answer::BadArguments(kinds::common::fields::not_found("any", seed));
@@ -159,14 +157,14 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
             Err(e) => return failed(e),
         }
     }
-    let (open, not_computed) = match open_findings(view, given.views) {
+    let (open, not_computed) = match open_findings::<B>(view, given.views) {
         Ok(found) => found,
         Err(e) => return failed(e),
     };
     // What stands unanswered (interface 10, section 11): flo2-core's own field, put on after reflow2's reply is
     // made and held to its size. When nothing stands unanswered it is absent and the reply is reflow2's.
     let unanswered = |region: Option<&BTreeSet<String>>| {
-        unanswered::on_a_report(
+        unanswered::on_a_report::<B>(
             view,
             &*given.views.kept_of(view),
             Report::Gaps,
@@ -178,7 +176,7 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
     // What is not said of how much is delivered, put on the same way: the question is asked from here, so every row the
     // field's share of `budget_chars` holds is listed.
     let standing = |region: Option<&BTreeSet<String>>| {
-        delivery_standing::on_a_report(
+        delivery_standing::on_a_report::<B>(
             view,
             &*given.views.kept_of(view),
             region,
@@ -213,7 +211,7 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
             }
         }
         Some(seed) => {
-            let region = match region(view, &seed, depth) {
+            let region = match B::region_around(view, &seed, depth) {
                 Ok(r) => r,
                 Err(e) => return failed(e),
             };
@@ -355,7 +353,7 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
     // Which of them answer in words: read through the batch, after its writes, from each item's own list of ids.
     let mut answers: Vec<Value> = Vec::new();
     for (item, id) in items.iter().zip(&written) {
-        match recorded_answer(&*batch, &DIRECT_THREAD, &item.gap_id, &item.affected_ids) {
+        match B::recorded_answer(&*batch, &DIRECT_THREAD, &item.gap_id, &item.affected_ids) {
             Ok(Some(answer)) => {
                 let mut row = json!({
                     "decision_id": id,
@@ -369,7 +367,7 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                 answers.push(row);
             }
             // Or it says that the functions of a requirement are all of it together.
-            Ok(None) => match together_answer(&*batch, &item.gap_id, &item.affected_ids) {
+            Ok(None) => match B::together_answer(&*batch, &item.gap_id, &item.affected_ids) {
                 Ok(Some((requirement, functions))) => answers.push(json!({
                     "decision_id": id,
                     "requirement_id": requirement,
@@ -467,7 +465,7 @@ pub(crate) fn gap_to_prompt<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
             );
         }
     };
-    let open = match open_findings(B::before(batch), given.views) {
+    let open = match open_findings::<B>(B::before(batch), given.views) {
         Ok((open, _)) => open,
         Err(e) => return failed(e),
     };

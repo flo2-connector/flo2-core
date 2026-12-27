@@ -15,10 +15,11 @@
 //! The shape of an item and every sentence are here, each once. reflow2 0.105.0 has none of this, and on a design
 //! with no open increment none of the three is there.
 
+use crate::below::Below;
 use std::collections::BTreeSet;
 
 use checks::reports::increment::Open;
-use checks::reports::unscheduled::{UnscheduledItem, accepted_unscheduled, unscheduled_among};
+use checks::reports::unscheduled::UnscheduledItem;
 use checks::{ChecksError, Until};
 use graph::{Change, ChangeList, Reader};
 use schema::names;
@@ -114,7 +115,7 @@ fn newly_settled(list: &ChangeList, open: &[Open]) -> Vec<(String, String)> {
 /// the open increments to choose among, and the one ask. `list` is the list of changes of the write's commit and
 /// `open` the open increments the stage has read. Nothing is read unless the list shows a requirement or a
 /// decision made or with its `status` changed, and not scheduled by the same commit.
-pub(crate) fn after_a_write(
+pub(crate) fn after_a_write<B: Below>(
     view: &dyn Reader,
     list: &ChangeList,
     open: &[Open],
@@ -126,7 +127,7 @@ pub(crate) fn after_a_write(
     if settled.is_empty() {
         return Ok(None);
     }
-    let found = unscheduled_among(view, &settled, open)?;
+    let found = B::unscheduled_among(view, &settled, open)?;
     if found.is_empty() {
         return Ok(None);
     }
@@ -168,14 +169,14 @@ fn member(found: &[UnscheduledItem], open: &[Open]) -> Value {
 /// many requirements and ideas are accepted and scheduled for nothing, and the first ten of them, or every one
 /// when `every_one` is true. When the call's time was used before the reading ended, the field says so and holds
 /// nothing else.
-pub(crate) fn on_a_report(
+pub(crate) fn on_a_report<B: Below>(
     view: &dyn Reader,
     views: &dyn Kept,
     every_one: bool,
     until: Until,
 ) -> Result<Option<Value>, ChecksError> {
     let show = if every_one { usize::MAX } else { SHOWN };
-    let Some(found) = accepted_unscheduled(view, views, show, until)? else {
+    let Some(found) = B::accepted_unscheduled(view, views, show, until)? else {
         return Ok(None);
     };
     if found.not_computed {

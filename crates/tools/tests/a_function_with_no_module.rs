@@ -170,7 +170,7 @@ impl Design {
         self.open().search().wait_confirmed().unwrap();
         let view = self.open().design().view();
         let before = self.read_so_far();
-        let field = after_a_write(&view, &wrote);
+        let field = after_a_write::<tools::AsItRuns>(&view, &wrote);
         let read = self.read_so_far() - before;
         if let Some(field) = &field {
             reply.insert(FIELD.into(), field.clone());

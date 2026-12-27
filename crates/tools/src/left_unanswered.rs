@@ -24,8 +24,9 @@
 //! reflow2 0.105.0 has none of this. No write is refused or failed for it, and a write that left nothing
 //! unanswered holds no such field, so its reply is what it was.
 
+use crate::below::Below;
 use checks::ChecksError;
-use checks::reports::behind::{Allowance, Unanswered, sources_changed, unanswered_behind};
+use checks::reports::behind::{Allowance, Unanswered};
 use graph::{ChangeList, Reader};
 use kinds::common::definitions::{DIRECT_THREAD, view_definitions};
 use serde_json::{Value, json};
@@ -92,7 +93,7 @@ const FIRST_LOOKS: usize = 2;
 /// An import, whose changes `callpath` is not handed, and a write of more than [`graph::LIST_LIMIT`] changes, are
 /// not read: the field then holds `not_read`, the reason, alone. A reading that fails does not fail the write,
 /// which has committed: the field holds `not_read`, with the failure, alone, and the whole allowance is counted.
-pub fn after_a_write(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64) {
+pub fn after_a_write<B: Below>(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64) {
     let list = match wrote {
         Wrote::Nothing => return (None, 0),
         Wrote::NotRead => return (Some(json!({ "not_read": AN_IMPORT })), 0),
@@ -101,7 +102,7 @@ pub fn after_a_write(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64) {
         }
         Wrote::Changes(list) => list,
     };
-    match read(view, list) {
+    match read::<B>(view, list) {
         Ok(answered) => answered,
         Err(failure) => (
             Some(json!({ "not_read": not_read(&failure.to_string()) })),
@@ -110,8 +111,11 @@ pub fn after_a_write(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64) {
     }
 }
 
-fn read(view: &dyn Reader, list: &ChangeList) -> Result<(Option<Value>, u64), ChecksError> {
-    let sources = sources_changed(view, &DIRECT_THREAD, list)?;
+fn read<B: Below>(
+    view: &dyn Reader,
+    list: &ChangeList,
+) -> Result<(Option<Value>, u64), ChecksError> {
+    let sources = B::sources_changed(view, &DIRECT_THREAD, list)?;
     if sources.is_empty() {
         return Ok((None, 0));
     }
@@ -124,7 +128,7 @@ fn read(view: &dyn Reader, list: &ChangeList) -> Result<(Option<Value>, u64), Ch
             unread.push(id);
             continue;
         }
-        let found = unanswered_behind(
+        let found = B::unanswered_behind(
             view,
             &withdrawn,
             &DIRECT_THREAD,

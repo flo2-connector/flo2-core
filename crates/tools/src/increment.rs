@@ -28,9 +28,10 @@
 //! reflow2 0.105.0 has none of this. No write is refused for it, and on a design with no open increment the field
 //! is absent, so such a design's replies are what they were.
 
+use crate::below::Below;
 use std::collections::BTreeSet;
 
-use checks::reports::increment::{Current, NotOpen, Open, current, touched};
+use checks::reports::increment::{Current, NotOpen, Open};
 use graph::{Change, ChangeList, Reader};
 use schema::names;
 use serde_json::{Map, Value, json};
@@ -129,14 +130,14 @@ enum Did {
 /// after the write's commit; `tool` is the name of the tool called; `held` is what the session held before the call.
 /// The first answer is the reply's `increment`, or nothing on a design with no open increment and nothing to say of
 /// what was sent. When the reading fails, the write stands: the field says so and the session is left as it was.
-pub fn after_a_write(
+pub fn after_a_write<B: Below>(
     view: &dyn Reader,
     tool: &str,
     wrote: &Wrote,
     said: &Said,
     held: &Held,
 ) -> (Option<Map<String, Value>>, Held) {
-    match read_after(view, tool, wrote, said, held) {
+    match read_after::<B>(view, tool, wrote, said, held) {
         Ok(answer) => answer,
         Err(failure) => {
             let mut field = Map::new();
@@ -147,7 +148,7 @@ pub fn after_a_write(
     }
 }
 
-fn read_after(
+fn read_after<B: Below>(
     view: &dyn Reader,
     tool: &str,
     wrote: &Wrote,
@@ -159,7 +160,7 @@ fn read_after(
         Said::Clear => (None, None),
         Said::Id(id) => (Some(id.as_str()), held.said.as_deref()),
     };
-    let now = current(view, sent, before)?;
+    let now = B::current_increment(view, sent, before)?;
     let mut next = held.clone();
     next.said = said_from_now_on(&now, sent, before);
     if now.open.is_empty() && now.sent_not_open.is_none() && now.held_not_open.is_none() {
@@ -176,7 +177,7 @@ fn read_after(
         Wrote::Changes(list) => {
             let (ids, events) = ids_named(list);
             Did::Changed {
-                touched: touched(view, &ids, &events, &now.open)?,
+                touched: B::increments_touched(view, &ids, &events, &now.open)?,
                 an_epoch: list.entries.iter().any(is_an_epochs_record),
             }
         }
@@ -236,7 +237,7 @@ fn read_after(
     // that was read, and read from that list first: a write that accepted nothing, or that named the increment its
     // record goes to, reads nothing more here. Nothing of the session is read or moved for it.
     if let (Wrote::Changes(list), Did::Changed { .. }) = (wrote, &read)
-        && let Some(member) = crate::unscheduled::after_a_write(view, list, &now.open)?
+        && let Some(member) = crate::unscheduled::after_a_write::<B>(view, list, &now.open)?
     {
         field.insert(crate::unscheduled::FIELD.into(), member);
     }
@@ -247,7 +248,7 @@ fn read_after(
     // read that fails is said as any failure of this function is.
     if let (Wrote::Changes(list), Did::Changed { .. }) = (wrote, &read)
         && !now.open.is_empty()
-        && let Some(member) = crate::functions::after_a_write(view, list)?
+        && let Some(member) = crate::functions::after_a_write::<B>(view, list)?
     {
         field.insert(crate::functions::FIELD.into(), member);
     }

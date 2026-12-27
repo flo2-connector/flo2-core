@@ -12,12 +12,11 @@
 //! `readings_missing` names it (interface 4, section 9). A reading of the reasoning that fails does, as in
 //! reflow2: a claim given without what it reads would be taken for one that says nothing.
 
-use checks::reports::reasoning::Readings;
 use graph::CommitView;
 use schema::names;
 use serde_json::{Map, Value, json};
 
-use crate::below::Below;
+use crate::below::{Below, ReadsReasoning};
 use views::Results;
 
 /// `{graph_id, node_id, node_type, properties}`, the fields reflow2 gives every record it returns.
@@ -63,7 +62,7 @@ pub(crate) fn brief(record: &graph::Record) -> Map<String, Value> {
 pub(crate) fn decorate<B: Below>(
     views: &dyn Results,
     view: &dyn CommitView,
-    reasoning: Option<&Readings<'_>>,
+    reasoning: Option<&B::Reasoning<'_>>,
     mut rendered: Map<String, Value>,
     record: &graph::Record,
 ) -> Result<Map<String, Value>, checks::ChecksError> {

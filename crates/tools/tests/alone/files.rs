@@ -47,6 +47,7 @@ impl Drop for Folder {
 #[test]
 fn an_export_is_asked_for_with_the_times_the_call_names() {
     let open = holding(StandInReader::new());
+    let left_out = "unanswered_in_design";
     for (args, ask) in [
         (json!({}), "export stamps=false"),
         (json!({"stamps": true}), "export stamps=true"),
@@ -62,7 +63,12 @@ fn an_export_is_asked_for_with_the_times_the_call_names() {
         let reply = data(call(&open, "export_graph", args));
         assert_eq!(reply["graph_id"], "0123456789abcdef");
         assert_eq!(reply["nodes"][0]["node_id"], "req:a");
-        assert_eq!(asked(), [ask]);
+        // The one with every time leaves nothing out, so nothing is asked of what it leaves.
+        let mut asks = vec![ask];
+        if !ask.ends_with("answers") {
+            asks.push(left_out);
+        }
+        assert_eq!(asked(), asks);
     }
     fails("export", "the disk is gone");
     let Answer::Failure(words) = call(&open, "export_graph", json!({})) else {

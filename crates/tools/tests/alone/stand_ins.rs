@@ -730,3 +730,23 @@ pub fn data(answer: Answer) -> Value {
         other => panic!("no data: {other:?}"),
     }
 }
+
+/// Every read of these tools is the one whose failure is theirs, in its words.
+pub fn each_read_that_fails_is_the_answer(
+    open: &Assembled<StandsIn>,
+    tool: &str,
+    args: &Value,
+    reads: &[&'static str],
+) {
+    for read in reads {
+        fails(read, "the disk is gone");
+        match call(open, tool, args.clone()) {
+            Answer::Failure(words) => {
+                assert!(words.contains("the disk is gone"), "{read}: {words}")
+            }
+            other => panic!("{tool} with {read}: {other:?}"),
+        }
+        no_longer_fails(read);
+    }
+    asked();
+}

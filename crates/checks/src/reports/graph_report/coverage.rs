@@ -42,7 +42,7 @@ pub struct CertaintyBreakdown {
 }
 
 /// How much of the design carries its own check (reflow2's `VerificationCoverage`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, Copy, PartialEq, Eq, Serialize)]
 pub struct VerificationCoverage {
     /// Every capability that stands.
     pub capabilities: usize,
@@ -66,7 +66,7 @@ impl VerificationCoverage {
 }
 
 /// How much of the design has something built for it (reflow2's `RealizationCoverage`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, Copy, PartialEq, Eq, Serialize)]
 pub struct RealizationCoverage {
     /// Every capability that stands.
     pub capabilities: usize,

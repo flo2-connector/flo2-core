@@ -4,7 +4,6 @@
 
 use crate::below::Below;
 use checks::Until;
-use checks::reports::closure::closure_report as report_of;
 use views::Results;
 
 use crate::answer::Answer;
@@ -14,12 +13,12 @@ use crate::unanswered::put_on;
 
 /// `closure_report`: does the design close, against the threshold its owner declared?
 pub(crate) fn closure_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
-    match report_of(view, &*given.views.kept_of(view)) {
+    match B::closure_report(view, &*given.views.kept_of(view)) {
         Ok(r) => match serde_json::to_value(&r) {
             Ok(mut v) => {
                 // What is not said of how much is delivered (interface 10, section 11): flo2-core's own field.
                 let kept = given.views.kept_of(view);
-                match on_a_report(view, &*kept, None, None, false, Until::none()) {
+                match on_a_report::<B>(view, &*kept, None, None, false, Until::none()) {
                     Ok(field) => put_on(&mut v, FIELD, field),
                     Err(e) => return Answer::Failure(e.to_string()),
                 }

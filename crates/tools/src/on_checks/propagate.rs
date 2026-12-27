@@ -25,10 +25,7 @@ use schema::names;
 use serde_json::{Map, Value, json};
 use views::Results;
 
-use checks::reports::propagate::{
-    BlastRadius, DEFAULT_DEPTH, IncrementsReached, NO_PRIOR_STATE, change_seeds,
-    increments_reached, propagate_arriving, propagate_from as walk, stale_edge_evidence,
-};
+use checks::reports::propagate::{BlastRadius, DEFAULT_DEPTH, IncrementsReached, NO_PRIOR_STATE};
 
 use hub::walk::{Across, Carried, Reached, Walkable};
 
@@ -130,7 +127,7 @@ pub fn size_held(reply: &Value) -> usize {
 }
 
 /// The walk of one design, with the open increments it reaches. A reading of either that fails fails the walk.
-fn walked(
+fn walked<B: Below>(
     view: &dyn CommitView,
     views: &dyn Results,
     here: &str,
@@ -138,8 +135,8 @@ fn walked(
     max_depth: usize,
 ) -> Result<Reached, checks::ChecksError> {
     let kept = views.kept_of(view);
-    let radius = walk(view, &*kept, here, seeds, max_depth)?;
-    let increments = increments_reached(view, &*kept, &radius)?;
+    let radius = B::propagate_from(view, &*kept, here, seeds, max_depth)?;
+    let increments = B::increments_reached(view, &*kept, &radius)?;
     Ok(Reached { radius, increments })
 }
 
@@ -158,7 +155,7 @@ impl<B: Below> Walkable for Assembled<B> {
         seeds: &[String],
         max_depth: usize,
     ) -> Result<Reached, checks::ChecksError> {
-        walked(view, self.views(), &self.id(), seeds, max_depth)
+        walked::<B>(view, self.views(), &self.id(), seeds, max_depth)
     }
 }
 
@@ -176,7 +173,7 @@ pub fn set_out<'a, B: Below>(
     }
     let walked = changes_among(view, &asked.seeds).and_then(|changes| {
         let change = asked.one_change(&changes);
-        walk_out(view, design.views(), &design.id(), &asked, change)
+        walk_out::<B>(view, design.views(), &design.id(), &asked, change)
     });
     match walked {
         Ok(from) => Ok(Some(Carried::starting(from))),
@@ -185,7 +182,7 @@ pub fn set_out<'a, B: Below>(
 }
 
 /// The walk from the seeds given, or, of one recorded change alone, from what it CHANGED.
-fn walk_out(
+fn walk_out<B: Below>(
     view: &dyn CommitView,
     views: &dyn Results,
     here: &str,
@@ -193,11 +190,11 @@ fn walk_out(
     change: Option<&str>,
 ) -> Result<Reached, checks::ChecksError> {
     let changed = match change {
-        Some(change) => change_seeds(view, change)?,
+        Some(change) => B::change_seeds(view, change)?,
         None => None,
     };
     let seeds = changed.as_ref().unwrap_or(&asked.seeds);
-    walked(view, views, here, seeds, asked.max_depth)
+    walked::<B>(view, views, here, seeds, asked.max_depth)
 }
 
 /// The seeds that are recorded changes.
@@ -301,7 +298,7 @@ fn answer<B: Below>(
         }
         let kept = given.views.kept_of(view);
         let Some(arriving) =
-            propagate_arriving(view, &*kept, here, from, &asked.interfaces, asked.max_depth)?
+            B::propagate_arriving(view, &*kept, here, from, &asked.interfaces, asked.max_depth)?
         else {
             let given_interfaces = if asked.interfaces.is_empty() {
                 "none were given".to_string()
@@ -329,7 +326,7 @@ fn answer<B: Below>(
             obj.insert("arrived_via".into(), json!(arriving.arrivals));
         }
         let walked = Reached {
-            increments: increments_reached(view, &*kept, &arriving.radius)?,
+            increments: B::increments_reached(view, &*kept, &arriving.radius)?,
             radius: arriving.radius,
         };
         return Ok(with_increments(bound_radius(out, budget), &walked, None));
@@ -350,14 +347,14 @@ fn answer<B: Below>(
     let (from, across) = match carried {
         Some(carried) => (&carried.from, Some(&carried.across)),
         None => {
-            made = walk_out(view, given.views, here, &asked, the_change)?;
+            made = walk_out::<B>(view, given.views, here, &asked, the_change)?;
             (&made, None)
         }
     };
     let mut out = radius_value(&from.radius, &asked);
     if let Some(obj) = out.as_object_mut() {
         if the_change.is_some() {
-            stale_wording(view, &from.radius.seeds, obj);
+            stale_wording::<B>(view, &from.radius.seeds, obj);
         } else if !changes.is_empty() {
             obj.insert(
                 "change_seeds_walked_as_nodes".into(),
@@ -397,12 +394,12 @@ fn carried_into(across: &Across, out: &mut Map<String, Value>) {
 
 /// Beside one recorded change's spread, which starts from the records it CHANGED: the notes on their links that still
 /// use words they dropped (reflow2's `propagate_change_kept`).
-fn stale_wording(view: &dyn Reader, seeds: &[String], out: &mut Map<String, Value>) {
+fn stale_wording<B: Below>(view: &dyn Reader, seeds: &[String], out: &mut Map<String, Value>) {
     let mut edge_prose = Map::new();
     let mut silent: Vec<&str> = Vec::new();
     for seed in seeds {
         // A failed read here must not cost the caller the spread they asked for: it rides along.
-        match stale_edge_evidence(view, seed) {
+        match B::stale_edge_evidence(view, seed) {
             Ok(report) if report.findings.is_empty() && report.coverage_note.is_none() => {}
             Ok(mut report) if report.findings.is_empty() && report.no_prior_state => {
                 silent.push(seed);

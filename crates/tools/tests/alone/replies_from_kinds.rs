@@ -11,8 +11,8 @@ use kinds::common::prose::{
 };
 use kinds::common::who_acted::WhoActed;
 use kinds::{
-    artifact, capability, change_event, claims, component, constraint, decision, epoch, finding,
-    interface, project_start, question, requirement, typed_links, verification,
+    capability, claims, component, constraint, decision, finding, interface, project_start,
+    question, requirement, typed_links, verification,
 };
 use serde_json::{Value, json};
 use tools::answer::Answer;
@@ -572,7 +572,7 @@ fn an_increment_is_answered_as_it_was_written() {
     ] {
         answers(
             tool,
-            epoch::Written {
+            kinds::epoch::Written {
                 record: record("DesignEpoch", "epoch:a"),
                 unset: unset.clone(),
             },
@@ -583,12 +583,12 @@ fn an_increment_is_answered_as_it_was_written() {
     }
     answers(
         "plan_epoch",
-        epoch::plan::Planned {
-            written: epoch::Written {
+        kinds::epoch::plan::Planned {
+            written: kinds::epoch::Written {
                 record: record("DesignEpoch", "epoch:a"),
                 unset: vec!["name".into()],
             },
-            plan: epoch::plan::IncrementPlan::default(),
+            plan: kinds::epoch::plan::IncrementPlan::default(),
         },
     );
     let reply = data(call(&open, "plan_epoch", json!({"id": "epoch:a"})));
@@ -599,7 +599,7 @@ fn an_increment_is_answered_as_it_was_written() {
 
     answers(
         "close_increment",
-        epoch::close::Closed {
+        kinds::epoch::close::Closed {
             epoch_id: "epoch:a".into(),
             status: "deferred",
             change_event_id: "chg:closing".into(),
@@ -620,7 +620,7 @@ fn an_increment_is_answered_as_it_was_written() {
 
     answers(
         "includes_all",
-        epoch::includes_all::Manifest {
+        kinds::epoch::includes_all::Manifest {
             release_id: "rel:a".into(),
             entries: vec![],
             added: 4,
@@ -629,9 +629,9 @@ fn an_increment_is_answered_as_it_was_written() {
             without_checksum: vec!["art:a".into()],
             withdrawn: vec![],
             applied: true,
-            status_snapshot: epoch::includes_all::SnapshotReport {
+            status_snapshot: kinds::epoch::includes_all::SnapshotReport {
                 snapshot_id: "snap:rel".into(),
-                outcome: epoch::includes_all::Outcome::Written,
+                outcome: kinds::epoch::includes_all::Outcome::Written,
                 stored_as: None,
                 base_release: None,
                 entries: None,
@@ -649,8 +649,8 @@ fn an_increment_is_answered_as_it_was_written() {
     assert_eq!(reply["status_snapshot"]["snapshot_id"], "snap:rel");
 }
 
-fn checked(failures: Vec<Failure>) -> artifact::checksums::Checksums {
-    artifact::checksums::Checksums::Checked {
+fn checked(failures: Vec<Failure>) -> kinds::artifact::checksums::Checksums {
+    kinds::artifact::checksums::Checksums::Checked {
         accepted: 2,
         failures,
         measured: vec![],
@@ -670,7 +670,7 @@ fn one_failed() -> Vec<Failure> {
 #[test]
 fn a_file_is_answered_as_it_was_registered() {
     let open = holding(StandInReader::new().with_record("Capability", "cap:b", props! {}));
-    let added = artifact::register::Added {
+    let added = kinds::artifact::register::Added {
         record: record("Artifact", "art:a"),
         unset: vec!["name".into()],
         inputs: Some(vec![]),
@@ -681,7 +681,7 @@ fn a_file_is_answered_as_it_was_registered() {
     assert_eq!(beside_the_record(&reply), ["inputs", "unset"]);
     answers(
         "add_artifact",
-        artifact::register::Added {
+        kinds::artifact::register::Added {
             unset: vec![],
             inputs: None,
             ..added
@@ -692,7 +692,7 @@ fn a_file_is_answered_as_it_was_registered() {
 
     answers(
         "link_artifact",
-        artifact::register::Linked {
+        kinds::artifact::register::Linked {
             artifact_id: "art:a".into(),
             target_id: "cap:b".into(),
             fragment_id: "frag:a".into(),
@@ -707,7 +707,10 @@ fn a_file_is_answered_as_it_was_registered() {
     let reply = data(call(&open, "link_artifact", args.clone()));
     assert_eq!(reply["fragment_id"], "frag:a");
     assert_eq!(reply["measurement"]["basis"], "asserted");
-    assert_eq!(reply["loop_hint"], artifact::register::LINK_LOOP_HINT);
+    assert_eq!(
+        reply["loop_hint"],
+        kinds::artifact::register::LINK_LOOP_HINT
+    );
 
     answers("realizes", props! {"completeness" => "full"});
     let reply = data(call(&open, "realizes", args));
@@ -733,8 +736,8 @@ fn a_file_is_answered_as_it_was_registered() {
     let args = json!({"accepts": []});
     answers(
         "set_artifact_checksums",
-        artifact::checksums::Checksums::Applied {
-            items: vec![artifact::checksums::Accepted {
+        kinds::artifact::checksums::Checksums::Applied {
+            items: vec![kinds::artifact::checksums::Accepted {
                 artifact: record("Artifact", "art:a"),
                 change_event_id: "chg:a".into(),
             }],
@@ -765,7 +768,7 @@ fn a_file_is_answered_as_it_was_registered() {
     let failures = one_failed();
     answers(
         "set_artifact_checksums",
-        artifact::checksums::Checksums::Rejected { failures },
+        kinds::artifact::checksums::Checksums::Rejected { failures },
     );
     match call(&open, "set_artifact_checksums", args) {
         Answer::Refusal(words) => assert!(words.contains("[1] art:b: it is not registered")),
@@ -777,7 +780,7 @@ fn a_file_is_answered_as_it_was_registered() {
 #[test]
 fn a_change_is_answered_with_all_it_recorded() {
     let open = holding(StandInReader::new());
-    let added = change_event::ChangeAdded {
+    let added = kinds::change_event::ChangeAdded {
         event: record("ChangeEvent", "chg:a"),
         unset: vec!["subject".into()],
         changed: vec![("req:a".into(), "modified".into())],
@@ -814,14 +817,14 @@ fn a_change_is_answered_with_all_it_recorded() {
         json!(["cmp:c REALIZES cap:b"])
     );
     assert_eq!(reply["absorbed_markup"]["field"], "summary");
-    assert_eq!(reply["undated"], change_event::UNDATED);
+    assert_eq!(reply["undated"], kinds::change_event::UNDATED);
     assert_eq!(reply["checksums"]["checked"], 2);
 
     let mut dated = record("ChangeEvent", "chg:a");
     dated
         .properties
         .extend(props! {"detected_at" => "2026-12-27"});
-    let bare = change_event::ChangeAdded {
+    let bare = kinds::change_event::ChangeAdded {
         event: dated,
         unset: vec![],
         answers: None,
@@ -836,8 +839,8 @@ fn a_change_is_answered_with_all_it_recorded() {
     assert_eq!(beside_the_record(&reply), ["changed", "event"]);
 
     let failures = one_failed();
-    let refused = change_event::ChangeAdded {
-        checksums: Some(artifact::checksums::Checksums::Rejected { failures }),
+    let refused = kinds::change_event::ChangeAdded {
+        checksums: Some(kinds::artifact::checksums::Checksums::Rejected { failures }),
         ..added
     };
     answers("add_change_event", refused);
@@ -856,7 +859,7 @@ fn a_change_is_answered_with_all_it_recorded() {
         let there = prior.is_some();
         answers(
             "snapshot_before_change",
-            change_event::Recorded {
+            kinds::change_event::Recorded {
                 prior_snapshot: prior,
                 current: record("Requirement", "req:a"),
                 absorbed_markup: markup,
@@ -936,6 +939,8 @@ fn a_step_is_answered_with_how_it_reads() {
             revised: true,
         },
     );
+    let reads = json!({"reading": "sound"});
+    answers("reasoning_of_a_step", reads.clone());
     let args =
         json!({"id": "inf:a", "rule": "modus_ponens", "premises": [], "conclusion": "req:c"});
     let reply = data(call(&open, "add_inference", args));
@@ -952,7 +957,7 @@ fn a_step_is_answered_with_how_it_reads() {
         ]
     );
     assert_eq!(reply["revised"], true);
-    assert!(reply["inference_reading"].is_object(), "{reply}");
+    assert_eq!(reply["inference_reading"], reads);
 }
 
 /// A check with what it verifies, the test recorded with it, and what an earlier run did not show.

@@ -19,6 +19,7 @@
 //! reflow2 0.105.0 has none of this. No write is refused or failed for it, and a write that left no function
 //! without a module holds no such field, so its reply is what it was.
 
+use crate::below::Below;
 use checks::reports::functions::WithNoModule;
 use graph::Reader;
 use serde_json::{Value, json};
@@ -53,12 +54,12 @@ const QUESTION_WITHDRAWN: &str = "No module delivers these functions: an accepte
 /// id, and the question. An import, whose changes `callpath` is not handed, and a write of more than
 /// [`graph::LIST_LIMIT`] changes, are not read and hold no field. A reading that fails does not fail the write,
 /// which has committed: the field holds `not_read`, with the failure, alone.
-pub fn after_a_write(view: &dyn Reader, wrote: &Wrote) -> Option<Value> {
+pub fn after_a_write<B: Below>(view: &dyn Reader, wrote: &Wrote) -> Option<Value> {
     let list = match wrote {
         Wrote::Changes(list) if list.entries.len() <= graph::LIST_LIMIT => list,
         _ => return None,
     };
-    match checks::reports::functions::with_no_module(view, &list.entries) {
+    match B::with_no_module(view, &list.entries) {
         Ok(found) if found.functions.is_empty() => None,
         Ok(found) => Some(field(&found)),
         Err(failure) => Some(json!({ "not_read": not_read(&failure.to_string()) })),
@@ -165,13 +166,5 @@ mod tests {
                 "question": QUESTION_WITHDRAWN
             })
         );
-    }
-
-    /// A write that wrote nothing, and an import, hold no field, and nothing is read for them.
-    #[test]
-    fn nothing_and_an_import_hold_no_field() {
-        let view = graph::stand_in::StandInReader::new();
-        assert_eq!(after_a_write(&view, &Wrote::Nothing), None);
-        assert_eq!(after_a_write(&view, &Wrote::NotRead), None);
     }
 }

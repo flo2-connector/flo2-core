@@ -127,7 +127,7 @@ impl Design {
         self.open.search().wait_confirmed().unwrap();
         let view = self.open.design().view();
         let before = self.read_so_far();
-        let (field, took) = after_a_write(&view, wrote);
+        let (field, took) = after_a_write::<tools::AsItRuns>(&view, wrote);
         let read = self.read_so_far() - before;
         assert!(
             read <= took,
@@ -694,7 +694,7 @@ fn the_field_says_not_read_when_nothing_could_be_read() {
         }],
         ..ChangeList::default()
     });
-    let (field, took) = after_a_write(&failing, &changed);
+    let (field, took) = after_a_write::<tools::AsItRuns>(&failing, &changed);
     assert_eq!(took, ALLOWANCE as u64, "the whole allowance is counted");
     let field = field.expect("the field");
     assert_eq!(field.as_object().unwrap().len(), 1);

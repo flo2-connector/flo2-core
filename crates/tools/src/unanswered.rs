@@ -12,9 +12,10 @@
 //! The shapes and every sentence are here, each once. reflow2 0.105.0 has none of this, and when nothing stands
 //! unanswered no field is there, so the reply is reflow2's.
 
+use crate::below::Below;
 use std::collections::BTreeSet;
 
-use checks::reports::behind::{Unanswered, unanswered_in_design};
+use checks::reports::behind::Unanswered;
 use checks::{ChecksError, Until};
 use graph::Reader;
 use kinds::common::definitions::DIRECT_THREAD;
@@ -67,7 +68,7 @@ pub(crate) enum Report {
 /// given, is the scope of a scoped `detect_gaps`: a source is kept when it, or an item behind it, lies in it.
 /// `budget_chars` is the call's: the field takes at most a quarter of it. A reading stopped because the call's
 /// time was used says so, and nothing else.
-pub(crate) fn on_a_report(
+pub(crate) fn on_a_report<B: Below>(
     view: &dyn Reader,
     views: &dyn Kept,
     report: Report,
@@ -75,7 +76,7 @@ pub(crate) fn on_a_report(
     budget_chars: usize,
     until: Until,
 ) -> Result<Option<Value>, ChecksError> {
-    let found = match unanswered_in_design(view, views, &DIRECT_THREAD, until) {
+    let found = match B::unanswered_in_design(view, views, &DIRECT_THREAD, until) {
         Ok(found) => found,
         Err(ChecksError::Stopped) => return Ok(Some(json!({ "not_computed": NOT_COMPUTED }))),
         Err(e) => return Err(e),
@@ -120,11 +121,11 @@ pub(crate) fn on_a_report(
 
 /// The field of `export_graph`'s reply when the file does not carry the two times, or `None` when nothing stands
 /// unanswered.
-pub(crate) fn left_out_of_an_export(
+pub(crate) fn left_out_of_an_export<B: Below>(
     view: &dyn Reader,
     views: &dyn Kept,
 ) -> Result<Option<Value>, ChecksError> {
-    let found = unanswered_in_design(view, views, &DIRECT_THREAD, Until::none())?;
+    let found = B::unanswered_in_design(view, views, &DIRECT_THREAD, Until::none())?;
     if found.is_empty() {
         return Ok(None);
     }

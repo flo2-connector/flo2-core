@@ -506,7 +506,10 @@ fn a_link_drawn_behind_an_unchanged_source_shows_in_the_gap_list() {
             to: "cap:keeps-bees".into(),
         }],
     };
-    assert_eq!(after_a_write(&view, &Wrote::Changes(list)).0, None);
+    assert_eq!(
+        after_a_write::<tools::AsItRuns>(&view, &Wrote::Changes(list)).0,
+        None
+    );
     let field = design.call("detect_gaps", &json!({}))[FIELD].clone();
     assert_eq!(
         rows(&field),

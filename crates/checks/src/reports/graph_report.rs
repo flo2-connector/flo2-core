@@ -73,7 +73,7 @@ pub struct ConfirmationSummary {
 }
 
 /// The design rolled up (reflow2's `GraphReport`), its fields in reflow2's order.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct GraphReport {
     /// Each design type present, and how many, in the order of `DESIGN_TYPES`.
     pub node_counts: Vec<(&'static str, usize)>,

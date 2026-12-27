@@ -9,7 +9,7 @@ mod page;
 mod said_once;
 
 use crate::below::Below;
-use checks::reports::reasoning_report::{Asked, reasoning_report as report};
+use checks::reports::reasoning_report::Asked;
 use serde_json::Value;
 use views::Results;
 
@@ -29,7 +29,7 @@ pub(crate) fn reasoning_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View)
         limit: number("limit"),
         offset: number("offset"),
     };
-    let full = match report(view, &*given.views.kept_of(view), asked) {
+    let full = match B::reasoning_report(view, &*given.views.kept_of(view), asked) {
         Ok(Some(report)) => serde_json::to_value(report),
         Ok(None) => {
             // Of the kind reflow2's answer is, as well as in its words: a query that failed.

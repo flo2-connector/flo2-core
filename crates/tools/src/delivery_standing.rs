@@ -17,11 +17,10 @@
 //! What stands how is `checks`' to know (`checks::reports::said_of_delivery`). The counts are whole however few rows are
 //! listed. reflow2 0.105.0 has none of this, and where there is nothing to say no field is there.
 
+use crate::below::Below;
 use std::collections::BTreeSet;
 
-use checks::reports::said_of_delivery::{
-    Asked, Less, SaidOfDelivery, Withdrawn, in_the_design, of_these,
-};
+use checks::reports::said_of_delivery::{Asked, Less, SaidOfDelivery, Withdrawn};
 use checks::{ChecksError, Until};
 use graph::{Link, Reader};
 use schema::names;
@@ -111,7 +110,7 @@ const STILL_LINE: &str = "This run said nothing of what the check did not show, 
 
 /// The field for the whole design, or for the part of it in `region`, on a report held to `budget_chars` when it is held
 /// to a size. `as_many_as_fit` lists every row the share holds, and otherwise five of each.
-pub(crate) fn on_a_report(
+pub(crate) fn on_a_report<B: Below>(
     view: &dyn Reader,
     kept: &dyn views::Kept,
     region: Option<&BTreeSet<String>>,
@@ -119,7 +118,7 @@ pub(crate) fn on_a_report(
     as_many_as_fit: bool,
     until: Until,
 ) -> Result<Option<Value>, ChecksError> {
-    let whole = match in_the_design(view, kept, until) {
+    let whole = match B::said_of_delivery(view, kept, until) {
         Ok(found) => found,
         Err(ChecksError::Stopped) => return Ok(Some(json!({ "not_computed": NOT_COMPUTED }))),
         Err(e) => return Err(e),
@@ -133,12 +132,16 @@ pub(crate) fn on_a_report(
 }
 
 /// The field for what is scheduled for one moment: the requirements among `ids`, each question and each check whole.
-pub(crate) fn of_a_schedule<'a>(
+pub(crate) fn of_a_schedule<'a, B: Below>(
     view: &dyn Reader,
     kept: &dyn views::Kept,
     ids: impl IntoIterator<Item = &'a str>,
 ) -> Result<Option<Value>, ChecksError> {
-    Ok(field(&of_these(view, kept, ids)?, usize::MAX, usize::MAX))
+    Ok(field(
+        &B::said_of_delivery_of(view, kept, ids)?,
+        usize::MAX,
+        usize::MAX,
+    ))
 }
 
 /// A requirement as each row names it.

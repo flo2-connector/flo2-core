@@ -1,0 +1,809 @@
+//! What the tools make of the answers of `checks`: what stands in a reply beside what was read, what a reply is without,
+//! and what a write says once it is done.
+
+use std::sync::Arc;
+
+use checks::reports::behind::{RecordedAnswer, Unanswered, UnansweredItem};
+use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoModule};
+use checks::reports::increment::{Current, NextInCurrent, NextItem, NotOpen, Open, Scheduled};
+use checks::reports::loop_status::{LoopStatus, OpenIncrements};
+use checks::reports::propagate::{
+    Arriving, BlastRadius, EdgeProseReport, IncrementsReached, StaleEdgeEvidence,
+};
+use checks::reports::questions::AskedRecord;
+use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
+use checks::reports::unscheduled::{AcceptedUnscheduled, UnscheduledItem};
+use checks::{Finding, FindingName, Found, NotComputed, Scope};
+use graph::{Change, ChangeList, CommitNumber};
+use serde_json::{Value, json};
+use tools::increment::{Held, Said, Wrote};
+use tools::{increment, left_unanswered, with_no_module};
+
+use crate::asks_of_checks::{first, nothing_next, small};
+use crate::stand_ins::{
+    StandsIn, answers, asked, call, data, fails, holding, no_answer, no_longer_fails,
+};
+
+fn ids(of: &[&str]) -> Vec<String> {
+    of.iter().map(ToString::to_string).collect()
+}
+
+/// `source`, whose words changed, with these behind it that have not answered.
+fn unanswered(source: &str, items: &[&str]) -> Unanswered {
+    let item = |id: &&str| UnansweredItem {
+        record_type: "Verification".into(),
+        id: id.to_string(),
+        answered: None,
+        gap_id: format!("gap:of-{id}"),
+    };
+    Unanswered {
+        source_type: "Requirement".into(),
+        source: source.into(),
+        words: "2026-12-27T10:00:00Z".into(),
+        wording_only_gap_id: format!("gap:words-of-{source}"),
+        items: items.iter().map(item).collect(),
+        more: false,
+    }
+}
+
+/// A requirement that reads as it does for a function that was withdrawn.
+fn withdrawn(requirement: &str) -> Withdrawn {
+    Withdrawn {
+        requirement: requirement.into(),
+        name: None,
+        name_cut: false,
+        functions: ids(&["cap:gone"]),
+        checks: vec![],
+        files: vec![],
+        parts: vec![],
+        pieces: vec![],
+        dropped_pieces: vec![],
+    }
+}
+
+/// What stands unanswered, and what a withdrawn function leaves, are said beside `loop_status` and keep it from reading
+/// clean; `detect_gaps` of a part of the design says only what is behind that part.
+#[test]
+fn what_stands_unanswered_is_said_and_only_where_it_applies() {
+    let open = holding(small());
+    answers(
+        "loop_status_for",
+        LoopStatus {
+            clean: true,
+            ..LoopStatus::default()
+        },
+    );
+    let two = [
+        unanswered("req:a", &["ver:a", "ver:b"]),
+        unanswered("req:far", &["ver:far"]),
+    ];
+    answers("unanswered_in_design", Arc::new(two.to_vec()));
+    let of_delivery = SaidOfDelivery {
+        withdrawn: vec![withdrawn("req:a"), withdrawn("req:far")],
+        ..SaidOfDelivery::default()
+    };
+    answers("said_of_delivery", Arc::new(of_delivery));
+
+    let whole = data(call(&open, "loop_status", json!({})));
+    let field = &whole["unanswered"];
+    assert_eq!(field["source_count"], 2, "{field}");
+    assert_eq!(field["item_count"], 3, "{field}");
+    assert_eq!(field["sources"][0]["source"], "req:a");
+    assert_eq!(
+        field["sources"][0]["items"][1],
+        json!({"id": "ver:b", "type": "Verification", "answered_at": null, "gap_id": "gap:of-ver:b"})
+    );
+    assert_eq!(field["reads_clean"], false);
+    assert_eq!(whole["clean"], false);
+    assert_eq!(
+        whole["delivery_standing"]["withdrawn"]["count"], 2,
+        "{whole}"
+    );
+
+    answers(
+        "region_around",
+        std::collections::BTreeSet::from(["ver:far".to_string(), "req:a".to_string()]),
+    );
+    answers("holds_a_record", true);
+    let part = data(call(&open, "detect_gaps", json!({"scope": "req:a"})));
+    assert_eq!(
+        part["unanswered"]["source_count"], 2,
+        "one source is in the region, and one item behind the other: {part}"
+    );
+    assert_eq!(part["delivery_standing"]["withdrawn"]["count"], 1, "{part}");
+    answers(
+        "region_around",
+        std::collections::BTreeSet::from(["cap:b".to_string()]),
+    );
+    let part = data(call(&open, "detect_gaps", json!({"scope": "cap:b"})));
+    assert!(part.get("unanswered").is_none(), "{part}");
+    assert!(part.get("delivery_standing").is_none(), "{part}");
+
+    let left_out = data(call(&open, "export_graph", json!({})));
+    assert!(
+        left_out.as_object().unwrap().values().any(|field| {
+            field["source_count"] == 2 && field["item_count"] == 3 && field["how"].is_string()
+        }),
+        "{left_out}"
+    );
+}
+
+/// A finding is listed as it was found, one on a part of the design only when it is about that part; a check that did not
+/// run is named, and a design is never said to have no gap when one did not.
+#[test]
+fn a_check_that_did_not_run_is_named_and_not_read_as_nothing_found() {
+    let open = holding(small());
+    let nothing = data(call(&open, "detect_gaps", json!({})));
+    assert!(
+        nothing["empty_because"]
+            .as_str()
+            .unwrap()
+            .starts_with("no open gap"),
+        "{nothing}"
+    );
+    let not_run = NotComputed {
+        section: "gaps".into(),
+        what: "a check".into(),
+        fields: vec![],
+        call: "detect_gaps".into(),
+        why: "the call's time was up".into(),
+        started: false,
+        stopped_at: String::new(),
+    };
+    answers(
+        "run_checks",
+        Found {
+            findings: vec![],
+            not_computed: vec![not_run.clone()],
+        },
+    );
+    let reply = data(call(&open, "detect_gaps", json!({})));
+    assert_eq!(reply["not_computed"], json!([not_run]));
+    let because = reply["empty_because"].as_str().unwrap();
+    assert!(because.contains("1 check(s) did not run"), "{because}");
+
+    let about = |id: &str| {
+        Finding::new(
+            FindingName::UnsatisfiedRequirement,
+            Scope::Capability,
+            0.7,
+            format!("Nothing meets {id}"),
+            "It would not be built.",
+            ids(&[id]),
+            2,
+            "",
+        )
+    };
+    answers(
+        "run_checks",
+        Found {
+            findings: vec![about("req:a"), about("req:far")],
+            not_computed: vec![],
+        },
+    );
+    asked();
+    let all = data(call(&open, "detect_gaps", json!({})));
+    assert_eq!(all["count"], 2, "{all}");
+    let apart = format!(
+        "set_acknowledged_apart {:?}",
+        [about("req:a").id, about("req:far").id]
+    );
+    assert!(
+        asked().contains(&apart),
+        "what was found is what is set apart"
+    );
+    answers(
+        "region_around",
+        std::collections::BTreeSet::from(["req:a".to_string()]),
+    );
+    let part = data(call(&open, "detect_gaps", json!({"scope": "req:a"})));
+    let text = part.to_string();
+    assert!(text.contains(&about("req:a").id), "{part}");
+    assert!(!text.contains(&about("req:far").id), "{part}");
+}
+
+fn question(id: &str) -> AskedRecord {
+    AskedRecord {
+        question_id: id.into(),
+        gap_id: String::new(),
+        origin: "asker",
+        question: "Which".into(),
+        context_setter: String::new(),
+        asked_at: String::new(),
+        rephrase_degraded: false,
+        status: "open".into(),
+        answer: String::new(),
+        asked_of: Some("who:a".into()),
+        answered_by: None,
+        answered_via: None,
+        batch: None,
+        batch_position: None,
+        evidence: vec![],
+        answered_in: vec![],
+    }
+}
+
+/// An empty list of questions says whether anything else is owed: an all-clear only when nothing is, by reflow2's count and by
+/// flo2-core's own. A list is answered row by row with nothing said of the loop.
+#[test]
+fn no_open_question_is_an_all_clear_only_when_nothing_is_owed() {
+    let open = holding(small());
+    let hint = || {
+        let reply = data(call(&open, "open_questions", json!({})));
+        assert_eq!(reply["count"], 0);
+        reply["loop_hint"].as_str().unwrap().to_string()
+    };
+    let clean = LoopStatus {
+        clean: true,
+        ..LoopStatus::default()
+    };
+    answers("loop_status_for", clean.clone());
+    assert!(
+        hint().contains("all-clear, not an empty list"),
+        "{}",
+        hint()
+    );
+    answers(
+        "unanswered_in_design",
+        Arc::new(vec![unanswered("req:a", &["ver:a"])]),
+    );
+    assert!(hint().contains("not an all-clear"), "{}", hint());
+    assert!(hint().contains("what a change of words left unanswered"));
+    no_answer("unanswered_in_design");
+    answers(
+        "loop_status_for",
+        LoopStatus {
+            clean: false,
+            unsurfaced_gaps: Some(7),
+            ..clean
+        },
+    );
+    assert!(
+        hint().contains("loop owes: 7 gap(s) never asked"),
+        "{}",
+        hint()
+    );
+
+    answers(
+        "open_questions_for",
+        vec![question("ques:a"), question("ques:b")],
+    );
+    let reply = data(call(&open, "open_questions", json!({})));
+    assert_eq!(reply["count"], 2);
+    assert_eq!(reply["items"][1]["question_id"], "ques:b");
+    assert!(reply.get("loop_hint").is_none(), "{reply}");
+    asked();
+    let reply = data(call(&open, "open_questions", json!({"asked_of": "who:a"})));
+    assert_eq!(reply["asked_of"], "who:a");
+    assert_eq!(reply["not_put_to_them"], 0, "{reply}");
+    let mut asks = asked();
+    asks.retain(|ask| ask.starts_with("open_questions_for"));
+    assert_eq!(asks, ["open_questions_for who:a", "open_questions_for"]);
+}
+
+/// `what_next` says what is next in the current increment, how it became the current one, and why none is.
+#[test]
+fn what_is_next_in_the_increment_is_said_beside_what_to_settle() {
+    let open = holding(small());
+    answers("what_next", nothing_next());
+    let said = |next: NextInCurrent| {
+        answers("next_in_current", next);
+        data(call(&open, "what_next", json!({})))["current_increment"].clone()
+    };
+    let current = Current {
+        open: vec![first()],
+        current: Some("epoch:a".into()),
+        ..Current::default()
+    };
+    let scheduled = Scheduled {
+        delivered: 2,
+        withdrawn: 1,
+        dropped: 1,
+        unfinished: 3,
+        next: vec![NextItem {
+            item_id: "req:a".into(),
+            item_type: "Requirement".into(),
+            name: Some("A".into()),
+            name_cut: false,
+            not_said: true,
+        }],
+        circle: ids(&["req:b", "req:c"]),
+    };
+    let field = said(NextInCurrent {
+        current: current.clone(),
+        scheduled: Some(scheduled.clone()),
+    });
+    assert_eq!(field["epoch_id"], "epoch:a", "{field}");
+    assert_eq!(field["by"], "worked_out");
+    let counts = [
+        "scheduled",
+        "delivered",
+        "withdrawn",
+        "dropped",
+        "shown",
+        "not_shown",
+    ];
+    let counts: Vec<u64> = counts.iter().map(|n| field[n].as_u64().unwrap()).collect();
+    assert_eq!(counts, [7, 2, 1, 1, 1, 2]);
+    assert_eq!(
+        field["items"],
+        json!([{"item_id": "req:a", "item_type": "Requirement", "name": "A", "not_said": true}])
+    );
+    let circle = field["needs_in_a_circle"].as_str().unwrap();
+    assert!(circle.contains("'req:c' needs 'req:b'"), "{circle}");
+    let by_session = said(NextInCurrent {
+        current: Current {
+            by_session: true,
+            ..current.clone()
+        },
+        scheduled: Some(scheduled),
+    });
+    assert_eq!(by_session["by"], "session");
+    let none = said(NextInCurrent {
+        current: Current {
+            current: None,
+            ..current
+        },
+        scheduled: None,
+    });
+    let because = none["none_because"].as_str().unwrap();
+    assert!(because.contains("none of the 1 open"), "{because}");
+}
+
+/// The answers a person gave in words to what was acknowledged are named beside it: of one item, of all of a source, or that
+/// the functions of a requirement are all of it together.
+#[test]
+fn an_acknowledgement_that_answers_says_what_it_answers() {
+    let open = holding(small());
+    answers("record_acknowledgement", "dec:ack".to_string());
+    let gap = json!({"gap_id": "gap:a", "affected_ids": ["req:a"], "reason": "It is fine.", "approver": "who:a"});
+    let answered = || {
+        let reply = data(call(&open, "acknowledge_gaps", json!({"gaps": [gap]})));
+        reply.get("recorded_answers").cloned()
+    };
+    assert_eq!(answered(), None);
+    let mut recorded = RecordedAnswer {
+        source_type: "Requirement".into(),
+        source: "req:a".into(),
+        item: Some("ver:a".into()),
+        words: "2026-12-27T10:00:00Z".into(),
+    };
+    answers("recorded_answer", recorded.clone());
+    let mut row = json!({
+        "decision_id": "dec:ack", "source": "req:a", "words_changed_at": "2026-12-27T10:00:00Z", "item": "ver:a",
+    });
+    assert_eq!(answered(), Some(json!([row])));
+    recorded.item = None;
+    answers("recorded_answer", recorded);
+    row.as_object_mut().unwrap().remove("item");
+    row["all"] = json!(true);
+    assert_eq!(answered(), Some(json!([row])));
+    no_answer("recorded_answer");
+    answers(
+        "together_answer",
+        ("req:a".to_string(), ids(&["cap:a", "cap:b"])),
+    );
+    assert_eq!(
+        answered(),
+        Some(json!([{
+            "decision_id": "dec:ack", "requirement_id": "req:a", "together_all_of_it": ["cap:a", "cap:b"],
+        }]))
+    );
+}
+
+/// What a change reaches is walked from what it changed, with the wording it left behind and the open increments it touches; a
+/// change arriving from another design says how it came in, or that it does not.
+#[test]
+fn a_walk_says_where_it_set_out_and_what_it_touches() {
+    let open = holding(small());
+    let from = |seeds: &[&str]| BlastRadius {
+        seeds: ids(seeds),
+        design: "0123456789abcdef".into(),
+        ..BlastRadius::default()
+    };
+    let walk = |args: Value| data(call(&open, "propagate_from", args));
+    answers("change_seeds", ids(&["req:a", "cap:b"]));
+    answers("propagate_from", from(&["req:a", "cap:b"]));
+    let reached = IncrementsReached {
+        reached: vec![first()],
+        records_in_radius: 4,
+    };
+    answers("increments_reached", reached);
+    let old_words = StaleEdgeEvidence {
+        edge_type: "SATISFIES".into(),
+        other_id: "cap:b".into(),
+        direction: "in",
+        field: "note".into(),
+        prose: "the old roof".into(),
+        absent_terms: ids(&["old"]),
+    };
+    let wording = EdgeProseReport {
+        findings: vec![old_words],
+        edges_with_prose: 1,
+        coverage_note: None,
+        caveat: "as read",
+        no_prior_state: false,
+    };
+    answers("stale_edge_evidence", wording.clone());
+    asked();
+    let reply = walk(json!({"seed_ids": ["chg:a"]}));
+    assert_eq!(reply["seeded_by_change"], "chg:a", "{reply}");
+    assert_eq!(reply["seeds"], json!(["req:a", "cap:b"]));
+    assert_eq!(reply["increments_reached"]["count"], 1, "{reply}");
+    assert_eq!(reply["increments_reached"]["records_in_radius"], 4);
+    assert_eq!(
+        reply["stale_edge_evidence"],
+        json!({"req:a": wording, "cap:b": wording})
+    );
+    let asks = asked();
+    let set_out = asks
+        .iter()
+        .find(|a| a.starts_with("propagate_from "))
+        .unwrap();
+    assert!(set_out.contains("[\"req:a\", \"cap:b\"]"), "{set_out}");
+    let of_wording = asks
+        .iter()
+        .filter(|a| a.starts_with("stale_edge_evidence "));
+    assert_eq!(of_wording.count(), 2, "{asks:?}");
+
+    // Beside others, a recorded change is a record like them.
+    let reply = walk(json!({"seed_ids": ["chg:a", "req:a"]}));
+    assert_eq!(
+        reply["change_seeds_walked_as_nodes"]["ids"],
+        json!(["chg:a"])
+    );
+    assert!(reply.get("seeded_by_change").is_none(), "{reply}");
+    let asks = asked();
+    assert!(
+        !asks.iter().any(|a| a.starts_with("change_seeds")),
+        "{asks:?}"
+    );
+
+    let arriving = json!({"arriving_from": "far"});
+    let reply = walk(arriving.clone());
+    assert_eq!(reply["arrived"], false, "{reply}");
+    assert!(reply["note"].as_str().unwrap().contains("none were given"));
+    answers(
+        "propagate_arriving",
+        Arriving {
+            arrivals: vec![],
+            radius: from(&["req:a"]),
+        },
+    );
+    let reply = walk(arriving);
+    assert_eq!(reply["arrived"], true, "{reply}");
+    assert_eq!(reply["arrived_via"], json!([]));
+    assert_eq!(reply["seeds"], json!(["req:a"]));
+    assert_eq!(reply["increments_reached"]["count"], 1);
+}
+
+/// What is accepted and scheduled for nothing is read only when an increment is open, and listed whole when every open
+/// increment is.
+#[test]
+fn what_is_scheduled_for_nothing_is_said_when_an_increment_is_open() {
+    let open = holding(small());
+    let item = UnscheduledItem {
+        item_id: "req:a".into(),
+        item_type: "Requirement".into(),
+        name: Some("A".into()),
+        name_cut: false,
+    };
+    answers(
+        "accepted_unscheduled",
+        AcceptedUnscheduled {
+            count: 3,
+            items: vec![item],
+            not_computed: false,
+        },
+    );
+    let reply = data(call(&open, "graph_report", json!({})));
+    assert!(reply.get("accepted_unscheduled").is_none(), "{reply}");
+    asked();
+    let counts = OpenIncrements {
+        open: 1,
+        ..OpenIncrements::default()
+    };
+    answers("open_increments", counts);
+    let reply = data(call(&open, "graph_report", json!({})));
+    let field = &reply["accepted_unscheduled"];
+    assert_eq!(field["count"], 3, "{reply}");
+    assert_eq!(field["not_shown"], 2);
+    assert_eq!(
+        field["items"],
+        json!([{"item_id": "req:a", "item_type": "Requirement", "name": "A"}])
+    );
+    let whole = json!({"include_open_increments": true, "include_verifications": true});
+    asked();
+    let _ = data(call(&open, "graph_report", whole));
+    let asks = asked();
+    let every_one = format!("accepted_unscheduled {}", usize::MAX);
+    assert!(asks.contains(&every_one), "{asks:?}");
+    assert!(
+        !asks
+            .iter()
+            .any(|a| a.starts_with("invalidated_verifications")),
+        "each check is listed, so which are out of date is not read apart: {asks:?}"
+    );
+    answers(
+        "accepted_unscheduled",
+        AcceptedUnscheduled {
+            not_computed: true,
+            ..AcceptedUnscheduled::default()
+        },
+    );
+    let reply = data(call(&open, "graph_report", json!({})));
+    assert!(
+        reply["accepted_unscheduled"]["not_computed"].is_string(),
+        "{reply}"
+    );
+}
+
+/// What a write that is done changed.
+fn wrote(entries: Vec<Change>) -> Wrote {
+    Wrote::Changes(ChangeList {
+        before: CommitNumber::ZERO,
+        after: CommitNumber::new(1),
+        entries,
+    })
+}
+
+fn accepted(id: &str) -> Change {
+    Change::RecordChanged {
+        record_type: "Requirement".into(),
+        id: id.into(),
+        properties: vec!["status".into()],
+    }
+}
+
+/// A write that is done says which open increment it touched, what it left accepted and scheduled for nothing, and what it left
+/// built for no need. Three in a row that touch none are asked about once.
+#[test]
+fn a_write_says_which_increment_it_touched() {
+    let view = small();
+    let write = wrote(vec![accepted("req:a")]);
+    let said = |tool: &str, write: &Wrote, sent: &Said, held: &Held| {
+        let (field, held) = increment::after_a_write::<StandsIn>(&view, tool, write, sent, held);
+        (field.map(Value::Object), held)
+    };
+    let nothing = Said::Nothing;
+    assert_eq!(
+        said("add_requirement", &write, &nothing, &Held::default()).0,
+        None,
+        "a design with no open increment"
+    );
+    assert_eq!(
+        asked(),
+        ["current_increment None None"],
+        "nothing more is read"
+    );
+
+    let second = Open {
+        epoch_id: "epoch:b".into(),
+        name: "Second".into(),
+        name_cut: false,
+    };
+    let current = Current {
+        open: vec![first(), second],
+        current: Some("epoch:a".into()),
+        ..Current::default()
+    };
+    answers("current_increment", current.clone());
+    let touched = |ids: &[&str]| {
+        let ids: std::collections::BTreeSet<String> = ids.iter().map(ToString::to_string).collect();
+        answers("increments_touched", ids);
+    };
+    touched(&["epoch:a", "epoch:b"]);
+    answers(
+        "unscheduled_among",
+        vec![UnscheduledItem {
+            item_id: "req:a".into(),
+            item_type: "Requirement".into(),
+            name: None,
+            name_cut: false,
+        }],
+    );
+    answers(
+        "built_with_no_requirement",
+        BuiltWithNoRequirement {
+            functions: vec![BuiltFunction {
+                id: "cap:b".into(),
+                name: None,
+                name_cut: false,
+                status: "realized".into(),
+            }],
+        },
+    );
+    let (field, held) = said("add_change_event", &write, &nothing, &Held::default());
+    let field = field.unwrap();
+    assert_eq!(
+        (&field["epoch_id"], &field["by"], &field["touched"]),
+        (&json!("epoch:a"), &json!("worked_out"), &json!(true))
+    );
+    assert_eq!(field["also_touched"], json!(["epoch:b"]));
+    assert_eq!(field["change_touches"].as_array().unwrap().len(), 2);
+    assert_eq!(field["accepted_unscheduled"]["count"], 1, "{field}");
+    assert_eq!(
+        field["accepted_unscheduled"]["open"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        field["built_with_no_requirement"]["items"][0]["item_id"],
+        "cap:b"
+    );
+    let among = "unscheduled_among [(\"Requirement\", \"req:a\")]".to_string();
+    assert!(asked().contains(&among));
+
+    touched(&[]);
+    let mut held = held;
+    let mut asks = Vec::new();
+    for _ in 0..4 {
+        let (field, next) = said("add_requirement", &write, &nothing, &held);
+        asks.push(field.unwrap().get("ask").is_some());
+        held = next;
+    }
+    assert_eq!(asks, [false, false, true, false]);
+
+    let id = Said::Id("epoch:b".into());
+    answers(
+        "current_increment",
+        Current {
+            sent_not_open: Some(NotOpen::Reads("arrived".into())),
+            ..current
+        },
+    );
+    asked();
+    let (field, after) = said("add_requirement", &Wrote::Nothing, &id, &held);
+    let not_taken = field.unwrap()["not_taken"].as_str().unwrap().to_string();
+    assert!(not_taken.contains("arrived"), "{not_taken}");
+    assert_eq!(after.said(), None);
+    assert_eq!(asked(), ["current_increment Some(\"epoch:b\") None"]);
+
+    for ask in [
+        "current_increment",
+        "increments_touched",
+        "unscheduled_among",
+        "built_with_no_requirement",
+    ] {
+        fails(ask, "the disk is gone");
+        let (field, after) = said("add_requirement", &write, &nothing, &held);
+        let field = field.unwrap();
+        assert!(
+            field["not_read"]
+                .as_str()
+                .unwrap()
+                .contains("the disk is gone"),
+            "{ask}: {field}"
+        );
+        assert_eq!(after, held, "{ask}: the session is as it was");
+        no_longer_fails(ask);
+    }
+}
+
+/// A write that is done says what it left unanswered, and the functions it left in no part; what cannot be read after it is
+/// said, and does not undo it.
+#[test]
+fn a_write_says_what_it_left_unanswered_and_in_no_part() {
+    let view = small();
+    let write = wrote(vec![accepted("req:a")]);
+    let left = |write: &Wrote| left_unanswered::after_a_write::<StandsIn>(&view, write);
+    let apart = |write: &Wrote| with_no_module::after_a_write::<StandsIn>(&view, write);
+    for quiet in [Wrote::Nothing, Wrote::NotRead] {
+        assert_eq!(apart(&quiet), None);
+    }
+    assert_eq!(left(&Wrote::Nothing), (None, 0));
+    let (field, took) = left(&Wrote::NotRead);
+    assert!(field.unwrap()["not_read"].is_string());
+    assert_eq!(took, 0);
+    assert!(asked().is_empty(), "nothing is read for either");
+
+    assert_eq!(left(&write), (None, 0));
+    assert_eq!(apart(&write), None);
+    answers(
+        "sources_changed",
+        vec![
+            ("Requirement".to_string(), "req:a".to_string()),
+            ("Requirement".to_string(), "req:b".to_string()),
+        ],
+    );
+    asked();
+    assert_eq!(left(&write).0, None, "every one behind them has answered");
+    assert_eq!(
+        asked(),
+        [
+            "sources_changed",
+            "unanswered_behind Requirement req:a",
+            "unanswered_behind Requirement req:b"
+        ]
+    );
+    let items = ["ver:a", "ver:b", "ver:c", "ver:d", "ver:e", "ver:f"];
+    answers("unanswered_behind", unanswered("req:a", &items));
+    let field = left(&write).0.unwrap();
+    assert_eq!(field["sources"][0]["count"], 6);
+    assert_eq!(field["sources"][0]["items"].as_array().unwrap().len(), 5);
+    assert!(field["how"].is_string());
+    answers(
+        "with_no_module",
+        WithNoModule {
+            functions: ids(&["cap:b"]),
+            ..WithNoModule::default()
+        },
+    );
+    assert_eq!(apart(&write).unwrap()["ids"], json!(["cap:b"]));
+
+    for ask in ["sources_changed", "unanswered_behind"] {
+        fails(ask, "the disk is gone");
+        let (field, took) = left(&write);
+        let words = field.unwrap()["not_read"].as_str().unwrap().to_string();
+        assert!(words.contains("the disk is gone"), "{ask}: {words}");
+        assert!(took > 0, "the whole allowance is counted");
+        no_longer_fails(ask);
+    }
+    fails("with_no_module", "the disk is gone");
+    let field = apart(&write).unwrap();
+    assert!(
+        field["not_read"]
+            .as_str()
+            .unwrap()
+            .contains("the disk is gone")
+    );
+}
+
+/// The walk another design of the hub asks of this one is the walk of this design, with the open increments it touches.
+#[test]
+fn a_walk_another_design_asks_for_is_this_designs_own() {
+    use hub::walk::Walkable;
+    use tools::served::Opened;
+    let open = holding(small());
+    let view = open.seen(graph::StopSignal::default(), None);
+    asked();
+    let walked = open.walk(&view, &ids(&["req:a"]), 3).unwrap();
+    assert_eq!(walked.radius, BlastRadius::default());
+    assert!(walked.increments.is_none());
+    assert_eq!(
+        asked(),
+        [
+            "propagate_from 0123456789abcdef [\"req:a\"] 3",
+            "increments_reached"
+        ]
+    );
+    fails("increments_reached", "the disk is gone");
+    assert!(open.walk(&view, &ids(&["req:a"]), 3).is_err());
+}
+
+/// What a record says of its part in a line of reasoning stands among its fields, and what the claim behind a link reads
+/// beside the link.
+#[test]
+fn a_record_and_a_link_are_read_with_what_the_reasoning_says() {
+    let open = holding(small());
+    answers("reasoning_of_a_record", json!({"standing": "contested"}));
+    answers("reasoning_of_a_link", json!({"reads": "sound"}));
+    let args = json!({"id": "req:a", "include_edges": true});
+    let reply = data(call(&open, "get_node", args));
+    assert_eq!(reply["node"]["standing"], "contested", "{reply}");
+    assert!(
+        reply
+            .to_string()
+            .contains("\"argument\":{\"reads\":\"sound\"}"),
+        "{reply}"
+    );
+    let listed = data(call(
+        &open,
+        "scan_nodes",
+        json!({"node_type": "Requirement"}),
+    ));
+    assert!(
+        listed.to_string().contains("\"standing\":\"contested\""),
+        "{listed}"
+    );
+    asked();
+    let brief = json!({"node_type": "Requirement", "brief": true});
+    let listed = data(call(&open, "scan_nodes", brief));
+    assert!(!listed.to_string().contains("standing"), "{listed}");
+    assert!(
+        !asked().contains(&"reasoning_of".to_string()),
+        "a read in brief makes no reasoning"
+    );
+}

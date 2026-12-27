@@ -5,8 +5,6 @@
 use crate::below::Below;
 use serde_json::{Value, json};
 
-use checks::reports::unclaimed::unclaimed_findings_near;
-
 use crate::answer::Answer;
 use crate::served::GivenOf;
 
@@ -18,7 +16,7 @@ pub(crate) fn unclaimed_findings<B: Below>(given: &GivenOf<'_, B>, view: &B::Vie
         .and_then(Value::as_array)
         .map(|a| a.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
-    match unclaimed_findings_near(view, &ids) {
+    match B::unclaimed_findings_near(view, &ids) {
         Ok(out) => Answer::data(json!({
             "count": out.candidates.len(),
             "candidates": out.candidates,
