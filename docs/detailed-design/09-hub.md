@@ -12,7 +12,7 @@ on top of `graph`, `kinds`, `checks` and `exchange` as their detailed designs ([
 shape (`finder.rs`; build 8, step 1), the pins (`pins.rs`; step 2), where a call on a hub is aimed, its clock and
 its replies put together (`aim.rs`, `clock.rs`, `together.rs`; step 3), and a change's spread carried from one
 design into the others (`walk.rs`; step 4). Since 2026-12-25 it also reads what a design's reasoning rests on in others
-(`far.rs`). Since step 12 of the same day `pins.rs`, `aim.rs` and `together.rs` also
+(`far.rs`), and since 2026-12-27 how the designs a call may read stand to one another (`place.rs`). Since step 12 of the same day `pins.rs`, `aim.rs` and `together.rs` also
 hold what a design that pins others does on a person's own machine (section 3, "A design that pins others").
 
 It is built on those documents; on the `hub` entry of the [module list](../modules.md); and on reflow2 0.105.0's
@@ -40,7 +40,7 @@ of 2026-12-15, plain data goes in wherever it fits, and a trait only where a mod
 | to write a pin, or a hand-off received or sent | the function that does it (`Declares`, `Receives`, `SentFrom`), and the batch as something `hub` passes on and cannot look into | the handler, from the units of `kinds` |
 | a found design's fingerprint | the function that works it out (`Fingerprints`) | the handler, from `exchange` |
 | a found design's records | any reader (`graph::Reader`) | the finder |
-| an open design, for a walk or for what another rests on | the traits `Walkable` and `AnswersForOthers`, since what is read depends on what was found | `tools` |
+| an open design, for a walk, for what another rests on or for what it says of others | the traits `Walkable`, `AnswersForOthers` and `SaysOfOthers`, since what is read depends on what was found | `tools` |
 
 So the source of `hub` names no store, no view, no batch and no function of `kinds`, `checks` or `exchange` that reads or
 writes a design; what it names of them is values, and rules of their arguments alone.
@@ -58,6 +58,7 @@ One crate, `hub`.
 | `pins.rs` | `external_dependency` and `upstream_status`: the baseline, the findings; and the pinned designs a search did not look in. The pin record itself is written and read by `kinds` (its `common/pin.rs`) | `depends.rs`, `upstream.rs`, `crosslink.rs` |
 | `flowdown.rs` | `receive_from_design` and `send_to_design`, through the functions of `kinds` it is handed (choice H1): which unit writes a hand-off | `flowdown.rs`, `crosslink.rs` |
 | `walk.rs` | carrying `propagate_from`'s spread into the hub's designs a change reaches (choice H2): which are entered, from where, and in what order; what a walk asks of an open design, as a trait `tools` answers | `service/far.rs` `walk_on`; reflow2-core `far.rs` `references_into` |
+| `place.rs` | how the designs a call may read stand to one another, as their pins say it: who names a design, and which member of a hub none names; what that asks of an open design, as a trait `tools` answers (added 2026-12-27) | none: reflow2 0.105.0 has none of it |
 
 ```mermaid
 flowchart TB
@@ -70,6 +71,7 @@ flowchart TB
     pins["pins.rs"]
     flow["flowdown.rs"]
     walk["walk.rs"]
+    place["place.rs"]
   end
   finder["the finder, from host"]
   kd["kinds: the writes, and what a design keeps of others"]
@@ -82,10 +84,13 @@ flowchart TB
   tl --> pins
   tl --> flow
   cp --> walk
+  cp --> place
   tl --> walk
+  tl --> place
   aim --> finder
   pins --> finder
   walk --> finder
+  place --> finder
   tl -- "hands over what each does" --> kd
   tl -- "the same" --> ex
   tl -- "the same" --> ck
@@ -98,7 +103,7 @@ flowchart TB
 ### The finder
 
 Built on 2026-12-22 (build 8, step 1), in `finder.rs`. `Finder<D>` is the three asks of interface 8, section 3, as a
-trait: `members`, `find` and `is_here`. `D` is what a found design is, and there are two, since `hub` may not name
+trait: `members`, `find` and `is_here` (with `may_read`, `pins`, `exports` and `readable` since). `D` is what a found design is, and there are two, since `hub` may not name
 the open design `tools` puts together:
 
 - **`Finder` of an open design**, which `host` supplies and `callpath` holds. `aim.rs` needs only `members` and
@@ -252,6 +257,22 @@ first time; for each design not entered, one read of its references by the index
 design that is not open, its opening. Measured on 2026-12-22 on made-up designs: 12.1 seconds over the hub and five
 more of the everyday size the first time, and 0.02 again; sixty designs of 1,000 records asked and none entered,
 0.01.
+
+### How the designs a call may read stand to one another
+
+Built on 2026-12-27, in `place.rs`, for `loop_status`' field `stands_to_others`. The rules a client sees are interface 8's
+(section 3) and interface 10's (section 11).
+
+- **The same three modules as a walk, for the same reason.** The finder that gives open designs is `callpath`'s, so it has
+  the designs read (`places`) and hands the handler plain data (`Places`), in a kind of handler of its own
+  (`Handler::ReadsPlaced`). What is asked of an open design is the trait `SaysOfOthers`: its name, its pins, and whether a
+  finding was accepted in it. `tools` answers it.
+- **What is made of the pins is `hub`'s**: who names a design, which member has no place, and whether what was read could be
+  all. `tools` makes the words of the reply, and the id of the answer "it belongs to nothing" is `checks`'
+  (`belongs_to_nothing_id`), beside the ids of the findings, since it is accepted as one is.
+- **Read on every call, and not kept.** Measured on flo2.io's own log of 25 to 27 December 2026, a change's spread
+  through a hub of twelve and more, which opens the same designs, took 0.02 to 1.9 seconds, half of them under 1.0. A register
+  kept beside the designs would be right only until one of them is written to.
 
 ### A premise another design holds
 

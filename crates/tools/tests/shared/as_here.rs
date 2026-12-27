@@ -205,7 +205,7 @@ const BATCH: [&str; 4] = [
 ];
 
 /// The parts of a report read outside the design, or kept beside it.
-const OUTSIDE: [&str; 19] = [
+const OUTSIDE: [&str; 18] = [
     "ahead_of_export",
     "artifacts",
     "auto_export",
@@ -213,7 +213,6 @@ const OUTSIDE: [&str; 19] = [
     "cross_design_links",
     "export_standing",
     "identity_on_open",
-    "members_unlinked",
     "nudge",
     "nudge_advisory",
     "received_waiting",
@@ -907,7 +906,6 @@ impl AsHere {
             next.retain(|line| {
                 let line = line.as_str().unwrap_or_default();
                 !outside.iter().any(|start| line.starts_with(start))
-                    && !line.contains("does not say how it stands to this design")
                     && !line.contains("wait on this design's owner")
                     && !line.contains("links into design ")
             });

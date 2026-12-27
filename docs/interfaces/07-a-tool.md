@@ -76,6 +76,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | When the call arrived, and the stop signal | always; already put around the view |
 | The finder | only for the four tools of `hub` (interface 8). Each design it gives is a read view with the call's stop signal around it. Built on 2026-12-22 (build 8, step 1), with a handler of their own kind for those tools, so no other can be handed it |
 | A walk already made, and what it was carried into in a hub's other designs | only for `propagate_from`, on a call through a hub (interface 8, section 3, "A change's spread carried on"): the walk of the design it runs on, and what was found in the others. It gives no way to reach a design. Built on 2026-12-22 (build 8, step 4), with a handler of its own kind |
+| What the other designs a call may read say of one another | only for `loop_status` and `open_questions`, where a call can reach another design (interface 8, section 3, "How the designs a call may read stand to one another"). It gives no way to reach a design. Built on 2026-12-27, with a handler of its own kind |
 
 ### Returned by a handler
 
@@ -393,6 +394,7 @@ callpath::below::Below::mark(&self, member: &str, view: &<Self::Design as Opened
 callpath::below::Below::mark_words(&self, member: &str, view: &<Self::Design as Opened>::View, passed: &BTreeSet<String>, words: &str) -> String
 callpath::below::Below::not_served(&self, name: &str) -> String
 callpath::below::Below::now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer
+callpath::below::Below::places(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Option<Places>
 callpath::below::Below::read_for_one_held(&self, far: &mut Self::Far<'_>, id: &str, held: Box<dyn Held<Self::Design>>, until: &Until) -> Result<Box<dyn Held<Self::Design>>, NotFound>
 callpath::below::Below::read_for_the_one_here(&self, far: &mut Self::Far<'_>, id: &str, design: &Self::Design, until: &Until) -> Result<Option<Beside>, NotFound>
 callpath::below::Below::served(&self) -> &'static [Tool<Self::Design>]
@@ -462,6 +464,7 @@ tools::below::Below::wait_confirmed(search: &Self::Search) -> Result<(), SearchE
 tools::below::Below::with_beside(view: &Self::View, beside: Beside) -> Self::View
 tools::below::Below::with_stop(view: &Self::View, stop: StopSignal) -> Self::View
 tools::below::Checks::accepted_unscheduled(view: &dyn Reader, kept: &dyn Kept, show: usize, until: checks::Until) -> Result<Option<reports::unscheduled::AcceptedUnscheduled>, ChecksError>
+tools::below::Checks::acknowledgement(view: &dyn Reader, id: &str) -> Result<Option<checks::Acknowledgement>, ChecksError>
 tools::below::Checks::arrival_delta(view: &dyn Reader, kept: &dyn Kept, target_type: &str, target_id: &str) -> Result<reports::arrival::ArrivalDelta, ChecksError>
 tools::below::Checks::built_with_no_requirement(view: &dyn Reader, changes: &[Change]) -> Result<Option<reports::functions::BuiltWithNoRequirement>, ChecksError>
 tools::below::Checks::change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError>

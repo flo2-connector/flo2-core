@@ -15,7 +15,9 @@ use graph::stand_in::StandInReader;
 use graph::{Beside, GraphError, Properties, Reader, StopSignal, Value, props};
 use hub::far::AnswersForOthers;
 use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
+use hub::place::SaysOfOthers;
 use hub::walk::{Reached, Walkable};
+use kinds::common::pin::Pin;
 
 /// What happened, in order: each stand-in writes what it was asked.
 pub type Log = Arc<Mutex<Vec<String>>>;
@@ -126,6 +128,10 @@ impl<D: std::fmt::Debug + Send + Sync + 'static> Finder<D> for Finds<D> {
         Some(self.may_read.as_ref()?.contains(id))
     }
 
+    fn readable(&self) -> Option<Vec<String>> {
+        Some(self.may_read.as_ref()?.iter().cloned().collect())
+    }
+
     fn exports(&self) -> Option<&dyn Exports> {
         self.files.as_ref().map(|files| files as &dyn Exports)
     }
@@ -191,6 +197,10 @@ pub struct Open {
     /// What a change to a record reaches here.
     pub reaches: BTreeMap<&'static str, Vec<&'static str>>,
     pub increments: Option<IncrementsReached>,
+    /// The designs it pins, each with what it says that design is to it.
+    pub pins: Vec<(&'static str, &'static [&'static str])>,
+    /// The findings a person accepted in it.
+    pub accepted: Vec<String>,
     /// What reading it fails with, whatever is asked.
     pub fails: Option<&'static str>,
     /// Whether it reads to its end without asking if it was stopped, as a short reading may.
@@ -276,6 +286,31 @@ impl AnswersForOthers for Open {
             .iter()
             .map(|r| FarReading::unreachable(&self.id, r, "as its own design reads it".into()));
         Ok(read.collect())
+    }
+}
+
+impl SaysOfOthers for Open {
+    fn called(&self) -> String {
+        format!("the {}", self.id)
+    }
+
+    fn pins_of(&self, view: &StandInReader) -> Result<Vec<Pin>, GraphError> {
+        match self.read(view) {
+            Ok(()) => {}
+            Err(ChecksError::Stopped) => return Err(GraphError::Stopped),
+            Err(e) => return Err(GraphError::Storage(e.to_string())),
+        }
+        let pins = self.pins.iter().map(|(design, relation)| Pin {
+            id: format!("dep:{design}"),
+            graph_id: Some(design.to_string()),
+            relation: relation.iter().map(ToString::to_string).collect(),
+            ..Pin::default()
+        });
+        Ok(pins.collect())
+    }
+
+    fn accepted(&self, _view: &StandInReader, id: &str) -> Result<bool, ChecksError> {
+        Ok(self.accepted.iter().any(|a| a == id))
     }
 }
 

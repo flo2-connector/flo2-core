@@ -16,6 +16,7 @@ use hub::clock::Clock;
 use hub::far::{NamedElsewhere, Until};
 use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
 use hub::pins::Pins;
+use hub::place::Places;
 use hub::walk::{Carried, Reached};
 use rmcp::ErrorData;
 use rmcp::model::CallToolResult;
@@ -273,6 +274,14 @@ fn walk(given: &Given<'_, Open>, view: &StandInReader, carried: Option<&Carried>
     }))
 }
 
+/// What was read of the designs of the hub, as the handler that is handed it says.
+fn stands(given: &Given<'_, Open>, _view: &StandInReader, places: Option<&Places>) -> Answer {
+    Answer::data(json!({
+        "here": given.design.id,
+        "hub": places.map(|p| p.hub.clone()),
+    }))
+}
+
 /// How many requirements the design `other` holds.
 fn others(given: &Given<'_, Open>, finder: &dyn Finder<StandInReader>) -> Result<usize, NotFound> {
     let other = given.args.get("other").and_then(Value::as_str).unwrap();
@@ -343,7 +352,10 @@ fn document(_given: &Given<'_, Open>, _view: &StandInReader) -> Answer {
 fn tool(name: &str, handler: Handler<Open>, arguments: &[&str]) -> Tool<Open> {
     let reads = matches!(
         handler,
-        Handler::Reads(_) | Handler::ReadsCarried(_) | Handler::ReadsAcross(_)
+        Handler::Reads(_)
+            | Handler::ReadsCarried(_)
+            | Handler::ReadsPlaced(_)
+            | Handler::ReadsAcross(_)
     );
     let mut takes = Map::new();
     for argument in arguments {
@@ -400,6 +412,7 @@ pub fn served() -> &'static [Tool<Open>] {
                 Handler::ReadsCarried(walk),
                 &["seeds", "budget_chars"],
             ),
+            tool("loop_status", Handler::ReadsPlaced(stands), &[]),
             tool("compare", Handler::ReadsAcross(compare), &["other"]),
             tool("keep_count", Handler::WritesAcross(keep_count), &["other"]),
             tool("import_graph", Handler::Imports(take_in), &["document"]),
@@ -716,6 +729,16 @@ impl Below for Stands {
                 carried.across.crossings.push(member);
             }
         }
+    }
+
+    fn places(&self, finder: &dyn Finder<Open>, here: &str, until: &Until) -> Option<Places> {
+        assert!(until.by.is_some(), "the reading has a clock");
+        let members = finder.members()?;
+        note(&self.log, format!("places, asked from {here}"));
+        Some(Places {
+            hub: Some(members.hub),
+            ..Places::default()
+        })
     }
 
     fn links_to_nothing(

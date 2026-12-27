@@ -15,13 +15,17 @@ use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
 use checks::reports::unscheduled::{AcceptedUnscheduled, UnscheduledItem};
 use checks::{Finding, FindingName, Found, NotComputed, Scope};
 use graph::{Change, ChangeList, CommitNumber};
+use hub::place::{Places, Says};
+use kinds::common::pin::Pin;
 use serde_json::{Value, json};
+use tools::assemble::Assembled;
 use tools::increment::{Held, Said, Wrote};
 use tools::{increment, left_unanswered, with_no_module};
 
 use crate::asks_of_checks::{first, nothing_next, small};
 use crate::stand_ins::{
-    StandsIn, answers, asked, call, data, fails, holding, no_answer, no_longer_fails,
+    StandsIn, Way, a_pin, answers, asked, call, call_by, data, fails, holding, no_answer,
+    no_longer_fails,
 };
 
 fn ids(of: &[&str]) -> Vec<String> {
@@ -806,4 +810,190 @@ fn a_record_and_a_link_are_read_with_what_the_reasoning_says() {
         !asked().contains(&"reasoning_of".to_string()),
         "a read in brief makes no reasoning"
     );
+}
+
+fn says(design: &str, name: &str, parts: &[&str], uses: &[&str]) -> Says {
+    let ids = |of: &[&str]| of.iter().map(ToString::to_string).collect();
+    Says {
+        design: design.into(),
+        name: name.into(),
+        parts: ids(parts),
+        uses: ids(uses),
+    }
+}
+
+const HERE: &str = "0123456789abcdef";
+const ANOTHER: &str = "fedcba9876543210";
+const THIRD: &str = "1111111111111111";
+
+fn a_clean_loop() -> Assembled<StandsIn> {
+    let open = holding(small());
+    answers(
+        "loop_status_for",
+        LoopStatus {
+            clean: true,
+            ..LoopStatus::default()
+        },
+    );
+    open
+}
+
+fn standing(open: &Assembled<StandsIn>, places: Places) -> Value {
+    let way = Way {
+        places: Some(places),
+        ..Way::default()
+    };
+    data(call_by(open, "loop_status", json!({}), &way))
+}
+
+/// A hub's loop names each design no other names, in `next` and in its own field, and is not clean until each is answered;
+/// a design named by another is told by which.
+#[test]
+fn a_design_of_a_hub_with_no_place_is_named_and_keeps_the_loop_from_reading_clean() {
+    let open = a_clean_loop();
+    let mut places = Places {
+        hub: Some(HERE.into()),
+        said: vec![
+            says(HERE, "The mill", &[ANOTHER], &[]),
+            says(ANOTHER, "The dam", &[], &[]),
+            says(THIRD, "The farm", &[], &[HERE]),
+        ],
+        may_not_read: vec!["2222222222222222".into()],
+        ..Places::default()
+    };
+    let reply = standing(&open, places.clone());
+    assert_eq!(reply["clean"], false, "{reply}");
+    let field = &reply["stands_to_others"];
+    let id = checks::belongs_to_nothing_id(THIRD);
+    assert_eq!(
+        field["not_placed"],
+        json!([{"design": THIRD, "name": "The farm", "answer_under": id}])
+    );
+    assert_eq!(field["not_placed_count"], 1);
+    let way = Way {
+        places: Some(places.clone()),
+        ..Way::default()
+    };
+    let empty = data(call_by(&open, "open_questions", json!({}), &way));
+    let hint = empty["loop_hint"].as_str().unwrap();
+    assert!(
+        hint.contains("loop owes: a design of this hub with no place yet"),
+        "{hint}"
+    );
+    assert_eq!(field["answer_in"], HERE);
+    assert_eq!(field["may_not_read"], json!(["2222222222222222"]));
+    assert_eq!(field["reads_clean"], false);
+    assert_eq!(
+        field["named_by"],
+        json!([{"design": THIRD, "name": "The farm", "relation": ["uses"]}])
+    );
+    let next = reply["next"].as_array().unwrap();
+    let line = next.last().unwrap().as_str().unwrap();
+    assert!(line.starts_with(
+        "NO PLACE IN THE HUB YET: no other design names 'The farm' (1111111111111111) as"
+    ));
+
+    // Answered: nothing is owed, and who names it is still told.
+    places.belong_to_nothing.insert(THIRD.into());
+    let reply = standing(&open, places.clone());
+    assert_eq!(reply["clean"], true, "{reply}");
+    let field = reply["stands_to_others"].as_object().unwrap();
+    assert_eq!(
+        field.keys().collect::<Vec<_>>(),
+        ["named_by", "named_by_count"]
+    );
+    assert_eq!(reply["next"], json!([]));
+
+    // One not read: whether any has no place is not known.
+    places.not_read = vec![("3333333333333333".into(), "it is moving".into())];
+    let reply = standing(&open, places.clone());
+    assert_eq!(reply["clean"], false, "{reply}");
+    let field = &reply["stands_to_others"];
+    assert_eq!(field["not_read"][0]["why"], "it is moving");
+    assert!(
+        field["clean_note"]
+            .as_str()
+            .unwrap()
+            .starts_with("Not every design")
+    );
+
+    // The lists show ten, with how many there are.
+    places.not_read.clear();
+    for n in 0..12 {
+        places
+            .said
+            .push(says(&format!("{n:016}"), "One more", &[], &[]));
+    }
+    let reply = standing(&open, places);
+    let field = &reply["stands_to_others"];
+    assert_eq!(field["not_placed_count"], 12);
+    assert_eq!(field["not_placed"].as_array().unwrap().len(), 10);
+    let line = reply["next"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .as_str()
+        .unwrap();
+    assert!(line.contains("and 2 more as a part of it"), "{line}");
+
+    // Nothing to say, and no other design reached: no field.
+    let alone = Places {
+        said: vec![says(ANOTHER, "The dam", &[], &[])],
+        ..Places::default()
+    };
+    let reply = standing(&open, alone);
+    assert!(reply.get("stands_to_others").is_none() && reply["clean"] == true);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("stands_to_others").is_none(), "{reply}");
+}
+
+/// A pinned design whose relation nobody stated is named as reflow2 names it, and `clean` stays; unless another design says
+/// the pinned one is a part of it.
+#[test]
+fn a_pin_that_does_not_say_how_its_design_stands_is_named_unless_another_design_says_it() {
+    let open = a_clean_loop();
+    let unsaid = Pin {
+        relation: Vec::new(),
+        ..a_pin()
+    };
+    answers("pins", vec![unsaid]);
+    let reply = data(call(&open, "loop_status", json!({})));
+    let said = reply["members_unlinked"][0].as_str().unwrap();
+    assert!(
+        said.contains("does not say how it stands to this design"),
+        "{said}"
+    );
+    assert_eq!(reply["next"], json!([said]));
+    assert_eq!(reply["clean"], true);
+
+    let answered = |parts: &[&str]| Places {
+        said: vec![says(THIRD, "The farm", parts, &[ANOTHER])],
+        ..Places::default()
+    };
+    let reply = standing(&open, answered(&[]));
+    assert_eq!(reply["members_unlinked"].as_array().unwrap().len(), 1);
+    let reply = standing(&open, answered(&[ANOTHER]));
+    assert!(reply.get("members_unlinked").is_none(), "{reply}");
+}
+
+/// Accepting that a design belongs to nothing says back which design it is of.
+#[test]
+fn an_answer_that_a_design_belongs_to_nothing_is_said_back() {
+    let open = holding(small());
+    answers("record_acknowledgement", "dec:ack".to_string());
+    let ack = |gap: String, design: &str| {
+        let item =
+            json!({"gap_id": gap, "affected_ids": [design], "reason": "It stands by itself."});
+        data(call(&open, "acknowledge_gaps", json!({"gaps": [item]})))
+    };
+    let reply = ack(checks::belongs_to_nothing_id(THIRD), THIRD);
+    let row = &reply["recorded_answers"][0];
+    assert_eq!(
+        (&row["design"], &row["belongs_to_nothing"]),
+        (&json!(THIRD), &json!(true)),
+        "{reply}"
+    );
+    let reply = ack(checks::belongs_to_nothing_id(THIRD), ANOTHER);
+    assert!(reply.get("recorded_answers").is_none(), "{reply}");
 }

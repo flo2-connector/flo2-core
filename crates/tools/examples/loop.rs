@@ -21,11 +21,12 @@ const TIME_MS: u64 = 600_000;
 /// Room for every row whole.
 const ROOM: u64 = 100_000_000;
 
-/// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
-fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
-    match tools::served_tool(name).map(|tool| tool.handler) {
-        Some(tools::served::Handler::Reads(handler)) => handler,
-        _ => panic!("`{name}` is not a served tool that reads"),
+/// The served tool `loop_status`, on a call that reaches no other design: its handler as the served list holds it, which is
+/// the one way in.
+fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
+    match tools::served_tool("loop_status").map(|tool| tool.handler) {
+        Some(tools::served::Handler::ReadsPlaced(handler)) => handler(given, view, None),
+        _ => panic!("`loop_status` is not served as a tool that is told of the other designs"),
     }
 }
 
@@ -76,7 +77,7 @@ fn main() {
             transport: Transport::Session,
             session: Session::default(),
         };
-        match reads("loop_status")(&given, &view) {
+        match loop_status(&given, &view) {
             Answer::Reply(Reply::Data(mut map)) => {
                 // Stage 9, as the call path runs it.
                 let offers = tools::hints::offers(&map, "loop_status");

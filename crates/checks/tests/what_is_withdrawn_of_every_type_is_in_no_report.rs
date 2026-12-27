@@ -21,7 +21,7 @@ use checks::reports::propagate::propagate_from;
 use checks::reports::unclaimed::unclaimed_findings_near;
 use checks::reports::unscheduled::accepted_unscheduled;
 use checks::reports::what_next::{DEFAULT_LIMIT, what_next};
-use checks::{FindingName, Until, set_acknowledged_apart};
+use checks::{FindingName, Until, acknowledgement, set_acknowledged_apart};
 use graph::stand_in::StandInReader;
 use graph::{Change, Value, props};
 use one_thread::*;
@@ -1195,6 +1195,8 @@ fn a_withdrawn_acknowledgement_silences_nothing() {
         (apart.open.len(), apart.acknowledged.len())
     };
     each(answered, &ack, open, (0, 1), (1, 0));
+    let stands = |d: &StandInReader| acknowledgement(d, &id).unwrap().map(|a| a.decision_id);
+    each(answered, &ack, stands, Some(ack.clone()), None);
 
     let left = |d: &StandInReader, change: Change| {
         let left = built_with_no_requirement(d, &[change]).unwrap();

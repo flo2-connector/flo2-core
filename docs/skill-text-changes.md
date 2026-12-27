@@ -67,6 +67,8 @@ export a design, and only build-gate does; they are read there.
 design-a-phenomenon and work-a-proof-hole are set out in section 11, 60 changes in all, three of them corrections he
 agreed to with the texts.
 
+**Added on 2026-12-27: what a design in a hub is a part of.** Three changes, to hub and genesis, set out in section 12.
+
 ## 1. What was read, and how far to trust it
 
 - **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its
@@ -4892,3 +4894,54 @@ proof search, which is not served, so more of it changes than of the other three
 - - Start each round from the map of the search (reasoning_report with `map: true` on the target), and say the rounds since progress toward it.
 + - Start each round from what the design holds of the search (the target read back, its holes, their routes and the rounds recorded), and say the rounds since progress toward it.
 ```
+
+## 12. What a design in a hub is a part of, on 2026-12-27
+
+The owner's accepted requirement: a design in a hub says what it is a part of, and one that has not said is owed. The skills
+asked how a member stands to the hub alone, which leaves out the other designs of the hub it may belong to, and the skill
+that starts a design did not ask at all. `loop_status` now names a member no other design names
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `stands_to_others`). Three changes, each on top
+of those above; their wording is open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 38** · which design it is a part of, and where that is written
+
+```diff
+- **When a member joins, ask how it stands to the hub, and record the answer on its pin.** Ask the
+- person whether the member is **part of** the hub's design (a tier: intent flows down to it, status
+- flows up) or a **peer it uses** across named interfaces, or both. Never infer it. Record it with
+- `external_dependency` `relation` (`part_of` and/or `uses`) and, for a peer, `interfaces` (the
++ **When a member joins, ask what it is a part of, and record the answer.** Name the designs of the hub
++ it could belong to, not the hub's own alone, and ask the person which one it is **part of** (a tier:
++ intent flows down to it, status flows up), which **uses it** across named interfaces, or both. Never
++ infer it. Record it in the design it is part of, or that uses it, on that design's pin of it:
++ `external_dependency` `relation` (`part_of` and/or `uses`) and, for one it uses, `interfaces` (the
+```
+
+**Line 45** · what names one that has not said
+
+```diff
+- link with no mirrored Interface. Put those to the person as one question per member. **Then
++ link with no mirrored Interface. Put those to the person as one question per member. Through a hub's
++ address `loop_status` names, in `stands_to_others`, each member no other design names, until its
++ place is recorded or the person says it belongs to nothing; that field says how to keep either. **Then
+```
+
+> A relation is on the pin of the design that has the part, so a member of a member is placed there and not on the hub's pin.
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 37** · the question, where a design starts in a hub
+
+```diff
+- it is not asked again.
++ it is not asked again.
++
++ **And where the design is one of a hub's, ask what it is a part of.** Look at which designs the hub holds
++ (**hub** says how), and name the ones it could belong to: *"Is this a part of one of these, does one of
++ them use it, or does it stand by itself?"* **hub** says where the answer is kept. Until it is,
++ `loop_status` through the hub's address names this design as having no place.
+```
+
+> How each answer is kept is written once, in hub.

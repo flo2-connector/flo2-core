@@ -74,6 +74,9 @@ struct Differences {
     counted: usize,
     /// The clock is the program's own, or the call's, and no setting of the server's.
     set_by: usize,
+    /// `open_questions`' all-clear counts a member with no place yet among what the loop owes, on the hub and on that
+    /// member: no other design of this hub pins the valve.
+    no_place: usize,
 }
 
 /// Our answer in the shape the capture keeps: with what flo2-core adds taken off, the text beside the data as a mark,
@@ -242,6 +245,17 @@ fn as_answered_here(theirs: &Value, reads: u64, met: &mut Differences) -> Value 
             session["reads"] = json!(reads);
             session["counted"] = json!(true);
             session.as_object_mut().unwrap().remove("note");
+        }
+    }
+    for id in [HUB, VALVE] {
+        let its_own = format!("/result/structuredContent/by_design/{id}/loop_hint");
+        if tool == "open_questions"
+            && let Some(Value::String(hint)) = answer.pointer_mut(&its_own)
+            && let Some((owed, how)) = hint.split_once(" — run loop_status")
+        {
+            *hint =
+                format!("{owed}, a design of this hub with no place yet — run loop_status{how}");
+            met.no_place += 1;
         }
     }
     if let Some(set_by) = answer.pointer_mut("/result/structuredContent/time_budget/set_by")
@@ -426,6 +440,7 @@ fn every_call_on_a_hub_is_answered_as_reflow2_answers_it() {
             skill_size: 3,
             counted: 8,
             set_by: 3,
+            no_place: 2,
         }
     );
 }
@@ -591,7 +606,8 @@ fn stages_1_to_3_run_once_and_the_rest_on_each_design() {
 
 /// Interface 8, rule 5, and detailed design 9, choice H3: each member is asked for under the call's one clock, which
 /// is 25 seconds, or the time the call gave its tool and 5 more, from when the call arrived; and a call aimed at one
-/// member has none.
+/// member has none. `loop_status` first reads what the hub and its members say of one another, each once and under a clock
+/// of its own, of 5 seconds, wherever the call is aimed.
 #[test]
 fn every_member_is_asked_for_under_one_clock_and_the_one_a_call_is_aimed_at_under_none() {
     let hub = Hub::new(Hub::program());
@@ -599,15 +615,32 @@ fn every_member_is_asked_for_under_one_clock_and_the_one_a_call_is_aimed_at_unde
     for (a, seconds) in [(json!({}), 25), (json!({"time_budget_ms": 9000}), 14)] {
         let before = Instant::now();
         hub.call("loop_status", a, &facts);
-        let asked = hub.asked();
+        let mut asked = hub.asked();
+        its_places_are_read_first(&mut asked, before);
         assert_eq!(asked.len(), 2);
         assert_eq!(asked[0].1, asked[1].1, "one clock");
         let ends = asked[0].1.unwrap();
         let allowed = Duration::from_secs(seconds);
         assert!(ends >= before + allowed && ends <= Instant::now() + allowed);
     }
+    let before = Instant::now();
     hub.call("loop_status", json!({ "member": VALVE }), &facts);
-    assert_eq!(hub.asked(), [(VALVE.to_string(), None)]);
+    let mut asked = hub.asked();
+    its_places_are_read_first(&mut asked, before);
+    assert_eq!(asked, [(VALVE.to_string(), None)]);
+}
+
+/// Takes off what was asked first: the hub, then each member the caller may read, under one clock of 5 seconds begun
+/// since `before`.
+fn its_places_are_read_first(asked: &mut Vec<(String, Option<Instant>)>, before: Instant) {
+    let rest = asked.split_off(3);
+    let first = std::mem::replace(asked, rest);
+    let (ids, clocks): (Vec<String>, Vec<Option<Instant>>) = first.into_iter().unzip();
+    assert_eq!(ids, [HUB, VALVE, TANK]);
+    assert!(clocks.iter().all(|clock| *clock == clocks[0]), "one clock");
+    let ends = clocks[0].expect("a clock of its own");
+    let five = hub::place::PLACES_TIME;
+    assert!(ends >= before + five && ends <= Instant::now() + five);
 }
 
 /// The hub's own finder, but for one member that opens only once the call's clock has ended: with `gives`, the member

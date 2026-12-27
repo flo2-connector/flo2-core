@@ -19,10 +19,12 @@ mod shared;
 mod size;
 
 pub use check::{Check, ChecksError, Ran, Reading};
-pub use finding::{Finding, Scope};
+pub use finding::{Finding, Scope, belongs_to_nothing_id};
 pub use names::FindingName;
 pub use not_computed::NotComputed;
 pub use reasoning::REASONING_SAID_OTHERWISE;
-pub use run::{Acknowledgement, Found, SetApart, Until, run_checks, set_acknowledged_apart};
+pub use run::{
+    Acknowledgement, Found, SetApart, Until, acknowledgement, run_checks, set_acknowledged_apart,
+};
 pub use shared::{Population, Shared, SharedResult, is_a_statement, takes_part_in_reasoning};
 pub use size::{DEFAULT_REPLY_BUDGET_CHARS, FindingList, NARROW_WITH_SCOPE, cut_to_size};

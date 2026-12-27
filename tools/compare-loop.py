@@ -10,9 +10,9 @@ left out, the pointers to tools not kept or not served are reworded or left out.
 line in `next`, are left out of both: crates/tools/tests/reflow2_reasoning.rs compares them whole.
 
 reflow2 also appends to `next` one line for each finding of its blocks on other designs (`received_waiting`,
-`cross_design_links`, `members_unlinked`, `upstream_moved`), which flo2-core does not carry: an answer whose every
-other field is equal, and whose `next` is reflow2's with lines removed from its end only, on a reply holding one of
-those blocks, is counted as `other_designs`, apart.
+`cross_design_links`, `upstream_moved`), which flo2-core does not carry: an answer whose every other field is equal, and
+whose `next` is reflow2's with only lines left out from the end's own (the lines of `members_unlinked`, which flo2-core
+does carry, stand among them), on a reply holding one of those blocks, is counted as `other_designs`, apart.
 
 On a design that holds steps of reasoning, the owner's rules of 2026-12-23 and 24 read some of it otherwise than reflow2
 (what counts as delivered, what an accepted decision has withdrawn, a claim more than 64 steps above its ground;
@@ -62,7 +62,7 @@ import tempfile
 
 NOT_CARRIED = ["behind_record", "repaired_on_open", "identity_on_open", "search_index_rebuilt_on_open", "auto_export",
                "artifacts", "nudge", "nudge_advisory", "since_export", "since_export_unavailable", "received_waiting",
-               "cross_design_links", "members_unlinked", "upstream_moved", "sync", "record_moved", "unexported",
+               "cross_design_links", "upstream_moved", "sync", "record_moved", "unexported",
                "unexported_unavailable", "export_standing", "ahead_of_export", "served_by", "session"]
 
 
@@ -108,7 +108,7 @@ OTHER_CALL = "loop_status with a larger `time_budget_ms` (no other call computes
 SECTION_CALLS = {"confirmation_ledger": OTHER_CALL, "detect_defects": OTHER_CALL}
 
 # reflow2's blocks on other designs, each of whose findings it appends to `next`.
-OTHER_DESIGNS = ["received_waiting", "cross_design_links", "members_unlinked", "upstream_moved"]
+OTHER_DESIGNS = ["received_waiting", "cross_design_links", "upstream_moved"]
 
 # Lines that are about the session or the program, which each server says of itself.
 OWN_LINES = ("THIS SESSION:", "THE SERVER ANSWERING THIS", "This server CANNOT TELL", "THE REASONING OWES")
@@ -240,7 +240,10 @@ def main():
                 counts["match"] += 1
                 continue
             rest = {k: x for k, x in a.items() if k != "next"} == {k: x for k, x in b.items() if k != "next"}
-            ending = len(b["next"]) > len(a["next"]) and b["next"][:len(a["next"])] == a["next"]
+            carried = set(b.get("members_unlinked", []))
+            shared = [line for line in a["next"] if line not in carried]
+            own = [line for line in b["next"] if line not in carried]
+            ending = len(own) > len(shared) and own[:len(shared)] == shared
             if rest and ending and any(t.get(k) for k in OTHER_DESIGNS):
                 counts["other_designs"] += 1
                 continue

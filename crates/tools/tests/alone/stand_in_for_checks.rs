@@ -369,6 +369,14 @@ impl Checks for StandsIn {
         Ok(the_answer("said_of_delivery_of").unwrap_or_default())
     }
 
+    fn acknowledgement(
+        _view: &dyn Reader,
+        id: &str,
+    ) -> Result<Option<checks::Acknowledgement>, ChecksError> {
+        stored("acknowledgement", id)?;
+        Ok(the_answer("acknowledgement"))
+    }
+
     fn together_answer(
         _view: &dyn Reader,
         gap_id: &str,

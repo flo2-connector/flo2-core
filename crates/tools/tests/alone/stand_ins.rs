@@ -657,6 +657,8 @@ pub struct Way {
     pub folder: Option<std::path::PathBuf>,
     pub stop: StopSignal,
     pub budget: Option<u64>,
+    /// What the other designs say of one another, where the call reaches any.
+    pub places: Option<hub::place::Places>,
 }
 
 impl Default for Way {
@@ -666,6 +668,7 @@ impl Default for Way {
             folder: None,
             stop: StopSignal::default(),
             budget: None,
+            places: None,
         }
     }
 }
@@ -711,6 +714,7 @@ pub fn call_by(open: &Assembled<StandsIn>, tool: &str, args: Value, way: &Way) -
     match tool.handler {
         Handler::Reads(run) => run(&given, &seen()),
         Handler::ReadsCarried(run) => run(&given, &seen(), None),
+        Handler::ReadsPlaced(run) => run(&given, &seen(), way.places.as_ref()),
         Handler::ReadsAcross(run) => run(&given, &seen(), &Others),
         Handler::Writes(run) => written(&|batch| run(&given, batch)),
         Handler::WritesAcross(run) => written(&|batch| run(&given, batch, &Others)),

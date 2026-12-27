@@ -207,6 +207,10 @@ pub enum Handler<D: Opened = Assembled> {
     /// (interface 8, section 3; detailed design 9, "Carrying a change's spread into other members"). `callpath` makes
     /// it, with [`crate::on_checks::propagate::set_out`] and `hub::walk`; `None` on any other call.
     ReadsCarried(fn(&Given<'_, D>, &D::View, Option<&hub::walk::Carried>) -> Answer),
+    /// `loop_status`, and `open_questions` whose empty list says what the loop is owed: tools of `checks` that read. Where the call can reach other designs it is handed, beside the view,
+    /// what those say of one another, and nothing by which to reach one (interface 8, section 3; detailed design 9,
+    /// `place.rs`). `callpath` reads it, with `hub::place`; `None` on any other call.
+    ReadsPlaced(fn(&Given<'_, D>, &D::View, Option<&hub::place::Places>) -> Answer),
     /// A tool of `hub` that reads, handed the finder.
     ReadsAcross(fn(&Given<'_, D>, &D::View, OtherDesigns<'_, D>) -> Answer),
     /// A tool of `hub` that writes, in this design alone, handed the finder.
@@ -372,11 +376,11 @@ pub fn every_tool<B: Below>() -> Vec<Tool<Assembled<B>>> {
         ),
         (
             "loop_status",
-            Handler::Reads(crate::on_checks::loop_status::loop_status::<B>),
+            Handler::ReadsPlaced(crate::on_checks::loop_status::loop_status::<B>),
         ),
         (
             "open_questions",
-            Handler::Reads(crate::on_checks::loop_status::open_questions::<B>),
+            Handler::ReadsPlaced(crate::on_checks::loop_status::open_questions::<B>),
         ),
         (
             "graph_report",
@@ -655,9 +659,10 @@ mod tests {
         assert_eq!(names.len(), 76);
         for tool in served() {
             let handler_access = match tool.handler {
-                Handler::Reads(_) | Handler::ReadsCarried(_) | Handler::ReadsAcross(_) => {
-                    Access::Reads
-                }
+                Handler::Reads(_)
+                | Handler::ReadsCarried(_)
+                | Handler::ReadsPlaced(_)
+                | Handler::ReadsAcross(_) => Access::Reads,
                 Handler::Writes(_) | Handler::WritesAcross(_) | Handler::Imports(_) => {
                     Access::Writes
                 }

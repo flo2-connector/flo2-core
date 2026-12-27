@@ -148,6 +148,11 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
                 name, "propagate_from",
                 "only a change's walk is handed what it was carried into"
             ),
+            // So is what the other designs say of one another.
+            (Handler::ReadsPlaced(_), Access::Reads) => assert!(
+                ["loop_status", "open_questions"].contains(&name),
+                "{name} says nothing of what the loop is owed, and is handed what other designs say"
+            ),
             (Handler::ReadsAcross(_), Access::Reads)
             | (Handler::WritesAcross(_), Access::Writes) => assert!(
                 OF_HUB.contains(&name),

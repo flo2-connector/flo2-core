@@ -298,6 +298,7 @@ is written out whole, and only the parts `tools` or a test names are here.
 | Every gap check, in reflow2's order | `checks::gaps::ALL` |
 | A run of checks, until the call's time is used: what it found, and what it did not compute (section 3; section 5, rule 10) | `checks::run_checks`, `checks::Until`, `checks::Until::none`, `checks::Found`, `checks::NotComputed`, `checks::NotComputed::line` |
 | The acknowledged findings set apart from the open ones | `checks::set_acknowledged_apart`, `checks::SetApart`, `checks::Acknowledgement` |
+| The accepted acknowledgement of one finding, if one stands; and the id a person's answer is given under that a member of a hub belongs to nothing (added 2026-12-27) | `checks::acknowledgement`, `checks::belongs_to_nothing_id` |
 | What several checks of one run share, each worked out at most once | `checks::Shared`, `checks::Shared::new`, `checks::Shared::index`, `checks::Shared::population`, `checks::SharedResult`, `checks::Population`, `checks::is_a_statement`, `checks::takes_part_in_reasoning` |
 | A list of findings cut to the size of a reply, the size when the caller names none, and what a cut reply tells its reader to do | `checks::cut_to_size`, `checks::FindingList`, `checks::DEFAULT_REPLY_BUDGET_CHARS`, `checks::NARROW_WITH_SCOPE` |
 | A failure of `checks` (section 6) | `checks::ChecksError` |
@@ -351,6 +352,8 @@ checks::Shared::index(&self, view: &dyn Reader) -> Result<&BTreeMap<String, Stri
 checks::Shared::new() -> Self
 checks::Shared::population(&self, view: &dyn Reader, views: &dyn Kept) -> Result<Population, ChecksError>
 checks::Until::none() -> Self
+checks::acknowledgement(view: &dyn Reader, id: &str) -> Result<Option<Acknowledgement>, ChecksError>
+checks::belongs_to_nothing_id(design: &str) -> String
 checks::cut_to_size(findings: Vec<Finding>, budget_chars: usize, next_step: &str) -> FindingList
 checks::defects::Category::as_str(self) -> &'static str
 checks::defects::Defect::new(category: Category, severity: Severity, message: String, suggested_fix_type: Option<&'static str>, repair_is_a_judgement: Option<String>, affected_ids: Vec<String>) -> Self

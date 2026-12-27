@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 use graph::GraphError;
 use hub::finder::Finder;
 use hub::pins::KeptOfOthers;
+use kinds::common::pin::Pin;
 use serde_json::{Value, json};
 
 use crate::answer::Answer;
@@ -78,6 +79,23 @@ pub(crate) fn external_dependency<B: Below>(
 /// What the design keeps of others, as `kinds` reads it: its pins, with the interfaces a `uses` names that are not
 /// here, its references, and what was sent and received.
 fn kept_of_others<B: Below>(view: &dyn Reader) -> Result<KeptOfOthers, GraphError> {
+    let (pins, interfaces_not_here) = pins_and_what_they_miss::<B>(view)?;
+    Ok(KeptOfOthers {
+        pins,
+        interfaces_not_here,
+        references: B::references(view)?,
+        received: B::received(view)?,
+        sent: B::sent(view)?,
+    })
+}
+
+/// A design's pins, and by the pin's id the interfaces it names that the design does not hold.
+pub(crate) type PinsAndWhatTheyMiss = (Vec<Pin>, BTreeMap<String, Vec<String>>);
+
+/// The design's pins, and for each whose design it uses the interfaces the pin names that are not here.
+pub(crate) fn pins_and_what_they_miss<B: Below>(
+    view: &dyn Reader,
+) -> Result<PinsAndWhatTheyMiss, GraphError> {
     let pins = B::pins(view)?;
     let mut interfaces_not_here = BTreeMap::new();
     for pin in pins.iter().filter(|pin| pin.is("uses")) {
@@ -86,13 +104,7 @@ fn kept_of_others<B: Below>(view: &dyn Reader) -> Result<KeptOfOthers, GraphErro
             interfaces_not_here.insert(pin.id.clone(), missing);
         }
     }
-    Ok(KeptOfOthers {
-        pins,
-        interfaces_not_here,
-        references: B::references(view)?,
-        received: B::received(view)?,
-        sent: B::sent(view)?,
-    })
+    Ok((pins, interfaces_not_here))
 }
 
 /// `upstream_status`.

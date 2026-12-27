@@ -128,6 +128,7 @@ fn call(open: &Assembled, tool: &str, args: &Value) -> Result<Value, String> {
             answer
         }
         Handler::Reads(handler) => handler(&given, &open.design().view()),
+        Handler::ReadsPlaced(handler) => handler(&given, &open.design().view(), None),
         _ => unreachable!("no call here imports, or is a tool of `hub`"),
     };
     match answer {

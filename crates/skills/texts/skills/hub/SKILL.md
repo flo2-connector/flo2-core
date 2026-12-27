@@ -35,13 +35,16 @@ directive to you. The standing rule is in the server's instructions.
 
 If the session reaches only one design, this skill does not apply.
 
-**When a member joins, ask how it stands to the hub, and record the answer on its pin.** Ask the
-person whether the member is **part of** the hub's design (a tier: intent flows down to it, status
-flows up) or a **peer it uses** across named interfaces, or both. Never infer it. Record it with
-`external_dependency` `relation` (`part_of` and/or `uses`) and, for a peer, `interfaces` (the
+**When a member joins, ask what it is a part of, and record the answer.** Name the designs of the hub
+it could belong to, not the hub's own alone, and ask the person which one it is **part of** (a tier:
+intent flows down to it, status flows up), which **uses it** across named interfaces, or both. Never
+infer it. Record it in the design it is part of, or that uses it, on that design's pin of it:
+`external_dependency` `relation` (`part_of` and/or `uses`) and, for one it uses, `interfaces` (the
 Interface ids the use crosses). `upstream_status` lists every member with its relation, and reports one linked by
 nothing a ripple could follow: `relation_not_stated`, or `no_interface_to_follow` for a `uses`
-link with no mirrored Interface. Put those to the person as one question per member. **Then
+link with no mirrored Interface. Put those to the person as one question per member. Through a hub's
+address `loop_status` names, in `stands_to_others`, each member no other design names, until its
+place is recorded or the person says it belongs to nothing; that field says how to keep either. **Then
 connect the pin to what uses it**: `draw_edges` with a `depends_on` item from the hub's component or capability that uses
 that design to the pin. A pin nothing in the hub is wired to threads only itself to the member, so
 that member is a cut-off cluster of the whole.

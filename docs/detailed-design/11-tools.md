@@ -66,6 +66,7 @@ handler file uses one module below it.
 | `now_refuted.rs` | what a write turned refuted, said on its answer: the one function `callpath`'s stage 6 hands the answer of every write to, before the commit (since 2026-12-25) | `service.rs` `with_now_refuted`, `bulk_result_refuting` |
 | `with_no_module.rs` | a function no module delivers: the one function `callpath`'s stage 12 asks for the field `with_no_module`, the field's shape and its sentence, with the one in its place where a module was withdrawn (added 2026-12-18, with step 7 of the increment "a change leaves something owed"; the second sentence 2026-12-24) | none: flo2-core's own |
 | `carriers.rs` | whether a carrier back from the build is overdue: the names the two that write mark their runs under, the limit of 10 change records (`CHANGES_BEFORE_OVERDUE`), the field `carriers_overdue` of `loop_status`, its shape and its two sentences, each once. Built on 2026-12-18 with step 6 of the increment "a change leaves something owed" | none: reflow2 0.105.0 keeps no mark of a run |
+| `stands_to_others.rs` | how a design stands to the others: the field `stands_to_others` of `loop_status`, its shape, its sentences and its line of `next`, each once, made of what `hub::place` read (added 2026-12-27) | none: reflow2 0.105.0 has none of it |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `who_acted.rs` | who acted, said where a reply shows who wrote something: the member `who_acted` put beside a link's or a record's `properties`, or beside a question's answer field by field, read by `kinds::common::who_acted` (added 2026-12-21, with build 7, step 7) | none: reflow2 0.105.0 says nothing where the agent of an act is blank, but in the rows of marked decisions |
@@ -901,6 +902,16 @@ is what the verification unit answers, put on by its two handlers.
 
 `acknowledge_gaps` names in `recorded_answers` an acknowledgement that says several functions are all of a requirement.
 
+### How a design stands to the others
+
+Built on 2026-12-27 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`loop_status`: the
+reply field `stands_to_others`"). `loop_status` and `open_questions` are handed, beside the view, what the designs the call may
+read say of one another (`Handler::ReadsPlaced`), or nothing; which are read, and what is made of their pins, is `hub`'s
+(detailed design 9). `loop_status` puts reflow2's `members_unlinked` and its lines on the reply before it is held to its size, as
+reflow2 does, leaving out a pin whose question another design has answered; then the line of `next`; and, last, the field.
+`acknowledge_gaps` names in `recorded_answers` an acknowledgement that says a design belongs to nothing: one given under the id
+made from an id among its own `affected_ids`.
+
 ### Whether a carrier is overdue
 
 Designed and built on 2026-12-18, with step 6 of the increment "a change leaves something owed"
@@ -1301,6 +1312,8 @@ store. Its own tests:
 - the field `carriers_overdue` of `loop_status`, against interface 10's worked example, with the marks of the two
   carriers by a complete recording run, an empty one included, and by no other, the limit, a carrier never run and
   an import (2026-12-18; `crates/tools/tests/carriers_overdue.rs`; section 3);
+- the field `stands_to_others` of `loop_status`, with its line and `clean`, the all-clear of `open_questions`, and
+  `members_unlinked` (2026-12-27; `crates/tools/tests/alone/replies_from_checks.rs`; section 3);
 - each settling tool's declaration (refused, or recorded with a note) is what its unit of `kinds` does;
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,

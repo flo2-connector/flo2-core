@@ -54,6 +54,12 @@
       "why": "Whether a carrier back from the build is overdue: for `reconcile_artifacts` and `reconcile_verification`, how many change records were made since each last ran on this design (every change record the design holds when it never ran here), and overdue when more than ten; with `reads_clean` false, a sentence saying the design does not read clean, and `clean` itself false while the field is there (since 2026-12-24). Absent when neither is overdue. Added on 2026-12-18 (increment \"a change leaves something owed\", step 6)."
     },
     {
+      "tool": "loop_status",
+      "field": "stands_to_others",
+      "makes_false": "clean",
+      "why": "Which other designs the call may read name this one as a part of them or as one they use; and, through a hub's address, which members no other design names either way and no person said belong to nothing, each with the id that answer is given under. `reads_clean` false, a sentence, and `clean` itself false while one has no place, or while one was not read and it could matter. It adds one line to `next`, the last. Read from the other designs' pins before the handler runs; absent where no other design is reached, and where there is nothing to say. Added on 2026-12-27 (a design in a hub says what it is a part of)."
+    },
+    {
       "tool": "import_graph",
       "field": "prior_state_preserved",
       "why": "What the import replaced on records the design held, and where what they held is kept: how many records, the first ten with the snapshots that hold each, any that could not be kept with why, and a paragraph. On the reply of an import and of a check; absent when nothing was replaced. Added on 2026-12-23 (the owner's word: an import keeps what it replaces, as every other write does). Where it must be and where it may not, by reflow2's own reply, is held by the rule of the same name in as_here.rs."

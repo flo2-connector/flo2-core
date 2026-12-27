@@ -156,6 +156,7 @@ pub fn call_across(
         Handler::WritesAcross(handler) => written(&|batch| handler(&given, batch, others)),
         Handler::Reads(handler) => (handler(&given, &view()), false, 0),
         Handler::ReadsCarried(handler) => (handler(&given, &view(), None), false, 0),
+        Handler::ReadsPlaced(handler) => (handler(&given, &view(), None), false, 0),
         Handler::ReadsAcross(handler) => (handler(&given, &view(), others), false, 0),
         Handler::Imports(_) => unreachable!("no call here imports"),
     };

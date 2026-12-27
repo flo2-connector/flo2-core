@@ -85,6 +85,12 @@ pub trait Checks {
         epoch_id: &str,
     ) -> Result<kinds::epoch::close::Unfinished, ChecksError>;
 
+    /// The accepted acknowledgement of the finding `id`, if one stands and no accepted decision has withdrawn it.
+    fn acknowledgement(
+        view: &dyn Reader,
+        id: &str,
+    ) -> Result<Option<checks::Acknowledgement>, ChecksError>;
+
     /// Whether an acknowledgement under `gap_id`, about the records `affected`, is one of the two answers as the
     /// design now stands, and which.
     fn recorded_answer(

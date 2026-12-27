@@ -9,6 +9,7 @@
 
 mod handed_over;
 mod pins;
+mod places;
 mod replies;
 mod rests_on;
 mod stand_ins;

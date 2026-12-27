@@ -779,6 +779,8 @@ below hold the same rules to reflow2's answers over real designs.
 
 Its other tests:
 
+- what the designs of a hub say of one another is read once for a call of `loop_status` or `open_questions`, before a design
+  is held, and handed to each design it runs on (2026-12-27; `crates/callpath/tests/alone/on_a_hub.rs`);
 - every recorded call is answered as reflow2 0.105.0 answered it with the whole path between the client and the
   handler, over the program's input and output and hosted behind a stand-in for the gateway (built 2026-12-22, build
   8, step 7, `crates/host/tests/the_acceptance_pass.rs`); a call that is refused changes nothing in the design,
