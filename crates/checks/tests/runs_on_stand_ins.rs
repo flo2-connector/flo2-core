@@ -397,6 +397,43 @@ fn the_defect_checks_need_a_network_and_run_when_the_stand_in_builds_one() {
     }
 }
 
+/// Each kind of read `propagate_from` makes, made to fail, is the failure of the report in its words: no part of a walk is
+/// answered as the whole of it.
+#[test]
+fn a_read_that_fails_under_the_walk_is_its_answer() {
+    let seeds = vec!["req:fast".to_string()];
+    let walk = |design: &StandInReader| {
+        let kept = kept_of(design).with_network(kinds::common::definitions::network_definition());
+        propagate_from(design, &kept, "a-design", &seeds, DEFAULT_DEPTH)
+    };
+    let sound = tiny();
+    walk(&sound).unwrap();
+    let mut failed = 0;
+    for kind in [
+        ReadKind::Record,
+        ReadKind::RecordById,
+        ReadKind::RecordsOfType,
+        ReadKind::CountRecords,
+        ReadKind::LinksOut,
+        ReadKind::LinksIn,
+        ReadKind::Link,
+        ReadKind::LinksOfType,
+        ReadKind::RecordsByProperty,
+        ReadKind::Stamps,
+        ReadKind::Reading,
+    ] {
+        if sound.counter().get(kind) == 0 {
+            continue;
+        }
+        match walk(&tiny().failing(kind, None, "the disk is gone")) {
+            Err(e) => assert!(e.to_string().contains("the disk is gone"), "{kind:?}: {e}"),
+            Ok(_) => panic!("a walk that lost its {kind:?} was answered"),
+        }
+        failed += 1;
+    }
+    assert!(failed >= 3, "{failed} kinds of read");
+}
+
 /// The report that needs the centrality measure: what a change to `req:fast` reaches (`propagate_from`'s report).
 /// The kept results work the measure out from the stand-in reader, and each record reached carries its number:
 /// `cap:cache` lies between `req:fast` and `art:cache`, on one of the fifteen pairs that six other records make,

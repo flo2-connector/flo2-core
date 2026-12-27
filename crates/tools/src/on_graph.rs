@@ -15,7 +15,6 @@
 //! an export file beside the store has moved, and no such file is kept (detailed design 11, "Hints").
 
 use crate::below::Below;
-use checks::reports::reasoning::Readings;
 use graph::{ById, Reader, Record};
 use schema::names;
 use serde_json::{Map, Value, json};
@@ -146,7 +145,7 @@ pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answ
     };
     // The record and its links are read with one evaluator, so a claim that both rest on is read once.
     let kept = given.views.kept_of(view);
-    let reasoning = match Readings::of(view, Some(&*kept)) {
+    let reasoning = match B::reasoning_of(view, Some(&*kept)) {
         Ok(reasoning) => reasoning,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -320,7 +319,7 @@ pub(crate) fn scan_nodes<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> An
     // One evaluator for the page. In brief a record says nothing of a line of reasoning, and none is made.
     let kept = given.views.kept_of(view);
     let reasoning = match (!brief)
-        .then(|| Readings::of(view, Some(&*kept)))
+        .then(|| B::reasoning_of(view, Some(&*kept)))
         .transpose()
     {
         Ok(reasoning) => reasoning,

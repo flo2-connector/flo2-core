@@ -86,7 +86,7 @@ pub(crate) fn close_increment<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::B
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let unfinished = match checks::reports::arrival::unfinished_items(&*batch, &args.epoch_id) {
+    let unfinished = match B::unfinished_items(&*batch, &args.epoch_id) {
         Ok(unfinished) => unfinished,
         Err(e) => return Answer::Failure(e.to_string()),
     };

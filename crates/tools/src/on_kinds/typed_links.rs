@@ -13,7 +13,7 @@
 //! tools' (reflow2's `draw_one`, `sentence_of`; `query.rs`, `draw_edges`). A refused link of a type that does not
 //! join the two ends names what does, as reflow2's `dyno_err` adds to every link tool's refusal.
 
-use crate::below::Below;
+use crate::below::{Below, ReadsReasoning};
 use graph::Reader;
 use serde_json::{Map, Value, json};
 
@@ -22,7 +22,6 @@ use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::arguments::{check, item_refusal, refusal};
 use crate::served::GivenOf;
-use checks::reports::reasoning::Readings;
 use kinds::Refused;
 use kinds::typed_links::draw::{Drawn, Drew, Item};
 use kinds::typed_links::govern::{AuthoredBy, Governed, GovernedBy};
@@ -278,9 +277,9 @@ const ARGUED: [&str; 2] = ["depends_on", "satisfies"];
 /// Beside a link that names in `argued_by` the claim that argues for it, what that claim reads (reflow2's
 /// `edge_with_argument`), as the design stands once every item is drawn. One evaluator, `reasoning`, reads them all, made
 /// for the first link that names one.
-fn with_its_argument<'a>(
+fn with_its_argument<'a, B: Below>(
     reader: &'a dyn Reader,
-    reasoning: &mut Option<Readings<'a>>,
+    reasoning: &mut Option<B::Reasoning<'a>>,
     link: &graph::Link,
     out: &mut Map<String, Value>,
 ) -> Result<(), checks::ChecksError> {
@@ -289,7 +288,7 @@ fn with_its_argument<'a>(
     }
     let reasoning = match reasoning {
         Some(reasoning) => reasoning,
-        None => reasoning.insert(Readings::of(reader, None)?),
+        None => reasoning.insert(B::reasoning_of(reader, None)?),
     };
     if let Some(argument) = reasoning.of_a_link(link)? {
         out.insert("argument".into(), json!(argument));
@@ -321,7 +320,7 @@ fn drawn_reply<B: Below>(
             crate::who_acted::beside_link::<B>(reader, link, out)
                 .map_err(|e| Answer::Failure(e.to_string()))?;
             if drawn.applied && ARGUED.contains(&tool.as_str()) {
-                with_its_argument(reader, &mut reasoning, link, out)
+                with_its_argument::<B>(reader, &mut reasoning, link, out)
                     .map_err(|e| Answer::Failure(e.to_string()))?;
             }
         }

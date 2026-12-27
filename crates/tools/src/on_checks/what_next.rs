@@ -18,8 +18,8 @@ use crate::below::Below;
 use serde_json::{Map, Value};
 use views::Results;
 
-use checks::reports::increment::{NextInCurrent, next_in_current};
-use checks::reports::what_next::{DEFAULT_LIMIT, what_next as bands};
+use checks::reports::increment::NextInCurrent;
+use checks::reports::what_next::DEFAULT_LIMIT;
 
 use crate::answer::{Answer, Reply};
 use crate::increment::{named, no_longer, none_because};
@@ -36,7 +36,7 @@ pub(crate) fn what_next<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Ans
         .get("limit")
         .and_then(Value::as_u64)
         .map_or(DEFAULT_LIMIT, |n| usize::try_from(n).unwrap_or(usize::MAX));
-    let mut answer = match bands(view, &*given.views.kept_of(view), limit) {
+    let mut answer = match B::what_next(view, &*given.views.kept_of(view), limit) {
         Ok(w) => match serde_json::to_value(&w) {
             Ok(v) => Answer::data(v),
             Err(e) => return Answer::Failure(e.to_string()),
@@ -46,7 +46,7 @@ pub(crate) fn what_next<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Ans
     // What is next in the current increment, put on last: a reading that fails fails the call, as a failed read of
     // the bands does.
     let held = given.session.working_on.as_deref();
-    match next_in_current(view, &*given.views.kept_of(view), held, limit) {
+    match B::next_in_current(view, &*given.views.kept_of(view), held, limit) {
         Ok(None) => {}
         Ok(Some(next)) => {
             if let Answer::Reply(Reply::Data(map)) = &mut answer {

@@ -329,7 +329,9 @@ fn the_checks_leave_the_commit_number_where_it_was() {
     for e in exports["designs"].as_array().unwrap() {
         let open = imported(&exports["stamp"], &e["export"]);
         let before = open.design().view().commit_number();
-        let found = tools::on_checks::findings(&open.design().view(), open.views()).unwrap();
+        let found =
+            tools::on_checks::findings::<tools::AsItRuns>(&open.design().view(), open.views())
+                .unwrap();
         assert_eq!(open.design().view().commit_number(), before);
         let Some(first) = found.open.first() else {
             continue;

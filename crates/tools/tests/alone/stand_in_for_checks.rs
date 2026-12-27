@@ -1,0 +1,442 @@
+//! What stands in for `checks` ([`Checks`]): what each function was asked is kept, and it answers what the test wrote out
+//! for it ([`answers`](crate::stand_ins::answers)). Nothing here asks the real `checks`: a read nobody wrote an answer for
+//! finds nothing, and a report nobody wrote out is an empty one, or ends the test where no empty one can be made.
+
+use std::collections::BTreeSet;
+use std::fmt::Debug;
+use std::sync::Arc;
+
+use checks::{ChecksError, far, reports};
+use graph::{Change, ChangeList, GraphError, Link, Reader, Record};
+use kinds::common::definitions::ThreadSource;
+use serde_json::{Value, json};
+use tools::below::{Checks, ReadsReasoning};
+use views::Kept;
+
+use crate::stand_ins::{StandsIn, the_answer, told};
+
+/// The words of a call that was stopped.
+pub const STOPPED: &str = "stopped";
+
+/// The answer a test wrote out for this ask, which it must have.
+fn says<T: Clone + 'static>(ask: &'static str) -> T {
+    the_answer(ask).unwrap_or_else(|| panic!("the test says what {ask} answers"))
+}
+
+/// Note an ask. It fails in the words the test gave, which are those of a call that was stopped or of a store that failed.
+fn stored(ask: &'static str, of: &str) -> Result<(), ChecksError> {
+    told(ask, of).map_err(|words| match words {
+        STOPPED => ChecksError::Stopped,
+        words => ChecksError::Storage(words.into()),
+    })
+}
+
+/// What reads a line of reasoning here: it answers what the test wrote out.
+#[derive(Debug)]
+pub struct StandInReasoning;
+
+impl ReadsReasoning for StandInReasoning {
+    type OfARecord = Value;
+    type OfAStep = Value;
+    type OfALink = Value;
+
+    fn of_a_record(&self, record: &Record) -> Result<Value, ChecksError> {
+        stored("reasoning_of_a_record", &record.id)?;
+        Ok(the_answer("reasoning_of_a_record").unwrap_or_else(|| json!({})))
+    }
+
+    fn of_a_step(&self, id: &str) -> Result<Option<Value>, ChecksError> {
+        stored("reasoning_of_a_step", id)?;
+        Ok(the_answer("reasoning_of_a_step"))
+    }
+
+    fn of_a_claim(&self, id: &str) -> Result<String, ChecksError> {
+        stored("reasoning_of_a_claim", id)?;
+        Ok(the_answer("reasoning_of_a_claim").unwrap_or_default())
+    }
+
+    fn of_a_link(&self, link: &Link) -> Result<Option<Value>, ChecksError> {
+        stored("reasoning_of_a_link", &link.to)?;
+        Ok(the_answer("reasoning_of_a_link"))
+    }
+}
+
+impl Checks for StandsIn {
+    type Reasoning<'a> = StandInReasoning;
+    type Turned = Value;
+    type ReasoningReport = Value;
+
+    fn reasoning_of<'a>(
+        _view: &'a dyn Reader,
+        _kept: Option<&'a dyn Kept>,
+    ) -> Result<StandInReasoning, ChecksError> {
+        stored("reasoning_of", "")?;
+        Ok(StandInReasoning)
+    }
+
+    fn read_for_another(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        design: &str,
+        records: &[String],
+    ) -> Result<Vec<far::FarReading>, ChecksError> {
+        stored("read_for_another", &format!("{design} {records:?}"))?;
+        Ok(the_answer("read_for_another").unwrap_or_default())
+    }
+
+    fn reasoning_references(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        _every_reference: fn(&dyn Reader) -> Result<Vec<far::Reference>, GraphError>,
+    ) -> Result<Arc<Vec<far::Reference>>, ChecksError> {
+        stored("reasoning_references", "")?;
+        Ok(the_answer("reasoning_references").unwrap_or_default())
+    }
+
+    fn arrival_delta(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        target_type: &str,
+        target_id: &str,
+    ) -> Result<reports::arrival::ArrivalDelta, ChecksError> {
+        stored("arrival_delta", &format!("{target_type} {target_id}"))?;
+        Ok(says("arrival_delta"))
+    }
+
+    fn unfinished_items(
+        _view: &dyn Reader,
+        epoch_id: &str,
+    ) -> Result<kinds::epoch::close::Unfinished, ChecksError> {
+        stored("unfinished_items", epoch_id)?;
+        Ok(the_answer("unfinished_items").unwrap_or_default())
+    }
+
+    fn recorded_answer(
+        _view: &dyn Reader,
+        _thread: &[ThreadSource],
+        gap_id: &str,
+        affected: &[String],
+    ) -> Result<Option<reports::behind::RecordedAnswer>, ChecksError> {
+        stored("recorded_answer", &format!("{gap_id} {affected:?}"))?;
+        Ok(the_answer("recorded_answer"))
+    }
+
+    fn sources_changed(
+        _view: &dyn Reader,
+        _thread: &[ThreadSource],
+        _changes: &ChangeList,
+    ) -> Result<Vec<(String, String)>, ChecksError> {
+        stored("sources_changed", "")?;
+        Ok(the_answer("sources_changed").unwrap_or_default())
+    }
+
+    fn unanswered_behind(
+        _view: &dyn Reader,
+        _withdrawn: &views::Withdrawn,
+        _thread: &[ThreadSource],
+        source_type: &str,
+        source: &str,
+        _allowance: &mut reports::behind::Allowance,
+    ) -> Result<Option<reports::behind::Unanswered>, ChecksError> {
+        stored("unanswered_behind", &format!("{source_type} {source}"))?;
+        Ok(the_answer("unanswered_behind"))
+    }
+
+    fn unanswered_in_design(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        _thread: &[ThreadSource],
+        _until: checks::Until,
+    ) -> Result<Arc<Vec<reports::behind::Unanswered>>, ChecksError> {
+        stored("unanswered_in_design", "")?;
+        Ok(the_answer("unanswered_in_design").unwrap_or_default())
+    }
+
+    fn closure_report(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+    ) -> Result<reports::closure::ClosureReport, ChecksError> {
+        stored("closure_report", "")?;
+        Ok(says("closure_report"))
+    }
+
+    fn choices_in_doubt(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+    ) -> Result<reports::doubt::DoubtReport, ChecksError> {
+        stored("choices_in_doubt", "")?;
+        Ok(says("choices_in_doubt"))
+    }
+
+    fn built_with_no_requirement(
+        _view: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Option<reports::functions::BuiltWithNoRequirement>, ChecksError> {
+        stored("built_with_no_requirement", "")?;
+        Ok(the_answer("built_with_no_requirement"))
+    }
+
+    fn with_no_module(
+        _view: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<reports::functions::WithNoModule, ChecksError> {
+        stored("with_no_module", "")?;
+        Ok(the_answer("with_no_module").unwrap_or_default())
+    }
+
+    fn holds_a_record(_view: &dyn Reader, seed: &str) -> Result<bool, ChecksError> {
+        stored("holds_a_record", seed)?;
+        Ok(the_answer("holds_a_record").unwrap_or(true))
+    }
+
+    fn region_around(
+        _view: &dyn Reader,
+        seed: &str,
+        depth: usize,
+    ) -> Result<BTreeSet<String>, ChecksError> {
+        stored("region_around", &format!("{seed} {depth}"))?;
+        Ok(the_answer("region_around").unwrap_or_default())
+    }
+
+    fn graph_report(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+    ) -> Result<reports::graph_report::GraphReport, ChecksError> {
+        stored("graph_report", "")?;
+        Ok(the_answer("graph_report").unwrap_or_default())
+    }
+
+    fn current_increment(
+        _view: &dyn Reader,
+        sent: Option<&str>,
+        held: Option<&str>,
+    ) -> Result<reports::increment::Current, ChecksError> {
+        stored("current_increment", &format!("{sent:?} {held:?}"))?;
+        Ok(the_answer("current_increment").unwrap_or_default())
+    }
+
+    fn next_in_current(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        held: Option<&str>,
+        show: usize,
+    ) -> Result<Option<reports::increment::NextInCurrent>, ChecksError> {
+        stored("next_in_current", &format!("{held:?} {show}"))?;
+        Ok(the_answer("next_in_current"))
+    }
+
+    fn increments_touched(
+        _view: &dyn Reader,
+        _ids: &BTreeSet<String>,
+        _events: &BTreeSet<String>,
+        _open: &[reports::increment::Open],
+    ) -> Result<BTreeSet<String>, ChecksError> {
+        stored("increments_touched", "")?;
+        Ok(the_answer("increments_touched").unwrap_or_default())
+    }
+
+    fn invalidated_verifications(
+        _view: &dyn Reader,
+        ids: &[&str],
+    ) -> Result<Vec<reports::loop_status::InvalidatedCheck>, ChecksError> {
+        stored("invalidated_verifications", &format!("{ids:?}"))?;
+        Ok(the_answer("invalidated_verifications").unwrap_or_default())
+    }
+
+    fn loop_status_for(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        contributor: Option<&str>,
+        _until: checks::Until,
+    ) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError> {
+        stored("loop_status_for", contributor.unwrap_or(""))?;
+        Ok(the_answer("loop_status_for").unwrap_or_default())
+    }
+
+    fn open_increments(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+    ) -> Result<reports::loop_status::OpenIncrements, ChecksError> {
+        stored("open_increments", "")?;
+        Ok(the_answer("open_increments").unwrap_or_default())
+    }
+
+    fn reader_lens(_view: &dyn Reader) -> Result<reports::loop_status::ReaderLens, ChecksError> {
+        stored("reader_lens", "")?;
+        Ok(the_answer("reader_lens").unwrap_or_default())
+    }
+
+    fn change_seeds(_view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError> {
+        stored("change_seeds", change)?;
+        Ok(the_answer("change_seeds"))
+    }
+
+    fn increments_reached(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        _radius: &reports::propagate::BlastRadius,
+    ) -> Result<Option<reports::propagate::IncrementsReached>, ChecksError> {
+        stored("increments_reached", "")?;
+        Ok(the_answer("increments_reached"))
+    }
+
+    fn propagate_arriving(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        here: &str,
+        from: &str,
+        interfaces: &[String],
+        max_depth: usize,
+    ) -> Result<Option<reports::propagate::Arriving>, ChecksError> {
+        stored(
+            "propagate_arriving",
+            &format!("{here} {from} {interfaces:?} {max_depth}"),
+        )?;
+        Ok(the_answer("propagate_arriving"))
+    }
+
+    fn propagate_from(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        here: &str,
+        seeds: &[String],
+        max_depth: usize,
+    ) -> Result<reports::propagate::BlastRadius, ChecksError> {
+        stored("propagate_from", &format!("{here} {seeds:?} {max_depth}"))?;
+        Ok(the_answer("propagate_from").unwrap_or_default())
+    }
+
+    fn stale_edge_evidence(
+        _view: &dyn Reader,
+        id: &str,
+    ) -> Result<reports::propagate::EdgeProseReport, ChecksError> {
+        stored("stale_edge_evidence", id)?;
+        Ok(says("stale_edge_evidence"))
+    }
+
+    fn open_questions_for(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        asked_of: Option<&str>,
+    ) -> Result<Vec<reports::questions::AskedRecord>, ChecksError> {
+        stored("open_questions_for", asked_of.unwrap_or(""))?;
+        Ok(the_answer("open_questions_for").unwrap_or_default())
+    }
+
+    fn turned_refuted(
+        _before: &dyn Reader,
+        _after: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Vec<Value>, ChecksError> {
+        stored("turned_refuted", "")?;
+        Ok(the_answer("turned_refuted").unwrap_or_default())
+    }
+
+    fn reasoning_report(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        asked: reports::reasoning_report::Asked<'_>,
+    ) -> Result<Option<Value>, ChecksError> {
+        let of = format!("{:?} {:?} {:?}", asked.claim, asked.limit, asked.offset);
+        stored("reasoning_report", &of)?;
+        Ok(the_answer("reasoning_report"))
+    }
+
+    fn repair_report(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+    ) -> Result<reports::repair::RepairReport, ChecksError> {
+        stored("repair_report", "")?;
+        Ok(says("repair_report"))
+    }
+
+    fn said_of_delivery(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        _until: checks::Until,
+    ) -> Result<Arc<reports::said_of_delivery::SaidOfDelivery>, ChecksError> {
+        stored("said_of_delivery", "")?;
+        Ok(the_answer("said_of_delivery").unwrap_or_default())
+    }
+
+    fn said_of_delivery_of<'a>(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        ids: impl IntoIterator<Item = &'a str>,
+    ) -> Result<reports::said_of_delivery::SaidOfDelivery, ChecksError> {
+        let ids: Vec<&str> = ids.into_iter().collect();
+        stored("said_of_delivery_of", &format!("{ids:?}"))?;
+        Ok(the_answer("said_of_delivery_of").unwrap_or_default())
+    }
+
+    fn together_answer(
+        _view: &dyn Reader,
+        gap_id: &str,
+        affected: &[String],
+    ) -> Result<Option<(String, Vec<String>)>, ChecksError> {
+        stored("together_answer", &format!("{gap_id} {affected:?}"))?;
+        Ok(the_answer("together_answer"))
+    }
+
+    fn unclaimed_findings_near(
+        _view: &dyn Reader,
+        change_event_ids: &[&str],
+    ) -> Result<reports::unclaimed::UnclaimedFindings, ChecksError> {
+        stored("unclaimed_findings_near", &format!("{change_event_ids:?}"))?;
+        Ok(says("unclaimed_findings_near"))
+    }
+
+    fn accepted_unscheduled(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        show: usize,
+        _until: checks::Until,
+    ) -> Result<Option<reports::unscheduled::AcceptedUnscheduled>, ChecksError> {
+        stored("accepted_unscheduled", &format!("{show}"))?;
+        Ok(the_answer("accepted_unscheduled"))
+    }
+
+    fn unscheduled_among(
+        _view: &dyn Reader,
+        accepted: &[(String, String)],
+        _open: &[reports::increment::Open],
+    ) -> Result<Vec<reports::unscheduled::UnscheduledItem>, ChecksError> {
+        stored("unscheduled_among", &format!("{accepted:?}"))?;
+        Ok(the_answer("unscheduled_among").unwrap_or_default())
+    }
+
+    fn what_next(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        limit: usize,
+    ) -> Result<reports::what_next::WhatNext, ChecksError> {
+        stored("what_next", &format!("{limit}"))?;
+        Ok(says("what_next"))
+    }
+
+    fn run_checks(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        _checks_list: &[&dyn checks::Check],
+        _until: checks::Until,
+        call: &str,
+    ) -> Result<checks::Found, ChecksError> {
+        stored("run_checks", call)?;
+        Ok(the_answer("run_checks").unwrap_or_default())
+    }
+
+    /// Every finding stays open, but for what the test wrote out.
+    fn set_acknowledged_apart(
+        _view: &dyn Reader,
+        findings: Vec<checks::Finding>,
+    ) -> Result<checks::SetApart, ChecksError> {
+        let ids: Vec<&str> = findings.iter().map(|f| f.id.as_str()).collect();
+        stored("set_acknowledged_apart", &format!("{ids:?}"))?;
+        Ok(
+            the_answer("set_acknowledged_apart").unwrap_or(checks::SetApart {
+                open: findings,
+                acknowledged: vec![],
+            }),
+        )
+    }
+}

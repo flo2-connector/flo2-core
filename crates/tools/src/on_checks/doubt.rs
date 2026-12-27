@@ -3,7 +3,6 @@
 //! size with the cutting reflow2 uses for it.
 
 use crate::below::Below;
-use checks::reports::doubt::choices_in_doubt as report;
 use views::Results;
 
 use crate::answer::Answer;
@@ -16,7 +15,7 @@ const CUT_HINT: &str =
 
 /// `choices_in_doubt`: which earlier choices bad news now puts in doubt.
 pub(crate) fn choices_in_doubt<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
-    let full = match report(view, &*given.views.kept_of(view)) {
+    let full = match B::choices_in_doubt(view, &*given.views.kept_of(view)) {
         Ok(r) => match serde_json::to_value(&r) {
             Ok(v) => v,
             Err(e) => return Answer::Failure(e.to_string()),

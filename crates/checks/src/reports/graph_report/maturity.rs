@@ -44,7 +44,7 @@ pub struct MaturityBand {
 }
 
 /// The whole trajectory (reflow2's `MaturityProfile`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct MaturityProfile {
     /// The seven bands, in order.
     pub bands: Vec<MaturityBand>,

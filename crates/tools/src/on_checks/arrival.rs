@@ -12,7 +12,6 @@ use schema::names;
 use serde_json::Value;
 use views::Results;
 
-use checks::reports::arrival::arrival_delta as delta_of;
 use kinds::common::fields::not_found;
 
 use crate::answer::Answer;
@@ -43,12 +42,12 @@ pub(crate) fn arrival_delta<B: Below>(given: &GivenOf<'_, B>, view: &B::View) ->
         ));
     }
     let kept = given.views.kept_of(view);
-    match delta_of(view, &*kept, &target_type, target_id) {
+    match B::arrival_delta(view, &*kept, &target_type, target_id) {
         Ok(d) => {
             // What is not said of how much of it is delivered (interface 10, section 11): flo2-core's own field,
             // absent when there is nothing to say.
             let ids = d.items.iter().chain(&d.added_after_baseline);
-            let standing = match of_a_schedule(view, &*kept, ids.map(|i| i.item_id.as_str())) {
+            let standing = match of_a_schedule::<B>(view, &*kept, ids.map(|i| i.item_id.as_str())) {
                 Ok(field) => field,
                 Err(e) => return Answer::Failure(e.to_string()),
             };

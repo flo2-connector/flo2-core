@@ -18,10 +18,9 @@
 //! The links are `views`' neighbours of the record (where-reflow2s-code-goes, `node_edges.rs`: "In
 //! flo2-core the neighbours come from `views`"); the reply's shape, which is `get_node`'s, is written here.
 
-use crate::below::Below;
+use crate::below::{Below, ReadsReasoning};
 use std::collections::{BTreeMap, HashMap};
 
-use checks::reports::reasoning::{OfALink, Readings};
 use graph::{ById, GraphError, Link, Reader, Record};
 use schema::{Properties, TwinEnd, Value};
 use serde::{Deserialize, Serialize};
@@ -186,7 +185,7 @@ pub struct EdgeRow {
     pub twin_of: Option<String>,
     /// What the claim the link names in `argued_by` reads. Absent on a link that names none.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub argument: Option<OfALink>,
+    pub argument: Option<Json>,
     /// flo2-core's own, beside reflow2's fields: on an author link, each role that names no agent, by the name of
     /// its list of agents, with "unknown agent", unless the contributor is itself an agent. Absent otherwise
     /// (`kinds::common::who_acted`; interface 10, section 11).
@@ -294,14 +293,14 @@ fn json_len<T: Serialize + ?Sized>(v: &T) -> usize {
 /// than one, sorted).
 type Resolved = (Option<Record>, Vec<String>);
 
-struct Ends<'a> {
+struct Ends<'a, 'r, B: Below> {
     view: &'a dyn Reader,
-    reasoning: &'a Readings<'a>,
+    reasoning: &'a B::Reasoning<'r>,
     read: &'a Record,
     cache: HashMap<String, Resolved>,
 }
 
-impl Ends<'_> {
+impl<B: Below> Ends<'_, '_, B> {
     /// The record at the other end, found by its id across every type, because a link's ends are keyed
     /// by id alone and most link types are open at one end. More than one holder is reported, never
     /// guessed between.
@@ -397,7 +396,8 @@ impl Ends<'_> {
             argument: self
                 .reasoning
                 .of_a_link(link)
-                .map_err(EdgesError::Reasoning)?,
+                .map_err(EdgesError::Reasoning)?
+                .map(|argument| serde_json::json!(argument)),
             who_acted,
         })
     }
@@ -442,7 +442,7 @@ fn check_edge_type_names(field: &str, names: &[String]) -> Result<(), EdgesError
 /// the whole budget is still readable.
 pub fn node_edges<B: Below>(
     view: &B::View,
-    reasoning: &Readings<'_>,
+    reasoning: &B::Reasoning<'_>,
     read: &Record,
     q: &EdgeQuery,
     budget_chars: usize,
@@ -540,7 +540,7 @@ pub fn node_edges<B: Below>(
     let overhead = json_len(&out) + 1_200;
     let room = budget_chars.saturating_sub(spent_chars + overhead);
 
-    let mut ends = Ends {
+    let mut ends = Ends::<B> {
         view,
         reasoning,
         read,

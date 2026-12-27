@@ -12,7 +12,6 @@
 
 use crate::below::Below;
 use checks::ChecksError;
-use checks::reports::reasoning::{TurnedRefuted, turned_refuted};
 use serde_json::json;
 
 use crate::answer::{Answer, Reply};
@@ -37,6 +36,6 @@ pub fn said<B: Below>(batch: &B::Batch, answer: Answer) -> Answer {
     }
 }
 
-fn turned<B: Below>(batch: &B::Batch) -> Result<Vec<TurnedRefuted>, ChecksError> {
-    turned_refuted(B::before(batch), batch, &B::changes_so_far(batch)?)
+fn turned<B: Below>(batch: &B::Batch) -> Result<Vec<B::Turned>, ChecksError> {
+    B::turned_refuted(B::before(batch), batch, &B::changes_so_far(batch)?)
 }

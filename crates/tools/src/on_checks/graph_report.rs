@@ -22,10 +22,8 @@ use serde_json::{Value, json};
 use views::Results;
 
 use checks::Until;
-use checks::reports::graph_report::{GraphReport, graph_report as report_of, markdown};
-use checks::reports::loop_status::{
-    OPEN_INCREMENTS_LISTED, digest, invalidated_verifications, needing_attention, open_increments,
-};
+use checks::reports::graph_report::{GraphReport, markdown};
+use checks::reports::loop_status::{OPEN_INCREMENTS_LISTED, digest, needing_attention};
 
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::answer::{Answer, Reply};
@@ -65,7 +63,7 @@ pub(crate) fn graph_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
             if include_verifications || include_open_increments || given.budget_chars.is_some() {
                 return Answer::BadArguments(MARKDOWN_ALONE.to_string());
             }
-            return match report_of(view, &*given.views.kept_of(view)) {
+            return match B::graph_report(view, &*given.views.kept_of(view)) {
                 Ok(r) => Answer::Reply(Reply::Prose(markdown(&r))),
                 Err(e) => failed(e),
             };
@@ -76,7 +74,7 @@ pub(crate) fn graph_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
             ));
         }
     }
-    let report: GraphReport = match report_of(view, &*given.views.kept_of(view)) {
+    let report: GraphReport = match B::graph_report(view, &*given.views.kept_of(view)) {
         Ok(r) => r,
         Err(e) => return failed(e),
     };
@@ -88,7 +86,7 @@ pub(crate) fn graph_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
     out["verifications"] = if include_verifications {
         json!(roll)
     } else {
-        let claimed = match invalidated_verifications(view, &needing_attention(&roll)) {
+        let claimed = match B::invalidated_verifications(view, &needing_attention(&roll)) {
             Ok(c) => c,
             Err(e) => return failed(e),
         };
@@ -97,7 +95,7 @@ pub(crate) fn graph_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
             Err(e) => return failed(e),
         }
     };
-    let open = match open_increments(view, &*given.views.kept_of(view)) {
+    let open = match B::open_increments(view, &*given.views.kept_of(view)) {
         Ok(o) => o,
         Err(e) => return failed(e),
     };
@@ -115,7 +113,7 @@ pub(crate) fn graph_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
     // reflow2's reply is held to its size. The argument that lists every open increment lists every record
     // scheduled for none of them. On a design with no open increment nothing is asked and the reply is reflow2's.
     if open.open > 0 {
-        match crate::unscheduled::on_a_report(
+        match crate::unscheduled::on_a_report::<B>(
             view,
             &*given.views.kept_of(view),
             include_open_increments,
@@ -132,7 +130,7 @@ pub(crate) fn graph_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
     }
     // What is not said of how much is delivered, beside the delivery line's counts of it (interface 10, section 11):
     // flo2-core's own field, put on last. When every link says how much it covers it is absent.
-    match crate::delivery_standing::on_a_report(
+    match crate::delivery_standing::on_a_report::<B>(
         view,
         &*given.views.kept_of(view),
         None,

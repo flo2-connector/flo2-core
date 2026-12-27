@@ -15,8 +15,9 @@
 //! tool served later is read the same way. reflow2 0.105.0 has none of this, and on a design with no open
 //! increment the member is never there.
 
+use crate::below::Below;
 use checks::ChecksError;
-use checks::reports::functions::{BuiltFunction, built_with_no_requirement};
+use checks::reports::functions::BuiltFunction;
 use graph::{ChangeList, Reader};
 use schema::names;
 use serde_json::{Map, Value};
@@ -53,11 +54,11 @@ fn item(found: &BuiltFunction) -> Value {
 /// The member of a write's `increment`, or nothing: the functions this write left built with no requirement behind
 /// them, and the one line. `list` is the list of changes of the write's commit. Which of its entries matter is
 /// `checks`' to know, and a list that holds none of them is answered from the list alone, with nothing read.
-pub(crate) fn after_a_write(
+pub(crate) fn after_a_write<B: Below>(
     view: &dyn Reader,
     list: &ChangeList,
 ) -> Result<Option<Value>, ChecksError> {
-    Ok(built_with_no_requirement(view, &list.entries)?.map(|found| member(&found.functions)))
+    Ok(B::built_with_no_requirement(view, &list.entries)?.map(|found| member(&found.functions)))
 }
 
 /// The member's shape, from what `checks` answered: the count whole, the first ten in order of id, how many are

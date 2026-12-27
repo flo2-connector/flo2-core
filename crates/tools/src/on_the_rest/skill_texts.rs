@@ -19,7 +19,7 @@
 use crate::below::Below;
 use serde_json::{Value, json};
 
-use checks::reports::loop_status::{lens_line, reader_lens};
+use checks::reports::loop_status::lens_line;
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, keep_ranked_rows_whole};
@@ -120,7 +120,7 @@ pub(crate) fn get_skill<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Ans
     }
     // The reminder rides the reply the agent reads just before the work. Best effort, as reflow2's: a skill is
     // served whether or not the design could be read.
-    if let Ok(lens) = reader_lens(view) {
+    if let Ok(lens) = B::reader_lens(view) {
         obj.insert("lens".into(), json!(lens_line(&lens)));
     }
     // And so do the design's own lessons for this step, for the same reason, best effort too.

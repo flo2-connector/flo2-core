@@ -4,8 +4,8 @@
 //! there before (`revised`), what it now reads (`inference_reading`, the evaluator's, as `get_node` gives it) and what asks
 //! after it from now on (`loop`): reflow2's `tools/capture.rs`, `add_inference`.
 
-use crate::below::Below;
-use checks::reports::reasoning::{Readings, says_both_intent_and_delivery};
+use crate::below::{Below, ReadsReasoning};
+use checks::reports::reasoning::says_both_intent_and_delivery;
 use kinds::typed_links::step::AddInference;
 use serde_json::{Value, json};
 
@@ -32,7 +32,7 @@ pub(crate) fn add_inference<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
         Ok(step) => step,
         Err(r) => return link_refused(r),
     };
-    let reading = match Readings::of(&*batch, None).and_then(|r| r.of_a_step(&args.id)) {
+    let reading = match B::reasoning_of(&*batch, None).and_then(|r| r.of_a_step(&args.id)) {
         Ok(reading) => reading,
         Err(e) => return Answer::Failure(e.to_string()),
     };

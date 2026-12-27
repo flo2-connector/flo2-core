@@ -149,7 +149,8 @@ impl<'a> Session<'a> {
             Answer::Reply(Reply::Data(_)) => {
                 let wrote = Wrote::Changes(batch.commit().unwrap().changes);
                 let view = self.open.design().view();
-                let (field, held) = after_a_write(&view, tool, &wrote, &said, &self.held);
+                let (field, held) =
+                    after_a_write::<tools::AsItRuns>(&view, tool, &wrote, &said, &self.held);
                 self.held = held;
                 Ok(field.map(Value::Object))
             }
@@ -694,7 +695,8 @@ fn a_function_whose_finding_is_acknowledged_is_not_named_until_that_is_taken_bac
     let open = left_by_the_plan_example();
     function(&open, "cap:honey-is-jarred", "in_progress");
     // The finding as `detect_gaps` gives it, and its acknowledgement by the served tool.
-    let found = tools::on_checks::findings(&open.design().view(), open.views()).unwrap();
+    let found =
+        tools::on_checks::findings::<tools::AsItRuns>(&open.design().view(), open.views()).unwrap();
     let finding = found
         .open
         .iter()
@@ -809,7 +811,7 @@ fn a_write_whose_changes_are_not_read_says_nothing() {
     function(&open, "cap:a-clock-chimes", "realized");
     let view = open.design().view();
     for wrote in [Wrote::Nothing, Wrote::NotRead] {
-        let (field, _) = after_a_write(
+        let (field, _) = after_a_write::<tools::AsItRuns>(
             &view,
             "import_graph",
             &wrote,
@@ -849,7 +851,7 @@ fn a_reading_that_fails_is_said_in_not_read_and_refuses_nothing() {
     });
     // The reader as it stands: the member names the function.
     let whole = design();
-    let (field, _) = after_a_write(
+    let (field, _) = after_a_write::<tools::AsItRuns>(
         &whole,
         "set_capability_status",
         &wrote,
@@ -864,7 +866,7 @@ fn a_reading_that_fails_is_said_in_not_read_and_refuses_nothing() {
         Some("TemporalFact"),
         "the markers are gone",
     );
-    let (field, _) = after_a_write(
+    let (field, _) = after_a_write::<tools::AsItRuns>(
         &failing,
         "set_capability_status",
         &wrote,

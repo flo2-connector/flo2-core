@@ -45,7 +45,7 @@ fn main() {
     )
     .expect("the export imports");
     let view = open.design().view();
-    let found = findings(&view, open.views()).expect("the checks run");
+    let found = findings::<tools::AsItRuns>(&view, open.views()).expect("the checks run");
     let mut seeds = Vec::new();
     for record_type in ["Project", "Component"] {
         for record in view.records_of_type(record_type).expect("the records read") {

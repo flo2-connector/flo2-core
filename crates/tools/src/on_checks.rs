@@ -15,7 +15,8 @@ pub mod repair;
 pub mod unclaimed;
 pub mod what_next;
 
-use checks::{Finding, Found, NotComputed, Until, run_checks, set_acknowledged_apart};
+use crate::below::Below;
+use checks::{Finding, Found, NotComputed, Until};
 use graph::CommitView;
 use views::Results;
 
@@ -32,21 +33,21 @@ pub struct Findings {
 }
 
 /// Run the gap checks on `view`, with no time limit.
-pub fn findings(
+pub fn findings<B: Below>(
     view: &dyn CommitView,
     views: &dyn Results,
 ) -> Result<Findings, checks::ChecksError> {
     let Found {
         findings,
         not_computed,
-    } = run_checks(
+    } = B::run_checks(
         view,
         &*views.kept_of(view),
         checks::gaps::ALL,
         Until::none(),
         "detect_gaps",
     )?;
-    let apart = set_acknowledged_apart(view, findings)?;
+    let apart = B::set_acknowledged_apart(view, findings)?;
     Ok(Findings {
         open: apart.open,
         acknowledged: apart

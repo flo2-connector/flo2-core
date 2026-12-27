@@ -14,7 +14,8 @@ use tools::served::Opened;
 use views::{Direction, Neighbour};
 
 use crate::stand_ins::{
-    StandsIn, answers, asked, call, data, fails, finds, holding, no_answer, no_longer_fails,
+    StandsIn, answers, asked, call, data, each_read_that_fails_is_the_answer, fails, finds,
+    holding, no_answer, no_longer_fails,
 };
 
 /// A tool, the arguments of a call of it, the function of `kinds` it asks, and what that is told of the arguments.
@@ -356,26 +357,6 @@ fn a_kind_is_asked_what_the_call_says_and_its_refusal_ends_the_call() {
     }
 }
 
-/// Every read of these tools is the one whose failure is theirs, in its words.
-fn each_read_that_fails_is_the_answer(
-    open: &tools::assemble::Assembled<StandsIn>,
-    tool: &str,
-    args: &Value,
-    reads: &[&'static str],
-) {
-    for read in reads {
-        fails(read, "the disk is gone");
-        match call(open, tool, args.clone()) {
-            Answer::Failure(words) => {
-                assert!(words.contains("the disk is gone"), "{read}: {words}")
-            }
-            other => panic!("{tool} with {read}: {other:?}"),
-        }
-        no_longer_fails(read);
-    }
-    asked();
-}
-
 /// `get_node` says of every record whether a decision withdrew it, of a part what is built of it, and a list of records
 /// says the same of each, with who acted.
 #[test]
@@ -523,12 +504,12 @@ fn what_a_design_keeps_of_others_is_read_whole_or_not_at_all() {
     use hub::far::AnswersForOthers;
     let view = open.seen(StopSignal::default(), None);
     answers(
-        "kept_references",
-        vec![(
-            "xref:a".to_string(),
-            "far".to_string(),
-            "req:theirs".to_string(),
-        )],
+        "reasoning_references",
+        std::sync::Arc::new(vec![checks::far::Reference {
+            id: "xref:a".into(),
+            design: "far".into(),
+            record: "req:theirs".into(),
+        }]),
     );
     let kept = open.references(&view).unwrap();
     assert_eq!(kept.len(), 1);
@@ -613,12 +594,26 @@ fn findings_are_acknowledged_all_or_none() {
     }
     asked();
 
+    let bare = checks::Finding::new(
+        checks::FindingName::UnsatisfiedRequirement,
+        checks::Scope::Capability,
+        0.7,
+        "Nothing meets A",
+        "It would not be built.",
+        vec!["req:a".into()],
+        2,
+        "",
+    );
+    answers(
+        "run_checks",
+        checks::Found {
+            findings: vec![bare.clone()],
+            not_computed: vec![],
+        },
+    );
     let found = data(call(&open, "detect_gaps", json!({})));
     let gap = found["items"][0].clone();
-    assert!(
-        gap["id"].is_string(),
-        "a need with nothing under it is found: {found}"
-    );
+    assert_eq!(gap["id"], bare.id, "{found}");
     let first = data(call(&open, "gap_to_prompt", json!({"gap": gap})));
     assert_eq!(first["status"], "needs_llm", "{first}");
     assert!(

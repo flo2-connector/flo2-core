@@ -42,7 +42,7 @@ fn main() {
     )
     .expect("the export imports");
     let view = open.design().view();
-    let found = findings(&view, open.views()).expect("the checks run");
+    let found = findings::<tools::AsItRuns>(&view, open.views()).expect("the checks run");
     let out = json!({
         "open": found.open,
         "acknowledged": found.acknowledged.iter().map(|(f, _)| f.id.clone()).collect::<Vec<_>>(),

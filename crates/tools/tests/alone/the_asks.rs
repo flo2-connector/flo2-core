@@ -2,7 +2,7 @@
 //! its answer, and its failure in its own words.
 
 use graph::stand_in::StandInReader;
-use graph::{GraphError, Link, ReadKind, Reader, Record, StopSignal, props};
+use graph::{GraphError, Link, Reader, Record, StopSignal, props};
 use reconcile::{DependsOn, EventToWrite, FilesCompared, PathsCompared, RunCompared, ToRecord};
 use search::Hit;
 use serde_json::{Value, json};
@@ -483,7 +483,8 @@ fn a_comparison_is_overdue_by_the_changes_made_since_it_ran() {
         })
     };
     assert_eq!(overdue(&open), Some(vec![(11, true), (11, true)]));
-    let asks = asked();
+    let mut asks = asked();
+    asks.retain(|ask| ask.starts_with("made_since "));
     let of_the_runs = |tool: &str| format!("made_since {tool} ChangeEvent");
     assert_eq!(
         asks,
@@ -555,12 +556,21 @@ fn what_a_write_turned_refuted_is_read_from_the_batch_and_what_it_changed() {
     let said = |answer| tools::now_refuted::said::<StandsIn>(&write(), answer);
     let reply = Answer::data(json!({"node_id": "req:a"}));
     assert_eq!(said(reply.clone()), reply);
-    assert_eq!(asked(), ["batch", "changes_so_far"]);
+    assert_eq!(asked(), ["batch", "changes_so_far", "turned_refuted"]);
+    answers("turned_refuted", vec![json!({"id": "req:z"})]);
+    assert_eq!(
+        data(said(reply.clone())),
+        json!({"node_id": "req:a", "now_refuted": [{"id": "req:z"}]})
+    );
+    asked();
     let refused = Answer::Refusal("no".into());
     assert_eq!(said(refused.clone()), refused);
     assert_eq!(asked(), ["batch"], "nothing is read for a refusal");
-    fails("changes_so_far", "the disk is gone");
-    assert!(matches!(said(reply), Answer::Failure(words) if words.contains("the disk is gone")));
+    for ask in ["turned_refuted", "changes_so_far"] {
+        fails(ask, "the disk is gone");
+        let failed = said(reply.clone());
+        assert!(matches!(failed, Answer::Failure(words) if words.contains("the disk is gone")));
+    }
 }
 
 /// A tool that reads a stream of the design answers a call that was stopped with a failure, not with a part of it. The ones that
@@ -571,58 +581,13 @@ fn a_call_that_is_stopped_is_answered_as_a_failure() {
     let stopped = Way::default();
     stopped.stop.raise();
     let words = GraphError::Stopped.to_string();
-    for (tool, args) in [
-        ("scan_nodes", json!({"node_type": "Requirement"})),
-        ("graph_report", json!({})),
-        ("closure_report", json!({})),
-        ("open_questions", json!({})),
-    ] {
-        match call_by(&open, tool, args, &stopped) {
-            Answer::Failure(said) => assert!(said.contains(&words), "{tool}: {said}"),
-            other => panic!("{tool}: {other:?}"),
-        }
+    match call_by(
+        &open,
+        "scan_nodes",
+        json!({"node_type": "Requirement"}),
+        &stopped,
+    ) {
+        Answer::Failure(said) => assert!(said.contains(&words), "{said}"),
+        other => panic!("{other:?}"),
     }
-}
-
-/// Each kind of read `propagate_from` makes, made to fail, is the failure of the call in its words: no part of a walk is
-/// answered as the whole of it.
-#[test]
-fn a_read_that_fails_under_the_walk_is_its_answer() {
-    let holds = || {
-        two_joined()
-            .with_record(
-                "DesignEpoch",
-                "epoch:next",
-                props! {"name" => "Next", "status" => "planned"},
-            )
-            .with_link("SCHEDULED_FOR", "cap:b", "epoch:next", props! {})
-    };
-    let args = || json!({"seed_ids": ["req:a"]});
-    let open = holding(holds());
-    let reply = data(call(&open, "propagate_from", args()));
-    assert!(reply.to_string().contains("cap:b"), "{reply}");
-    let counted = open.design().design.counter();
-    let mut failed = 0;
-    for kind in [
-        ReadKind::Record,
-        ReadKind::RecordById,
-        ReadKind::RecordsOfType,
-        ReadKind::CountRecords,
-        ReadKind::LinksOut,
-        ReadKind::LinksIn,
-        ReadKind::Link,
-        ReadKind::LinksOfType,
-        ReadKind::RecordsByProperty,
-        ReadKind::Stamps,
-        ReadKind::Reading,
-    ] {
-        if counted.get(kind) == 0 {
-            continue;
-        }
-        let open = holding(holds());
-        open.design().design.fail(kind, None, "the disk is gone");
-        fails_with(&open, "propagate_from", args(), "the disk is gone");
-        failed += 1;
-    }
-    assert!(failed >= 3, "{failed} kinds of read");
 }

@@ -2,9 +2,12 @@
 //! of tools over those. Each function here is one ask handed on, and this file decides nothing:
 //! `crates/host/tests/tested_alone.rs` holds it to that, and holds the module's other files to naming nothing real.
 
-use std::sync::OnceLock;
+use std::collections::BTreeSet;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use checks::reports::reasoning::Readings;
+use checks::{ChecksError, far, reports};
 use exchange::{ExchangeError, ExportDocument, ImportReport};
 use graph::dates::ClaimAge;
 use graph::{
@@ -14,7 +17,7 @@ use graph::{
 use hub::finder::Finder;
 use hub::flowdown::SentFrom;
 use hub::pins::{Declaration, ExternalDependency, KeptOfOthers, UpstreamReport};
-use kinds::common::definitions::{search_definitions, view_definitions};
+use kinds::common::definitions::{ThreadSource, search_definitions, view_definitions};
 use kinds::common::pin::{self, Pin};
 use kinds::requirement::handoff::{self, ReceiveFromDesign, Received, SendToDesign, Sent};
 use kinds::{
@@ -27,10 +30,10 @@ use reconcile::{
 };
 use search::{IndexPlace, ReadsAlike, Search, SearchError, SearchResult};
 use store::{KeySpace, Place, Store, StoreStats};
-use views::{Neighbour, Results, Views, ViewsError};
+use views::{Kept, Neighbour, Results, Views, ViewsError};
 
 use crate::assemble::Assembled;
-use crate::below::{Below, Keeps, Kinds, ToImport};
+use crate::below::{Below, Checks, Keeps, Kinds, ReadsReasoning, ToImport};
 use crate::served::Tool;
 
 /// The real modules below.
@@ -823,5 +826,354 @@ impl Below for AsItRuns {
         swept_at: Option<&str>,
     ) -> Result<PathsCompared, Failed> {
         reconcile::compare_paths(view, types, observed, exclusions, swept_at)
+    }
+}
+
+impl Checks for AsItRuns {
+    type Reasoning<'a> = Readings<'a>;
+    type Turned = reports::reasoning::TurnedRefuted;
+    type ReasoningReport = reports::reasoning_report::ReasoningReport;
+
+    fn reasoning_of<'a>(
+        view: &'a dyn Reader,
+        kept: Option<&'a dyn Kept>,
+    ) -> Result<Readings<'a>, ChecksError> {
+        Readings::of(view, kept)
+    }
+
+    fn read_for_another(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        design: &str,
+        records: &[String],
+    ) -> Result<Vec<far::FarReading>, ChecksError> {
+        far::read_for_another(view, kept, design, records)
+    }
+
+    fn reasoning_references(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        every_reference: fn(&dyn Reader) -> Result<Vec<far::Reference>, GraphError>,
+    ) -> Result<Arc<Vec<far::Reference>>, ChecksError> {
+        far::references(view, kept, every_reference)
+    }
+
+    fn arrival_delta(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        target_type: &str,
+        target_id: &str,
+    ) -> Result<reports::arrival::ArrivalDelta, ChecksError> {
+        reports::arrival::arrival_delta(view, kept, target_type, target_id)
+    }
+
+    fn unfinished_items(
+        view: &dyn Reader,
+        epoch_id: &str,
+    ) -> Result<kinds::epoch::close::Unfinished, ChecksError> {
+        reports::arrival::unfinished_items(view, epoch_id)
+    }
+
+    fn recorded_answer(
+        view: &dyn Reader,
+        thread: &[ThreadSource],
+        gap_id: &str,
+        affected: &[String],
+    ) -> Result<Option<reports::behind::RecordedAnswer>, ChecksError> {
+        reports::behind::recorded_answer(view, thread, gap_id, affected)
+    }
+
+    fn sources_changed(
+        view: &dyn Reader,
+        thread: &[ThreadSource],
+        changes: &ChangeList,
+    ) -> Result<Vec<(String, String)>, ChecksError> {
+        reports::behind::sources_changed(view, thread, changes)
+    }
+
+    fn unanswered_behind(
+        view: &dyn Reader,
+        withdrawn: &views::Withdrawn,
+        thread: &[ThreadSource],
+        source_type: &str,
+        source: &str,
+        allowance: &mut reports::behind::Allowance,
+    ) -> Result<Option<reports::behind::Unanswered>, ChecksError> {
+        reports::behind::unanswered_behind(view, withdrawn, thread, source_type, source, allowance)
+    }
+
+    fn unanswered_in_design(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        thread: &[ThreadSource],
+        until: checks::Until,
+    ) -> Result<Arc<Vec<reports::behind::Unanswered>>, ChecksError> {
+        reports::behind::unanswered_in_design(view, kept, thread, until)
+    }
+
+    fn closure_report(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+    ) -> Result<reports::closure::ClosureReport, ChecksError> {
+        reports::closure::closure_report(view, kept)
+    }
+
+    fn choices_in_doubt(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+    ) -> Result<reports::doubt::DoubtReport, ChecksError> {
+        reports::doubt::choices_in_doubt(view, kept)
+    }
+
+    fn built_with_no_requirement(
+        view: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Option<reports::functions::BuiltWithNoRequirement>, ChecksError> {
+        reports::functions::built_with_no_requirement(view, changes)
+    }
+
+    fn with_no_module(
+        view: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<reports::functions::WithNoModule, ChecksError> {
+        reports::functions::with_no_module(view, changes)
+    }
+
+    fn holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError> {
+        reports::gaps::holds(view, seed)
+    }
+
+    fn region_around(
+        view: &dyn Reader,
+        seed: &str,
+        depth: usize,
+    ) -> Result<BTreeSet<String>, ChecksError> {
+        reports::gaps::region(view, seed, depth)
+    }
+
+    fn graph_report(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+    ) -> Result<reports::graph_report::GraphReport, ChecksError> {
+        reports::graph_report::graph_report(view, kept)
+    }
+
+    fn current_increment(
+        view: &dyn Reader,
+        sent: Option<&str>,
+        held: Option<&str>,
+    ) -> Result<reports::increment::Current, ChecksError> {
+        reports::increment::current(view, sent, held)
+    }
+
+    fn next_in_current(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        held: Option<&str>,
+        show: usize,
+    ) -> Result<Option<reports::increment::NextInCurrent>, ChecksError> {
+        reports::increment::next_in_current(view, kept, held, show)
+    }
+
+    fn increments_touched(
+        view: &dyn Reader,
+        ids: &BTreeSet<String>,
+        events: &BTreeSet<String>,
+        open: &[reports::increment::Open],
+    ) -> Result<BTreeSet<String>, ChecksError> {
+        reports::increment::touched(view, ids, events, open)
+    }
+
+    fn invalidated_verifications(
+        view: &dyn Reader,
+        ids: &[&str],
+    ) -> Result<Vec<reports::loop_status::InvalidatedCheck>, ChecksError> {
+        reports::loop_status::invalidated_verifications(view, ids)
+    }
+
+    fn loop_status_for(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        contributor: Option<&str>,
+        until: checks::Until,
+    ) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError> {
+        reports::loop_status::loop_status_for(view, kept, contributor, until)
+    }
+
+    fn open_increments(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+    ) -> Result<reports::loop_status::OpenIncrements, ChecksError> {
+        reports::loop_status::open_increments(view, kept)
+    }
+
+    fn reader_lens(view: &dyn Reader) -> Result<reports::loop_status::ReaderLens, ChecksError> {
+        reports::loop_status::reader_lens(view)
+    }
+
+    fn change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError> {
+        reports::propagate::change_seeds(view, change)
+    }
+
+    fn increments_reached(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        radius: &reports::propagate::BlastRadius,
+    ) -> Result<Option<reports::propagate::IncrementsReached>, ChecksError> {
+        reports::propagate::increments_reached(view, kept, radius)
+    }
+
+    fn propagate_arriving(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        here: &str,
+        from: &str,
+        interfaces: &[String],
+        max_depth: usize,
+    ) -> Result<Option<reports::propagate::Arriving>, ChecksError> {
+        reports::propagate::propagate_arriving(view, kept, here, from, interfaces, max_depth)
+    }
+
+    fn propagate_from(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        here: &str,
+        seeds: &[String],
+        max_depth: usize,
+    ) -> Result<reports::propagate::BlastRadius, ChecksError> {
+        reports::propagate::propagate_from(view, kept, here, seeds, max_depth)
+    }
+
+    fn stale_edge_evidence(
+        view: &dyn Reader,
+        id: &str,
+    ) -> Result<reports::propagate::EdgeProseReport, ChecksError> {
+        reports::propagate::stale_edge_evidence(view, id)
+    }
+
+    fn open_questions_for(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        asked_of: Option<&str>,
+    ) -> Result<Vec<reports::questions::AskedRecord>, ChecksError> {
+        reports::questions::open_questions_for(view, kept, asked_of)
+    }
+
+    fn turned_refuted(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<Self::Turned>, ChecksError> {
+        reports::reasoning::turned_refuted(before, after, changes)
+    }
+
+    fn reasoning_report(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        asked: reports::reasoning_report::Asked<'_>,
+    ) -> Result<Option<Self::ReasoningReport>, ChecksError> {
+        reports::reasoning_report::reasoning_report(view, kept, asked)
+    }
+
+    fn repair_report(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+    ) -> Result<reports::repair::RepairReport, ChecksError> {
+        reports::repair::repair_report(view, kept)
+    }
+
+    fn said_of_delivery(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Arc<reports::said_of_delivery::SaidOfDelivery>, ChecksError> {
+        reports::said_of_delivery::in_the_design(view, kept, until)
+    }
+
+    fn said_of_delivery_of<'a>(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        ids: impl IntoIterator<Item = &'a str>,
+    ) -> Result<reports::said_of_delivery::SaidOfDelivery, ChecksError> {
+        reports::said_of_delivery::of_these(view, kept, ids)
+    }
+
+    fn together_answer(
+        view: &dyn Reader,
+        gap_id: &str,
+        affected: &[String],
+    ) -> Result<Option<(String, Vec<String>)>, ChecksError> {
+        reports::said_of_delivery::together_answer(view, gap_id, affected)
+    }
+
+    fn unclaimed_findings_near(
+        view: &dyn Reader,
+        change_event_ids: &[&str],
+    ) -> Result<reports::unclaimed::UnclaimedFindings, ChecksError> {
+        reports::unclaimed::unclaimed_findings_near(view, change_event_ids)
+    }
+
+    fn accepted_unscheduled(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        show: usize,
+        until: checks::Until,
+    ) -> Result<Option<reports::unscheduled::AcceptedUnscheduled>, ChecksError> {
+        reports::unscheduled::accepted_unscheduled(view, kept, show, until)
+    }
+
+    fn unscheduled_among(
+        view: &dyn Reader,
+        accepted: &[(String, String)],
+        open: &[reports::increment::Open],
+    ) -> Result<Vec<reports::unscheduled::UnscheduledItem>, ChecksError> {
+        reports::unscheduled::unscheduled_among(view, accepted, open)
+    }
+
+    fn what_next(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        limit: usize,
+    ) -> Result<reports::what_next::WhatNext, ChecksError> {
+        reports::what_next::what_next(view, kept, limit)
+    }
+
+    fn run_checks(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        checks: &[&dyn checks::Check],
+        until: checks::Until,
+        call: &str,
+    ) -> Result<checks::Found, ChecksError> {
+        checks::run_checks(view, kept, checks, until, call)
+    }
+
+    fn set_acknowledged_apart(
+        view: &dyn Reader,
+        findings: Vec<checks::Finding>,
+    ) -> Result<checks::SetApart, ChecksError> {
+        checks::set_acknowledged_apart(view, findings)
+    }
+}
+
+impl ReadsReasoning for Readings<'_> {
+    type OfARecord = reports::reasoning::OfARecord;
+    type OfAStep = reports::reasoning::OfAStep;
+    type OfALink = reports::reasoning::OfALink;
+
+    fn of_a_record(&self, record: &Record) -> Result<Self::OfARecord, ChecksError> {
+        Readings::of_a_record(self, record)
+    }
+
+    fn of_a_step(&self, id: &str) -> Result<Option<Self::OfAStep>, ChecksError> {
+        Readings::of_a_step(self, id)
+    }
+
+    fn of_a_claim(&self, id: &str) -> Result<String, ChecksError> {
+        Readings::of_a_claim(self, id)
+    }
+
+    fn of_a_link(&self, link: &Link) -> Result<Option<Self::OfALink>, ChecksError> {
+        Readings::of_a_link(self, link)
     }
 }

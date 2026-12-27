@@ -31,8 +31,10 @@ use search::{IndexPlace, ReadsAlike, SearchError, SearchResult};
 use store::StoreStats;
 use views::{Neighbour, Results, ViewsError};
 
+mod of_checks;
 mod of_kinds;
 
+pub use of_checks::{Checks, ReadsReasoning};
 pub use of_kinds::Kinds;
 
 /// How an import keeps what a record held before it, as `exchange` is handed it.
@@ -55,7 +57,7 @@ pub struct ToImport<'a> {
 }
 
 /// What the tools ask of the modules below them.
-pub trait Below: Kinds + Debug + Sized + 'static {
+pub trait Below: Checks + Kinds + Debug + Sized + 'static {
     /// An open store.
     type Store: Debug;
     /// An open design (`graph`).

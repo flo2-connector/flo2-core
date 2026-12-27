@@ -31,6 +31,8 @@
 //! no other file of the module names what the file makes or hands on, but the crate's root (`lib.rs`, which offers it, or
 //! `main.rs`, where the program starts on it), and the default of a type parameter; and no test alone names any of it. So
 //! what a test on stand-ins does not run is a list of asks, and nothing that could be wrong in a way it would not show.
+//! A function of that trait is what the module asks, and not one it offers: it is known by being answered in both places, in
+//! that file and in a stand-in of the tests alone, and one that is answered in the first only is held as any other is.
 //!
 //! **Not yet** ([`NOT_YET`]) names the modules below whose real code the module needs, and why. The test fails when
 //! the module needs one more or one fewer, and when it needs none: then it is taken off the list, and its tests are
@@ -377,26 +379,40 @@ const ALONE: &[Alone] = &[
             "tests/alone/stand_ins.rs",
             "src/receipt.rs",
         ],
-        // `callpath` asks these of the modules below; the stand-in answers them.
-        not_asked: &[
-            "callpath::below::Below::carry_on",
-            "callpath::below::Below::check_writer",
-            "callpath::below::Below::credit",
-            "callpath::below::Below::far_ends",
-            "callpath::below::Below::fixed_text",
-            "callpath::below::Below::increment",
-            "callpath::below::Below::known",
-            "callpath::below::Below::left_unanswered",
-            "callpath::below::Below::links_to_nothing",
-            "callpath::below::Below::mark",
-            "callpath::below::Below::mark_words",
-            "callpath::below::Below::now_refuted",
-            "callpath::below::Below::read_for_one_held",
-            "callpath::below::Below::read_for_the_one_here",
-            "callpath::below::Below::set_out",
-            "callpath::below::Below::walks",
-            "callpath::below::Below::with_no_module",
+        not_asked: &[],
+    },
+    // On stand-ins for all it asks: `graph`'s stand-in design, and a stand-in for the trait `Below`, which states what a
+    // handler asks of the modules below (`tests/alone/stand_ins.rs`, with one file for `kinds` and one for `checks`).
+    // `src/as_it_runs.rs` answers that trait with the real ones. The tests beside `tests/alone` run the tools on the real
+    // modules and hold them to reflow2's answers.
+    Alone {
+        module: "tools",
+        joins: &[],
+        through_a_join: &[],
+        joining_file: Some("src/as_it_runs.rs"),
+        tests: &[
+            "tests/alone/main.rs",
+            "tests/alone/asks_of_checks.rs",
+            "tests/alone/asks_of_kinds.rs",
+            "tests/alone/files.rs",
+            "tests/alone/put_together.rs",
+            "tests/alone/replies_from_checks.rs",
+            "tests/alone/replies_from_kinds.rs",
+            "tests/alone/stand_in_for_checks.rs",
+            "tests/alone/stand_in_for_kinds.rs",
+            "tests/alone/stand_ins.rs",
+            "tests/alone/the_asks.rs",
+            "tests/alone/what_is_offered.rs",
+            "src/answer.rs",
+            "src/answer/budget.rs",
+            "src/arguments.rs",
+            "src/hints.rs",
+            "src/link_tools.rs",
+            "src/list.rs",
+            "src/opening.rs",
+            "src/writers.rs",
         ],
+        not_asked: &[],
     },
     // On a stand-in for the trait that holds what the program asks of the modules below: a store that is a folder with one
     // file, a design that is what the file holds, and a call path with six tools. `src/as_it_runs.rs` answers that trait with
@@ -457,25 +473,9 @@ struct NotYet {
 
 /// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
 /// written so that it is tested alone from its first change.
-const ALLOWED_NOT_YET: usize = 1;
+const ALLOWED_NOT_YET: usize = 0;
 
-const NOT_YET: &[NotYet] = &[NotYet {
-    module: "tools",
-    needs: &["checks"],
-    why: "a handler asks the reports of `checks` itself; what it asks of the others goes through its trait `Below` \
-          (since 2026-12-27)",
-    joining_file: Some("src/as_it_runs.rs"),
-    tests: &[
-        "tests/alone/main.rs",
-        "tests/alone/stand_ins.rs",
-        "tests/alone/stand_in_for_kinds.rs",
-        "tests/alone/asks_of_kinds.rs",
-        "tests/alone/replies_from_kinds.rs",
-        "tests/alone/put_together.rs",
-        "tests/alone/files.rs",
-        "tests/alone/the_asks.rs",
-    ],
-}];
+const NOT_YET: &[NotYet] = &[];
 
 /// The names of each module that are plain, beside its constants. A name stands for what is below it too
 /// (`graph::Value` for `graph::Value::as_str`). What is not here is real.
@@ -603,11 +603,23 @@ const PLAIN: &[(&str, &[&str])] = &[
             "search::ReadAlike",
             "search::SearchError",
             "search::SearchResult",
+            "search::Why",
         ],
     ),
     (
         "kinds",
         &[
+            // Values: parts of what a write of a kind answers, which `tools` puts in its reply and a test writes out itself.
+            "kinds::artifact::checksums::Accepted",
+            "kinds::common::near_match::NearMatch",
+            "kinds::common::prose::AbsorbedMarkup",
+            "kinds::common::prose::NameStillReadsOpen",
+            "kinds::common::prose::ProseCurrency",
+            "kinds::common::prose::SettledQuestionProse",
+            "kinds::epoch::includes_all::Outcome",
+            "kinds::epoch::includes_all::SnapshotReport",
+            "kinds::epoch::plan::IncrementPlan",
+            "kinds::typed_links::draw::Failure",
             // Values `checks` is handed or answers with.
             "kinds::artifact::BuildState",
             "kinds::artifact::ComponentBuild",
@@ -769,20 +781,86 @@ const PLAIN: &[(&str, &[&str])] = &[
     (
         "checks",
         &[
-            // Values: why a check did not answer; a reference to another design's record and what was read of it there; and
-            // what a change reaches, which a test writes out itself.
+            // The trait of one check: the list of them is handed on, and what is handed it answers for the run.
+            "checks::Check",
+            // Values: why a check did not answer, how long it may take, what one finds, what was not run, and what is set apart;
+            // a reference to another design's record and what was read of it there; and each report, which a test writes out
+            // itself.
+            "checks::Acknowledgement",
             "checks::ChecksError",
+            "checks::Finding",
+            "checks::FindingName",
+            "checks::Found",
+            "checks::NotComputed",
+            "checks::Scope",
+            "checks::SetApart",
+            "checks::Until",
             "checks::far::FarReading",
             "checks::far::FarReadings",
             "checks::far::Reference",
+            "checks::reports::arrival::ArrivalDelta",
+            "checks::reports::arrival::BaselineSource",
+            "checks::reports::arrival::ScheduleOutcome",
+            "checks::reports::arrival::ScheduledItem",
+            "checks::reports::behind::Allowance",
+            "checks::reports::behind::RecordedAnswer",
+            "checks::reports::behind::Unanswered",
+            "checks::reports::behind::UnansweredItem",
+            "checks::reports::closure::ClosurePhase",
+            "checks::reports::closure::ClosureReading",
+            "checks::reports::closure::ClosureReport",
+            "checks::reports::closure::ClosureVerdict",
+            "checks::reports::doubt::DoubtReport",
+            "checks::reports::functions::BuiltFunction",
+            "checks::reports::functions::BuiltWithNoRequirement",
+            "checks::reports::functions::WithNoModule",
+            "checks::reports::graph_report::GraphReport",
+            "checks::reports::increment::Current",
+            "checks::reports::increment::NextInCurrent",
+            "checks::reports::increment::NextItem",
+            "checks::reports::increment::NotOpen",
             "checks::reports::increment::Open",
+            "checks::reports::increment::Scheduled",
+            "checks::reports::loop_status::InvalidatedCheck",
+            "checks::reports::loop_status::LoopStatus",
+            "checks::reports::loop_status::LoopStatusError",
+            "checks::reports::loop_status::OpenIncrements",
+            "checks::reports::loop_status::ReaderLens",
+            "checks::reports::propagate::Arriving",
             "checks::reports::propagate::BlastRadius",
+            "checks::reports::propagate::EdgeProseReport",
             "checks::reports::propagate::Hop",
             "checks::reports::propagate::ImpactDirection",
             "checks::reports::propagate::ImpactedNode",
             "checks::reports::propagate::IncrementsReached",
-            // Of its argument alone: the same readings again, to be put beside another design.
+            "checks::reports::propagate::StaleEdgeEvidence",
+            "checks::reports::questions::AskedRecord",
+            "checks::reports::reasoning_report::Asked",
+            "checks::reports::repair::RepairReport",
+            "checks::reports::said_of_delivery::Asked",
+            "checks::reports::said_of_delivery::Less",
+            "checks::reports::said_of_delivery::SaidOfDelivery",
+            "checks::reports::said_of_delivery::Withdrawn",
+            "checks::reports::unclaimed::UnclaimedFindings",
+            "checks::reports::unscheduled::AcceptedUnscheduled",
+            "checks::reports::unscheduled::UnscheduledItem",
+            "checks::reports::what_next::WhatNext",
+            // Of their arguments alone, each handed what a report already read: the same readings again, to be put beside another
+            // design; the findings cut to a reply's size, or to the part of a design a call names; a report as a document or a
+            // digest; the ids of the checks it names; the sentences about the reader; and what one record says. The one about
+            // parking is a text put together once from constants.
+            "checks::cut_to_size",
             "checks::far::beside_another_design",
+            "checks::reports::gaps::in_scope",
+            "checks::reports::gaps::parks",
+            "checks::reports::gaps::parks_route",
+            "checks::reports::graph_report::markdown",
+            "checks::reports::loop_status::attention_ids",
+            "checks::reports::loop_status::digest",
+            "checks::reports::loop_status::lens_field",
+            "checks::reports::loop_status::lens_line",
+            "checks::reports::loop_status::needing_attention",
+            "checks::reports::reasoning::says_both_intent_and_delivery",
         ],
     ),
     (
@@ -1704,6 +1782,63 @@ fn is_joined(entry: &Alone, held: &Crate, name: &str) -> bool {
     })
 }
 
+/// The traits a module's source declares, by name.
+fn declared_traits(held: &Crate) -> BTreeSet<String> {
+    held.files
+        .iter()
+        .filter(|(place, text)| place.starts_with("src/") && text.contains("trait "))
+        .filter_map(|(_, text)| syn::parse_file(text).ok())
+        .flat_map(|file| file.items)
+        .filter_map(|item| match item {
+            syn::Item::Trait(made) => Some(made.ident.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The functions of these traits that a file answers, as `Below::all`.
+fn answered_in(text: &str, declared: &BTreeSet<String>) -> BTreeSet<String> {
+    let file = syn::parse_file(text).expect("a file of the module reads as Rust");
+    let mut out = BTreeSet::new();
+    for item in &file.items {
+        let syn::Item::Impl(block) = item else {
+            continue;
+        };
+        let of = block
+            .trait_
+            .as_ref()
+            .and_then(|(_, path, _)| path.segments.last())
+            .map(|step| step.ident.to_string());
+        let Some(of) = of.filter(|name| declared.contains(name)) else {
+            continue;
+        };
+        for one in &block.items {
+            if let syn::ImplItem::Fn(function) = one {
+                out.insert(format!("{of}::{}", function.sig.ident));
+            }
+        }
+    }
+    out
+}
+
+/// The functions that are what the module asks of the ones below it, and none it offers: of a trait of its own, answered in
+/// its joining file with the real modules and in a file of its tests alone with a stand-in.
+fn asked_below(entry: &Alone, held: &Crate) -> BTreeSet<String> {
+    let text = |place: &str| held.files.get(place);
+    let Some(joining) = entry.joining_file.and_then(text) else {
+        return BTreeSet::new();
+    };
+    let declared = declared_traits(held);
+    let with_the_real = answered_in(joining, &declared);
+    entry
+        .tests
+        .iter()
+        .filter_map(|place| text(place))
+        .flat_map(|test| answered_in(test, &declared))
+        .filter(|function| with_the_real.contains(function))
+        .collect()
+}
+
 /// What is wrong with the claim that a module is tested alone.
 fn not_alone(entry: &Alone, held: &Crate) -> Vec<String> {
     let module = entry.module;
@@ -1810,9 +1945,22 @@ fn not_alone(entry: &Alone, held: &Crate) -> Vec<String> {
             "`{module}` is listed as tested alone and no file named uses a stand-in"
         ));
     }
+    let asked_below = asked_below(entry, held);
     for name in &held.offers {
         let function = name.rsplit("::").next().unwrap_or(name);
         let listed = entry.not_asked.contains(&name.as_str());
+        if asked_below
+            .iter()
+            .any(|of| name.ends_with(&format!("::{of}")))
+        {
+            if listed {
+                wrong.push(format!(
+                    "`{name}` is what `{module}` asks of the modules below, which its stand-in answers: take it off \
+                     `not_asked`"
+                ));
+            }
+            continue;
+        }
         // No test alone may ask a join, and the module's own stand-in is for the modules above it.
         if joins.contains(function) || name.contains("::stand_in::") || is_joined(entry, held, name)
         {
@@ -2462,6 +2610,46 @@ const ON_A_STAND_IN: &str = "use graph::stand_in::StandInReader; #[test] fn t() 
 fn a_joining_file_that_hands_every_ask_on_may_name_what_is_real() {
     let judged = joined_by(HANDS_ON, NAMES_NOTHING_REAL, ON_A_STAND_IN);
     assert_eq!(judged, Vec::<String>::new());
+}
+
+/// What the module asks of the ones below it is no function it offers, once a stand-in of its tests answers it: it stands on no
+/// list. One that only the real modules answer is asked by no test alone, and is said so.
+#[test]
+fn what_a_stand_in_answers_is_asked_of_below_and_not_offered() {
+    let judged = |test: &str, not_asked: &'static [&'static str]| {
+        let lib = "pub trait Below { fn all(&self); } pub fn ask(of: &dyn Below) { of.all() } mod as_it_runs;
+             pub use as_it_runs::{AsItRuns, Design};";
+        let joining = "pub use graph::Design; use crate::Below; pub struct AsItRuns(Design);
+             impl Below for AsItRuns { fn all(&self) { self.0.every() } }";
+        let files = [
+            ("src/lib.rs", lib),
+            ("src/as_it_runs.rs", joining),
+            ("tests/alone.rs", test),
+        ];
+        let held = made_up(&files, &["graph"], &["views::ask", "views::Below::all"]);
+        let entry = Alone {
+            joining_file: Some("src/as_it_runs.rs"),
+            not_asked,
+            ..views_is_alone()
+        };
+        let crates = BTreeMap::from([("views".to_string(), held)]);
+        judge(&views_alone(), &crates, &[entry], &[], 0)
+    };
+    let answered = format!("{ON_A_STAND_IN} impl views::Below for Mine {{ fn all(&self) {{}} }}");
+    assert_eq!(judged(&answered, &[]), Vec::<String>::new());
+    says(
+        &judged(&answered, &["views::Below::all"]),
+        "which its stand-in answers: take it off `not_asked`",
+    );
+    says(
+        &judged(ON_A_STAND_IN, &[]),
+        "`views::Below::all` is offered and no test of `views` alone asks it",
+    );
+    let of_another = answered.replace("views::Below", "Clone");
+    says(
+        &judged(&of_another, &[]),
+        "no test of `views` alone asks it",
+    );
 }
 
 /// A joining file may keep one place that is made empty, which a function of it fills; a place made with anything in it is not

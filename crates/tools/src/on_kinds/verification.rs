@@ -9,8 +9,7 @@
 //! Both take `does_not_show`, what the run did not show, and answer `still_does_not_show` when a passing run is recorded
 //! that says nothing of what the check held to be not shown (interface 10, section 11; `crate::delivery_standing`).
 
-use crate::below::Below;
-use checks::reports::reasoning::Readings;
+use crate::below::{Below, ReadsReasoning};
 use graph::Reader;
 use serde_json::{Value, json};
 
@@ -29,7 +28,7 @@ pub(crate) fn add_verification<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
     };
     let nulled = nulled(&given.args);
     let reads = |design: &dyn Reader, id: &str| {
-        Readings::of(design, None)
+        B::reasoning_of(design, None)
             .and_then(|reasoning| reasoning.of_a_claim(id))
             .map_err(|e| Refused::Failure(e.to_string()))
     };

@@ -153,7 +153,7 @@ pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
     let left_out = if with_times {
         None
     } else {
-        match unanswered::left_out_of_an_export(view, &*given.views.kept_of(view)) {
+        match unanswered::left_out_of_an_export::<B>(view, &*given.views.kept_of(view)) {
             Ok(field) => field,
             Err(e) => return Answer::Failure(e.to_string()),
         }

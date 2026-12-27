@@ -28,7 +28,7 @@ impl<B: Below> AnswersForOthers for Assembled<B> {
     }
 
     fn references(&self, view: &Self::View) -> Result<Arc<Vec<Reference>>, ChecksError> {
-        checks::far::references(view, &*self.views().kept_of(view), every_reference::<B>)
+        B::reasoning_references(view, &*self.views().kept_of(view), every_reference::<B>)
     }
 
     fn stands_for(
@@ -44,6 +44,6 @@ impl<B: Below> AnswersForOthers for Assembled<B> {
         view: &Self::View,
         records: &[String],
     ) -> Result<Vec<FarReading>, ChecksError> {
-        checks::far::read_for_another(view, &*self.views().kept_of(view), &self.id(), records)
+        B::read_for_another(view, &*self.views().kept_of(view), &self.id(), records)
     }
 }
