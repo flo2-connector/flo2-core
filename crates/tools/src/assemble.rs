@@ -9,6 +9,13 @@
 //! has confirmed the last commit. The kinds' rules are registered first, once (detailed design 6,
 //! "Registering, once"); the units that register any so far are listed in `kinds::register_rules`.
 
+use std::time::Duration;
+
+use graph::{Beside, ChangeList, GraphError, StopSignal, WriterFacts};
+use hub::far::AnswersForOthers;
+
+use crate::served::Opened;
+
 /// An open design. `host` holds it without looking inside it.
 #[derive(Debug)]
 pub struct Assembled {
@@ -123,6 +130,63 @@ impl Assembled {
         design
             .into_store()
             .map_err(|_| "the design is still in use".to_string())
+    }
+}
+
+/// The design the program runs on, as `callpath` holds it.
+impl Opened for Assembled {
+    type Design = graph::Design;
+    type View = graph::View;
+    type Batch = graph::Batch;
+    type Views = views::Views;
+    type Search = search::Search;
+
+    fn identity(&self) -> graph::Identity {
+        self.design.identity()
+    }
+
+    fn whole(&self) -> &graph::Design {
+        &self.design
+    }
+
+    fn kept(&self) -> &views::Views {
+        &self.views
+    }
+
+    fn index(&self) -> &search::Search {
+        &self.search
+    }
+
+    fn seen(&self, stop: StopSignal, beside: Option<Beside>) -> graph::View {
+        self.view(stop, beside)
+    }
+
+    fn write(
+        &self,
+        wait: Duration,
+        facts: WriterFacts,
+        stop: StopSignal,
+        beside: Option<Beside>,
+    ) -> Result<graph::Batch, GraphError> {
+        let mut batch = self.design.batch(wait, facts)?;
+        batch.set_stop(stop);
+        if let Some(beside) = beside {
+            batch.set_beside(beside);
+        }
+        Ok(batch)
+    }
+
+    fn commit(batch: graph::Batch) -> Result<ChangeList, GraphError> {
+        batch.commit().map(|receipt| receipt.changes)
+    }
+
+    fn discard(batch: graph::Batch) {
+        batch.discard();
+    }
+
+    fn reads(&self) -> u64 {
+        let stats = self.design.store_stats();
+        stats.values_copied_out + stats.keys_passed_over
     }
 }
 

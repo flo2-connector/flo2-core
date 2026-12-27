@@ -79,7 +79,7 @@ pub struct Arrival {
 }
 
 /// What a change reaches, whole: every row with its links.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct BlastRadius {
     /// The seeds, as given.
     pub seeds: Vec<String>,

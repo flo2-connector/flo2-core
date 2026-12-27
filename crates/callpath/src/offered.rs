@@ -51,7 +51,7 @@ pub(crate) struct Caller {
 impl Caller {
     /// The caller of a call, on the design `design`, over a connection that had seen `refused` calls refused before
     /// a design was named for them.
-    pub(crate) fn of(design: String, facts: &CallFacts, refused: u64) -> Self {
+    pub(crate) fn of<D>(design: String, facts: &CallFacts<D>, refused: u64) -> Self {
         let connection = facts.increments.connection();
         let caller = match &facts.seat {
             Some(seat) => Seat::Seat(seat.clone()),

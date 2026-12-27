@@ -20,7 +20,7 @@
 
 use std::time::Duration;
 
-use graph::Change;
+use graph::{Change, StopSignal};
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, InitializeResult, ListToolsResult};
 use serde_json::{Map, Value};
@@ -28,20 +28,18 @@ use tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS;
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::increment::{Said, Wrote};
-use tools::list::Access;
-use tools::served::{Files, Given, Handler, Session, Tool, find, served};
+use tools::list::{Access, Entry};
+use tools::served::{Files, Given, Handler, Opened, Session, Tool};
 
+use crate::below::Below;
 use crate::listing::Listing;
 use crate::offered::{Caller, Table};
 use crate::receipt::{Echo, echo_of, receipt};
-use crate::reply::{from_answer, refused_before_running, unknown_tool};
+use crate::reply::{from_answer, refused_before_running, unknown_tool, where_to_look};
 use crate::session::{CallFacts, Connection, Counts, Established};
 
 use crate::aim::To;
 pub(crate) use passes::Arguments;
-
-pub use tools::assemble::{Assembled as OpenDesign, key_spaces, look_first, put_together};
-pub use tools::exported::{Export, ExportFiles};
 
 /// The program's version, as the shell and a connection name it.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -162,7 +160,9 @@ mod passes {
 /// marked "step 4" that are left out (none, as the program runs), and the table of hints held back, one for the
 /// program (detailed design 12, choice P2).
 #[derive(Debug)]
-pub struct Program {
+pub struct Program<B: Below = crate::AsItRuns> {
+    /// What the steps ask of the modules below, and who answers it.
+    pub(crate) below: B,
     listing: Listing,
     version: &'static str,
     left_out: Vec<StepFour>,
@@ -171,17 +171,13 @@ pub struct Program {
     pub(crate) hub_time: Option<Duration>,
 }
 
-impl Program {
-    /// Make the call path for the tools that are served, every stage kept.
-    pub fn new(version: &'static str) -> Result<Self, String> {
-        Self::leaving_out(version, &[])
-    }
-
-    /// Make the call path with these stages marked "step 4" left out: for the check that a stage can be left out
-    /// without changing another (interface 7, rule 9). The program runs `new`.
-    pub fn leaving_out(version: &'static str, left_out: &[StepFour]) -> Result<Self, String> {
+impl<B: Below> Program<B> {
+    /// Make the call path over `below`, for the tools it serves, with these stages left out. The program runs
+    /// `Program::new`, over the real modules.
+    pub fn over(below: B, version: &'static str, left_out: &[StepFour]) -> Result<Self, String> {
         Ok(Self {
-            listing: Listing::new(served().iter().map(|t| t.entry))?,
+            listing: Listing::new(below.served().iter().map(|t| t.entry))?,
+            below,
             version,
             left_out: left_out.to_vec(),
             offered: Table::default(),
@@ -208,7 +204,7 @@ impl Program {
     pub fn opening(&self, connection: &Connection, held_in_memory: bool) -> InitializeResult {
         crate::opening::answer(
             self.version,
-            Some(tools::opening::fixed_text()),
+            Some(self.below.fixed_text()),
             held_in_memory,
             &connection.way,
         )
@@ -227,17 +223,33 @@ impl Program {
 
     /// Whether the tool of this name writes, when it is served.
     pub fn writes(&self, name: &str) -> Option<bool> {
-        find(name).map(|t| t.access() == Access::Writes)
+        self.find(name).map(|t| t.access() == Access::Writes)
+    }
+
+    /// The served tool of this name.
+    pub(crate) fn find(&self, name: &str) -> Option<&'static Tool<B::Design>> {
+        self.below.served().iter().find(|t| t.entry.name == name)
+    }
+
+    /// That no tool has this name, and what the name was near, in reflow2's words (interface 10, section 8). `host` says
+    /// the same of a name asked for from the shell.
+    pub fn not_served(&self, name: &str) -> String {
+        self.below.not_served(name)
+    }
+
+    /// What a refusal of an unknown tool says to do next: `find_tools` where that is served, else the served tools.
+    pub fn where_to_look(&self) -> String {
+        where_to_look(self.below.served().iter().map(|t| t.entry.name.as_str()))
     }
 
     /// Run one call on one open design, stage by stage.
     pub fn run_call(
         &self,
-        design: &OpenDesign,
+        design: &B::Design,
         name: &str,
         args: Option<Map<String, Value>>,
         connection: &Connection,
-        facts: &CallFacts,
+        facts: &CallFacts<B::Design>,
         counts: &Counts,
     ) -> Result<CallToolResult, ErrorData> {
         let mut trace = Trace::default();
@@ -256,9 +268,9 @@ impl Program {
         name: &str,
         args: Option<Map<String, Value>>,
         connection: &Connection,
-        facts: &CallFacts,
+        facts: &CallFacts<B::Design>,
         counts: &Counts,
-    ) -> Stage {
+    ) -> Stage<B::Design> {
         self.prepare_traced(name, args, connection, facts, counts, &mut Trace::default())
     }
 
@@ -268,10 +280,10 @@ impl Program {
         name: &str,
         args: Option<Map<String, Value>>,
         connection: &Connection,
-        facts: &CallFacts,
+        facts: &CallFacts<B::Design>,
         counts: &Counts,
         trace: &mut Trace,
-    ) -> Stage {
+    ) -> Stage<B::Design> {
         let args = Arguments::new(args.unwrap_or_default());
         let (tool, to, args) = match self.stage_one(name, args, connection, facts, counts, trace) {
             Ok(found) => found,
@@ -302,17 +314,20 @@ impl Program {
         name: &str,
         mut args: Arguments,
         connection: &Connection,
-        facts: &CallFacts,
+        facts: &CallFacts<B::Design>,
         counts: &Counts,
         trace: &mut Trace,
-    ) -> Result<(&'static Tool, To, Arguments), Answered> {
+    ) -> Result<(&'static Tool<B::Design>, To, Arguments), Answered> {
         trace.ran(1);
-        let sent = crate::aim::take_member(name, &mut args, connection, facts)?;
+        let sent = self.take_member(name, &mut args, connection, facts)?;
         // An unknown tool is counted as a read, as reflow2 counts it.
-        let Some(tool) = find(name) else {
+        let Some(tool) = self.find(name) else {
             counts.count(false);
             counts.count_refused();
-            return Err(Err(unknown_tool(name)));
+            return Err(Err(unknown_tool(
+                &self.not_served(name),
+                &self.where_to_look(),
+            )));
         };
         let to = crate::aim::where_to(sent, tool, &mut args, facts, trace)?;
         Ok((tool, to, args))
@@ -321,7 +336,7 @@ impl Program {
     /// Stages 2 to 4, as far as they need no design, for [`Program::prepare_traced`].
     fn stages_two_to_four(
         &self,
-        tool: &'static Tool,
+        tool: &'static Tool<B::Design>,
         mut args: Arguments,
         connection: &Connection,
         counts: &Counts,
@@ -364,7 +379,8 @@ impl Program {
         };
         let files = may_it_write(tool, connection, trace)?;
         Ok(Checked {
-            tool,
+            entry: tool.entry,
+            imports: matches!(tool.handler, Handler::Imports(_)),
             args,
             general,
             sanitized,
@@ -382,9 +398,9 @@ impl Program {
     /// Stages 4 to 12, on the open design the call came to, or on the designs of the hub it is.
     pub fn run(
         &self,
-        design: &OpenDesign,
-        ready: Box<Ready>,
-        facts: &CallFacts,
+        design: &B::Design,
+        ready: Box<Ready<B::Design>>,
+        facts: &CallFacts<B::Design>,
     ) -> Result<CallToolResult, ErrorData> {
         self.run_traced(design, ready, facts, &mut Trace::default())
     }
@@ -392,9 +408,9 @@ impl Program {
     /// `run`, with what it did added to `trace`.
     pub fn run_traced(
         &self,
-        design: &OpenDesign,
-        ready: Box<Ready>,
-        facts: &CallFacts,
+        design: &B::Design,
+        ready: Box<Ready<B::Design>>,
+        facts: &CallFacts<B::Design>,
         trace: &mut Trace,
     ) -> Result<CallToolResult, ErrorData> {
         self.run_where_aimed(design, *ready, facts, trace)
@@ -405,25 +421,26 @@ impl Program {
     /// every line of a session.
     pub(crate) fn run_on(
         &self,
-        design: &OpenDesign,
+        design: &B::Design,
+        tool: &Tool<B::Design>,
         ready: Checked,
-        facts: &CallFacts,
+        facts: &CallFacts<B::Design>,
         trace: &mut Trace,
     ) -> Answered {
         if !self.keeps(StepFour::Hints) {
-            return self.run_stages(design, ready, facts, None, trace).0;
+            return self.run_stages(design, tool, ready, facts, None, trace).0;
         }
-        let key = Caller::of(design.id(), facts, ready.refused_before);
-        let tool = ready.tool.entry.name.as_str();
+        let key = Caller::of(design.identity().id, facts, ready.refused_before);
+        let name = tool.entry.name.as_str();
         // The skill `get_skill` asks for, which reading acts on a hint that names it: looked at, not walked.
-        let skill = (tool == "get_skill")
+        let skill = (name == "get_skill")
             .then(|| ready.args.get("name").and_then(Value::as_str))
             .flatten()
             .map(str::to_string);
-        let (answer, offered) = self.run_stages(design, ready, facts, Some(&key), trace);
+        let (answer, offered) = self.run_stages(design, tool, ready, facts, Some(&key), trace);
         self.offered.record(
             key,
-            tool,
+            name,
             skill.as_deref(),
             &offered,
             std::time::Instant::now(),
@@ -435,14 +452,16 @@ impl Program {
     /// when stage 9 is kept.
     fn run_stages(
         &self,
-        design: &OpenDesign,
+        design: &B::Design,
+        tool: &Tool<B::Design>,
         ready: Checked,
-        facts: &CallFacts,
+        facts: &CallFacts<B::Design>,
         key: Option<&Caller>,
         trace: &mut Trace,
     ) -> (Result<CallToolResult, ErrorData>, Vec<String>) {
         let Checked {
-            tool,
+            entry: _,
+            imports: _,
             args,
             general,
             sanitized,
@@ -457,6 +476,7 @@ impl Program {
         } = ready;
         let on = On {
             design,
+            facts,
             beside: beside.as_ref(),
         };
         session.seat = facts.seat.clone();
@@ -468,25 +488,25 @@ impl Program {
         }
         session.seat_held = crate::session::seat_held;
         // What the session said it is working on, as it stands when the call arrives: read, and not changed.
-        session.working_on = facts.increments.said_for(&design.id());
+        let identity = design.identity();
+        session.working_on = facts.increments.said_for(&identity.id);
         let writes = tool.access() == Access::Writes;
         // The end-of-batch hints held back from this caller, which a write words its hint by (stage 4; reflow2
         // reads them for a write alone).
         if writes && let Some(key) = key {
             session.held_back = self.offered.held_back(key, std::time::Instant::now());
         }
-        if writes && let Err(answer) = check_the_writer(design, facts) {
+        if writes && let Err(answer) = self.check_the_writer(design, facts) {
             return (answer, Vec::new());
         }
-        if writes && let Err(answer) = check_the_far_ends(design, &args, facts) {
+        if writes && let Err(answer) = self.check_the_far_ends(design, &args, facts) {
             return (answer, Vec::new());
         }
-        let identity = design.design().identity();
         let given = Given {
             args: args.hand_over(trace),
             design: &identity,
-            views: design.views(),
-            search: design.search(),
+            views: design.kept(),
+            search: design.index(),
             budget_chars: general.budget_chars,
             files,
             today,
@@ -495,7 +515,7 @@ impl Program {
         };
         let check_only = general.check_only;
         let carried = carried.as_deref();
-        let ran = run_the_handler(on, tool, &given, carried, facts, check_only, trace);
+        let ran = self.run_the_handler(on, tool, &given, carried, check_only, trace);
         let (answer, wrote) = match ran {
             Ok(answered) => answered,
             Err(answer) => return (answer, Vec::new()),
@@ -516,7 +536,7 @@ impl Program {
         };
         let answer = if writes && self.keeps(StepFour::Increment) {
             let said = &general.working_on;
-            the_increment(on, tool, answer, &wrote, said, facts, trace)
+            self.the_increment(on, tool, answer, &wrote, said, trace)
         } else {
             answer
         };
@@ -584,8 +604,8 @@ pub(crate) type Answered = Result<CallToolResult, ErrorData>;
 
 /// Stage 2: check the arguments against the form the tool served, then take out the general arguments that are
 /// `callpath`'s own.
-fn check_the_arguments(
-    tool: &Tool,
+fn check_the_arguments<D: Opened>(
+    tool: &Tool<D>,
     args: &mut Arguments,
     transport: Transport,
     trace: &mut Trace,
@@ -631,8 +651,8 @@ fn check_the_arguments(
 
 /// Stage 3: clean a write's text; an id holding a hidden character is refused. The document of `import_graph` is cleaned
 /// as it is read, by `exchange`, inside or outside the call's arguments alike: its reply says what was taken out.
-fn clean_the_text(
-    tool: &Tool,
+fn clean_the_text<D: Opened>(
+    tool: &Tool<D>,
     args: &mut Arguments,
     trace: &mut Trace,
 ) -> Result<Option<Value>, Answered> {
@@ -646,8 +666,8 @@ fn clean_the_text(
 }
 
 /// Stage 4, its part that needs no design: may this call write? And may a tool open a file a path names?
-fn may_it_write(
-    tool: &Tool,
+fn may_it_write<D: Opened>(
+    tool: &Tool<D>,
     connection: &Connection,
     trace: &mut Trace,
 ) -> Result<Files, Answered> {
@@ -664,192 +684,258 @@ fn may_it_write(
     })
 }
 
-/// Stage 4, its part on the design: a write's writer and acting agent must be contributors the design holds, checked
-/// by `kinds` on a read view before any batch is opened, and refused in reflow2's words in a reply marked as an
-/// error (detailed design 12, "Checking and crediting the writer"). Behind the trusted gateway, a caller it names and
-/// the design does not know is refused in the same words, as reflow2 refuses it there: its own words for that case
-/// (`unknown_caller_refusal`) are its check of signed tokens', which is not carried (interface 12).
-fn check_the_writer(design: &OpenDesign, facts: &CallFacts) -> Result<(), Answered> {
-    match kinds::common::credit::check_writer(&design.design().view(), &writer_facts(facts)) {
-        Ok(Ok(())) => Ok(()),
-        Ok(Err(words)) => Err(Ok(refused_before_running(words))),
-        Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
-    }
-}
-
-/// Stage 4, on a person's own machine: a write's link into a design this one pins must name a record that design's
-/// export holds, or nothing is written (reflow2's `far_nodes_not_in_their_export`; interface 8, section 5). Looked at
-/// before the batch is opened, so no other writer waits for a file. Hosted, no path is opened, and nothing is looked at.
-fn check_the_far_ends(
-    design: &OpenDesign,
-    args: &Arguments,
-    facts: &CallFacts,
-) -> Result<(), Answered> {
-    let Some(exports) = facts.finder.exports() else {
-        return Ok(());
-    };
-    match hub::pins::links_to_nothing(|| design.pins(), exports, |name| args.get(name)) {
-        Ok(None) => Ok(()),
-        Ok(Some(words)) => Err(Err(ErrorData::invalid_params(words, None))),
-        Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
-    }
-}
-
-/// The open design a call runs on, and what was read of other designs for it before it ran, when its reasoning rests on
-/// any.
-#[derive(Clone, Copy)]
-struct On<'a> {
-    design: &'a OpenDesign,
+/// The open design a call runs on, what was read of other designs for it before it ran, when its reasoning rests on any,
+/// and the call's facts.
+struct On<'a, D> {
+    design: &'a D,
+    facts: &'a CallFacts<D>,
     beside: Option<&'a graph::Beside>,
 }
 
-impl On<'_> {
+impl<D> Clone for On<'_, D> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<D> Copy for On<'_, D> {}
+
+impl<D: Opened> On<'_, D> {
     /// The design as it stands, with what was read of others beside it.
-    fn view(&self) -> graph::View {
-        view_with(self.design, self.beside)
+    fn view(&self) -> D::View {
+        self.design
+            .seen(StopSignal::default(), self.beside.cloned())
     }
 }
 
-/// The design as it stands, with `beside` beside it where anything was read for it.
-pub(crate) fn view_with(design: &OpenDesign, beside: Option<&graph::Beside>) -> graph::View {
-    let view = design.design().view();
-    match beside {
-        Some(beside) => view.with_beside(beside.clone()),
-        None => view,
+impl<B: Below> Program<B> {
+    /// Stage 4, its part on the design: a write's writer and acting agent must be contributors the design holds, checked
+    /// by `kinds` on a read view before any batch is opened, and refused in reflow2's words in a reply marked as an
+    /// error (detailed design 12, "Checking and crediting the writer"). Behind the trusted gateway, a caller it names and
+    /// the design does not know is refused in the same words, as reflow2 refuses it there: its own words for that case
+    /// (`unknown_caller_refusal`) are its check of signed tokens', which is not carried (interface 12).
+    fn check_the_writer(
+        &self,
+        design: &B::Design,
+        facts: &CallFacts<B::Design>,
+    ) -> Result<(), Answered> {
+        let view = design.seen(StopSignal::default(), None);
+        match self.below.check_writer(&view, &writer_facts(facts)) {
+            Ok(Ok(())) => Ok(()),
+            Ok(Err(words)) => Err(Ok(refused_before_running(words))),
+            Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
+        }
     }
-}
 
-/// Stages 5 to 7: a view or a batch, the handler, then the credit and the commit, or the discard. A check-only call
-/// is always discarded (interface 7, rule 5). With the answer comes what a write changed, for stage 12: the list of
-/// changes of its commit, nothing for a discard or a read, and "not read" for an import, whose commit is
-/// `exchange`'s own.
-fn run_the_handler(
-    on: On<'_>,
-    tool: &Tool,
-    given: &Given<'_>,
-    carried: Option<&hub::walk::Carried>,
-    facts: &CallFacts,
-    check_only: bool,
-    trace: &mut Trace,
-) -> Result<(Answer, Wrote), Answered> {
-    let name = tool.entry.name.as_str();
-    match tool.handler {
-        Handler::Reads(handler) => Ok(a_read(on, facts, trace, |view| handler(given, view))),
-        Handler::Writes(handler) => a_write(on, name, facts, check_only, trace, |batch| {
-            handler(given, batch)
-        }),
-        // A change's walk is handed what it was carried into, found before it ran (build 8, step 4).
-        Handler::ReadsCarried(handler) => Ok(a_read(on, facts, trace, |view| {
-            handler(given, view, carried)
-        })),
-        // The tools of `hub` are handed the call's finder beside the view or the batch, and no other tool is
-        // (interface 7, section 3; build 8, step 1).
-        Handler::ReadsAcross(handler) => Ok(a_read(on, facts, trace, |view| {
-            handler(given, view, &facts.others())
-        })),
-        Handler::WritesAcross(handler) => a_write(on, name, facts, check_only, trace, |batch| {
-            handler(given, batch, &facts.others())
-        }),
-        // An import opens its own batch, in `exchange`, and commits or lets it go there. It credits nobody
-        // (detailed design 8, choice X1). The call's stop signal goes with it, and `exchange` puts it around that
-        // batch and the view it writes over: stopped before its commit, an import or a check writes nothing and
-        // ends as "stopped" (interface 9, rule 7).
-        Handler::Imports(handler) => {
-            trace.ran(6);
-            match measured(on.design, trace, || {
-                handler(
-                    given,
-                    on.design.design(),
-                    writer_facts(facts),
-                    facts.stop.signal(),
-                )
-            }) {
-                Ok(answer) => Ok((answer, Wrote::NotRead)),
-                Err(graph::GraphError::Stopped) => Err(stopped_before_it_wrote(name)),
-                Err(e @ graph::GraphError::Busy { .. }) => Err(busy(name, &e)),
-                Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
+    /// Stage 4, on a person's own machine: a write's link into a design this one pins must name a record that design's
+    /// export holds, or nothing is written (reflow2's `far_nodes_not_in_their_export`; interface 8, section 5). Looked at
+    /// before the batch is opened, so no other writer waits for a file. Hosted, no path is opened, and nothing is looked at.
+    fn check_the_far_ends(
+        &self,
+        design: &B::Design,
+        args: &Arguments,
+        facts: &CallFacts<B::Design>,
+    ) -> Result<(), Answered> {
+        let Some(exports) = facts.finder.exports() else {
+            return Ok(());
+        };
+        match self
+            .below
+            .links_to_nothing(design, exports, &|name| args.get(name))
+        {
+            Ok(None) => Ok(()),
+            Ok(Some(words)) => Err(Err(ErrorData::invalid_params(words, None))),
+            Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
+        }
+    }
+
+    /// Stages 5 to 7: a view or a batch, the handler, then the credit and the commit, or the discard. A check-only call
+    /// is always discarded (interface 7, rule 5). With the answer comes what a write changed, for stage 12: the list of
+    /// changes of its commit, nothing for a discard or a read, and "not read" for an import, whose commit is
+    /// `exchange`'s own.
+    fn run_the_handler(
+        &self,
+        on: On<'_, B::Design>,
+        tool: &Tool<B::Design>,
+        given: &Given<'_, B::Design>,
+        carried: Option<&hub::walk::Carried>,
+        check_only: bool,
+        trace: &mut Trace,
+    ) -> Result<(Answer, Wrote), Answered> {
+        let name = tool.entry.name.as_str();
+        match tool.handler {
+            Handler::Reads(handler) => Ok(a_read(on, trace, |view| handler(given, view))),
+            Handler::Writes(handler) => {
+                self.a_write(on, name, check_only, trace, |batch| handler(given, batch))
+            }
+            // A change's walk is handed what it was carried into, found before it ran (build 8, step 4).
+            Handler::ReadsCarried(handler) => {
+                Ok(a_read(on, trace, |view| handler(given, view, carried)))
+            }
+            // The tools of `hub` are handed the call's finder beside the view or the batch, and no other tool is
+            // (interface 7, section 3; build 8, step 1).
+            Handler::ReadsAcross(handler) => Ok(a_read(on, trace, |view| {
+                handler(given, view, &on.facts.others())
+            })),
+            Handler::WritesAcross(handler) => self.a_write(on, name, check_only, trace, |batch| {
+                handler(given, batch, &on.facts.others())
+            }),
+            // An import opens its own batch, in `exchange`, and commits or lets it go there. It credits nobody
+            // (detailed design 8, choice X1). The call's stop signal goes with it, and `exchange` puts it around that
+            // batch and the view it writes over: stopped before its commit, an import or a check writes nothing and
+            // ends as "stopped" (interface 9, rule 7).
+            Handler::Imports(handler) => {
+                trace.ran(6);
+                match measured(on.design, trace, || {
+                    handler(
+                        given,
+                        on.design.whole(),
+                        writer_facts(on.facts),
+                        on.facts.stop.signal(),
+                    )
+                }) {
+                    Ok(answer) => Ok((answer, Wrote::NotRead)),
+                    Err(graph::GraphError::Stopped) => Err(stopped_before_it_wrote(name)),
+                    Err(e @ graph::GraphError::Busy { .. }) => Err(busy(name, &e)),
+                    Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
+                }
             }
         }
+    }
+
+    /// Stages 5 to 7 of a tool that writes: a batch, the handler run on it, then the credit and the commit, or the
+    /// discard.
+    fn a_write(
+        &self,
+        on: On<'_, B::Design>,
+        name: &str,
+        check_only: bool,
+        trace: &mut Trace,
+        handler: impl FnOnce(&mut <B::Design as Opened>::Batch) -> Answer,
+    ) -> Result<(Answer, Wrote), Answered> {
+        trace.ran(5);
+        // The call's stop signal goes around its batch, and the view the batch writes over (interface 9, rule 7).
+        let (stop, beside) = (on.facts.stop.signal(), on.beside.cloned());
+        let opened = on
+            .design
+            .write(WRITE_WAIT, writer_facts(on.facts), stop, beside);
+        let mut batch = match opened {
+            Ok(batch) => batch,
+            Err(e @ graph::GraphError::Busy { .. }) => return Err(busy(name, &e)),
+            Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
+        };
+        trace.ran(6);
+        let answer = measured(on.design, trace, || {
+            let answer = handler(&mut batch);
+            // What the write turned refuted, asked here of every tool that writes. A check only writes nothing.
+            if check_only || !answer.commits() {
+                answer
+            } else {
+                self.below.now_refuted(&batch, answer)
+            }
+        });
+        trace.ran(7);
+        // A call stopped before its commit writes nothing: the client has cancelled it or gone, and is not
+        // there to be told what a commit made (interface 9, section 8).
+        if on.facts.stop.is_raised() {
+            trace.discards += 1;
+            B::Design::discard(batch);
+            return Err(stopped_before_it_wrote(name));
+        }
+        let wrote = if answer.commits() && !check_only {
+            // The writer's credit, then the commit. A failed credit fails the batch, and nothing is written
+            // (decided on 2026-12-05; interface 13).
+            trace.credits_asked += 1;
+            if let Err(e) = self.below.credit(&mut batch) {
+                trace.discards += 1;
+                B::Design::discard(batch);
+                return Err(Err(ErrorData::internal_error(e.to_string(), None)));
+            }
+            trace.commits += 1;
+            match B::Design::commit(batch) {
+                Ok(changes) => Wrote::Changes(changes),
+                Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
+            }
+        } else {
+            trace.discards += 1;
+            B::Design::discard(batch);
+            Wrote::Nothing
+        };
+        Ok((answer, wrote))
+    }
+
+    /// Stage 12: what a write's reply says about the increment, and what the write left unanswered (interface 10,
+    /// section 11). It runs for a write whose handler answered with a reply, after the commit and after the receipt,
+    /// so the receipt never sees either field. `tools` is asked, since `callpath` may not use `checks`: handed a view
+    /// taken after the commit, the name of the tool that ran, what the write changed, what the call sent for
+    /// `working_on` and what the session holds for this design, it answers the field `increment` and what the session
+    /// holds from now on; handed a view and what the write changed, it answers the field `left_unanswered`, read
+    /// within an allowance of stored items of its own, which the trace counts apart; and handed the same, the field
+    /// `with_no_module`, read within the bound on what a call reads outside its handler (2026-12-18). No write fails
+    /// here: a reading that fails is said in its field.
+    fn the_increment(
+        &self,
+        on: On<'_, B::Design>,
+        tool: &Tool<B::Design>,
+        answer: Answer,
+        wrote: &Wrote,
+        said: &Said,
+        trace: &mut Trace,
+    ) -> Answer {
+        let Answer::Reply(Reply::Data(mut reply)) = answer else {
+            return answer;
+        };
+        trace.ran(12);
+        let before = on.design.reads();
+        let field = on
+            .facts
+            .increments
+            .on_design(&on.design.identity().id, |held| {
+                let view = on.view();
+                self.below
+                    .increment(&view, &tool.entry.name, wrote, said, held)
+            });
+        trace.increment_reads += on.design.reads().saturating_sub(before);
+        if let Some(field) = field {
+            reply.insert(tools::increment::FIELD.into(), Value::Object(field));
+        }
+        // What the write left unanswered, read within an allowance of its own and counted apart, by what it took.
+        let (left, took) = {
+            let view = on.view();
+            self.below.left_unanswered(&view, wrote)
+        };
+        trace.left_unanswered_reads += took;
+        if let Some(left) = left {
+            reply.insert(tools::left_unanswered::FIELD.into(), left);
+        }
+        // A function the write left with no module delivering it, read within the bound on what a call reads outside
+        // its handler, and not apart.
+        let with_no_module = {
+            let view = on.view();
+            self.below.with_no_module(&view, wrote)
+        };
+        if let Some(with_no_module) = with_no_module {
+            reply.insert(tools::with_no_module::FIELD.into(), with_no_module);
+        }
+        Answer::Reply(Reply::Data(reply))
     }
 }
 
 /// Stages 5 and 6 of a tool that reads: a view, and the handler run on it.
-fn a_read(
-    on: On<'_>,
-    facts: &CallFacts,
+fn a_read<D: Opened>(
+    on: On<'_, D>,
     trace: &mut Trace,
-    handler: impl FnOnce(&graph::View) -> Answer,
+    handler: impl FnOnce(&D::View) -> Answer,
 ) -> (Answer, Wrote) {
     trace.ran(5);
     // The call's stop signal around its view: once raised, the next pull on any of its streams ends as
     // "stopped" (interface 9, rule 7).
-    let view = on.view().with_stop(facts.stop.signal());
+    let view = on.design.seen(on.facts.stop.signal(), on.beside.cloned());
     trace.ran(6);
     (
         measured(on.design, trace, || handler(&view)),
         Wrote::Nothing,
     )
-}
-
-/// Stages 5 to 7 of a tool that writes: a batch, the handler run on it, then the credit and the commit, or the
-/// discard.
-fn a_write(
-    on: On<'_>,
-    name: &str,
-    facts: &CallFacts,
-    check_only: bool,
-    trace: &mut Trace,
-    handler: impl FnOnce(&mut graph::Batch) -> Answer,
-) -> Result<(Answer, Wrote), Answered> {
-    trace.ran(5);
-    let mut batch = match on.design.design().batch(WRITE_WAIT, writer_facts(facts)) {
-        Ok(batch) => batch,
-        Err(e @ graph::GraphError::Busy { .. }) => return Err(busy(name, &e)),
-        Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
-    };
-    // And around its batch, and the view the batch writes over (interface 9, rule 7).
-    batch.set_stop(facts.stop.signal());
-    if let Some(beside) = on.beside {
-        batch.set_beside(beside.clone());
-    }
-    trace.ran(6);
-    let answer = measured(on.design, trace, || {
-        let answer = handler(&mut batch);
-        // What the write turned refuted, asked here of every tool that writes. A check only writes nothing.
-        if check_only || !answer.commits() {
-            answer
-        } else {
-            tools::now_refuted::said(&batch, answer)
-        }
-    });
-    trace.ran(7);
-    // A call stopped before its commit writes nothing: the client has cancelled it or gone, and is not
-    // there to be told what a commit made (interface 9, section 8).
-    if facts.stop.is_raised() {
-        trace.discards += 1;
-        batch.discard();
-        return Err(stopped_before_it_wrote(name));
-    }
-    let wrote = if answer.commits() && !check_only {
-        // The writer's credit, then the commit. A failed credit fails the batch, and nothing is written
-        // (decided on 2026-12-05; interface 13).
-        trace.credits_asked += 1;
-        if let Err(e) = kinds::common::credit::credit(&mut batch) {
-            trace.discards += 1;
-            batch.discard();
-            return Err(Err(ErrorData::internal_error(e.to_string(), None)));
-        }
-        trace.commits += 1;
-        match batch.commit() {
-            Ok(receipt) => Wrote::Changes(receipt.changes),
-            Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
-        }
-    } else {
-        trace.discards += 1;
-        batch.discard();
-        Wrote::Nothing
-    };
-    Ok((answer, wrote))
 }
 
 /// The refusal of a write that did not get its batch in time (choice P1).
@@ -871,17 +957,11 @@ fn stopped_before_it_wrote(name: &str) -> Answered {
     ))
 }
 
-/// What the store has read so far: the values it copied out and the keys it passed over.
-fn store_reads(design: &OpenDesign) -> u64 {
-    let stats = design.design().store_stats();
-    stats.values_copied_out + stats.keys_passed_over
-}
-
 /// Run the handler, adding what the store read meanwhile to the trace.
-fn measured<T>(design: &OpenDesign, trace: &mut Trace, handler: impl FnOnce() -> T) -> T {
-    let before = store_reads(design);
+fn measured<D: Opened, T>(design: &D, trace: &mut Trace, handler: impl FnOnce() -> T) -> T {
+    let before = design.reads();
     let answer = handler();
-    trace.handler_reads += store_reads(design).saturating_sub(before);
+    trace.handler_reads += design.reads().saturating_sub(before);
     answer
 }
 
@@ -902,58 +982,6 @@ fn records_in(wrote: &Wrote) -> u64 {
             )
         })
         .count() as u64
-}
-
-/// Stage 12: what a write's reply says about the increment, and what the write left unanswered (interface 10,
-/// section 11). It runs for a write whose handler answered with a reply, after the commit and after the receipt,
-/// so the receipt never sees either field. `tools` is asked, since `callpath` may not use `checks`: handed a view
-/// taken after the commit, the name of the tool that ran, what the write changed, what the call sent for
-/// `working_on` and what the session holds for this design, it answers the field `increment` and what the session
-/// holds from now on; handed a view and what the write changed, it answers the field `left_unanswered`, read
-/// within an allowance of stored items of its own, which the trace counts apart; and handed the same, the field
-/// `with_no_module`, read within the bound on what a call reads outside its handler (2026-12-18). No write fails
-/// here: a reading that fails is said in its field.
-fn the_increment(
-    on: On<'_>,
-    tool: &Tool,
-    answer: Answer,
-    wrote: &Wrote,
-    said: &Said,
-    facts: &CallFacts,
-    trace: &mut Trace,
-) -> Answer {
-    let Answer::Reply(Reply::Data(mut reply)) = answer else {
-        return answer;
-    };
-    trace.ran(12);
-    let before = store_reads(on.design);
-    let field = facts.increments.on_design(&on.design.id(), |held| {
-        let view = on.view();
-        tools::increment::after_a_write(&view, &tool.entry.name, wrote, said, held)
-    });
-    trace.increment_reads += store_reads(on.design).saturating_sub(before);
-    if let Some(field) = field {
-        reply.insert(tools::increment::FIELD.into(), Value::Object(field));
-    }
-    // What the write left unanswered, read within an allowance of its own and counted apart, by what it took.
-    let (left, took) = {
-        let view = on.view();
-        tools::left_unanswered::after_a_write(&view, wrote)
-    };
-    trace.left_unanswered_reads += took;
-    if let Some(left) = left {
-        reply.insert(tools::left_unanswered::FIELD.into(), left);
-    }
-    // A function the write left with no module delivering it, read within the bound on what a call reads outside
-    // its handler, and not apart.
-    let with_no_module = {
-        let view = on.view();
-        tools::with_no_module::after_a_write(&view, wrote)
-    };
-    if let Some(with_no_module) = with_no_module {
-        reply.insert(tools::with_no_module::FIELD.into(), with_no_module);
-    }
-    Answer::Reply(Reply::Data(reply))
 }
 
 /// Stage 8: a write's reply as a receipt, unless `echo` asks for the record.
@@ -986,10 +1014,10 @@ fn with_the_cleaned_note(answer: Answer, sanitized: Option<Value>) -> Answer {
 
 /// Where a call stands after the stages that need no design.
 #[derive(Debug)]
-pub enum Stage {
+pub enum Stage<D: Opened = crate::OpenDesign> {
     /// Ready for the design. Boxed: it carries the call's arguments, files and session, several times the size of
     /// an answer.
-    Ready(Box<Ready>),
+    Ready(Box<Ready<D>>),
     /// Answered already: refused, or an unknown tool.
     Answered(Result<CallToolResult, ErrorData>),
 }
@@ -997,8 +1025,8 @@ pub enum Stage {
 /// A call through stages 1 to 4, as far as they need no design: its tool, where it runs, and its arguments checked and
 /// cleaned, or why it was refused before it ran, which waits only for a member it is aimed at.
 #[derive(Debug)]
-pub struct Ready {
-    pub(crate) tool: &'static Tool,
+pub struct Ready<D: Opened = crate::OpenDesign> {
+    pub(crate) tool: &'static Tool<D>,
     pub(crate) to: To,
     pub(crate) call: Result<Checked, Box<Answered>>,
 }
@@ -1006,7 +1034,9 @@ pub struct Ready {
 /// A call checked, ready for a design: for one, or for each of a hub's in turn.
 #[derive(Debug, Clone)]
 pub(crate) struct Checked {
-    tool: &'static Tool,
+    entry: &'static Entry,
+    /// Whether its tool is the one that imports.
+    imports: bool,
     pub(crate) args: Arguments,
     pub(crate) general: General,
     sanitized: Option<Value>,
@@ -1041,13 +1071,13 @@ impl Checked {
 
     /// The name of the tool.
     pub(crate) fn tool_name(&self) -> &'static str {
-        &self.tool.entry.name
+        &self.entry.name
     }
 
     /// Whether its arguments are what a write writes. An import's are a whole document, and its reply says of no claim how
     /// it reads.
     pub(crate) fn writes_what_it_names(&self) -> bool {
-        self.tool.access() == Access::Writes && !matches!(self.tool.handler, Handler::Imports(_))
+        self.entry.access() == Access::Writes && !self.imports
     }
 
     /// When the call arrived.
@@ -1079,7 +1109,7 @@ fn own_seat(session: &Session, increments: &crate::session::Increments) -> Strin
     .seat
 }
 
-impl Ready {
+impl<D: Opened> Ready<D> {
     /// Whether the call writes.
     pub fn writes(&self) -> bool {
         self.tool.access() == Access::Writes
@@ -1087,7 +1117,7 @@ impl Ready {
 }
 
 /// Whether the tool's entry declares this argument.
-pub(crate) fn declares(tool: &Tool, name: &str) -> bool {
+pub(crate) fn declares<D: Opened>(tool: &Tool<D>, name: &str) -> bool {
     tool.entry
         .input_schema
         .get("properties")
@@ -1096,7 +1126,7 @@ pub(crate) fn declares(tool: &Tool, name: &str) -> bool {
 }
 
 /// The writer's facts `graph` keeps with a batch, from the call's facts.
-fn writer_facts(facts: &CallFacts) -> graph::WriterFacts {
+fn writer_facts<D>(facts: &CallFacts<D>) -> graph::WriterFacts {
     graph::WriterFacts {
         writes_for: facts.writes_for.id.clone(),
         established: match &facts.writes_for.established {

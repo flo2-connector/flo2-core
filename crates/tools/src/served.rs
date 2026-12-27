@@ -23,22 +23,74 @@ use std::sync::OnceLock;
 use serde_json::{Map, Value};
 
 use crate::answer::Answer;
+use crate::assemble::Assembled;
 use crate::list::{Access, Entry, captured_entry};
+
+/// What an open design offers `callpath`, which holds it through a call, and the handlers it runs (interface 7, sections 2
+/// and 3). [`Assembled`] is the one the program runs on; a test of the steps around a call writes its own, with handlers
+/// over it. What a view, a batch, the kept results and the text index are is the design's own: `callpath` hands them on
+/// and looks into none.
+pub trait Opened: std::fmt::Debug + Sized + 'static {
+    /// The design itself, which an import is handed and no other tool is.
+    type Design: std::fmt::Debug;
+    /// A read view of it.
+    type View: std::fmt::Debug;
+    /// A write batch of it.
+    type Batch: std::fmt::Debug;
+    /// The results kept current from each commit.
+    type Views: std::fmt::Debug;
+    /// Its text index.
+    type Search: std::fmt::Debug;
+
+    /// Its id and its name.
+    fn identity(&self) -> graph::Identity;
+
+    /// The design itself.
+    fn whole(&self) -> &Self::Design;
+
+    /// The results kept current from each commit.
+    fn kept(&self) -> &Self::Views;
+
+    /// Its text index.
+    fn index(&self) -> &Self::Search;
+
+    /// It as it stands, with `stop` around the view and `beside` beside it where there is any.
+    fn seen(&self, stop: graph::StopSignal, beside: Option<graph::Beside>) -> Self::View;
+
+    /// Its one write batch, waited for up to `wait`, with `stop` around it and the view it writes over, and `beside`
+    /// beside it where there is any.
+    fn write(
+        &self,
+        wait: std::time::Duration,
+        facts: graph::WriterFacts,
+        stop: graph::StopSignal,
+        beside: Option<graph::Beside>,
+    ) -> Result<Self::Batch, graph::GraphError>;
+
+    /// Commit a batch, whole or not at all, and answer what it changed.
+    fn commit(batch: Self::Batch) -> Result<graph::ChangeList, graph::GraphError>;
+
+    /// Let a batch go, with nothing of it written.
+    fn discard(batch: Self::Batch);
+
+    /// What its store has read so far: the values it copied out and the keys it passed over.
+    fn reads(&self) -> u64;
+}
 
 /// What a handler is handed beside the design: its arguments, decoded and checked, with the general
 /// arguments `callpath` takes taken out; the design's identity, its derived results and its text index; the
 /// size allowed for the reply; and the day the call arrived (interface 7, section 3, "Handed to a handler").
-#[derive(Debug, Clone)]
-pub struct Given<'a> {
+#[derive(Debug)]
+pub struct Given<'a, D: Opened = Assembled> {
     /// The arguments.
     pub args: Map<String, Value>,
     /// The design's identity, for the `graph_id` reflow2 puts in a record's reply.
     pub design: &'a graph::Identity,
     /// The results kept current from each commit.
-    pub views: &'a views::Views,
+    pub views: &'a D::Views,
     /// The design's text index, following behind (interface 15): `search_design` asks it for hits, and the
     /// near-match check of a constructor for records that read alike.
-    pub search: &'a search::Search,
+    pub search: &'a D::Search,
     /// The size allowed for the reply, in characters, when the caller named one.
     pub budget_chars: Option<u64>,
     /// Whether a tool may open a file a path names (interface 9, section 2; detailed design 8, choice X3).
@@ -130,49 +182,58 @@ pub enum Files {
 
 /// How another design of the same hub is reached, as a tool of `hub` is handed it (interface 7, section 3; interface
 /// 8, section 2): each design it gives is a read view, with the call's stop signal around it.
-type OtherDesigns<'a> = &'a dyn hub::finder::Finder<graph::View>;
+type OtherDesigns<'a, D> = &'a dyn hub::finder::Finder<<D as Opened>::View>;
+
+/// The handler of an import, handed the design, the writer's facts and the call's stop signal.
+type Imports<D> = fn(
+    &Given<'_, D>,
+    &<D as Opened>::Design,
+    graph::WriterFacts,
+    graph::StopSignal,
+) -> Result<Answer, graph::GraphError>;
 
 /// A handler: a read is handed a view, a write a batch, and an import the design itself. The four tools of `hub`,
 /// and no other, are handed the call's finder too, so which tools may reach another design is held by the type.
-#[derive(Debug, Clone, Copy)]
-pub enum Handler {
+#[derive(Debug)]
+pub enum Handler<D: Opened = Assembled> {
     /// A tool that reads.
-    Reads(fn(&Given<'_>, &graph::View) -> Answer),
+    Reads(fn(&Given<'_, D>, &D::View) -> Answer),
     /// A tool that writes.
-    Writes(fn(&Given<'_>, &mut graph::Batch) -> Answer),
+    Writes(fn(&Given<'_, D>, &mut D::Batch) -> Answer),
     /// `propagate_from`, a tool of `checks` that reads: on a call through a hub's address it is handed, beside the view,
     /// the walk of its design and what that was carried into in the hub's others, and nothing by which to reach one
     /// (interface 8, section 3; detailed design 9, "Carrying a change's spread into other members"). `callpath` makes
     /// it, with [`crate::on_checks::propagate::set_out`] and `hub::walk`; `None` on any other call.
-    ReadsCarried(fn(&Given<'_>, &graph::View, Option<&hub::walk::Carried>) -> Answer),
+    ReadsCarried(fn(&Given<'_, D>, &D::View, Option<&hub::walk::Carried>) -> Answer),
     /// A tool of `hub` that reads, handed the finder.
-    ReadsAcross(fn(&Given<'_>, &graph::View, OtherDesigns<'_>) -> Answer),
+    ReadsAcross(fn(&Given<'_, D>, &D::View, OtherDesigns<'_, D>) -> Answer),
     /// A tool of `hub` that writes, in this design alone, handed the finder.
-    WritesAcross(fn(&Given<'_>, &mut graph::Batch, OtherDesigns<'_>) -> Answer),
+    WritesAcross(fn(&Given<'_, D>, &mut D::Batch, OtherDesigns<'_, D>) -> Answer),
     /// `import_graph`: handed the design and the writer's facts, because only `exchange` opens an import batch
     /// (interface 7, rule 4). `Err` is the design being busy or failing before the import began, which `callpath`
     /// answers as it answers a write whose batch could not be opened. The stop signal is the call's (interface 9,
     /// rule 7), which `exchange` puts around the import batch it opens.
-    Imports(
-        fn(
-            &Given<'_>,
-            &graph::Design,
-            graph::WriterFacts,
-            graph::StopSignal,
-        ) -> Result<Answer, graph::GraphError>,
-    ),
+    Imports(Imports<D>),
 }
+
+impl<D: Opened> Clone for Handler<D> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<D: Opened> Copy for Handler<D> {}
 
 /// One served tool.
 #[derive(Debug)]
-pub struct Tool {
+pub struct Tool<D: Opened = Assembled> {
     /// Its entry, as reflow2 0.105.0 served it.
     pub entry: &'static Entry,
     /// Its handler.
-    pub handler: Handler,
+    pub handler: Handler<D>,
 }
 
-impl Tool {
+impl<D: Opened> Tool<D> {
     /// Reads or writes, as its entry says.
     pub fn access(&self) -> Access {
         self.entry.access()

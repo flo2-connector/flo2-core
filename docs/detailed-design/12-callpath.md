@@ -55,6 +55,8 @@ One crate, `callpath`.
 | `listing.rs` | the tool list in one of `tools`' two fixed forms, in the protocol's own types, both made once at start (choice P6) | `service.rs` `list_tools`; `service/view.rs` `declare_member`; `tool_listing.rs` |
 | `stages.rs` | a call: the stages in order, each its own function, each handing the next what it found; stage 12 is one of them (added 2026-12-16), and reflow2 0.105.0 has no such stage | `service.rs` `call_tool`, `call_tool_unshaped` |
 | `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5); does the same on a person's own machine for the designs one pins (added 2026-12-22, build 8, step 12; `service/tracked.rs`); and carries a change's spread on through `hub`, before the handler runs (added 2026-12-22, build 8, step 4); and has `hub` read what the design's reasoning rests on in others, before that (added 2026-12-25) | `service/view.rs` `serve`, `route`, `on_one`; `service/far.rs` `carry_walk_on`, `far_readings` |
+| `below.rs` | the trait `Below`: everything the stages ask of the modules below, in one place (added 2026-12-26; section 3, "What the stages ask of the modules below") | none: reflow2's service calls its core itself |
+| `as_it_runs.rs` | `AsItRuns`, which answers `Below` with `tools`, `hub` and `kinds`, and what `host` opens a design with; the one file here that names an open design, a served tool or a function that reads one (added 2026-12-26) | none |
 | `general.rs` | stage 2's own part: the general arguments taken out after `tools` has checked them (`member`, `echo`, `budget_chars`, `check_only`, `time_budget_ms`), each tool taking the ones its entry declares | `receipt.rs` (`echo`); `service.rs` |
 | `clean.rs` | stage 3: `graph`'s cleaning function run over a write's text; an id that holds a hidden character refused; the cleaned-text note | `write_sanitize.rs` |
 | `caller.rs` | stage 4: who is calling, as this way of running allows; for a write, the read-only refusal and `kinds`' check of the writer and the acting agent; the held-back hints read from the table | `caller.rs`; `service.rs` `writes_for_precheck`, `acting_agent_precheck`, `write_lock` |
@@ -663,6 +665,29 @@ build 1. A cancelled read therefore read on to its end, and a cancelled write co
 
 `tools`' function, passed up to `host` unchanged (interface 7, section 3).
 
+### What the stages ask of the modules below
+
+Added on 2026-12-26, so that `callpath` is tested with nothing real below it (the owner's requirement of 2026-12-23).
+No client sees a difference: every reply is as it was.
+
+The stages hold what is `callpath`'s own: the order, what each fact of the session allows, one batch committed or let go
+once, one design held at a time, one clock. What they need done by another module they ask through two traits:
+
+- **`tools::served::Opened`, an open design.** It says what a view, a batch, the derived results and the text index are,
+  and offers a view under a stop signal, a batch with the writer's facts, the commit and the letting go. `tools` declares
+  it, since a handler is handed those four things, and answers it for the design it puts together.
+- **`below::Below`, everything else.** The served tools and the words for a name none of them has; the check and the credit
+  of the writer; the fields a write's reply carries; and `hub`'s ask of what a design's reasoning rests on elsewhere, its
+  walks through a change's spread, and its marks on another design's reply.
+
+`Program` is generic over `Below`, and stands for `Program<AsItRuns>` where nothing else is said, so `host` writes what it
+wrote. `Program::new` and `Program::leaving_out` make that one; `Program::over` makes the call path over any other answer.
+
+`as_it_runs.rs` is the joining file: each of its functions hands an ask on in one expression and decides nothing, so there
+is nothing in it that a test with nothing real below would have had to see. `crates/host/tests/tested_alone.rs` reads it for
+a branch, a loop or a second statement and fails on one, and fails when another file of `callpath`, or a test of `callpath`
+alone, names what it makes. The checks over the real modules (section 8) hold the joining itself.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
@@ -743,7 +768,16 @@ Interface 7, section 6, and interface 9, section 5, with the shapes of interface
 ## 8. Tests
 
 The planned checks of interface 9 (section 8), and those of interfaces 7 and 10 that are about the stages, run
-with `tools` over designs in the in-memory store. Its own tests:
+with `tools` over designs in the in-memory store.
+
+**`callpath` is tested alone** (since 2026-12-26): `crates/callpath/tests/alone/` and the test in `receipt.rs` ask every
+function it offers with nothing real below, on `graph`'s stand-in design and on tools, a finder and an answer to `Below` of
+their own. They hold what each stage hands the next; that a refused, failed, stopped or `check_only` write lets its batch go
+and one that replied is credited and committed once; what each way of running lets a session say; where a call on a hub is
+aimed, that one design is held at a time, and what is said of a design not reached; and the size of the reply. The tests
+below hold the same rules to reflow2's answers over real designs.
+
+Its other tests:
 
 - every recorded call is answered as reflow2 0.105.0 answered it with the whole path between the client and the
   handler, over the program's input and output and hosted behind a stand-in for the gateway (built 2026-12-22, build

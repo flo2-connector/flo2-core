@@ -5,6 +5,8 @@
 pub mod session;
 
 mod aim;
+mod as_it_runs;
+pub mod below;
 mod clean;
 pub mod listing;
 mod offered;
@@ -13,7 +15,7 @@ mod receipt;
 pub mod reply;
 mod stages;
 
-pub use stages::{
-    Export, ExportFiles, OpenDesign, Program, Ready, Stage, StepFour, Trace, VERSION, key_spaces,
-    look_first, put_together,
+pub use as_it_runs::{
+    AsItRuns, Export, ExportFiles, OpenDesign, key_spaces, look_first, put_together,
 };
+pub use stages::{Program, Ready, Stage, StepFour, Trace, VERSION};

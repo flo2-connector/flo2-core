@@ -363,7 +363,7 @@ fn every_call_on_a_hub_is_answered_as_reflow2_answers_it() {
             _ => WayOfRunning::Hosted { gateway: None },
         });
         let counts = Counts::default();
-        let session = CallFacts::nobody_named().increments;
+        let session = <CallFacts>::nobody_named().increments;
         for c in run["calls"].as_array().unwrap() {
             if c["list"] == json!(true) {
                 continue;
@@ -508,7 +508,7 @@ impl Hub {
     /// `a` sent as a write to `design` for nobody named, so that it needs no contributor there.
     fn put_in(&self, design: &str, tool: &str, mut a: Value, facts: &CallFacts) {
         let nobody = CallFacts {
-            writes_for: CallFacts::nobody_named().writes_for,
+            writes_for: <CallFacts>::nobody_named().writes_for,
             ..facts.clone()
         };
         a["member"] = json!(design);
@@ -862,7 +862,7 @@ fn host_is_told_that_a_call_has_run_on_the_member_it_was_aimed_at() {
     let facts = hub.facts(&[BLANK, TANK]);
     let file = json!({"graph_id": "9999999999999999", "nodes": [], "edges": []});
     let nobody = CallFacts {
-        writes_for: CallFacts::nobody_named().writes_for,
+        writes_for: <CallFacts>::nobody_named().writes_for,
         ..facts.clone()
     };
     hub.call("get_node", json!({"id": "req:same"}), &facts);
