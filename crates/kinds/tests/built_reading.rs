@@ -27,7 +27,7 @@ struct Fixture {
 }
 
 fn fixture() -> Fixture {
-    let nothing = StandInReader::new().with_schema(schema::the_schema());
+    let nothing = StandInReader::new().with_settings(graph::settings(schema::the_schema()));
     let definitions = kinds::common::definitions::view_definitions();
     Fixture {
         design: StandInDesign::new("6666666666666666", nothing),

@@ -10,7 +10,9 @@ use std::sync::Arc;
 
 use common::{as_views_answers, decision, definitions, network_definition, req};
 use graph::stand_in::{StandInDesign, StandInReader};
-use graph::{CommitNumber, CommitView, GraphError, Properties, ReadKind, Reader as _, props};
+use graph::{
+    CommitNumber, CommitView, GraphError, Properties, ReadKind, Reader as _, Reason, props,
+};
 use views::{Count, Derived, Kept, Results, Views, ViewsError};
 
 const WORDS: &str = "the disk failed under the design";
@@ -285,8 +287,10 @@ fn views_is_registered_before_the_design_is_put_together_and_never_after() {
     assert_eq!(design.view().commit_number(), CommitNumber::new(1));
     let late = Views::register(&design, definitions()).unwrap_err();
     assert_eq!(
-        late.to_string(),
-        "the consumer `views` was registered after the design was put together; the set is fixed by then"
+        late.reason(),
+        Some(&Reason::RegisteredTooLate {
+            what: "the consumer `views`".into()
+        })
     );
 }
 

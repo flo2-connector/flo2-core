@@ -34,7 +34,7 @@
 
 use crate::below::Below;
 use graph::Writer;
-use graph::{GraphError, Properties, Reader, Record};
+use graph::{GraphError, Properties, Reader, Reason, Record};
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use kinds::common::drawn::Drawn;
 use kinds::common::owners_word::{Unsigned, gate, newly_settles, settles_intent};
@@ -156,7 +156,7 @@ fn undeclared(record_type: &str, set: &Properties) -> Vec<String> {
 /// The record as stored, `None` for one not there or a type the schema does not declare (the write refuses that).
 fn stored(batch: &dyn Reader, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
     match batch.record(record_type, id) {
-        Err(GraphError::RecordTypeNotKnown(_)) => Ok(None),
+        Err(e) if matches!(e.reason(), Some(Reason::RecordTypeNotKnown(_))) => Ok(None),
         other => other,
     }
 }
@@ -237,12 +237,12 @@ fn write<B: Below>(
     if !unset.is_empty() {
         batch.change_record(record_type, id, Properties::new(), unset)?;
     }
-    batch
-        .record(record_type, id)?
-        .ok_or_else(|| GraphError::DoesNotExist {
+    batch.record(record_type, id)?.ok_or_else(|| {
+        batch.refusal(Reason::DoesNotExist {
             record_type: Some(record_type.to_string()),
             id: id.to_string(),
         })
+    })
 }
 
 /// The owner's signature on a record whose stored values settle intent, when an approver is named.

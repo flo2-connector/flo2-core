@@ -37,7 +37,12 @@ struct Fixture {
 }
 
 fn empty() -> Fixture {
-    let design = Design::in_memory(schema::the_schema(), "4444444444444444", "reads").unwrap();
+    let design = Design::in_memory(
+        graph::settings(schema::the_schema()),
+        "4444444444444444",
+        "reads",
+    )
+    .unwrap();
     let views =
         views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
     let index = search::Search::attach(

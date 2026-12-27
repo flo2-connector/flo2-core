@@ -8,7 +8,12 @@ use tools::answer::{Answer, Reply};
 use tools::served::{Files, Given, Session};
 
 fn mint(session: Session) -> Value {
-    let design = Design::in_memory(schema::the_schema(), "6666666666666666", "seats").unwrap();
+    let design = Design::in_memory(
+        graph::settings(schema::the_schema()),
+        "6666666666666666",
+        "seats",
+    )
+    .unwrap();
     let views =
         views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
     let index = search::Search::attach(

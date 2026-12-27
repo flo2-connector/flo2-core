@@ -16,7 +16,7 @@
 //! record the index names that the batch no longer holds is left out, as reflow2's `stale` hits never reached
 //! the check.
 
-use graph::{ById, GraphError, Properties, Record, Value, Writer};
+use graph::{ById, GraphError, Properties, Reason, Record, Value, Writer};
 use schema::names;
 
 use crate::common::drawn::{Drawn, sentence};
@@ -595,12 +595,12 @@ pub(crate) fn supersede(
     old_id: &str,
     via: &str,
 ) -> Result<Supersession, GraphError> {
-    let old = batch
-        .record(record_type, old_id)?
-        .ok_or_else(|| GraphError::DoesNotExist {
+    let old = batch.record(record_type, old_id)?.ok_or_else(|| {
+        batch.refusal(Reason::DoesNotExist {
             record_type: Some(record_type.to_string()),
             id: old_id.to_string(),
-        })?;
+        })
+    })?;
     let inherited = inherited_links(record_type);
     struct ToMove {
         link_type: String,

@@ -197,7 +197,14 @@ fn a_writes_time_does_not_grow_with_the_size_of_the_design(
 #[test]
 #[ignore = "a time: run alone, in release, on a quiet machine (see the file's head)"]
 fn a_writes_time_in_memory_is_printed_and_not_held() {
-    let new = || Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    let new = || {
+        Design::in_memory(
+            graph::settings(schema::the_schema()),
+            "0123456789abcdef",
+            "test",
+        )
+        .unwrap()
+    };
     a_writes_time_does_not_grow_with_the_size_of_the_design("Memory", [&new(), &new()], false);
 }
 

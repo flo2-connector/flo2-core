@@ -47,7 +47,7 @@ pub fn clock() -> Arc<dyn Fn() -> String + Send + Sync> {
 
 impl StandIns {
     pub fn new() -> Self {
-        let nothing = StandInReader::new().with_schema(schema::the_schema());
+        let nothing = StandInReader::new().with_settings(graph::settings(schema::the_schema()));
         let design = StandInDesign::new(DESIGN_ID, nothing);
         design.set_clock(clock());
         kinds::register_rules(&design).unwrap();

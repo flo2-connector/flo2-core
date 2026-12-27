@@ -12,7 +12,7 @@
 
 use crate::below::Below;
 use graph::Writer;
-use graph::{GraphError, Properties, Reader};
+use graph::{GraphError, Properties, Reader, Reason};
 use kinds::common::resolve::Unresolved;
 use schema::EndMatch;
 use serde_json::{Value, json};
@@ -165,7 +165,7 @@ pub(crate) fn create_edge<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
     match batch.put_link(edge_type, &from_type, from_id, &to_type, to_id, props) {
         Ok(_) => {}
         // The copy of a record's property is refused on its own, naming what to do instead.
-        Err(e @ GraphError::PairedLinkWrittenDirectly { .. }) => {
+        Err(e) if matches!(e.reason(), Some(Reason::PairedLink { .. })) => {
             return Answer::BadArguments(e.to_string());
         }
         Err(e) => return refused(e),

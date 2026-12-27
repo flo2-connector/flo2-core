@@ -262,10 +262,8 @@ schema::dates::days_between(from: &str, to: &str) -> Option<i64>
 schema::dates::parse_day(s: &str) -> Option<i64>
 schema::dates::today_utc() -> String
 schema::fnv1a(input: &str) -> u64
-schema::hints::declared_refs(declared: &BTreeMap<String, PropertyDef>, properties: &Properties) -> Vec<(String, String)>
 schema::hints::named_replacement(schema: &Schema, link_type: &str, _from_type: &str, to_type: &str) -> Option<String>
 schema::hints::realizes_target_hint(target_type: &str) -> Option<String>
-schema::hints::widen_whole_numbers(declared: &BTreeMap<String, PropertyDef>, properties: &mut Properties)
 schema::reflow2s_words() -> Result<BTreeMap<String, String>, LoadError>
 schema::the_schema() -> &'static Schema
 schema::try_the_schema() -> Result<&'static Schema, &'static LoadError>
