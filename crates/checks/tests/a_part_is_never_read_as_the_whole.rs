@@ -81,7 +81,7 @@ fn design(functions: &[Function]) -> StandInReader {
 
 fn kept(d: &StandInReader) -> StandInKept<'_> {
     StandInKept::over(d)
-        .with_withdrawn_by(kinds::common::definitions::view_definitions().withdrawn)
+        .with_withdrawn_by(kinds::common::definitions::withdrawn_definition())
         .with_network(kinds::common::definitions::network_definition())
 }
 

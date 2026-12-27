@@ -141,7 +141,7 @@ fn a_whole_design_owes_what_reflow2_said_it_did() {
     for captured in captured() {
         let name = captured["name"].as_str().unwrap();
         let design = design(&captured["export"]).0;
-        let withdrawn_by = kinds::common::definitions::view_definitions().withdrawn;
+        let withdrawn_by = kinds::common::definitions::withdrawn_definition();
         let kept = StandInKept::over(&design).with_withdrawn_by(withdrawn_by);
         let outside = TheDesign::of(&design, Some(&kept));
         let r = Reasoning::of(&design, Some(&kept), &outside).unwrap();

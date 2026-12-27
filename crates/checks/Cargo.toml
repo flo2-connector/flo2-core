@@ -10,7 +10,7 @@ description = "flo2-core: The reports that read a whole design, one check per un
 [dependencies]
 graph = { path = "../graph" }
 schema = { path = "../schema" }
-views = { path = "../views" }
+views.workspace = true
 kinds = { path = "../kinds" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -22,4 +22,4 @@ workspace = true
 # For the tests only: the stand-ins `graph` and `views` ship (each module's `stand-in` feature), so that the checks
 # run with no store and no open design (`tests/runs_on_stand_ins.rs`). No program is built with either.
 graph = { path = "../graph", features = ["stand-in"] }
-views = { path = "../views", features = ["stand-in"] }
+views = { workspace = true, features = ["stand-in"] }

@@ -9,7 +9,7 @@ description = "flo2-core: Full-text search over the prose of records, kept in st
 
 [dependencies]
 graph = { path = "../graph" }
-views = { path = "../views" }
+views.workspace = true
 # Choice T1: the index is Tantivy's, with reflow2 0.105.0's document shape and analyzer.
 tantivy = { workspace = true }
 # What each index commit carries (choice T2) is written as JSON in the commit's payload, as reflow2 wrote its
@@ -37,4 +37,4 @@ schema = { path = "../schema" }
 # reader stopped. `graph` and `views` are the modules `search` uses already; only the feature
 # is the tests' own, and no program is built with either.
 graph = { path = "../graph", features = ["stand-in"] }
-views = { path = "../views", features = ["stand-in"] }
+views = { workspace = true, features = ["stand-in"] }

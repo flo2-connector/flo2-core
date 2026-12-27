@@ -22,17 +22,17 @@ use views::stand_in::StandInKept;
 
 /// What withdraws a record, as `kinds` hands it to `views` when a design is put together.
 fn withdrawn_by() -> views::Withdrawn {
-    kinds::common::definitions::view_definitions().withdrawn
+    kinds::common::definitions::withdrawn_definition()
 }
 
 /// What `views` keeps over `design`, with every definition `kinds` hands it when a design is put together, as the
 /// loop reading reads the network and the chains too.
 fn kept_whole(design: &StandInReader) -> StandInKept<'_> {
-    let definitions = kinds::common::definitions::view_definitions();
+    use kinds::common::definitions::{chains_definition, network_definition};
     StandInKept::over(design)
-        .with_withdrawn_by(definitions.withdrawn)
-        .with_network(definitions.network)
-        .with_chains(definitions.chains)
+        .with_withdrawn_by(withdrawn_by())
+        .with_network(network_definition())
+        .with_chains(chains_definition())
 }
 
 fn function(design: StandInReader, id: &str, status: &str) -> StandInReader {

@@ -9,7 +9,7 @@ description = "flo2-core: Everything particular to one kind of record or link, o
 
 [dependencies]
 graph = { path = "../graph" }
-views = { path = "../views" }
+views = { workspace = true }
 search = { path = "../search" }
 schema = { path = "../schema" }
 serde = { version = "1", features = ["derive"] }
@@ -23,5 +23,5 @@ workspace = true
 # tested with nothing real below it. They are the modules `kinds` uses already; only the feature is the tests' own, and
 # no program is built with it.
 graph = { path = "../graph", features = ["stand-in"] }
-views = { path = "../views", features = ["stand-in"] }
+views = { workspace = true, features = ["stand-in"] }
 search = { path = "../search", features = ["stand-in"] }

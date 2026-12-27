@@ -25,7 +25,7 @@ const OPEN: &str = "epoch:open";
 
 /// What withdraws a record, as `kinds` hands it to `views` when a design is put together.
 fn withdrawn_by() -> views::Withdrawn {
-    kinds::common::definitions::view_definitions().withdrawn
+    kinds::common::definitions::withdrawn_definition()
 }
 
 /// The kept results of a design, with the withdrawn set worked out from `kinds`' definition.

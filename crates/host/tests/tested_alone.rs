@@ -734,6 +734,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::definitions::network_definition",
             "kinds::common::definitions::part_network_definition",
             "kinds::common::definitions::view_definitions",
+            "kinds::common::definitions::withdrawn_definition",
             "kinds::common::definitions::settle_definitions",
             // Rules of their arguments alone: words, a status, or records and links the caller has read. None is handed a
             // reader, so none can read a design.

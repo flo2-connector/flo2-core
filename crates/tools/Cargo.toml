@@ -13,7 +13,7 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 store.workspace = true
 schema = { path = "../schema" }
 graph = { path = "../graph" }
-views = { path = "../views" }
+views.workspace = true
 search = { path = "../search" }
 kinds = { path = "../kinds" }
 checks = { path = "../checks" }
@@ -37,4 +37,4 @@ workspace = true
 graph = { path = "../graph", features = ["stand-in"] }
 # The stand-ins `views` and `search` ship, with that one, so that the tools run with nothing real below (tests/alone).
 search = { path = "../search", features = ["stand-in"] }
-views = { path = "../views", features = ["stand-in"] }
+views = { workspace = true, features = ["stand-in"] }
