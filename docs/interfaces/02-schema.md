@@ -125,8 +125,8 @@ The hash an id is made with (reflow2's 64-bit FNV-1a) is defined beside it too a
 ## 5. Failures
 
 One, and only when the program starts: the built-in files do not read as a schema, or disagree with each other (a
-link type names a record type that does not exist). The program does not start. This is a fault in the build, not
-in any design.
+link type names a record type that does not exist, or a file holds a key that nothing reads, such as a misspelt one:
+added 2026-12-27). The program does not start. This is a fault in the build, not in any design.
 
 ## 6. Different from reflow2 0.105.0
 
@@ -181,6 +181,8 @@ For step 4.
   several at once come back together, in the same order every time.
 - A missing property that has a default is filled in and is not a refusal.
 - An undeclared property is accepted and named.
+- A key in a schema file that nothing reads is refused, wherever it stands, and the file and the key are named (added
+  2026-12-27).
 - For every record and link of a real exported design, the check's answer equals reflow2 0.105.0's.
 
 ## 9. The names in the code

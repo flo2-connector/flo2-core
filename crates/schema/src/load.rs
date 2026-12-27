@@ -75,8 +75,10 @@ pub(crate) fn newest(
     Ok(schema)
 }
 
-/// One file, as it reads.
+/// One file, as it reads. A key that nothing reads is a fault, here and in every definition below it, so a misspelt
+/// one is found when the program starts.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct FileSchema {
     name: String,
     version: u32,
@@ -141,7 +143,16 @@ fn parse(name: &str, text: &str) -> Result<FileSchema, LoadError> {
     };
     let raw: serde_yaml_ng::Value = serde_yaml_ng::from_str(text).map_err(fault)?;
     let inner = match raw.get("schema") {
-        Some(inner) => inner.clone(),
+        Some(inner) => {
+            let beside = raw.as_mapping().into_iter().flat_map(|m| m.keys());
+            if let Some(key) = beside.filter_map(|k| k.as_str()).find(|k| *k != "schema") {
+                return Err(LoadError::Files {
+                    file: file_name(name),
+                    what: format!("unknown field `{key}` beside `schema`"),
+                });
+            }
+            inner.clone()
+        }
         None => raw,
     };
     serde_yaml_ng::from_value(inner).map_err(fault)
@@ -502,6 +513,91 @@ schema:
             read_one(&[("one", &bad)]),
             Err(LoadError::Files { .. })
         ));
+    }
+
+    #[test]
+    fn a_key_that_nothing_reads_is_refused_wherever_it_stands_and_is_named() {
+        // Each line that is swapped, and the same line with a key more, whose name says where it stands.
+        let property = "name: { type: string, required: true, fulltext: true }";
+        let cases = [
+            ("schema:\n", "beside_schema: 1\nschema:\n", "beside_schema"),
+            ("  version: 3\n", "  version: 3\n  in_file: 1\n", "in_file"),
+            ("    Thing:\n", "    Thing:\n      in_type: 1\n", "in_type"),
+            ("    LINKS:\n", "    LINKS:\n      in_link: 1\n", "in_link"),
+            (
+                property,
+                "name: { type: string, in_property: true }",
+                "in_property",
+            ),
+            (
+                property,
+                "name: { type: string, twin_of: { edge: LINKS, names: source, in_twin: 1 } }",
+                "in_twin",
+            ),
+            (
+                "    Thing:\n",
+                "    Thing:\n      also_called: { law: [{ term: a, means: b, in_term: c }] }\n",
+                "in_term",
+            ),
+            (
+                "    Thing:\n",
+                "    Thing:\n      discrimination: { cues: [a], in_discrimination: b }\n",
+                "in_discrimination",
+            ),
+            (
+                "    Thing:\n",
+                "    Thing:\n      discrimination: { confused_with: [{ type: Thing, why: a, in_confused: b }] }\n",
+                "in_confused",
+            ),
+            (
+                "    Thing:\n",
+                "    Thing:\n      resolution: { strategy: exact, in_resolution: 1 }\n",
+                "in_resolution",
+            ),
+            (
+                "    LINKS:\n",
+                "    LINKS:\n      deliberately_open: { from: [Thing], in_open: 1 }\n",
+                "in_open",
+            ),
+            (
+                "    LINKS:\n",
+                "    LINKS:\n      reading: { form: leftover, basis: reviewed, in_reading: 1 }\n",
+                "in_reading",
+            ),
+            (
+                "    LINKS:\n",
+                "    LINKS:\n      reading: { form: leftover, basis: reviewed, splits: [{ property: a, values: {}, in_split: 1 }] }\n",
+                "in_split",
+            ),
+            (
+                "    LINKS:\n",
+                "    LINKS:\n      reading: { form: leftover, basis: reviewed, splits: [{ property: a, values: { b: { form: leftover, in_value: 1 } } }] }\n",
+                "in_value",
+            ),
+            (
+                "  version: 3\n",
+                "  version: 3\n  extraction_modes: { fast: { include: all, in_mode: 1 } }\n",
+                "in_mode",
+            ),
+        ];
+        assert!(read_one(&[("one", ONE)]).is_ok());
+        for (line, with_more, key) in cases {
+            assert_eq!(
+                ONE.matches(line).count(),
+                1,
+                "{key}: the line is there once"
+            );
+            match read_one(&[("one", &ONE.replace(line, with_more))]) {
+                Err(LoadError::Files { file, what }) => {
+                    assert_eq!(file, "one.yaml", "{key}");
+                    assert!(
+                        what.contains(&format!("unknown field `{key}`")),
+                        "{key}: {what}"
+                    );
+                }
+                other => panic!("{key}: expected a file fault, got {other:?}"),
+            }
+        }
     }
 
     #[test]

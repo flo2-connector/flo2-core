@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{Backend, Closed, Fixture, ids, on_both_backends, req, write_req};
+use common::{Backend, Closed, Fixture, batch, ids, on_both_backends, req, write_req};
 use search::Why;
 
 /// Interface 5, section 9: "A search asked on a view at commit N finds a record written in commit N", whether the
@@ -40,6 +40,39 @@ fn a_search_on_a_view_at_commit_n_finds_a_record_written_in_commit_n(backend: Ba
         1,
         "the new index was built once, and every other list taken in"
     );
+}
+
+/// The same of a record deleted: a search on the view at the commit that deletes it does not find it, and does not
+/// give it as `stale` either, which would say the index still holds it.
+fn a_search_on_a_view_at_commit_n_does_not_find_a_record_deleted_in_commit_n(backend: Backend) {
+    let fixture = Fixture::new(backend, "deleted-at-n");
+    let open = fixture.make();
+    for n in 0..4 {
+        write_req(
+            &open.design,
+            &format!("req:{n}"),
+            &format!("Requirement {n}"),
+            &format!("The valve word{n} closes."),
+        );
+    }
+    let find = |n: usize| {
+        open.search
+            .search(&*open.design.view(), &format!("word{n}"), None, 10, None)
+            .unwrap()
+    };
+    for n in 0..4 {
+        assert_eq!(ids(&find(n)), [format!("req:{n}")]);
+        // Every other list is left for the ask itself to take in.
+        open.search.hold(n % 2 == 0);
+        let mut b = batch(&open.design);
+        b.delete_record("Requirement", &format!("req:{n}"));
+        b.commit();
+        let found = find(n);
+        assert!(found.hits.is_empty(), "req:{n}: {:?}", ids(&found));
+        assert!(found.stale.is_empty(), "req:{n}: {:?}", found.stale);
+        open.search.hold(false);
+    }
+    assert_eq!(open.search.rebuilds(), 1, "nothing was built again");
 }
 
 /// Interface 5, section 9: "With the program killed between the store's commit and the index taking the list in,
@@ -282,6 +315,7 @@ fn an_empty_search_on_an_index_short_of_the_store_rebuilds_and_finds_the_record(
 
 on_both_backends!(
     a_search_on_a_view_at_commit_n_finds_a_record_written_in_commit_n,
+    a_search_on_a_view_at_commit_n_does_not_find_a_record_deleted_in_commit_n,
     stopped_between_the_commit_and_the_index_the_next_search_replays_the_list_and_scans_nothing,
     an_index_from_an_older_backup_is_rebuilt_and_says_so,
     a_store_that_does_not_know_the_indexs_commit_has_its_index_rebuilt_and_says_so,

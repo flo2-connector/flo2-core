@@ -359,11 +359,67 @@ fn a_batchs_own_records_score_as_they_would_once_committed(backend: Backend) {
     );
 }
 
+/// Interface 15, section 6: among equal scores, hits are in order of record id, then type, so a limit keeps the same
+/// ones on every index of a design. The same five records are written into two designs, one commit each, in opposite
+/// orders; both give the one order, whole and cut short.
+fn hits_of_equal_score_come_in_the_same_order_however_the_index_was_built(backend: Backend) {
+    // The words of all five are alike, and so is how many there are, so the scores are.
+    let expected = [
+        ("a", "Decision"),
+        ("a", "Requirement"),
+        ("b", "Requirement"),
+        ("c", "Decision"),
+        ("d", "Requirement"),
+    ];
+    for (name, backwards) in [("ties", false), ("ties-backwards", true)] {
+        let fixture = Fixture::new(backend, name);
+        let open = fixture.make();
+        let mut written = [3, 0, 4, 2, 1];
+        if backwards {
+            written.reverse();
+        }
+        for at in written {
+            let (id, record_type) = expected[at];
+            let mut b = batch(&open.design);
+            let words = match record_type {
+                "Decision" => common::props(&[
+                    ("name", "Sluice"),
+                    ("decision", "The sluice opens."),
+                    ("status", "proposed"),
+                ]),
+                _ => req("Sluice", "The sluice opens."),
+            };
+            b.put_record(record_type, id, words);
+            b.commit();
+            open.search.wait_confirmed().unwrap();
+        }
+        for limit in [10, 2] {
+            let found = open
+                .search
+                .search(&*open.design.view(), "sluice", None, limit, None)
+                .unwrap();
+            let score = found.hits[0].score;
+            assert!(
+                found.hits.iter().all(|h| h.score == score),
+                "{name}: the scores are equal: {:?}",
+                found.hits.iter().map(|h| h.score).collect::<Vec<_>>()
+            );
+            let order: Vec<(&str, &str)> = found
+                .hits
+                .iter()
+                .map(|h| (h.id.as_str(), h.record_type.as_str()))
+                .collect();
+            assert_eq!(order, expected[..limit.min(5)], "{name}, limit {limit}");
+        }
+    }
+}
+
 on_both_backends!(
     a_hit_reads_its_linked_records_from_views_with_no_link_read_of_its_own,
     a_write_does_not_wait_for_a_stopped_index_and_the_next_search_finds_it,
     a_search_answers_hits_by_score_each_with_its_record_and_says_how_many_it_searched,
     a_batchs_own_records_score_as_they_would_once_committed,
+    hits_of_equal_score_come_in_the_same_order_however_the_index_was_built,
 );
 
 /// Interface 15, section 8, and detailed design 5, section 8: "The sources of `search` name `graph` and `views`

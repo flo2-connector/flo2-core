@@ -180,7 +180,7 @@ thirds of the derived reading's time on a record's properties (measured: a littl
 
 | Failure | When | What happens |
 |---|---|---|
-| The files do not read, or disagree (a link type names a record type that does not exist) | start | the program does not start, and says which file and what |
+| The files do not read, disagree (a link type names a record type that does not exist), or hold a key that nothing reads | start | the program does not start, and says which file and what |
 | Two type codes collide | start | the program does not start, and names both types (S3) |
 | A listed version's files give another number, or the versions are out of order | start | the program does not start, and says which file and both numbers, or the list |
 
@@ -222,6 +222,8 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 **Tests of this design's own choices:**
 
 - the files read in every build (S1);
+- a key that nothing reads is refused at every level of a file (`load.rs`,
+  `a_key_that_nothing_reads_is_refused_wherever_it_stands_and_is_named`, added 2026-12-27);
 - the newest version listed is the schema and names every version listed, and a list that disagrees with its files or
   is out of order makes none (`load.rs`,
   `the_newest_version_listed_is_the_schema_and_it_names_every_version_listed`);
