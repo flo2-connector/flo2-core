@@ -379,3 +379,52 @@ fn where_no_hub_is_served_the_call_runs_on_the_one_design_and_says_so() {
         assert!(refused(answer).contains("aims a call at one design of a hub"));
     }
 }
+
+/// What the designs say of one another is read once for a call, before any design it is aimed at is held, and handed to each
+/// design it runs on; no other tool has it read.
+#[test]
+fn what_the_designs_say_of_one_another_is_read_once_and_handed_to_every_design() {
+    let log = Log::default();
+    let program = Stands::new(&log).program();
+    let run = |tool: &'static str, sent: Value, facts| {
+        data(call(&program, &hub(&log), (tool, sent), &hosted(), &facts).0)
+    };
+    let read = |log: &Log| {
+        let asked = taken(log);
+        let held = asked.iter().position(|what| what.starts_with("find "));
+        let places = asked.iter().position(|what| what.starts_with("places"));
+        let count = asked
+            .iter()
+            .filter(|what| what.starts_with("places"))
+            .count();
+        assert!(
+            places.is_none() || held.is_none() || places < held,
+            "{asked:?}"
+        );
+        count
+    };
+    let every = run("loop_status", json!({}), on_a_hub(&log).facts());
+    for design in ["H", "dam", "mill"] {
+        assert_eq!(every["by_design"][design]["hub"], "H", "{every}");
+        assert_eq!(every["by_design"][design]["here"], design, "{every}");
+    }
+    assert_eq!(read(&log), 1);
+    let one = run(
+        "loop_status",
+        json!({"member": "mill"}),
+        on_a_hub(&log).facts(),
+    );
+    assert_eq!((&one["here"], &one["hub"]), (&json!("mill"), &json!("H")));
+    assert_eq!(read(&log), 1);
+    run("look", json!({}), on_a_hub(&log).facts());
+    assert_eq!(read(&log), 0);
+    // Where no other design is reached, the tool is handed nothing.
+    let alone = Finds {
+        here: "H",
+        ..Finds::default()
+    };
+    assert_eq!(
+        run("loop_status", json!({}), alone.facts())["hub"],
+        Value::Null
+    );
+}

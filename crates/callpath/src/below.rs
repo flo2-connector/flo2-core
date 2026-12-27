@@ -12,6 +12,7 @@ use graph::{Beside, GraphError, StopSignal, WriterFacts};
 use hub::clock::Clock;
 use hub::far::{NamedElsewhere, Until};
 use hub::finder::{Exports, Finder, Held, NotFound};
+use hub::place::Places;
 use hub::walk::Carried;
 use serde_json::{Map, Value};
 use tools::answer::Answer;
@@ -127,6 +128,15 @@ pub trait Below: Debug + Send + Sync + 'static {
 
     /// Carry a walk on into the hub's other designs.
     fn carry_on(&self, walks: &mut Self::Walks<'_>, far: &mut Self::Far<'_>, carried: &mut Carried);
+
+    /// What the designs a call may read say of one another; `None` where it can reach no other than `here`, the one it
+    /// came to.
+    fn places(
+        &self,
+        finder: &dyn Finder<Self::Design>,
+        here: &str,
+        until: &Until,
+    ) -> Option<Places>;
 
     /// The refusal of a write whose links name records of a pinned design that its export does not hold.
     fn links_to_nothing(

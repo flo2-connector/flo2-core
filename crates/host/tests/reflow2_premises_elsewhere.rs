@@ -128,6 +128,17 @@ fn as_kept(tool: &str, answer: &Result<CallToolResult, ErrorData>) -> Value {
         json!(["<the data>"])
     };
     each_part(&mut result["structuredContent"], &mut |part| {
+        // The line `stands_to_others` adds to `next`, the last, there exactly when the field names a design with no place.
+        if tool == "loop_status" {
+            let unplaced = part["stands_to_others"]["not_placed"].is_array();
+            let next = part["next"].as_array_mut().unwrap();
+            let said = next.pop_if(|line| {
+                line.as_str()
+                    .unwrap()
+                    .starts_with("NO PLACE IN THE HUB YET")
+            });
+            assert_eq!(said.is_some(), unplaced);
+        }
         *part = without_added(tool, part.take());
         not_held(part);
     });
@@ -328,7 +339,8 @@ impl Hub {
 
 /// A design whose reasoning rests on nothing elsewhere reaches for no other design, whatever is asked of it; one whose
 /// reasoning does reaches once for each design it rests on, whatever is asked and however many records of it; and a tool
-/// that says nothing of the reasoning reaches for none.
+/// that says nothing of the reasoning reaches for none. `loop_status` reaches once more for the hub and each member the
+/// caller may read, before the call is aimed, for what they say of one another.
 #[test]
 fn a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call() {
     let hub = Hub::new();
@@ -355,6 +367,9 @@ fn a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call() {
             let (_, mut asked) = hub.ask(tool, a, &facts);
             asked.sort();
             let mut wanted = wanted;
+            if tool == "loop_status" {
+                wanted.extend([HUB].into_iter().chain(VIEW));
+            }
             wanted.sort_unstable();
             assert_eq!(asked, wanted, "{tool} on {member}");
         }

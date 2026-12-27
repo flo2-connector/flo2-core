@@ -373,7 +373,19 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                     "requirement_id": requirement,
                     "together_all_of_it": functions,
                 })),
-                Ok(None) => {}
+                // Or that a design of a hub belongs to nothing.
+                Ok(None) => {
+                    let mut named = item.affected_ids.iter();
+                    if let Some(design) =
+                        named.find(|d| checks::belongs_to_nothing_id(d) == item.gap_id)
+                    {
+                        answers.push(json!({
+                            "decision_id": id,
+                            "design": design,
+                            "belongs_to_nothing": true,
+                        }));
+                    }
+                }
                 Err(e) => return failed(e),
             },
             Err(e) => return failed(e),

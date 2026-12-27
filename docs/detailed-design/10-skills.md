@@ -48,7 +48,7 @@ One crate, `skills`, and the texts beside it in the repository:
 - **Where they are.** Every path in the table above is in `crates/skills`. The texts are files, read by a person as
   they are served, and embedded when the program is built.
 - **How a text is made, and held to the document.** Each text is reflow2 0.105.0's with the changes of
-  [the skill text changes](../skill-text-changes.md), sections 5 to 11, and nothing more. A test,
+  [the skill text changes](../skill-text-changes.md), sections 5 to 12, and nothing more. A test,
   `crates/skills/tests/the_documented_changes.rs`, makes every text from reflow2's by those changes and compares it
   with the file, so the document and the texts cannot drift apart. It reads the document as written: a heading
   names the text, "from reflow2's onboarding" names the skill it is made from, and in each change's block a line

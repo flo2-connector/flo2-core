@@ -44,6 +44,7 @@ fn without_reasoning() -> (Value, Value) {
 /// count of the steps, which is kept, and of a requirement what governs it, which gives its reason to exist; it no longer
 /// asks for the links that told whether to say its note, nor does a scan. A walk asks of what it sets out from the few links
 /// a loss could be carried over. A write asks once whether the design holds a contradiction.
+/// `loop_status` asks once for the designs this one pins, which has nothing to do with reasoning.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
@@ -56,7 +57,7 @@ const READS: &[(&str, usize, u64, u64)] = &[
     ("get_node", 984, 5_557, 6_897),
     ("get_node with its links", 984, 8_646, 9_954),
     ("graph_report", 1, 7_415, 7_416),
-    ("loop_status", 1, 29_004, 29_013),
+    ("loop_status", 1, 29_004, 29_014),
     ("propagate_from", 155, 18_338, 19_748),
     ("review_relations", 1, 5, 6),
     ("scan_nodes", 3, 1_047, 762),

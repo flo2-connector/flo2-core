@@ -874,6 +874,13 @@ impl Checks for AsItRuns {
         reports::arrival::unfinished_items(view, epoch_id)
     }
 
+    fn acknowledgement(
+        view: &dyn Reader,
+        id: &str,
+    ) -> Result<Option<checks::Acknowledgement>, ChecksError> {
+        checks::acknowledgement(view, id)
+    }
+
     fn recorded_answer(
         view: &dyn Reader,
         thread: &[ThreadSource],

@@ -36,6 +36,11 @@ Few needs are like that, and only the person knows which. **capture-intent** say
 so that `detect_gaps` puts it above everything else while it is missed, and how a no is kept, so that
 it is not asked again.
 
+**And where the design is one of a hub's, ask what it is a part of.** Look at which designs the hub holds
+(**hub** says how), and name the ones it could belong to: *"Is this a part of one of these, does one of
+them use it, or does it stand by itself?"* **hub** says where the answer is kept. Until it is,
+`loop_status` through the hub's address names this design as having no place.
+
 **Then ask what STANDARD those artifacts must be in** — the recognized form the domain exchanges
 and checks them in (IFC for a building model, STEP for a machined part, Gerber for a board, SysML
 for a systems model), who issues it, and what tool checks a file against it. Record the answer as

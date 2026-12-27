@@ -735,6 +735,22 @@ fn the_note(declared: &[Pin], watched: usize, findings: &[UpstreamFinding]) -> S
     }
 }
 
+/// What a pin that names a design leaves unsaid of how that design stands to this one: that it does not say, or that a
+/// change has no interface to follow. In id order of the pins, as `upstream_status` gives the same findings.
+pub fn unlinked(
+    pins: &[Pin],
+    interfaces_not_here: &BTreeMap<String, Vec<String>>,
+) -> Vec<UpstreamFinding> {
+    let said_of = |pin: &Pin| {
+        let design = stated(&pin.graph_id)?;
+        let missing = interfaces_not_here
+            .get(&pin.id)
+            .map_or(&[][..], Vec::as_slice);
+        of_the_relation(pin, design, missing)
+    };
+    pins.iter().filter_map(said_of).collect()
+}
+
 /// Whether a change here could be followed into the pinned design: `None` when the pin says how it stands to this
 /// one and names what a change crosses. `missing` are the interfaces it names that are not here.
 fn of_the_relation(pin: &Pin, graph_id: &str, missing: &[String]) -> Option<UpstreamFinding> {

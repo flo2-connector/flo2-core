@@ -62,7 +62,8 @@ release. A withdrawn acknowledgement no longer silences its finding, and a secon
 take back first. (The owner's word of 2026-12-23, after flo2-core was accepted.)
 
 **`loop_status` looks at the design alone.** It does not measure files on disk, nor say whether a saved copy is
-behind, and no copy is kept beside the store. `reconcile_artifacts` is told what was seen; reflow2, holding the
+behind, and no copy is kept beside the store. Since 2026-12-27, behind a trusted gateway, it also says what the other
+designs the caller may read say of this one. `reconcile_artifacts` is told what was seen; reflow2, holding the
 folder, looks itself.
 
 **On a person's own machine, sessions share a design through a program of their own account**, for as long as one is
@@ -75,7 +76,7 @@ designs it did not come to; reflow2 waits for the one it is on.
 
 **20 skills are served of reflow2's 36**, each in a text the owner agreed to: the last four, on arguments and proofs,
 on 2026-12-25. No text, description or reply names a skill that is
-not served. What was changed in each is set out in [the skill text changes](skill-text-changes.md), sections 5 to 11.
+not served. What was changed in each is set out in [the skill text changes](skill-text-changes.md), sections 5 to 12.
 The skill that starts a design asks two questions reflow2's does not: what worries the person, and whether missing a
 need would sink the project. The second is asked in reflow2 by a skill that is not served here.
 
@@ -137,10 +138,12 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | A write that changes the words of a requirement, an accepted decision or an interface names the files and checks behind it that have not answered since, in `left_unanswered`. | The owner's increment "a change leaves something owed". | "A write's reply says" |
 | `detect_gaps` and `loop_status` count what stands unanswered over the whole design, and `export_graph` says when a file leaves that out. While anything does, `loop_status`'s `clean` is false. | The same. | "`detect_gaps`, `loop_status` and `export_graph`" |
 | `acknowledge_gaps` given one of those ids records the answer in words and says so, in `recorded_answers`. | The same. | "`acknowledge_gaps` records each acknowledgement" |
-| `loop_status` says when the files or the test results have not been fed back for more than ten changes, in `carriers_overdue`, and its `clean` is then false. | The same. | "`loop_status` says nothing of" |
+| `loop_status` says when the files or the test results have not been fed back for more than ten changes, in `carriers_overdue`, and its `clean` is then false. | The same. | "`loop_status` says nothing of when" |
 | Two times more are kept beside each record: when its words last changed and when it last answered. | They are what the four lines above are read from. | "A record keeps two" |
 | `export_graph` takes `words_and_answer_stamps`, which carries those two times in the file. | Off unless asked, since reflow2 does not know the two names. | "`export_graph` with `stamps` writes" |
 | A write of a property under one of those two names is refused. | A caller could otherwise mark its own work as answered. | "A write that sets" |
+| `loop_status` says which other designs name this one as a part of them or as one they use, and which designs of a hub nobody has given a place, in `stands_to_others`; its `clean` is false while one has none. A person answers once: where it belongs, or that it belongs to nothing. | The owner's accepted requirement, that a design in a hub says what it is a part of (2026-12-27). | "`loop_status` says nothing of which" |
+| `loop_status` does not ask how a pinned design stands to this one when another design already says it is a part of it. | The question is answered there. | "`loop_status`' `members_unlinked` names every" |
 | Where a reply shows who wrote something and no agent was named, it says "unknown agent", in `who_acted`. | A blank is not to be read as a person. | "A reply that shows" |
 | The text a session opens with says never to write what a licensed professional must sign, and to record what it must meet and who signs it. | The owner's requirement, agreed by the owner on 2026-12-23. | "The opening text says" |
 | `add_verification` and `set_verification_status` take `does_not_show`, what the check did not show, and a requirement that reads delivered on it says so. A later run that says nothing of it leaves it standing, and the reply says so. | The owner's word of 2026-12-23. | "What a check did" |

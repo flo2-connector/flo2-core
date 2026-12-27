@@ -291,10 +291,13 @@ impl<'a> Session<'a> {
         let budget_chars = args.remove("budget_chars").and_then(|v| v.as_u64());
         let identity = self.open.design().identity();
         let given = self.given(&identity, args, budget_chars);
-        let Handler::Reads(handler) = served_tool(tool).unwrap().handler else {
-            panic!("`{tool}` reads");
+        let view = self.open.design().view();
+        let answer = match served_tool(tool).unwrap().handler {
+            Handler::Reads(handler) => handler(&given, &view),
+            Handler::ReadsPlaced(handler) => handler(&given, &view, None),
+            _ => panic!("`{tool}` reads"),
         };
-        match handler(&given, &self.open.design().view()) {
+        match answer {
             Answer::Reply(reply) => reply,
             other => panic!("`{tool}` was not answered with a reply: {other:?}"),
         }

@@ -10,7 +10,8 @@ use graph::{GraphError, Properties, ReadKind, Record, StopSignal};
 use hub::finder::{CALL_TIME, NotFound, Unread};
 use hub::pins::{
     Declaration, ExternalDependency, KeptOfOthers, MOST_READ, Pinned, Pins, UpstreamReport,
-    external_dependency, links_to_nothing, not_searched, not_searched_note, upstream_status,
+    external_dependency, links_to_nothing, not_searched, not_searched_note, unlinked,
+    upstream_status,
 };
 use kinds::Refused;
 use kinds::common::design_reference::Reference;
@@ -363,6 +364,8 @@ fn a_pin_that_a_change_could_not_follow_is_said() {
         interfaces_not_here: BTreeMap::from([("dep:missing".into(), vec!["ifc:none".into()])]),
         ..KeptOfOthers::default()
     };
+    // `loop_status` asks for these alone, with no design looked at.
+    let alone = unlinked(&kept.pins, &kept.interfaces_not_here);
     let report = status(kept, &Finds::default());
     let relations: Vec<_> = found(&report)
         .into_iter()
@@ -376,6 +379,11 @@ fn a_pin_that_a_change_could_not_follow_is_said() {
             ("dep:missing", "no_interface_to_follow"),
         ]
     );
+    let alone: Vec<_> = alone
+        .iter()
+        .map(|f| (f.dependency.as_str(), f.kind))
+        .collect();
+    assert_eq!(alone, relations);
     assert!(
         report
             .findings

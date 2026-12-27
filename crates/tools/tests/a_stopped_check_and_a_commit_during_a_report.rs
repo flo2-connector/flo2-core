@@ -240,10 +240,12 @@ fn asked(open: &Assembled, view: &View, tool: &str) -> Value {
         transport: tools::arguments::Transport::Session,
         session: Session::default(),
     };
-    let Handler::Reads(handler) = served_tool(tool).unwrap().handler else {
-        panic!("`{tool}` is not a served tool that reads");
+    let answer = match served_tool(tool).unwrap().handler {
+        Handler::Reads(handler) => handler(&given, view),
+        Handler::ReadsPlaced(handler) => handler(&given, view, None),
+        _ => panic!("`{tool}` is not a served tool that reads"),
     };
-    let mut reply = match handler(&given, view) {
+    let mut reply = match answer {
         Answer::Reply(Reply::Data(map)) => Value::Object(map),
         other => panic!("`{tool}` answered {other:?}"),
     };

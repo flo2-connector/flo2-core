@@ -552,6 +552,13 @@ impl<B: Below> hub::finder::Finder<B::Design> for Finder<B> {
         id == self.here
     }
 
+    /// The list as the gateway sent it, each once.
+    fn readable(&self) -> Option<Vec<String>> {
+        let mut seen = HashSet::new();
+        let ids = self.readable.as_ref()?.iter();
+        Some(ids.filter(|id| seen.insert(*id)).cloned().collect())
+    }
+
     /// By the list alone, before anything is opened; and nothing with no gateway to say it (reflow2's
     /// `reaches_other_designs`, then `not_readable`).
     fn may_read(&self, id: &str) -> Option<bool> {

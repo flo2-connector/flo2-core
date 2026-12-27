@@ -310,6 +310,7 @@ impl<B: Below> Program<B> {
             }
             (_, Err(refused)) => return *refused,
         };
+        let call = self.with_the_places(design, tool, call, facts);
         match to {
             To::Here => {
                 let call = self.here(design, call, facts, trace)?;
@@ -370,6 +371,28 @@ impl<B: Below> Program<B> {
                 self.on_every_design(design, tool, &call, facts, trace, &members, time)
             }
         }
+    }
+
+    /// The call, with what the other designs it may read say of one another, for a tool that says what the loop is owed:
+    /// `loop_status`, and `open_questions` of an empty list. Read once for a call, before any design it is aimed at is held, and under a clock of its own.
+    fn with_the_places(
+        &self,
+        design: &B::Design,
+        tool: &Tool<B::Design>,
+        mut call: Checked,
+        facts: &CallFacts<B::Design>,
+    ) -> Checked {
+        if matches!(tool.handler, Handler::ReadsPlaced(_)) {
+            let ends = std::time::Instant::now() + hub::place::PLACES_TIME;
+            let until = Until {
+                by: Some(ends),
+                stop: facts.stop.with_time(ends).signal(),
+            };
+            let here = design.identity().id;
+            let places = self.below.places(&*facts.finder, &here, &until);
+            call.places = places.map(Arc::new);
+        }
+        call
     }
 
     /// A read on the hub, then on each member the caller may read, one after another under one clock, counted from

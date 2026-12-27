@@ -47,6 +47,12 @@ pub trait Finder<D>: Debug + Send + Sync {
         None
     }
 
+    /// Every design the caller may read, as the host said on this call, in its order. `None` where no other design is
+    /// reached by its id, and where the host sent no list.
+    fn readable(&self) -> Option<Vec<String>> {
+        None
+    }
+
     /// The designs the one the call came to pins, which a call may be aimed at and a search may be over (interface 8,
     /// section 3, "A design that pins others"): on a person's own machine, where [`Finder::find`] gives each from its
     /// export. `None` where no pin is a way to another design, which is every hosted call; or why they could not be

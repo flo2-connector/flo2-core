@@ -349,6 +349,7 @@ const ALONE: &[Alone] = &[
             "tests/alone/main.rs",
             "tests/alone/handed_over.rs",
             "tests/alone/pins.rs",
+            "tests/alone/places.rs",
             "tests/alone/replies.rs",
             "tests/alone/rests_on.rs",
             "tests/alone/stand_ins.rs",
@@ -359,7 +360,13 @@ const ALONE: &[Alone] = &[
             "src/finder.rs",
             "src/together.rs",
         ],
-        not_asked: &[],
+        // What `places` asks of an open design, which `tools` answers: the tests of `places` run on a stand-in's answers,
+        // and `crates/host/tests/over_http.rs` holds the real ones.
+        not_asked: &[
+            "hub::place::SaysOfOthers::accepted",
+            "hub::place::SaysOfOthers::called",
+            "hub::place::SaysOfOthers::pins_of",
+        ],
     },
     // On `graph`'s stand-in design, tools of its own tests over it, a finder of theirs, and a stand-in for the trait that
     // holds what the steps ask of the modules below. `src/as_it_runs.rs` answers that trait with the real ones.
@@ -849,6 +856,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             // design; the findings cut to a reply's size, or to the part of a design a call names; a report as a document or a
             // digest; the ids of the checks it names; the sentences about the reader; and what one record says. The one about
             // parking is a text put together once from constants.
+            // The id a person's answer about a member of a hub is given under is a hash of the member's id.
+            "checks::belongs_to_nothing_id",
             "checks::cut_to_size",
             "checks::far::beside_another_design",
             "checks::reports::gaps::in_scope",
@@ -890,11 +899,13 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::finder::Exports",
             "hub::finder::Finder",
             "hub::finder::Held",
-            // And the two an open design answers for the others of its hub, which `tools` answers for the ones it puts together.
+            // And the three an open design answers for the others of its hub, which `tools` answers for the ones it puts
+            // together.
             "hub::far::AnswersForOthers",
+            "hub::place::SaysOfOthers",
             "hub::walk::Walkable",
-            // Values: what was named and found, a clock begun at an instant it is given, and the answers of several designs
-            // as they come in.
+            // Values: what was named and found, a clock begun at an instant it is given, the answers of several designs as
+            // they come in, and what the designs were read to say of one another.
             "hub::aim::Aim",
             "hub::aim::AimAtPins",
             "hub::aim::Asked",
@@ -918,13 +929,15 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::pins::Pins",
             "hub::pins::ReadAt",
             "hub::pins::UpstreamReport",
+            "hub::place::Places",
+            "hub::place::Says",
             "hub::together::Answers",
             "hub::together::Part",
             "hub::walk::Across",
             "hub::walk::Carried",
             "hub::walk::Reached",
-            // Rules of their arguments alone: where a call is aimed, and the words of a note or a refusal. None is handed a
-            // reader or a finder.
+            // Rules of their arguments alone: where a call is aimed, the words of a note or a refusal, and which pins, handed
+            // in as they were read, lack a link. None is handed a reader or a finder.
             "hub::aim::aim",
             "hub::aim::aim_at_pins",
             "hub::aim::alone",
@@ -935,6 +948,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::aim::take_marks_off",
             "hub::pins::not_searched",
             "hub::pins::not_searched_note",
+            "hub::pins::unlinked",
             "hub::together::held_to",
             "hub::together::ran_on",
             "hub::together::read_from_its_export",

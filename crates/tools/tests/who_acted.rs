@@ -137,6 +137,7 @@ impl Fixture {
                 answer
             }
             Handler::Reads(handler) => handler(&given, &self.design.view()),
+            Handler::ReadsPlaced(handler) => handler(&given, &self.design.view(), None),
             _ => unreachable!("no call here imports, or is a tool of `hub`"),
         };
         match answer {

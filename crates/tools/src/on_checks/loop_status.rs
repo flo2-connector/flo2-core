@@ -28,6 +28,13 @@
 //! checks behind delivered ones that say what they did not show (`crate::delivery_standing`). It is absent when there is
 //! nothing to say, and says nothing of `clean`.
 //!
+//! `members_unlinked` is reflow2's, with its line in `next`: a design this one pins whose relation nobody stated, or that it
+//! uses across no interface a change could follow. It reads this design's own pins. One is left out that reflow2 names:
+//! where another design the call may read already says the pinned one is a part of it, that question is answered there.
+//!
+//! A fifth is flo2-core's own, `stands_to_others`: which designs name this one, and which of a hub's designs none names
+//! (`crate::stands_to_others`). `clean` is false while one of a hub's designs has no place, or was not read.
+//!
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
@@ -36,6 +43,7 @@ use schema::names;
 use std::time::Duration;
 use views::Results;
 
+use hub::place::Places;
 use serde_json::{Value, json};
 
 use checks::Until;
@@ -48,6 +56,7 @@ use crate::answer::budget::{
     DEFAULT_REPLY_BUDGET_CHARS, bound_reply_list_first, bound_reply_sampling,
 };
 use crate::served::{GivenOf, Session};
+use crate::stands_to_others;
 use crate::unanswered::{self, Report};
 
 /// How long `loop_status` may take when the call names no time (reflow2's `DEFAULT_MS`).
@@ -196,7 +205,13 @@ fn session_block(session: &Session) -> (Value, Option<String>) {
 }
 
 /// `loop_status`: what the coherence loop owes.
-pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
+///
+/// `places` is what the other designs this call may read say of one another, where it can reach any.
+pub(crate) fn loop_status<B: Below>(
+    given: &GivenOf<'_, B>,
+    view: &B::View,
+    places: Option<&Places>,
+) -> Answer {
     let contributor = given.args.get("contributor_id").and_then(Value::as_str);
     let time = CallTime::of(
         given,
@@ -237,6 +252,22 @@ pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
         if let Some(line) = session_line {
             next.insert(0, json!(line));
         }
+    }
+    let here = given.design.id.as_str();
+    let unlinked = match unlinked::<B>(view, here, places) {
+        Ok(unlinked) => unlinked,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    if let Some(next) = obj.get_mut("next").and_then(Value::as_array_mut) {
+        next.extend(unlinked.iter().map(|line| json!(line)));
+        next.extend(
+            places
+                .and_then(|p| stands_to_others::line(p, here))
+                .map(Value::String),
+        );
+    }
+    if !unlinked.is_empty() {
+        obj.insert(MEMBERS_UNLINKED.into(), json!(unlinked));
     }
     obj.insert("served_by".into(), served);
     obj.insert("session".into(), session);
@@ -324,7 +355,37 @@ pub(crate) fn loop_status<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
         Ok(field) => unanswered::put_on(&mut reply, crate::delivery_standing::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // How the design stands to the others (interface 10, section 11): flo2-core's own field, worked out before the
+    // handler ran. A design of a hub that no other names waits for a person's answer, so `clean` is then false; and
+    // where one was not read, whether any waits is not known, which is not clean either.
+    if let Some(places) = places {
+        if !places.not_placed(here).is_empty() || places.is_partial(here) {
+            reply["clean"] = json!(false);
+        }
+        let field = stands_to_others::field(places, here);
+        unanswered::put_on(&mut reply, stands_to_others::FIELD, field);
+    }
     Answer::data(reply)
+}
+
+/// reflow2's field for the designs this one pins that nothing says how they stand to it.
+const MEMBERS_UNLINKED: &str = "members_unlinked";
+
+/// What the design's own pins leave unsaid, in reflow2's words; without a pin whose design another already says is a part
+/// of it.
+fn unlinked<B: Below>(
+    view: &B::View,
+    here: &str,
+    places: Option<&Places>,
+) -> Result<Vec<String>, graph::GraphError> {
+    let (mut pins, not_here) = crate::on_hub::pins_and_what_they_miss::<B>(view)?;
+    let answered = |design: &str| places.is_some_and(|p| p.is_a_part_elsewhere(design, here));
+    pins.retain(|pin| {
+        let design = pin.graph_id.as_deref().unwrap_or_default().trim();
+        !pin.relation.is_empty() || !answered(design)
+    });
+    let found = hub::pins::unlinked(&pins, &not_here);
+    Ok(found.into_iter().map(|f| f.detail).collect())
 }
 
 /// The one line saying what the loop is owed, for an empty read (reflow2's `read_debt_summary`).
@@ -368,11 +429,12 @@ pub(crate) fn read_debt_summary(s: &LoopStatus, ours: Vec<&str>) -> String {
     )
 }
 
-/// What keeps the design from reading clean beside reflow2's own reading, in words for the one line: the two fields
-/// that make `loop_status`' `clean` false.
+/// What keeps the design from reading clean beside reflow2's own reading, in words for the one line: the fields that make
+/// `loop_status`' `clean` false.
 fn owed_beside_reflow2s<B: Below>(
     given: &GivenOf<'_, B>,
     view: &B::View,
+    places: Option<&Places>,
     until: Until,
 ) -> Result<Vec<&'static str>, String> {
     let kept = given.views.kept_of(view);
@@ -387,11 +449,24 @@ fn owed_beside_reflow2s<B: Below>(
     {
         owed.push("an overdue comparison with the build");
     }
+    if let Some(places) = places {
+        let here = given.design.id.as_str();
+        if !places.not_placed(here).is_empty() {
+            owed.push("a design of this hub with no place yet");
+        } else if places.is_partial(here) {
+            owed.push("a design of this hub that was not read");
+        }
+    }
     Ok(owed)
 }
 
-/// `open_questions`: the questions put and not settled, all of them or one addressee's batch.
-pub(crate) fn open_questions<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
+/// `open_questions`: the questions put and not settled, all of them or one addressee's batch. `places` as for
+/// [`loop_status`], since an empty list says whether anything else is owed.
+pub(crate) fn open_questions<B: Below>(
+    given: &GivenOf<'_, B>,
+    view: &B::View,
+    places: Option<&Places>,
+) -> Answer {
     let asked_of = given
         .args
         .get("asked_of")
@@ -439,7 +514,7 @@ pub(crate) fn open_questions<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -
             Ok(status) => status,
             Err(e) => return refused(e),
         };
-        let ours = match owed_beside_reflow2s(given, view, time.until()) {
+        let ours = match owed_beside_reflow2s(given, view, places, time.until()) {
             Ok(ours) => ours,
             Err(e) => return Answer::Failure(e),
         };

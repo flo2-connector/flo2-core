@@ -1,5 +1,5 @@
 //! What an open design is asked for another that rests on it, and which references it rests on itself: `checks`' readings,
-//! asked with the results kept for the design (interface 8, section 3).
+//! asked with the results kept for the design (interface 8, section 3). And what it says of the designs it pins.
 
 use std::sync::Arc;
 
@@ -7,6 +7,8 @@ use checks::ChecksError;
 use checks::far::{FarReading, Reference};
 use graph::{Beside, GraphError, Reader, StopSignal};
 use hub::far::AnswersForOthers;
+use hub::place::SaysOfOthers;
+use kinds::common::pin::Pin;
 use views::Results as _;
 
 use crate::assemble::Assembled;
@@ -45,5 +47,19 @@ impl<B: Below> AnswersForOthers for Assembled<B> {
         records: &[String],
     ) -> Result<Vec<FarReading>, ChecksError> {
         B::read_for_another(view, &*self.views().kept_of(view), &self.id(), records)
+    }
+}
+
+impl<B: Below> SaysOfOthers for Assembled<B> {
+    fn called(&self) -> String {
+        B::identity(self.design()).name
+    }
+
+    fn pins_of(&self, view: &Self::View) -> Result<Vec<Pin>, GraphError> {
+        B::pins(view)
+    }
+
+    fn accepted(&self, view: &Self::View, id: &str) -> Result<bool, ChecksError> {
+        Ok(B::acknowledgement(view, id)?.is_some())
     }
 }

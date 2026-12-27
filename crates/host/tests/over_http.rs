@@ -2032,6 +2032,122 @@ fn a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// The done test of "a design in a hub says what it is a part of" (interface 10, section 11, `stands_to_others`): a hub of
+/// three designs, one with no relation anywhere, is named by `loop_status`, and the line goes once the relation is recorded,
+/// in the hub or in another member, or once a person says that it belongs to nothing.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_design_of_a_hub_with_no_place_is_named_until_its_place_is_recorded() {
+    let (dir, root, run_dir) = root_and_run("places");
+    let [hub, a, b, c] =
+        ["hub", "first", "second", "third"].map(|name| make(&root, name, &run_dir));
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--registry-max-open", "2"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let port = hosted.port();
+    let (session, _) = Session::open(port, &format!("/g/{hub}/"));
+    two_people(&session);
+    let meta = json!({
+        "reflow2/writes_for": "who:ann",
+        "reflow2/readable_graph_ids": [hub, a, b, c],
+        "reflow2/view_graph_ids": [a, b, c],
+    });
+    let mut n = 10;
+    let mut ask = |tool: &str, args: Value| {
+        n += 1;
+        data(&session.call_with(n, tool, args, meta.clone()))
+    };
+    let pin = |of: &str, by: &str, relation: &[&str]| {
+        json!({"id": format!("dep:{of}"), "name": of, "source": "flo2.io", "version": "1", "graph_id": of,
+               "relation": relation, "member": by})
+    };
+    let not_placed = |reply: &Value| -> Vec<String> {
+        let rows = reply["stands_to_others"]["not_placed"].as_array();
+        let ids = rows
+            .into_iter()
+            .flatten()
+            .map(|row| row["design"].as_str().unwrap().to_string());
+        ids.collect()
+    };
+    // The caller is known in the first design too, where its pin of the third is written.
+    let ann = json!({"node_type": "Contributor", "id": "who:ann", "props": {"name": "Ann"}});
+    let listed = json!({"reflow2/readable_graph_ids": [hub, a], "reflow2/view_graph_ids": [a]});
+    let made = json!({"nodes": [ann], "member": a});
+    data(&session.call_with(9, "create_nodes", made, listed));
+    ask("external_dependency", pin(&a, &hub, &["part_of"]));
+    ask("external_dependency", pin(&b, &hub, &["part_of"]));
+    let said = ask("loop_status", json!({"member": hub}));
+    assert_eq!(not_placed(&said), [c.as_str()], "{said}");
+    assert_eq!(said["clean"], false);
+    let line = said["next"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .as_str()
+        .unwrap();
+    assert!(
+        line.contains("NO PLACE IN THE HUB YET") && line.contains(&c),
+        "{line}"
+    );
+    // Asked of a member, each is told of itself: who names it, or that none does.
+    let of_a = ask("loop_status", json!({"member": a}));
+    assert_eq!(
+        of_a["stands_to_others"]["named_by"][0]["design"], hub,
+        "{of_a}"
+    );
+    assert!(not_placed(&of_a).is_empty());
+    assert_eq!(
+        not_placed(&ask("loop_status", json!({"member": c}))),
+        [c.as_str()]
+    );
+
+    // Its place is recorded, in another member: the line goes.
+    ask("external_dependency", pin(&c, &a, &["part_of"]));
+    let said = ask("loop_status", json!({"member": hub}));
+    assert!(said.get("stands_to_others").is_none(), "{said}");
+    assert!(!said["next"].to_string().contains("NO PLACE IN THE HUB YET"));
+    // The hub pins it with no relation stated: the first design has said it, so it is not asked again.
+    let mut unsaid = pin(&c, &hub, &[]);
+    unsaid.as_object_mut().unwrap().remove("relation");
+    ask("external_dependency", unsaid);
+    let said = ask("loop_status", json!({"member": hub}));
+    assert!(said.get("members_unlinked").is_none(), "{said}");
+    // The pin that says it is taken away, so it is asked of both again; and a person says it belongs to nothing.
+    ask(
+        "delete_node",
+        json!({"node_type": "Resource", "id": format!("dep:{c}"), "member": a}),
+    );
+    let said = ask("loop_status", json!({"member": hub}));
+    assert_eq!(not_placed(&said), [c.as_str()], "{said}");
+    assert_eq!(said["members_unlinked"].as_array().unwrap().len(), 1);
+    let gap = said["stands_to_others"]["not_placed"][0]["answer_under"].clone();
+    let answer =
+        json!({"gap_id": gap, "affected_ids": [c], "reason": "It stands by itself, they said."});
+    let kept = ask("acknowledge_gaps", json!({"gaps": [answer], "member": hub}));
+    assert_eq!(
+        kept["recorded_answers"][0]["belongs_to_nothing"], true,
+        "{kept}"
+    );
+    let said = ask("loop_status", json!({"member": hub}));
+    assert!(said.get("stands_to_others").is_none(), "{said}");
+
+    // At the member's own address the designs the caller may read say who names it, and nothing is owed.
+    let (alone, _) = Session::open(port, &format!("/g/{a}/"));
+    let own = json!({"reflow2/readable_graph_ids": [hub, a]});
+    let of_a = data(&alone.call_with(2, "loop_status", json!({}), own));
+    assert_eq!(
+        of_a["stands_to_others"]["named_by"][0]["design"], hub,
+        "{of_a}"
+    );
+    let unlisted = data(&alone.call_with(3, "loop_status", json!({}), json!({})));
+    assert!(unlisted.get("stands_to_others").is_none(), "{unlisted}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Interface 12, section 4, with no gateway named: a call can read and propose, and its own word credits the write;
 /// signing or settling is refused in reflow2's words, with nothing written. The opening says so.
 #[cfg(feature = "rocksdb")]

@@ -114,6 +114,15 @@ pub fn acknowledgement_id(id: &str) -> String {
     format!("{ACKNOWLEDGES}{}", id.strip_prefix("gap:").unwrap_or(id))
 }
 
+/// The id a person's answer is given under that the design `design`, a member of a hub, belongs to nothing: `gap:` and 16
+/// hex digits, as a finding's id is. No finding has this name, so no finding's id is one of these.
+pub fn belongs_to_nothing_id(design: &str) -> String {
+    format!(
+        "gap:{:016x}",
+        fnv1a(&format!("belongs_to_nothing|{design}"))
+    )
+}
+
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
 pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)
@@ -207,6 +216,18 @@ mod tests {
         assert_eq!(
             a,
             format!("gap:{:016x}", fnv1a("unsatisfied_requirement|req:a,req:b"))
+        );
+    }
+
+    /// The id a person's answer about a member is kept under in the hub: were it to change, the answer would be lost.
+    #[test]
+    fn the_id_that_a_member_belongs_to_nothing_is_its_own_and_stays_the_same() {
+        let id = belongs_to_nothing_id("a");
+        assert_eq!(id, format!("gap:{:016x}", fnv1a("belongs_to_nothing|a")));
+        assert_ne!(id, belongs_to_nothing_id("b"));
+        assert_eq!(
+            acknowledgement_id(&id),
+            id.replacen("gap:", "decision:ack:", 1)
         );
     }
 

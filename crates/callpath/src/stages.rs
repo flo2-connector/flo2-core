@@ -391,6 +391,7 @@ impl<B: Below> Program<B> {
             refused_before: counts.refused(),
             stands_alone: stands_alone(connection),
             carried: None,
+            places: None,
             beside: None,
         })
     }
@@ -472,6 +473,7 @@ impl<B: Below> Program<B> {
             refused_before: _,
             stands_alone,
             carried,
+            places,
             beside,
         } = ready;
         let on = On {
@@ -514,8 +516,11 @@ impl<B: Below> Program<B> {
             session,
         };
         let check_only = general.check_only;
-        let carried = carried.as_deref();
-        let ran = self.run_the_handler(on, tool, &given, carried, check_only, trace);
+        let of_others = OfOthers {
+            carried: carried.as_deref(),
+            places: places.as_deref(),
+        };
+        let ran = self.run_the_handler(on, tool, &given, of_others, check_only, trace);
         let (answer, wrote) = match ran {
             Ok(answered) => answered,
             Err(answer) => return (answer, Vec::new()),
@@ -758,7 +763,7 @@ impl<B: Below> Program<B> {
         on: On<'_, B::Design>,
         tool: &Tool<B::Design>,
         given: &Given<'_, B::Design>,
-        carried: Option<&hub::walk::Carried>,
+        of_others: OfOthers<'_>,
         check_only: bool,
         trace: &mut Trace,
     ) -> Result<(Answer, Wrote), Answered> {
@@ -769,9 +774,13 @@ impl<B: Below> Program<B> {
                 self.a_write(on, name, check_only, trace, |batch| handler(given, batch))
             }
             // A change's walk is handed what it was carried into, found before it ran (build 8, step 4).
-            Handler::ReadsCarried(handler) => {
-                Ok(a_read(on, trace, |view| handler(given, view, carried)))
-            }
+            Handler::ReadsCarried(handler) => Ok(a_read(on, trace, |view| {
+                handler(given, view, of_others.carried)
+            })),
+            // The loop's reading is handed what the other designs say of one another, read before it ran.
+            Handler::ReadsPlaced(handler) => Ok(a_read(on, trace, |view| {
+                handler(given, view, of_others.places)
+            })),
             // The tools of `hub` are handed the call's finder beside the view or the batch, and no other tool is
             // (interface 7, section 3; build 8, step 1).
             Handler::ReadsAcross(handler) => Ok(a_read(on, trace, |view| {
@@ -1051,9 +1060,19 @@ pub(crate) struct Checked {
     /// On a call through a hub, for the one tool whose walk goes on into its other designs: the walk of this design and
     /// what it was carried into (`aim.rs`).
     pub(crate) carried: Option<std::sync::Arc<hub::walk::Carried>>,
+    /// For the one tool that says how a design stands to the others: what those the call may read say of one another
+    /// (`aim.rs`).
+    pub(crate) places: Option<std::sync::Arc<hub::place::Places>>,
     /// What the design's reasoning rests on in other designs, read before the call runs (`aim.rs`): put beside each view
     /// and batch the call reads through, and gone with the call.
     pub(crate) beside: Option<graph::Beside>,
+}
+
+/// What was read of other designs before the call ran, for the handler that is handed it.
+#[derive(Debug, Clone, Copy)]
+struct OfOthers<'a> {
+    carried: Option<&'a hub::walk::Carried>,
+    places: Option<&'a hub::place::Places>,
 }
 
 impl Checked {
