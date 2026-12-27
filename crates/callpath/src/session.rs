@@ -6,8 +6,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use hub::finder::{Alone, Exports, Finder, Held, Members, NotFound};
-
-use crate::OpenDesign;
+use tools::served::Opened;
 
 /// How the program is running (interface 9, section 2).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,8 +92,8 @@ pub struct Named {
 
 /// The facts said with every call (interface 9, section 2). The open design is held by `host` and
 /// passed beside these facts, not looked into by `host`.
-#[derive(Debug, Clone)]
-pub struct CallFacts {
+#[derive(Debug)]
+pub struct CallFacts<D = crate::OpenDesign> {
     /// Who the call writes for.
     pub writes_for: Named,
     /// The agent making the call for that person, if one was named.
@@ -115,11 +114,26 @@ pub struct CallFacts {
     /// call, already narrowed to the designs the caller may read; the empty one on a person's own machine.
     /// `callpath` hands it to the tools of `hub`, and to no other (`CallFacts::others`), asks it where a call on a hub
     /// is aimed, and carries a change's spread through it into the hub's other designs (`aim.rs`).
-    pub finder: Arc<dyn Finder<OpenDesign>>,
+    pub finder: Arc<dyn Finder<D>>,
     /// Why this program serves no hub, on a call that carried a list of a hub's members all the same: the call runs
     /// on the one design, and its reply says why (reflow2's `admitted`). `None` on a call that carried no such list,
     /// and on one whose list the finder gives.
     pub hub_not_served: Option<&'static str>,
+}
+
+impl<D> Clone for CallFacts<D> {
+    fn clone(&self) -> Self {
+        Self {
+            writes_for: self.writes_for.clone(),
+            acting_agent: self.acting_agent.clone(),
+            seat: self.seat.clone(),
+            design_owners: self.design_owners.clone(),
+            increments: self.increments.clone(),
+            stop: self.stop.clone(),
+            finder: Arc::clone(&self.finder),
+            hub_not_served: self.hub_not_served,
+        }
+    }
 }
 
 /// A call's stop signal (interface 9, section 2 and rule 7). Made not raised; a copy is the same signal. `host`
@@ -157,7 +171,7 @@ impl Stop {
     }
 }
 
-impl CallFacts {
+impl<D: Opened> CallFacts<D> {
     /// A call on a person's own machine that names nobody.
     pub fn nobody_named() -> Self {
         let nobody = Named {
@@ -192,7 +206,7 @@ impl CallFacts {
     }
 
     /// The call with the finder `host` made for it, by which another design of the same hub is reached.
-    pub fn with_finder(mut self, finder: Arc<dyn Finder<OpenDesign>>) -> Self {
+    pub fn with_finder(mut self, finder: Arc<dyn Finder<D>>) -> Self {
         self.finder = finder;
         self
     }
@@ -200,7 +214,7 @@ impl CallFacts {
     /// The finder as a tool of `hub` is handed it (interface 7, section 3; interface 9, rules 6 and 7): the same
     /// asks, and each design it gives is a read view with this call's stop signal around it, so no handler can
     /// write in another design, and a call that is stopped stops reading there too.
-    pub fn others(&self) -> impl Finder<graph::View> {
+    pub fn others(&self) -> impl Finder<D::View> {
         ReadOnly {
             finder: Arc::clone(&self.finder),
             stop: self.stop.clone(),
@@ -227,17 +241,17 @@ impl CallFacts {
 
 /// The finder of a call where it runs on a member (`CallFacts::on_a_member`).
 #[derive(Debug)]
-struct OnAMember {
-    finder: Arc<dyn Finder<OpenDesign>>,
+struct OnAMember<D> {
+    finder: Arc<dyn Finder<D>>,
     member: String,
 }
 
-impl Finder<OpenDesign> for OnAMember {
+impl<D: Opened> Finder<D> for OnAMember<D> {
     fn members(&self) -> Option<Members> {
         None
     }
 
-    fn find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<OpenDesign>>, NotFound> {
+    fn find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<D>>, NotFound> {
         self.finder.find(id, by)
     }
 
@@ -258,33 +272,33 @@ impl Finder<OpenDesign> for OnAMember {
 
 /// A call's finder, giving read views (`CallFacts::others`).
 #[derive(Debug)]
-struct ReadOnly {
-    finder: Arc<dyn Finder<OpenDesign>>,
+struct ReadOnly<D> {
+    finder: Arc<dyn Finder<D>>,
     stop: Stop,
 }
 
 /// A read view of a found design. The view goes first: nothing reads a design that is no longer held.
 #[derive(Debug)]
-struct HeldView {
-    view: graph::View,
-    _held: Box<dyn Held<OpenDesign>>,
+struct HeldView<D: Opened> {
+    view: D::View,
+    _held: Box<dyn Held<D>>,
 }
 
-impl Held<graph::View> for HeldView {
-    fn design(&self) -> &graph::View {
+impl<D: Opened> Held<D::View> for HeldView<D> {
+    fn design(&self) -> &D::View {
         &self.view
     }
 }
 
-impl Finder<graph::View> for ReadOnly {
+impl<D: Opened> Finder<D::View> for ReadOnly<D> {
     fn members(&self) -> Option<Members> {
         self.finder.members()
     }
 
-    fn find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<graph::View>>, NotFound> {
+    fn find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<D::View>>, NotFound> {
         let held = self.finder.find(id, by)?;
         Ok(Box::new(HeldView {
-            view: held.design().design().view().with_stop(self.stop.signal()),
+            view: held.design().seen(self.stop.signal(), None),
             _held: held,
         }))
     }
@@ -483,14 +497,21 @@ impl Counts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::OpenDesign;
 
     #[test]
     fn a_seat_over_128_characters_or_with_a_control_character_is_treated_as_not_sent() {
         let long = "a".repeat(129);
-        assert_eq!(CallFacts::nobody_named().with_seat(Some(&long)).seat, None);
-        assert_eq!(CallFacts::nobody_named().with_seat(Some("a\nb")).seat, None);
         assert_eq!(
-            CallFacts::nobody_named()
+            <CallFacts>::nobody_named().with_seat(Some(&long)).seat,
+            None
+        );
+        assert_eq!(
+            <CallFacts>::nobody_named().with_seat(Some("a\nb")).seat,
+            None
+        );
+        assert_eq!(
+            <CallFacts>::nobody_named()
                 .with_seat(Some("agent-1"))
                 .seat
                 .as_deref(),
@@ -531,10 +552,10 @@ mod tests {
         assert_eq!(designs(&increments.clone()), kept);
         assert!(designs(&Increments::default()).is_empty());
         // A call that names nobody and is handed no memory has an empty one of its own.
-        assert!(designs(&CallFacts::nobody_named().increments).is_empty());
+        assert!(designs(&<CallFacts>::nobody_named().increments).is_empty());
         assert_eq!(
             designs(
-                &CallFacts::nobody_named()
+                &<CallFacts>::nobody_named()
                     .with_increments(increments)
                     .increments
             ),
@@ -566,7 +587,7 @@ mod tests {
         }
         let call = CallFacts {
             design_owners: vec!["who:owner".into()],
-            ..CallFacts::nobody_named()
+            ..<CallFacts>::nobody_named()
         }
         .with_seat(Some("s-1"))
         .with_finder(Arc::new(OfAHub));

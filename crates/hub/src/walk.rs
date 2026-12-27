@@ -48,7 +48,7 @@ pub trait Walkable: AnswersForOthers {
 }
 
 /// A walk of one design.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Reached {
     /// What it reached.
     pub radius: BlastRadius,
@@ -58,7 +58,7 @@ pub struct Reached {
 
 /// The walk of the design a call runs on, and what carrying it on found: what `propagate_from`'s handler is handed on
 /// a hub, so it walks its design no second time however often its reply is made.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Carried {
     /// The walk of the design itself.
     pub from: Reached,

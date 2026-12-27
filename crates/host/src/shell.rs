@@ -142,8 +142,8 @@ pub fn run(program: &Program, design: Design<'_>, tool: &str, args: Option<&str>
         // reflow2's shell words for a tool it does not serve, with the served tools named.
         return refused(&format!(
             "{} --call takes a served tool name;{}",
-            callpath::reply::not_served(tool),
-            callpath::reply::where_to_look().trim_start_matches('.')
+            program.not_served(tool),
+            program.where_to_look().trim_start_matches('.')
         ));
     }
     match one_call(program, design, tool, args) {

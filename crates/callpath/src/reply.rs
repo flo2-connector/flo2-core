@@ -39,31 +39,19 @@ pub fn refused_before_running(words: String) -> CallToolResult {
     CallToolResult::error(vec![ContentBlock::text(words)])
 }
 
-/// A tool name the list does not hold, in reflow2's words, as a protocol error. reflow2 points to
-/// what the name was near and then to `find_tools`; while that tool was not served (it came with build 6 of 8), the
-/// served tools were named instead, so the refusal never pointed to a tool that is not there.
-pub(crate) fn unknown_tool(name: &str) -> ErrorData {
-    ErrorData::invalid_params(
-        format!("tool not found: {}{}", not_served(name), where_to_look()),
-        None,
-    )
+/// A tool name the list does not hold, in reflow2's words, as a protocol error: that it is not served and what it was
+/// near, then where to look. While `find_tools` was not served (it came with build 6 of 8), the served tools were named
+/// instead, so the refusal never pointed to a tool that is not there.
+pub(crate) fn unknown_tool(not_served: &str, where_to_look: &str) -> ErrorData {
+    ErrorData::invalid_params(format!("tool not found: {not_served}{where_to_look}"), None)
 }
 
-/// That no tool has this name, and what the name was near, in reflow2's words (interface 10, section 8). `host` says the
-/// same of a name asked for from the shell.
-pub fn not_served(name: &str) -> String {
-    tools::unknown_tool::refused(name)
-}
-
-/// What a refusal of an unknown tool says to do next.
-pub fn where_to_look() -> String {
-    if tools::served::find("find_tools").is_some() {
+/// What a refusal of an unknown tool says to do next, where these tools are served.
+pub(crate) fn where_to_look<'a>(served: impl Iterator<Item = &'a str> + Clone) -> String {
+    if served.clone().any(|name| name == "find_tools") {
         " find_tools finds a tool from a sentence in your own words.".to_string()
     } else {
-        let names: Vec<String> = tools::served::served()
-            .iter()
-            .map(|t| format!("`{}`", t.entry.name))
-            .collect();
+        let names: Vec<String> = served.map(|name| format!("`{name}`")).collect();
         format!(" The tools served here: {}.", names.join(", "))
     }
 }
@@ -94,7 +82,9 @@ mod tests {
     fn an_unknown_tool_is_refused_in_reflow2s_words() {
         // reflow2 0.105.0, captured over stdio on 2026-12-05: code -32602 and these words, which end
         // "find_tools finds a tool from a sentence in your own words.", said since build 6 serves that tool.
-        let e = unknown_tool("no_such_tool");
+        let program = crate::Program::new("0.1.0").unwrap();
+        let name = "no_such_tool";
+        let e = unknown_tool(&program.not_served(name), &program.where_to_look());
         assert_eq!(e.code.0, -32602);
         assert_eq!(
             e.message,

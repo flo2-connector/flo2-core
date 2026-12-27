@@ -306,6 +306,7 @@ for `host` to open a design with.
 | What it belongs to | Names in `callpath` |
 |---|---|
 | The call path, made once at start, with every stage kept (section 4) | `callpath::Program`, `callpath::Program::new` |
+| What the stages ask of the modules below `callpath`, answered in one place, and the call path made over any answer to it: how `callpath` is tested with nothing real below (added 2026-12-26; [detailed design 12](../detailed-design/12-callpath.md), section 3, "What the stages ask of the modules below"). `host` runs `callpath::AsItRuns`, which every generic name here stands for where no other is said | `callpath::below::Below`, `callpath::below::Argument`, `callpath::AsItRuns`, `callpath::Program::over` |
 | The call path with stages marked "step 4" left out, for the check of rule 9 | `callpath::Program::leaving_out`, `callpath::StepFour` |
 | The program's version, as the shell and a connection name it | `callpath::VERSION` |
 | The answer to a new connection | `callpath::Program::opening` |
@@ -316,7 +317,7 @@ for `host` to open a design with.
 | The call path with another time for a call to every design of a hub, for the check of what such a call answers once its time is over ([interface 8](08-find-a-design-by-its-id.md), rule 5; added 2026-12-22) | `callpath::Program::allowing_every_design` |
 | One call on one open design, stage by stage | `callpath::Program::run_call` |
 | What one call did, counted as it ran, for the checks of section 9 | `callpath::Trace`, `callpath::Program::prepare_traced`, `callpath::Program::run_traced` |
-| A refusal made before the handler ran, what a refusal of an unknown tool says the name was near (added 2026-12-23), and what it says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::reply::not_served`, `callpath::reply::where_to_look` |
+| A refusal made before the handler ran, what a refusal of an unknown tool says the name was near (added 2026-12-23), and what it says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::Program::not_served`, `callpath::Program::where_to_look` |
 | `tools`' own, handed on for `host`: an open design put together with its rules and consumers, the key spaces a store is opened with, and whether a design is under a schema version the program knows, asked before its store is opened for writing | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces`, `callpath::look_first` |
 | `tools`' own, handed on for `host`: the document of an export file, for a design read from one on a person's own machine ([interface 8](08-find-a-design-by-its-id.md), section 3; added 2026-12-22, build 8, step 12), and the files of one that is a folder | `callpath::Export`, `callpath::ExportFiles` |
 
@@ -329,6 +330,7 @@ each find it by the tool's name. Each name has one path.
 | What it belongs to | Names in `tools` |
 |---|---|
 | The served tools, each with its entry and its handler; and one of them by name (section 2) | `tools::served::served`, `tools::served::find`, `tools::served::Tool`, `tools::served::Tool::access`, `tools::served::Handler` |
+| An open design as `callpath` handles it: what a view, a batch, the derived results and the text index of it are, taking a view, opening a batch, and committing it or letting it go (added 2026-12-26, so that `callpath` is tested on a stand-in). `tools::assemble::Assembled` is the one that runs, and the one a name generic over it stands for where no other is said | `tools::served::Opened` |
 | What a handler is handed beside the design, what the session says of the call, and whether a file may be opened by a path (section 3) | `tools::served::Given`, `tools::served::Session`, `tools::served::Files` |
 | A handler's answer, and a reply's one sentence of text beside its data (section 3; [interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `tools::answer::Answer`, `tools::answer::Answer::data`, `tools::answer::Answer::commits`, `tools::answer::Reply`, `tools::answer::structured_only` |
 | The default size a reply is held to, for a check that holds a reply to it; and, for `callpath`, which holds what comes back through a hub to its size: how a reply's size is counted, and a search of every design held to one (added 2026-12-22); and the reply of any other tool on every design held to one, the size where the tool takes none, and the share of each design (added 2026-12-24) | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS`, `tools::answer::budget::chars_of`, `tools::answer::budget::hold_a_merged_search`, `tools::answer::budget::hold_every_design`, `tools::answer::budget::EVERY_DESIGN_REPLY_CHARS`, `tools::answer::budget::fair_share` |
@@ -357,22 +359,45 @@ each find it by the tool's name. Each name has one path.
 Every public function the section above lists, and every function of a trait it lists, written as it is called: what
 it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
 way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a function is called means changing its
-line here in the same pull request.
+line here in the same pull request. A function of a type written over another ends with the block it stands in, `in
+impl<B: Below> Program<B>`, which says what that other is held to (since 2026-12-26).
 
 ```text
-callpath::Program::allowing_every_design(self, time: Duration) -> Self
+callpath::Program::allowing_every_design(self, time: Duration) -> Self in impl<B: Below> Program<B>
 callpath::Program::leaving_out(version: &'static str, left_out: &[StepFour]) -> Result<Self, String>
-callpath::Program::list_tools(&self) -> ListToolsResult
-callpath::Program::list_tools_on_a_hub(&self) -> ListToolsResult
+callpath::Program::list_tools(&self) -> ListToolsResult in impl<B: Below> Program<B>
+callpath::Program::list_tools_on_a_hub(&self) -> ListToolsResult in impl<B: Below> Program<B>
 callpath::Program::new(version: &'static str) -> Result<Self, String>
-callpath::Program::opening(&self, connection: &Connection, held_in_memory: bool) -> InitializeResult
-callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts) -> Stage
-callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts, trace: &mut Trace) -> Stage
-callpath::Program::run(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts) -> Result<CallToolResult, ErrorData>
-callpath::Program::run_call(&self, design: &OpenDesign, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts) -> Result<CallToolResult, ErrorData>
-callpath::Program::run_traced(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts, trace: &mut Trace) -> Result<CallToolResult, ErrorData>
-callpath::Program::writes(&self, name: &str) -> Option<bool>
-callpath::Ready::writes(&self) -> bool
+callpath::Program::not_served(&self, name: &str) -> String in impl<B: Below> Program<B>
+callpath::Program::opening(&self, connection: &Connection, held_in_memory: bool) -> InitializeResult in impl<B: Below> Program<B>
+callpath::Program::over(below: B, version: &'static str, left_out: &[StepFour]) -> Result<Self, String> in impl<B: Below> Program<B>
+callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts<B::Design>, counts: &Counts) -> Stage<B::Design> in impl<B: Below> Program<B>
+callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts<B::Design>, counts: &Counts, trace: &mut Trace) -> Stage<B::Design> in impl<B: Below> Program<B>
+callpath::Program::run(&self, design: &B::Design, ready: Box<Ready<B::Design>>, facts: &CallFacts<B::Design>) -> Result<CallToolResult, ErrorData> in impl<B: Below> Program<B>
+callpath::Program::run_call(&self, design: &B::Design, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts<B::Design>, counts: &Counts) -> Result<CallToolResult, ErrorData> in impl<B: Below> Program<B>
+callpath::Program::run_traced(&self, design: &B::Design, ready: Box<Ready<B::Design>>, facts: &CallFacts<B::Design>, trace: &mut Trace) -> Result<CallToolResult, ErrorData> in impl<B: Below> Program<B>
+callpath::Program::where_to_look(&self) -> String in impl<B: Below> Program<B>
+callpath::Program::writes(&self, name: &str) -> Option<bool> in impl<B: Below> Program<B>
+callpath::Ready::writes(&self) -> bool in impl<D: Opened> Ready<D>
+callpath::below::Below::carry_on(&self, walks: &mut Self::Walks<'_>, far: &mut Self::Far<'_>, carried: &mut Carried)
+callpath::below::Below::check_writer(&self, view: &<Self::Design as Opened>::View, facts: &WriterFacts) -> Result<Result<(), String>, GraphError>
+callpath::below::Below::credit(&self, batch: &mut <Self::Design as Opened>::Batch) -> Result<(), GraphError>
+callpath::below::Below::far_ends<'a>(&self, finder: &'a dyn Finder<Self::Design>, named: NamedElsewhere) -> Self::Far<'a>
+callpath::below::Below::fixed_text(&self) -> &'static str
+callpath::below::Below::increment(&self, view: &<Self::Design as Opened>::View, tool: &str, wrote: &Wrote, said: &Said, held: &tools::increment::Held) -> (Option<Map<String, Value>>, tools::increment::Held)
+callpath::below::Below::known(&self, far: &Self::Far<'_>, id: &str) -> Option<Beside>
+callpath::below::Below::left_unanswered(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> (Option<Value>, u64)
+callpath::below::Below::links_to_nothing(&self, design: &Self::Design, exports: &dyn Exports, argument: Argument<'_, '_>) -> Result<Option<String>, GraphError>
+callpath::below::Below::mark(&self, member: &str, view: &<Self::Design as Opened>::View, passed: &BTreeSet<String>, reply: &mut Value)
+callpath::below::Below::mark_words(&self, member: &str, view: &<Self::Design as Opened>::View, passed: &BTreeSet<String>, words: &str) -> String
+callpath::below::Below::not_served(&self, name: &str) -> String
+callpath::below::Below::now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer
+callpath::below::Below::read_for_one_held(&self, far: &mut Self::Far<'_>, id: &str, held: Box<dyn Held<Self::Design>>, until: &Until) -> Result<Box<dyn Held<Self::Design>>, NotFound>
+callpath::below::Below::read_for_the_one_here(&self, far: &mut Self::Far<'_>, id: &str, design: &Self::Design, until: &Until) -> Result<Option<Beside>, NotFound>
+callpath::below::Below::served(&self) -> &'static [Tool<Self::Design>]
+callpath::below::Below::set_out(&self, design: &Self::Design, view: &<Self::Design as Opened>::View, argument: Argument<'_, '_>) -> Result<Option<Carried>, String>
+callpath::below::Below::walks<'a>(&self, finder: &'a dyn Finder<Self::Design>, clock: Clock, stop: StopSignal) -> Option<Self::Walks<'a>>
+callpath::below::Below::with_no_module(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> Option<Value>
 callpath::key_spaces() -> Vec<store::KeySpace>
 callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Result<Self, String>
 callpath::listing::Listing::result(&self) -> ListToolsResult
@@ -380,9 +405,7 @@ callpath::listing::Listing::result_on_a_hub(&self) -> ListToolsResult
 callpath::listing::Listing::tools(&self) -> &[Tool]
 callpath::look_first(place: &store::Place) -> Result<(), String>
 callpath::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
-callpath::reply::not_served(name: &str) -> String
 callpath::reply::refused_before_running(words: String) -> CallToolResult
-callpath::reply::where_to_look() -> String
 tools::answer::Answer::commits(&self) -> bool
 tools::answer::Answer::data(value: Value) -> Self
 tools::answer::budget::chars_of(v: &Value) -> usize
@@ -433,12 +456,21 @@ tools::on_checks::propagate::set_out<'a>(design: &Assembled, view: &graph::View,
 tools::on_checks::propagate::size_held(reply: &Value) -> usize
 tools::on_exchange::keeping_earlier() -> impl FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError>
 tools::on_exchange::settling() -> Vec<SettleRule>
-tools::opening::fixed_text() -> &'static str
 tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String
-tools::served::Tool::access(&self) -> Access
+tools::opening::fixed_text() -> &'static str
+tools::served::Opened::commit(batch: Self::Batch) -> Result<graph::ChangeList, graph::GraphError>
+tools::served::Opened::discard(batch: Self::Batch)
+tools::served::Opened::identity(&self) -> graph::Identity
+tools::served::Opened::index(&self) -> &Self::Search
+tools::served::Opened::kept(&self) -> &Self::Views
+tools::served::Opened::reads(&self) -> u64
+tools::served::Opened::seen(&self, stop: graph::StopSignal, beside: Option<graph::Beside>) -> Self::View
+tools::served::Opened::whole(&self) -> &Self::Design
+tools::served::Opened::write(&self, wait: std::time::Duration, facts: graph::WriterFacts, stop: graph::StopSignal, beside: Option<graph::Beside>) -> Result<Self::Batch, graph::GraphError>
+tools::served::Tool::access(&self) -> Access in impl<D: Opened> Tool<D>
 tools::served::find(name: &str) -> Option<&'static Tool>
 tools::served::served() -> &'static [Tool]
-tools::with_no_module::after_a_write(view: &dyn Reader, wrote: &Wrote) -> Option<Value>
 tools::unknown_tool::refused(name: &str) -> String
+tools::with_no_module::after_a_write(view: &dyn Reader, wrote: &Wrote) -> Option<Value>
 tools::writers::names(text: &str, tool: &str) -> bool
 ```

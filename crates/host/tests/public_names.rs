@@ -217,7 +217,7 @@ fn touch(before: &str, after: &str) -> bool {
         before.starts_with(|c: char| c.is_alphanumeric() || c == '_') && !APART.contains(&before);
     match after {
         "(" | "::" => named || before == ">",
-        "<" => named || before == "for",
+        "<" => named || ["for", "impl"].contains(&before),
         _ => false,
     }
 }
@@ -342,8 +342,11 @@ fn call_of(sig: &Signature) -> Result<Call, String> {
             after.pop();
         }
     }
-    // The line must read back as the pieces it was written from, or a later change could go unseen.
-    let call = Call { before, after };
+    reads_back(Call { before, after })
+}
+
+/// The line must read back as the pieces it was written from, or a later change could go unseen.
+fn reads_back(call: Call) -> Result<Call, String> {
     if pieces_of(&call.line("m::f")) != Ok(call.pieces("m::f")) {
         return Err(format!(
             "does not read back as it is written, `{}`: the walk cannot write how it is called",
@@ -351,6 +354,18 @@ fn call_of(sig: &Signature) -> Result<Call, String> {
         ));
     }
     Ok(call)
+}
+
+/// How a function of an `impl` block written over a type is called: its own line, then the block, which says what the
+/// type is held to.
+fn in_its_block(mut call: Call, block: &syn::ItemImpl) -> Result<Call, String> {
+    call.after.extend(["in".to_string(), "impl".to_string()]);
+    as_written(&block.generics, &mut call.after)?;
+    as_written(block.self_ty.as_ref(), &mut call.after)?;
+    if let Some(clause) = &block.generics.where_clause {
+        as_written(clause, &mut call.after)?;
+    }
+    reads_back(call)
 }
 
 const TWO_WAYS: &str =
@@ -502,8 +517,8 @@ fn walk(items: &[Item], below: &Path, module: &str, public: bool, load: Load, ou
                 let Some(on) = on.path.segments.last() else {
                     continue;
                 };
-                // A lifetime of the `impl` block changes no call. A type it is written over would, and
-                // a function's own line cannot show it.
+                // A lifetime of the `impl` block changes no call. A type it is written over does, and the function's
+                // line ends with the block it stands in, `in impl<T: Clone> Wrap<T>`.
                 let over_a_type = i.generics.where_clause.is_some()
                     || i.generics
                         .params
@@ -519,12 +534,11 @@ fn walk(items: &[Item], below: &Path, module: &str, public: bool, load: Load, ou
                         continue;
                     }
                     let call = sig.map(|sig| {
+                        let call = call_of(sig)?;
                         if over_a_type {
-                            Err("is in an `impl` block written over a type of its own: the walk cannot \
-                                 write how it is called"
-                                .to_string())
+                            in_its_block(call, i)
                         } else {
-                            call_of(sig)
+                            Ok(call)
                         }
                     });
                     out.of_types.push(Member {
@@ -1676,13 +1690,16 @@ fn what_cannot_be_written_as_it_is_called_is_said_and_never_passed_over() {
     let found = offered("m", Path::new("src"), &load);
     assert_eq!(
         lines(&found.calls),
-        ["m::Asks::fine(&self)", "m::same(x: u8)"]
+        [
+            "m::Asks::fine(&self)",
+            "m::Wrap::get(&self) -> T in impl<T: Clone> Wrap<T>",
+            "m::same(x: u8)"
+        ]
     );
-    assert_eq!(found.unread.len(), 7, "{:?}", found.unread);
+    assert_eq!(found.unread.len(), 6, "{:?}", found.unread);
     for name in [
         "`m::foreign` is written `extern`",
         "`m::marked` has an argument under an attribute",
-        "`m::Wrap::get` is in an `impl` block written over a type of its own",
         "`m::two` is written twice",
         "`m::Asks::ask` has an argument under an attribute",
         "`m::Thing` is offered and the walk cannot find what it is",

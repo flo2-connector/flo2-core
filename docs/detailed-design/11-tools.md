@@ -1001,7 +1001,9 @@ facts; the size allowed for the reply; and, for the four tools of `hub`, the fin
 step 1: those tools have a handler of their own kind, `Handler::ReadsAcross` or `Handler::WritesAcross`, handed the
 finder last, whose found designs are read views); and, for `propagate_from` on a hub, its walk and what that was
 carried into (built on 2026-12-22, build 8, step 4: `Handler::ReadsCarried`, with nothing by which to reach a design;
-[detailed design 9](09-hub.md), "Carrying a change's spread into other members"). It answers one of four:
+[detailed design 9](09-hub.md), "Carrying a change's spread into other members"). What the view, the batch, the kept
+results and the text index are is said by the open design (`tools::served::Opened`, which `Assembled` answers; since
+2026-12-26), so that `callpath` is tested with tools and a design of its tests' own. It answers one of four:
 
 | Answer | Carries | Shown to the client as (reflow2 0.105.0, read from the source) |
 |---|---|---|

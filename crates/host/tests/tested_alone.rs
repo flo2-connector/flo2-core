@@ -24,6 +24,13 @@
 //! - between them they ask every function the module offers, but for the ones the table lists. The functions are the
 //!   ones the interface documents list, which `public_names.rs` holds equal to the code.
 //!
+//! **A joining file.** A module that asks many things of the real code below it may state them as one trait of its own,
+//! and answer that trait with the real modules in one file, which the table names ([`Alone::joining_file`]). That file may
+//! name anything real, and is held to this: each function in it is one ask handed on, a body of one expression that
+//! chooses nothing, repeats nothing and fails nothing of itself; no other file of the module names what the file makes or
+//! hands on, but `lib.rs`, which offers it, and the default of a type parameter; and no test alone names any of it. So
+//! what a test on stand-ins does not run is a list of asks, and nothing that could be wrong in a way it would not show.
+//!
 //! **Not yet** ([`NOT_YET`]) names the modules below whose real code the module needs, and why. The test fails when
 //! the module needs one more or one fewer, and when it needs none: then it is taken off the list, and its tests are
 //! named in the other table. The list holds [`ALLOWED_NOT_YET`] modules and that number only goes down.
@@ -52,6 +59,8 @@ struct Alone {
     joins: &'static [(&'static str, &'static [&'static str])],
     /// The functions that go through one of those, so that no test alone may call them either.
     through_a_join: &'static [&'static str],
+    /// The one file that answers the module's own trait with the real modules below, and decides nothing.
+    joining_file: Option<&'static str>,
     /// The files of the crate whose tests run with nothing real below. Under `src/` the part built for tests is
     /// read. Empty for a module that uses no module: every test it has is then one.
     tests: &'static [&'static str],
@@ -65,6 +74,7 @@ const ALONE: &[Alone] = &[
         module: "store",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[],
         not_asked: &[],
     },
@@ -72,6 +82,7 @@ const ALONE: &[Alone] = &[
         module: "schema",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[],
         not_asked: &[],
     },
@@ -79,6 +90,7 @@ const ALONE: &[Alone] = &[
         module: "skills",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[],
         not_asked: &[],
     },
@@ -88,6 +100,7 @@ const ALONE: &[Alone] = &[
         module: "graph",
         joins: &[("store::Store", &["open", "look_first", "into_store"])],
         through_a_join: &["in_memory"],
+        joining_file: None,
         tests: &[
             "tests/common/mod.rs",
             "tests/a_kinds_rules.rs",
@@ -113,6 +126,7 @@ const ALONE: &[Alone] = &[
         module: "views",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[
             "tests/common/mod.rs",
             "tests/a_design_that_fails.rs",
@@ -134,6 +148,7 @@ const ALONE: &[Alone] = &[
         module: "search",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[
             "tests/common/mod.rs",
             "tests/a_design_that_fails.rs",
@@ -155,6 +170,7 @@ const ALONE: &[Alone] = &[
         module: "kinds",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[
             "tests/common/mod.rs",
             "tests/alone.rs",
@@ -210,6 +226,7 @@ const ALONE: &[Alone] = &[
         module: "checks",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[
             "tests/asked_as_the_tools_ask.rs",
             "tests/a_function_built_with_no_requirement.rs",
@@ -283,6 +300,7 @@ const ALONE: &[Alone] = &[
         module: "exchange",
         joins: &[("graph::Design", &["import"])],
         through_a_join: &[],
+        joining_file: None,
         tests: &[
             "tests/common/mod.rs",
             "tests/interface_11.rs",
@@ -298,6 +316,7 @@ const ALONE: &[Alone] = &[
         module: "reconcile",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[
             "src/lib.rs",
             "src/stand_in.rs",
@@ -319,6 +338,7 @@ const ALONE: &[Alone] = &[
         module: "hub",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &[
             "tests/alone/main.rs",
             "tests/alone/handed_over.rs",
@@ -335,6 +355,45 @@ const ALONE: &[Alone] = &[
         ],
         not_asked: &[],
     },
+    // On `graph`'s stand-in design, tools of its own tests over it, a finder of theirs, and a stand-in for the trait that
+    // holds what the steps ask of the modules below. `src/as_it_runs.rs` answers that trait with the real ones.
+    // `crates/host/tests/the_stages.rs`, `reflow2_hub.rs` and the files beside them hold the steps on the real modules to
+    // reflow2's answers.
+    Alone {
+        module: "callpath",
+        joins: &[],
+        through_a_join: &[],
+        joining_file: Some("src/as_it_runs.rs"),
+        tests: &[
+            "tests/alone/main.rs",
+            "tests/alone/on_a_hub.rs",
+            "tests/alone/pinned.rs",
+            "tests/alone/session.rs",
+            "tests/alone/stages.rs",
+            "tests/alone/stand_ins.rs",
+            "src/receipt.rs",
+        ],
+        // `callpath` asks these of the modules below; the stand-in answers them.
+        not_asked: &[
+            "callpath::below::Below::carry_on",
+            "callpath::below::Below::check_writer",
+            "callpath::below::Below::credit",
+            "callpath::below::Below::far_ends",
+            "callpath::below::Below::fixed_text",
+            "callpath::below::Below::increment",
+            "callpath::below::Below::known",
+            "callpath::below::Below::left_unanswered",
+            "callpath::below::Below::links_to_nothing",
+            "callpath::below::Below::mark",
+            "callpath::below::Below::mark_words",
+            "callpath::below::Below::now_refuted",
+            "callpath::below::Below::read_for_one_held",
+            "callpath::below::Below::read_for_the_one_here",
+            "callpath::below::Below::set_out",
+            "callpath::below::Below::walks",
+            "callpath::below::Below::with_no_module",
+        ],
+    },
 ];
 
 /// A module that is not tested alone yet: the modules below whose real code it needs, and why.
@@ -346,7 +405,7 @@ struct NotYet {
 
 /// How many modules may stand in [`NOT_YET`]. Lower it with each one taken off; never raise it: a new module is
 /// written so that it is tested alone from its first change.
-const ALLOWED_NOT_YET: usize = 3;
+const ALLOWED_NOT_YET: usize = 2;
 
 const NOT_YET: &[NotYet] = &[
     NotYet {
@@ -364,11 +423,6 @@ const NOT_YET: &[NotYet] = &[
             "views",
         ],
         why: "a handler is given a real view or batch and calls the module that does its work directly",
-    },
-    NotYet {
-        module: "callpath",
-        needs: &["graph", "hub", "kinds", "tools"],
-        why: "a call opens a real batch and runs the handler of the real list of tools",
     },
     NotYet {
         module: "host",
@@ -432,6 +486,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::Fields",
             "graph::FollowerId",
             "graph::GraphError",
+            "graph::Identity",
             "graph::ImportReport",
             "graph::ImportWrite",
             "graph::ImportedTimes",
@@ -530,6 +585,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::definitions::view_definitions",
             // Rules of their arguments alone: words, a status, or records and links the caller has read. None is handed a
             // reader, so none can read a design.
+            "kinds::claims::mint_seat",
             "kinds::artifact::is_built_status",
             "kinds::common::design_reference::reference_id",
             "kinds::common::keep_prior::keeps_earlier_content",
@@ -578,6 +634,88 @@ const PLAIN: &[(&str, &[&str])] = &[
             // Values: a design's fingerprint as it was worked out, and why it was not.
             "exchange::ExchangeError",
             "exchange::Fingerprint",
+        ],
+    ),
+    (
+        "hub",
+        &[
+            // The traits a stand-in answers: how a call finds another design, and the export files of a person's own
+            // machine.
+            "hub::finder::Exports",
+            "hub::finder::Finder",
+            "hub::finder::Held",
+            // Values: what was named and found, a clock begun at an instant it is given, and the answers of several designs
+            // as they come in.
+            "hub::aim::Aim",
+            "hub::aim::AimAtPins",
+            "hub::aim::Asked",
+            "hub::clock::Clock",
+            "hub::far::NamedElsewhere",
+            "hub::far::Until",
+            "hub::finder::Alone",
+            "hub::finder::Exported",
+            "hub::finder::Members",
+            "hub::finder::NotFound",
+            "hub::finder::Unread",
+            "hub::pins::NotSearched",
+            "hub::pins::Pinned",
+            "hub::pins::Pins",
+            "hub::pins::ReadAt",
+            "hub::together::Answers",
+            "hub::together::Part",
+            "hub::walk::Carried",
+            "hub::walk::Reached",
+            // Rules of their arguments alone: where a call is aimed, and the words of a note or a refusal. None is handed a
+            // reader or a finder.
+            "hub::aim::aim",
+            "hub::aim::aim_at_pins",
+            "hub::aim::alone",
+            "hub::aim::hub_not_served",
+            "hub::aim::member_sent",
+            "hub::aim::no_hub",
+            "hub::aim::pinned_not_read",
+            "hub::aim::take_marks_off",
+            "hub::together::held_to",
+            "hub::together::ran_on",
+            "hub::together::read_from_its_export",
+        ],
+    ),
+    (
+        "tools",
+        &[
+            // The trait a stand-in answers: an open design.
+            "tools::served::Opened",
+            // Values: a tool, which is an entry and a function a test writes itself; what a handler is handed; what it
+            // answers; and what a session holds.
+            "tools::answer::Answer",
+            "tools::answer::Reply",
+            "tools::arguments::Transport",
+            "tools::hints::HeldBack",
+            "tools::hints::Memory",
+            "tools::hints::Offer",
+            "tools::increment::Held",
+            "tools::increment::Said",
+            "tools::increment::Wrote",
+            "tools::list::Access",
+            "tools::list::Entry",
+            "tools::served::Files",
+            "tools::served::Given",
+            "tools::served::Handler",
+            "tools::served::Session",
+            "tools::served::Tool",
+            // Rules of their arguments alone: a call's arguments held to a tool's own form, the hints read off a reply, and
+            // a reply held to a size.
+            "tools::answer::budget::chars_of",
+            "tools::answer::budget::fair_share",
+            "tools::answer::budget::hold_a_merged_search",
+            "tools::answer::budget::hold_every_design",
+            "tools::answer::structured_only",
+            "tools::arguments::check",
+            "tools::arguments::refusal",
+            "tools::hints::ids",
+            "tools::hints::offers",
+            "tools::hints::put_block",
+            "tools::on_checks::propagate::size_held",
         ],
     ),
 ];
@@ -635,6 +773,8 @@ struct Read {
     calls: BTreeSet<String>,
     /// Every function called on a type or a value, `Design::open(` or `.into_store(`.
     called_on: BTreeSet<String>,
+    /// The last two steps of every path of more than one, `Program::new` or `callpath::OpenDesign`.
+    pairs: BTreeSet<String>,
     /// How many items carry `#[test]`.
     tests: usize,
     /// Whether the word `stand_in` is written.
@@ -892,6 +1032,9 @@ impl Reader<'_> {
             next += 3;
         }
         let last = steps.last().cloned().unwrap_or_default();
+        self.found
+            .pairs
+            .extend(steps.windows(2).map(|two| two.join("::")));
         let bracket = |tree: Option<&TokenTree>| matches!(tree, Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis);
         // `name(` or `name::<T>(`; a macro's `name!(` is not a function.
         if bracket(trees.get(next))
@@ -1006,7 +1149,8 @@ struct Source {
     only_for_tests: BTreeSet<String>,
 }
 
-fn source_of(held: &Crate) -> Source {
+/// `joining` is the module's joining file, whose names are not its source's: what it may say is held elsewhere.
+fn source_of(held: &Crate, joining: Option<&str>) -> Source {
     let mut found: Vec<(&String, Read)> = Vec::new();
     let mut folders: Vec<String> = Vec::new();
     for (place, text) in &held.files {
@@ -1034,7 +1178,7 @@ fn source_of(held: &Crate) -> Source {
     };
     let mut uses = Uses::new();
     for (place, read) in &found {
-        if for_tests(place) {
+        if for_tests(place) || Some(place.as_str()) == joining {
             continue;
         }
         for (name, functions) in &read.uses {
@@ -1070,11 +1214,225 @@ fn joined(names: impl IntoIterator<Item = impl AsRef<str>>) -> String {
     }
 }
 
+/// What a joining file makes or hands on: types and functions by name, and each function of its own on a type of the
+/// module as `Program::new`.
+struct Joined {
+    names: BTreeSet<String>,
+    of_types: BTreeSet<String>,
+}
+
+/// The words with which a function chooses, repeats, or ends early.
+const DECIDES: [&str; 8] = [
+    "if", "match", "while", "loop", "else", "return", "break", "unsafe",
+];
+
+/// Whether these tokens choose, repeat or end early anywhere: one of those words, a `for` loop, `?`, `&&` or `||` between
+/// two values.
+fn decides(stream: TokenStream) -> bool {
+    let trees: Vec<TokenTree> = stream.into_iter().collect();
+    trees.iter().enumerate().any(|(at, tree)| match tree {
+        TokenTree::Group(group) => decides(group.stream()),
+        TokenTree::Ident(w) => DECIDES.iter().any(|d| w == d) || w == "for",
+        TokenTree::Punct(p) => {
+            // `||` begins a closure of no argument where no value stands before it.
+            let after_a_value = at > 0 && !matches!(&trees[at - 1], TokenTree::Punct(_));
+            let twice = is_punct(trees.get(at + 1), p.as_char());
+            p.as_char() == '?' || (after_a_value && twice && matches!(p.as_char(), '&' | '|'))
+        }
+        TokenTree::Literal(_) => false,
+    })
+}
+
+/// A piece of a file as its tokens.
+fn written(piece: &impl syn::spanned::Spanned) -> TokenStream {
+    let text = piece
+        .span()
+        .source_text()
+        .expect("`proc-macro2` is built with `span-locations` for this");
+    text.parse().expect("a piece of the source reads as Rust")
+}
+
+/// Read a joining file: what it makes or hands on, with every function in it that is more than one ask handed on.
+fn joining(place: &str, text: &str, wrong: &mut Vec<String>) -> Joined {
+    let mut found = Joined {
+        names: BTreeSet::new(),
+        of_types: BTreeSet::new(),
+    };
+    let mut held = |name: &syn::Ident, block: &syn::Block| {
+        let tokens = written(block);
+        if block.stmts.len() != 1 || decides(tokens) {
+            wrong.push(format!(
+                "`{name}` in {place} is more than one ask handed on: a joining file decides nothing, so put what it \
+                 decides where a test on stand-ins runs it"
+            ));
+        }
+    };
+    let file = syn::parse_file(text).expect("the joining file reads as Rust");
+    let public = |vis: &syn::Visibility| !matches!(vis, syn::Visibility::Inherited);
+    let mut others = Vec::new();
+    for item in &file.items {
+        match item {
+            syn::Item::Use(used) => {
+                if public(&used.vis) {
+                    let trees: Vec<TokenTree> = written(&used.tree).into_iter().collect();
+                    let mut names = Vec::new();
+                    brought_in(&trees, "", &mut names);
+                    found
+                        .names
+                        .extend(names.into_iter().map(|(_, local)| local));
+                }
+            }
+            syn::Item::Struct(made) => drop(found.names.insert(made.ident.to_string())),
+            syn::Item::Type(named) => drop(found.names.insert(named.ident.to_string())),
+            syn::Item::Fn(function) => {
+                found.names.insert(function.sig.ident.to_string());
+                held(&function.sig.ident, &function.block);
+            }
+            syn::Item::Impl(block) => {
+                let on = match block.self_ty.as_ref() {
+                    syn::Type::Path(on) => on.path.segments.last().map(|s| s.ident.to_string()),
+                    _ => None,
+                };
+                for one in &block.items {
+                    match one {
+                        syn::ImplItem::Fn(function) => {
+                            held(&function.sig.ident, &function.block);
+                            if let (None, Some(on)) = (&block.trait_, &on) {
+                                found
+                                    .of_types
+                                    .insert(format!("{on}::{}", function.sig.ident));
+                            }
+                        }
+                        syn::ImplItem::Type(_) => {}
+                        _ => others.push("something in an `impl` that is neither"),
+                    }
+                }
+            }
+            _ => others.push("an item that is none of these"),
+        }
+    }
+    for other in others {
+        wrong.push(format!(
+            "{place} holds {other}: a joining file holds what it uses and hands on, a type to answer for, and functions"
+        ));
+    }
+    found
+}
+
+/// These tokens without each default of a type parameter that names something at the crate's root, `= crate::Name` before
+/// a `>` or a `,`: a default chooses for whoever names the type with none, and nobody in the crate does.
+fn without_defaults(stream: TokenStream) -> TokenStream {
+    let trees: Vec<TokenTree> = stream.into_iter().collect();
+    let mut out: Vec<TokenTree> = Vec::new();
+    let mut at = 0;
+    while at < trees.len() {
+        let a_default = is_punct(trees.get(at), '=')
+            && word(trees.get(at + 1)).as_deref() == Some("crate")
+            && two_colons(&trees, at + 2)
+            && word(trees.get(at + 4)).is_some()
+            && (is_punct(trees.get(at + 5), '>') || is_punct(trees.get(at + 5), ','));
+        if a_default {
+            at += 5;
+            continue;
+        }
+        out.push(match &trees[at] {
+            TokenTree::Group(group) => TokenTree::Group(proc_macro2::Group::new(
+                group.delimiter(),
+                without_defaults(group.stream()),
+            )),
+            other => other.clone(),
+        });
+        at += 1;
+    }
+    out.into_iter().collect()
+}
+
+/// What is wrong with a module's joining file, and with who names what it makes.
+fn wrongly_joined(entry: &Alone, held: &Crate, only_for_tests: &BTreeSet<String>) -> Vec<String> {
+    let (module, mut wrong) = (entry.module, Vec::new());
+    let Some(place) = entry.joining_file else {
+        return wrong;
+    };
+    let Some(text) = held.files.get(place) else {
+        return vec![format!(
+            "`{module}` has no file {place}, which its entry names"
+        )];
+    };
+    let made = joining(&format!("crates/{module}/{place}"), text, &mut wrong);
+    let stem = place.rsplit('/').next().unwrap_or(place);
+    let stem = stem.trim_end_matches(".rs");
+    let roots: BTreeSet<String> = ["crate", "self", "super"].map(str::to_string).into();
+    for (file, text) in &held.files {
+        let of_the_source = file.starts_with("src/") && !only_for_tests.contains(file);
+        if !of_the_source || file == place || file == "src/lib.rs" {
+            continue;
+        }
+        let tokens = without_defaults(text.parse().expect("the source reads as Rust tokens"));
+        for name in read_text(&tokens.to_string(), &roots, Part::Program)
+            .uses
+            .keys()
+        {
+            let named = name
+                .split("::")
+                .find(|step| !roots.contains(*step))
+                .unwrap_or("");
+            if named == stem || made.names.contains(named) {
+                wrong.push(format!(
+                    "crates/{module}/{file} names `{name}`, which {place} makes or hands on: only `lib.rs` offers that, \
+                     and what a step needs of it is asked through the module's own trait"
+                ));
+            }
+        }
+    }
+    let itself = BTreeSet::from([module.to_string()]);
+    for file in entry.tests {
+        let Some(text) = held.files.get(*file) else {
+            continue;
+        };
+        let whole = !file.starts_with("src/") || only_for_tests.contains(*file);
+        let part = if whole { Part::Whole } else { Part::Tests };
+        let below = if whole { &itself } else { &roots };
+        let read = read_text(text, below, part);
+        let mut names: Vec<String> = Vec::new();
+        for name in read.uses.keys() {
+            let step = name
+                .split("::")
+                .find(|s| *s != module && !roots.contains(*s));
+            if step.is_some_and(|step| step == stem || made.names.contains(step)) {
+                names.push(name.clone());
+            }
+        }
+        names.extend(read.pairs.intersection(&made.of_types).cloned());
+        for name in names {
+            wrong.push(format!(
+                "crates/{module}/{file} is named as a test of `{module}` alone and uses `{name}`, which {place} \
+                 answers with the real modules below"
+            ));
+        }
+    }
+    wrong
+}
+
+/// Whether a function the module offers is its joining file's, so that no test alone may ask it.
+fn is_joined(entry: &Alone, held: &Crate, name: &str) -> bool {
+    let text = entry.joining_file.and_then(|place| held.files.get(place));
+    text.is_some_and(|text| {
+        let made = joining("", text, &mut Vec::new());
+        let mut steps = name.split("::").skip(1);
+        let first = steps.next().unwrap_or("");
+        made.names.contains(first)
+            || made
+                .of_types
+                .iter()
+                .any(|of| name.ends_with(&format!("::{of}")))
+    })
+}
+
 /// What is wrong with the claim that a module is tested alone.
 fn not_alone(entry: &Alone, held: &Crate) -> Vec<String> {
     let module = entry.module;
     let mut wrong = Vec::new();
-    let source = source_of(held);
+    let source = source_of(held, entry.joining_file);
     for (name, functions) in &source.real {
         let allowed = entry.joins.iter().find(|(n, _)| n == name);
         for function in functions {
@@ -1105,6 +1463,8 @@ fn not_alone(entry: &Alone, held: &Crate) -> Vec<String> {
             }
         }
     }
+
+    wrong.extend(wrongly_joined(entry, held, &source.only_for_tests));
 
     // The tests that show it.
     let joins: BTreeSet<&str> = entry
@@ -1172,7 +1532,8 @@ fn not_alone(entry: &Alone, held: &Crate) -> Vec<String> {
         let function = name.rsplit("::").next().unwrap_or(name);
         let listed = entry.not_asked.contains(&name.as_str());
         // No test alone may ask a join, and the module's own stand-in is for the modules above it.
-        if joins.contains(function) || name.contains("::stand_in::") {
+        if joins.contains(function) || name.contains("::stand_in::") || is_joined(entry, held, name)
+        {
             continue;
         }
         match (asked.contains(function), listed) {
@@ -1199,7 +1560,7 @@ fn not_alone(entry: &Alone, held: &Crate) -> Vec<String> {
 /// What is wrong with a module's place on the list of those not tested alone yet.
 fn not_yet_is_wrong(entry: &NotYet, held: &Crate) -> Vec<String> {
     let module = entry.module;
-    let found = source_of(held).real;
+    let found = source_of(held, None).real;
     let of = |name: &String| name.split("::").next().unwrap_or("").to_string();
     let needs: BTreeSet<String> = found.keys().map(of).collect();
     let stated: BTreeSet<String> = entry.needs.iter().map(|n| (*n).to_string()).collect();
@@ -1436,7 +1797,7 @@ fn every_module_is_tested_alone_or_on_the_list_that_only_gets_shorter() {
 fn print_what_each_module_needs() {
     let modules = the_modules();
     for (module, held) in every_crate(&modules) {
-        let real = source_of(&held).real;
+        let real = source_of(&held, None).real;
         println!("## {module}: {} real names", real.len());
         for (name, functions) in real {
             println!("{name}: {}", joined(functions));
@@ -1479,6 +1840,7 @@ fn views_is_alone() -> Alone {
         module: "views",
         joins: &[],
         through_a_join: &[],
+        joining_file: None,
         tests: &["tests/alone.rs"],
         not_asked: &[],
     }
@@ -1625,7 +1987,7 @@ fn a_real_name_in_the_source_of_a_module_listed_as_alone_fails_wherever_it_stand
 fn a_function_of_a_plain_value_that_reads_a_design_is_real() {
     let judged = |lib: &str| {
         let files = [("src/lib.rs", lib)];
-        source_of(&made_up(&files, &["views"], &[])).real
+        source_of(&made_up(&files, &["views"], &[]), None).real
     };
     let named = |lib: &str| judged(lib).into_keys().collect::<Vec<_>>();
     let table = "use views::Withdrawn; fn table() -> Withdrawn { Withdrawn { by_type: t() } }";
@@ -1712,6 +2074,105 @@ fn a_test_that_does_not_show_it_fails() {
         ..views_is_alone()
     };
     says(&shown_by(asked, listed), "take it off `not_asked`");
+}
+
+/// What is wrong when the made-up `views` keeps what it asks of `graph` in a joining file: its text, that of another
+/// source file, and that of the test.
+fn joined_by(file: &str, other: &str, test: &str) -> Vec<String> {
+    let lib = "pub trait Below { fn all(&self); } pub fn ask(of: &dyn Below) { of.all() } mod as_it_runs; mod other;
+         pub use as_it_runs::{AsItRuns, Design};";
+    let files = [
+        ("src/lib.rs", lib),
+        ("src/as_it_runs.rs", file),
+        ("src/other.rs", other),
+        ("tests/alone.rs", test),
+    ];
+    let held = made_up(&files, &["graph"], &["views::ask", "views::Asks::new"]);
+    let entry = Alone {
+        joining_file: Some("src/as_it_runs.rs"),
+        ..views_is_alone()
+    };
+    judge(
+        &views_alone(),
+        &BTreeMap::from([("views".to_string(), held)]),
+        &[entry],
+        &[],
+        0,
+    )
+}
+
+const HANDS_ON: &str = "pub use graph::Design; use crate::Below; pub struct AsItRuns(Design);
+     impl Below for AsItRuns { fn all(&self) { self.0.every(|| graph::View::of(&self.0)) } }
+     impl crate::other::Asks { pub fn new() -> Self { Self::over(AsItRuns::open()) } }";
+const NAMES_NOTHING_REAL: &str = "pub struct Asks<B = crate::AsItRuns> { of: B }";
+const ON_A_STAND_IN: &str = "use graph::stand_in::StandInReader; #[test] fn t() { views::ask(&Mine(StandInReader::new())); }";
+
+#[test]
+fn a_joining_file_that_hands_every_ask_on_may_name_what_is_real() {
+    let judged = joined_by(HANDS_ON, NAMES_NOTHING_REAL, ON_A_STAND_IN);
+    assert_eq!(judged, Vec::<String>::new());
+}
+
+#[test]
+fn a_joining_file_that_decides_anything_fails() {
+    for body in [
+        "if self.0.is_open() { self.0.every() }",
+        "match self.0 { _ => {} }",
+        "for one in self.0.all() {}",
+        "while self.0.next() {}",
+        "self.0.open()?",
+        "self.0.is_open() && self.0.every()",
+        "self.0.is_open() || self.0.every()",
+        "let all = self.0.every(); all",
+        "",
+    ] {
+        let file = format!(
+            "use crate::Below; pub struct AsItRuns(graph::Design); impl Below for AsItRuns {{ fn all(&self) {{ {body} }} }}"
+        );
+        says(
+            &joined_by(&file, NAMES_NOTHING_REAL, ON_A_STAND_IN),
+            "`all` in crates/views/src/as_it_runs.rs is more than one ask handed on",
+        );
+    }
+    says(
+        &joined_by(
+            &format!("{HANDS_ON} macro_rules! hidden {{ () => {{}} }}"),
+            NAMES_NOTHING_REAL,
+            ON_A_STAND_IN,
+        ),
+        "holds an item that is none of these",
+    );
+}
+
+#[test]
+fn what_a_joining_file_makes_is_named_by_no_other_file_and_no_test_alone() {
+    for other in [
+        "use crate::Design; fn f(of: &Design) {}",
+        "fn f(of: &crate::AsItRuns) {}",
+        "fn f(of: &super::as_it_runs::AsItRuns) {}",
+        "struct Held { of: crate::Design }",
+    ] {
+        says(
+            &joined_by(HANDS_ON, other, ON_A_STAND_IN),
+            "only `lib.rs` offers that",
+        );
+    }
+    for used in [
+        "views::AsItRuns",
+        "views::Asks::new()",
+        "views::Design::of()",
+    ] {
+        let test = ON_A_STAND_IN.replace("views::ask", &format!("{used}; views::ask"));
+        says(
+            &joined_by(HANDS_ON, NAMES_NOTHING_REAL, &test),
+            "answers with the real modules below",
+        );
+    }
+    // The other source files are read as they are for any module.
+    says(
+        &joined_by(HANDS_ON, "fn f(of: &graph::View) {}", ON_A_STAND_IN),
+        "names `graph::View` in `f`",
+    );
 }
 
 #[test]
