@@ -16,13 +16,13 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use callpath::OpenDesign;
 use callpath::session::{
     Allows, CallFacts, Connection, Established, Increments, Named, Stop, WayOfRunning,
 };
 use hub::finder::{Alone, Members, NotFound};
 use serde_json::{Map, Value};
 
+use crate::below::{Below, Design as _};
 use crate::designs::{Designs, Hold, Refusal};
 
 /// The call's metadata key naming who a call writes for (reflow2's `WRITES_FOR_META`).
@@ -201,7 +201,7 @@ pub fn program_replaced() -> Option<bool> {
 /// a session raises it when the client cancels the call or the connection closes (`local.rs`), and nothing raises
 /// a shell call's. The finder is the empty one, of a call that has reached no design yet; `local::call` puts the
 /// one that reads what the design pins in its place (`exports.rs`; interface 8, section 2).
-pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
+pub fn facts_on_own_machine<D>(meta: Option<&Map<String, Value>>) -> CallFacts<D> {
     let named = |key: &str| match meta
         .and_then(|m| m.get(key))
         .and_then(Value::as_str)
@@ -305,7 +305,7 @@ fn ids_in(meta: Option<&Map<String, Value>>, key: &str) -> Option<Vec<String>> {
 /// The memory of the increment is an empty one of the call's own, which the session replaces with its
 /// connection's, and the stop signal is the call's own, not raised. The finder is the empty one until the door puts
 /// the call's own in its place, which it makes with that signal ([`Finder::for_call`]).
-pub fn facts_hosted(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> CallFacts {
+pub fn facts_hosted<D>(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> CallFacts<D> {
     let writes_for = named_in(meta, WRITES_FOR);
     let acting = named_in(meta, ACTING_AGENT);
     let nobody_named = |why: &'static str| Named {
@@ -387,8 +387,8 @@ const STOP_LOOK: Duration = Duration::from_millis(25);
 /// id and nothing of what the folder holds. It holds no design itself: each it gives is held by the one who asked,
 /// until they let it go.
 #[derive(Debug)]
-pub struct Finder {
-    designs: Designs,
+pub struct Finder<B: Below> {
+    designs: Designs<B>,
     /// The design the call's address names.
     here: String,
     /// Whether a trusted gateway names the caller, and so the lists below.
@@ -403,11 +403,11 @@ pub struct Finder {
     runtime: tokio::runtime::Handle,
 }
 
-impl Finder {
+impl<B: Below> Finder<B> {
     /// The finder of a call on the design `here`, from the call's metadata, with the call's stop signal. Made inside
     /// the runtime the designs are opened on.
     pub fn for_call(
-        designs: &Designs,
+        designs: &Designs<B>,
         here: &str,
         rule: &CallerRule,
         meta: Option<&Map<String, Value>>,
@@ -455,14 +455,14 @@ impl Finder {
 
 /// A design found for a call, held as any request holds one until this is dropped (interface 8, rule 7).
 #[derive(Debug)]
-struct Found {
-    hold: Hold,
+struct Found<B: Below> {
+    hold: Hold<B>,
     /// Its id when it was found.
     id: String,
 }
 
-impl hub::finder::Held<OpenDesign> for Found {
-    fn design(&self) -> &OpenDesign {
+impl<B: Below> hub::finder::Held<B::Design> for Found<B> {
+    fn design(&self) -> &B::Design {
         self.hold.design()
     }
 
@@ -480,7 +480,7 @@ async fn until(by: Option<Instant>) {
     }
 }
 
-impl hub::finder::Finder<OpenDesign> for Finder {
+impl<B: Below> hub::finder::Finder<B::Design> for Finder<B> {
     /// The members the gateway named, each once (reflow2's `serve`).
     fn members(&self) -> Option<Members> {
         let mut members = Members {
@@ -510,7 +510,7 @@ impl hub::finder::Finder<OpenDesign> for Finder {
         &self,
         id: &str,
         by: Option<Instant>,
-    ) -> Result<Box<dyn hub::finder::Held<OpenDesign>>, NotFound> {
+    ) -> Result<Box<dyn hub::finder::Held<B::Design>>, NotFound> {
         if !self.behind_the_gateway {
             return Err(NotFound::NotHere(format!(
                 "REFUSED: design {id} was not read. A second design is read by graph_id only through a host that \
@@ -536,7 +536,7 @@ impl hub::finder::Finder<OpenDesign> for Finder {
                     Ok(hold) => Ok(Box::new(Found {
                         id: hold.design().id(),
                         hold,
-                    }) as Box<dyn hub::finder::Held<OpenDesign>>),
+                    }) as Box<dyn hub::finder::Held<B::Design>>),
                     Err(Refusal::NotADesign(_)) => Err(NotFound::NotHere(format!(
                         "design {id} is in the set the host handed over, but no design by that id is served here."
                     ))),
@@ -563,7 +563,17 @@ impl hub::finder::Finder<OpenDesign> for Finder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::alone::stand_in::Whole;
     use serde_json::json;
+
+    /// A call's facts, over open designs that are made up.
+    fn facts_hosted(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> CallFacts<Whole> {
+        super::facts_hosted(rule, meta)
+    }
+
+    fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts<Whole> {
+        super::facts_on_own_machine(meta)
+    }
 
     #[test]
     fn on_a_persons_own_machine_the_callers_word_is_taken_and_no_seat_or_owner_is_read() {
@@ -709,7 +719,7 @@ mod tests {
     /// One find, made as a call makes it: on a thread that may wait. The id of the design found, let go at once.
     #[cfg(feature = "rocksdb")]
     async fn found(
-        finder: &Arc<Finder>,
+        finder: &Arc<Finder<crate::AsItRuns>>,
         id: &str,
         by: Option<Instant>,
     ) -> Result<String, NotFound> {
@@ -990,7 +1000,7 @@ mod tests {
         written.design().search().wait_confirmed().unwrap();
 
         let meta = json!({"reflow2/readable_graph_ids": [here, one], "reflow2/view_graph_ids": [here, one]});
-        let facts = facts_hosted(&gateway(), meta.as_object());
+        let facts: CallFacts = super::facts_hosted(&gateway(), meta.as_object());
         let finder = Finder::for_call(&d, &here, &gateway(), meta.as_object(), facts.stop.clone());
         let facts = facts.with_finder(Arc::new(finder));
         let d = tokio::task::spawn_blocking(move || {
@@ -1046,5 +1056,17 @@ mod tests {
             facts.finder.find("0123456789abcdef", None),
             Err(NotFound::NotHere(_))
         ));
+    }
+
+    /// Why nobody signs names the gateway where one was named, and how one is named where none was; and this program's
+    /// own file is still the one it was started from.
+    #[test]
+    fn why_nobody_signs_is_said_by_what_the_program_was_started_with() {
+        assert_eq!(gateway().gateway(), Some("flo2.io"));
+        assert!(gateway().why_nobody_signs().contains("gateway `flo2.io`"));
+        assert_eq!(CallerRule::Undeclared.gateway(), None);
+        let nobody = CallerRule::Undeclared.why_nobody_signs();
+        assert!(nobody.contains("--http-trusted-gateway <NAME>"));
+        assert_ne!(program_replaced(), Some(true));
     }
 }

@@ -14,8 +14,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use callpath::Stage;
 use callpath::session::{CallFacts, Connection, Counts, Increments};
-use callpath::{OpenDesign, Program, Stage};
 use rmcp::ErrorData;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, InitializeRequestParams,
@@ -23,8 +23,9 @@ use rmcp::model::{
 };
 use rmcp::service::{RequestContext, RoleServer};
 use serde_json::{Map, Value};
-use store::{Found, OpenMode, Place, Store, StoreError};
+use store::{Found, OpenMode, Place, StoreError};
 
+use crate::below::{Below, Design as _};
 use crate::exports::{Exports, Finder};
 use crate::making;
 
@@ -41,13 +42,15 @@ pub enum Making {
 
 /// The one design of a person's own machine, open or not yet made.
 #[derive(Debug)]
-pub struct OwnDesign {
+pub struct OwnDesign<B: Below> {
+    /// The modules below, which open the design, run each call on it and close it.
+    below: B,
     place: PathBuf,
     making: Making,
     read_only: bool,
-    open: Mutex<Option<Arc<OpenDesign>>>,
+    open: Mutex<Option<Arc<B::Design>>>,
     /// The export files read of the designs it pins.
-    exports: Arc<Exports>,
+    exports: Arc<Exports<B>>,
 }
 
 /// Why a design was not opened.
@@ -81,23 +84,29 @@ pub enum Closing {
     Failed(String),
 }
 
-impl OwnDesign {
+impl<B: Below> OwnDesign<B> {
     /// Find the design at `place`, or make it now when `making` says so.
-    pub fn at_start(place: PathBuf, making: Making, read_only: bool) -> Result<Self, String> {
-        let own = Self::waiting(place, making, read_only);
+    pub fn at_start(
+        below: B,
+        place: PathBuf,
+        making: Making,
+        read_only: bool,
+    ) -> Result<Self, String> {
+        let own = Self::waiting(below, place, making, read_only);
         own.open_now(making == Making::AtStart)
             .map_err(NotOpened::words)?;
         Ok(own)
     }
 
     /// The design at `place`, not opened yet: the holder opens it when a session joins (`open_now`).
-    pub fn waiting(place: PathBuf, making: Making, read_only: bool) -> Self {
+    pub fn waiting(below: B, place: PathBuf, making: Making, read_only: bool) -> Self {
         Self {
+            exports: Arc::new(Exports::of(below.clone())),
+            below,
             place,
             making,
             read_only,
             open: Mutex::new(None),
-            exports: Arc::default(),
         }
     }
 
@@ -122,7 +131,7 @@ impl OwnDesign {
 
     /// The open design, made now for a write when there is none yet and making is allowed. `None` when there is
     /// no design and this call may not make one.
-    pub fn for_call(&self, writes: bool) -> Result<Option<Arc<OpenDesign>>, String> {
+    pub fn for_call(&self, writes: bool) -> Result<Option<Arc<B::Design>>, String> {
         let mut open = self.lock();
         if let Some(design) = open.as_ref() {
             return Ok(Some(Arc::clone(design)));
@@ -143,8 +152,8 @@ impl OwnDesign {
         };
         let design =
             Arc::try_unwrap(design).map_err(|_| "a call still holds the design".to_string())?;
-        let store = design.take_apart()?;
-        store.close().map_err(|e| e.to_string())
+        let store = self.below.take_apart(design)?;
+        self.below.close(store).map_err(|e| e.to_string())
     }
 
     /// Close the design when no call holds it; a call that holds it keeps it open, and nothing is changed.
@@ -167,8 +176,8 @@ impl OwnDesign {
                 return Closing::Busy;
             }
         };
-        match design.take_apart() {
-            Ok(store) => match store.close() {
+        match self.below.take_apart(design) {
+            Ok(store) => match self.below.close(store) {
                 Ok(()) => Closing::Closed,
                 Err(e) => Closing::Failed(e.to_string()),
             },
@@ -176,12 +185,12 @@ impl OwnDesign {
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Option<Arc<OpenDesign>>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<Arc<B::Design>>> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The store at the place, put together, with its identity file checked; `None` when there is no store.
-    fn open_existing(&self) -> Result<Option<OpenDesign>, NotOpened> {
+    fn open_existing(&self) -> Result<Option<B::Design>, NotOpened> {
         let mode = if self.read_only {
             OpenMode::ReadOnly
         } else {
@@ -189,9 +198,9 @@ impl OwnDesign {
         };
         let place = Place::Folder(self.place.clone());
         if mode == OpenMode::OpenExisting {
-            callpath::look_first(&place).map_err(NotOpened::Failed)?;
+            self.below.look_first(&place).map_err(NotOpened::Failed)?;
         }
-        let store = match Store::open(&place, &callpath::key_spaces(), mode) {
+        let store = match self.below.open(&place, mode) {
             Ok(store) => store,
             Err(StoreError::PlaceMismatch {
                 found: Found::NoStore,
@@ -210,7 +219,10 @@ impl OwnDesign {
                 )));
             }
         };
-        let design = callpath::put_together(&place, store, None).map_err(NotOpened::Failed)?;
+        let design = self
+            .below
+            .put_together(&place, store, None)
+            .map_err(NotOpened::Failed)?;
         // The store's own record is the truth (choice R1): a file naming another id is refused, naming both;
         // a store with no file, left by a stop between the first commit and the file, has it written from it.
         match making::read(&self.place).map_err(|e| NotOpened::Failed(e.to_string()))? {
@@ -241,17 +253,16 @@ impl OwnDesign {
 
     /// A new design at the place (choice R2): the id minted, the store made, the id and name written by `graph`
     /// in the store's first commit, and the identity file written last.
-    fn make(&self) -> Result<OpenDesign, String> {
+    fn make(&self) -> Result<B::Design, String> {
         let identity = making::new_identity(&self.place);
         let place = Place::Folder(self.place.clone());
-        let store =
-            Store::open(&place, &callpath::key_spaces(), OpenMode::MakeNew).map_err(|e| {
-                format!(
-                    "a design could not be made at {}: {e}",
-                    self.place.display()
-                )
-            })?;
-        let design = callpath::put_together(
+        let store = self.below.open(&place, OpenMode::MakeNew).map_err(|e| {
+            format!(
+                "a design could not be made at {}: {e}",
+                self.place.display()
+            )
+        })?;
+        let design = self.below.put_together(
             &place,
             store,
             Some((identity.graph_id.clone(), identity.label.clone())),
@@ -268,25 +279,24 @@ impl OwnDesign {
 
 /// Who asks a call, and of what: the place as the program was given it, which a reply names, and the session's facts.
 #[derive(Debug, Clone, Copy)]
-pub struct Asking<'a> {
+pub struct Asking<'a, D> {
     /// The design's place as the program the caller started was given it.
     pub place: &'a Path,
     /// The connection's facts.
     pub connection: &'a Connection,
     /// The call's facts.
-    pub facts: &'a CallFacts,
+    pub facts: &'a CallFacts<D>,
     /// The connection's counts.
     pub counts: &'a Counts,
 }
 
 /// One call, from a session or the shell: the stages that need no design, then the design (made at the first
 /// write when allowed), then the rest.
-pub fn call(
-    program: &Program,
-    own: &OwnDesign,
+pub fn call<B: Below>(
+    own: &OwnDesign<B>,
     name: &str,
     args: Option<Map<String, Value>>,
-    asking: &Asking<'_>,
+    asking: &Asking<'_, B::Design>,
 ) -> Result<CallToolResult, ErrorData> {
     let Asking {
         place,
@@ -296,7 +306,7 @@ pub fn call(
     } = *asking;
     // The finder of a person's own machine: one design is served here, and what it finds besides is the designs that
     // one pins, read from their exports (interface 8, section 2). With no design yet it is the empty one.
-    let on = |design: &Arc<OpenDesign>| {
+    let on = |design: &Arc<B::Design>| {
         facts.clone().with_finder(Arc::new(Finder::for_call(
             Arc::clone(design),
             Arc::clone(&own.exports),
@@ -309,14 +319,14 @@ pub fn call(
         Ok(None) => facts.clone(),
         Err(why) => return Err(ErrorData::internal_error(why, None)),
     };
-    let ready = match program.prepare(name, args, connection, &known, counts) {
+    let ready = match own.below.prepare(name, args, connection, &known, counts) {
         Stage::Ready(ready) => ready,
         Stage::Answered(answer) => return answer,
     };
-    match own.for_call(ready.writes()) {
+    match own.for_call(own.below.ready_writes(&ready)) {
         Ok(Some(design)) => {
             let id_before = design.id();
-            let answer = program.run(&design, ready, &on(&design));
+            let answer = own.below.run(&design, ready, &on(&design));
             // An import into an empty design gives it the file's id (detailed design 8): the identity file
             // follows the design's own record, as reflow2's does.
             let id_after = design.id();
@@ -357,9 +367,8 @@ fn no_design_yet(place: &Path, read_only: bool) -> String {
 
 /// One session on the design: a connection to the holder.
 #[derive(Debug, Clone)]
-pub struct Local {
-    program: Arc<Program>,
-    own: Arc<OwnDesign>,
+pub struct Local<B: Below> {
+    own: Arc<OwnDesign<B>>,
     /// The design's place as the program the session started was given it.
     place: Arc<PathBuf>,
     connection: Arc<Mutex<Connection>>,
@@ -372,12 +381,11 @@ pub struct Local {
     another_program: bool,
 }
 
-impl Local {
+impl<B: Below> Local<B> {
     /// A session on `own`, for a program started on `place`, for reading only or not, in `working_folder`; with
     /// `another_program`, a program other than the holder's.
     pub fn through_the_holder(
-        program: Arc<Program>,
-        own: Arc<OwnDesign>,
+        own: Arc<OwnDesign<B>>,
         place: PathBuf,
         read_only: bool,
         working_folder: PathBuf,
@@ -387,7 +395,6 @@ impl Local {
         connection.working_folder = Some(working_folder);
         connection.serves_many = true;
         Self {
-            program,
             own,
             place: Arc::new(place),
             connection: Arc::new(Mutex::new(connection)),
@@ -414,9 +421,9 @@ impl Local {
     }
 }
 
-impl rmcp::ServerHandler for Local {
+impl<B: Below> rmcp::ServerHandler for Local<B> {
     fn get_info(&self) -> InitializeResult {
-        self.program.opening(&self.connection(), false)
+        self.own.below.opening(&self.connection())
     }
 
     async fn initialize(
@@ -443,7 +450,7 @@ impl rmcp::ServerHandler for Local {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        Ok(self.program.list_tools())
+        Ok(self.own.below.list_tools())
     }
 
     async fn call_tool(
@@ -478,7 +485,7 @@ impl rmcp::ServerHandler for Local {
                 facts: &facts,
                 counts: &this.counts,
             };
-            call(&this.program, &this.own, &name, args, &asking)
+            call(&this.own, &name, args, &asking)
         })
         .await;
         // rmcp cancels the call's token once its answer is sent too: the call is over by then, and the watch ends
@@ -604,7 +611,12 @@ where
 #[cfg(all(test, feature = "rocksdb"))]
 mod tests {
     use super::*;
+    use crate::AsItRuns;
     use serde_json::json;
+
+    fn real() -> AsItRuns {
+        AsItRuns::new().unwrap()
+    }
 
     fn scratch(name: &str) -> PathBuf {
         let dir =
@@ -623,11 +635,10 @@ mod tests {
     #[test]
     fn a_call_sent_with_a_hubs_members_runs_on_the_one_design_which_member_may_name() {
         let place = scratch("no-hub").join("graph");
-        let program = Program::new(callpath::VERSION).unwrap();
         let connection = crate::session::own_machine(false, false);
         let sent = json!({"reflow2/view_graph_ids": ["aaaaaaaaaaaaaaaa"]});
         let facts = crate::session::facts_on_own_machine(sent.as_object());
-        let own = OwnDesign::at_start(place.clone(), Making::AtStart, false).unwrap();
+        let own = OwnDesign::at_start(real(), place.clone(), Making::AtStart, false).unwrap();
         let here = own.for_call(false).unwrap().unwrap().id();
         let asking = Asking {
             place: &place,
@@ -635,7 +646,7 @@ mod tests {
             facts: &facts,
             counts: &Counts::default(),
         };
-        let ask = |a: Value| call(&program, &own, "get_node", args(a), &asking);
+        let ask = |a: Value| call(&own, "get_node", args(a), &asking);
         for a in [
             json!({"id": "req:a"}),
             json!({"id": "req:a", "member": here}),
@@ -663,19 +674,18 @@ mod tests {
     #[test]
     fn the_exports_read_are_kept_with_the_design_and_let_go_when_it_is_closed() {
         let dir = scratch("exports");
-        let program = Program::new(callpath::VERSION).unwrap();
         let mut connection = crate::session::own_machine(false, false);
         connection.working_folder = Some(dir.clone());
         let file = json!({"graph_id": "bbbbbbbbbbbbbbbb", "nodes": [], "edges": []});
         std::fs::write(dir.join("b.json"), file.to_string()).unwrap();
-        type Close = fn(&OwnDesign);
+        type Close = fn(&OwnDesign<AsItRuns>);
         let ways: [(&str, Close); 2] = [
             ("one", |own| own.close().unwrap()),
             ("two", |own| assert_eq!(own.try_close(), Closing::Closed)),
         ];
         for (name, close) in ways {
             let place = dir.join(name);
-            let own = OwnDesign::at_start(place.clone(), Making::AtStart, false).unwrap();
+            let own = OwnDesign::at_start(real(), place.clone(), Making::AtStart, false).unwrap();
             let pin = json!({"id": "dep:b", "name": "b", "source": "s", "version": "v1",
                 "graph_id": "bbbbbbbbbbbbbbbb", "design_export": "b.json"});
             let facts = crate::session::facts_on_own_machine(None);
@@ -685,7 +695,7 @@ mod tests {
                 facts: &facts,
                 counts: &Counts::default(),
             };
-            let declared = call(&program, &own, "external_dependency", args(pin), &asking).unwrap();
+            let declared = call(&own, "external_dependency", args(pin), &asking).unwrap();
             assert_ne!(declared.is_error, Some(true), "{declared:?}");
             assert_eq!(own.exports.remembered(), 1);
             close(&own);
@@ -698,14 +708,12 @@ mod tests {
     fn a_read_makes_nothing_the_first_write_makes_the_design_and_it_is_found_after_a_restart() {
         let dir = scratch("restart");
         let place = dir.join(".flo2").join("graph");
-        let program = Program::new(callpath::VERSION).unwrap();
         let connection = crate::session::own_machine(false, false);
         let facts = crate::session::facts_on_own_machine(None);
         let counts = Counts::default();
 
-        let own = OwnDesign::at_start(place.clone(), Making::AtFirstWrite, false).unwrap();
+        let own = OwnDesign::at_start(real(), place.clone(), Making::AtFirstWrite, false).unwrap();
         let read = call(
-            &program,
             &own,
             "get_node",
             args(json!({"id": "req:a"})),
@@ -721,7 +729,6 @@ mod tests {
         assert!(!place.exists(), "a read made nothing");
 
         let added = call(
-            &program,
             &own,
             "add_requirement",
             args(json!({"id": "req:a", "name": "Read back", "statement": "It is found again after a restart."})),
@@ -734,9 +741,8 @@ mod tests {
             .expect("the identity file is written");
         own.close().unwrap();
 
-        let own = OwnDesign::at_start(place.clone(), Making::AtFirstWrite, false).unwrap();
+        let own = OwnDesign::at_start(real(), place.clone(), Making::AtFirstWrite, false).unwrap();
         let read = call(
-            &program,
             &own,
             "get_node",
             args(json!({"id": "req:a"})),
@@ -762,10 +768,8 @@ mod tests {
     fn a_refused_write_makes_no_design() {
         let dir = scratch("refused");
         let place = dir.join(".flo2").join("graph");
-        let program = Program::new(callpath::VERSION).unwrap();
-        let own = OwnDesign::at_start(place.clone(), Making::AtFirstWrite, false).unwrap();
+        let own = OwnDesign::at_start(real(), place.clone(), Making::AtFirstWrite, false).unwrap();
         let answer = call(
-            &program,
             &own,
             "add_requirement",
             args(json!({"id": "req:a", "nmae": "a typo"})),
@@ -786,7 +790,7 @@ mod tests {
     fn a_named_place_is_made_at_start() {
         let dir = scratch("named");
         let place = dir.join("design").join(".flo2").join("graph");
-        let own = OwnDesign::at_start(place.clone(), Making::AtStart, false).unwrap();
+        let own = OwnDesign::at_start(real(), place.clone(), Making::AtStart, false).unwrap();
         let file = making::read(&place).unwrap().expect("made at start");
         assert_eq!(file.label, "design");
         own.close().unwrap();

@@ -205,12 +205,6 @@ impl<D: Opened> CallFacts<D> {
         }
     }
 
-    /// The call with the finder `host` made for it, by which another design of the same hub is reached.
-    pub fn with_finder(mut self, finder: Arc<dyn Finder<D>>) -> Self {
-        self.finder = finder;
-        self
-    }
-
     /// The finder as a tool of `hub` is handed it (interface 7, section 3; interface 9, rules 6 and 7): the same
     /// asks, and each design it gives is a read view with this call's stop signal around it, so no handler can
     /// write in another design, and a call that is stopped stops reading there too.
@@ -219,6 +213,15 @@ impl<D: Opened> CallFacts<D> {
             finder: Arc::clone(&self.finder),
             stop: self.stop.clone(),
         }
+    }
+}
+
+/// What `host` puts among a call's facts, over whatever it holds open designs as.
+impl<D> CallFacts<D> {
+    /// The call with the finder `host` made for it, by which another design of the same hub is reached.
+    pub fn with_finder(mut self, finder: Arc<dyn Finder<D>>) -> Self {
+        self.finder = finder;
+        self
     }
 
     /// The call as one of the connection that holds `increments`: what the connection said it is working on, and

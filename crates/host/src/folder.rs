@@ -521,4 +521,14 @@ mod tests {
         assert_eq!(startup_lines(&root).len(), 1);
         std::fs::remove_dir_all(&root).unwrap();
     }
+
+    #[test]
+    fn what_climbs_or_names_a_folder_is_a_path_and_an_id_with_a_dot_is_not() {
+        for path in ["..", ".", "a/b", "/a", "a\\b"] {
+            assert!(is_a_path(path), "{path}");
+        }
+        for id in ["0123456789abcdef", "has.a.dot", "...", ""] {
+            assert!(!is_a_path(id), "{id}");
+        }
+    }
 }

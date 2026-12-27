@@ -33,11 +33,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
 use callpath::session::Stop;
-use callpath::{Export, OpenDesign};
 use hub::finder::{Exported, Held, Members, NotFound, Unread};
 use hub::pins::Pins;
-use store::{OpenMode, Place, Store};
+use store::{OpenMode, Place};
 
+use crate::below::{Below, Design};
 use crate::export_files::{Mark, Most, Seen, look};
 
 /// The most that is read of one export. In bytes, over twice the largest design export measured (51 MB, interface 11,
@@ -72,19 +72,36 @@ pub const QUIET: Duration = Duration::from_millis(250);
 /// waiting, waits for a design another machine holds.
 pub const WAITS: Duration = Duration::from_secs(5);
 
+/// An export as it was read at rest: the document or why there is none, the mark it had, and whether that can be trusted
+/// to show the next change.
+type AtRest<E> = (Result<E, Unread>, Mark, bool);
+
 /// What was read of an export.
-#[derive(Debug, Clone)]
-struct Kept {
+#[derive(Debug)]
+struct Kept<D> {
     mark: Mark,
     /// Whether the mark can be trusted to show the next change.
     still: bool,
     says: Result<Arc<Exported>, Unread>,
     /// The design, open in memory, or why it could not be: made when a call first asks for it.
-    design: Option<Result<Arc<OpenDesign>, String>>,
+    design: Option<Result<Arc<D>, String>>,
     used: Instant,
 }
 
-impl Kept {
+impl<D> Clone for Kept<D> {
+    /// A copy holds the same design.
+    fn clone(&self) -> Self {
+        Self {
+            mark: self.mark.clone(),
+            still: self.still,
+            says: self.says.clone(),
+            design: self.design.clone(),
+            used: self.used,
+        }
+    }
+}
+
+impl<D> Kept<D> {
     /// How many bytes of files its open design counts for.
     fn weighs(&self) -> u64 {
         if matches!(self.design, Some(Ok(_))) {
@@ -97,8 +114,10 @@ impl Kept {
 
 /// The export files read for one design of a person's own machine, shared by its sessions.
 #[derive(Debug)]
-pub struct Exports {
-    kept: Mutex<BTreeMap<PathBuf, Kept>>,
+pub struct Exports<B: Below> {
+    /// The modules below, which read an export and make its design.
+    below: B,
+    kept: Mutex<BTreeMap<PathBuf, Kept<B::Design>>>,
     /// Held while a file is read and its design made, so one file at a time is in memory beside what is kept, and two
     /// calls that ask for the same one read it once.
     reading: Mutex<()>,
@@ -112,12 +131,12 @@ pub struct Exports {
 
 /// What an [`Exports`] holds itself to: the program's bounds, unless a test gives its own.
 #[derive(Debug, Clone, Copy)]
-struct Bounds {
-    most: Most,
-    most_kept: u64,
-    settles: Duration,
-    quiet: Duration,
-    waits: Duration,
+pub(crate) struct Bounds {
+    pub(crate) most: Most,
+    pub(crate) most_kept: u64,
+    pub(crate) settles: Duration,
+    pub(crate) quiet: Duration,
+    pub(crate) waits: Duration,
 }
 
 impl Default for Bounds {
@@ -132,15 +151,15 @@ impl Default for Bounds {
     }
 }
 
-impl Default for Exports {
-    fn default() -> Self {
-        Self::within(Bounds::default())
+impl<B: Below> Exports<B> {
+    /// None read yet, within the program's bounds.
+    pub fn of(below: B) -> Self {
+        Self::within(below, Bounds::default())
     }
-}
 
-impl Exports {
-    fn within(bounds: Bounds) -> Self {
+    pub(crate) fn within(below: B, bounds: Bounds) -> Self {
         Self {
+            below,
             kept: Mutex::default(),
             reading: Mutex::default(),
             bounds,
@@ -156,17 +175,17 @@ impl Exports {
     }
 
     /// How many files are remembered now.
-    #[cfg(all(test, feature = "rocksdb"))]
+    #[cfg(test)]
     pub fn remembered(&self) -> usize {
         self.lock().len()
     }
 
-    fn lock(&self) -> MutexGuard<'_, BTreeMap<PathBuf, Kept>> {
+    fn lock(&self) -> MutexGuard<'_, BTreeMap<PathBuf, Kept<B::Design>>> {
         self.kept.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// What is kept of the file, while the file is as it was when it was read.
-    fn as_kept(&self, at: &Path, mark: &Mark) -> Option<Kept> {
+    fn as_kept(&self, at: &Path, mark: &Mark) -> Option<Kept<B::Design>> {
         let mut kept = self.lock();
         let one = kept
             .get_mut(at)
@@ -181,7 +200,7 @@ impl Exports {
     }
 
     /// The design the file at `at` holds, open in memory; or why it could not be made of it.
-    fn open(&self, at: &Path, stop: &Stop) -> Result<Result<Arc<OpenDesign>, String>, Unread> {
+    fn open(&self, at: &Path, stop: &Stop) -> Result<Result<Arc<B::Design>, String>, Unread> {
         let kept = self.look(at, stop, true)?;
         kept.says?;
         Ok(kept
@@ -191,8 +210,9 @@ impl Exports {
 
     /// The export at `at`: as it is kept when it has not changed, and read otherwise; with its design made when it is
     /// `wanted` and the export holds one.
-    fn look(&self, at: &Path, stop: &Stop, wanted: bool) -> Result<Kept, Unread> {
-        let enough = |kept: &Kept| !wanted || kept.design.is_some() || kept.says.is_err();
+    fn look(&self, at: &Path, stop: &Stop, wanted: bool) -> Result<Kept<B::Design>, Unread> {
+        let enough =
+            |kept: &Kept<B::Design>| !wanted || kept.design.is_some() || kept.says.is_err();
         if let Some(kept) = self.as_kept(at, &self.seen(at, stop)?.mark).filter(enough) {
             return Ok(kept);
         }
@@ -207,7 +227,7 @@ impl Exports {
         }
         let (export, mark, still) = self.at_rest(at, seen, stop)?;
         let says = export.as_ref().map_err(Clone::clone).and_then(|export| {
-            let says = export.says();
+            let says = self.below.says(export);
             if says.graph_id.is_empty() {
                 return Err(Unread::NamesNoDesign);
             }
@@ -216,7 +236,7 @@ impl Exports {
         let design = match (&export, &says) {
             (Ok(export), Ok(says)) if wanted => {
                 self.opens.fetch_add(1, Ordering::Relaxed);
-                let made = make(export, &says.graph_id, stop);
+                let made = make(&self.below, export, &says.graph_id, stop);
                 if stop.is_raised() {
                     return Err(Unread::Stopped);
                 }
@@ -245,14 +265,8 @@ impl Exports {
         })
     }
 
-    /// Read what was `seen` at `at`: the document or why there is none, the mark it had, and whether that can be trusted
-    /// to show the next change. A folder is read when it has been quiet, and again when it was changed meanwhile.
-    fn at_rest(
-        &self,
-        at: &Path,
-        mut seen: Seen,
-        stop: &Stop,
-    ) -> Result<(Result<Export, Unread>, Mark, bool), Unread> {
+    /// Read what was `seen` at `at`. A folder is read when it has been quiet, and again when it was changed meanwhile.
+    fn at_rest(&self, at: &Path, mut seen: Seen, stop: &Stop) -> Result<AtRest<B::Export>, Unread> {
         let Bounds {
             most,
             settles,
@@ -273,7 +287,7 @@ impl Exports {
                 Some(newer) => newer,
                 None => {
                     self.reads.fetch_add(1, Ordering::Relaxed);
-                    let export = seen.read(at, most.bytes, stop);
+                    let export = seen.read(&self.below, at, most.bytes, stop);
                     if matches!(export, Err(Unread::Stopped)) {
                         return Err(Unread::Stopped);
                     }
@@ -296,7 +310,7 @@ impl Exports {
     /// Keep what was read in place of what was kept of the same file, within the bounds. A design there is no room for
     /// is not kept, and what is kept is not let go for it: of more files than fit, read in turn by each search, the
     /// ones that fit stay.
-    fn keep(&self, at: &Path, read: &Kept) {
+    fn keep(&self, at: &Path, read: &Kept<B::Design>) {
         let mut kept = self.lock();
         kept.remove(at);
         for old in kept.values_mut().filter(|old| old.used.elapsed() >= UNUSED) {
@@ -336,25 +350,31 @@ fn wait(long: Duration, stop: &Stop) -> Result<(), Unread> {
 }
 
 /// The design `export` holds, open in memory under the id it names.
-fn make(export: &Export, id: &str, stop: &Stop) -> Result<Arc<OpenDesign>, String> {
-    let store = Store::open(&Place::Memory, &callpath::key_spaces(), OpenMode::MakeNew)
+fn make<B: Below>(
+    below: &B,
+    export: &B::Export,
+    id: &str,
+    stop: &Stop,
+) -> Result<Arc<B::Design>, String> {
+    let store = below
+        .open(&Place::Memory, OpenMode::MakeNew)
         .map_err(|e| e.to_string())?;
     let named = Some((id.to_string(), id.to_string()));
-    let design = callpath::put_together(&Place::Memory, store, named)?;
-    export.put_into(&design, stop.signal())?;
+    let design = below.put_together(&Place::Memory, store, named)?;
+    below.put_into(export, &design, stop)?;
     Ok(Arc::new(design))
 }
 
 /// The export files one call may read: with where its paths are read from, and its stop signal.
-#[derive(Debug, Clone)]
-struct ForACall {
-    exports: Arc<Exports>,
+#[derive(Debug)]
+struct ForACall<B: Below> {
+    exports: Arc<Exports<B>>,
     /// The session's working folder; none for a program that reads them against its own.
     folder: Option<PathBuf>,
     stop: Stop,
 }
 
-impl ForACall {
+impl<B: Below> ForACall<B> {
     fn at(&self, path: &str) -> PathBuf {
         match &self.folder {
             Some(folder) => folder.join(path),
@@ -363,7 +383,7 @@ impl ForACall {
     }
 }
 
-impl hub::finder::Exports for ForACall {
+impl<B: Below> hub::finder::Exports for ForACall<B> {
     fn read(&self, path: &str) -> Result<Arc<Exported>, Unread> {
         self.exports.says(&self.at(path), &self.stop)
     }
@@ -371,9 +391,9 @@ impl hub::finder::Exports for ForACall {
 
 /// An export as a call has just looked at it, for who asks what it holds.
 #[derive(Debug)]
-struct Looked<'a>(&'a Result<Kept, Unread>);
+struct Looked<'a, D>(&'a Result<Kept<D>, Unread>);
 
-impl hub::finder::Exports for Looked<'_> {
+impl<D: Design> hub::finder::Exports for Looked<'_, D> {
     fn read(&self, _path: &str) -> Result<Arc<Exported>, Unread> {
         match self.0 {
             Ok(kept) => kept.says.clone(),
@@ -385,16 +405,16 @@ impl hub::finder::Exports for Looked<'_> {
 /// The finder of a call on a person's own machine that has reached the design (interface 8, section 2). It serves no
 /// hub: it finds the designs that one pins, each read from its export, and no other.
 #[derive(Debug)]
-pub struct Finder {
-    here: Arc<OpenDesign>,
-    exports: ForACall,
+pub struct Finder<B: Below> {
+    here: Arc<B::Design>,
+    exports: ForACall<B>,
 }
 
-impl Finder {
+impl<B: Below> Finder<B> {
     /// The finder of a call on `here` from a session in `folder`, with the call's stop signal.
     pub fn for_call(
-        here: Arc<OpenDesign>,
-        exports: Arc<Exports>,
+        here: Arc<B::Design>,
+        exports: Arc<Exports<B>>,
         folder: Option<PathBuf>,
         stop: Stop,
     ) -> Self {
@@ -407,32 +427,27 @@ impl Finder {
             },
         }
     }
-
-    fn pins_here(&self) -> Result<Pins, String> {
-        let pins = self.here.pins().map_err(|e| e.to_string())?;
-        Ok(Pins::of(self.here.id(), pins))
-    }
 }
 
 /// A pinned design, held in memory until this is dropped.
 #[derive(Debug)]
-struct Pinned(Arc<OpenDesign>);
+struct Pinned<D>(Arc<D>);
 
-impl Held<OpenDesign> for Pinned {
-    fn design(&self) -> &OpenDesign {
+impl<D: Design> Held<D> for Pinned<D> {
+    fn design(&self) -> &D {
         &self.0
     }
 }
 
-impl hub::finder::Finder<OpenDesign> for Finder {
+impl<B: Below> hub::finder::Finder<B::Design> for Finder<B> {
     fn members(&self) -> Option<Members> {
         None
     }
 
     /// The design of this id, from the export of the first pin that names it. It waits for no clock: the file is this
     /// machine's own.
-    fn find(&self, id: &str, _by: Option<Instant>) -> Result<Box<dyn Held<OpenDesign>>, NotFound> {
-        let pins = self.pins_here().map_err(NotFound::NotNow)?;
+    fn find(&self, id: &str, _by: Option<Instant>) -> Result<Box<dyn Held<B::Design>>, NotFound> {
+        let pins = self.here.pins().map_err(NotFound::NotNow)?;
         let Some(pin) = pins.named(id) else {
             return Err(NotFound::NotHere(format!(
                 "design {id} was not read: this program serves one design on a person's own machine, and reaches \
@@ -472,7 +487,7 @@ impl hub::finder::Finder<OpenDesign> for Finder {
     }
 
     fn pins(&self) -> Option<Result<Pins, String>> {
-        Some(self.pins_here())
+        Some(self.here.pins())
     }
 
     fn exports(&self) -> Option<&dyn hub::finder::Exports> {
@@ -483,6 +498,8 @@ impl hub::finder::Finder<OpenDesign> for Finder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::AsItRuns;
+    use callpath::{Export, OpenDesign};
     use hub::finder::{Finder as _, NotALayout};
     use serde_json::json;
     use std::fs::File;
@@ -546,9 +563,14 @@ mod tests {
         }
     }
 
+    /// The real modules below.
+    fn real() -> AsItRuns {
+        AsItRuns::new().unwrap()
+    }
+
     /// Files taken at their word at once, with room for `kept` bytes of them.
-    fn trusting(kept: u64) -> Exports {
-        Exports::within(Bounds {
+    fn trusting(kept: u64) -> Exports<AsItRuns> {
+        within(Bounds {
             settles: Duration::ZERO,
             quiet: Duration::ZERO,
             most_kept: kept,
@@ -556,18 +578,22 @@ mod tests {
         })
     }
 
-    fn counts(exports: &Exports) -> (u64, u64) {
+    fn within(bounds: Bounds) -> Exports<AsItRuns> {
+        Exports::within(real(), bounds)
+    }
+
+    fn counts(exports: &Exports<AsItRuns>) -> (u64, u64) {
         (
             exports.reads.load(Ordering::Relaxed),
             exports.opens.load(Ordering::Relaxed),
         )
     }
 
-    fn says(exports: &Exports, at: &Path) -> Result<Arc<Exported>, Unread> {
+    fn says(exports: &Exports<AsItRuns>, at: &Path) -> Result<Arc<Exported>, Unread> {
         exports.says(at, &Stop::default())
     }
 
-    fn open(exports: &Exports, at: &Path) -> Arc<OpenDesign> {
+    fn open(exports: &Exports<AsItRuns>, at: &Path) -> Arc<OpenDesign> {
         exports.open(at, &Stop::default()).unwrap().unwrap()
     }
 
@@ -620,7 +646,7 @@ mod tests {
     fn a_file_that_has_just_changed_is_read_on_every_ask() {
         let folder = Folder::new("just-changed");
         let at = folder.put("b.json", ONE, "It opens.");
-        let exports = Exports::default();
+        let exports = Exports::of(real());
         for reads in 1..=3 {
             says(&exports, &at).unwrap();
             assert_eq!(counts(&exports).0, reads);
@@ -641,7 +667,8 @@ mod tests {
         assert_eq!(open(&exports, &two).id(), "cccccccccccccccc");
         assert!(Arc::ptr_eq(&open(&exports, &one), &first));
         assert_eq!(counts(&exports), (3, 3), "the second is made for each call");
-        let weighs = |exports: &Exports| exports.lock().values().map(Kept::weighs).sum::<u64>();
+        let weighs =
+            |exports: &Exports<AsItRuns>| exports.lock().values().map(Kept::weighs).sum::<u64>();
         assert_eq!(weighs(&exports), bytes);
 
         std::fs::remove_file(&one).unwrap();
@@ -669,7 +696,7 @@ mod tests {
         let bytes = std::fs::metadata(&at).unwrap().len();
         // Its whole length is said, which is known before any of it is read.
         let most = bytes - 5;
-        let exports = Exports::within(Bounds {
+        let exports = within(Bounds {
             most: Most {
                 bytes: most,
                 ..MOST
@@ -783,7 +810,7 @@ mod tests {
         const RECORDS: usize = 60;
         let folder = Folder::new("being-written");
         let at = lay(&folder, "b", RECORDS, "It opens.");
-        let exports = Exports::default();
+        let exports = Exports::of(real());
         let first = says(&exports, &at).unwrap().content_hash.clone();
         let second = lay(&folder, "after", RECORDS, "It shuts.");
         let second = says(&exports, &second).unwrap().content_hash.clone();
@@ -816,7 +843,7 @@ mod tests {
     fn a_folder_that_keeps_changing_is_not_read_and_the_ask_ends() {
         let folder = Folder::new("keeps-changing");
         let at = lay(&folder, "b", 3, "It opens.");
-        let exports = Exports::within(Bounds {
+        let exports = within(Bounds {
             waits: Duration::from_millis(400),
             ..Bounds::default()
         });
@@ -868,7 +895,7 @@ mod tests {
         let folder = Folder::new("folder-bounds");
         let at = lay(&folder, "b", 3, "It opens.");
         let within = |most: Most| {
-            Exports::within(Bounds {
+            within(Bounds {
                 most,
                 quiet: Duration::ZERO,
                 ..Bounds::default()
@@ -891,7 +918,7 @@ mod tests {
         assert_eq!(counts(&heavy).0, 0, "known before any file is opened");
         // Files that have grown since they were looked at are held to it as they are read.
         let seen = look(&at, MOST, &Stop::default()).unwrap();
-        let grown = seen.read(&at, most, &Stop::default());
+        let grown = seen.read(&real(), &at, most, &Stop::default());
         assert_eq!(grown.unwrap_err(), too_large);
 
         std::os::unix::fs::symlink(".", at.join("nodes/round")).unwrap();
@@ -934,7 +961,7 @@ mod tests {
         says(&exports, &at).unwrap();
         stop.raise();
         assert_eq!(
-            seen.read(&at, MOST.bytes, &stop).unwrap_err(),
+            seen.read(&real(), &at, MOST.bytes, &stop).unwrap_err(),
             Unread::Stopped
         );
         assert_eq!(look(&at, MOST, &stop).unwrap_err(), Unread::Stopped);
@@ -987,7 +1014,7 @@ mod tests {
                 );
             }
         };
-        let stop = Stop::default();
+        let (stop, real) = (Stop::default(), real());
         for (what, at) in [("folder", &at), ("file", &file)] {
             println!(
                 "TIME {what}: {} bytes",
@@ -998,7 +1025,7 @@ mod tests {
             });
             timed(&format!("{what}, read"), &|| {
                 let seen = look(at, MOST, &stop).unwrap();
-                seen.read(at, MOST.bytes, &stop).unwrap().says();
+                seen.read(&real, at, MOST.bytes, &stop).unwrap().says();
             });
             says(&exports, at).unwrap();
             timed(&format!("{what}, asked again"), &|| {
@@ -1028,7 +1055,7 @@ mod tests {
         ]);
         let hub = json!({"graph_id": "aaaaaaaaaaaaaaaa", "nodes": nodes, "edges": []});
         let hub = Export::read(&hub.to_string()).unwrap();
-        let hub = make(&hub, "aaaaaaaaaaaaaaaa", &Stop::default()).unwrap();
+        let hub = make(&real(), &hub, "aaaaaaaaaaaaaaaa", &Stop::default()).unwrap();
         let finder = Finder::for_call(
             hub,
             Arc::new(trusting(MOST_KEPT)),
@@ -1040,7 +1067,8 @@ mod tests {
         let pins = finder.pins().unwrap().unwrap();
         assert_eq!(pins.pinned.len(), 2, "each design once");
         assert_eq!(finder.find(ONE, None).unwrap().design().id(), ONE);
-        let looks = |finder: &Finder| finder.exports.exports.looks.load(Ordering::Relaxed);
+        let looks =
+            |finder: &Finder<AsItRuns>| finder.exports.exports.looks.load(Ordering::Relaxed);
         let before = looks(&finder);
         assert_eq!(finder.find(ONE, None).unwrap().design().id(), ONE);
         assert_eq!(looks(&finder), before + 1, "kept, it is looked at once");

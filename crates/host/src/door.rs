@@ -57,8 +57,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use bytes::{BufMut as _, Bytes, BytesMut};
+use callpath::Stage;
 use callpath::session::{Connection, Counts, Increments};
-use callpath::{Program, Stage};
 use futures_core::Stream;
 use http::{HeaderMap, Method, Request, Response, StatusCode, Uri};
 use http_body_util::{BodyExt as _, Full, combinators::BoxBody};
@@ -76,6 +76,7 @@ use rmcp::transport::streamable_http_server::{
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::backup::{Asked, Backup};
+use crate::below::{Below, Design as _};
 use crate::command::DEFAULT_MAX_REQUEST_BYTES;
 use crate::designs::{Designs, Hold, Refusal, Settings};
 use crate::session::{CallerRule, Finder};
@@ -85,7 +86,7 @@ use crate::stopping::{CLOSE_BOUND, Closed, Report, Signals, Work};
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
 
 /// What every answer of the door and of rmcp is.
-type Answer = Response<BoxBody<Bytes, Infallible>>;
+pub(crate) type Answer = Response<BoxBody<Bytes, Infallible>>;
 
 /// What a hosted program was started with.
 #[derive(Debug)]
@@ -141,7 +142,7 @@ fn sent_at_once(stream: &tokio::net::TcpStream) {
 /// finish within the grace, every session and stream ended with each call still running stopped, every design
 /// closed within 2 seconds, and what was done said. A second signal ends the program at once with 1. SIGUSR1, at any
 /// time before the stop, copies every design (`backup.rs`).
-pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), String> {
+pub async fn serve<B: Below>(hosted: Hosted<'_>, below: B) -> Result<(), String> {
     // Before anything that takes time, since until it is taken the signal ends the program.
     let copy_asked = Asked::take();
     if let Some(why) = hosted
@@ -166,6 +167,7 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
         .map_or_else(|_| hosted.http.to_string(), |a| a.to_string());
     let door = Door::new(
         Designs::new(
+            below,
             hosted.root.to_path_buf(),
             Settings {
                 read_only: hosted.read_only,
@@ -173,7 +175,6 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
                 idle: (!hosted.idle.is_zero()).then_some(hosted.idle),
             },
         ),
-        program,
         &hosted,
     );
     // Taken before the line that says where it listens, so a signal sent once that line is read is never missed.
@@ -866,12 +867,11 @@ impl SessionManager for ByAddress {
 ///
 /// Handed back beside it: the table of sessions, and what ends every session and stream at a stop, rmcp's
 /// cancellation of the whole service, which cancels each call still running (reflow2's `end_streams`).
-fn protocol_service(
-    program: Arc<Program>,
-    designs: Designs,
+fn protocol_service<B: Below>(
+    designs: Designs<B>,
     hosted: &Hosted<'_>,
 ) -> (
-    StreamableHttpService<OnADesign, ByAddress>,
+    StreamableHttpService<OnADesign<B>, ByAddress>,
     Arc<ByAddress>,
     EndStreams,
 ) {
@@ -890,7 +890,6 @@ fn protocol_service(
     let service = StreamableHttpService::new(
         move || {
             Ok(OnADesign::new(
-                Arc::clone(&program),
                 read_only,
                 Arc::clone(&caller),
                 designs.clone(),
@@ -908,9 +907,9 @@ type EndStreams = Arc<dyn Fn() + Send + Sync>;
 
 /// The sessions a stop ended: how many were opened at each design's address, and in all.
 #[derive(Debug, Default)]
-struct Ended {
-    by_address: HashMap<String, usize>,
-    total: usize,
+pub(crate) struct Ended {
+    pub(crate) by_address: HashMap<String, usize>,
+    pub(crate) total: usize,
 }
 
 // ---- layer 4: the address -------------------------------------------------------------------------------------
@@ -960,19 +959,19 @@ fn refused(id: &str, refusal: &Refusal) -> Answer {
 
 /// The program's answer to every HTTP request: the layers in order, then rmcp.
 #[derive(Clone)]
-struct Door {
-    designs: Designs,
+pub(crate) struct Door<B: Below> {
+    designs: Designs<B>,
     hosts: Arc<HostRule>,
     max_request_bytes: usize,
     room: Room,
-    protocol: StreamableHttpService<OnADesign, ByAddress>,
+    protocol: StreamableHttpService<OnADesign<B>, ByAddress>,
     /// The protocol service's table of sessions.
     sessions: Arc<ByAddress>,
     /// Ends every session and stream at a stop.
     end_streams: EndStreams,
 }
 
-impl std::fmt::Debug for Door {
+impl<B: Below> std::fmt::Debug for Door<B> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Door")
             .field("designs", &self.designs)
@@ -983,9 +982,9 @@ impl std::fmt::Debug for Door {
     }
 }
 
-impl Door {
-    fn new(designs: Designs, program: Arc<Program>, hosted: &Hosted<'_>) -> Self {
-        let (protocol, sessions, end_streams) = protocol_service(program, designs.clone(), hosted);
+impl<B: Below> Door<B> {
+    pub(crate) fn new(designs: Designs<B>, hosted: &Hosted<'_>) -> Self {
+        let (protocol, sessions, end_streams) = protocol_service(designs.clone(), hosted);
         Self {
             protocol,
             sessions,
@@ -1001,7 +1000,7 @@ impl Door {
     /// signal, then close every session rmcp has not closed itself, as reflow2 ends each design's sessions. The
     /// sessions are counted by the design address each was opened at before any ends, since an ending session
     /// takes itself out of the table.
-    async fn end_sessions(&self) -> Ended {
+    pub(crate) async fn end_sessions(&self) -> Ended {
         let live: Vec<SessionId> = self
             .sessions
             .sessions
@@ -1049,10 +1048,10 @@ impl Door {
         ended
     }
 
-    async fn answer<B>(&self, request: Request<B>) -> Answer
+    pub(crate) async fn answer<R>(&self, request: Request<R>) -> Answer
     where
-        B: hyper::body::Body + Send + 'static,
-        B::Error: std::fmt::Display,
+        R: hyper::body::Body + Send + 'static,
+        R::Error: std::fmt::Display,
     {
         // A call's time runs from here (choice R5).
         let arrived = Arrived(tokio::time::Instant::now());
@@ -1143,8 +1142,7 @@ pub fn blocking_threads(calls_at_once: usize) -> usize {
 /// from the request (interface 9, section 2). Made by rmcp for each session it opens, and, in the protocol version
 /// where each call stands alone, for each request.
 #[derive(Debug, Clone)]
-struct OnADesign {
-    program: Arc<Program>,
+struct OnADesign<B: Below> {
     connection: Arc<Mutex<Connection>>,
     counts: Arc<Counts>,
     /// The connection's memory of the increment: made empty here, handed with every call, dropped with the session.
@@ -1153,21 +1151,19 @@ struct OnADesign {
     /// How the caller is established: by the trusted gateway named at start, or by nobody.
     caller: Arc<CallerRule>,
     /// The designs of the folder, which a call's finder reaches.
-    designs: Designs,
+    designs: Designs<B>,
     /// How long one call may run (`--call-time`).
     call_time: Duration,
 }
 
-impl OnADesign {
+impl<B: Below> OnADesign<B> {
     fn new(
-        program: Arc<Program>,
         read_only: bool,
         caller: Arc<CallerRule>,
-        designs: Designs,
+        designs: Designs<B>,
         call_time: Duration,
     ) -> Self {
         Self {
-            program,
             connection: Arc::new(Mutex::new(crate::session::hosted(read_only, &caller))),
             counts: Arc::new(Counts::default()),
             increments: Increments::default(),
@@ -1189,9 +1185,9 @@ impl OnADesign {
     }
 }
 
-impl rmcp::ServerHandler for OnADesign {
+impl<B: Below> rmcp::ServerHandler for OnADesign<B> {
     fn get_info(&self) -> InitializeResult {
-        self.program.opening(&self.connection(), false)
+        self.designs.below().opening(&self.connection())
     }
 
     async fn initialize(
@@ -1224,9 +1220,9 @@ impl rmcp::ServerHandler for OnADesign {
             .and_then(|r| r.meta)
             .map_or_else(|| context.meta.0.0.clone(), |m| m.0.0);
         Ok(if crate::session::is_a_hub(&self.caller, Some(&meta)) {
-            self.program.list_tools_on_a_hub()
+            self.designs.below().list_tools_on_a_hub()
         } else {
-            self.program.list_tools()
+            self.designs.below().list_tools()
         })
     }
 
@@ -1235,7 +1231,7 @@ impl rmcp::ServerHandler for OnADesign {
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let Some(hold) = put_by_the_door::<Hold>(&context) else {
+        let Some(hold) = put_by_the_door::<Hold<B>>(&context) else {
             return Ok(CallToolResponse::from(
                 callpath::reply::refused_before_running(NO_HOLD.to_string()),
             ));
@@ -1293,7 +1289,7 @@ impl rmcp::ServerHandler for OnADesign {
         // call's own clones are the ones that keep them until the reply is handed back.
         drop(context);
         let connection = self.connection();
-        let program = Arc::clone(&self.program);
+        let below = self.designs.below().clone();
         let counts = Arc::clone(&self.counts);
         let name = request.name.to_string();
         let args = request.arguments;
@@ -1304,12 +1300,12 @@ impl rmcp::ServerHandler for OnADesign {
             let _room = room;
             #[cfg(debug_assertions)]
             held_longer_for_a_test(&name, &hold, &raised);
-            let ready = match program.prepare(&name, args, &connection, &facts, &counts) {
+            let ready = match below.prepare(&name, args, &connection, &facts, &counts) {
                 Stage::Ready(ready) => ready,
                 Stage::Answered(answer) => return answer,
             };
             let id_before = hold.design().id();
-            let answer = program.run(hold.design(), ready, &facts);
+            let answer = below.run(hold.design(), ready, &facts);
             if let Err(why) = crate::designs::follow_the_record(&hold, &id_before) {
                 return Err(ErrorData::internal_error(why, None));
             }
@@ -1329,7 +1325,11 @@ impl rmcp::ServerHandler for OnADesign {
 /// stop signal is raised (`raised`), as a call that reads or writes stops at its next look, so a test of the stop
 /// waits on that event and not on a time. A release build has no such seam.
 #[cfg(debug_assertions)]
-fn held_longer_for_a_test(tool: &str, hold: &Hold, raised: &std::sync::atomic::AtomicBool) {
+fn held_longer_for_a_test<B: Below>(
+    tool: &str,
+    hold: &Hold<B>,
+    raised: &std::sync::atomic::AtomicBool,
+) {
     let Ok(spec) = std::env::var("FLO2_CORE_TEST_CALL_DELAY") else {
         return;
     };
@@ -1753,18 +1753,20 @@ mod tests {
     #[cfg(feature = "rocksdb")]
     #[tokio::test(flavor = "multi_thread")]
     async fn each_layer_answers_in_order_and_nothing_is_opened_before_the_address_and_the_room() {
+        use crate::designs::tests::real;
         use crate::local::{Making, OwnDesign};
 
         let root =
             std::env::temp_dir().join(format!("flo2-core-door-{}-order", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let store = crate::folder::store_under(&root.join("one"));
-        OwnDesign::at_start(store.clone(), Making::AtStart, false)
+        OwnDesign::at_start(real(), store.clone(), Making::AtStart, false)
             .unwrap()
             .close()
             .unwrap();
         let id = crate::making::read(&store).unwrap().unwrap().graph_id;
         let designs = Designs::new(
+            real(),
             root.clone(),
             Settings {
                 read_only: false,
@@ -1772,11 +1774,10 @@ mod tests {
                 idle: None,
             },
         );
-        let program = Arc::new(Program::new(callpath::VERSION).unwrap());
         let mut hosted = hosted("127.0.0.1:0");
         hosted.max_request_bytes = 64 * 1024;
         hosted.calls_at_once = 1;
-        let door = Door::new(designs.clone(), program, &hosted);
+        let door = Door::new(designs.clone(), &hosted);
         let address = format!("/g/{id}/");
         let ask = |method: &str, path: &str, host: Option<&str>, body: Vec<u8>| {
             let mut request = Request::builder().method(method).uri(path);
@@ -1863,17 +1864,19 @@ mod tests {
     #[cfg(feature = "rocksdb")]
     #[tokio::test(flavor = "multi_thread")]
     async fn once_the_stop_has_closed_every_design_a_request_is_told_the_server_is_stopping() {
+        use crate::designs::tests::real;
         use crate::local::{Making, OwnDesign};
 
         let root = std::env::temp_dir().join(format!("flo2-core-door-{}-stop", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let store = crate::folder::store_under(&root.join("one"));
-        OwnDesign::at_start(store.clone(), Making::AtStart, false)
+        OwnDesign::at_start(real(), store.clone(), Making::AtStart, false)
             .unwrap()
             .close()
             .unwrap();
         let id = crate::making::read(&store).unwrap().unwrap().graph_id;
         let designs = Designs::new(
+            real(),
             root.clone(),
             Settings {
                 read_only: false,
@@ -1881,8 +1884,7 @@ mod tests {
                 idle: None,
             },
         );
-        let program = Arc::new(Program::new(callpath::VERSION).unwrap());
-        let door = Door::new(designs.clone(), program, &hosted("127.0.0.1:0"));
+        let door = Door::new(designs.clone(), &hosted("127.0.0.1:0"));
         let ask = |path: &str| {
             Request::builder()
                 .method("POST")

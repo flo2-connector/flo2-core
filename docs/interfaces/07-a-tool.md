@@ -371,8 +371,8 @@ callpath::Program::new(version: &'static str) -> Result<Self, String>
 callpath::Program::not_served(&self, name: &str) -> String in impl<B: Below> Program<B>
 callpath::Program::opening(&self, connection: &Connection, held_in_memory: bool) -> InitializeResult in impl<B: Below> Program<B>
 callpath::Program::over(below: B, version: &'static str, left_out: &[StepFour]) -> Result<Self, String> in impl<B: Below> Program<B>
-callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts<B::Design>, counts: &Counts) -> Stage<B::Design> in impl<B: Below> Program<B>
-callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts<B::Design>, counts: &Counts, trace: &mut Trace) -> Stage<B::Design> in impl<B: Below> Program<B>
+callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts<B::Design>, counts: &Counts) -> Stage<Ready<B::Design>> in impl<B: Below> Program<B>
+callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts<B::Design>, counts: &Counts, trace: &mut Trace) -> Stage<Ready<B::Design>> in impl<B: Below> Program<B>
 callpath::Program::run(&self, design: &B::Design, ready: Box<Ready<B::Design>>, facts: &CallFacts<B::Design>) -> Result<CallToolResult, ErrorData> in impl<B: Below> Program<B>
 callpath::Program::run_call(&self, design: &B::Design, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts<B::Design>, counts: &Counts) -> Result<CallToolResult, ErrorData> in impl<B: Below> Program<B>
 callpath::Program::run_traced(&self, design: &B::Design, ready: Box<Ready<B::Design>>, facts: &CallFacts<B::Design>, trace: &mut Trace) -> Result<CallToolResult, ErrorData> in impl<B: Below> Program<B>
