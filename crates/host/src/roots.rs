@@ -19,7 +19,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use callpath::Program;
 use callpath::session::{Connection, Counts};
 use rmcp::ErrorData;
 use rmcp::ServerHandler as _;
@@ -31,6 +30,7 @@ use rmcp::service::{RequestContext, RoleServer};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt as _, AsyncRead, AsyncWriteExt as _, BufReader};
 
+use crate::below::Below;
 use crate::local::{Already, pass, session_through_the_holder};
 
 /// The settings a client names a plugin's root in: the Agent Plugins specification's (section 9.1), and Claude Code's.
@@ -84,11 +84,7 @@ fn no_folder(plugin: &Path, found: &str) -> String {
 
 /// A session of a program started in the plugin's folder `plugin`: the design kept in the client's first folder,
 /// through the holder of that place, or, when the client offers none, every call that needs a design refused.
-pub async fn session(
-    program: Arc<Program>,
-    plugin: PathBuf,
-    read_only: bool,
-) -> Result<(), String> {
+pub async fn session<B: Below>(below: B, plugin: PathBuf, read_only: bool) -> Result<(), String> {
     let mut input = BufReader::new(tokio::io::stdin());
     let Some(first) = next_message(&mut input).await? else {
         return Ok(());
@@ -96,7 +92,7 @@ pub async fn session(
     let opening: Value = serde_json::from_str(&first).unwrap_or(Value::Null);
     let without = |found: &str, already: Already, input| {
         without_a_design(
-            Arc::clone(&program),
+            below.clone(),
             no_folder(&plugin, found),
             read_only,
             input,
@@ -133,7 +129,7 @@ pub async fn session(
         .cloned()
         .and_then(|params| serde_json::from_value::<InitializeRequestParams>(params).ok())
         .and_then(|params| {
-            NoDesign::new(&program, String::new(), read_only)
+            NoDesign::new(below.clone(), String::new(), read_only)
                 .negotiate_initialize(&params)
                 .ok()
         })
@@ -297,8 +293,8 @@ fn folder_of(uri: &str) -> Option<PathBuf> {
 
 /// A session with no design: the list served, the stages that need none run, every call that needs one refused with
 /// `why`. Served in this process over a pipe, so that the session's messages pass as they do to a holder.
-async fn without_a_design<I>(
-    program: Arc<Program>,
+async fn without_a_design<B: Below, I>(
+    below: B,
     why: String,
     read_only: bool,
     input: I,
@@ -313,7 +309,7 @@ where
     let (read, write) = tokio::io::split(theirs);
     let transport = rmcp::transport::async_rw::AsyncRwTransport::new_server(read, write)
         .with_max_line_length(usize::MAX);
-    let served = NoDesign::new(&program, why, read_only);
+    let served = NoDesign::new(below, why, read_only);
     let serving = tokio::spawn(async move {
         if let Ok(running) = served.serve(transport).await {
             let _ = running.waiting().await;
@@ -327,17 +323,17 @@ where
 
 /// The server of a session with no design.
 #[derive(Debug, Clone)]
-struct NoDesign {
-    program: Arc<Program>,
+pub(crate) struct NoDesign<B: Below> {
+    below: B,
     why: Arc<String>,
     connection: Arc<Connection>,
     counts: Arc<Counts>,
 }
 
-impl NoDesign {
-    fn new(program: &Arc<Program>, why: String, read_only: bool) -> Self {
+impl<B: Below> NoDesign<B> {
+    pub(crate) fn new(below: B, why: String, read_only: bool) -> Self {
         Self {
-            program: Arc::clone(program),
+            below,
             why: Arc::new(why),
             connection: Arc::new(crate::session::own_machine(read_only, false)),
             counts: Arc::new(Counts::default()),
@@ -345,9 +341,9 @@ impl NoDesign {
     }
 }
 
-impl rmcp::ServerHandler for NoDesign {
+impl<B: Below> rmcp::ServerHandler for NoDesign<B> {
     fn get_info(&self) -> InitializeResult {
-        self.program.opening(&self.connection, false)
+        self.below.opening(&self.connection)
     }
 
     async fn list_tools(
@@ -355,7 +351,7 @@ impl rmcp::ServerHandler for NoDesign {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        Ok(self.program.list_tools())
+        Ok(self.below.list_tools())
     }
 
     async fn call_tool(
@@ -371,7 +367,7 @@ impl rmcp::ServerHandler for NoDesign {
         let name = request.name.to_string();
         let args = request.arguments;
         let answer = tokio::task::spawn_blocking(move || {
-            match this.program.prepare(
+            match this.below.prepare(
                 &name,
                 args,
                 &this.connection,

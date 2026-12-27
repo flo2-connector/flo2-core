@@ -29,9 +29,10 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use store::{OpenMode, Place, Store};
+use store::{OpenMode, Place};
 use tokio::sync::watch;
 
+use crate::below::{Below, Design as _};
 use crate::designs::{Designs, ForACopy};
 use crate::making;
 
@@ -53,28 +54,28 @@ const STOPPING: &str = "this server is stopping";
 
 /// One design's copy, as [`RESULT_FILE`] lists it: reflow2's fields.
 #[derive(Debug, Clone, Serialize)]
-struct DesignCopied {
+pub(crate) struct DesignCopied {
     /// The folder under the folder of designs that holds it, which is also the folder of its copy in the set.
-    folder: String,
-    graph_id: String,
+    pub(crate) folder: String,
+    pub(crate) graph_id: String,
     /// Whether the program held the design open: then the copy was taken through the store it holds, otherwise from
     /// the store on disk.
-    was_open: bool,
+    pub(crate) was_open: bool,
     took_ms: u64,
-    ok: bool,
+    pub(crate) ok: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    error: Option<String>,
+    pub(crate) error: Option<String>,
 }
 
 /// One whole set, as [`RESULT_FILE`] holds it: reflow2's fields, and the program that wrote it.
 #[derive(Debug, Clone, Serialize)]
-struct CheckpointRun {
+pub(crate) struct CheckpointRun {
     /// The set's folder name: when it began, UTC.
     stamp: String,
     took_ms: u64,
-    copied: usize,
-    failed: usize,
-    designs: Vec<DesignCopied>,
+    pub(crate) copied: usize,
+    pub(crate) failed: usize,
+    pub(crate) designs: Vec<DesignCopied>,
     /// The program whose stores these are, and so the one that opens them. Not one of reflow2's fields.
     made_by: String,
 }
@@ -143,8 +144,8 @@ impl Asked {
 
 /// What a set is made of: the designs, where they are, where the copies go, and the stop.
 #[derive(Debug, Clone)]
-pub struct Backup {
-    pub designs: Designs,
+pub struct Backup<B: Below> {
+    pub designs: Designs<B>,
     /// The folder of designs (`--registry-root`).
     pub root: PathBuf,
     /// Every design served for reading only (`--read-only`): a closed one is opened for reading only for its copy.
@@ -157,7 +158,7 @@ pub struct Backup {
     pub stop: watch::Receiver<bool>,
 }
 
-impl Backup {
+impl<B: Below> Backup<B> {
     /// The line for the operator at start, in reflow2's words.
     pub fn at_start(&self) -> String {
         match &self.dir {
@@ -207,7 +208,7 @@ impl Backup {
 
     /// One set of every design in the folder, under `dir` (reflow2's `checkpoint_all`): whole, or not under its name.
     /// A design that cannot be copied is named in the result, and the others are still copied.
-    async fn one_set(&self, dir: &Path) -> Result<Set, String> {
+    pub(crate) async fn one_set(&self, dir: &Path) -> Result<Set, String> {
         // A folder that cannot be read holds no design as far as `folder::read` can say: an empty set would read as
         // a whole one.
         std::fs::read_dir(&self.root).map_err(|e| {
@@ -291,6 +292,7 @@ impl Backup {
         };
         let was_open = matches!(ready, ForACopy::Open(_));
         let work = Work {
+            below: self.designs.below().clone(),
             #[cfg(debug_assertions)]
             id: id.to_string(),
             place: place.to_path_buf(),
@@ -329,7 +331,7 @@ async fn stopped(mut stop: watch::Receiver<bool>) {
 
 /// What an ask came to.
 #[derive(Debug)]
-enum Set {
+pub(crate) enum Set {
     /// A whole set, where it is and what it holds.
     Whole(PathBuf, CheckpointRun),
     /// The program was told to stop first.
@@ -337,7 +339,8 @@ enum Set {
 }
 
 /// One design's copy, on the blocking pool.
-struct Work {
+struct Work<B: Below> {
+    below: B,
     #[cfg(debug_assertions)]
     id: String,
     place: PathBuf,
@@ -346,10 +349,10 @@ struct Work {
     stop: watch::Receiver<bool>,
 }
 
-impl Work {
+impl<B: Below> Work<B> {
     /// Copy the store and its identity file into the design's folder in the set. `ready` is let go when this ends,
     /// with the store opened for the copy already closed.
-    fn copy(self, ready: ForACopy) -> Result<(), String> {
+    fn copy(self, ready: ForACopy<B>) -> Result<(), String> {
         #[cfg(debug_assertions)]
         held_for_a_test(&self.id, &self.stop);
         if *self.stop.borrow() {
@@ -363,7 +366,7 @@ impl Work {
         })
     }
 
-    fn fill_its_folder(&self, ready: &ForACopy) -> Result<(), String> {
+    fn fill_its_folder(&self, ready: &ForACopy<B>) -> Result<(), String> {
         let store = match ready {
             ForACopy::Open(hold) => hold.store(),
             ForACopy::Closed(claim) => claim.store(),
@@ -373,10 +376,7 @@ impl Work {
         let id = match ready {
             ForACopy::Open(hold) => {
                 let before = hold.design().id();
-                hold.design()
-                    .design()
-                    .copy_while_open(&into)
-                    .map_err(|e| e.to_string())?;
+                hold.design().copy_while_open(&into)?;
                 let after = hold.design().id();
                 if before != after {
                     return Err(format!(
@@ -402,15 +402,14 @@ impl Work {
     /// the set and no file of it is changed.
     fn copied_from_the_disk(&self, store: &Path, into: &Path) -> Result<(), String> {
         let place = Place::Folder(store.to_path_buf());
-        let mode = if self.read_only || callpath::look_first(&place).is_err() {
+        let mode = if self.read_only || self.below.look_first(&place).is_err() {
             OpenMode::ReadOnly
         } else {
             OpenMode::OpenExisting
         };
-        let store =
-            Store::open(&place, &callpath::key_spaces(), mode).map_err(|e| e.to_string())?;
-        let copied = store.copy_while_open(into);
-        let closed = store.close();
+        let store = self.below.open(&place, mode).map_err(|e| e.to_string())?;
+        let copied = self.below.copy_store(&store, into);
+        let closed = self.below.close(store);
         copied.map_err(|e| e.to_string())?;
         closed.map_err(|e| format!("it was copied, and its store could not be closed: {e}"))
     }
@@ -723,14 +722,16 @@ mod tests {
 #[cfg(all(test, unix, feature = "rocksdb"))]
 mod on_disk {
     use super::*;
+    use crate::AsItRuns;
     use crate::designs::Settings;
     use crate::designs::tests::{
-        closed_and_removed, designs, files_below, made, scratch, written_under,
+        closed_and_removed, designs, files_below, made, real, scratch, written_under,
     };
     use crate::folder::store_under;
+    use store::Store;
 
     /// What asks for a set of `designs`, whose folder is `root`, into `<root>-copies`; and what tells it to stop.
-    fn backup(designs: &Designs, root: &Path) -> (Backup, watch::Sender<bool>) {
+    fn backup(designs: &Designs<AsItRuns>, root: &Path) -> (Backup<AsItRuns>, watch::Sender<bool>) {
         let (tell, stop) = watch::channel(false);
         let mut dir = root.as_os_str().to_os_string();
         dir.push("-copies");
@@ -747,7 +748,7 @@ mod on_disk {
         (backup, tell)
     }
 
-    async fn whole(backup: &Backup) -> (PathBuf, CheckpointRun) {
+    async fn whole(backup: &Backup<AsItRuns>) -> (PathBuf, CheckpointRun) {
         let dir = backup.dir.clone().unwrap();
         match backup.one_set(&dir).await.expect("a set") {
             Set::Whole(at, run) => (at, run),
@@ -972,7 +973,7 @@ mod on_disk {
             max_open: 8,
             idle: None,
         };
-        let d = Designs::new(root.clone(), settings);
+        let d = Designs::new(real(), root.clone(), settings);
         drop(d.hold(&a).await.unwrap());
         let (mut backup, _tell) = backup(&d, &root);
         backup.read_only = true;

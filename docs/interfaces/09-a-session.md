@@ -311,9 +311,9 @@ line here in the same pull request. A call's facts are written over the design i
 ```text
 callpath::session::CallFacts::nobody_named() -> Self in impl<D: Opened> CallFacts<D>
 callpath::session::CallFacts::others(&self) -> impl Finder<D::View> in impl<D: Opened> CallFacts<D>
-callpath::session::CallFacts::with_finder(self, finder: Arc<dyn Finder<D>>) -> Self in impl<D: Opened> CallFacts<D>
-callpath::session::CallFacts::with_increments(self, increments: Increments) -> Self in impl<D: Opened> CallFacts<D>
-callpath::session::CallFacts::with_seat(self, seat: Option<&str>) -> Self in impl<D: Opened> CallFacts<D>
+callpath::session::CallFacts::with_finder(self, finder: Arc<dyn Finder<D>>) -> Self in impl<D> CallFacts<D>
+callpath::session::CallFacts::with_increments(self, increments: Increments) -> Self in impl<D> CallFacts<D>
+callpath::session::CallFacts::with_seat(self, seat: Option<&str>) -> Self in impl<D> CallFacts<D>
 callpath::session::Counts::count(&self, wrote: bool)
 callpath::session::Counts::read(&self) -> (u64, u64)
 callpath::session::Stop::is_raised(&self) -> bool

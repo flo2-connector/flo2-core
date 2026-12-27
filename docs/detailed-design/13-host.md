@@ -71,6 +71,9 @@ One crate, `host`, which builds the one program, `flo2-core`.
 | `backup.rs` | a copy of every design while the program runs, when SIGUSR1 asks | `checkpoint.rs`; the copy in `registry_http.rs` |
 | `files.rs` | the open-file limit raised and checked at start | `file_handles.rs` |
 | `threads.rs` | the threads calls run on, and the stack each is given | `runtime.rs` |
+| `below.rs` | the traits `Below` and `Design`: everything `host` asks of the modules below, in one place (added 2026-12-27; section 3, "What `host` asks of the modules below") | none: reflow2's server holds its engine directly |
+| `as_it_runs.rs` | `AsItRuns`, which answers them with `callpath` and `store`; the one file here that opens a real store, puts a real design together or runs a call on one, and `main.rs` alone starts on it (added 2026-12-27) | none |
+| `alone/` | the tests of `host` with nothing real below it, and the stand-in they run on (added 2026-12-27; section 8) | none |
 
 ```mermaid
 flowchart TB
@@ -99,6 +102,28 @@ flowchart TB
 ```
 
 ## 3. How each ask is carried out
+
+### What `host` asks of the modules below
+
+Added on 2026-12-27, so that `host` is tested with nothing real below it (the owner's requirement of 2026-12-23).
+`below.rs` states every ask as one trait, `Below`, and what `host` looks at in an open design as another, `Design`:
+
+- **of `store`:** look first whether a place may be opened for writing, open it, copy a store while it is open, close
+  it; set the memory every store shares, and say what of it is used;
+- **of `callpath`, a design:** put one together over a store, new or as it is, and take it apart again; its id, its
+  name, its pins, the counts of its store, and a copy of it while it is open;
+- **of `callpath`, an export:** read one from a text or from the files of a folder, say what it holds, and import it into
+  a design in memory;
+- **of `callpath`, a call:** the answer to a connection, the two forms of the tool list, whether a tool writes, the
+  words for one that is not served, the stages that need no design, and the rest on an open one.
+
+What is handed across are the modules' own values: a place, a refusal of the store, a session's facts, what a call
+answered. The finder is not here: it is `hub`'s trait, which `host` answers in `session.rs` and `exports.rs`.
+
+`as_it_runs.rs` is the joining file: each of its functions hands an ask on in one expression and decides nothing. Every
+other file is written over the trait, and `main.rs` starts the program on the real modules. What `host` decides is
+therefore its own to test: which refusal of a store is waited for and which is said, when a design is closed, that a store
+is let go after a failure, which id the identity file follows.
 
 ### The ways of starting
 
@@ -1589,6 +1614,20 @@ Not carried, each a way of running or a flag that the three ways do not need:
   a sentence lost on the way is said, and nothing the design holds is printed
   (`what_is_lost_on_the_way_is_said_and_what_a_design_says_is_not`).
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
+
+**`host` is tested alone** (since 2026-12-27): `crates/host/src/alone/`, in the source since a program offers nothing to a
+test outside it. The stand-in is a store that is a folder with one file in it, a design that is what the file holds, and
+a call path with six tools. It counts and names what it is asked, fails an ask when a test tells it to, and refuses to
+open a store twice. On it run the designs held at once, a person's own design, a design's pins read from their exports,
+the finder of a hosted call, the door with whole sessions through it, a session over a pipe, the holder with a call and a
+session joined to it, the copy of every design, and the shell. Each ask that opens, closes, copies or puts together is
+made to fail, and the test says what the caller is told and that no store is left open. The tests on the real modules
+stay as they are. Seven functions act on the process itself, its signals, its input and output and its environment;
+`crates/host/tests/tested_alone.rs` lists them, and the tests that start the program hold them.
+
+Tried on faults put in on purpose, one at a time (2026-12-27), these tests noticed each that changes what the program
+does: a refused store left open, the wrong design closed for room, a store opened for writing that may not be, the identity
+file not followed, a call not stopped at its time, a hub's list not given, and a design not let go by the holder.
 
 ## 9. Changes this asks of interface documents
 

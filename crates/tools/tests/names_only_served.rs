@@ -64,11 +64,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
-        "checks/src/reasoning/tests/captured.rs",
-        "a test's: the field `answers` of a file of captured replies",
-        &[("answers", 1)],
-    ),
-    (
         "checks/src/defects/orphan_node.rs",
         "the words: a component \"provides and consumes no interface\"; a provenance record \"documents no part of the \
          design\"",
@@ -251,27 +246,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "checks/src/reasoning/step.rs",
         "the word, in how an objection to a step reads: \"nothing answers it\"",
         &[("answers", 1)],
-    ),
-    (
-        "checks/src/reasoning/tests/reflow2s_answers.rs",
-        "a field of the captured file its test reads, no text of the program",
-        &[("answers", 1)],
-    ),
-    (
-        "checks/src/reasoning/tests/reflow2s_changes.rs",
-        "a field of the captured file its test reads, no text of the program",
-        &[("answers", 1)],
-    ),
-    (
-        "checks/src/reasoning/tests/reflow2s_records.rs",
-        "a field of the captured file its test reads, no text of the program",
-        &[("answers", 1)],
-    ),
-    (
-        "checks/src/reasoning/tests/reflow2s_whole.rs",
-        "a field of the captured file its test reads, and one of the tools whose answers it holds, no text of the \
-         program",
-        &[("answers", 1), ("detect_defects", 1)],
     ),
     (
         "checks/src/reports/closure.rs",
@@ -924,7 +898,8 @@ fn literals(src: &str) -> Vec<String> {
     out
 }
 
-/// The modules a file declares for tests only (`#[cfg(test)] mod name;`), as the files that hold them.
+/// The modules a file declares for tests only (`#[cfg(test)] mod name;`), as what holds them: the file of each, and the
+/// folder of the modules below it.
 fn test_only_modules(file: &Path, src: &str) -> Vec<PathBuf> {
     let folder = match file.file_stem().and_then(|s| s.to_str()) {
         Some("lib" | "main" | "mod") => file.parent().unwrap().to_path_buf(),
@@ -939,12 +914,8 @@ fn test_only_modules(file: &Path, src: &str) -> Vec<PathBuf> {
                 .or_else(|| rest.strip_prefix("pub "))
                 .unwrap_or(rest);
             let name = rest.strip_prefix("mod ")?.split(';').next()?.trim();
-            (name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).then(|| {
-                [
-                    folder.join(format!("{name}.rs")),
-                    folder.join(name).join("mod.rs"),
-                ]
-            })
+            (name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+                .then(|| [folder.join(format!("{name}.rs")), folder.join(name)])
         })
         .flatten()
         .collect()
@@ -974,7 +945,7 @@ fn sources() -> BTreeMap<String, String> {
     }
     files
         .into_iter()
-        .filter(|(path, _)| !tests_only.contains(path))
+        .filter(|(path, _)| !path.ancestors().any(|at| tests_only.contains(at)))
         .map(|(path, text)| {
             let relative = path.strip_prefix(&crates).unwrap();
             (relative.to_string_lossy().replace('\\', "/"), text)
@@ -1005,6 +976,20 @@ fn the_literal_reader_reads_what_the_compiler_reads() {
             "after the tests"
         ]
     );
+}
+
+#[test]
+fn a_module_kept_for_tests_is_left_out_with_the_folder_below_it() {
+    let main = "#[cfg(test)]\nmod alone;\nmod door;";
+    let held = test_only_modules(Path::new("host/src/main.rs"), main);
+    let expected = ["host/src/alone.rs", "host/src/alone"].map(PathBuf::from);
+    assert_eq!(held, expected);
+    let read: Vec<String> = sources()
+        .into_keys()
+        .filter(|file| file.starts_with("host/src/alone"))
+        .collect();
+    assert_eq!(read, Vec::<String>::new());
+    assert!(sources().contains_key("host/src/door.rs"));
 }
 
 #[test]
@@ -1817,11 +1802,6 @@ const READ_BY_PROGRAMS: &[(&str, &str)] = &[
 /// Words that name reflow2 because they are about reflow2, each in the sentence it stands in, with a line break read as a
 /// space: the words, and why the name stays.
 const ABOUT_REFLOW2: &[(&str, &str)] = &[
-    // The test that holds the evaluator to reflow2's answers, no text of the program.
-    (
-        "reflow2s_reasoning_tests.json",
-        "the name of a captured file",
-    ),
     // Either program's.
     (
         "flo2-core or reflow2",

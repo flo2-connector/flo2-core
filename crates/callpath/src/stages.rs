@@ -270,7 +270,7 @@ impl<B: Below> Program<B> {
         connection: &Connection,
         facts: &CallFacts<B::Design>,
         counts: &Counts,
-    ) -> Stage<B::Design> {
+    ) -> Stage<Ready<B::Design>> {
         self.prepare_traced(name, args, connection, facts, counts, &mut Trace::default())
     }
 
@@ -283,7 +283,7 @@ impl<B: Below> Program<B> {
         facts: &CallFacts<B::Design>,
         counts: &Counts,
         trace: &mut Trace,
-    ) -> Stage<B::Design> {
+    ) -> Stage<Ready<B::Design>> {
         let args = Arguments::new(args.unwrap_or_default());
         let (tool, to, args) = match self.stage_one(name, args, connection, facts, counts, trace) {
             Ok(found) => found,
@@ -1012,12 +1012,12 @@ fn with_the_cleaned_note(answer: Answer, sanitized: Option<Value>) -> Answer {
     }
 }
 
-/// Where a call stands after the stages that need no design.
+/// Where a call stands after the stages that need no design: `R` is a call that is ready for one.
 #[derive(Debug)]
-pub enum Stage<D: Opened = crate::OpenDesign> {
+pub enum Stage<R = Ready> {
     /// Ready for the design. Boxed: it carries the call's arguments, files and session, several times the size of
     /// an answer.
-    Ready(Box<Ready<D>>),
+    Ready(Box<R>),
     /// Answered already: refused, or an unknown tool.
     Answered(Result<CallToolResult, ErrorData>),
 }

@@ -35,7 +35,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use callpath::Program;
 use callpath::session::Counts;
 use rmcp::ErrorData;
 use rmcp::model::CallToolResult;
@@ -45,6 +44,7 @@ use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::{Mutex, Notify, watch};
 
+use crate::below::Below;
 use crate::local::{Asking, Local, NotOpened, OwnDesign, call};
 
 /// How long the holder stays after its last session leaves (choice R7).
@@ -636,9 +636,8 @@ struct State {
 
 /// The holder of one design.
 #[derive(Debug)]
-struct Holder {
-    program: Arc<Program>,
-    own: Arc<OwnDesign>,
+struct Holder<B: Below> {
+    own: Arc<OwnDesign<B>>,
     meeting: Meeting,
     /// What this program is (`this_program`), as it was when the holder started.
     this_program: Option<String>,
@@ -652,7 +651,7 @@ struct Holder {
 
 /// Hold the design at `place` for this account's sessions until 60 seconds after the last one leaves, or a stop
 /// signal (choice R6). A holder that finds another holding the design ends at once, with 0.
-pub async fn hold(program: Arc<Program>, place: PathBuf) -> Result<(), String> {
+pub async fn hold<B: Below>(below: B, place: PathBuf) -> Result<(), String> {
     let account = this_account().await?;
     let meeting = Meeting::for_place(&place, account)?;
     let log = std::fs::OpenOptions::new()
@@ -725,8 +724,8 @@ pub async fn hold(program: Arc<Program>, place: PathBuf) -> Result<(), String> {
         idle.as_secs_f64()
     ));
     let holder = Arc::new(Holder {
-        program,
         own: Arc::new(OwnDesign::waiting(
+            below,
             meeting.place.clone(),
             crate::local::Making::AtFirstWrite,
             false,
@@ -779,7 +778,7 @@ enum Ended {
     LeftToAnother,
 }
 
-impl Holder {
+impl<B: Below> Holder<B> {
     /// Take each connection, until the holder has had no session for its idle time, a stop signal comes, or another
     /// holder took the design's log while this one's was gone.
     async fn take_sessions(self: &Arc<Self>, kept: &mut Kept) -> Ended {
@@ -1097,7 +1096,6 @@ impl Holder {
         if stale {
             connection.program_stale = Some(true);
         }
-        let program = Arc::clone(&self.program);
         let own = Arc::clone(&self.own);
         let place = hello.place;
         let answered = tokio::task::spawn_blocking(move || {
@@ -1109,7 +1107,7 @@ impl Holder {
                 facts: &facts,
                 counts: &counts,
             };
-            call(&program, &own, &tool, Some(args), &asking)
+            call(&own, &tool, Some(args), &asking)
         })
         .await;
         let as_value = |v: Result<Value, serde_json::Error>| {
@@ -1130,7 +1128,6 @@ impl Holder {
     {
         use rmcp::ServiceExt as _;
         let local = Local::through_the_holder(
-            Arc::clone(&self.program),
             Arc::clone(&self.own),
             hello.place,
             hello.read_only,
