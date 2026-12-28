@@ -69,6 +69,7 @@ handler file uses one module below it.
 | `steps.rs` | the steps of an increment a change finishes: the fields `finishes` and `steps_not_named` of `add_change_event`'s reply and the member `nothing_left` of a write's `increment`, their shapes and every sentence in them, each once, made of what `checks` read (added 2026-12-28; [detailed design 7](07-checks.md), "When a step of an increment reads done") | none: reflow2 0.105.0 has none of it |
 | `causes_not_looked_for.rs` | a cause nobody has looked for: the field `causes_not_looked_for` of `loop_status`, its shape and its sentences, each once, made of what `checks` read (added 2026-12-28; [detailed design 6](06-kinds.md), "Whether the cause of a defect was looked for") | none: reflow2 0.105.0 has none of it |
 | `stands_to_others.rs` | how a design stands to the others: the field `stands_to_others` of `loop_status`, its shape, its sentences and its line of `next`, each once, made of what `hub::place` read (added 2026-12-27) | none: reflow2 0.105.0 has none of it |
+| `open_now.rs` | what is open now: the field `open_now` of `loop_status`, its rows, its sentences and how it is held to its size, each once, made of what `checks` read of one design or `hub::place` of a hub's (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `who_acted.rs` | who acted, said where a reply shows who wrote something: the member `who_acted` put beside a link's or a record's `properties`, or beside a question's answer field by field, read by `kinds::common::who_acted` (added 2026-12-21, with build 7, step 7) | none: reflow2 0.105.0 says nothing where the agent of an act is blank, but in the rows of marked decisions |
@@ -922,6 +923,17 @@ read say of one another (`Handler::ReadsPlaced`), or nothing; which are read, an
 reflow2 does, leaving out a pin whose question another design has answered; then the line of `next`; and, last, the field.
 `acknowledge_gaps` names in `recorded_answers` an acknowledgement that says a design belongs to nothing: one given under the id
 made from an id among its own `affected_ids`.
+
+### What is open now
+
+Built on 2026-12-28 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`loop_status`: the
+reply field `open_now`"). The handler makes the row of the design it runs on from `checks`' reading, with what is left of the
+call's time; where the call is of a hub itself, the rows are made of what `hub` read before the handler ran, the hub's own
+among them, and nothing is read twice. How long ago something last moved is worked out here, from the day the call arrived.
+
+**Why one table, and beside every design's reply.** First each design's own reply was to hold its row. Tried on 34 designs of
+real size on 28 December 2026, the reply of every design had room for no field of any of them. So the hub's reply holds the
+table, the members' hold nothing, and `callpath` takes it out of the hub's part to stand beside them all.
 
 ### Whether a carrier is overdue
 

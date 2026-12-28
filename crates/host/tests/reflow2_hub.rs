@@ -113,6 +113,8 @@ fn as_kept(tool: &str, answer: &Result<CallToolResult, ErrorData>, only_round: b
                     (false, part) => without_added(tool, part),
                 };
             }
+            // What flo2-core says of all of them stands beside them.
+            data.as_object_mut().unwrap().remove("open_now");
         } else if only_round {
             let mut kept = json!({"view_note": data["view_note"]});
             if let Some(session) = data.get("session") {
@@ -607,7 +609,7 @@ fn stages_1_to_3_run_once_and_the_rest_on_each_design() {
 /// Interface 8, rule 5, and detailed design 9, choice H3: each member is asked for under the call's one clock, which
 /// is 25 seconds, or the time the call gave its tool and 5 more, from when the call arrived; and a call aimed at one
 /// member has none. `loop_status` first reads what the hub and its members say of one another, each once and under a clock
-/// of its own, of 5 seconds, wherever the call is aimed.
+/// of its own, of 5 seconds, wherever the call is aimed; and of every design, what is open in each, in the same way.
 #[test]
 fn every_member_is_asked_for_under_one_clock_and_the_one_a_call_is_aimed_at_under_none() {
     let hub = Hub::new(Hub::program());
@@ -616,6 +618,8 @@ fn every_member_is_asked_for_under_one_clock_and_the_one_a_call_is_aimed_at_unde
         let before = Instant::now();
         hub.call("loop_status", a, &facts);
         let mut asked = hub.asked();
+        its_places_are_read_first(&mut asked, before);
+        // Then what is open in each, under one more clock of its own.
         its_places_are_read_first(&mut asked, before);
         assert_eq!(asked.len(), 2);
         assert_eq!(asked[0].1, asked[1].1, "one clock");
@@ -631,7 +635,7 @@ fn every_member_is_asked_for_under_one_clock_and_the_one_a_call_is_aimed_at_unde
 }
 
 /// Takes off what was asked first: the hub, then each member the caller may read, under one clock of 5 seconds begun
-/// since `before`.
+/// since `before`: what they say of one another, and what is open in each.
 fn its_places_are_read_first(asked: &mut Vec<(String, Option<Instant>)>, before: Instant) {
     let rest = asked.split_off(3);
     let first = std::mem::replace(asked, rest);
@@ -640,6 +644,7 @@ fn its_places_are_read_first(asked: &mut Vec<(String, Option<Instant>)>, before:
     assert!(clocks.iter().all(|clock| *clock == clocks[0]), "one clock");
     let ends = clocks[0].expect("a clock of its own");
     let five = hub::place::PLACES_TIME;
+    assert_eq!(five, hub::place::OPEN_TIME);
     assert!(ends >= before + five && ends <= Instant::now() + five);
 }
 

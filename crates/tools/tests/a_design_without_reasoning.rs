@@ -47,7 +47,8 @@ fn without_reasoning() -> (Value, Value) {
 /// `loop_status` asks once for the designs this one pins, which has nothing to do with reasoning.
 /// Since 2026-12-28 three reports read each function's status and what it shows itself, to ask of one marked `planned`: 10 more
 /// stored items for `closure_report`, 286 for `graph_report` and 536 for `loop_status`, on both sides of the table. And `loop_status` asks once for the findings
-/// whose cause nobody has looked for, 1 more.
+/// whose cause nobody has looked for, 1 more. What is open now, since the same day, is 395 more of `loop_status`, on both
+/// sides too: the steps of the current increment, and when each open one last moved.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
@@ -60,7 +61,7 @@ const READS: &[(&str, usize, u64, u64)] = &[
     ("get_node", 984, 5_557, 6_897),
     ("get_node with its links", 984, 8_646, 9_954),
     ("graph_report", 1, 7_701, 7_702),
-    ("loop_status", 1, 29_541, 29_551),
+    ("loop_status", 1, 29_936, 29_946),
     ("propagate_from", 155, 18_338, 19_748),
     ("review_relations", 1, 5, 6),
     ("scan_nodes", 3, 1_047, 762),

@@ -1159,6 +1159,15 @@ impl Checks for AsItRuns {
         reports::causes_not_looked_for::causes_not_looked_for(view, kept, until)
     }
 
+    fn open_now(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        held: Option<&str>,
+        until: checks::Until,
+    ) -> Result<reports::open_now::OpenNow, ChecksError> {
+        reports::open_now::open_now(view, kept, held, until)
+    }
+
     fn unclaimed_findings_near(
         view: &dyn Reader,
         change_event_ids: &[&str],

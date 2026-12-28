@@ -418,6 +418,21 @@ fn what_the_designs_say_of_one_another_is_read_once_and_handed_to_every_design()
     assert_eq!(read(&log), 1);
     run("look", json!({}), on_a_hub(&log).facts());
     assert_eq!(read(&log), 0);
+    // What is open in each design is read once more, on the hub alone.
+    let across = |sent: Value| {
+        run("loop_status", sent, on_a_hub(&log).facts());
+        let asked = taken(&log);
+        asked.iter().filter(|what| *what == "open across").count()
+    };
+    assert_eq!(across(json!({"member": "H"})), 1);
+    assert_eq!(across(json!({"member": "mill"})), 0);
+    assert_eq!(across(json!({})), 1);
+    // It stands once, beside the designs' replies, also where these are held to a size.
+    for sent in [json!({}), json!({"budget_chars": 1})] {
+        let every = run("loop_status", sent, on_a_hub(&log).facts());
+        assert_eq!(every["open_now"], "of every design", "{every}");
+        assert!(!every["by_design"].to_string().contains("of every design"));
+    }
     // Where no other design is reached, the tool is handed nothing.
     let alone = Finds {
         here: "H",

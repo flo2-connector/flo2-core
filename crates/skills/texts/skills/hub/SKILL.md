@@ -69,6 +69,10 @@ the part receives is `proposed` until its owner accepts it; `loop_status` there 
    recorded: each member shows `reviewed_revision` (the source revision the hub last reviewed it
    at, its pin's `version`) beside `record_state` (whether its design record moved). "Nothing
    moved" is worth saying too.
+   **What is open in all of them** is one call, `loop_status` through the hub's address: `open_now` has a
+   row for each design, with the increment it is on and what is left of it, what is broken, which fix
+   nobody confirmed, whom it waits for, and what has not moved for weeks. Lead with it when the person
+   asks where things stand, above all when the designs describe something that is being run.
    **To catch up with a member's source**, flo2-core fetches nothing: the hub's own tooling reads
    what changed in the member, then re-declares the pin, `external_dependency` with the same `id`
    and the new `version`, which also re-takes the baseline of the member's record.

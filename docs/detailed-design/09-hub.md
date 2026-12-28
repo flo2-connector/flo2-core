@@ -277,6 +277,11 @@ Built on 2026-12-27, in `place.rs`, for `loop_status`' field `stands_to_others`.
   (its log, 27 December 2026). A register of what open designs say would be right only until one is written to. What a
   closed one said cannot change while it is closed, and its files show whether another program wrote to it.
 - **The hub itself is always read**, since what a person answered in it is asked too, and that is no pin.
+- **What is open in each design is a second pass** (`open_across`, added 2026-12-28, for `open_now` of `loop_status`), run when
+  the call is of the hub itself or of every design. It could have been read with the pins, in one opening of each design. It takes many times as
+  long, and one clock over both would leave a design's place unknown, and `clean` false, because its open work was slow to
+  read. `says_as_it_closes` reads it as a design is closed, so a closed one is not opened for it; when that fails it is left
+  out of what is kept, and read when it is asked.
 
 ### A premise another design holds
 

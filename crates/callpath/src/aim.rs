@@ -53,6 +53,12 @@ use crate::reply::{from_answer, refused_before_running};
 use crate::session::{CallFacts, Connection, Stop, WayOfRunning};
 use crate::stages::{Answered, Arguments, Checked, Program, Ready, Trace};
 
+/// The tool that says, on a hub itself, what is open in each of its designs.
+const LOOP_STATUS: &str = "loop_status";
+
+/// The field it says that in.
+const OPEN_NOW: &str = "open_now";
+
 /// The one tool whose reply on a hub is one list and not each design's own.
 const SEARCH: &str = "search_design";
 
@@ -67,6 +73,13 @@ const WRITES_A_FILE: &str = "export_graph";
 
 /// The argument a tool takes a time of its own by (`loop_status`), which a hub's clock follows.
 const TIME: &str = "time_budget_ms";
+
+/// What the hub's own reply says of all of its designs, taken out of it to stand once beside every design's reply, where no
+/// share of a size can leave it out.
+fn the_table(reply: &mut Value, hub: &str) -> Option<Value> {
+    let own = reply.get_mut("by_design")?.get_mut(hub)?;
+    own.as_object_mut()?.remove(OPEN_NOW)
+}
 
 /// Where a call runs, as stage 1 found it.
 #[derive(Debug)]
@@ -310,7 +323,9 @@ impl<B: Below> Program<B> {
             }
             (_, Err(refused)) => return *refused,
         };
-        let call = self.with_the_places(design, tool, call, facts);
+        // What is open in a hub's designs is asked where the hub's own design answers, alone or first of all.
+        let on_the_hub = matches!(to, To::Hub(_) | To::Every { .. });
+        let call = self.with_the_places(design, tool, call, facts, on_the_hub);
         match to {
             To::Here => {
                 let call = self.here(design, call, facts, trace)?;
@@ -374,22 +389,35 @@ impl<B: Below> Program<B> {
     }
 
     /// The call, with what the other designs it may read say of one another, for a tool that says what the loop is owed:
-    /// `loop_status`, and `open_questions` of an empty list. Read once for a call, before any design it is aimed at is held, and under a clock of its own.
+    /// `loop_status`, and `open_questions` of an empty list. Read once for a call, before any design it is aimed at is held,
+    /// and under a clock of its own. `loop_status` `on_the_hub` itself is told too what is open in each of its designs, under
+    /// another.
     fn with_the_places(
         &self,
         design: &B::Design,
         tool: &Tool<B::Design>,
         mut call: Checked,
         facts: &CallFacts<B::Design>,
+        on_the_hub: bool,
     ) -> Checked {
         if matches!(tool.handler, Handler::ReadsPlaced(_)) {
-            let ends = std::time::Instant::now() + hub::place::PLACES_TIME;
-            let until = Until {
-                by: Some(ends),
-                stop: facts.stop.with_time(ends).signal(),
+            let within = |time| {
+                let ends = std::time::Instant::now() + time;
+                Until {
+                    by: Some(ends),
+                    stop: facts.stop.with_time(ends).signal(),
+                }
             };
             let here = design.identity().id;
-            let places = self.below.places(&*facts.finder, &here, &until);
+            let until = within(hub::place::PLACES_TIME);
+            let mut places = self.below.places(&*facts.finder, &here, &until);
+            if let Some(places) = &mut places
+                && on_the_hub
+                && tool.entry.name == LOOP_STATUS
+            {
+                let until = within(hub::place::OPEN_TIME);
+                places.open = self.below.open_across(&*facts.finder, &until);
+            }
             call.places = places.map(Arc::new);
         }
         call
@@ -489,13 +517,21 @@ impl<B: Below> Program<B> {
         }
         if name != SEARCH {
             let (mut reply, sentence) = answers.by_design();
-            if let Some(size) = size_of_every_design(tool, call)
+            let table = the_table(&mut reply, &members.hub);
+            let size = size_of_every_design(tool, call)
+                .map(|size| size.saturating_sub(table.as_ref().map_or(0, chars_of)));
+            if let Some(size) = size
                 && chars_of(&reply) > size
             {
                 self.ask_for_a_share(
                     &mut reply, size, design, tool, call, facts, trace, clock, &own_sizes, &far,
                 );
+                // Asked again, the hub said it again.
+                the_table(&mut reply, &members.hub);
                 reply = hold_every_design(reply, size, name);
+            }
+            if let Some(table) = table {
+                reply[OPEN_NOW] = table;
             }
             return Ok(of_every_design(reply, &sentence));
         }

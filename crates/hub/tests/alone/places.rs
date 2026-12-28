@@ -5,10 +5,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use checks::belongs_to_nothing_id;
+use checks::reports::open_now::{Listed, OpenNow};
 use graph::StopSignal;
-use hub::far::Until;
+use hub::far::{AnswersForOthers, Until};
 use hub::finder::{Members, NotFound};
-use hub::place::{Places, Says, places};
+use hub::place::{Places, Says, open_across, places, says_as_it_closes};
 
 use crate::stand_ins::{Finds, Open, at, taken};
 
@@ -223,4 +224,84 @@ fn at_a_design_of_its_own_the_readable_ones_say_who_names_it_and_nothing_has_no_
     let farm = read(&finds, "farm");
     assert!(named_by(&farm, "farm").is_empty());
     assert!(not_placed(&farm, "farm").is_empty() && !farm.is_partial("farm"));
+}
+
+fn broken(count: usize) -> OpenNow {
+    OpenNow {
+        broken: Listed {
+            count,
+            first: Vec::new(),
+        },
+        ..OpenNow::default()
+    }
+}
+
+/// What is open is read of the hub and of each member the caller may read, and a design that was closed with what was open in
+/// it is not looked for.
+#[test]
+fn what_is_open_is_read_of_each_design_of_a_hub_and_a_closed_one_stays_closed() {
+    let mut finds = a_hub();
+    change(&mut finds, "dam").open = broken(2);
+    let across = open_across(&finds, &in_time()).unwrap();
+    let read: Vec<(&str, usize)> = across
+        .read
+        .iter()
+        .map(|of| (of.design.as_str(), of.open.broken.count))
+        .collect();
+    assert_eq!(read, [("H", 0), ("mill", 0), ("dam", 2), ("farm", 0)]);
+    assert!(across.not_read.is_empty());
+
+    let closed = Says {
+        design: "dam".into(),
+        name: "The dam".into(),
+        open: Some(Box::new(broken(7))),
+        ..Says::default()
+    };
+    finds.said_when_closed.insert("dam".into(), closed.clone());
+    // One closed by a program that did not read what was open is read now.
+    let unread = Says {
+        open: None,
+        ..closed
+    };
+    finds.said_when_closed.insert("farm".into(), unread);
+    taken(&finds.log);
+    let across = open_across(&finds, &in_time()).unwrap();
+    assert_eq!(across.read[2].open.broken.count, 7);
+    assert_eq!(across.read[2].name, "The dam");
+    let log = taken(&finds.log);
+    assert!(!log.iter().any(|what| what == "find dam"), "{log:?}");
+    assert!(log.iter().any(|what| what == "find farm"), "{log:?}");
+
+    finds.members = None;
+    assert!(open_across(&finds, &in_time()).is_none(), "no hub");
+}
+
+/// One that was not read is named with why, and the others stand.
+#[test]
+fn a_design_whose_open_things_were_not_read_is_named_with_why() {
+    let mut finds = a_hub();
+    finds
+        .not_found
+        .insert("mill".into(), NotFound::NotNow("it is moving".into()));
+    change(&mut finds, "dam").fails = Some("the disk is gone");
+    let across = open_across(&finds, &in_time()).unwrap();
+    assert_eq!(across.read.len(), 2);
+    assert_eq!(
+        across.not_read[0],
+        ("mill".to_string(), "it is moving".to_string())
+    );
+    assert!(across.not_read[1].1.contains("the disk is gone"));
+}
+
+/// What is kept of a design as it is closed holds what is open in it, or leaves that out when it could not be read.
+#[test]
+fn what_a_design_says_as_it_closes_holds_what_is_open_in_it() {
+    let finds = a_hub();
+    let mut design = says("dam", &[("mill", &["part_of"])]);
+    design.log = finds.log.clone();
+    design.open = broken(3);
+    let view = design.view(StopSignal::new(), None);
+    let kept = says_as_it_closes(&design, &view, "dam").unwrap();
+    assert_eq!(kept.open, Some(Box::new(broken(3))));
+    assert!(kept.parts.contains("mill"));
 }

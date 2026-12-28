@@ -66,6 +66,11 @@
       "why": "Which other designs the call may read name this one as a part of them or as one they use; and, through a hub's address, which members no other design names either way and no person said belong to nothing, each with the id that answer is given under. `reads_clean` false, a sentence, and `clean` itself false while one has no place, or while one was not read and it could matter. It adds one line to `next`, the last. Read from the other designs' pins before the handler runs; absent where no other design is reached, and where there is nothing to say. Added on 2026-12-27 (a design in a hub says what it is a part of)."
     },
     {
+      "tool": "loop_status",
+      "field": "open_now",
+      "why": "What is open now: the increment being worked on, the increments with nothing left, the defects that read open, those whose cause nobody looked for, those a change may have fixed, what waits for a person, and what nothing recorded has touched for 28 days; one row for the design, or on a hub itself one for each of its designs. It leaves `clean` and `next` as they were. Absent when nothing is open and every design was read. Added on 2026-12-28 (increment \"several sessions work one plan\", step 3)."
+    },
+    {
       "tool": "import_graph",
       "field": "prior_state_preserved",
       "why": "What the import replaced on records the design held, and where what they held is kept: how many records, the first ten with the snapshots that hold each, any that could not be kept with why, and a paragraph. On the reply of an import and of a check; absent when nothing was replaced. Added on 2026-12-23 (the owner's word: an import keeps what it replaces, as every other write does). Where it must be and where it may not, by reflow2's own reply, is held by the rule of the same name in as_here.rs."

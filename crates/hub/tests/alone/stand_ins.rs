@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use checks::ChecksError;
 use checks::far::{FarReading, Reference};
+use checks::reports::open_now::OpenNow;
 use checks::reports::propagate::{
     BlastRadius, Hop, ImpactDirection, ImpactedNode, IncrementsReached,
 };
@@ -208,6 +209,8 @@ pub struct Open {
     pub pins: Vec<(&'static str, &'static [&'static str])>,
     /// The findings a person accepted in it.
     pub accepted: Vec<String>,
+    /// What is open in it.
+    pub open: OpenNow,
     /// What reading it fails with, whatever is asked.
     pub fails: Option<&'static str>,
     /// Whether it reads to its end without asking if it was stopped, as a short reading may.
@@ -318,6 +321,12 @@ impl SaysOfOthers for Open {
 
     fn accepted(&self, _view: &StandInReader, id: &str) -> Result<bool, ChecksError> {
         Ok(self.accepted.iter().any(|a| a == id))
+    }
+
+    fn open_now(&self, view: &StandInReader) -> Result<OpenNow, ChecksError> {
+        note(&self.log, format!("{} says what is open", self.id));
+        self.read(view)?;
+        Ok(self.open.clone())
     }
 }
 

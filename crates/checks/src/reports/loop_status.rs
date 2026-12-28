@@ -325,6 +325,37 @@ fn owned_by_contributor(view: &dyn Reader, id: &str) -> Result<BTreeSet<String>,
         .collect())
 }
 
+/// The open decisions that name someone who was asked to settle them, one for each person asked, or those that name
+/// `contributor`.
+pub(crate) fn assigned_decisions(
+    view: &dyn Reader,
+    stands: Stands<'_>,
+    contributor: Option<&str>,
+) -> Result<Vec<AssignedDecision>, ChecksError> {
+    let mut assigned = Vec::new();
+    for dec in view.records_of_type(names::record::DECISION)? {
+        let dec = dec?;
+        // One that was withdrawn is nobody's to settle, as `what_next` reads it.
+        if text(&dec.properties, "status") != Some("proposed") || stands.is_withdrawn(&dec.id)? {
+            continue;
+        }
+        for l in out_of(view, &dec.id, names::link::AUTHORED_BY)? {
+            if !link_has_role(&l, "approver") {
+                continue;
+            }
+            if contributor.is_some_and(|want| want != l.to) {
+                continue;
+            }
+            assigned.push(AssignedDecision::from_approver_link(
+                &dec.id,
+                text(&dec.properties, "name").unwrap_or_default(),
+                &l,
+            ));
+        }
+    }
+    Ok(assigned)
+}
+
 /// What the loop owes, for the whole design or narrowed to `contributor` (reflow2's `loop_status_for`).
 pub fn loop_status_for(
     view: &dyn Reader,
@@ -367,27 +398,7 @@ pub fn loop_status_for(
         None => BTreeSet::new(),
     };
     let stands = Stands::of(view, Some(views));
-    let mut assigned_decisions = Vec::new();
-    for dec in view.records_of_type(names::record::DECISION)? {
-        let dec = dec?;
-        // One that was withdrawn is nobody's to settle, as `what_next` reads it.
-        if text(&dec.properties, "status") != Some("proposed") || stands.is_withdrawn(&dec.id)? {
-            continue;
-        }
-        for l in out_of(view, &dec.id, names::link::AUTHORED_BY)? {
-            if !link_has_role(&l, "approver") {
-                continue;
-            }
-            if contributor.is_some_and(|want| want != l.to) {
-                continue;
-            }
-            assigned_decisions.push(AssignedDecision::from_approver_link(
-                &dec.id,
-                text(&dec.properties, "name").unwrap_or_default(),
-                &l,
-            ));
-        }
-    }
+    let assigned_decisions = assigned_decisions(view, stands, contributor)?;
     let unsettled_assigned_decisions = assigned_decisions.len();
     let mut unproven_capabilities = 0usize;
     for cap in view.records_of_type(names::record::CAPABILITY)? {

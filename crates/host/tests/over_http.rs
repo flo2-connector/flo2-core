@@ -2148,6 +2148,90 @@ fn a_design_of_a_hub_with_no_place_is_named_until_its_place_is_recorded() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// The done test of "one question about a hub of several designs says which increment each is on and what it still owes"
+/// (interface 10, section 11, `open_now`): asked of the hub, each design with something open has its row, whether it is open
+/// in the program or was closed to make room; asked of every design, the same table stands beside their replies.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn one_question_about_a_hub_says_what_is_open_in_each_of_its_designs() {
+    let (dir, root, run_dir) = root_and_run("open-now");
+    let [hub, a, b, c] =
+        ["hub", "first", "second", "third"].map(|name| make(&root, name, &run_dir));
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--registry-max-open", "2"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{hub}/"));
+    two_people(&session);
+    let meta = json!({
+        "reflow2/writes_for": "who:ann",
+        "reflow2/readable_graph_ids": [hub, a, b, c],
+        "reflow2/view_graph_ids": [a, b, c],
+    });
+    let mut n = 10;
+    let mut ask = |tool: &str, args: Value| {
+        n += 1;
+        data(&session.call_with(n, tool, args, meta.clone()))
+    };
+    for (id, name) in [(&a, "First"), (&b, "Second")] {
+        let ann = json!({"node_type": "Contributor", "id": "who:ann", "props": {"name": "Ann"}});
+        let step = json!({"node_type": "Capability", "id": "cap:step", "props": {"name": "A step", "description": "What the step gives.", "status": "planned"}});
+        let epoch = json!({"node_type": "DesignEpoch", "id": "epoch:now",
+                           "props": {"name": name, "status": "planned", "epoch_type": "milestone", "sequence": 1}});
+        // The caller is known in it from here on, so this one write is made for nobody.
+        let listed =
+            json!({"reflow2/readable_graph_ids": [hub, id], "reflow2/view_graph_ids": [id]});
+        let made = json!({"nodes": [ann, step, epoch], "member": id});
+        data(&session.call_with(9, "create_nodes", made, listed));
+        ask(
+            "draw_edges",
+            json!({"edges": [{"tool": "schedule_for", "arguments": {"item_id": "cap:step", "target_id": "epoch:now"}}],
+                   "member": id}),
+        );
+    }
+    let table = ask("loop_status", json!({"member": hub}))["open_now"].take();
+    let rows = table["designs"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{table}"));
+    let on: Vec<(&str, &str)> = rows
+        .iter()
+        .map(|row| {
+            let increment = &row["increment"];
+            assert_eq!(increment["steps_left"], 1, "{row}");
+            (
+                row["design"].as_str().unwrap(),
+                increment["name"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(on, [(a.as_str(), "First"), (b.as_str(), "Second")]);
+    assert_eq!(
+        rows[0]["increment"]["next"][0]["id"],
+        format!("{a}:cap:step")
+    );
+    assert_eq!(
+        table["nothing_open_in"], 2,
+        "the hub and the third: {table}"
+    );
+    // Two places for four designs, so every one was closed since: the same answer, from what was kept.
+    let again = ask("loop_status", json!({"member": hub}))["open_now"].take();
+    assert_eq!(again, table);
+
+    // Of one member, its own row; of every design, the table.
+    let own = ask("loop_status", json!({"member": a}));
+    assert_eq!(
+        own["open_now"]["designs"][0]["increment"]["name"], "First",
+        "{own}"
+    );
+    let every = ask("loop_status", json!({}));
+    assert_eq!(every["open_now"], table, "{every}");
+    let parts = every["by_design"].to_string();
+    assert!(!parts.contains("open_now"), "{every}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Interface 12, section 4, with no gateway named: a call can read and propose, and its own word credits the write;
 /// signing or settling is refused in reflow2's words, with nothing written. The opening says so.
 #[cfg(feature = "rocksdb")]

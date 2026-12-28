@@ -16,7 +16,7 @@ use hub::clock::Clock;
 use hub::far::{NamedElsewhere, Until};
 use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
 use hub::pins::Pins;
-use hub::place::Places;
+use hub::place::{OpenAcross, Places};
 use hub::walk::{Carried, Reached};
 use rmcp::ErrorData;
 use rmcp::model::CallToolResult;
@@ -277,10 +277,15 @@ fn walk(given: &Given<'_, Open>, view: &StandInReader, carried: Option<&Carried>
 
 /// What was read of the designs of the hub, as the handler that is handed it says.
 fn stands(given: &Given<'_, Open>, _view: &StandInReader, places: Option<&Places>) -> Answer {
-    Answer::data(json!({
+    let mut said = json!({
         "here": given.design.id,
         "hub": places.map(|p| p.hub.clone()),
-    }))
+    });
+    let the_hub = |p: &&Places| p.hub.as_deref() == Some(given.design.id.as_str());
+    if places.filter(the_hub).is_some_and(|p| p.open.is_some()) {
+        said["open_now"] = json!("of every design");
+    }
+    Answer::data(said)
 }
 
 /// How many requirements the design `other` holds.
@@ -412,7 +417,11 @@ pub fn served() -> &'static [Tool<Open>] {
                 Handler::ReadsCarried(walk),
                 &["seeds", "budget_chars"],
             ),
-            tool("loop_status", Handler::ReadsPlaced(stands), &[]),
+            tool(
+                "loop_status",
+                Handler::ReadsPlaced(stands),
+                &["budget_chars"],
+            ),
             tool("compare", Handler::ReadsAcross(compare), &["other"]),
             tool("keep_count", Handler::WritesAcross(keep_count), &["other"]),
             tool("import_graph", Handler::Imports(take_in), &["document"]),
@@ -750,6 +759,13 @@ impl Below for Stands {
             hub: Some(members.hub),
             ..Places::default()
         })
+    }
+
+    fn open_across(&self, finder: &dyn Finder<Open>, until: &Until) -> Option<OpenAcross> {
+        assert!(until.by.is_some(), "the reading has a clock");
+        finder.members()?;
+        note(&self.log, "open across");
+        Some(OpenAcross::default())
     }
 
     fn links_to_nothing(

@@ -12,7 +12,7 @@ use graph::{Beside, GraphError, StopSignal, WriterFacts};
 use hub::clock::Clock;
 use hub::far::{NamedElsewhere, Until};
 use hub::finder::{Exports, Finder, Held, NotFound};
-use hub::place::Places;
+use hub::place::{OpenAcross, Places};
 use hub::walk::Carried;
 use serde_json::{Map, Value};
 use tools::answer::Answer;
@@ -150,6 +150,9 @@ pub trait Below: Debug + Send + Sync + 'static {
         here: &str,
         until: &Until,
     ) -> Option<Places>;
+
+    /// What is open in each design of the hub whose finder this is; `None` when the design it came to is no hub.
+    fn open_across(&self, finder: &dyn Finder<Self::Design>, until: &Until) -> Option<OpenAcross>;
 
     /// The refusal of a write whose links name records of a pinned design that its export does not hold.
     fn links_to_nothing(

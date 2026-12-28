@@ -379,11 +379,16 @@ fn a_pin_that_a_change_could_not_follow_is_said() {
             ("dep:missing", "no_interface_to_follow"),
         ]
     );
-    let alone: Vec<_> = alone
+    let of_the_relations: Vec<_> = report
+        .findings
         .iter()
-        .map(|f| (f.dependency.as_str(), f.kind))
+        .filter(|f| f.kind != "not_watched")
         .collect();
-    assert_eq!(alone, relations);
+    // One question of two pins is one line; what one pin alone leaves unsaid is said in that report's words.
+    assert_eq!(alone.len(), 3, "{alone:?}");
+    for (line, finding) in alone.iter().zip(&of_the_relations) {
+        assert_eq!(*line, finding.detail);
+    }
     assert!(
         report
             .findings
@@ -398,6 +403,42 @@ fn a_pin_that_a_change_could_not_follow_is_said() {
             .contains("3 member design(s) are linked by nothing")
     );
     assert_eq!(report.members[0].relation, ["not stated"]);
+}
+
+/// Several pins that leave the same unsaid are one question, asked once, where the first of them stands; one whose
+/// interfaces are not here is a question of its own.
+#[test]
+fn pins_that_leave_the_same_unsaid_are_one_line() {
+    let uses = |id: &str, interfaces: &[&str]| Pin {
+        relation: vec!["uses".into()],
+        interfaces: interfaces.iter().map(ToString::to_string).collect(),
+        ..pin(id, B)
+    };
+    let pins = [
+        uses("dep:1", &[]),
+        pin("dep:2", B),
+        uses("dep:3", &["ifc:none"]),
+        uses("dep:4", &[]),
+        uses("dep:5", &["ifc:gone"]),
+        pin("dep:6", B),
+        uses("dep:7", &["ifc:here"]),
+    ];
+    let missing = |id: &str, gone: &str| (id.to_string(), vec![gone.to_string()]);
+    let not_here = BTreeMap::from([missing("dep:3", "ifc:none"), missing("dep:5", "ifc:gone")]);
+    let lines = unlinked(&pins, &not_here);
+    assert_eq!(lines.len(), 4, "{lines:?}");
+    assert!(lines[0].starts_with("2 pinned designs are recorded as peers this design USES"));
+    assert!(lines[1].starts_with("2 pinned designs do not say how they stand to this design"));
+    for (line, both) in [
+        (&lines[0], [&pins[0], &pins[3]]),
+        (&lines[1], [&pins[1], &pins[5]]),
+    ] {
+        for pin in both {
+            assert!(line.contains(&format!("'{}' ({B})", pin.name)), "{line}");
+        }
+    }
+    assert!(lines[2].contains("no Interface ifc:none"));
+    assert!(lines[3].contains("no Interface ifc:gone"));
 }
 
 fn link(id: &str, design: &str, record: &str, seen: Option<&str>) -> Reference {

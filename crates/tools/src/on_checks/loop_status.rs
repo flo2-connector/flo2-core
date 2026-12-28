@@ -35,6 +35,9 @@
 //! A fifth is flo2-core's own, `stands_to_others`: which designs name this one, and which of a hub's designs none names
 //! (`crate::stands_to_others`). `clean` is false while one of a hub's designs has no place, or was not read.
 //!
+//! A sixth is flo2-core's own, `open_now`: what is open now, in this design, or in each design of a hub when the call runs on
+//! the hub itself (`crate::open_now`). It says nothing of `clean`.
+//!
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
@@ -379,13 +382,19 @@ pub(crate) fn loop_status<B: Below>(
         let field = stands_to_others::field(places, here);
         unanswered::put_on(&mut reply, stands_to_others::FIELD, field);
     }
+    // What is open now (interface 10, section 11): flo2-core's own field, with what is left of the call's time. Each part of
+    // it is said elsewhere in the reply, or is a reading of its own that breaks nothing, so `clean` and `next` stay.
+    match crate::open_now::on_the_loop::<B>(given, view, places, budget, time.until()) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::open_now::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     Answer::data(reply)
 }
 
 /// reflow2's field for the designs this one pins that nothing says how they stand to it.
 const MEMBERS_UNLINKED: &str = "members_unlinked";
 
-/// What the design's own pins leave unsaid, in reflow2's words; without a pin whose design another already says is a part
+/// What the design's own pins leave unsaid, one line for one question; without a pin whose design another already says is a part
 /// of it.
 fn unlinked<B: Below>(
     view: &B::View,
@@ -398,8 +407,7 @@ fn unlinked<B: Below>(
         let design = pin.graph_id.as_deref().unwrap_or_default().trim();
         !pin.relation.is_empty() || !answered(design)
     });
-    let found = hub::pins::unlinked(&pins, &not_here);
-    Ok(found.into_iter().map(|f| f.detail).collect())
+    Ok(hub::pins::unlinked(&pins, &not_here))
 }
 
 /// The one line saying what the loop is owed, for an empty read (reflow2's `read_debt_summary`).

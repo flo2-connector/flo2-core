@@ -521,7 +521,8 @@ for the gateway's line in the opening):
   where no hub is served, with no gateway named or on a person's own machine, is told why, in reflow2's words, which
   are put among its facts (`CallFacts::hub_not_served`).
 - **What a closed design said of the others** (`said_when_closed`, added 2026-12-27; `designs.rs`, `Kept`). As a design is
-  closed to make room or for being unused, which designs it names as a part and which it uses are read off it and kept,
+  closed to make room or for being unused, which designs it names as a part, which it uses and what is open in it (since
+  2026-12-28) are read off it and kept,
   with the name, size and time of each file of its store as the close left them. It is answered only while the design has
   no place in the table and those files are the same: a store opened to be written makes new files, so what another program
   writes there is never missed, and the design is then opened and read. What is kept is dropped when the design is opened.

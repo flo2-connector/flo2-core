@@ -432,6 +432,16 @@ impl Checks for StandsIn {
         Ok(the_answer("causes_not_looked_for").unwrap_or_default())
     }
 
+    fn open_now(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        held: Option<&str>,
+        _until: checks::Until,
+    ) -> Result<reports::open_now::OpenNow, ChecksError> {
+        stored("open_now", held.unwrap_or_default())?;
+        Ok(the_answer("open_now").unwrap_or_default())
+    }
+
     fn unclaimed_findings_near(
         _view: &dyn Reader,
         change_event_ids: &[&str],
