@@ -486,13 +486,16 @@ increments.
 `host` when the connection opens, handed with each call's facts, gone when the connection ends. It is not the
 running program's and not a thread's: a program serving many connections keeps one for each.
 
-- **Key**: the design's id. A connection that reaches several designs, through a hub's members or hosted, has an
-  entry for each.
+- **Key**: the caller and the design's id. The caller is the seat the call sends, or the connection when it sends none,
+  as in the table of hints (P3): a gateway sends the calls of many callers over one connection (since 2026-12-28;
+  before, the key was the design alone, and on flo2.io what one caller said was applied to the others). A caller that
+  reaches several designs, through a hub's members or hosted, has an entry for each.
 - **What an entry holds**: the increment the session said, if it said one; the increment the count runs against;
   the count, none to three; whether the ask has been put since the count was last at none. The shape is
   `tools`', which works out the next entry from the last; `callpath` keeps it and does not look inside.
-- **Size**: at most 64 designs for one connection; past that the entry written longest ago goes first. An entry
-  is two ids and two small numbers.
+- **Size**: at most 1,024 entries for one connection; past that the entry written longest ago goes first. An entry
+  is a seat, three ids and two small numbers, so at most about 0.3 MB. It was 64 while the key was the design alone; a
+  hub of 24 designs with 40 callers over one connection has 960.
 - **Locking**: one lock of the connection's own, held for the stage: from reading the entry to keeping the next
   one. Two writes of one connection on one design are therefore counted one after the other, in the order their
   stages run. The stage only reads the design, through a view, so the lock makes no writer wait and no other
@@ -584,7 +587,7 @@ is handed said what the session said.
 
 **What was added.** When the caller's facts are built for the handler (stage 4, in its part that has the design,
 where the seat is put among them), one fact more is put there: the open increment the session said it is working on,
-for the design the call is on, if the connection's memory holds one for that design (`Increments::said_for`, read in
+for the design the call is on, if the connection's memory holds one for that caller and design (`Increments::said_for`, read in
 `run_traced`). It is handed on every call, to a tool that reads and to one that writes, as the seat is;
 `what_next`'s handler is the one that reads it.
 
@@ -730,8 +733,8 @@ Interface 7, section 6, and interface 9, section 5, with the shapes of interface
   handler. Never on a file. Stage 12 holds the connection's own lock while it reads through a view, which no
   writer and no other connection waits on.
 - **Memory:** the hints table, at most about 1.2 MB (P2); the two forms of the list in the protocol's types, made
-  once. For each connection, its session, and in it the memory of the increment: at most 64 entries, each two
-  ids and two small numbers (stage 12). For each call, its arguments, its view or batch, and its reply.
+  once. For each connection, its session, and in it the memory of the increment: at most 1,024 entries, each a
+  seat, three ids and two small numbers (stage 12). For each call, its arguments, its view or batch, and its reply.
 - **Disk:** none. No file is opened, read or written (P4; stage 11 not carried).
 - **Set by measurement:** the 10-second wait (P1) and the 4,096 entries (P2), with the load run; a time for every
   call (interface 12, section 6).

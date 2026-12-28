@@ -319,16 +319,35 @@ impl<D: Opened> Finder<D::View> for ReadOnly<D> {
     }
 }
 
-/// The most designs one connection's memory of the increment holds; past it, the one written longest ago goes
-/// first, so a connection's memory does not grow with the designs it visits (interface 9, section 7).
-const DESIGNS_REMEMBERED: usize = 64;
+/// The most entries one connection's memory of the increment holds, each a caller on a design; past it, the one
+/// written longest ago goes first, so a connection's memory does not grow with the designs it visits or the callers a
+/// gateway sends over it (interface 9, section 7).
+const REMEMBERED: usize = 1_024;
+
+/// Who a caller is on a connection: the seat it sends, or its connection when it sends none (interface 9, rule 8;
+/// detailed design 12, choice P3). A gateway sends the calls of many callers over one connection.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) enum Seat {
+    Seat(String),
+    Connection(u64),
+}
+
+impl<D> CallFacts<D> {
+    /// Who the caller is, to what is kept between its calls.
+    pub(crate) fn caller(&self) -> Seat {
+        match &self.seat {
+            Some(seat) => Seat::Seat(seat.clone()),
+            None => Seat::Connection(self.increments.connection()),
+        }
+    }
+}
 
 /// A session's memory of the increment (interface 9, section 2; detailed design 12, "Stage 12: the increment a
-/// write was for"): for each design the connection has written to, what it said it is working on and its count of
-/// writes outside the increments. It is the connection's, never the running program's or a thread's: `host` makes
+/// write was for"): for each caller on the connection and each design it has written to, what it said it is working on
+/// and its count of writes outside the increments. It is the connection's, never the running program's or a thread's: `host` makes
 /// an empty one when a connection opens, hands a copy of the handle with every call's facts, and drops it with the
 /// connection. A copy shares the one memory. Nothing of it is written anywhere, and only stage 12 changes it; the
-/// one other read of it copies out the increment the connection said, for the facts a handler is handed. What an
+/// one other read of it copies out the increment the caller said, for the facts a handler is handed. What an
 /// entry holds is `tools`' to work out, and this module does not look inside.
 ///
 /// Since build 6, step 4, the handle also names its connection, by a number no other connection of the running
@@ -339,8 +358,8 @@ const DESIGNS_REMEMBERED: usize = 64;
 /// holds ([`seat_held`]) for as long as the connection lasts: when the last copy goes, the seat is let go.
 #[derive(Debug, Clone)]
 pub struct Increments {
-    /// Each design's id with what is held for it, the one written longest ago first.
-    held: std::sync::Arc<std::sync::Mutex<Vec<(String, tools::increment::Held)>>>,
+    /// Each caller and design with what is held for them, the one written longest ago first.
+    held: std::sync::Arc<std::sync::Mutex<Vec<(Seat, String, tools::increment::Held)>>>,
     /// The connection's number.
     connection: u64,
     /// The connection's hold on its seat in the register, let go when the last copy of the handle goes.
@@ -418,26 +437,27 @@ impl Increments {
         self.connection
     }
 
-    /// The open increment the connection said it is working on, for `design`, if its memory holds one: read for the
+    /// The open increment `caller` said it is working on, for `design`, if the memory holds one: read for the
     /// facts every handler is handed (detailed design 12, "What a handler is handed of the session's increment").
     /// Nothing is changed: the entry stays where it is in the memory's order and no count moves. The lock is held
     /// to copy the one id out.
-    pub(crate) fn said_for(&self, design: &str) -> Option<String> {
+    pub(crate) fn said_for(&self, caller: &Seat, design: &str) -> Option<String> {
         let held = self
             .held
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         held.iter()
-            .find(|(id, _)| id == design)
-            .and_then(|(_, held)| held.said().map(str::to_string))
+            .find(|(who, id, _)| who == caller && id == design)
+            .and_then(|(_, _, held)| held.said().map(str::to_string))
     }
 
-    /// Stage 12, on one design: `ask` is handed what is held for the design and answers the field with what is
+    /// Stage 12, for one caller on one design: `ask` is handed what is held for them and answers the field with what is
     /// held from now on. The connection's lock is held from the reading of the entry to the keeping of the next
     /// one, so two writes of one connection are counted one after the other. `ask` only reads, through a view, so
     /// no writer and no other connection waits on it.
     pub(crate) fn on_design<T>(
         &self,
+        caller: Seat,
         design: &str,
         ask: impl FnOnce(&tools::increment::Held) -> (T, tools::increment::Held),
     ) -> T {
@@ -445,15 +465,18 @@ impl Increments {
             .held
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let before = match held.iter().position(|(id, _)| id == design) {
-            Some(at) => held.remove(at).1,
+        let before = match held
+            .iter()
+            .position(|(who, id, _)| *who == caller && id == design)
+        {
+            Some(at) => held.remove(at).2,
             None => tools::increment::Held::default(),
         };
         let (answer, after) = ask(&before);
-        if held.len() >= DESIGNS_REMEMBERED {
+        if held.len() >= REMEMBERED {
             held.remove(0);
         }
-        held.push((design.to_string(), after));
+        held.push((caller, design.to_string(), after));
         answer
     }
 }
@@ -523,31 +546,32 @@ mod tests {
     }
 
     #[test]
-    fn a_connections_memory_of_the_increment_is_kept_for_each_design_and_for_at_most_64() {
+    fn a_connections_memory_of_the_increment_is_kept_for_each_design_and_has_a_most() {
         let increments = Increments::default();
+        let me = || Seat::Connection(0);
         let designs = |i: &Increments| -> Vec<String> {
             i.held
                 .lock()
                 .unwrap()
                 .iter()
-                .map(|(id, _)| id.clone())
+                .map(|(_, id, _)| id.clone())
                 .collect()
         };
-        for n in 0..DESIGNS_REMEMBERED {
-            increments.on_design(&format!("design-{n}"), |held| ((), held.clone()));
+        for n in 0..REMEMBERED {
+            increments.on_design(me(), &format!("design-{n}"), |held| ((), held.clone()));
         }
-        assert_eq!(designs(&increments).len(), DESIGNS_REMEMBERED);
+        assert_eq!(designs(&increments).len(), REMEMBERED);
         // A design written to again is the one written last, and is not held twice.
-        increments.on_design("design-0", |held| ((), held.clone()));
-        assert_eq!(designs(&increments).len(), DESIGNS_REMEMBERED);
+        increments.on_design(me(), "design-0", |held| ((), held.clone()));
+        assert_eq!(designs(&increments).len(), REMEMBERED);
         assert_eq!(
             designs(&increments).last().map(String::as_str),
             Some("design-0")
         );
         // One more design, and the one written longest ago goes: no longer the first, which was written again.
-        increments.on_design("one-more", |held| ((), held.clone()));
+        increments.on_design(me(), "one-more", |held| ((), held.clone()));
         let kept = designs(&increments);
-        assert_eq!(kept.len(), DESIGNS_REMEMBERED);
+        assert_eq!(kept.len(), REMEMBERED);
         assert!(!kept.contains(&"design-1".to_string()));
         assert!(kept.contains(&"design-0".to_string()));
         assert!(kept.contains(&"one-more".to_string()));

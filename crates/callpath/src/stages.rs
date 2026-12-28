@@ -490,9 +490,9 @@ impl<B: Below> Program<B> {
             crate::session::hold_seat(facts.increments.connection(), seat);
         }
         session.seat_held = crate::session::seat_held;
-        // What the session said it is working on, as it stands when the call arrives: read, and not changed.
+        // What the caller said it is working on, as it stands when the call arrives: read, and not changed.
         let identity = design.identity();
-        session.working_on = facts.increments.said_for(&identity.id);
+        session.working_on = facts.increments.said_for(&facts.caller(), &identity.id);
         let writes = tool.access() == Access::Writes;
         // The end-of-batch hints held back from this caller, which a write words its hint by (stage 4; reflow2
         // reads them for a write alone).
@@ -951,14 +951,14 @@ impl<B: Below> Program<B> {
         };
         trace.ran(12);
         let before = on.design.reads();
-        let field = on
-            .facts
-            .increments
-            .on_design(&on.design.identity().id, |held| {
-                let view = on.view();
-                self.below
-                    .increment(&view, &tool.entry.name, wrote, said, held)
-            });
+        let field =
+            on.facts
+                .increments
+                .on_design(on.facts.caller(), &on.design.identity().id, |held| {
+                    let view = on.view();
+                    self.below
+                        .increment(&view, &tool.entry.name, wrote, said, held)
+                });
         trace.increment_reads += on.design.reads().saturating_sub(before);
         if let Some(field) = field {
             reply.insert(tools::increment::FIELD.into(), Value::Object(field));

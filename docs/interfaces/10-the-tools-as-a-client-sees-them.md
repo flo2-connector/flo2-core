@@ -1176,8 +1176,8 @@ because every client's tool list holds it 52 times; what it does not say is said
   leaves the session as it was, and a refusal says nothing of the increment.
 - **It is said to the session, and nothing is written for it**: no record, no property, no link, nothing in an
   export. The session is the connection ([interface 9](09-a-session.md)). Over stdio that is from the client's
-  opening of the connection until the connection ends. Through a hub one connection holds what it said for each
-  design apart. A call made from the shell with `--call` is a session of one call: what it says holds for that
+  opening of the connection until the connection ends. Where a gateway sends several callers over one connection, each
+  seat it names holds its own (since 2026-12-28). Through a hub what was said is held for each design apart. A call made from the shell with `--call` is a session of one call: what it says holds for that
   call. When the connection ends, what was said is gone, and the next session starts from the increment the
   design works out.
 - **flo2-core takes what the call says.** Whether the person named the increment, or the agent proposed it and
