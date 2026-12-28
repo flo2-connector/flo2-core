@@ -941,6 +941,12 @@ second signal of its `main.rs` (`serve_http`, lines 3636-3642) and the stopping 
 - **A second signal**, at any point after the first, ends the program at once with 1, saying `SIGINT while stopping
   — exiting now, without draining.` Both signals are taken from the start, before the line that says where the
   program listens, so neither is missed.
+- **The program's last step** (`stopping.rs`, `end_now`; 2026-12-28). However it stops, hosted or on a person's own
+  machine, the program ends without running what its libraries registered for an ordinary exit. The close of a store
+  may still be running on another thread, when a second signal comes or the 2 seconds have run out, and an ordinary
+  exit takes RocksDB's own statics down under it: the program then ends by an abort in place of its exit code. It was
+  rare (3 of 529 ends by a second signal under use). With the process held for a second at its last step it was 121
+  of 123, and 0 of 126 since. Two tests hold the condition: the system's loader says that nothing was taken down.
 - **The open-file limit** (`files.rs`, reflow2's `file_handles.rs`), before anything is opened: section 6.
 
 Held over the program itself (`crates/host/tests/over_http.rs`, with the `rocksdb` feature, on Unix), each waiting

@@ -42,6 +42,23 @@ use tokio::time::Instant;
 /// `CLOSE_BOUND`).
 pub const CLOSE_BOUND: Duration = Duration::from_secs(2);
 
+/// End the program with `code`, now, running nothing of what a C++ library registered for a program's end.
+///
+/// A thread may still be opening or closing a store: the stop's own close, when a second signal comes or the time for
+/// closing has run out. An ordinary exit takes RocksDB's own statics down under that thread, and the program then
+/// ends by an abort ("pthread lock: Invalid argument") and not with its code. By itself that is rare, 3 of 529 ends
+/// by a second signal under use; with the process held for a second after its exit handlers, 121 of 123, and 0 of 126
+/// ended this way (root cause of 2026-12-28, in the design). Everything committed is on the disk before it is
+/// answered, and the system lets the files' locks go.
+pub fn end_now(code: u8) -> ! {
+    use std::io::Write as _;
+    let _ = std::io::stdout().flush();
+    #[cfg(unix)]
+    signal_hook::low_level::exit(i32::from(code));
+    #[cfg(not(unix))]
+    std::process::exit(i32::from(code));
+}
+
 /// Wait for the first stop signal, on a person's own machine.
 pub async fn signal() {
     #[cfg(unix)]
@@ -127,7 +144,7 @@ impl Signals {
         tokio::spawn(async move {
             let again = self.next().await;
             eprintln!("flo2-core: {again} while stopping — exiting now, without draining.");
-            std::process::exit(1);
+            end_now(1);
         });
     }
 }
