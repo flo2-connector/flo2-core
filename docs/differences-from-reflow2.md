@@ -331,7 +331,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | What is written | A list of checksums is tried whole and every failure is named, by `set_artifact_checksums` and by `add_change_event`. | reflow2 stops at the first. | [detailed design 6](detailed-design/06-kinds.md), choice K8 |
 | What is written | `add_epoch` refuses a null status, and `plan_epoch` refuses a status it would not leave on the epoch. | reflow2 ignores it. | [detailed design 6](detailed-design/06-kinds.md), section 7, 2026-12-09 |
 | What is written | A snapshot past the 64 one record may have in one epoch is refused. | The number is a limit reflow2 has not. | the same |
-| Search | Hits with equal scores come in the order of their ids, so a limit keeps the same ones each time. | reflow2 leaves the order to its index. | [interface 15](interfaces/15-text-search.md), section 5 |
+| Search | Hits with equal scores come in the order of their ids, so a limit keeps the same ones each time. | reflow2 leaves the order to its index. | [interface 15](interfaces/15-text-search.md), "Different from reflow2" |
 | Files | `export_graph` writes one file. Writing the folder form, the coordinate of the working tree and a file kept current after each write are not carried; hosted, a path is refused. | To start. | [interface 11](interfaces/11-the-import-and-export-file.md), sections 3, 7 and 8 |
 | Files | An export carries no seal of the store that wrote it. | No kept tool reads it. | the same, section 7 |
 | Files | An old design is brought up to date as it is imported, and not each time it is opened. | So opening does not read every record. | the same |

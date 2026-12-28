@@ -18,7 +18,7 @@
 //!   value outside each list; and a null, which leaves a field alone;
 //! - interface names that read alike: a long name said again under a new id, which is a note and never a refusal,
 //!   one unlike any other, and one with its sides. Every record of this design is written once before the calls:
-//!   reflow2's scores on an index that has seen revisions differ from a fresh one's (interface 15, section 6), and
+//!   reflow2's scores on an index that has seen revisions differ from a fresh one's (interface 15, "Decided by the owner"), and
 //!   after 17 interface writes it named no near record where, with the same records written once, it named one
 //!   (measured 2026-12-15), so the comparison is made where its index holds no earlier copy.
 //!
@@ -33,7 +33,7 @@
 //!
 //! Three of the made-up parts are in the same words, so they score the same. reflow2 lists records of equal score
 //! in the order its index holds them, and gave two orders in this one capture; flo2-core lists them by id
-//! (interface 15, section 6, decided 2026-12-07). The two calls that list all three, and the one that lists two
+//! (interface 15, "Decided by the owner", decided 2026-12-07). The two calls that list all three, and the one that lists two
 //! interfaces of the same name, are rows of `shared/answered_otherwise.json`.
 
 use serde_json::{Value, json};

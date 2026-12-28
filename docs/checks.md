@@ -162,7 +162,7 @@ set for the interface. It is not copied here, so that it is written in one place
 | 12 | [What the gateway sends](interfaces/12-what-the-gateway-sends.md) | integration | 8 | section 10 |
 | 13 | [What a kind offers](interfaces/13-what-a-kind-offers.md) | integration | 7 | section 8 |
 | 14 | [Derived results](interfaces/14-derived-results.md) | integration, in the repository of shared modules | 7 | section 5 |
-| 15 | [Text search](interfaces/15-text-search.md) | integration | 5 | section 8 |
+| 15 | [Text search](interfaces/15-text-search.md) | integration, in the repository of shared modules | 10 | section 5 |
 | 16 | [The skill texts](interfaces/16-the-skill-texts.md) | integration | 4 | section 8 |
 
 All sixteen are tests, except the eighth point of interface 12, which is an inspection of the host's setup

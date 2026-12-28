@@ -12,7 +12,7 @@ use graph::{
     CommitView, Established, Expect, Properties, Reader, Record, Value, Writer, WriterFacts, props,
 };
 use kinds::Refused;
-use kinds::common::definitions::{search_definitions, view_definitions};
+use kinds::common::definitions::view_definitions;
 use schema::ValueKind;
 use search::ReadsAlike;
 use search::stand_in::StandInSearch;
@@ -51,9 +51,13 @@ impl StandIns {
         let design = StandInDesign::new(DESIGN_ID, nothing);
         design.set_clock(clock());
         kinds::register_rules(&design).unwrap();
+        let types: Vec<String> = schema::the_schema()
+            .record_types()
+            .map(str::to_string)
+            .collect();
         StandIns {
             design,
-            search: StandInSearch::over(&search_definitions().record_types),
+            search: StandInSearch::over(&types),
             results: StandInResults::new().with_definitions(view_definitions()),
         }
     }
