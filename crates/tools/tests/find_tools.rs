@@ -361,6 +361,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("find_tools", "summary"),
     ("get_instructions", "summary"),
     ("get_skill", "summary"),
+    ("graph_report", "argument page added"),
     ("plan_epoch", "argument steps added"),
     ("realizes", "summary"),
     ("reasoning_report", "argument map not taken"),

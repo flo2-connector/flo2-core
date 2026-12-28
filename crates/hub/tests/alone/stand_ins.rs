@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use checks::ChecksError;
 use checks::far::{FarReading, Reference};
+use checks::reports::drawn::Drawn;
 use checks::reports::open_now::OpenNow;
 use checks::reports::propagate::{
     BlastRadius, Hop, ImpactDirection, ImpactedNode, IncrementsReached,
@@ -224,6 +225,10 @@ pub struct Open {
     pub pins: Vec<(&'static str, &'static [&'static str])>,
     /// The findings a person accepted in it.
     pub accepted: Vec<String>,
+    /// What its own project calls it.
+    pub names_itself: Option<&'static str>,
+    /// Whether it is served by nobody, and goes by its id.
+    pub goes_by_its_id: bool,
     /// What is open in it.
     pub open: OpenNow,
     /// What reading it fails with, whatever is asked.
@@ -316,6 +321,9 @@ impl AnswersForOthers for Open {
 
 impl SaysOfOthers for Open {
     fn called(&self) -> String {
+        if self.goes_by_its_id {
+            return self.id.clone();
+        }
         format!("the {}", self.id)
     }
 
@@ -342,6 +350,15 @@ impl SaysOfOthers for Open {
         note(&self.log, format!("{} says what is open", self.id));
         self.read(view)?;
         Ok(self.open.clone())
+    }
+
+    fn drawn(&self, view: &StandInReader) -> Result<Drawn, ChecksError> {
+        self.read(view)?;
+        Ok(Drawn {
+            name: self.names_itself.map(str::to_string),
+            about: Some(format!("about the {}", self.id)),
+            ..Drawn::default()
+        })
     }
 }
 

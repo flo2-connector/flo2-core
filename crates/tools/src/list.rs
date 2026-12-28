@@ -628,6 +628,9 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 ///
 /// `add_change_event`'s `finishes` (2026-12-28; increment "several sessions work one plan without losing each other's
 /// work", step 2): the steps of an increment the change finishes.
+///
+/// `graph_report`'s `page` (2026-12-28; increment "a hub on one machine is read whole, linked and seen", step 3): a page that
+/// shows the design and those it pins.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
@@ -641,7 +644,29 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("set_verification_status", "does_not_show", DOES_NOT_SHOW),
     RECORD_FINDING_ROOT_CAUSE,
     ADD_CHANGE_EVENT_FINISHES,
+    GRAPH_REPORT_PAGE,
 ];
+
+/// `graph_report`'s `page`, as a row of [`ADDED`]: one file that shows a design and those it pins.
+const GRAPH_REPORT_PAGE: (&str, &str, &str) = (
+    "graph_report",
+    "page",
+    concat!(
+        r#"{"additionalProperties": false, "default": null, "description": "ONE PAGE FILE FOR A PERSON WHO DOES NOT RUN "#,
+        r#"THIS: written on this machine, opened in any browser, fetching nothing. It shows this design and each design it "#,
+        r#"pins, how they stand to one another, the parts of each, and which part is told in a design of its own; and, "#,
+        r#"where `lists` asks, what is decided, required or ruled in each. The reply says what is on it. Whoever has the "#,
+        r#"file reads all of it, so ask the person what goes on it first. The same call makes it again. Pass it alone. "#,
+        r#"flo2-core's own: reflow2 0.105.0 does not take it.", "properties": {"path": {"description": "Where the page "#,
+        r#"goes, as `hub.html`. An earlier page there is replaced; anything else there is not.", "type": "string"}, "#,
+        r#""lists": {"default": [], "description": "What is listed of each design, in its own words: `decisions` in force, "#,
+        r#"`requirements` a person accepted, `rules` and constraints. Left out, none: the picture and the parts alone.", "#,
+        r#""items": {"enum": ["decisions", "requirements", "rules"], "type": "string"}, "type": "array"}, "leave_out": "#,
+        r#"{"default": [], "description": "Ids to hold back: a design (all of it), a part (with what is in it), a decision, "#,
+        r#"a requirement or a rule. One that is nothing on the page is refused, and nothing is written.", "items": "#,
+        r#"{"type": "string"}, "type": "array"}}, "required": ["path"], "type": ["object", "null"]}"#,
+    ),
+);
 
 /// `add_capability`'s `coverage`, as a row of [`ADDED`]: what a `satisfies` item of `draw_edges` takes, beside the
 /// `satisfies` that draws the same link here.

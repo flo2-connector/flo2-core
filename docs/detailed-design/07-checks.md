@@ -1340,6 +1340,16 @@ the page that draws a hub reads it. It is asked by `loop_status` and `open_quest
 part there is, and the links into each pin of a part. Like the others it is no check and writes nothing, and reflow2 0.105.0 has
 none of it. Its tests: `crates/checks/tests/a_part_and_its_own_design.rs`.
 
+### What is shown of a design to somebody who does not run it
+
+Built on 2026-12-28. `reports/drawn.rs` answers with what a page shows of one design ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`graph_report`: the argument `page`"), as plain data and
+with no word of its own: what the design's project calls it and says it is about; its parts, each in the first part that holds it, a circle of parts cut where
+it closes; the pins a part holds, which say that it is told in a design of its own; and the decisions, the requirements and the
+rules that stand, with the day a person accepted each. What an accepted decision has withdrawn is nowhere, by the one reading
+every report uses. Who may see which of it is not known here: `tools` takes out what the person holds back. Its tests:
+`crates/checks/tests/what_is_drawn.rs`.
+
 ### What is open now
 
 Built on 2026-12-28, on the owner's word. `reports/open_now.rs` puts together, for `loop_status`' field `open_now`

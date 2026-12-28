@@ -338,7 +338,7 @@ each find it by the tool's name. Each name has one path.
 |---|---|
 | The served tools, each with its entry and its handler; and one of them by name (section 2). Since 2026-12-27 the list is made over whatever answers for the modules below, and the first two are the ones the program runs | `tools::served_tools`, `tools::served_tool`, `tools::served::every_tool`, `tools::served::named`, `tools::served::Tool`, `tools::served::Tool::access`, `tools::served::Handler` |
 | An open design as `callpath` handles it: what a view, a batch, the derived results and the text index of it are, taking a view, opening a batch, and committing it or letting it go (added 2026-12-26, so that `callpath` is tested on a stand-in). `tools::assemble::Assembled` is the one that runs, and the one a name generic over it stands for where no other is said | `tools::served::Opened` |
-| What a handler is handed beside the design, what the session says of the call, and whether a file may be opened by a path (section 3) | `tools::served::Given`, `tools::served::GivenOf`, `tools::served::Session`, `tools::served::Files`, `tools::served::Folders`, `tools::served::Folders::places` |
+| What a handler is handed beside the design, what the session says of the call, and whether a file may be opened by a path (section 3) | `tools::served::Given`, `tools::served::GivenOf`, `tools::served::Session`, `tools::served::Files`, `tools::served::Folders`, `tools::served::Folders::places`; and, for `graph_report` alone, a way to ask for what a page is drawn from (2026-12-28), `tools::served::AsksForAPicture` |
 | A handler's answer, and a reply's one sentence of text beside its data (section 3; [interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `tools::answer::Answer`, `tools::answer::Answer::data`, `tools::answer::Answer::commits`, `tools::answer::Reply`, `tools::answer::structured_only` |
 | The default size a reply is held to, for a check that holds a reply to it; and, for `callpath`, which holds what comes back through a hub to its size: how a reply's size is counted, and a search of every design held to one (added 2026-12-22); and the reply of any other tool on every design held to one, the size where the tool takes none, and the share of each design (added 2026-12-24) | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS`, `tools::answer::budget::chars_of`, `tools::answer::budget::hold_a_merged_search`, `tools::answer::budget::hold_every_design`, `tools::answer::budget::EVERY_DESIGN_REPLY_CHARS`, `tools::answer::budget::fair_share` |
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
@@ -402,6 +402,7 @@ callpath::below::Below::mark_words(&self, member: &str, view: &<Self::Design as 
 callpath::below::Below::not_served(&self, name: &str) -> String
 callpath::below::Below::now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer
 callpath::below::Below::open_across(&self, finder: &dyn Finder<Self::Design>, until: &Until) -> Option<OpenAcross>
+callpath::below::Below::picture(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Result<Picture, String>
 callpath::below::Below::places(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Option<Places>
 callpath::below::Below::read_for_one_held(&self, far: &mut Self::Far<'_>, id: &str, held: Box<dyn Held<Self::Design>>, until: &Until) -> Result<Box<dyn Held<Self::Design>>, NotFound>
 callpath::below::Below::read_since(&self, batch: &<Self::Design as Opened>::Batch, sent: &AsRead) -> Result<Option<String>, GraphError>
@@ -490,6 +491,7 @@ tools::below::Checks::change_seeds(view: &dyn Reader, change: &str) -> Result<Op
 tools::below::Checks::choices_in_doubt(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::doubt::DoubtReport, ChecksError>
 tools::below::Checks::closure_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::closure::ClosureReport, ChecksError>
 tools::below::Checks::current_increment(view: &dyn Reader, sent: Option<&str>, held: Option<&str>) -> Result<reports::increment::Current, ChecksError>
+tools::below::Checks::drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError>
 tools::below::Checks::graph_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::graph_report::GraphReport, ChecksError>
 tools::below::Checks::holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>
 tools::below::Checks::increments_reached(view: &dyn Reader, kept: &dyn Kept, radius: &reports::propagate::BlastRadius) -> Result<Option<reports::propagate::IncrementsReached>, ChecksError>

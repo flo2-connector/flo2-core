@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use checks::far::{FarReading, Reference};
+use checks::reports::drawn::Drawn;
 use checks::reports::open_now::OpenNow;
 use checks::{ChecksError, Until};
 use graph::{Beside, GraphError, Reader, StopSignal};
@@ -66,5 +67,9 @@ impl<B: Below> SaysOfOthers for Assembled<B> {
 
     fn open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError> {
         B::open_now(view, &*self.views().kept_of(view), None, Until::none())
+    }
+
+    fn drawn(&self, view: &Self::View) -> Result<Drawn, ChecksError> {
+        B::drawn(view, &*self.views().kept_of(view))
     }
 }

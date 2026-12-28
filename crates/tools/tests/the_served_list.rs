@@ -92,6 +92,12 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
         "the steps of an increment the change finishes (2026-12-28, increment \"several sessions work one plan without \
          losing each other's work\", step 2)",
     ),
+    (
+        "graph_report",
+        "page",
+        "one page file that shows a hub to somebody who does not run the program (2026-12-28, increment \"a hub on one \
+         machine is read whole, linked and seen\", step 3)",
+    ),
 ];
 
 /// Arguments flo2-core adds to every tool that writes, and to no tool that reads: the argument, why.

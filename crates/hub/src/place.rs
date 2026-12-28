@@ -27,6 +27,7 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+use checks::reports::drawn::Drawn;
 use checks::reports::open_now::OpenNow;
 use checks::{ChecksError, belongs_to_nothing_id};
 use graph::GraphError;
@@ -44,9 +45,9 @@ pub const PLACES_TIME: Duration = Duration::from_secs(5);
 pub const OPEN_TIME: Duration = Duration::from_secs(5);
 
 /// The relation of a pin whose design is a part of the one that pins it.
-const PART_OF: &str = "part_of";
+pub(crate) const PART_OF: &str = "part_of";
 /// The relation of a pin whose design the one that pins it uses.
-const USES: &str = "uses";
+pub(crate) const USES: &str = "uses";
 
 /// What is asked of an open design here. `tools` answers it.
 pub trait SaysOfOthers: AnswersForOthers {
@@ -61,6 +62,9 @@ pub trait SaysOfOthers: AnswersForOthers {
 
     /// What is open in it now.
     fn open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError>;
+
+    /// What is drawn of it on a page ([`crate::picture`]).
+    fn drawn(&self, view: &Self::View) -> Result<Drawn, ChecksError>;
 }
 
 /// What one design says of the others.
@@ -341,10 +345,10 @@ pub fn open_across<D: SaysOfOthers>(finder: &dyn Finder<D>, until: &Until) -> Op
 }
 
 /// What is said of a design the reading's clock ended before.
-const NOT_IN_TIME: &str =
+pub(crate) const NOT_IN_TIME: &str =
     "it was not read in time; an open already begun goes on, so the same call again may read it";
 
-fn in_words(why: &NotFound) -> String {
+pub(crate) fn in_words(why: &NotFound) -> String {
     match why {
         NotFound::NotInTime(_) => NOT_IN_TIME.into(),
         other => other.words().into(),

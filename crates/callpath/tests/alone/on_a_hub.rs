@@ -443,3 +443,22 @@ fn what_the_designs_say_of_one_another_is_read_once_and_handed_to_every_design()
         Value::Null
     );
 }
+
+/// What a page is drawn from is read when its handler asks for it, of the design the call runs on, and by no other call.
+#[test]
+fn a_picture_is_read_when_the_handler_asks_and_not_before() {
+    let log = Log::default();
+    let program = Stands::new(&log).program();
+    let pictures = |sent: Value| {
+        let facts = on_a_hub(&log).facts();
+        let answer = call(&program, &hub(&log), ("draw", sent), &hosted(), &facts).0;
+        let asked = taken(&log).into_iter();
+        let read = asked.filter(|what| what.starts_with("a picture"));
+        (answer, read.collect::<Vec<_>>())
+    };
+    let (answer, read) = pictures(json!({"member": "mill", "id": "it"}));
+    assert_eq!(data(answer)["drawn"], "mill");
+    assert_eq!(read, ["a picture of mill"]);
+    let (_, read) = pictures(json!({"member": "mill"}));
+    assert!(read.is_empty(), "{read:?}");
+}

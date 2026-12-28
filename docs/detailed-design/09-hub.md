@@ -12,7 +12,7 @@ on top of `graph`, `kinds`, `checks` and `exchange` as their detailed designs ([
 shape (`finder.rs`; build 8, step 1), the pins (`pins.rs`; step 2), where a call on a hub is aimed, its clock and
 its replies put together (`aim.rs`, `clock.rs`, `together.rs`; step 3), and a change's spread carried from one
 design into the others (`walk.rs`; step 4). Since 2026-12-25 it also reads what a design's reasoning rests on in others
-(`far.rs`), and since 2026-12-27 how the designs a call may read stand to one another (`place.rs`). Since step 12 of the same day `pins.rs`, `aim.rs` and `together.rs` also
+(`far.rs`), and since 2026-12-27 how the designs a call may read stand to one another (`place.rs`), and since 2026-12-28 what a page of them is drawn from (`picture.rs`). Since step 12 of the same day `pins.rs`, `aim.rs` and `together.rs` also
 hold what a design that pins others does on a person's own machine (section 3, "A design that pins others").
 
 It is built on those documents; on the `hub` entry of the [module list](../modules.md); and on reflow2 0.105.0's
@@ -57,6 +57,7 @@ One crate, `hub`.
 | `together.rs` | putting the replies together: each id a member holds marked with its design (reflow2's rules for which fields are marked); a call to every member listed by design, with those not reached and why; the merged search (choice H5) | `service/view.rs` `prefix_reply`, `merged_search_payload` |
 | `pins.rs` | `external_dependency` and `upstream_status`: the baseline, the findings; and the pinned designs a search did not look in. The pin record itself is written and read by `kinds` (its `common/pin.rs`) | `depends.rs`, `upstream.rs`, `crosslink.rs` |
 | `flowdown.rs` | `receive_from_design` and `send_to_design`, through the functions of `kinds` it is handed (choice H1): which unit writes a hand-off | `flowdown.rs`, `crosslink.rs` |
+| `picture.rs` | what a page of a design and those it pins is drawn from: which are read, what was read of each or why not, and the row each stands in (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `walk.rs` | carrying `propagate_from`'s spread into the hub's designs a change reaches (choice H2): which are entered, from where, and in what order; what a walk asks of an open design, as a trait `tools` answers | `service/far.rs` `walk_on`; reflow2-core `far.rs` `references_into` |
 | `place.rs` | how the designs a call may read stand to one another, as their pins say it: who names a design, and which member of a hub none names; what that asks of an open design, as a trait `tools` answers (added 2026-12-27) | none: reflow2 0.105.0 has none of it |
 
@@ -296,6 +297,20 @@ Built on 2026-12-27, in `place.rs`, for `loop_status`' field `stands_to_others`.
   long, and one clock over both would leave a design's place unknown, and `clean` false, because its open work was slow to
   read. `says_as_it_closes` reads it as a design is closed, so a closed one is not opened for it; when that fails it is left
   out of what is kept, and read when it is asked.
+
+### What a page is drawn from
+
+Built on 2026-12-28, in `picture.rs`, for `graph_report`'s `page`. The rules are interface 8's (section 3) and what a person sees
+interface 10's (section 11).
+
+- **The same three modules, and asked for by the handler.** The other two readings of this kind are made before the handler runs.
+  This one reads every record of a kind in every design, and `graph_report` without `page` needs none of it, so the handler is
+  handed a function to ask with (`Handler::ReadsPictured`), which can give the picture and nothing else: no way to a design.
+- **Not a third reading of `place.rs`.** `places` answers how designs stand whatever reads clean, on five seconds of its own, and
+  is asked on every `loop_status`. A page needs what is in them too, waits as long as a call may, and says no design has a place
+  when it could not look. The two read the same pins through the same trait, so what one says of a pin the other does.
+- **The rows are worked out here**, as the longest way down from the first design, so that a drawing needs no rule of its own and
+  two drawings of one page cannot differ.
 
 ### A premise another design holds
 

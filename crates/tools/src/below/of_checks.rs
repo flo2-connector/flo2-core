@@ -342,6 +342,9 @@ pub trait Checks {
         until: checks::Until,
     ) -> Result<reports::open_now::OpenNow, ChecksError>;
 
+    /// What is drawn of the design on a page.
+    fn drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError>;
+
     /// The open, unclaimed findings near the changes `change_event_ids` (reflow2's `unclaimed_findings_near`).
     fn unclaimed_findings_near(
         view: &dyn Reader,

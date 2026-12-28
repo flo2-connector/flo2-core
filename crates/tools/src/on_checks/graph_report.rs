@@ -16,6 +16,9 @@
 //! how much of them is covered, or because a part is, and the checks behind the delivered that say what they did not show
 //! (interface 10, section 11; `crate::delivery_standing`). The document gives the counts in the delivery line's own
 //! paragraph.
+//!
+//! With `page`, an argument of flo2-core's own, it reports nothing here: it writes a page of the design and those it pins
+//! (`page.rs`).
 
 use crate::below::Below;
 use serde_json::{Value, json};
@@ -28,7 +31,8 @@ use checks::reports::loop_status::{OPEN_INCREMENTS_LISTED, digest, needing_atten
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::answer::{Answer, Reply};
 use crate::on_checks::loop_status::served_by;
-use crate::served::GivenOf;
+use crate::on_checks::page;
+use crate::served::{AsksForAPicture, GivenOf};
 
 /// What a trimmed reply says survives (reflow2's words).
 const BOUND_HINT: &str = "Every count and id survives trimming; read a section's subject in full with get_node, or \
@@ -54,7 +58,14 @@ fn flag<B: Below>(given: &GivenOf<'_, B>, name: &str) -> bool {
 }
 
 /// `graph_report`.
-pub(crate) fn graph_report<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
+pub(crate) fn graph_report<B: Below>(
+    given: &GivenOf<'_, B>,
+    view: &B::View,
+    picture: AsksForAPicture<'_>,
+) -> Answer {
+    if let Some(asked) = given.args.get(page::PAGE).filter(|asked| !asked.is_null()) {
+        return page::page(given, asked, picture);
+    }
     let include_verifications = flag(given, "include_verifications");
     let include_open_increments = flag(given, "include_open_increments");
     match given.args.get("format").and_then(Value::as_str) {

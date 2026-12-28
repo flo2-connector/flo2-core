@@ -9,6 +9,7 @@ mod far;
 pub mod gaps;
 pub mod graph_report;
 pub mod loop_status;
+pub(crate) mod page;
 pub mod propagate;
 pub(crate) mod reasoning_report;
 pub mod repair;

@@ -5,6 +5,7 @@
 mod asks_of_checks;
 mod asks_of_kinds;
 mod files;
+mod pages;
 mod put_together;
 mod replies_from_checks;
 mod replies_from_kinds;

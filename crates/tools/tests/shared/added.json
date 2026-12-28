@@ -66,6 +66,11 @@
       "why": "Which other designs the call may read name this one as a part of them or as one they use; and, through a hub's address, which members no other design names either way and no person said belong to nothing, each with the id that answer is given under. `reads_clean` false, a sentence, and `clean` itself false while one has no place, or while one was not read and it could matter. And which designs are a part of this one while no part here holds their pin, each with the id the answer that none is it is given under. It adds at most two lines to `next`, the last. Read from the other designs' pins before the handler runs, on a person's own machine from their exports, and from this design's own records; absent where there is nothing to say. Added on 2026-12-27 (a design in a hub says what it is a part of); on a person's own machine, and which part it is, on 2026-12-28."
     },
     {
+      "tool": "graph_report",
+      "field": "page",
+      "why": "What the page the call wrote holds: its path and size, whether it replaced an earlier one, the lists asked for, how much of each design is on it, the designs not read and those with no place, how many things were left out, and what to tell the person. The reply to a call with the argument `page`, and to no other; it then holds none of the report's own fields. Added on 2026-12-28 (increment \"a hub on one machine is read whole, linked and seen\", step 3)."
+    },
+    {
       "tool": "loop_status",
       "field": "open_now",
       "why": "What is open now: the increment being worked on, the increments with nothing left, the defects that read open, those whose cause nobody looked for, those a change may have fixed, what waits for a person, and what nothing recorded has touched for 28 days; one row for the design, or on a hub itself one for each of its designs. It leaves `clean` and `next` as they were. Absent when nothing is open and every design was read. Added on 2026-12-28 (increment \"several sessions work one plan\", step 3)."
@@ -261,6 +266,11 @@
     {
       "tool": "add_change_event",
       "argument": "finishes",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "graph_report",
+      "argument": "page",
       "why": "Interface 10, section 11."
     }
   ]

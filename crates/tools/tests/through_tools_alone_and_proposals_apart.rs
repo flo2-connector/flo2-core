@@ -153,6 +153,10 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
                 ["loop_status", "open_questions"].contains(&name),
                 "{name} says nothing of what the loop is owed, and is handed what other designs say"
             ),
+            // And what a page is drawn from, when it is asked for.
+            (Handler::ReadsPictured(_), Access::Reads) => {
+                assert_eq!(name, "graph_report", "only the report writes a page")
+            }
             (Handler::ReadsAcross(_), Access::Reads)
             | (Handler::WritesAcross(_), Access::Writes) => assert!(
                 OF_HUB.contains(&name),
