@@ -3,13 +3,14 @@
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use graph::stand_in::StandInReader;
 use graph::{GraphError, Properties, ReadKind, Record, StopSignal};
-use hub::finder::{CALL_TIME, NotFound, Unread};
+use hub::finder::{CALL_TIME, Exported, Exports, NotFound, Unread};
 use hub::pins::{
-    Declaration, ExternalDependency, KeptOfOthers, MOST_READ, Pinned, Pins, UpstreamReport,
+    Declaration, ExternalDependency, KeptOfOthers, Pinned, Pins, UpstreamReport,
     external_dependency, links_to_nothing, not_searched, not_searched_note, unlinked,
     upstream_status,
 };
@@ -532,23 +533,110 @@ fn what_was_sent_here_waits_on_the_owner_by_the_design_that_sent_it() {
     assert!(report.note.starts_with("Nothing is declared"));
 }
 
+/// Every pinned design is read, however many there are; and one the call's time leaves out is named, never as unchanged.
 #[test]
-fn a_pass_reads_so_many_pinned_designs_and_names_the_ones_it_left() {
-    let many = (0..=MOST_READ).map(|n| watched(&format!("dep:{n:02}"), B, Some("now")));
-    let kept = KeptOfOthers {
-        pins: many.collect(),
+fn a_pass_reads_every_pinned_design_and_names_the_ones_its_time_left_out() {
+    let kept = || KeptOfOthers {
+        pins: (0..40)
+            .map(|n| watched(&format!("dep:{n:02}"), B, Some("now")))
+            .collect(),
         ..KeptOfOthers::default()
     };
+    let watch = |report: &UpstreamReport, kind: &str| {
+        report.findings.iter().filter(|f| f.kind == kind).count()
+    };
     let others = Finds::with([(B, at("now", &[]))]);
+    let report = status(kept(), &others);
+    assert_eq!(taken(&others.log).len(), 2 * 40, "each found and let go");
+    assert_eq!((watch(&report, "unchanged"), report.not_read), (40, None));
+
+    let over = Instant::now().checked_sub(CALL_TIME).unwrap();
+    let report = upstream_status(kept(), &others, fingerprint, over).unwrap();
+    assert!(taken(&others.log).is_empty(), "none was asked for");
+    assert_eq!(watch(&report, "not_observed"), 40);
+    let left = report.not_read.unwrap();
+    assert_eq!((left.count, left.dependencies.len()), (40, 40));
+    assert_eq!(left.dependencies[16], "the pin dep:16");
+    assert!(left.note.contains("25 seconds"), "{}", left.note);
+}
+
+/// Exports that say nothing of a design's own folder offer no other place for a path.
+#[test]
+fn exports_that_know_no_folder_of_the_design_offer_no_other_place() {
+    #[derive(Debug)]
+    struct Bare;
+    impl Exports for Bare {
+        fn read(&self, _path: &str) -> Result<Arc<Exported>, Unread> {
+            Err(Unread::Missing)
+        }
+    }
+    let path = "/another/machine/hub/designs/b.json";
+    assert!(Bare.in_its_own_folder(path).is_empty());
+    let pin = by_file("dep:b", B, path, Some("now"));
+    let bare = Pins::of("aaaaaaaaaaaaaaaa".into(), vec![pin]);
+    let why = bare.pinned[0].readable(&Bare).unwrap_err();
+    assert!(!why.words().contains("written as"), "{why:?}");
+}
+
+/// A path from the root of another machine's disk: where the design's own folder holds that design's export under the end
+/// of the path, the finding says how the pin is written. Nothing is read in its place, and another design is not offered.
+#[test]
+fn a_path_of_another_machine_says_where_the_export_stands_here() {
+    let files = Files(BTreeMap::from([
+        ("designs/b.json", Ok(exported(B, "now", &[]))),
+        (
+            "designs/c.json",
+            Ok(exported("cccccccccccccccc", "now", &[])),
+        ),
+        ("designs/cut.json", Err(Unread::NotAFile)),
+    ]));
+    let others = Finds {
+        files: Some(files),
+        ..Finds::with([])
+    };
+    let there = |name: &str| format!("/another/machine/hub/designs/{name}.json");
+    let kept = KeptOfOthers {
+        pins: ["b", "c", "cut", "none"]
+            .map(|name| by_file(&format!("dep:{name}"), B, &there(name), Some("now")))
+            .to_vec(),
+        ..KeptOfOthers::default()
+    };
     let report = status(kept, &others);
-    assert_eq!(taken(&others.log).len(), 2 * MOST_READ);
-    let left = report.not_read.clone().unwrap();
-    assert_eq!(
-        (left.count, left.dependencies),
-        (1, vec!["the pin dep:16".to_string()])
+    for f in report
+        .findings
+        .iter()
+        .filter(|f| f.kind != "relation_not_stated")
+    {
+        assert_eq!(f.kind, "missing", "{f:?}");
+        assert_eq!(
+            f.detail.contains("written as `designs/b.json`"),
+            f.dependency == "dep:b",
+            "{f:?}"
+        );
+    }
+    // A call aimed at it, and a declaration of it, say so too.
+    let pinned = Pinned {
+        design: B.into(),
+        dependency: "dep:b".into(),
+        read_at: hub::pins::ReadAt {
+            export: Some(there("b")),
+            address: None,
+        },
+        ..Pinned::default()
+    };
+    let why = pinned.readable(others.files.as_ref().unwrap()).unwrap_err();
+    assert!(
+        why.words().contains("written as `designs/b.json`"),
+        "{why:?}"
     );
-    let watch = |kind: &str| report.findings.iter().filter(|f| f.kind == kind).count();
-    assert_eq!((watch("unchanged"), watch("not_observed")), (MOST_READ, 1));
+    let args = ExternalDependency {
+        graph_id: some(B),
+        design_export: some(&there("b")),
+        ..asking("dep:b")
+    };
+    let (answer, _) = declared(&[], &others, args);
+    let note = answer.unwrap().export_baseline.unwrap().note.unwrap();
+    assert!(note.contains("written as `designs/b.json`"), "{note}");
 }
 
 /// On a person's own machine it is the file a pin names that is looked at, and no design is asked for.

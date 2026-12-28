@@ -56,6 +56,9 @@ pub struct Connection {
     /// started as, when the holder serves it (detailed design 13, choice R7); `None` reads it against this program's
     /// own, as reflow2 does. Either way a path names on disk what it names to the program the caller started.
     pub working_folder: Option<std::path::PathBuf>,
+    /// The design's own folder, on a person's own machine: the one that holds its store's folder, as `host` finds it for
+    /// each call. A path in a pin is read from it first, and from the working folder after (interface 8, section 3).
+    pub design_folder: Option<std::path::PathBuf>,
     /// The process serving the call serves other sessions too: the holder, which every session on a person's own
     /// machine goes through (detailed design 13, choice R7), and a hosted program. `false` for a call from the shell
     /// that opened the design itself. A seat that process hands out cannot be followed by its process (reflow2's

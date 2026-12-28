@@ -107,6 +107,32 @@ pub struct Given<'a, D: Opened = Assembled> {
 /// What a handler over the modules below that `B` answers for is handed.
 pub type GivenOf<'a, B> = Given<'a, Assembled<B>>;
 
+/// The folders a path in a pin is read from on a person's own machine (interface 8, section 3): the design's own, the one
+/// that holds its store's folder, and then the one the session works in. So a pin written from the design's own folder
+/// names its file from wherever the program is started, and in a copy of that folder.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Folders {
+    /// The design's own.
+    pub own: Option<std::path::PathBuf>,
+    /// The session's; `None` for a program that reads a path against its own.
+    pub working: Option<std::path::PathBuf>,
+}
+
+impl Folders {
+    /// Every place `path` may name, in the order they are looked in: the first where something is, is the one it names. A
+    /// path from the root of the disk names one place.
+    pub fn places(&self, path: &str) -> Vec<std::path::PathBuf> {
+        let own = self.own.as_ref().map(|folder| folder.join(path));
+        let working = match &self.working {
+            Some(folder) => folder.join(path),
+            None => path.into(),
+        };
+        let mut places: Vec<_> = own.into_iter().chain([working]).collect();
+        places.dedup();
+        places
+    }
+}
+
 /// What the session says of a call, for the handlers that report it (`loop_status`; interface 7, section 3,
 /// "Handed to a handler"): `callpath` reads each once per call, and a handler reads no clock and no file.
 #[derive(Debug, Clone)]
@@ -134,6 +160,8 @@ pub struct Session {
     /// The folder a relative path the tool is sent is read against, when it is not this program's own: the working
     /// folder of the program the session was started as, when the holder serves it (interface 9, section 2).
     pub working_folder: Option<std::path::PathBuf>,
+    /// The design's own folder, on a person's own machine: a path in a pin is read from it first ([`Folders`]).
+    pub design_folder: Option<std::path::PathBuf>,
     /// The process serving the call serves other sessions too (the holder, or a hosted program), so a seat it mints
     /// is not followed: `mint_seat` says so, as reflow2 does on a shared server (interface 9, section 2).
     pub serves_many: bool,
@@ -163,6 +191,7 @@ impl Default for Session {
             program_version: env!("CARGO_PKG_VERSION"),
             program_stale: Some(false),
             working_folder: None,
+            design_folder: None,
             serves_many: false,
             machine: "this-machine".into(),
             own_seat: None,

@@ -4,9 +4,10 @@
 //! that holds the design as one file for each record and link; `export_files.rs` looks at either and reads it.
 //!
 //! **Reading only.** A file is opened to be read, and nothing of a pinned design is ever written: the design made of
-//! one is in memory, `callpath` runs only reads on it, and nobody closes it to a disk. A path is read against the
-//! session's working folder, as reflow2 reads it against its own, and a link is followed. Hosted, none of this is
-//! made: `session.rs` supplies the finder there, and it opens no path.
+//! one is in memory, `callpath` runs only reads on it, and nobody closes it to a disk. A path is read from the design's
+//! own folder, and where nothing is there from the session's working folder, as reflow2 reads it against its own
+//! (`callpath::Folders`); a link is followed. Hosted, none of this is made: `session.rs` supplies the finder there, and it
+//! opens no path.
 //!
 //! **What is kept, and for how long.** Of each export read: what a watch needs of it (its design's id, its fingerprint
 //! and the ids of its records), and, once a call was aimed at it or searched it, the design itself, open in memory. An
@@ -32,6 +33,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
+use callpath::Folders;
 use callpath::session::Stop;
 use hub::finder::{Exported, Held, Members, NotFound, Unread};
 use hub::pins::Pins;
@@ -369,17 +371,17 @@ fn make<B: Below>(
 #[derive(Debug)]
 struct ForACall<B: Below> {
     exports: Arc<Exports<B>>,
-    /// The session's working folder; none for a program that reads them against its own.
-    folder: Option<PathBuf>,
+    folders: Folders,
     stop: Stop,
 }
 
 impl<B: Below> ForACall<B> {
+    /// Where `path` is: the first of its places where something is, and the last where nothing is at any.
     fn at(&self, path: &str) -> PathBuf {
-        match &self.folder {
-            Some(folder) => folder.join(path),
-            None => PathBuf::from(path),
-        }
+        let mut places = self.folders.places(path);
+        let last = places.pop().unwrap_or_default();
+        let there = |at: &PathBuf| at.try_exists().unwrap_or(true);
+        places.into_iter().find(there).unwrap_or(last)
     }
 }
 
@@ -387,18 +389,48 @@ impl<B: Below> hub::finder::Exports for ForACall<B> {
     fn read(&self, path: &str) -> Result<Arc<Exported>, Unread> {
         self.exports.says(&self.at(path), &self.stop)
     }
+
+    fn in_its_own_folder(&self, path: &str) -> Vec<String> {
+        let (Some(own), true) = (&self.folders.own, Path::new(path).is_absolute()) else {
+            return Vec::new();
+        };
+        let names: Vec<&str> = path
+            .split('/')
+            .filter(|name| !name.is_empty() && *name != ".")
+            .collect();
+        // A step back names nothing by itself.
+        let from = names
+            .iter()
+            .rposition(|name| *name == "..")
+            .map_or(0, |n| n + 1);
+        (from..names.len())
+            .map(|n| names[n..].join("/"))
+            .filter(|end| own.join(end).exists())
+            .collect()
+    }
 }
 
 /// An export as a call has just looked at it, for who asks what it holds.
 #[derive(Debug)]
-struct Looked<'a, D>(&'a Result<Kept<D>, Unread>);
+struct Looked<'a, B: Below> {
+    /// The path asked for, and what was found there.
+    path: &'a str,
+    found: &'a Result<Kept<B::Design>, Unread>,
+    /// For any other path.
+    exports: &'a ForACall<B>,
+}
 
-impl<D: Design> hub::finder::Exports for Looked<'_, D> {
-    fn read(&self, _path: &str) -> Result<Arc<Exported>, Unread> {
-        match self.0 {
+impl<B: Below> hub::finder::Exports for Looked<'_, B> {
+    fn read(&self, path: &str) -> Result<Arc<Exported>, Unread> {
+        match self.found {
+            _ if path != self.path => self.exports.read(path),
             Ok(kept) => kept.says.clone(),
             Err(unread) => Err(unread.clone()),
         }
+    }
+
+    fn in_its_own_folder(&self, path: &str) -> Vec<String> {
+        self.exports.in_its_own_folder(path)
     }
 }
 
@@ -411,18 +443,18 @@ pub struct Finder<B: Below> {
 }
 
 impl<B: Below> Finder<B> {
-    /// The finder of a call on `here` from a session in `folder`, with the call's stop signal.
+    /// The finder of a call on `here`, whose pins' paths are read from `folders`, with the call's stop signal.
     pub fn for_call(
         here: Arc<B::Design>,
         exports: Arc<Exports<B>>,
-        folder: Option<PathBuf>,
+        folders: Folders,
         stop: Stop,
     ) -> Self {
         Self {
             here,
             exports: ForACall {
                 exports,
-                folder,
+                folders,
                 stop,
             },
         }
@@ -456,14 +488,20 @@ impl<B: Below> hub::finder::Finder<B::Design> for Finder<B> {
         };
         let ForACall { exports, stop, .. } = &self.exports;
         // It is looked at once: a look at a folder asks after every file in it.
-        let looked = match pin.read_at.export.as_deref() {
-            Some(path) => exports.look(&self.exports.at(path), stop, false),
-            None => Err(Unread::Missing),
+        let named = pin.read_at.export.as_deref().unwrap_or_default();
+        let at = self.exports.at(named);
+        let found = match named {
+            "" => Err(Unread::Missing),
+            _ => exports.look(&at, stop, false),
         };
-        let path = pin.readable(&Looked(&looked))?;
-        let made = match looked.map(|kept| kept.design) {
+        let path = pin.readable(&Looked {
+            path: named,
+            found: &found,
+            exports: &self.exports,
+        })?;
+        let made = match found.map(|kept| kept.design) {
             Ok(Some(made)) => Ok(made),
-            _ => exports.open(&self.exports.at(path), stop),
+            _ => exports.open(&at, stop),
         };
         match made {
             // Another design's file was put there since the pin was looked at.
@@ -1067,7 +1105,10 @@ mod tests {
         let finder = Finder::for_call(
             hub,
             Arc::new(trusting(MOST_KEPT)),
-            Some(folder.0.clone()),
+            Folders {
+                own: None,
+                working: Some(folder.0.clone()),
+            },
             Stop::default(),
         );
         assert_eq!(finder.members(), None);

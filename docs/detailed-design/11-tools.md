@@ -172,8 +172,10 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-27 with the 76 tools: 309,930 bytes in the plain form and 356,850 in a hub's, `member` adding 46,920
-(309,873 and 356,793 on 2026-12-25, before `add_component` and `draw_edges` named `contain_component`; 309,826 and
+2026-12-28 with the 76 tools: 326,610 bytes in the plain form and 373,530 in a hub's, `member` adding 46,920
+(326,475 and 373,395 earlier that day, before `external_dependency` said how a path is written; 309,930 and 356,850 on
+2026-12-27; 309,873 and 356,793 on 2026-12-25, before `add_component` and `draw_edges` named `contain_component`;
+309,826 and
 356,746 earlier that day, before `release_includes_all` named what it leaves out as withdrawn;
 298,828 and 345,131 earlier that day, with 75, before `add_inference`; 295,225 and 340,911 earlier that day, with
 74, before `reasoning_report`; 294,326 and 340,012 the day before, when `add_verification` did not take its

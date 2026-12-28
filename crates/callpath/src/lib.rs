@@ -16,6 +16,6 @@ pub mod reply;
 mod stages;
 
 pub use as_it_runs::{
-    AsItRuns, Export, ExportFiles, OpenDesign, key_spaces, look_first, put_together,
+    AsItRuns, Export, ExportFiles, Folders, OpenDesign, key_spaces, look_first, put_together,
 };
 pub use stages::{Program, Ready, Stage, StepFour, Trace, VERSION};

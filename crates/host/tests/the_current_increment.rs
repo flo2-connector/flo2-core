@@ -122,6 +122,7 @@ fn connection() -> Connection {
         program_stale: Some(false),
         through_shell: false,
         working_folder: None,
+        design_folder: None,
         serves_many: false,
         machine: "this-machine".into(),
     }

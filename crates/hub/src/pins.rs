@@ -42,9 +42,6 @@ use crate::finder::{CALL_TIME, Exports, Finder, Members, NotFound, Unread};
 /// writer of this design waits with it; half of what another write waits for its turn, so none is turned away for it.
 const DECLARE_WAIT: Duration = Duration::from_secs(5);
 
-/// How many pinned designs one pass, or one search, reads (reflow2's `MAX_UPSTREAMS_READ`): each is read whole.
-pub const MOST_READ: usize = 16;
-
 /// The finding of a pinned design nobody could look at, and the state a baseline not taken is in.
 const NOT_OBSERVED: &str = "not_observed";
 
@@ -156,20 +153,51 @@ impl Unseen {
         }
     }
 
-    /// The export file at `path` could not be read.
-    fn of_a_file(unread: &Unread, path: &str) -> Self {
+    /// The export file at `path` could not be read; `here` says where it stands in the design's own folder, when it does.
+    fn of_a_file(unread: &Unread, path: &str, here: Option<String>) -> Self {
+        let declared = match unread {
+            Unread::Missing => format!("there is no file at {path}."),
+            _ => format!("{}.", unread.words(path)),
+        };
         Self {
             state: unread.state(),
+            declared: match &here {
+                Some(here) => format!("{declared} {here}."),
+                None => declared,
+            },
             why: unread
                 .own_words()
                 .map(|why| format!("Why: {why}."))
+                .or(here.map(|here| format!("{here}.")))
                 .unwrap_or_default(),
-            declared: match unread {
-                Unread::Missing => format!("there is no file at {path}."),
-                _ => format!("{}.", unread.words(path)),
-            },
         }
     }
+}
+
+/// Where the export of the design a pin names stands, when nothing is at the pin's path from the root of the disk and the
+/// design's own folder holds that export under the end of the path: said, with how the pin is written so that it is read
+/// there. Another export, or one that cannot be read, is not offered, and none is read in the place of the one the pin names:
+/// that is the pin's to say.
+fn it_stands_here(
+    exports: &dyn Exports,
+    unread: &Unread,
+    path: &str,
+    pin: &str,
+    design: Option<&str>,
+) -> Option<String> {
+    if *unread != Unread::Missing {
+        return None;
+    }
+    let design = design?;
+    let here = exports
+        .in_its_own_folder(path)
+        .into_iter()
+        .find(|here| exports.read(here).is_ok_and(|e| e.graph_id == design))?;
+    Some(format!(
+        "An export of design {design} stands in this design's own folder: with the `design_export` of {pin} written as \
+         `{here}` it is read there, from any folder and in any copy of this one. `replace_text`, with the path that is \
+         there as `old`, writes that and keeps the baseline; a new declaration takes a new one"
+    ))
 }
 
 /// What was seen in a pinned design.
@@ -241,7 +269,10 @@ fn look_at_its_export(exports: &dyn Exports, pin: &Pin, asked: &[&str]) -> Resul
     };
     let exported = exports.read(path).map_err(|unread| match unread {
         Unread::Stopped => NotLooked::Stopped(GraphError::Stopped),
-        unread => NotLooked::Because(Unseen::of_a_file(&unread, path)),
+        unread => {
+            let here = it_stands_here(exports, &unread, path, &pin.id, stated(&pin.graph_id));
+            NotLooked::Because(Unseen::of_a_file(&unread, path, here))
+        }
     })?;
     Ok(Seen {
         graph_id: Some(exported.graph_id.clone()),
@@ -437,7 +468,8 @@ pub struct MemberRelation {
     pub record_state: String,
 }
 
-/// The pinned designs a pass left for want of room (reflow2's `UpstreamNotRead`).
+/// The pinned designs a pass did not come to in the call's time (reflow2's `UpstreamNotRead`, which counts them past the
+/// sixteenth).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NotRead {
     pub count: usize,
@@ -466,12 +498,13 @@ pub struct UpstreamReport {
     pub not_read: Option<NotRead>,
 }
 
-/// What a pass over the watched pins saw, by the pin's id: a pin the pass had no room for is not in it.
+/// What a pass over the watched pins saw, by the pin's id: a pin the pass did not come to is not in it.
 type Looked = BTreeMap<String, Result<Seen, Unseen>>;
 
 /// Has a design this one depends on moved since it was declared (reflow2's `upstream_status`)? Each watched pin's
-/// design, at most [`MOST_READ`], is looked at through the finder under the call's one clock, counted from when it
-/// `arrived`; the finding of one not reached says so and why. Nothing is written: the baselines stay as they are.
+/// design is looked at through the finder, one after another, under the call's one clock, counted from when it `arrived`;
+/// the finding of one not reached says so and why, and those the time left out are named in `not_read`. No count bounds
+/// them: what a pass may cost is time. Nothing is written: the baselines stay as they are.
 /// `kept` is what this design keeps of others.
 pub fn upstream_status<D: Reader>(
     kept: KeptOfOthers,
@@ -487,15 +520,19 @@ pub fn upstream_status<D: Reader>(
         sent,
     } = kept;
     let watched: Vec<&Pin> = declared.iter().filter(|p| p.watch().is_some()).collect();
-    let (read, skipped) = watched.split_at(watched.len().min(MOST_READ));
-    let mut looked = Looked::new();
-    for pin in read {
+    let by = arrived + CALL_TIME;
+    let (mut looked, mut skipped) = (Looked::new(), Vec::new());
+    for pin in &watched {
+        if Instant::now() >= by {
+            skipped.push(pin);
+            continue;
+        }
         let asked: Vec<&str> = references
             .iter()
             .filter(|r| pin.graph_id.as_deref() == Some(r.design.as_str()))
             .map(|r| r.node_id.as_str())
             .collect();
-        let seen = match look(others, fingerprint, pin, arrived + CALL_TIME, &asked) {
+        let seen = match look(others, fingerprint, pin, by, &asked) {
             Ok(seen) => Ok(seen),
             Err(NotLooked::Because(why)) => Err(why),
             Err(NotLooked::Stopped(e)) => return Err(e),
@@ -576,11 +613,12 @@ pub fn upstream_status<D: Reader>(
             count: skipped.len(),
             dependencies: skipped.iter().map(|p| p.name.clone()).collect(),
             note: format!(
-                "{} declared upstream design(s) were NOT opened by this pass, which reads at most {MOST_READ} because \
-                 every one costs a full document read. Named here rather than dropped: a pass that quietly checks \
-                 fewer than it knows about is the silent truncation this project refuses. They come back as \
-                 `not_observed`, never as agreement.",
-                skipped.len()
+                "{} declared upstream design(s) were NOT opened by this pass: the call's time, {} seconds, ran out \
+                 first. Named here rather than dropped: a pass that quietly checks fewer than it knows about is the \
+                 silent truncation this project refuses. They come back as `not_observed`, never as agreement. \
+                 What was read is kept while the program stays open, so there the same call made again may reach more.",
+                skipped.len(),
+                CALL_TIME.as_secs()
             ),
         }),
     })
@@ -1079,7 +1117,13 @@ impl Pinned {
         };
         let exported = match exports.read(path) {
             Ok(exported) => exported,
-            Err(unread) => return not(unread.state(), unread.words(path)),
+            Err(unread) => {
+                let pin = &self.dependency;
+                let here = it_stands_here(exports, &unread, path, pin, Some(&self.design));
+                let why = unread.words(path);
+                let why = here.map_or(why.clone(), |here| format!("{why}. {here}"));
+                return not(unread.state(), why);
+            }
         };
         if exported.graph_id != self.design {
             return not(

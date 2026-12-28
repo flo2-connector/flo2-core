@@ -5040,3 +5040,25 @@ The owner's word: a hub used to run something says what is open now ([interface
 ```
 
 > What each part means is the reply's own `how`; when to ask, and to lead with it, is said here.
+
+## 17. How a hub kept on one machine writes where its designs are, on 2026-12-28
+
+The owner's accepted choice: a hub on a person's own machine reads all its designs, from any folder and on another
+machine ([interface 8](interfaces/08-find-a-design-by-its-id.md), section 3, "Where a path is"). One change, open to
+the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 31** · a path that a copy of the hub reads too
+
+```diff
+-   which of those designs this session can open, and a session driven through `--call` has none.
++   which of those designs this session can open, and a session driven through `--call` has none.
++   **Write an export's path from the hub's own folder**, the one that holds its `.flo2` or `.reflow2`
++   (`designs/valve/design.json`, not `/home/…`): it is then found from any folder, and in a copy of the
++   hub on another machine. Where `upstream_status` says `missing` and names such a path, write it with
++   `replace_text` on the pin's `design_export`, the path that is there as `old`: that keeps what the pin
++   last saw.
+```
+
+> A path from the root of the disk is still read; it names a place on one machine.
