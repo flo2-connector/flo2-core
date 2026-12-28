@@ -18,20 +18,13 @@ use std::time::{Duration, Instant};
 
 use tools::hints::{HeldBack, Memory};
 
-use crate::session::CallFacts;
+use crate::session::{CallFacts, Seat};
 
 /// The most entries the table holds (choice P2).
 pub(crate) const MOST: usize = 4_096;
 
 /// An entry not used for this long holds nothing back, and is dropped (choice P2): reflow2's own window.
 pub(crate) const UNUSED: Duration = tools::hints::BATCH_TIME;
-
-/// Who a caller is, to the table: the seat it sends, or its connection when it sends none (choice P3).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-enum Seat {
-    Seat(String),
-    Connection(u64),
-}
 
 /// One caller on one design.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -52,15 +45,13 @@ impl Caller {
     /// The caller of a call, on the design `design`, over a connection that had seen `refused` calls refused before
     /// a design was named for them.
     pub(crate) fn of<D>(design: String, facts: &CallFacts<D>, refused: u64) -> Self {
-        let connection = facts.increments.connection();
-        let caller = match &facts.seat {
-            Some(seat) => Seat::Seat(seat.clone()),
-            None => Seat::Connection(connection),
-        };
         Caller {
-            key: Key { design, caller },
+            key: Key {
+                design,
+                caller: facts.caller(),
+            },
             over: Refused {
-                connection,
+                connection: facts.increments.connection(),
                 refused,
             },
         }

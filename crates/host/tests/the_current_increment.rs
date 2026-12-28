@@ -127,7 +127,8 @@ fn connection() -> Connection {
     }
 }
 
-/// A call's facts on one connection: the tester writes, and the memory of the increment is the connection's.
+/// A call's facts on one connection, which names no seat: the tester writes, and what is kept of the increment is the
+/// connection's.
 fn facts(memory: &Increments) -> CallFacts {
     CallFacts {
         writes_for: Named {
@@ -1678,6 +1679,70 @@ fn two_connections_on_one_design_do_not_share_a_count_or_what_was_said() {
         assert!(!asked(&alone));
         assert_eq!(alone["by"], "worked_out");
     }
+}
+
+/// The fault found on flo2.io on 2026-12-28: its gateway sends every caller of a design over one connection, and what one
+/// said it was working on was applied to the others, other people among them.
+#[test]
+fn callers_on_one_connection_do_not_share_a_count_or_what_was_said() {
+    let (program, design) = with_an_increment();
+    for (tool, a) in [
+        (
+            "plan_epoch",
+            json!({"id": "epoch:other", "name": "The other", "epoch_type": "milestone", "sequence": 50}),
+        ),
+        (
+            "create_node",
+            json!({"node_type": "Contributor", "id": "who:second", "props": {"name": "Second"}}),
+        ),
+    ] {
+        call(&program, &design, tool, a, &facts(&Increments::default())).expect("written");
+    }
+    let connection = Increments::default();
+    let by = |who: &str, seat: Option<&str>| {
+        let mut facts = facts(&connection).with_seat(seat);
+        facts.writes_for.id = Some(who.into());
+        facts
+    };
+    let write = |n: usize, facts: &CallFacts, working_on: Option<&str>| {
+        let mut a = outside(n);
+        if let Some(id) = working_on {
+            a["working_on"] = json!(id);
+        }
+        increment(&call(&program, &design, "add_requirement", a, facts))
+    };
+    let said = |facts: &CallFacts| {
+        let reply = call(&program, &design, "what_next", json!({}), facts);
+        data(&reply)["current_increment"]["epoch_id"].clone()
+    };
+    let (first, second) = (
+        by("who:tester", Some("door:1")),
+        by("who:tester", Some("door:2")),
+    );
+    let (another_person, no_seat) = (by("who:second", Some("door:3")), by("who:tester", None));
+    let held = write(0, &first, Some("epoch:other"));
+    assert_eq!(held["by"], "session");
+    // Nobody else on the connection said anything, so for each the increment is worked out, on a write and on a read.
+    for (n, other) in [&second, &another_person, &no_seat].into_iter().enumerate() {
+        assert_eq!(said(other), "epoch:open");
+        let theirs = write(n + 1, other, None);
+        assert_eq!(
+            (theirs["epoch_id"].as_str(), theirs["by"].as_str()),
+            (Some("epoch:open"), Some("worked_out"))
+        );
+        // Four writes over the connection by now touched nothing open, and nobody made three of them.
+        assert!(!asked(&theirs));
+    }
+    // What a second caller says leaves the first where it was.
+    assert_eq!(write(4, &second, Some("epoch:open"))["by"], "session");
+    assert_eq!(said(&first), "epoch:other");
+    let again = write(5, &first, None);
+    assert_eq!(
+        (again["epoch_id"].as_str(), again["by"].as_str()),
+        (Some("epoch:other"), Some("session"))
+    );
+    // The first caller's own third is asked.
+    assert!(asked(&write(6, &first, None)));
 }
 
 #[test]
