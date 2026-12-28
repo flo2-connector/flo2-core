@@ -1597,6 +1597,42 @@
       ],
       "why": "a decision accepted rules on a result, and the reply names the prediction and the hypothesis that turned refuted by it",
       "where": "section 8: `add_inference` does not say"
+    },
+    {
+      "capture": "parts_and_interfaces",
+      "label": "nothing but an id",
+      "says": [
+        [
+          "`purpose`",
+          "`description`"
+        ]
+      ],
+      "why": "the refusal names the argument the tool takes, where reflow2 names the property it is stored under, which the tool refuses (the owner's word of 2026-12-28)",
+      "where": "section 8: `add_component` without a description is"
+    },
+    {
+      "capture": "parts_and_interfaces",
+      "label": "no description",
+      "says": [
+        [
+          "`purpose`",
+          "`description`"
+        ]
+      ],
+      "why": "the refusal names the argument the tool takes, where reflow2 names the property it is stored under, which the tool refuses (the owner's word of 2026-12-28)",
+      "where": "section 8: `add_component` without a description is"
+    },
+    {
+      "capture": "thin_tools",
+      "label": "add_component: only an id nothing holds",
+      "says": [
+        [
+          "`purpose`",
+          "`description`"
+        ]
+      ],
+      "why": "the refusal names the argument the tool takes, where reflow2 names the property it is stored under, which the tool refuses (the owner's word of 2026-12-28)",
+      "where": "section 8: `add_component` without a description is"
     }
   ]
 }

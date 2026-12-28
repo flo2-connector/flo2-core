@@ -185,7 +185,8 @@ Designed in detail when built, on 2026-12-15 (build 5 step 16), as the note at t
 
 **A part** (`add_component`) is a constructor as above. A new one needs `name` and `description`; the
 description is stored as the part's `purpose`, as in reflow2, so a null for `description` names no property and
-unsets nothing. `level`, `kind`, `tier` and `status` are written when given; `graph` fills in a level of
+unsets nothing. A new one without it is refused asking for `description`, the name the tool takes, where reflow2 asks for
+`purpose` (2026-12-28). `level`, `kind`, `tier` and `status` are written when given; `graph` fills in a level of
 `component` and a status of `planned`. A null unsets `kind` or `tier`, puts `level` back to its default, and is
 refused for `name` and for `status`. The near-match check reads the name and the description together, and for a
 part it may refuse: the three ways on are to sharpen the existing part, to judge the new one distinct

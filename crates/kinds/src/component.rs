@@ -87,7 +87,12 @@ pub fn add(
     );
     refuse_nulled_required(ty, &["name", PURPOSE], nulled).map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
-        let missing: Vec<&str> = required.missing.iter().map(String::as_str).collect();
+        // Named as the caller sends them. reflow2 names the property here, which `add_component` does not take.
+        let as_sent = |field: &'_ String| match field.as_str() {
+            PURPOSE => "description",
+            _ => "name",
+        };
+        let missing: Vec<&str> = required.missing.iter().map(as_sent).collect();
         return Err(Refused::Refusal(required_to_create(ty, &id, &missing)));
     }
     let replaces = args.replaces.clone().unwrap_or_default();
@@ -222,7 +227,7 @@ mod tests {
             &[],
         ));
         assert!(
-            words.starts_with("`name`, `purpose` are required to CREATE Component 'cmp:bare'"),
+            words.starts_with("`name`, `description` are required to CREATE Component 'cmp:bare'"),
             "{words}"
         );
     }
