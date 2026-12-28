@@ -647,6 +647,17 @@ fn a_write_says_which_increment_it_touched() {
     let among = "unscheduled_among [(\"Requirement\", \"req:a\")]".to_string();
     assert!(asked().contains(&among));
 
+    // An open increment with nothing left to do is asked about once.
+    answers("nothing_left", vec![("epoch:b".to_string(), 3usize)]);
+    let (field, held) = said("add_change_event", &write, &nothing, &held);
+    let field = field.unwrap();
+    assert_eq!(field["nothing_left"][0]["epoch_id"], "epoch:b", "{field}");
+    assert_eq!(field["nothing_left"][0]["steps_done"], 3);
+    assert!(field["nothing_left"][0]["ask"].is_string());
+    let (field, held) = said("add_change_event", &write, &nothing, &held);
+    assert!(field.unwrap().get("nothing_left").is_none());
+    answers("nothing_left", Vec::<(String, usize)>::new());
+
     touched(&[]);
     let mut held = held;
     let mut asks = Vec::new();

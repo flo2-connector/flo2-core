@@ -51,6 +51,10 @@ pub(crate) fn add_change_event<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
         Err(answer) => return answer,
     };
     let id = args.id.clone();
+    let finishes: Option<Vec<String>> = args
+        .finishes
+        .as_ref()
+        .map(|steps| steps.iter().map(|s| s.item_id.clone()).collect());
     let added = match B::add_change_event(batch, args, &nulled(&given.args)) {
         Ok(added) => added,
         Err(r) => return refused(r),
@@ -74,6 +78,27 @@ pub(crate) fn add_change_event<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
             .map(|(finding_id, note)| json!({"finding_id": finding_id, "note": note}))
             .collect();
         reply.insert("answers".into(), json!(answers));
+    }
+    // What the change says of the steps of the open increments, read in the batch as the change leaves it.
+    let of_the_steps = (|| {
+        let named = finishes.iter().flatten().cloned().collect();
+        let answered = finishes
+            .as_ref()
+            .map(|ids| crate::steps::finishes::<B>(&*batch, ids))
+            .transpose()?;
+        let asked = crate::steps::not_named::<B>(&*batch, &id, &named)?;
+        Ok::<_, checks::ChecksError>((answered, asked))
+    })();
+    match of_the_steps {
+        Ok((answered, asked)) => {
+            if let Some(steps) = answered {
+                reply.insert(crate::steps::FINISHES.into(), steps);
+            }
+            if let Some(steps) = asked {
+                reply.insert(crate::steps::NOT_NAMED.into(), steps);
+            }
+        }
+        Err(failure) => return Answer::Failure(failure.to_string()),
     }
     if added.touched_files > 0 {
         reply.insert(

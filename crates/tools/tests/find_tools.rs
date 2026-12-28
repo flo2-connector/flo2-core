@@ -352,6 +352,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     // `upstream_status`. The program's own name (`list::OWN_NAME`) is in the first sentence of four: `coverage_report`,
     // `find_tools`, `get_instructions` and `get_skill`.
     ("add_capability", "argument coverage added"),
+    ("add_change_event", "argument finishes added"),
     ("add_decision", "argument scheduled_for added"),
     ("add_requirement", "argument scheduled_for added"),
     ("add_verification", "argument does_not_show added"),

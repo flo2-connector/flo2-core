@@ -4997,3 +4997,26 @@ open to the owner's objection.
 ```
 
 > The tool's own description says what the argument is; when to send it, and what to do when it is refused, is said here.
+
+## 15. A change names the step it finishes, on 2026-12-28
+
+The owner's word: a finished step reads as done with nobody typing it, and closing the increment stays the owner's
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `finishes`). One change, open to the
+owner's objection.
+
+### plan-increments (`texts/skills/plan-increments/SKILL.md`)
+
+**Line 55** · how a finished step is said
+
+```diff
+-with the first. If you want to know what actually landed, compute it — do not write it down.
++with the first. If you want to know what actually landed, compute it — do not write it down.
++
++**A change that finishes a step says so.** `add_change_event` takes `finishes`: each step by its id,
++and for an idea what it `became`. The reply says whether the step now reads done and, if not, what is
++missing. It is never marked by hand, for the reason above. When the last step of an increment is done
++the reply asks whether to close it: put that to the person, and do not close it yourself.
+```
+
+> The refusals and the reply's words are the tool's own, `steps_not_named` and `nothing_left` among them, each with its
+> ask; that a step is never marked by hand is said here, beside why.

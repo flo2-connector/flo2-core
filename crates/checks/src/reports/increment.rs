@@ -366,6 +366,38 @@ pub fn touched(
     Ok(found)
 }
 
+/// The items scheduled for the increments of `open` that the records `ids` are or deliver, as `(item, increment)`: the
+/// chains of [`touched`] crossed the same way, and the record each last step leaves kept beside where it ends.
+pub(crate) fn scheduled_near(
+    view: &dyn Reader,
+    ids: &BTreeSet<String>,
+    open: &[Open],
+) -> Result<BTreeSet<(String, String)>, ChecksError> {
+    let mut found = BTreeSet::new();
+    let mut toward = Toward {
+        view,
+        open: open.iter().map(|o| o.epoch_id.as_str()).collect(),
+        asked: HashMap::new(),
+    };
+    for id in ids {
+        for chain in &CHAINS {
+            let Some((last, before)) = chain.split_last() else {
+                continue;
+            };
+            for item in toward.along(id, before)? {
+                for &link_type in last.iter() {
+                    for end in toward.out(&item, link_type)? {
+                        if toward.open.contains(end.as_str()) {
+                            found.insert((item.clone(), end));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(found)
+}
+
 /// The walk from a written record toward the open increments, along the rows of [`CHAINS`]: the links out of one id,
 /// of one link type, are asked once in a reading, however many ids lead to it.
 struct Toward<'a> {
@@ -394,22 +426,28 @@ impl Toward<'_> {
     /// increments its last step ends at kept.
     fn reached_from(&mut self, id: &str, found: &mut BTreeSet<String>) -> Result<(), ChecksError> {
         for chain in &CHAINS {
-            let mut at = vec![id.to_string()];
-            for step in chain.iter() {
-                let mut next = Vec::new();
-                for from in &at {
-                    for &link_type in step.iter() {
-                        next.extend(self.out(from, link_type)?);
-                    }
-                }
-                at = next;
-            }
+            let ends = self.along(id, chain)?;
             found.extend(
-                at.into_iter()
+                ends.into_iter()
                     .filter(|end| self.open.contains(end.as_str())),
             );
         }
         Ok(())
+    }
+
+    /// Where the steps lead from `id`, crossed in order; `id` itself when there are none.
+    fn along(&mut self, id: &str, steps: &[&[&'static str]]) -> Result<Vec<String>, ChecksError> {
+        let mut at = vec![id.to_string()];
+        for step in steps {
+            let mut next = Vec::new();
+            for from in &at {
+                for &link_type in step.iter() {
+                    next.extend(self.out(from, link_type)?);
+                }
+            }
+            at = next;
+        }
+        Ok(at)
     }
 }
 

@@ -681,6 +681,16 @@ clean while there is one. A finding that has ended, or whose subject an accepted
 Rejected: *a free text that says the steps were done*, which can be written without them; *asking of every finding that
 sounds like a cause*, which guesses from words; *a new tool*, against the owner's word that the tools stop at 76.
 
+### The steps a change finishes
+
+Added on 2026-12-28. `add_change_event` takes `finishes` (`change_event.rs`, `Finishes`; [interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11). The unit reads every step named before it writes
+anything, and refuses the whole call when one is scheduled for no open increment (`typed_links/schedule.rs`, `open_claims`),
+is named twice, or has a `became` it cannot have. Then it draws CHANGED to each step the call's `affected` does not name,
+and for an idea an EVOLVES_INTO to each record it became, scheduled for the idea's own open increments with the idea's own
+claim. It stores nothing that says the step is done: whether it is, `checks` reads ([detailed design 7](07-checks.md), "When
+a step of an increment reads done").
+
 ### Marking a file or a check as having answered
 
 Added on 2026-12-17, with the first part of step 1 of the increment "a change leaves something owed". The

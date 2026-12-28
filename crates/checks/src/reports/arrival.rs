@@ -39,6 +39,7 @@ use crate::gaps::delivery::Standing;
 use crate::gaps::planned::whether_built;
 use crate::gaps::stands::NotWanted;
 use crate::reads::{plan_of, snapshots_of, type_holding};
+use crate::reports::step::{check_passes, decision_is_done, is_set_down};
 
 /// What became of one scheduled item (reflow2's `ScheduleOutcome`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -344,13 +345,14 @@ fn question_status(view: &dyn Reader, id: &str) -> Result<String, ChecksError> {
 }
 
 /// Whether the item is delivered: a requirement by the delivery line; a capability checked, and built or declared
-/// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`). It is asked of an item
-/// that stands: whoever asks has read first that it was neither withdrawn nor dropped.
+/// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`). A check that passes and a
+/// decision that is done for the moment it is scheduled for are flo2-core's own ([`super::step`]); reflow2 reads neither
+/// as delivered. It is asked of an item that stands: whoever asks has read first that it was neither withdrawn nor
+/// dropped.
 pub(crate) fn item_is_delivered(
     deliveries: &Deliveries<'_>,
     view: &dyn Reader,
-    item_type: &str,
-    item_id: &str,
+    (target_id, item_type, item_id): (&str, &str, &str),
 ) -> Result<bool, ChecksError> {
     Ok(match item_type {
         names::record::REQUIREMENT => deliveries.is_delivered(item_id)?,
@@ -362,6 +364,8 @@ pub(crate) fn item_is_delivered(
                     || deliveries.stands().is_built(item_id)?)
         }
         names::record::QUESTION => question_status(view, item_id)? == "answered",
+        names::record::VERIFICATION => check_passes(view, item_id)?,
+        names::record::DECISION => decision_is_done(deliveries, view, item_id, target_id)?,
         _ => false,
     })
 }
@@ -377,9 +381,11 @@ fn scheduled_item(
     let not_wanted = deliveries.item_not_wanted(item_type, item_id)?;
     let outcome = if not_wanted.is_some() {
         ScheduleOutcome::Discontinued
-    } else if item_is_delivered(deliveries, view, item_type, item_id)? {
+    } else if item_is_delivered(deliveries, view, (target_id, item_type, item_id))? {
         ScheduleOutcome::Delivered
-    } else if item_type == names::record::QUESTION && question_status(view, item_id)? == "withdrawn"
+    } else if (item_type == names::record::QUESTION
+        && question_status(view, item_id)? == "withdrawn")
+        || (item_type == names::record::DECISION && is_set_down(view, item_id)?)
     {
         ScheduleOutcome::Discontinued
     } else {
