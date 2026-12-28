@@ -115,6 +115,14 @@ the part receives is `proposed` until its owner accepts it; `loop_status` there 
    it: a `continue_in` with no seeds, or a member that answers `arrived: false`. The relations and
    mirrored interfaces from section 1 are what make a way through.
 
+**To show a hub to somebody who does not run this**, `graph_report` on the hub with `page` (a `path`, on
+a person's own machine) writes one file that opens in any browser: the designs, how they stand to one
+another, their parts, and the way from a part into its own design. **Ask the person first what goes on
+it**: `lists` adds what is decided, required or ruled in each design, and `leave_out` holds back a
+design or a record by its id. Whoever has the file reads all of it, so say what the reply says is on
+it, and have the person look before it goes to anybody. It shows the day it was made; the same call
+makes it again.
+
 ## 3. Where a fact goes — the lowest design that owns all of it
 
 Before every write, decide the design and **say it before you write**: *"This is about the export

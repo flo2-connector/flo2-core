@@ -295,6 +295,9 @@ impl<'a> Session<'a> {
         let answer = match served_tool(tool).unwrap().handler {
             Handler::Reads(handler) => handler(&given, &view),
             Handler::ReadsPlaced(handler) => handler(&given, &view, None),
+            Handler::ReadsPictured(handler) => {
+                handler(&given, &view, &|| Err("no picture is read here".into()))
+            }
             _ => panic!("`{tool}` reads"),
         };
         match answer {

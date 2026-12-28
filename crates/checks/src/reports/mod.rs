@@ -8,6 +8,7 @@ pub mod behind;
 pub mod causes_not_looked_for;
 pub mod closure;
 pub mod doubt;
+pub mod drawn;
 pub mod functions;
 pub mod gaps;
 pub mod graph_report;

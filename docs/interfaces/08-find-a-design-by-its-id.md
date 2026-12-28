@@ -250,6 +250,25 @@ after the first has ended and with a clock of its own, again 5 seconds, since it
 named as not read, and what was read of their places stands. In the reply of every design it stands beside `by_design`. On any
 other call nothing is read of another design for it.
 
+### What a page is drawn from (added 2026-12-28)
+
+`graph_report` with `page` writes one file that shows a design and those it pins
+([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "`graph_report`: the argument `page`"). It is read as the
+table above reads a hub: the design the call runs on, then each its pins name, one held at a time; on a person's own machine a
+pinned design is read from its export.
+
+- **Of each design** `hub` has what is drawn of it, which `checks` works out, and its pins that say something of a design or of
+  what is no design. A pin of the design itself is none.
+- **It is called** what its own project record calls it; without one, what whoever serves it calls it; and without that, as for
+  one read from its export, what the pin calls it. An id is no name for a person to read.
+- **A design that only a pinned one names** is there by the name that pin gives it and is not looked for: the hub does not pin
+  it, so nothing says where it is.
+- **The row a design stands in** is one below the lowest of those that name it `part_of` or `uses`; the design asked of is the
+  first, and one nobody names has none. Where designs name each other in a circle, the link that closes it moves nothing.
+- **A design that could not be read** is there with why. The one the page is of has to be read: when it cannot be, there is no
+  picture. The clock is a call's own (rule 5); a design not read by its end is named so, and a call that was stopped has none.
+- **It is read only when the handler asks**, after it has looked at what the call says. Nothing is kept past the call.
+
 ### A change's spread carried on
 
 `propagate_from` walks one design. On a hub, whatever design the call runs on, the walk goes on from there, as in
@@ -702,6 +721,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what a write names of other designs; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::NamedElsewhere`, `hub::far::NamedElsewhere::in_arguments`, `hub::far::far_ends_of_a_write`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
 | How the designs a call may read stand to one another (section 3): the reading and how long it may take; what is asked of an open design, which `tools` answers; what each design says, and the reading of it; a design that names another; and what is made of them | `hub::place::places`, `hub::place::PLACES_TIME`, `hub::place::SaysOfOthers`, `hub::place::Says`, `hub::place::says`, `hub::place::Names`, `hub::place::Places`, `hub::place::Places::named_by`, `hub::place::Places::is_a_part_elsewhere`, `hub::place::Places::not_placed`, `hub::place::Places::is_partial` |
 | What is open in a hub's designs (section 3): the reading and how long it may take; what was read, with a design's own; and what is kept of a design as it is closed | `hub::place::open_across`, `hub::place::OPEN_TIME`, `hub::place::OpenAcross`, `hub::place::OpenIn`, `hub::place::says_as_it_closes` |
+| What a page is drawn from (section 3; 2026-12-28): the reading; each design with the row it stands in; what was read of one, or why it was not; and what a pin says | `hub::picture::picture`, `hub::picture::Picture`, `hub::picture::Shown`, `hub::picture::Read`, `hub::picture::Pinned` |
 | What a pin leaves unsaid of how its design stands to this one (section 5), for `loop_status`' `members_unlinked` | `hub::pins::unlinked` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
@@ -762,6 +782,7 @@ hub::finder::Unread::words(&self, path: &str) -> String
 hub::flowdown::receive_from_design<B>(batch: &mut B, this_design: &str, receive: Receives<B>, args: ReceiveFromDesign) -> Result<Received, Refused>
 hub::flowdown::send_to_design<B>(batch: &mut B, this_design: &str, units: &SentFrom<B>, args: SendToDesign) -> Result<Sent, Refused>
 hub::pins::Pinned::not_searched(&self, state: &'static str, why: String) -> NotSearched
+hub::picture::picture<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, until: &Until) -> Result<Picture, String>
 hub::pins::Pinned::readable(&self, exports: &dyn Exports) -> Result<&str, NotFound>
 hub::pins::Pins::as_members(&self) -> Members
 hub::pins::Pins::named(&self, id: &str) -> Option<&Pinned>
@@ -778,6 +799,7 @@ hub::place::Places::named_by(&self, design: &str) -> Vec<Names<'_>>
 hub::place::Places::not_placed(&self, here: &str) -> Vec<&Says>
 hub::place::SaysOfOthers::accepted(&self, view: &Self::View, id: &str) -> Result<bool, ChecksError>
 hub::place::SaysOfOthers::called(&self) -> String
+hub::place::SaysOfOthers::drawn(&self, view: &Self::View) -> Result<Drawn, ChecksError>
 hub::place::SaysOfOthers::open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError>
 hub::place::SaysOfOthers::pins_of(&self, view: &Self::View) -> Result<Vec<Pin>, GraphError>
 hub::place::open_across<D: SaysOfOthers>(finder: &dyn Finder<D>, until: &Until) -> Option<OpenAcross>

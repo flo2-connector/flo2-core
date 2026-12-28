@@ -5105,3 +5105,26 @@ section 11, `stands_to_others`). Two changes, open to the owner's objection.
 ```
 
 > The agent proposes and the person confirms; a likeness of names is a reason to propose and never an answer.
+
+## 19. A page that shows a hub, on 2026-12-28
+
+The owner's words of 2026-12-27 and 2026-12-28: people who do not run flo2-core read a hub from one page, which flo2-core writes
+itself, and the person says what goes on it ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11,
+"`graph_report`: the argument `page`"). One change, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 118** · the page, at the end of section 2
+
+```diff
+- ## 3. Where a fact goes — the lowest design that owns all of it
++ **To show a hub to somebody who does not run this**, `graph_report` on the hub with `page` (a `path`, on
++ a person's own machine) writes one file that opens in any browser: the designs, how they stand to one
++ another, their parts, and the way from a part into its own design. **Ask the person first what goes on
++ it**: `lists` adds what is decided, required or ruled in each design, and `leave_out` holds back a
++ design or a record by its id. Whoever has the file reads all of it, so say what the reply says is on
++ it, and have the person look before it goes to anybody. It shows the day it was made; the same call
++ makes it again.
++
++ ## 3. Where a fact goes — the lowest design that owns all of it
+```

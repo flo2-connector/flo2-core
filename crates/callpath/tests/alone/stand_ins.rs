@@ -15,6 +15,7 @@ use graph::{
 use hub::clock::Clock;
 use hub::far::{NamedElsewhere, Until};
 use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
+use hub::picture::{Picture, Read, Shown};
 use hub::pins::Pins;
 use hub::place::{OpenAcross, Places};
 use hub::walk::{Carried, Reached};
@@ -288,6 +289,21 @@ fn stands(given: &Given<'_, Open>, _view: &StandInReader, places: Option<&Places
     Answer::data(said)
 }
 
+/// What a page is drawn from, asked for only when the call says `id`.
+fn draw(
+    given: &Given<'_, Open>,
+    _view: &StandInReader,
+    picture: tools::served::AsksForAPicture<'_>,
+) -> Answer {
+    if !given.args.contains_key("id") {
+        return Answer::BadArguments("nothing to draw".into());
+    }
+    match picture() {
+        Ok(picture) => Answer::data(json!({"drawn": picture.designs[0].design})),
+        Err(why) => Answer::Failure(why),
+    }
+}
+
 /// How many requirements the design `other` holds.
 fn others(given: &Given<'_, Open>, finder: &dyn Finder<StandInReader>) -> Result<usize, NotFound> {
     let other = given.args.get("other").and_then(Value::as_str).unwrap();
@@ -359,6 +375,7 @@ fn tool(name: &str, handler: Handler<Open>, arguments: &[&str]) -> Tool<Open> {
         Handler::Reads(_)
             | Handler::ReadsCarried(_)
             | Handler::ReadsPlaced(_)
+            | Handler::ReadsPictured(_)
             | Handler::ReadsAcross(_)
     );
     let mut takes = Map::new();
@@ -422,6 +439,7 @@ pub fn served() -> &'static [Tool<Open>] {
                 Handler::ReadsPlaced(stands),
                 &["budget_chars"],
             ),
+            tool("draw", Handler::ReadsPictured(draw), &["id"]),
             tool("compare", Handler::ReadsAcross(compare), &["other"]),
             tool("keep_count", Handler::WritesAcross(keep_count), &["other"]),
             tool("import_graph", Handler::Imports(take_in), &["document"]),
@@ -758,6 +776,25 @@ impl Below for Stands {
         Some(Places {
             hub: Some(members.hub),
             ..Places::default()
+        })
+    }
+
+    fn picture(
+        &self,
+        _finder: &dyn Finder<Open>,
+        here: &str,
+        until: &Until,
+    ) -> Result<Picture, String> {
+        assert!(until.by.is_some(), "the reading has a clock");
+        note(&self.log, format!("a picture of {here}"));
+        Ok(Picture {
+            designs: vec![Shown {
+                design: here.into(),
+                name: here.into(),
+                row: Some(0),
+                belongs_to_nothing: false,
+                read: Read::No("a stand-in".into()),
+            }],
         })
     }
 

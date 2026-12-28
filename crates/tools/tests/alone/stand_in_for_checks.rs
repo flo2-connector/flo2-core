@@ -447,6 +447,11 @@ impl Checks for StandsIn {
         Ok(the_answer("open_now").unwrap_or_default())
     }
 
+    fn drawn(_view: &dyn Reader, _kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError> {
+        stored("drawn", "")?;
+        Ok(the_answer("drawn").unwrap_or_default())
+    }
+
     fn unclaimed_findings_near(
         _view: &dyn Reader,
         change_event_ids: &[&str],

@@ -8,6 +8,7 @@ use graph::{Batch, Beside, GraphError, StopSignal, View, WriterFacts};
 use hub::clock::Clock;
 use hub::far::{FarEnds, NamedElsewhere, Until};
 use hub::finder::{Exports, Finder, Held, NotFound};
+use hub::picture::Picture;
 use hub::place::{OpenAcross, Places};
 use hub::together::Its;
 use hub::walk::{Carried, Walks};
@@ -167,6 +168,15 @@ impl Below for AsItRuns {
 
     fn open_across(&self, finder: &dyn Finder<OpenDesign>, until: &Until) -> Option<OpenAcross> {
         hub::place::open_across(finder, until)
+    }
+
+    fn picture(
+        &self,
+        finder: &dyn Finder<OpenDesign>,
+        here: &str,
+        until: &Until,
+    ) -> Result<Picture, String> {
+        hub::picture::picture(finder, here, until)
     }
 
     fn links_to_nothing(

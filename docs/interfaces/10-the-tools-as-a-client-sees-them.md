@@ -265,6 +265,7 @@ Section 9 says which the owner has settled so far.
 | `loop_status`' `members_unlinked` names every pinned design whose relation nobody stated, or that is used across no interface a change could follow, each also a line of `next`; `clean` is as it was | the same, in reflow2's words and order, but one whose relation is not stated is left out where another design the call may read says it is a part of it, and where the design has no place at all, which `stands_to_others` asks (2026-12-28); and where several pins leave the same unsaid, one line names them all, where the first of them stands | asked once and answered in one design, the question is not asked again in another (the owner's requirement that a design in a hub says what it is a part of, 2026-12-27); and one question is one line, however many pins it is about (2026-12-28) |
 | `loop_status` says nothing of which designs name this one, nor of a design of a hub that none names | it holds `stands_to_others` where another design names this one, where a design of the hub has no place, or where one that is a part of this one is not said to be any part here, and `clean` is then false for the last two: an addition, set out whole in section 11 (2026-12-27; on a person's own machine, and which part it is, 2026-12-28) | the same requirement |
 | `loop_status` says what the loop owes, and not in one place what is open in a design: the increment being worked on is `what_next`'s, a defect a finding's, a question `open_questions`' | it holds `open_now`, what is open in the design, or on a hub itself in each of its designs, where anything is; `clean` and `next` are as they were: an addition, set out whole in section 11 (2026-12-28) | the owner's word that a hub used to run something says what is open now (2026-12-28) |
+| `graph_report` answers whoever calls it, in JSON or in Markdown, about one design. Nothing shows a design, or a hub's, to somebody who does not run the program | `page` writes one page file that opens in any browser: the design and those it pins, how they stand to one another, their parts, and what is decided, required and ruled in each where the person asked for it: an addition, set out whole in section 11 (2026-12-28) | the owner's words of 2026-12-27 and 2026-12-28: people who do not run flo2-core read a hub from one page, and flo2-core writes it |
 | `loop_status`' `served_by` gives `reflow2_version`, the program file's date (`binary_mtime_unix`) and whether the file was replaced, by the kernel's mark on `/proc/self/exe` or, failing that, by its size and date against those read at start; when it was replaced or that cannot be told, `stale_note` and a line first in `next` say so and to refresh with `--stop-shared` | `served_by` gives `flo2_core_version` and `stale`: whether the program file was replaced, by the kernel's mark alone, `null` where that cannot be read; the note and the line say to restart the server (built 2026-12-13, build 5 step 8; the owner's choice of that day). Through the holder, `stale` is also true when the program a session started is another than the holder's, by its size or its time of change (built 2026-12-18, build 6 step 7; [detailed design 13](../detailed-design/13-host.md), R7) | the file's date and fingerprint are reads outside the design that the kernel's mark makes unneeded on Linux (choice C4); flo2-core has no shared server to stop |
 | `loop_status`' `session.seat` is the server's own handle for the session, always present | the seat the host sent with the call, empty when none was | flo2-core names no seat of its own (interface 9) |
 | `loop_status`' time is 20 seconds unless the call or the server's `REFLOW2_LOOP_STATUS_BUDGET_MS` sets another (`time_budget.set_by`: `argument`, `server` or `default`) | the call's `time_budget_ms` or 20 seconds: `set_by` is `argument` or `default` (built 2026-12-13, build 5 step 8) | a server-wide setting read from the environment is not carried; no other report reads one |
@@ -853,7 +854,7 @@ over its input and output, and the one comparison script that starts the program
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `delivery_standing`, `stands_to_others`, `open_now` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of |
-| `graph_report` | none | `accepted_unscheduled`, `delivery_standing` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`) | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole |
+| `graph_report` | `page` | `accepted_unscheduled`, `delivery_standing`, `page` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`); and, asked with `page`, one page file for a person who does not run flo2-core is written, and the reply is what is on it, in `page` alone | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole; `page` on 2026-12-28, increment "a hub on one machine is read whole, linked and seen", step 3 |
 | `export_graph` | `words_and_answer_stamps` | `unanswered_left_out` | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's (`words_and_answer_stamps`); and an export that does not carry the two times says how many items, behind how many sources, stand unanswered that the file cannot say (`unanswered_left_out`) | 2026-12-17, increment "a change leaves something owed", step 1; `unanswered_left_out` on 2026-12-18, step 4 |
 | `snapshot_before_change` | `rationale` | `absorbed_markup` | why the change is made, kept on the change event as `add_change_event` keeps it; nothing is written when it is left out (`rationale`). When the call's `name` swallowed it, as tool-call markup, the reply says so in reflow2's words (`absorbed_markup`) | 2026-12-23, the four faults copied from reflow2 |
 | `import_graph` | none | `prior_state_preserved` | which records the import replaced something of, how many, and the snapshots that hold what each held; absent when it replaced nothing | 2026-12-23, the four faults copied from reflow2 |
@@ -4323,6 +4324,136 @@ they are is worked out when it is asked.
 `crates/hub/tests/alone/places.rs` and `crates/callpath/tests/alone/on_a_hub.rs`; the sentences, the worked example and what is
 left out for size by the unit tests of `tools`' `open_now.rs` and by `crates/tools/tests/alone/replies_from_checks.rs`; and the
 whole over HTTP in `crates/host/tests/over_http.rs`, `one_question_about_a_hub_says_what_is_open_in_each_of_its_designs`.
+
+### `graph_report`: the argument `page`
+
+Added on 2026-12-28, as the third step of the increment "a hub on one machine is read whole, linked and seen", on the owner's
+word that the page of a hub is a plain one flo2-core writes itself. A person who runs no program and has no account is given one
+file; it opens in any browser and fetches nothing. Its published description, word for word:
+
+```json
+"page": {
+  "additionalProperties": false,
+  "default": null,
+  "description": "ONE PAGE FILE FOR A PERSON WHO DOES NOT RUN THIS: written on this machine, opened in any browser, fetching nothing. It shows this design and each design it pins, how they stand to one another, the parts of each, and which part is told in a design of its own; and, where `lists` asks, what is decided, required or ruled in each. The reply says what is on it. Whoever has the file reads all of it, so ask the person what goes on it first. The same call makes it again. Pass it alone. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "properties": {
+    "path": {
+      "description": "Where the page goes, as `hub.html`. An earlier page there is replaced; anything else there is not.",
+      "type": "string"
+    },
+    "lists": {
+      "default": [],
+      "description": "What is listed of each design, in its own words: `decisions` in force, `requirements` a person accepted, `rules` and constraints. Left out, none: the picture and the parts alone.",
+      "items": {
+        "enum": [
+          "decisions",
+          "requirements",
+          "rules"
+        ],
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "leave_out": {
+      "default": [],
+      "description": "Ids to hold back: a design (all of it), a part (with what is in it), a decision, a requirement or a rule. One that is nothing on the page is refused, and nothing is written.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "type": [
+    "object",
+    "null"
+  ]
+}
+```
+
+**What is on the page.** The design the call runs on, each design it pins, and each that only one of those names. How they
+stand to one another, from their pins: each design stands in a row below every design that names it `part_of` or `uses`, with a
+line of its own kind for each of the two. A design nobody names either way stands apart, under words that say so, or that it
+belongs to nothing where a person said that; one that names others itself stands in the first row, with the same words on it, so
+that no line is missing. A design that could not be read is there by the name its pin gives it, says that it
+was not read, and has the place its pin gives it. A dependency that is no design, a library or a contractor's catalogue, is
+listed as what else they rest on. Opened, a design shows what it is about, its parts inside one another, and, on each part that
+holds the pin of a design of its own (a `CONTAINS` link), the way into that design.
+
+**Its rules.**
+
+1. *The person says what goes on it.* Records can hold what is not meant for everybody. Left alone, the page holds the picture
+   and the parts, and of decisions, requirements and rules it says nothing; `lists` names each kind that goes on. `leave_out`
+   holds back a design, a part with the parts in it, a decision, a requirement, a rule, or a dependency that is no design, by
+   its id, or by `<design>:<id>` for the one design. A design left out takes with it those only it named, and every line to it.
+2. *A slip shows nothing.* An id in `leave_out` that is nothing that could be on the page is refused, and nothing is written.
+   Where the page still names something left out in words of its own, the reply says where (`named_still`, the first ten). Where
+   it shows more than the page it replaces, by a list or by fewer things left out, the reply says so (`shows_more_than_before`).
+3. *Only what stands is on it.* A decision that is accepted and not withdrawn; a requirement a person accepted; a rule or a
+   constraint in force. A record at `proposed` is on no list.
+4. *Pass it alone.* No other argument shapes a page, so one beside it is refused.
+5. *Where a path is served, a page is written*, as `export_graph`'s `path`: on a person's own machine, from the folder the
+   program was started in. A hosted server refuses it, and so does one started read-only. A design
+   another pins is read from its export there, on a call that may write nothing, so `member` gives no page of one: the page of
+   the design that pins it shows it, and `leave_out` takes the others off. An earlier page at the path is
+   replaced, and any other file there is refused and left as it is.
+6. *What a design was not read for is said in the reply and not on the page*, since it can name a place on the machine.
+7. *It is as old as the day it was made*, which it says. The same call makes it again.
+
+**The reply** holds `page` and nothing else of `graph_report`'s:
+
+```json
+{
+  "page": {
+    "path": "hub.html",
+    "bytes": 28114,
+    "replaced_a_page": false,
+    "made_on": "2026-12-28",
+    "lists": ["decisions"],
+    "designs": [
+      {"design": "0123456789abcdef", "name": "The mill", "parts": 6, "decisions": 2},
+      {"design": "1111111111111111", "name": "The dam", "parts": 1, "decisions": 0}
+    ],
+    "not_read": [{"design": "2222222222222222", "name": "The lock", "why": "its pin names no export"}],
+    "no_place": [],
+    "left_out": 1,
+    "next": "Tell the person what is on the page and what is not, and have them look at it before it goes to anybody: whoever has the file reads all of it. The same call makes it again, in place of this one."
+  }
+}
+```
+
+**What a page holds, for a program that draws it.** The words of the designs stand apart from the drawing, in one block of JSON
+in the file, `<script type="application/json" id="designs">`, so another program's drawing can take them over. A page starts
+with `<!doctype html>` and, on the next line, `<!-- flo2-core page 1 -->`; the number goes up when the shape below changes in a
+way that a reader of it would get wrong, and a field may be added without that.
+
+| Field | What it is |
+|---|---|
+| `version` | 1, the number the page starts with |
+| `made_on`, `made_by` | the day, and the program with its version |
+| `of` | the id of the design the page was asked of; it is the first of `designs` |
+| `lists` | the lists that were asked for |
+| `left_out` | how many things were held back. What they are is not said |
+| `designs[].id`, `.name` | the design's id; and what its own project record calls it, or else what whoever serves it does, or else what a pin does |
+| `designs[].row` | 0 for the design asked of, and for each other one more than the lowest that names it; null where none does. A link that closes a circle moves nothing |
+| `designs[].belongs_to_nothing` | true where a person said so |
+| `designs[].not_read` | true, and then none of the fields below |
+| `designs[].about` | what it is about, or null |
+| `designs[].parts[]` | `id`, `name`, `purpose`; `within`, the id of the part it is in, or null; and `told_in`, the ids of the designs that are its own |
+| `designs[].names[]` | each pin: `name`; `design`, the id of the design it names, or null for what is no design; `part_of` and `uses`, what it says that design is to this one |
+| `designs[].decisions[]`, `.requirements[]`, `.rules[]` | each only where it was asked for: `id`, `name`, `words`, and `accepted_on`, the day, or null |
+
+**What it costs.** Each design is read once more, one held at a time, within the time of a call; on a person's own machine a
+pinned design is read from its export. None of it is read on any other call of `graph_report`.
+
+**How it is held.** The argument and the field are rows of `crates/tools/tests/shared/added.json`. What is drawn of one design by
+`crates/checks/tests/what_is_drawn.rs`; which designs are read and where each stands by `crates/hub/tests/alone/picture.rs`;
+what goes on the page, what is held back and which file is replaced by `crates/tools/tests/alone/pages.rs` and the unit tests of
+`tools`' `on_checks/page.rs`; that it is read only when it is asked for by `crates/callpath/tests/alone/on_a_hub.rs`; and the
+whole, by the one-shot call alone, by `crates/host/tests/a_hub_on_one_machine.rs`,
+`a_page_shows_a_hub_of_four_with_the_way_from_a_part_into_its_own_design`.
 
 ### `add_capability`: the argument `coverage`
 

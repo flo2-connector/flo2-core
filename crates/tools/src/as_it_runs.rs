@@ -1172,6 +1172,10 @@ impl Checks for AsItRuns {
         reports::open_now::open_now(view, kept, held, until)
     }
 
+    fn drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError> {
+        reports::drawn::drawn(view, kept)
+    }
+
     fn unclaimed_findings_near(
         view: &dyn Reader,
         change_event_ids: &[&str],

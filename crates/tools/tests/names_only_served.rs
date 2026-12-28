@@ -522,6 +522,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         ],
     ),
     (
+        "tools/src/on_checks/page.rs",
+        "the word, in a refusal: \"`page` writes a page and answers with what is on it\"",
+        &[("answers", 1)],
+    ),
+    (
         "tools/src/steps.rs",
         "the word: \"a function that satisfies all of it\"; and `verifies`, an argument of `add_verification`, which is \
          served: what a step that does not read done is missing, with the call that brings it",
@@ -771,6 +776,11 @@ const NOT_A_SKILL: &[(&str, &str, Counted)] = &[
         "the text design-a-proof",
         "the field `why` of a premise's row in `reasoning_report`, which the text says how to read",
         &[("why", 1)],
+    ),
+    (
+        "the tool graph_report",
+        "a value of its argument `page`: `rules`, the list of the rules that hold",
+        &[("rules", 1)],
     ),
     (
         "the tool add_constraint",

@@ -1,0 +1,388 @@
+<!doctype html>
+<!-- flo2-core page 1 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>{{title}}</title>
+<style>
+:root {
+  --ground: #f5f7f6; --card: #ffffff; --ink: #1b2422; --soft: #55625e; --edge: #cdd6d2;
+  --part: #1f6f5c; --uses: #8a5a14; --mark: #e4efeb; --warn: #8f3421; --warn-ground: #faece8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #121816; --card: #1b2321; --ink: #e6ece9; --soft: #a0ada8; --edge: #37433f;
+    --part: #6cc4ac; --uses: #dfad62; --mark: #22332e; --warn: #f0a593; --warn-ground: #35211c;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--ground); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.page { max-width: 76rem; margin: 0 auto; padding: 2rem max(16px, 3vw) 3rem; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1:focus { outline: none; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 .75rem; }
+p { margin: .5rem 0; max-width: 68ch; }
+a { color: var(--part); }
+a:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--uses); outline-offset: 2px; }
+.soft { color: var(--soft); }
+.small { font-size: .875rem; }
+.words { white-space: pre-line; overflow-wrap: anywhere; }
+
+.picture { position: relative; margin-top: 1.5rem; padding: 0 30px; }
+.picture svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.picture path { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+.picture path.part { stroke: var(--part); }
+.picture path.uses { stroke: var(--uses); stroke-dasharray: 5 4; }
+.picture.one path { opacity: .15; }
+.picture.one path.on { opacity: 1; stroke-width: 2.5; }
+.row { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem 1.25rem; margin-bottom: 3.5rem; }
+.row:last-child { margin-bottom: 0; }
+.card {
+  position: relative; display: block; width: 15rem; max-width: 100%; padding: .75rem .9rem;
+  background: var(--card); color: var(--ink); border: 1px solid var(--edge); border-radius: 6px; text-decoration: none;
+}
+a.card:hover, a.card:focus-visible { border-color: var(--part); }
+.card strong { display: block; line-height: 1.3; overflow-wrap: anywhere; }
+.card .about {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  color: var(--soft); font-size: .875rem; margin-top: .25rem;
+}
+.card .facts { display: block; margin-top: .4rem; font-size: .8125rem; color: var(--soft); }
+.card.unread { border-style: dashed; }
+.card .warn { color: var(--warn); }
+.note { background: var(--warn-ground); color: var(--warn); border-radius: 6px; padding: .6rem .9rem; max-width: 68ch; }
+.grid { display: flex; flex-wrap: wrap; gap: 1rem; }
+.key { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-top: 1rem; }
+.key span::before { content: ""; display: inline-block; width: 2rem; margin-right: .5rem; vertical-align: middle; border-top: 2px solid var(--part); }
+.key .uses::before { border-top: 2px dashed var(--uses); }
+
+.plain { list-style: none; margin: 0; padding: 0; }
+.plain > li { margin: .3rem 0; }
+.parts ul { list-style: none; margin: 0; padding-left: 1.1rem; border-left: 2px solid var(--edge); }
+.parts > ul { padding-left: 0; border-left: 0; }
+.parts li { margin: .6rem 0; }
+.parts p { margin: .1rem 0; }
+.own { display: inline-block; margin-top: .2rem; }
+details { border-top: 1px solid var(--edge); padding: .55rem 0; max-width: 76ch; }
+details:last-child { border-bottom: 1px solid var(--edge); }
+summary { cursor: pointer; overflow-wrap: anywhere; }
+summary .when { color: var(--soft); font-size: .8125rem; white-space: nowrap; margin-left: .5rem; font-variant-numeric: tabular-nums; }
+details .words { margin: .5rem 0 .25rem 1rem; }
+.find { display: block; margin-top: 1.5rem; }
+.find input {
+  display: block; width: min(26rem, 100%); margin-top: .25rem; padding: .5rem .7rem; font: inherit;
+  color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 6px;
+}
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--edge); }
+@media (max-width: 40rem) {
+  .picture svg, .key { display: none; }
+  .picture { padding: 0; }
+  .row { gap: 1rem; margin-bottom: 1rem; }
+  .card { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+<main id="main"></main>
+<noscript><p>This page draws itself with the script inside it, and this viewer runs none. Open the file in a web browser.</p></noscript>
+<footer class="soft small" id="made"></footer>
+</div>
+<script type="application/json" id="designs">{{designs}}</script>
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("designs").textContent);
+  var main = document.getElementById("main");
+  var designs = data.designs;
+  var byId = new Map(designs.map(function (d) { return [d.id, d]; }));
+  var first = designs[0];
+  var LISTS = [["decisions", "What was decided"], ["requirements", "What is required"], ["rules", "Rules and constraints that hold"]];
+
+  // An element with its class and what is in it. A design's words are only ever put in as text.
+  function el(name, kind, inside) {
+    var it = document.createElement(name);
+    if (kind) it.className = kind;
+    [].concat(inside === undefined ? [] : inside).forEach(function (one) { if (one) it.append(one); });
+    return it;
+  }
+  function count(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function to(d) { return "#" + encodeURIComponent(d.id); }
+  function link(d) {
+    var a = el("a", "", d.name);
+    a.href = to(d);
+    return a;
+  }
+  function listed(links) {
+    var all = [];
+    links.forEach(function (one, n) { if (n) all.push(n === links.length - 1 ? " and " : ", "); all.push(one); });
+    return all;
+  }
+
+  // Which designs name this one, and as what.
+  function namers(d, how) {
+    return designs.filter(function (by) {
+      return by !== d && (by.names || []).some(function (n) { return n.design === d.id && n[how]; });
+    });
+  }
+  function named(d, how) {
+    var seen = new Set();
+    return (d.names || []).filter(function (n) {
+      if (!n.design || !n[how] || seen.has(n.design) || !byId.has(n.design)) return false;
+      return seen.add(n.design);
+    }).map(function (n) { return byId.get(n.design); });
+  }
+  function names(list) { return listed(list.map(function (d) { return d.name; })).join(""); }
+
+  function facts(d) {
+    var said = [];
+    var over = namers(d, "part_of"), users = namers(d, "uses");
+    if (over.length) said.push("Part of " + names(over));
+    if (users.length) said.push("Used by " + names(users));
+    if (d.not_read) return said;
+    if (d.parts.length) said.push(count(d.parts.length, "part", "parts"));
+    return said;
+  }
+
+  function card(d, pictured) {
+    var it = el("a", "card" + (d.not_read ? " unread" : ""), [
+      el("strong", "", d.name),
+      d.about ? el("span", "about", d.about) : null
+    ].concat(facts(d).map(function (f) { return el("span", "facts", f); })));
+    if (d.not_read) it.append(el("span", "facts warn", "Not read, so not shown here"));
+    if (d.belongs_to_nothing) it.append(el("span", "facts", "Stands by itself"));
+    else if (pictured && d.row === null) it.append(el("span", "facts", "Where it belongs is not said"));
+    it.href = to(d);
+    it.dataset.design = d.id;
+    return it;
+  }
+
+  function everyDesign() {
+    main.append(heading(first.name));
+    if (first.about) main.append(el("p", "words", first.about));
+    if (designs.length === 1) {
+      main.append.apply(main, inside(first));
+      return;
+    }
+    main.append(el("p", "soft", count(designs.length, "design", "designs") + ". Each one opens on its own."));
+    var rows = [], apart = [];
+    designs.forEach(function (d) {
+      // One nobody names stands in the first row where it names others itself, so that no line is missing.
+      var top = d.row === null && (named(d, "part_of").length || named(d, "uses").length) ? 0 : d.row;
+      if (top === null) { apart.push(d); return; }
+      (rows[top] = rows[top] || []).push(d);
+    });
+    rows = rows.filter(Boolean);
+    var picture = el("div", "picture");
+    picture.append(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+    picture.firstChild.setAttribute("aria-hidden", "true");
+    rows.forEach(function (row) { picture.append(el("div", "row", row.map(function (d) { return card(d, true); }))); });
+    if (rows.length > 1) {
+      main.append(el("div", "key soft small", [
+        el("span", "", "the lower one is a part of the upper one"),
+        el("span", "uses", "the upper one uses the lower one")
+      ]));
+    }
+    main.append(picture);
+    if (apart.length) {
+      main.append(el("h2", "", "Where these belong is not said"));
+      main.append(el("p", "soft", "No other design here says that it uses one of these, or that one is a part of it."));
+      main.append(el("div", "grid", apart.map(function (d) { return card(d, false); })));
+    }
+    var others = [];
+    designs.forEach(function (d) {
+      (d.names || []).forEach(function (n) {
+        if (!n.design) others.push(el("li", "", [n.name, el("span", "soft", " (named by " + d.name + ")")]));
+      });
+    });
+    if (others.length) {
+      main.append(el("h2", "", "What else they rest on"));
+      main.append(el("p", "soft", "These are not designs, so there is nothing to open."));
+      main.append(el("ul", "plain", others));
+    }
+    lines(picture);
+    var lit = function (event) {
+      var over = event.type === "mouseout" || event.type === "focusout" ? null : event.target.closest(".card");
+      picture.classList.toggle("one", !!over);
+      picture.querySelectorAll("path").forEach(function (p) {
+        p.classList.toggle("on", !!over && (p.dataset.from === over.dataset.design || p.dataset.to === over.dataset.design));
+      });
+    };
+    ["mouseover", "mouseout", "focusin", "focusout"].forEach(function (what) { picture.addEventListener(what, lit); });
+  }
+
+  // The lines between the cards, drawn again when the window's width moves them. None goes behind a card: a line leaves its
+  // design into the space under its row, and one that has rows to pass goes down beside them all. What one design says in the
+  // same way of several shares its line, and what another says has a track of its own beside it.
+  function lines(picture) {
+    var svg = picture.firstChild, box = picture.getBoundingClientRect(), cards = new Map(), tops = [], left = Infinity, right = 0;
+    svg.replaceChildren();
+    picture.querySelectorAll(".card").forEach(function (c) {
+      var r = c.getBoundingClientRect();
+      cards.set(c.dataset.design, { top: r.top - box.top, bottom: r.bottom - box.top, mid: r.left + r.width / 2 - box.left });
+      left = Math.min(left, r.left - box.left);
+      right = Math.max(right, r.right - box.left);
+      if (!tops.includes(r.top - box.top)) tops.push(r.top - box.top);
+    });
+    tops.sort(function (a, b) { return a - b; });
+    // The space over each row, from the lowest card before it.
+    var spaces = tops.map(function (top) {
+      var over = [...cards.values()].filter(function (c) { return c.top < top; }).map(function (c) { return c.bottom; });
+      return { from: over.length ? Math.max.apply(null, over) : top - 16, to: top };
+    });
+    var tracks = new Map();
+    function track(where, whose) {
+      if (!tracks.has(where)) tracks.set(where, []);
+      var all = tracks.get(where);
+      if (!all.includes(whose)) all.push(whose);
+      return function () { return (all.indexOf(whose) + 1) / (all.length + 1); };
+    }
+    var all = [];
+    designs.forEach(function (d) {
+      var from = cards.get(d.id), drawn = new Set();
+      (d.names || []).forEach(function (n) {
+        var end = cards.get(n.design), kind = n.part_of ? "part" : "uses";
+        if (!from || !end || drawn.has(n.design) || !(n.part_of || n.uses)) return;
+        drawn.add(n.design);
+        // The space a line leaves into and the one it comes in by: always the one over its end.
+        var whose = d.id + " " + kind, enter = tops.indexOf(end.top), leave = tops.indexOf(from.top) + 1;
+        if (leave >= tops.length) leave = enter;
+        var side = end.mid < (left + right) / 2 ? "left" : "right";
+        all.push({
+          by: d.id, to: n.design, kind: kind, from: from, end: end, leave: leave, enter: enter, side: side,
+          out: track(leave, whose), into: track(enter, whose), beside: leave === enter ? null : track(side, whose)
+        });
+      });
+    });
+    all.forEach(function (one) {
+      // It leaves nearer the middle of a card than it comes in, so that one leaving never runs on into one coming in below.
+      var way1 = one.kind === "part" ? -1 : 1, x1 = one.from.mid + 7 * way1, x2 = one.end.mid + 24 * way1;
+      function y(space, at) { return spaces[space].from + (spaces[space].to - spaces[space].from) * at(); }
+      var out = y(one.leave, one.out), way = "M" + x1 + " " + one.from.bottom + "V" + out;
+      if (one.beside) {
+        var room = 28 * one.beside();
+        way += "H" + (one.side === "left" ? left - 30 + room : right + 30 - room) + "V" + y(one.enter, one.into);
+      }
+      var line = document.createElementNS(svg.namespaceURI, "path");
+      line.setAttribute("d", way + "H" + x2 + "V" + one.end.top);
+      line.setAttribute("class", one.kind);
+      line.dataset.from = one.by;
+      line.dataset.to = one.to;
+      svg.append(line);
+    });
+  }
+
+  function heading(words) {
+    var h = el("h1", "", words);
+    h.tabIndex = -1;
+    return h;
+  }
+
+  function oneDesign(d) {
+    var back = el("a", "", "All designs");
+    back.href = "#";
+    main.append(el("p", "small", back), heading(d.name));
+    if (d.about) main.append(el("p", "words", d.about));
+    var stands = [];
+    function say(words, list) { if (list.length) stands.push(el("li", "", [words].concat(listed(list.map(link))))); }
+    say("It is a part of ", namers(d, "part_of"));
+    say("It is used by ", namers(d, "uses"));
+    say("Its parts with a design of their own: ", named(d, "part_of"));
+    say("It uses ", named(d, "uses"));
+    if (stands.length) main.append(el("ul", "plain", stands));
+    if (d.belongs_to_nothing) main.append(el("p", "", "It stands by itself: a person said it belongs to none of the others."));
+    else if (d.row === null) main.append(el("p", "note", "No other design here says what this one is to it."));
+    if (d.not_read) {
+      main.append(el("p", "note", "It was not read when this page was made, so what is in it is not shown."));
+      return;
+    }
+    main.append.apply(main, inside(d));
+  }
+
+  // The parts of a design and its lists, with a field that narrows both.
+  function inside(d) {
+    var all = [], rows = [];
+    if (d.parts.length) {
+      all.push(el("h2", "", "Its parts"));
+      all.push(el("div", "parts", tree(d, null, rows)));
+    }
+    LISTS.forEach(function (list) {
+      var said = d[list[0]];
+      if (!said) return;
+      all.push(el("h2", "", list[1] + " (" + said.length + ")"));
+      if (!said.length) all.push(el("p", "soft", "Nothing."));
+      all.push(el("div", "", said.map(function (one) {
+        var it = el("details", "", [
+          el("summary", "", [one.name, one.accepted_on ? el("span", "when", one.accepted_on) : null]),
+          el("div", "words", one.words)
+        ]);
+        rows.push([it, one.name + " " + one.words]);
+        return it;
+      })));
+    });
+    if (!all.length) return [el("p", "soft", "Nothing of what is in it is on this page.")];
+    if (rows.length > 12) {
+      var field = el("input");
+      field.type = "search";
+      field.addEventListener("input", function () {
+        var want = field.value.trim().toLowerCase();
+        rows.forEach(function (row) { row[0].hidden = !!want && !row[1].toLowerCase().includes(want); });
+      });
+      all.unshift(el("label", "find small", ["Show only what has these words", field]));
+    }
+    return all;
+  }
+
+  // The parts in one part, each with those in it. What is looked for in a part is looked for in all that is in it.
+  function tree(d, within, rows) {
+    var here = d.parts.filter(function (p) { return (p.within || null) === within; });
+    return el("ul", "", here.map(function (p) {
+      var mark = rows.length;
+      var it = el("li", "", [el("strong", "", p.name), p.purpose && p.purpose !== p.name ? el("p", "soft words", p.purpose) : null]);
+      p.told_in.filter(function (id) { return byId.has(id); }).forEach(function (id) {
+        var a = link(byId.get(id));
+        a.className = "own";
+        a.prepend("Open its own design: ");
+        it.append(a);
+      });
+      var deeper = tree(d, p.id, rows);
+      if (deeper.children.length) it.append(deeper);
+      var words = [p.name, p.purpose].concat(rows.slice(mark).map(function (row) { return row[1]; }));
+      rows.push([it, words.join(" ")]);
+      return it;
+    }));
+  }
+
+  function made() {
+    var on = data.lists.length ? "the designs, their parts, and " + listed(data.lists).join("") : "the designs and their parts";
+    var words = "Made on " + data.made_on + " by " + data.made_by + ". It shows " + on + " as they stood that day, and does not follow what changed since.";
+    if (data.left_out) words += " Whoever made it left out " + count(data.left_out, "thing", "things") + ".";
+    document.getElementById("made").textContent = words;
+  }
+
+  function show(moved) {
+    var id = "";
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* not one of ours */ }
+    var d = byId.get(id);
+    main.replaceChildren();
+    if (d && designs.length > 1) oneDesign(d); else everyDesign();
+    if (moved) { window.scrollTo(0, 0); main.querySelector("h1").focus(); }
+  }
+  made();
+  show(false);
+  window.addEventListener("hashchange", function () { show(true); });
+  window.addEventListener("resize", function () {
+    var picture = document.querySelector(".picture");
+    if (picture) lines(picture);
+  });
+})();
+</script>
+</body>
+</html>

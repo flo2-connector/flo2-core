@@ -8,6 +8,7 @@
 //! `reflow2_local_pins.rs` and `reflow2_premises_elsewhere.rs`.
 
 mod handed_over;
+mod picture;
 mod pins;
 mod places;
 mod replies;

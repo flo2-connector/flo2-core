@@ -107,10 +107,11 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
             ..Session::default()
         },
     };
-    let Handler::Reads(handler) = served_tool("graph_report").unwrap().handler else {
+    let Handler::ReadsPictured(handler) = served_tool("graph_report").unwrap().handler else {
         panic!("graph_report reads");
     };
-    match handler(&given, &open.design().view()) {
+    let no_picture = || Err("no picture is read here".into());
+    match handler(&given, &open.design().view(), &no_picture) {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
         Answer::Reply(Reply::Prose(text)) => Ok(json!({ "text": text })),
         Answer::Refusal(w)

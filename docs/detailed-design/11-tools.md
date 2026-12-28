@@ -70,6 +70,7 @@ handler file uses one module below it.
 | `causes_not_looked_for.rs` | a cause nobody has looked for: the field `causes_not_looked_for` of `loop_status`, its shape and its sentences, each once, made of what `checks` read (added 2026-12-28; [detailed design 6](06-kinds.md), "Whether the cause of a defect was looked for") | none: reflow2 0.105.0 has none of it |
 | `stands_to_others.rs` | how a design stands to the others: the field `stands_to_others` of `loop_status`, its shape, its sentences and its lines of `next`, each once, made of what `hub::place` read (added 2026-12-27) and of `checks`' `not_tied` (2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `open_now.rs` | what is open now: the field `open_now` of `loop_status`, its rows, its sentences and how it is held to its size, each once, made of what `checks` read of one design or `hub::place` of a hub's (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
+| `on_checks/page.rs`, `on_checks/page.html` | the page `graph_report` writes: what of a picture goes on it, the file, and the reply; and the template, which holds the drawing and fetches nothing (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `who_acted.rs` | who acted, said where a reply shows who wrote something: the member `who_acted` put beside a link's or a record's `properties`, or beside a question's answer field by field, read by `kinds::common::who_acted` (added 2026-12-21, with build 7, step 7) | none: reflow2 0.105.0 says nothing where the agent of an act is blank, but in the rows of marked decisions |
@@ -172,8 +173,8 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-28 with the 76 tools: 326,610 bytes in the plain form and 373,530 in a hub's, `member` adding 46,920
-(326,475 and 373,395 earlier that day, before `external_dependency` said how a path is written; 309,930 and 356,850 on
+2026-12-28 with the 76 tools: 327,973 bytes in the plain form and 374,893 in a hub's, `member` adding 46,920
+(326,610 and 373,530 earlier that day, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
 2026-12-27; 309,873 and 356,793 on 2026-12-25, before `add_component` and `draw_edges` named `contain_component`;
 309,826 and
 356,746 earlier that day, before `release_includes_all` named what it leaves out as withdrawn;
@@ -937,6 +938,25 @@ among them, and nothing is read twice. How long ago something last moved is work
 real size on 28 December 2026, the reply of every design had room for no field of any of them. So the hub's reply holds the
 table, the members' hold nothing, and `callpath` takes it out of the hub's part to stand beside them all.
 
+### The page of a hub
+
+Built on 2026-12-28 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`graph_report`: the
+argument `page`"). `graph_report`'s handler is of a kind of its own (`Handler::ReadsPictured`): it is handed, beside the view, a
+function that reads the picture (detailed design 9) when it is called. It looks at the arguments and at the file that is at the
+path first, so a call that will be refused reads no design.
+
+- **An argument and not a tool.** The owner's word is that further tools are kept to a minimum, and the page is a report on a
+  design in another form, as Markdown is.
+- **The designs' words are data to the end.** They stand in one block of JSON in which every `<` is written as its number, so
+  none can end the block; the template puts each on the page as text and never as markup, and tells the browser to load nothing
+  from anywhere. A unit test holds the template to all three.
+- **The data and the drawing are two things in one file**, so that a program with a better drawing can take the data over and
+  there is one page and not two. The rows are in the data; where a line runs is the drawing's own.
+- **How the lines run.** A line drawn straight from one design to another two rows below goes behind the cards between and reads
+  as if it ended there. So none crosses a card: a line leaves its design into the space below its row, and one with rows to pass
+  goes down beside them. What one design says of several in the same way shares a line. On a phone there is no room for lines,
+  and each card says in words what it is a part of and what uses it, which it does at every width.
+
 ### Whether a carrier is overdue
 
 Designed and built on 2026-12-18, with step 6 of the increment "a change leaves something owed"
@@ -1339,6 +1359,8 @@ store. Its own tests:
   an import (2026-12-18; `crates/tools/tests/carriers_overdue.rs`; section 3);
 - the field `stands_to_others` of `loop_status`, with its line and `clean`, the all-clear of `open_questions`, and
   `members_unlinked` (2026-12-27; `crates/tools/tests/alone/replies_from_checks.rs`; section 3);
+- the page `graph_report` writes: what is on it, what is held back, the file it replaces and each refusal (2026-12-28;
+  `crates/tools/tests/alone/pages.rs`; section 3);
 - each settling tool's declaration (refused, or recorded with a note) is what its unit of `kinds` does;
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,

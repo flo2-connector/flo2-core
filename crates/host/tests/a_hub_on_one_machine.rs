@@ -2,7 +2,8 @@
 //! of the increment "a hub on one machine is read whole, linked and seen"): a made-up hub of 24 designs, more than reflow2
 //! reads in one pass, pinned by their exports, every other one a folder of one file for each record, by paths written
 //! from the hub's own folder. It is asked by the program's one-shot call alone, started in a folder that is not the hub's;
-//! then its folder is copied to another place and the first is taken away, as on another machine, and asked again.
+//! then its folder is copied to another place and the first is taken away, as on another machine, and asked again. The page of
+//! a hub (the third step) is asked for in the same way, and read as the file it is.
 
 #![cfg(feature = "rocksdb")]
 
@@ -236,4 +237,82 @@ fn a_hub_says_who_has_no_place_and_which_part_a_design_is_until_it_is_answered()
     let keys: Vec<&String> = field.keys().collect();
     assert_eq!(keys, ["how", "not_read", "not_read_count"], "{answered}");
     assert_eq!(lines(&answered), 0, "{answered}");
+}
+
+/// The done test of the page of a hub (interface 10, section 11, "`graph_report`: the argument `page`"), by the one-shot call
+/// alone, on a hub of four members: one whose place nobody said, one that is the design of a part drawn in the hub, one with
+/// no export, and one that is no design. The same call makes it again.
+#[test]
+fn a_page_shows_a_hub_of_four_with_the_way_from_a_part_into_its_own_design() {
+    let folder = Folder::new("the page of a hub");
+    let hub = folder.0.join("hub");
+    let [unplaced, a_part, no_export] = [0, 2, 4];
+    write_member(&hub, unplaced);
+    write_member(&hub, a_part);
+    let ask = |tool: &str, args: Value| one_call(&folder.0, &hub.join(".flo2/graph"), tool, &args);
+    ask(
+        "add_component",
+        json!({"id": "cmp:gate", "name": "The gate", "description": "It holds the water back."}),
+    );
+    for (n, more) in [
+        (unplaced, json!({"design_export": path(unplaced)})),
+        (
+            a_part,
+            json!({"design_export": path(a_part), "relation": ["part_of"]}),
+        ),
+        (no_export, json!({"relation": ["uses"]})),
+    ] {
+        let mut args = json!({"id": format!("dep:{n:02}"), "name": format!("member {n}"), "source": "beside the hub",
+            "version": "v1", "graph_id": id(n)});
+        let more = more.as_object().unwrap().clone();
+        args.as_object_mut().unwrap().extend(more);
+        ask("external_dependency", args);
+    }
+    let library = json!({"id": "dep:library", "name": "a library", "source": "somebody else's", "version": "1.0"});
+    ask("external_dependency", library);
+    let tie = json!({"edge_type": "CONTAINS", "from_type": "Component", "from_id": "cmp:gate",
+        "to_type": "Resource", "to_id": "dep:02"});
+    ask("create_edges", json!({"edges": [tie]}));
+    ask(
+        "add_decision",
+        json!({"id": "dec:oak", "name": "Oak", "decision": "The gate is of oak.", "status": "proposed"}),
+    );
+    let rule = json!({"id": "con:oil", "name": "Oil", "statement": "Oil the gate every spring."});
+    ask("add_constraint", rule);
+
+    let call = json!({"page": {"path": "hub.html", "lists": ["decisions", "rules"]}});
+    let reply = ask("graph_report", call.clone())["page"].take();
+    // The path is read from the folder the program was started in.
+    let page = std::fs::read_to_string(folder.0.join("hub.html")).unwrap();
+    assert_eq!(reply["bytes"], page.len(), "{reply}");
+    assert_eq!(reply["no_place"][0]["design"], id(unplaced), "{reply}");
+    assert_eq!(reply["not_read"][0]["design"], id(no_export), "{reply}");
+    let (_, rest) = page
+        .split_once("<script type=\"application/json\" id=\"designs\">")
+        .unwrap();
+    let held: Value = serde_json::from_str(rest.split_once("</script>").unwrap().0).unwrap();
+    let designs = held["designs"].as_array().unwrap();
+    let of = |n: usize| designs.iter().find(|d| d["id"] == id(n)).unwrap();
+    assert_eq!(designs.len(), 4, "{held}");
+    assert_eq!(designs[0]["row"], 0);
+    assert_eq!(of(a_part)["row"], 1);
+    assert_eq!(of(unplaced)["row"], Value::Null);
+    assert_eq!(of(no_export)["not_read"], true);
+    assert_eq!(of(no_export)["name"], format!("member {no_export}"));
+    let gate = &designs[0]["parts"][0];
+    assert_eq!(gate["name"], "The gate");
+    assert_eq!(gate["told_in"], json!([id(a_part)]));
+    let names = designs[0]["names"].as_array().unwrap();
+    let no_design = |pin: &&Value| pin["design"].is_null();
+    assert_eq!(names.iter().filter(no_design).count(), 1);
+    // What nobody accepted is not listed as decided.
+    assert_eq!(designs[0]["decisions"], json!([]));
+    assert_eq!(
+        designs[0]["rules"][0]["words"],
+        "Oil the gate every spring."
+    );
+
+    let again = ask("graph_report", call)["page"].take();
+    assert_eq!(again["replaced_a_page"], true, "{again}");
+    assert_eq!(again.get("shows_more_than_before"), None, "{again}");
 }

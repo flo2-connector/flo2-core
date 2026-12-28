@@ -215,6 +215,9 @@ pub enum Files {
 /// 8, section 2): each design it gives is a read view, with the call's stop signal around it.
 type OtherDesigns<'a, D> = &'a dyn hub::finder::Finder<<D as Opened>::View>;
 
+/// What a page is drawn from, read when it is asked for; `Err` says why it could not be.
+pub type AsksForAPicture<'a> = &'a dyn Fn() -> Result<hub::picture::Picture, String>;
+
 /// The handler of an import, handed the design, the writer's facts and the call's stop signal.
 type Imports<D> = fn(
     &Given<'_, D>,
@@ -240,6 +243,10 @@ pub enum Handler<D: Opened = Assembled> {
     /// what those say of one another, and nothing by which to reach one (interface 8, section 3; detailed design 9,
     /// `place.rs`). `callpath` reads it, with `hub::place`; `None` on any other call.
     ReadsPlaced(fn(&Given<'_, D>, &D::View, Option<&hub::place::Places>) -> Answer),
+    /// `graph_report`, a tool of `checks` that reads: it is handed, beside the view, a way to ask for what a page of this
+    /// design and those it pins is drawn from, and nothing by which to reach one (interface 8, section 3; detailed design 9,
+    /// `picture.rs`). `callpath` reads it, with `hub::picture`, when it is asked for and not before.
+    ReadsPictured(fn(&Given<'_, D>, &D::View, AsksForAPicture<'_>) -> Answer),
     /// A tool of `hub` that reads, handed the finder.
     ReadsAcross(fn(&Given<'_, D>, &D::View, OtherDesigns<'_, D>) -> Answer),
     /// A tool of `hub` that writes, in this design alone, handed the finder.
@@ -413,7 +420,7 @@ pub fn every_tool<B: Below>() -> Vec<Tool<Assembled<B>>> {
         ),
         (
             "graph_report",
-            Handler::Reads(crate::on_checks::graph_report::graph_report::<B>),
+            Handler::ReadsPictured(crate::on_checks::graph_report::graph_report::<B>),
         ),
         (
             "closure_report",
@@ -691,6 +698,7 @@ mod tests {
                 Handler::Reads(_)
                 | Handler::ReadsCarried(_)
                 | Handler::ReadsPlaced(_)
+                | Handler::ReadsPictured(_)
                 | Handler::ReadsAcross(_) => Access::Reads,
                 Handler::Writes(_) | Handler::WritesAcross(_) | Handler::Imports(_) => {
                     Access::Writes

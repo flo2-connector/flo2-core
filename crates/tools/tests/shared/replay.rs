@@ -157,6 +157,10 @@ pub fn call_across(
         Handler::Reads(handler) => (handler(&given, &view()), false, 0),
         Handler::ReadsCarried(handler) => (handler(&given, &view(), None), false, 0),
         Handler::ReadsPlaced(handler) => (handler(&given, &view(), None), false, 0),
+        Handler::ReadsPictured(handler) => {
+            let none = || Err("no picture is read here".into());
+            (handler(&given, &view(), &none), false, 0)
+        }
         Handler::ReadsAcross(handler) => (handler(&given, &view(), others), false, 0),
         Handler::Imports(_) => unreachable!("no call here imports"),
     };

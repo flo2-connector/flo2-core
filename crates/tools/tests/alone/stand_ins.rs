@@ -662,6 +662,8 @@ pub struct Way {
     pub budget: Option<u64>,
     /// What the other designs say of one another, where the call reaches any.
     pub places: Option<hub::place::Places>,
+    /// What a page is drawn from; none where it cannot be read.
+    pub picture: Option<hub::picture::Picture>,
 }
 
 impl Default for Way {
@@ -672,6 +674,7 @@ impl Default for Way {
             stop: StopSignal::default(),
             budget: None,
             places: None,
+            picture: None,
         }
     }
 }
@@ -718,6 +721,10 @@ pub fn call_by(open: &Assembled<StandsIn>, tool: &str, args: Value, way: &Way) -
         Handler::Reads(run) => run(&given, &seen()),
         Handler::ReadsCarried(run) => run(&given, &seen(), None),
         Handler::ReadsPlaced(run) => run(&given, &seen(), way.places.as_ref()),
+        Handler::ReadsPictured(run) => {
+            let picture = || way.picture.clone().ok_or("no picture is read here".into());
+            run(&given, &seen(), &picture)
+        }
         Handler::ReadsAcross(run) => run(&given, &seen(), &Others),
         Handler::Writes(run) => written(&|batch| run(&given, batch)),
         Handler::WritesAcross(run) => written(&|batch| run(&given, batch, &Others)),
