@@ -351,8 +351,8 @@ pub(crate) fn loop_status<B: Below>(
         crate::carriers::FIELD,
         crate::causes_not_looked_for::FIELD,
     ]
-        .iter()
-        .any(|field| reply.get(field).is_some())
+    .iter()
+    .any(|field| reply.get(field).is_some())
     {
         reply["clean"] = json!(false);
     }

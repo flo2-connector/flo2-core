@@ -12,7 +12,8 @@ use tools::{assemble::Assembled, key_spaces, put_together};
 mod replay;
 
 const FIELD: &str = "causes_not_looked_for";
-const NOT_ASKED: &str = "A finding of a defect says whether its cause was looked for, and this one does not.";
+const NOT_ASKED: &str =
+    "A finding of a defect says whether its cause was looked for, and this one does not.";
 
 fn design() -> Assembled {
     let store = store::Store::open(
@@ -45,8 +46,10 @@ fn refused(open: &Assembled, tool: &str, args: Value) -> String {
 }
 
 fn walked() -> Value {
-    let one = |what: &str, standing: &str| json!({"candidate": what, "would_refute": "It turns freely by hand.",
-        "came_back": "It did not turn.", "standing": standing});
+    let one = |what: &str, standing: &str| {
+        json!({"candidate": what, "would_refute": "It turns freely by hand.",
+        "came_back": "It did not turn.", "standing": standing})
+    };
     json!({"looked_for": true, "candidates":
         [one("The bearing", "kept"), one("The motor", "refuted"), one("The gauge", "refuted")]})
 }
@@ -63,12 +66,16 @@ fn every_way_a_finding_is_written_asks_the_same() {
         }
         args
     };
-    let node = |props: &Value| json!({"node_type": "TemporalFact", "id": "fact:hum", "props": props});
+    let node =
+        |props: &Value| json!({"node_type": "TemporalFact", "id": "fact:hum", "props": props});
     for (tool, args) in [
         ("record_finding", found(None)),
         ("create_node", node(&props)),
         ("create_nodes", json!({"nodes": [node(&props)]})),
-        ("create_nodes", json!({"nodes": [node(&props)], "check_only": true})),
+        (
+            "create_nodes",
+            json!({"nodes": [node(&props)], "check_only": true}),
+        ),
     ] {
         let words = refused(&open, tool, args);
         assert!(words.contains(NOT_ASKED), "{tool}: {words}");
@@ -76,7 +83,10 @@ fn every_way_a_finding_is_written_asks_the_same() {
     let mut no_answer = props.clone();
     no_answer["root_cause"] = json!("we looked");
     let words = refused(&open, "create_node", node(&no_answer));
-    assert!(words.contains("is not an answer this program reads"), "{words}");
+    assert!(
+        words.contains("is not an answer this program reads"),
+        "{words}"
+    );
     let gone = ask(&open, "get_node", json!({"id": "fact:hum"}));
     assert_eq!(gone["node"], Value::Null, "nothing was written");
 
@@ -84,7 +94,11 @@ fn every_way_a_finding_is_written_asks_the_same() {
     answered["root_cause"] = json!(walked().to_string());
     ask(&open, "create_node", node(&answered));
     // Another field of it is changed without asking again.
-    ask(&open, "create_nodes", json!({"nodes": [node(&json!({"valid_to": "2026-12-28"}))]}));
+    ask(
+        &open,
+        "create_nodes",
+        json!({"nodes": [node(&json!({"valid_to": "2026-12-28"}))]}),
+    );
 }
 
 #[test]
@@ -108,10 +122,16 @@ fn a_cause_nobody_looked_for_is_owed_until_the_steps_are_walked() {
     let fix = |repair: Value| {
         let mut args = json!({"id": "chg:quiet", "name": "The pump is quiet", "change_type": "defect_fix",
             "answers": [{"finding_id": "fact:hum"}]});
-        args.as_object_mut().unwrap().extend(repair.as_object().unwrap().clone());
+        args.as_object_mut()
+            .unwrap()
+            .extend(repair.as_object().unwrap().clone());
         args
     };
-    let words = refused(&open, "add_change_event", fix(json!({"repair": "corrected_cause"})));
+    let words = refused(
+        &open,
+        "add_change_event",
+        fix(json!({"repair": "corrected_cause"})),
+    );
     assert!(words.contains("cannot be said to be corrected"), "{words}");
     let patch = json!({"repair": "contained_symptom", "stands_in_for": "A new bearing."});
     ask(&open, "add_change_event", fix(patch));

@@ -220,6 +220,11 @@
       "tool": "set_verification_status",
       "argument": "does_not_show",
       "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "record_finding",
+      "argument": "root_cause",
+      "why": "Interface 10, section 11."
     }
   ]
 }

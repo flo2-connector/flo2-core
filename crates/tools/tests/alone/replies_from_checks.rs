@@ -868,11 +868,17 @@ fn a_cause_not_looked_for_keeps_the_loop_from_reading_clean() {
         name: None,
         subject_id: "cap:a".into(),
     };
-    answers("causes_not_looked_for", (0..7).map(owed).collect::<Vec<_>>());
+    answers(
+        "causes_not_looked_for",
+        (0..7).map(owed).collect::<Vec<_>>(),
+    );
     let reply = status();
     let field = &reply["causes_not_looked_for"];
     assert_eq!(reply["clean"], false, "{reply}");
-    assert_eq!((&field["count"], &field["not_shown"]), (&json!(7), &json!(2)));
+    assert_eq!(
+        (&field["count"], &field["not_shown"]),
+        (&json!(7), &json!(2))
+    );
     assert_eq!(field["items"].as_array().unwrap().len(), 5);
     assert_eq!(
         field["items"][0],

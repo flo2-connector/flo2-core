@@ -467,6 +467,7 @@ tools::below::Checks::accepted_unscheduled(view: &dyn Reader, kept: &dyn Kept, s
 tools::below::Checks::acknowledgement(view: &dyn Reader, id: &str) -> Result<Option<checks::Acknowledgement>, ChecksError>
 tools::below::Checks::arrival_delta(view: &dyn Reader, kept: &dyn Kept, target_type: &str, target_id: &str) -> Result<reports::arrival::ArrivalDelta, ChecksError>
 tools::below::Checks::built_with_no_requirement(view: &dyn Reader, changes: &[Change]) -> Result<Option<reports::functions::BuiltWithNoRequirement>, ChecksError>
+tools::below::Checks::causes_not_looked_for(view: &dyn Reader, kept: &dyn Kept, until: checks::Until) -> Result<Vec<reports::causes_not_looked_for::Owed>, ChecksError>
 tools::below::Checks::change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError>
 tools::below::Checks::choices_in_doubt(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::doubt::DoubtReport, ChecksError>
 tools::below::Checks::closure_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::closure::ClosureReport, ChecksError>

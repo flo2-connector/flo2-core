@@ -20,7 +20,11 @@ fn owed(d: &StandInReader) -> Vec<Owed> {
 fn design() -> StandInReader {
     let mut d = StandInReader::new()
         .with_record(record::COMPONENT, "cmp:pump", props! {"name" => "The pump"})
-        .with_record(record::COMPONENT, "cmp:gone", props! {"name" => "The old pump"})
+        .with_record(
+            record::COMPONENT,
+            "cmp:gone",
+            props! {"name" => "The old pump"},
+        )
         .with_record(
             record::DECISION,
             "dec:no-old-pump",
@@ -62,7 +66,11 @@ fn only_one_that_says_so_and_still_stands_is_owed() {
 #[test]
 fn one_a_change_answered_is_owed_still() {
     let d = design()
-        .with_record(record::CHANGE_EVENT, "chg:patch", props! {"name" => "A patch"})
+        .with_record(
+            record::CHANGE_EVENT,
+            "chg:patch",
+            props! {"name" => "A patch"},
+        )
         .with_link(link::INVALIDATES, "chg:patch", "fact:a-owed", props! {});
     assert_eq!(owed(&d).len(), 2);
 }

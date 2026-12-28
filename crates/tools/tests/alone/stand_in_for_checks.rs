@@ -401,7 +401,7 @@ impl Checks for StandsIn {
         _until: checks::Until,
     ) -> Result<Vec<checks::reports::causes_not_looked_for::Owed>, ChecksError> {
         stored("causes_not_looked_for", "")?;
-        Ok(the_answer("causes_not_looked_for"))
+        Ok(the_answer("causes_not_looked_for").unwrap_or_default())
     }
 
     fn unclaimed_findings_near(

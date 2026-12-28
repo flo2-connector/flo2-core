@@ -249,12 +249,12 @@ Then write the cause down where a later session will meet it:
   than a finding. (`create_edge` still works for a cause you are drawing between two records
   that already exist.)
 
-  **For a finding of a defect, pass `root_cause` too: the call is refused without it.** What steps ③ to
-  ⑤ left behind goes in it as it is, `{looked_for: true, candidates: [...]}`: each candidate, the
+  **For a finding of a defect, pass `root_cause` too: the call is refused without it.** What steps ③
+  to ⑤ left behind goes in it as it is, `{looked_for: true, candidates: [...]}`: each candidate, the
   measurement that could have ruled it out, what came back, and whether it was `refuted`, `kept` or
-  `not_told_apart`. When you are only writing down that something broke, say `{looked_for: false}`:
-  it is kept, and `loop_status` owes it until somebody walks these steps. Never list candidates you
-  did not measure; the record would then say something that was not done.
+  `not_told_apart`. When you are only writing down that something broke, say `{looked_for: false}`: it
+  is kept, and `loop_status` holds it in `causes_not_looked_for` until somebody walks these steps.
+  Never list candidates you did not measure; the record would then say something that was not done.
 
   ⭐ **THAT TOOL IS ALSO WHERE THIS SKILL GETS DEMANDED FROM, AND THAT IS DELIBERATE.** Its
   description tells you to fetch this skill before writing a cause, because this skill's

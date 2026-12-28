@@ -72,7 +72,10 @@ mod tests {
         let f = field(&owed).unwrap();
         assert_eq!((&f["count"], &f["not_shown"]), (&json!(7), &json!(2)));
         assert_eq!(f["items"].as_array().unwrap().len(), 5);
-        assert_eq!(f["items"][0], json!({"finding_id": "fact:0", "subject_id": "cmp:a"}));
+        assert_eq!(
+            f["items"][0],
+            json!({"finding_id": "fact:0", "subject_id": "cmp:a"})
+        );
     }
 
     #[test]

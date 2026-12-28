@@ -4964,12 +4964,12 @@ steps and not where what they left behind is kept. One change, open to the owner
 -   that already exist.)
 +   that already exist.)
 +
-+   **For a finding of a defect, pass `root_cause` too: the call is refused without it.** What steps ③ to
-+   ⑤ left behind goes in it as it is, `{looked_for: true, candidates: [...]}`: each candidate, the
++   **For a finding of a defect, pass `root_cause` too: the call is refused without it.** What steps ③
++   to ⑤ left behind goes in it as it is, `{looked_for: true, candidates: [...]}`: each candidate, the
 +   measurement that could have ruled it out, what came back, and whether it was `refuted`, `kept` or
-+   `not_told_apart`. When you are only writing down that something broke, say `{looked_for: false}`:
-+   it is kept, and `loop_status` owes it until somebody walks these steps. Never list candidates you
-+   did not measure; the record would then say something that was not done.
++   `not_told_apart`. When you are only writing down that something broke, say `{looked_for: false}`: it
++   is kept, and `loop_status` holds it in `causes_not_looked_for` until somebody walks these steps.
++   Never list candidates you did not measure; the record would then say something that was not done.
 ```
 
 > A finding that only says something broke is taken, and owed.

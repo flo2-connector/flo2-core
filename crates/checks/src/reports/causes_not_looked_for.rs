@@ -8,9 +8,9 @@ use schema::names;
 use serde::Serialize;
 use views::Kept;
 
-use crate::{ChecksError, Until};
 use crate::gaps::common::text;
 use crate::gaps::stands::Stands;
+use crate::{ChecksError, Until};
 
 /// One finding that is owed a cause.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

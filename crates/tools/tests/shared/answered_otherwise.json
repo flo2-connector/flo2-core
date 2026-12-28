@@ -196,10 +196,6 @@
           "is": "finding"
         },
         {
-          "at": "/finding/unset",
-          "is": null
-        },
-        {
           "at": "/finding/properties/confidence",
           "is": null
         },

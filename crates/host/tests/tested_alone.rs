@@ -631,6 +631,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::definitions::ThreadRow",
             "kinds::common::definitions::ThreadSource",
             "kinds::common::pin::Pin",
+            "kinds::root_cause::RootCause",
             // What `hub` is handed of other designs, and what it answers with: a call's arguments, a pin or a reference as it
             // was read, what a write did, and a refusal's words.
             "kinds::Refused",
@@ -758,6 +759,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::who_acted::of_author_link",
             "kinds::decision::landing_hint",
             "kinds::requirement::route_to",
+            "kinds::root_cause::refused",
             "kinds::typed_links::says_nothing_of_coverage",
             "kinds::artifact::is_built_status",
             "kinds::common::design_reference::reference_id",
