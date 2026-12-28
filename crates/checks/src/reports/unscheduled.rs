@@ -15,9 +15,10 @@
 //! What is delivered is not listed, and neither is what an accepted decision has withdrawn or what an accepted
 //! ruling parks. A requirement marked `dropped` carries nothing and answers for no idea, as a withdrawn one does.
 //!
-//! Nothing is worked out here a second time. Delivery is [`item_is_delivered`], the reading `arrival_delta` and
-//! every increment's count are made from, for a requirement and for an idea alike, so a change to what reads
-//! delivered changes this reading in that one place. What a requirement was split into is `Deliveries::pieces`;
+//! Nothing is worked out here a second time. A requirement's delivery is `Deliveries::standing`, the reading
+//! `arrival_delta` and every increment's count are made from. An idea is done for the moment it is scheduled for
+//! (`reports::step`), so one scheduled for nothing is done for none, and what it became answers for it. What a
+//! requirement was split into is `Deliveries::pieces`;
 //! what leaves a requirement alone is the three readings the check for requirements nothing satisfies uses; whether
 //! what an idea became has landed is the reading the check for an overtaken idea uses; and a name is shown as an
 //! increment's item is shown.
@@ -37,7 +38,6 @@ use crate::gaps::common::{into, is_concluded, is_parked, out_of, record_by_id, t
 use crate::gaps::decision_overtaken_by_promotion::promotion_has_landed;
 use crate::gaps::deliveries::Deliveries;
 use crate::gaps::delivery::{SPLIT_DEPTH, Standing};
-use crate::reports::arrival::item_is_delivered;
 use crate::reports::increment::{Open, name_as_shown, open_records};
 use crate::shared::is_a_statement;
 use crate::{ChecksError, Until};
@@ -216,9 +216,6 @@ impl<'a> Looked<'a> {
             if answers && self.deliveries.not_wanted(&heir.id)?.is_none() {
                 return Ok(false);
             }
-        }
-        if item_is_delivered(&self.deliveries, self.view, names::record::DECISION, id)? {
-            return Ok(false);
         }
         if is_parked(self.view, id)? {
             return Ok(false);

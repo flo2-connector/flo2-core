@@ -536,18 +536,12 @@ fn each_type_a_schedule_link_may_leave_from_is_read_by_the_one_reading_of_delive
     let found = scheduled(&design, None, 10);
     assert_eq!(
         (found.delivered, found.withdrawn, found.unfinished),
-        (3, 1, 5)
+        (4, 1, 4)
     );
-    // A check and a decision are never read as delivered: they are listed until they are taken off the schedule.
+    // A check reads delivered when it passes and a decision when it is accepted, which this one is not yet.
     assert_eq!(
         named(&found),
-        [
-            "dec:scheduled",
-            "q:asked",
-            "req:not-said",
-            "req:unmet",
-            "ver:scheduled"
-        ]
+        ["dec:scheduled", "q:asked", "req:not-said", "req:unmet"]
     );
     let waiting = found.next.iter().filter(|item| item.not_said);
     let waiting: Vec<&str> = waiting.map(|item| item.item_id.as_str()).collect();

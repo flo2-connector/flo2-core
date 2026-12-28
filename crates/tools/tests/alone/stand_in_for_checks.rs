@@ -395,6 +395,34 @@ impl Checks for StandsIn {
         Ok(the_answer("still_planned_answer"))
     }
 
+    fn steps_read(
+        _: &dyn Reader,
+        ids: &[String],
+    ) -> Result<Vec<checks::reports::step::Step>, ChecksError> {
+        stored("steps_read", &ids.join(" "))?;
+        Ok(the_answer("steps_read").unwrap_or_default())
+    }
+
+    fn steps_not_named(
+        _: &dyn Reader,
+        event: &str,
+        _: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<checks::reports::step::Step>, ChecksError> {
+        stored("steps_not_named", event)?;
+        Ok(the_answer("steps_not_named").unwrap_or_default())
+    }
+
+    fn nothing_left(
+        _: &dyn Reader,
+        ids: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<(String, usize)>, ChecksError> {
+        stored(
+            "nothing_left",
+            &ids.iter().cloned().collect::<Vec<_>>().join(" "),
+        )?;
+        Ok(the_answer("nothing_left").unwrap_or_default())
+    }
+
     fn causes_not_looked_for(
         _view: &dyn Reader,
         _kept: &dyn Kept,

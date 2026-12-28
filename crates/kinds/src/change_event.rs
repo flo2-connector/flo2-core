@@ -391,6 +391,16 @@ pub struct ChangeFile {
     pub checksum: Option<String>,
 }
 
+/// A step of an increment that a change finishes. flo2-core's own (interface 10, section 11).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Finishes {
+    pub item_id: String,
+    /// What an idea became: the requirements and functions that carry it.
+    #[serde(default)]
+    pub became: Vec<String>,
+}
+
 /// `add_change_event`'s arguments (reflow2's `AddChangeEventReq`, read through `Nullable`).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -424,6 +434,9 @@ pub struct AddChangeEvent {
     pub answers: Option<Vec<AnswerArg>>,
     #[serde(default)]
     pub checksums: Option<Vec<ChangeFile>>,
+    /// The steps the change finishes. flo2-core's own argument (interface 10, section 11).
+    #[serde(default)]
+    pub finishes: Option<Vec<Finishes>>,
 }
 
 /// What `add_change_event` wrote, for its reply.
@@ -537,6 +550,121 @@ pub fn add_change_event(
     Ok(added)
 }
 
+/// A step a change finishes, read and found good.
+struct FinishedStep {
+    item_type: String,
+    id: String,
+    /// Each open increment it is scheduled for, with the claim's modality.
+    due: Vec<(String, String)>,
+    /// What it became, as type and id.
+    became: Vec<(String, String)>,
+}
+
+/// The steps `finishes` names, each scheduled for an open increment, or the refusal of the first that is not good.
+fn finished_steps(batch: &dyn Writer, named: &[Finishes]) -> Result<Vec<FinishedStep>, Refused> {
+    let mut steps: Vec<FinishedStep> = Vec::with_capacity(named.len());
+    for step in named {
+        let id = step.item_id.as_str();
+        if steps.iter().any(|s| s.id == id) {
+            return Err(Refused::Refusal(format!(
+                "finishes: {id:?} is named twice. Nothing was written."
+            )));
+        }
+        let item_type = resolve(batch, None, id, "finishes[].item_id").map_err(unresolved)?;
+        let due = crate::typed_links::schedule::open_claims(batch, id)?;
+        if due.is_empty() {
+            return Err(Refused::Refusal(format!(
+                "finishes: {id:?} is scheduled for no open increment, so it is no step a change can finish. Nothing \
+                 was written. Name what the change changed in `affected`, or schedule the step first (plan_epoch \
+                 with `steps`)."
+            )));
+        }
+        if !step.became.is_empty() && item_type != names::record::DECISION {
+            return Err(Refused::Refusal(format!(
+                "finishes: `became` goes with an idea (a Decision), and {id:?} is a {item_type}, which reads done by \
+                 its own evidence. Nothing was written."
+            )));
+        }
+        let mut became = Vec::with_capacity(step.became.len());
+        for carrier in &step.became {
+            let carrier_type =
+                resolve(batch, None, carrier, "finishes[].became").map_err(unresolved)?;
+            let one = batch.record(&carrier_type, carrier)?.is_some()
+                && matches!(
+                    carrier_type.as_str(),
+                    names::record::REQUIREMENT | names::record::CAPABILITY
+                );
+            if !one {
+                return Err(Refused::Refusal(format!(
+                    "finishes: {carrier:?} is no Requirement and no Capability of this design, and an idea is \
+                     carried out by those. Nothing was written."
+                )));
+            }
+            became.push((carrier_type, carrier.clone()));
+        }
+        steps.push(FinishedStep {
+            item_type,
+            id: id.to_string(),
+            due,
+            became,
+        });
+    }
+    Ok(steps)
+}
+
+/// Draw what an idea became: an EVOLVES_INTO to each, and each scheduled for the open increments the idea is scheduled
+/// for, with its claim. A link that is there is left as it is.
+fn carried_by(
+    batch: &mut dyn Writer,
+    event: &str,
+    step: &FinishedStep,
+    drawn: &mut crate::common::drawn::Drawn,
+) -> Result<(), Refused> {
+    for (carrier_type, carrier) in &step.became {
+        drawn.classify(&*batch, &step.id, names::link::EVOLVES_INTO, carrier)?;
+        if batch
+            .link(names::link::EVOLVES_INTO, &step.id, carrier)?
+            .is_none()
+        {
+            let mut said = Properties::new();
+            said.insert(
+                "evidence".into(),
+                Value::String(format!(
+                    "The change '{event}' names it as what the idea became."
+                )),
+            );
+            batch.put_link(
+                names::link::EVOLVES_INTO,
+                &step.item_type,
+                &step.id,
+                carrier_type,
+                carrier,
+                said,
+            )?;
+        }
+        for (epoch, modality) in &step.due {
+            drawn.classify(&*batch, carrier, names::link::SCHEDULED_FOR, epoch)?;
+            if batch
+                .link(names::link::SCHEDULED_FOR, carrier, epoch)?
+                .is_none()
+            {
+                crate::typed_links::schedule::schedule_for(
+                    batch,
+                    crate::typed_links::schedule::ScheduleFor {
+                        item_type: Some(carrier_type.clone()),
+                        item_id: carrier.clone(),
+                        target_type: Some(names::record::DESIGN_EPOCH.to_string()),
+                        target_id: epoch.clone(),
+                        modality: Some(modality.clone()),
+                        recorded_at: None,
+                    },
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn change_event_steps(
     batch: &mut dyn Writer,
     args: AddChangeEvent,
@@ -612,6 +740,10 @@ fn change_event_steps(
         }
         affected_types.push(a_type);
     }
+    let finished = match &args.finishes {
+        Some(steps) => finished_steps(&*batch, steps)?,
+        None => Vec::new(),
+    };
     let mut answered: Vec<(String, String, Option<String>)> = Vec::new();
     for a in args.answers.iter().flatten() {
         let f_type = resolve(
@@ -693,6 +825,14 @@ fn change_event_steps(
         {
             touched_files += 1;
         }
+    }
+    for step in &finished {
+        if !affected.iter().any(|a| a.node_id == step.id) {
+            drawn.classify(&*batch, &id, names::link::CHANGED, &step.id)?;
+            changed(batch, &id, &step.item_type, &step.id, "modified")?;
+            changed_out.push((step.id.clone(), "modified".to_string()));
+        }
+        carried_by(batch, &id, step, &mut drawn)?;
     }
     let at = batch
         .record(names::record::CHANGE_EVENT, &id)?

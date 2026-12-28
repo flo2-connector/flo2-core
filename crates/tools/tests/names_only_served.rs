@@ -522,6 +522,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         ],
     ),
     (
+        "tools/src/steps.rs",
+        "the word: \"a function that satisfies all of it\"; and `verifies`, an argument of `add_verification`, which is \
+         served: what a step that does not read done is missing, with the call that brings it",
+        &[("satisfies", 1), ("verifies", 1)],
+    ),
+    (
         "tools/src/with_no_module.rs",
         "each of the two sentences a write's reply holds for a function no module delivers names `allocate` as a \
          `draw_edges` item: an item to send, not a tool to call",

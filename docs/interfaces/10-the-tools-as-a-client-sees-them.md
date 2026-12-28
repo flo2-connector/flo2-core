@@ -207,6 +207,8 @@ Section 9 says which the owner has settled so far.
 | `reasoning_report` takes `map`, which gives a proof search as one page: its target, the holes and their routes, what was tried and what to go back to. The descriptions of that tool, of `add_decision` and of the schema send a reader to it | the argument is not offered, so a call that sends it is refused as any with an argument the tool does not take, and nothing is read. The descriptions leave the page out. All else the tool answers is reflow2's (2026-12-25) | the owner's word of 2026-12-24: the map of a proof search is not carried |
 | Some texts about a line of reasoning, and some refusals of `add_inference`, which writes a step of one in one call, hold a run of spaces where a line of reflow2's source was broken, and some call the program reflow2 | each run of spaces is one space (so a premise's reason that only such a run makes longer than 100 characters stands in its row of `reasoning_report`, and not among `premise_whys`), and the program is called flo2-core. reflow2's words and ours stand side by side in one table, `crates/checks/src/reasoning/words.rs` (2026-12-24, with the evaluator). Until 2026-12-25, while `reasoning_report` and `add_inference` were not served, a text that names either pointed to `get_node` or to `create_node` with links; every such text says reflow2's words again | a run of spaces is a slip of the source, and the name is this program's |
 | `record_finding` takes a round of a proof search (`fact_type` `search_round`) and writes how each claim on the path reads when it ends | refused, saying the proof-search map is not carried (detailed design 6, choice K7) | a round recorded without its reading would be wrong if the map is added later |
+| `add_change_event` says what a change changed and not which step of an increment it finished, and nothing asks whether an increment with every step done is to be closed | the change names the steps it finishes in `finishes`, and the reply says of each whether it reads done and what is missing; a change that touches an open step it does not name is asked about it (`steps_not_named`); and the write that leaves an open increment with nothing open asks once whether the owner closes it (`nothing_left` of `increment`): additions, set out whole in section 11 (built 2026-12-28) | the owner's word of 2026-12-28: a finished step reads as done with nobody typing it |
+| A check or a decision scheduled for a moment never reads delivered, so an increment that holds one is never done | a check does when it passes, a decision when it is accepted, and an idea when what it became for the same moment is delivered; a decision turned down or replaced is discontinued (built 2026-12-28; section 11, "`add_change_event`: the argument `finishes`"). In `arrival_delta`, the open increments of `loop_status` and `graph_report`, `close_increment` and `what_next` alike | the owner's word of 2026-12-17: what is scheduled counts when it is done, whatever its type |
 | A finding of a defect may be recorded with nothing said of its cause, and its cause with nothing said of how it was found: the steps are asked for in words | `record_finding`, and `create_node` and `create_nodes` of a finding, are refused for a `fact_type` of `defect` until `root_cause` says that the cause was not looked for, or that it was, with three candidates at least, each with the measurement that could have ruled it out and what came back; `caused_by` is refused beside the first, and so is a change with `repair` `corrected_cause` that answers such a finding. A defect recorded before is revised as it was, and an import keeps what a file says. `loop_status` holds `causes_not_looked_for` while one is owed (section 11) | the owner's word of 2026-12-28: words that ask for the steps were read and did not hold; an answer that must be given cannot be forgotten |
 | `record_finding` with a cause that is not there says "The finding WAS written", and nothing was | the refusal says nothing was written, neither the finding nor its CAUSES link (detailed design 6, choice K8) | a refusal that misstates what was written misleads the caller about the design |
 | A finding's `steps` must name a skill or tool reflow2 serves (36 skills, 200 tools), and the refusal points to `list_skills` | they must name one of the kept skills (twenty since 2026-12-25) or the 76 kept tools, served yet or not, so a lesson filed now is delivered once its skill or tool is served; the refusal names the nearest of those and no tool flo2-core does not keep (the owner's word of 2026-12-10) | skills come in build 6 of 8, and `root-cause` is the step most lessons name |
@@ -860,6 +862,7 @@ over its input and output, and the one comparison script that starts the program
 | `create_edges` | none | `coverage_not_said` | a link the call wrote that satisfies a requirement and does not say how much of it: how many, the first five, and one line | 2026-12-23, a part is never read as the whole |
 | `add_verification` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
 | `set_verification_status` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
+| `add_change_event` | `finishes` | `finishes`, `steps_not_named` | the steps of an increment the change finishes; the reply says of each whether it now reads done and, if not, what is missing (`finishes`), and asks about the open steps the change touches and does not name (`steps_not_named`) | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 2 |
 | `record_finding` | `root_cause` | none | whether the cause of a defect was looked for, and, when it was, each candidate with the measurement that could have ruled it out and what came back; a defect is refused without it | 2026-12-28, a cause is written only with its steps walked |
 
 ### The additions on every write
@@ -1266,6 +1269,7 @@ touches, or about 75 more in all when the change touches none.
 | `change_in_none` | present only beside an empty `change_touches`: one line saying the change is in no open increment, the sentence below |
 | `accepted_unscheduled` | present only when this write left a requirement or an idea newly accepted and scheduled for nothing, on a design with an open increment: those records, the open increments, and one ask ("Every write: what `increment` says of an accepted record", below) |
 | `ask` | present only on the one reply that asks: the sentence below |
+| `nothing_left` | present only when this write left an open increment it touched with every step done, once in a session for each such increment: its `epoch_id` and `name`, how many steps are done (`steps_done`), and an `ask` whether the owner closes it. The increment is not closed by it. Added 2026-12-28 |
 | `not_taken` | present only when this call sent a `working_on` that was not taken: one sentence saying why |
 | `no_longer` | present only on the one reply after the increment the session said stopped being open: one sentence saying so. When the session's own call is what closed it or marked it arrived, that reply is this call's own |
 | `built_with_no_requirement` | Present only when this write left a function built with no requirement behind it, on a design with an open increment: those functions, and one line saying what to do ("Every write: what `increment` says of a function built with no requirement", at the end of this section). Added 2026-12-17, with the eighth step of the increment |
@@ -1309,12 +1313,12 @@ only the working-out of the current increment uses the line.
 | the session said an increment that is still open | that increment, whatever it holds |
 | the session said an increment that has since been closed, has arrived or is gone | the reply says so once in `no_longer`, what the session said is cleared, and the current increment is worked out |
 
-Two things follow from the reading of delivery as it stands, and are not new here. A scheduled Verification or
-Decision is never read as delivered, so an increment that holds one has unfinished work until the item is taken
-off its schedule or the increment is closed or arrives. Taking an item off a schedule is refused, as before, until
-the increment's plan has been put on record (`snapshot_before_change`). And an increment whose work is all
-delivered and that was never marked arrived stays open and is passed over; `loop_status` lists it as done but not
-closed.
+Two things follow from the reading of delivery. Since 2026-12-28 a scheduled Verification and a scheduled Decision
+can read as delivered too ("`add_change_event`: the argument `finishes`", below), where reflow2 never reads one so;
+an item that is not to be done is taken off the schedule, which is refused, as before, until the increment's plan has
+been put on record (`snapshot_before_change`). And an increment whose work is all delivered and that was never marked
+arrived stays open and is passed over: the write that leaves it so says it once (`nothing_left`), and `loop_status`
+lists it as done but not closed.
 
 **What a write touches.** It is read from the list of changes of the write's own commit
 ([interface 5](05-list-of-changes.md)): every record the write created, changed or deleted, and both ends of
@@ -2426,12 +2430,9 @@ description, word for word, the same on each:
   new is stored: no property, no record, nothing in an export.
 - **The argument is taken on any Decision the call leaves at `accepted`**, an idea or not, as reflow2's schema lets
   any Decision be scheduled; the ask and the report below speak only of ideas (choices 57 and 62).
-- **A scheduled Decision reads as not delivered**, an accepted idea among them, as every scheduled Decision does in
-  reflow2's reading of delivery ("Every write: the reply field `increment`", above). So an increment an idea is
-  scheduled for reads as holding unfinished work until the increment arrives or is closed, or the idea is taken off
-  its schedule. Whether a scheduled Decision is to read as delivered is put to the owner (2026-12-17). This step
-  changes nothing of that reading and asks it through the one function that answers it, so a change to it is made in
-  one place.
+- **An idea scheduled this way reads done by what it became**, since 2026-12-28 ("`add_change_event`: the argument
+  `finishes`", below), and any other scheduled Decision once it is accepted. As first built, a scheduled Decision read
+  as not delivered whatever its status, as in reflow2.
 - **The refusal of an argument a tool does not take names it** on these four tools, at its place in the order, as
   that refusal names `working_on` on every tool that writes.
 - **Nothing reads git, and nothing is asked of the session.** What the session said with `working_on` is not used as
@@ -4220,6 +4221,72 @@ The same argument, on the tool that records a run of a check that is there:
   "type": ["string", "null"]
 }
 ```
+
+### `add_change_event`: the argument `finishes`
+
+Added on 2026-12-28, as the second step of the increment "several sessions work one plan without losing each other's
+work". Its published description, word for word:
+
+```json
+"finishes": {
+  "default": null,
+  "description": "THE STEPS THIS CHANGE FINISHES: items scheduled for an open increment, each by its id. The reply's `finishes` says whether each now reads done and, if not, what is missing. Nothing is marked: a step reads done by its evidence (a function built and checked, a check that passes, a decision accepted). An idea scheduled as a step reads done when what it `became`, scheduled with it, is delivered. Left out, the reply asks about the open steps this change touches. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "items": {
+    "additionalProperties": false,
+    "properties": {
+      "item_id": {
+        "description": "The step's id.",
+        "type": "string"
+      },
+      "became": {
+        "default": [],
+        "description": "For an idea (a Decision): the functions or requirements that carry it out. Each is linked to it and scheduled with it.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "item_id"
+    ],
+    "type": "object"
+  },
+  "type": [
+    "array",
+    "null"
+  ]
+}
+```
+
+**When a step reads done.** A step is an item scheduled for an increment. It is never marked: it reads done by its own
+evidence, in every report that says what is delivered.
+
+| The step | Reads done when |
+|---|---|
+| a Requirement, a Capability, a Question | as before: delivered; built and checked; answered |
+| a Verification | it reads `passing` |
+| a Decision that is no idea | it reads `accepted` |
+| a Decision whose `kind` is `exploratory`: an idea | it reads `accepted`, and every requirement and function it became (EVOLVES_INTO) that is scheduled for the same moment is delivered, at least one. An idea is accepted before anything of it is built, so accepting it finishes nothing. What it became that is scheduled elsewhere or nowhere is not asked about |
+| a Decision turned down or replaced (`rejected`, `superseded`) | it is owed nothing, and reads `discontinued` |
+
+**What naming a step does.** The change is drawn CHANGED to it, if `affected` does not say so already. For an idea,
+`became` draws an EVOLVES_INTO to each requirement or function named and schedules each for the open increments the idea
+is scheduled for, with the idea's own claim; a link that is there is left as it is. Everything is refused, and nothing
+written, when a step is scheduled for no open increment, is named twice, or is not there; when `became` stands beside a
+step that is no Decision; and when what it names is no Requirement or Capability of the design.
+
+**The reply field `finishes`** is there when the argument was sent: for each step and each open increment it is scheduled
+for, its `item_id`, the `epoch_id`, `reads_done`, and, when it does not, `missing`: one sentence for each thing that is not
+there, with the tool that brings it. Naming a step does not override its evidence.
+
+**The reply field `steps_not_named`** is there when the change touches the work of a step that does not read done and was
+not named: the step itself, a file or a check of it, or what satisfies it. It holds how many there are (`count`), the
+first 10 (`items`), and one `ask`. It is a question and no debt: a change that is part of a step's work answers it by
+going on. What a named idea became is not asked about.
+
+**None of it needs git**, a merge or a commit: the wall that was built and looked at finishes its step as the program that
+was built and tested does.
 
 ### `record_finding`: the argument `root_cause`
 

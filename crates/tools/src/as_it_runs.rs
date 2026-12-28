@@ -1129,6 +1129,28 @@ impl Checks for AsItRuns {
         reports::said_of_delivery::still_planned_answer(view, gap_id, affected)
     }
 
+    fn steps_read(
+        view: &dyn Reader,
+        ids: &[String],
+    ) -> Result<Vec<reports::step::Step>, ChecksError> {
+        reports::step::steps_read(view, ids)
+    }
+
+    fn steps_not_named(
+        view: &dyn Reader,
+        event: &str,
+        named: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<reports::step::Step>, ChecksError> {
+        reports::step::steps_not_named(view, event, named)
+    }
+
+    fn nothing_left(
+        view: &dyn Reader,
+        ids: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<(String, usize)>, ChecksError> {
+        reports::step::nothing_left(view, ids)
+    }
+
     fn causes_not_looked_for(
         view: &dyn Reader,
         kept: &dyn Kept,

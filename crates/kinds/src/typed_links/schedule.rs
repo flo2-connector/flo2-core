@@ -443,6 +443,28 @@ pub fn schedule_accepted(
     .map(|_| ())
 }
 
+/// The open increments the record `item_id` is scheduled for, each with its claim's modality, in order of id: those that
+/// read `planned` and that no accepted decision has withdrawn.
+pub(crate) fn open_claims<R: Reader + ?Sized>(
+    reader: &R,
+    item_id: &str,
+) -> Result<Vec<(String, String)>, GraphError> {
+    let claims: Vec<Link> = reader
+        .links_out(item_id, Some(names::link::SCHEDULED_FOR))?
+        .collect::<Result<_, _>>()?;
+    let mut open = Vec::new();
+    for claim in claims {
+        let reads_planned = reader
+            .record(names::record::DESIGN_EPOCH, &claim.to)?
+            .is_some_and(|e| e.properties.get("status").and_then(Value::as_str) == Some(PLANNED));
+        if reads_planned && !withdrawn(reader, &claim.to)? {
+            open.push((claim.to.clone(), modality_of_claim(&claim)));
+        }
+    }
+    open.sort();
+    Ok(open)
+}
+
 /// The sentence that ends a refusal of [`schedule_accepted`]: the open increments by id, in order of id, the first
 /// [`OPEN_NAMED`], or that the design holds none. One that was withdrawn is not open. One ask of the index, and one for
 /// what withdraws each.

@@ -305,6 +305,25 @@ pub trait Checks {
         affected: &[String],
     ) -> Result<Option<String>, ChecksError>;
 
+    /// Each step of `ids`, for every open increment it is scheduled for, with what it is missing to read done.
+    fn steps_read(
+        view: &dyn Reader,
+        ids: &[String],
+    ) -> Result<Vec<reports::step::Step>, ChecksError>;
+
+    /// The open steps the change `event` touches, but for the ones in `named`.
+    fn steps_not_named(
+        view: &dyn Reader,
+        event: &str,
+        named: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<reports::step::Step>, ChecksError>;
+
+    /// The open increments among `ids` with nothing open left, each with how many of its steps are done.
+    fn nothing_left(
+        view: &dyn Reader,
+        ids: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<(String, usize)>, ChecksError>;
+
     /// The findings of a defect that say their cause was not looked for, in order of id.
     fn causes_not_looked_for(
         view: &dyn Reader,

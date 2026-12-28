@@ -1416,3 +1416,75 @@ fn a_record_written_whole_is_signed_and_what_it_replaced_is_kept() {
         }
     }
 }
+
+/// What a recorded change says of the steps it names, and of the ones it does not: every missing thing in words that name
+/// the record.
+#[test]
+fn a_change_says_what_each_step_it_names_is_missing() {
+    use checks::reports::step::{Missing, Step};
+    let step = |id: &str, missing: Vec<Missing>| Step {
+        item_id: id.into(),
+        name: Some("A step".into()),
+        name_cut: false,
+        epoch_id: "epoch:a".into(),
+        missing,
+    };
+    let id = || "x:lacks".to_string();
+    let every = vec![
+        Missing::Built(id()),
+        Missing::Checked(id()),
+        Missing::Satisfied(id()),
+        Missing::Answered(id()),
+        Missing::Passing(id(), "failing".into()),
+        Missing::Settled(id(), "proposed".into()),
+        Missing::Became(id()),
+    ];
+    let open = holding(StandInReader::new());
+    let added = kinds::change_event::ChangeAdded {
+        event: record("ChangeEvent", "chg:a"),
+        unset: vec![],
+        changed: vec![],
+        answers: None,
+        touched_files: 0,
+        drawn: Default::default(),
+        absorbed_markup: None,
+        checksums: None,
+    };
+    answers("add_change_event", added);
+    answers(
+        "steps_read",
+        vec![step("cap:done", vec![]), step("cap:not", every.clone())],
+    );
+    answers(
+        "steps_not_named",
+        (0..12)
+            .map(|n| step(&format!("cap:{n:02}"), vec![Missing::Checked(id())]))
+            .collect::<Vec<_>>(),
+    );
+    let args =
+        json!({"id": "chg:a", "finishes": [{"item_id": "cap:done"}, {"item_id": "cap:not"}]});
+    let reply = data(call(&open, "add_change_event", args));
+    assert_eq!(reply["finishes"][0]["reads_done"], true, "{reply}");
+    assert!(reply["finishes"][0].get("missing").is_none());
+    assert_eq!(reply["finishes"][1]["reads_done"], false);
+    let missing = reply["finishes"][1]["missing"].as_array().unwrap();
+    assert_eq!(missing.len(), every.len());
+    assert!(
+        missing
+            .iter()
+            .all(|m| m.as_str().unwrap().contains("x:lacks")),
+        "{missing:?}"
+    );
+    let not_named = &reply["steps_not_named"];
+    assert_eq!(not_named["count"], 12);
+    assert_eq!(not_named["items"].as_array().unwrap().len(), 10);
+    assert!(not_named["ask"].is_string());
+
+    // Neither field is there when there is nothing to say.
+    answers("steps_not_named", Vec::<Step>::new());
+    let reply = data(call(&open, "add_change_event", json!({"id": "chg:a"})));
+    assert!(
+        reply.get("finishes").is_none() && reply.get("steps_not_named").is_none(),
+        "{reply}"
+    );
+}

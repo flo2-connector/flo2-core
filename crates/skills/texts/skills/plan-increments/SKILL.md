@@ -54,6 +54,11 @@ COMPUTED from the golden thread (`arrival_delta`), never asserted. A plan that r
 success is the plan lying about itself, and it creates a second source of truth that can disagree
 with the first. If you want to know what actually landed, compute it — do not write it down.
 
+**A change that finishes a step says so.** `add_change_event` takes `finishes`: each step by its id,
+and for an idea what it `became`. The reply says whether the step now reads done and, if not, what is
+missing. It is never marked by hand, for the reason above. When the last step of an increment is done
+the reply asks whether to close it: put that to the person, and do not close it yourself.
+
 ## 2b. Cut each increment as a slice that can be shown working on its own
 
 Ordering increments is half a plan. Where each one is CUT is the other half, and it decides

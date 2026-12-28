@@ -27,6 +27,7 @@ use crate::gaps::common::{into, out_of, record_by_id, text};
 use crate::gaps::deliveries::Deliveries;
 use crate::gaps::delivery::Standing;
 use crate::reports::arrival::item_is_delivered;
+use crate::reports::step::is_set_down;
 use crate::shared::live_records;
 
 /// How many open increments `loop_status` lists.
@@ -510,8 +511,8 @@ fn scheduled_now(
         };
         // reflow2 tells an undelivered item pointed only elsewhere (deferred) or nowhere (discontinued) from one
         // still pointed here (outstanding). Read through the link into this epoch, every such item is still pointed
-        // here, so only what was withdrawn or dropped is discontinued: a question by its status, a requirement
-        // marked `dropped`, and any item by an accepted decision, whatever was built for it (the owner's word of
+        // here, so only what was withdrawn or dropped is discontinued: a question by its status, a decision turned down
+        // or replaced (flo2-core's own, `reports::step`), a requirement marked `dropped`, and any item by an accepted decision, whatever was built for it (the owner's word of
         // 2026-12-23). It is still intended by nobody, so the rest decides whether the increment is done, and with
         // no rest it is empty.
         match item.record_type.as_str() {
@@ -533,7 +534,10 @@ fn scheduled_now(
                 "withdrawn" => plan.withdrawn += 1,
                 _ => {}
             },
-            other if item_is_delivered(deliveries, view, other, &l.from)? => plan.delivered += 1,
+            names::record::DECISION if is_set_down(view, &l.from)? => plan.withdrawn += 1,
+            other if item_is_delivered(deliveries, view, (epoch_id, other, &l.from))? => {
+                plan.delivered += 1;
+            }
             _ => {}
         }
         plan.items.push((item.record_type, l.from));

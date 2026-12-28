@@ -25,6 +25,9 @@
 //! function built with no requirement"). That member is made in `functions.rs`, from the list of changes and
 //! `checks`' one reading, which is the gap check's; the session holds nothing for it.
 //!
+//! On the reply of a write that left an open increment with every step done, the field also names the increment and asks,
+//! once in a session, whether the owner closes it (`steps.rs`).
+//!
 //! reflow2 0.105.0 has none of this. No write is refused for it, and on a design with no open increment the field
 //! is absent, so such a design's replies are what they were.
 
@@ -95,6 +98,8 @@ pub struct Held {
     against: Option<String>,
     outside: u8,
     asked: bool,
+    /// The open increments this session was asked about closing, with nothing open left in them.
+    asked_to_close: BTreeSet<String>,
 }
 
 impl Held {
@@ -230,6 +235,13 @@ fn read_after<B: Below>(
                 field.insert("change_in_none".into(), CHANGE_IN_NONE.into());
             }
             field.insert("change_touches".into(), touches.into());
+        }
+        // The open increments this write left with every step done: asked once in a session, and again only after one
+        // was open in between. Closing is the owner's (interface 10, section 11, "`nothing_left`").
+        if let Some(done) =
+            crate::steps::nothing_left::<B>(view, &now.open, touched, &mut next.asked_to_close)?
+        {
+            field.insert(crate::steps::NOTHING_LEFT.into(), done);
         }
     }
     // What this write left newly accepted and scheduled for nothing: the records, the open increments and the one

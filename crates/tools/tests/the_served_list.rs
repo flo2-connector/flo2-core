@@ -86,6 +86,12 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
         "root_cause",
         "whether the cause of a defect was looked for (2026-12-28, a cause is written only with its steps walked)",
     ),
+    (
+        "add_change_event",
+        "finishes",
+        "the steps of an increment the change finishes (2026-12-28, increment \"several sessions work one plan without \
+         losing each other's work\", step 2)",
+    ),
 ];
 
 /// Arguments flo2-core adds to every tool that writes, and to no tool that reads: the argument, why.

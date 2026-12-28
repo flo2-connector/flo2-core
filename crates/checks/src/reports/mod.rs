@@ -19,6 +19,7 @@ pub mod reasoning;
 pub mod reasoning_report;
 pub mod repair;
 pub mod said_of_delivery;
+pub mod step;
 pub mod unclaimed;
 pub mod unscheduled;
 pub mod what_next;

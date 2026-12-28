@@ -1331,6 +1331,30 @@ its field `causes_not_looked_for` ([interface 10](../interfaces/10-the-tools-as-
 by the call's time it answers nothing, since a part of the answer would read as the whole. Like the others it is no check
 and writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/a_cause_not_looked_for_is_owed.rs`.
 
+### When a step of an increment reads done
+
+Built on 2026-12-28. `reports/step.rs` holds what a scheduled check and a scheduled decision need to read delivered, and
+`reports/arrival.rs` asks it in `item_is_delivered`, the one function every report of delivery asks, so `arrival_delta`,
+the open increments, `what_next` and `close_increment` say the same ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`add_change_event`: the argument `finishes`").
+
+- **A check** reads done when it passes, **a decision that is no idea** when it is accepted, and one turned down or replaced
+  is owed nothing. That much is the owner's word of 2026-12-17.
+- **An idea** reads done by what it became: every requirement and function it EVOLVES_INTO that is scheduled for the same
+  moment is delivered, and there is at least one. It is accepted before anything of it is built. What it became is asked
+  only for a Requirement or a Capability, whose own reading asks no idea, so the reading ends.
+
+Three readings beside it are asked by `tools` alone. `steps_read` says of each step named, for every open increment it is
+scheduled for, what is missing. `steps_not_named` goes from the records a change CHANGED along the same chains that say
+which increment a write touches (`increment.rs`, `scheduled_near`), and answers the steps on the way that do not read done
+and were not named. `nothing_left` answers which of the increments given are open and have every step done. None is a check,
+none writes, and reflow2 0.105.0 has none of them. Their tests: `crates/checks/tests/a_step_reads_done.rs`, and through the
+program `crates/host/tests/a_finished_step_reads_done.rs`.
+
+Rejected: *a status "finished" on the step*, which would be a second source of truth beside the evidence and a new version
+of the schema; *closing the increment when its last step is done*, since closing is the owner's; *reading it from git*,
+which a design of a wall has not.
+
 ### What is accepted and scheduled for nothing
 
 Built on 2026-12-17, with the seventh step of the increment "increments have teeth". A fifth reading beside the four
