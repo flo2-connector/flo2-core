@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use checks::reports::behind::{RecordedAnswer, Unanswered, UnansweredItem};
+use checks::reports::causes_not_looked_for::Owed;
 use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoModule};
 use checks::reports::increment::{Current, NextInCurrent, NextItem, NotOpen, Open, Scheduled};
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
@@ -850,6 +851,42 @@ fn standing(open: &Assembled<StandsIn>, places: Places) -> Value {
         ..Way::default()
     };
     data(call_by(open, "loop_status", json!({}), &way))
+}
+
+/// A defect whose cause nobody has looked for keeps the loop from reading clean, and an empty list of questions from being an
+/// all-clear. The count is whole and five are shown.
+#[test]
+fn a_cause_not_looked_for_keeps_the_loop_from_reading_clean() {
+    let open = a_clean_loop();
+    let status = || data(call(&open, "loop_status", json!({})));
+    let reply = status();
+    assert_eq!(reply["clean"], true, "{reply}");
+    assert!(reply.get("causes_not_looked_for").is_none(), "{reply}");
+
+    let owed = |i: usize| Owed {
+        finding_id: format!("fact:{i}"),
+        name: None,
+        subject_id: "cap:a".into(),
+    };
+    answers(
+        "causes_not_looked_for",
+        (0..7).map(owed).collect::<Vec<_>>(),
+    );
+    let reply = status();
+    let field = &reply["causes_not_looked_for"];
+    assert_eq!(reply["clean"], false, "{reply}");
+    assert_eq!(
+        (&field["count"], &field["not_shown"]),
+        (&json!(7), &json!(2))
+    );
+    assert_eq!(field["items"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        field["items"][0],
+        json!({"finding_id": "fact:0", "subject_id": "cap:a"})
+    );
+    let questions = data(call(&open, "open_questions", json!({})));
+    let hint = questions["loop_hint"].as_str().unwrap();
+    assert!(hint.contains("not an all-clear"), "{hint}");
 }
 
 /// A hub's loop names each design no other names, in `next` and in its own field, and is not clean until each is answered;

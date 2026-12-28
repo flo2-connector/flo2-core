@@ -75,7 +75,7 @@ struct Whole {
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
     designs: 1456,
     calls: 8860,
-    rows: 72,
+    rows: 76,
     not_met: &[],
     not_named: &[],
 };
@@ -84,7 +84,7 @@ const OVER_INPUT_AND_OUTPUT: Whole = Whole {
 const HOSTED: Whole = Whole {
     designs: 1455,
     calls: 8845,
-    rows: 74,
+    rows: 78,
     not_met: &[
         (
             "a step of the batch is said once",
@@ -351,7 +351,9 @@ fn played(
     let mut this = None;
     for (i, call) in design.calls.iter().enumerate() {
         for (tool, args) in &call.before {
-            let made = sent(tool, args, None);
+            let mut args = args.clone();
+            here.say_whether_looked_for(&design.capture, tool, &mut args);
+            let made = sent(tool, &args, None);
             so_far.heard(&Answer::of_the_protocol(&made));
             assert!(
                 made.get("error").is_none() && made["result"]["isError"] != json!(true),
@@ -374,9 +376,10 @@ fn played(
             });
             text = text.replace("<this design>", this);
         }
-        let args: Value = serde_json::from_str(&text).unwrap();
+        let mut args: Value = serde_json::from_str(&text).unwrap();
+        here.say_whether_looked_for(&design.capture, tool, &mut args);
         // The one tool not kept that a capture calls: `add_epoch` moves an epoch's status here.
-        let made = if tool == "set_epoch_status" {
+        let mut made = if tool == "set_epoch_status" {
             sent(
                 "add_epoch",
                 &json!({"id": args["epoch_id"], "status": args["status"]}),
@@ -385,6 +388,7 @@ fn played(
         } else {
             sent(tool, &args, call.call.get("meta"))
         };
+        AsHere::without_that_answer(&design.capture, &mut made);
         let ours = Answer::of_the_protocol(&made);
         if way == Way::SaidToCoverAll && !SAY_WHAT_IS_DELIVERED.contains(&tool) {
             so_far.heard(&ours);

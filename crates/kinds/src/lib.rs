@@ -19,6 +19,7 @@ pub mod interface;
 pub mod project_start;
 pub mod question;
 pub mod requirement;
+pub mod root_cause;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod typed_links;

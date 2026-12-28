@@ -10,6 +10,9 @@
 //! words that say nothing was written, where reflow2 says the finding was written and the call wrote nothing. A
 //! finding's `steps` are checked against the names flo2-core serves by the handler in `tools`, before this unit is
 //! asked (choice S4; the owner's word of 2026-12-10), and come here checked.
+//!
+//! One addition, on the owner's word of 2026-12-28: a finding of a defect says whether its cause was looked for
+//! (`root_cause.rs`), and is refused until it does.
 
 use graph::{Properties, Record, Value, Writer};
 use schema::names;
@@ -21,6 +24,7 @@ use crate::common::fields::{
     refuse_nulled_required, required_text, required_to_create, revise_or_create, unset_nulled,
 };
 use crate::common::resolve::{Unresolved, resolve};
+use crate::root_cause::{self, ROOT_CAUSE, RootCause};
 
 /// The `fact_type` of a round of a proof search, which is not recorded here (choice K7).
 pub(crate) const SEARCH_ROUND: &str = "search_round";
@@ -62,6 +66,9 @@ pub struct RecordFinding {
     /// The steps, already checked against the names flo2-core serves, trimmed and each once.
     #[serde(default)]
     pub steps: Option<Vec<String>>,
+    /// Whether the cause of a defect was looked for (flo2-core's own; `root_cause.rs`).
+    #[serde(default)]
+    pub root_cause: Option<RootCause>,
 }
 
 /// What `record_finding` wrote: the finding as stored, read back through the batch, with the reply's named fields.
@@ -239,6 +246,26 @@ pub fn record(
         );
     }
 
+    if let Some(answer) = &args.root_cause {
+        set.insert(ROOT_CAUSE.into(), answer.kept().map_err(Refused::Refusal)?);
+    }
+    // A finding of a defect says whether its cause was looked for, read of the finding as it would stand.
+    let mut after = prior
+        .as_ref()
+        .map(|p| p.properties.clone())
+        .unwrap_or_default();
+    after.extend(set.clone());
+    after.retain(|field, _| !nulled.contains(field));
+    let before = prior.as_ref().map(|p| &p.properties);
+    if let Some(words) = root_cause::refused(names::record::TEMPORAL_FACT, before, &after) {
+        return Err(Refused::Refusal(words));
+    }
+    if cause.is_some() && RootCause::of(&after).is_some_and(|answer| !answer.looked_for) {
+        return Err(Refused::Refusal(
+            root_cause::cause_named_and_not_looked_for(),
+        ));
+    }
+
     // The subject's link is read before the write: the record's `subject_id` draws it.
     let mut drawn = Drawn::default();
     drawn.classify(&*batch, &subject_id, names::link::HAS_TEMPORAL_FACT, &id)?;
@@ -275,6 +302,7 @@ pub fn record(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::root_cause::{Candidate, Standing};
     use crate::testing::{batch, design, put, refusal};
     use graph::Reader as _;
     use graph::stand_in::StandInDesign;
@@ -318,6 +346,7 @@ mod tests {
         // A revise naming neither default keeps what is stored.
         let mut a = finding("fact:a");
         a.fact_type = Some("defect".into());
+        a.root_cause = Some(not_looked_for());
         record(&mut b, a, &[]).unwrap();
         let mut again = finding("fact:a");
         again.statement = None;
@@ -330,6 +359,104 @@ mod tests {
             kept.drawn.already_present,
             vec!["comp:a HAS_TEMPORAL_FACT fact:a".to_string()]
         );
+    }
+
+    fn not_looked_for() -> RootCause {
+        RootCause {
+            looked_for: false,
+            candidates: Vec::new(),
+        }
+    }
+
+    fn walked(n: usize) -> RootCause {
+        let one = |i: usize| Candidate {
+            candidate: format!("The bearing, {i}"),
+            would_refute: "It turns freely by hand.".into(),
+            came_back: "It did not turn.".into(),
+            standing: Standing::Kept,
+        };
+        RootCause {
+            looked_for: true,
+            candidates: (0..n).map(one).collect(),
+        }
+    }
+
+    fn defect(id: &str) -> RecordFinding {
+        RecordFinding {
+            fact_type: Some("defect".into()),
+            ..finding(id)
+        }
+    }
+
+    #[test]
+    fn a_defect_is_refused_until_it_says_whether_its_cause_was_looked_for() {
+        let (d, _) = design();
+        a_component(&d);
+        let mut b = batch(&d);
+        let words = refusal(record(&mut b, defect("fact:a"), &[]));
+        assert!(
+            words.contains("does not") && words.contains("`root-cause`"),
+            "{words}"
+        );
+        for few in [0, 2] {
+            let mut a = defect("fact:a");
+            a.root_cause = Some(walked(few));
+            assert!(refusal(record(&mut b, a, &[])).contains(&format!("names {few} candidate(s)")));
+        }
+        let mut blank = walked(3);
+        blank.candidates[1].came_back = " ".into();
+        let mut a = defect("fact:a");
+        a.root_cause = Some(blank);
+        assert!(refusal(record(&mut b, a, &[])).contains("candidates[1] has an empty `came_back`"));
+        assert!(
+            b.record("TemporalFact", "fact:a").unwrap().is_none(),
+            "nothing was written"
+        );
+
+        // Not looked for is taken, kept, and later answered; the answer is not taken off again.
+        let mut a = defect("fact:a");
+        a.root_cause = Some(not_looked_for());
+        let kept = record(&mut b, a, &[]).unwrap().record;
+        assert_eq!(RootCause::of(&kept.properties), Some(not_looked_for()));
+        let mut a = finding("fact:a");
+        a.root_cause = Some(walked(3));
+        let kept = record(&mut b, a, &[]).unwrap().record;
+        assert_eq!(RootCause::of(&kept.properties), Some(walked(3)));
+        let nulled = ["root_cause".to_string()];
+        assert!(refusal(record(&mut b, finding("fact:a"), &nulled)).contains("does not"));
+    }
+
+    #[test]
+    fn a_cause_is_not_named_beside_the_word_that_none_was_looked_for() {
+        let (d, _) = design();
+        a_component(&d);
+        let mut b = batch(&d);
+        let mut a = defect("fact:a");
+        a.root_cause = Some(not_looked_for());
+        a.caused_by = Some("comp:a".into());
+        a.cause_evidence = Some("It hums.".into());
+        assert!(refusal(record(&mut b, a.clone(), &[])).contains("`caused_by`"));
+        a.root_cause = Some(walked(3));
+        record(&mut b, a, &[]).unwrap();
+    }
+
+    /// A defect written before anybody was asked is revised as before; a finding that becomes a defect is asked.
+    #[test]
+    fn only_a_finding_that_becomes_a_defect_is_asked() {
+        let (d, _) = design();
+        a_component(&d);
+        let old = [
+            ("subject_id", "comp:a"),
+            ("statement", "It hums."),
+            ("fact_type", "defect"),
+        ];
+        put(&d, "TemporalFact", "fact:old", &old);
+        let mut b = batch(&d);
+        let mut a = finding("fact:old");
+        a.valid_to = Some("2026-12-28".into());
+        record(&mut b, a, &[]).unwrap();
+        record(&mut b, finding("fact:plain"), &[]).unwrap();
+        assert!(refusal(record(&mut b, defect("fact:plain"), &[])).contains("does not"));
     }
 
     #[test]

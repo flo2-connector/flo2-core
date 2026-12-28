@@ -222,6 +222,7 @@ const ALONE: &[Alone] = &[
         tests: &[
             "tests/asked_as_the_tools_ask.rs",
             "tests/a_function_built_with_no_requirement.rs",
+            "tests/a_cause_not_looked_for_is_owed.rs",
             "tests/a_part_is_never_read_as_the_whole.rs",
             "tests/a_planned_function_is_asked_about.rs",
             "tests/accepted_and_scheduled_for_nothing.rs",
@@ -631,6 +632,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::definitions::ThreadRow",
             "kinds::common::definitions::ThreadSource",
             "kinds::common::pin::Pin",
+            "kinds::root_cause::RootCause",
             // What `hub` is handed of other designs, and what it answers with: a call's arguments, a pin or a reference as it
             // was read, what a write did, and a refusal's words.
             "kinds::Refused",
@@ -758,6 +760,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::who_acted::of_author_link",
             "kinds::decision::landing_hint",
             "kinds::requirement::route_to",
+            "kinds::root_cause::refused",
             "kinds::typed_links::says_nothing_of_coverage",
             "kinds::artifact::is_built_status",
             "kinds::common::design_reference::reference_id",
@@ -810,6 +813,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::reports::behind::RecordedAnswer",
             "checks::reports::behind::Unanswered",
             "checks::reports::behind::UnansweredItem",
+            "checks::reports::causes_not_looked_for::Owed",
             "checks::reports::closure::ClosurePhase",
             "checks::reports::closure::ClosureReading",
             "checks::reports::closure::ClosureReport",

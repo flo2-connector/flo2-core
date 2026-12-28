@@ -117,6 +117,10 @@ pub const RULES: &[(&str, &str)] = &[
         "section 8: A function marked `planned` reads built",
     ),
     (
+        A_CAUSE_IS_SAID_LOOKED_FOR_OR_NOT,
+        "section 8: A finding of a defect may be recorded",
+    ),
+    (
         A_STEP_IS_SAID_BY_ITS_RULE,
         "section 8: `awaiting_word` says of a requirement",
     ),
@@ -152,6 +156,27 @@ const A_PART_IS_NOT_THE_WHOLE: &str = "a part is not read as the whole";
 /// The rule of a function marked `planned` whose part is built (the owner's word of 2026-12-28): it is asked whether it is
 /// built, and what rests on it does not read delivered.
 const A_PLANNED_FUNCTION_IS_ASKED_ABOUT: &str = "a planned function is asked about";
+
+/// The rule of a finding of a defect (the owner's word of 2026-12-28): it says whether its cause was looked for, and is
+/// refused until it does.
+const A_CAUSE_IS_SAID_LOOKED_FOR_OR_NOT: &str = "a cause is said looked for, or not";
+
+/// What the finding keeps where nobody looked.
+const NOBODY_LOOKED: &str = r#"{"looked_for":false}"#;
+
+/// What it keeps where the call names a cause, which is refused beside the answer that nobody looked: the steps walked.
+const LOOKED_FOR: &str = concat!(
+    r#"{"looked_for":true,"candidates":["#,
+    r#"{"candidate":"the one named","would_refute":"m1","came_back":"r1","standing":"kept"},"#,
+    r#"{"candidate":"a second","would_refute":"m2","came_back":"r2","standing":"refuted"},"#,
+    r#"{"candidate":"a third","would_refute":"m3","came_back":"r3","standing":"refuted"}]}"#
+);
+
+/// The recorded calls that write a finding of a defect and are followed by others that read it: each is sent with the
+/// answer that nobody looked for the cause, or where it names one that it was looked for, since every later call would
+/// otherwise be on another design. The calls of the
+/// other captures are sent as recorded, and what is refused there is a row of `answered_otherwise.json`.
+const GOES_ON_FROM_A_DEFECT: &str = "reflow2s_own_tests";
 
 /// The rule of what a step of reasoning delivers: reflow2 says it is realized with a passing check, which a step never is.
 const A_STEP_IS_SAID_BY_ITS_RULE: &str = "a step is said by its rule";
@@ -600,6 +625,56 @@ impl AsHere {
     fn met(&mut self, rule: &'static str) {
         debug_assert!(RULES.iter().any(|(name, _)| *name == rule), "{rule}");
         *self.met.entry(rule).or_default() += 1;
+    }
+
+    /// `args` of a recorded call with the answer on the cause, where it writes a finding of a defect that later calls read
+    /// ([`GOES_ON_FROM_A_DEFECT`]).
+    pub fn say_whether_looked_for(&mut self, capture: &str, tool: &str, args: &mut Value) {
+        if capture != GOES_ON_FROM_A_DEFECT {
+            return;
+        }
+        let of_a_defect = |says: &Value| says["fact_type"] == json!("defect");
+        let mut said = 0;
+        if tool == "record_finding" && of_a_defect(args) {
+            let answer = match args["caused_by"].is_string() {
+                true => LOOKED_FOR,
+                false => NOBODY_LOOKED,
+            };
+            args["root_cause"] = serde_json::from_str(answer).unwrap();
+            said += 1;
+        }
+        let mut one = |record: &mut Value| {
+            if record["node_type"] == "TemporalFact" && of_a_defect(&record["props"]) {
+                record["props"]["root_cause"] = json!(NOBODY_LOOKED);
+                said += 1;
+            }
+        };
+        match tool {
+            "create_node" => one(args),
+            "create_nodes" => args["nodes"]
+                .as_array_mut()
+                .into_iter()
+                .flatten()
+                .for_each(one),
+            _ => {}
+        }
+        if said > 0 {
+            self.met(A_CAUSE_IS_SAID_LOOKED_FOR_OR_NOT);
+        }
+    }
+
+    /// `reply` without that answer, wherever a record there holds it: whole, or in a receipt by its size, and then
+    /// without the receipt's note where nothing else is given by size.
+    pub fn without_that_answer(capture: &str, reply: &mut Value) {
+        if capture != GOES_ON_FROM_A_DEFECT || !without_the_answer(reply) {
+            return;
+        }
+        let data = &mut reply["result"]["structuredContent"];
+        let said = data.to_string();
+        let more = said.contains("\"elided\":") || said.contains("\"prior_chars\":");
+        if !more && let Some(data) = data.as_object_mut() {
+            data.remove("receipt_note");
+        }
     }
 
     /// Whether flo2-core has what a hint points to.
@@ -1659,6 +1734,40 @@ impl AsHere {
             _ => return None,
         }
         Some(found)
+    }
+}
+
+/// `v` without the answer on the cause of a defect; whether one was given by its size.
+fn without_the_answer(v: &mut Value) -> bool {
+    match v {
+        Value::Object(map) => {
+            let kept = map.get("root_cause").and_then(Value::as_str);
+            if kept.is_some_and(|kept| [NOBODY_LOOKED, LOOKED_FOR].contains(&kept)) {
+                map.remove("root_cause");
+            }
+            let mut by_size = false;
+            if let Some(Value::Object(elided)) = map.get_mut("elided")
+                && elided.get("root_cause") == Some(&json!(LOOKED_FOR.len()))
+            {
+                elided.remove("root_cause");
+                by_size = true;
+                if elided.is_empty() {
+                    map.remove("elided");
+                }
+            }
+            for v in map.values_mut() {
+                by_size |= without_the_answer(v);
+            }
+            by_size
+        }
+        Value::Array(items) => {
+            let mut by_size = false;
+            for v in items {
+                by_size |= without_the_answer(v);
+            }
+            by_size
+        }
+        _ => false,
     }
 }
 

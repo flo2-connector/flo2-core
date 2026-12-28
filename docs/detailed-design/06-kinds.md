@@ -641,6 +641,46 @@ both there too, so a block that is taken is one that reads; `verification/record
   same call has taken a field off the check, so that it is what the next read says (the owner's word of 2026-12-25;
   reflow2 asks before).
 
+
+### Whether the cause of a defect was looked for (`root_cause`)
+
+The owner's word of 2026-12-28: recording a defect is refused until it is said whether its cause was looked for. Words that
+ask for the steps are read and do not hold; an answer that must be given cannot be forgotten.
+
+**The answer** is one argument of `record_finding`, `root_cause`, an object of one of two shapes:
+
+| Shape | Says |
+|---|---|
+| `{"looked_for": false}` | nobody has looked for the cause yet; the finding is owed one |
+| `{"looked_for": true, "candidates": [...]}` | the steps were walked; each candidate cause holds `candidate`, `would_refute` (the measurement that could have ruled it out), `came_back` (what it gave) and `standing`: `refuted`, `kept` or `not_told_apart` |
+
+**What is refused**, each before anything is written, and each naming the `root-cause` skill:
+
+1. a finding that becomes a defect, made as one or revised into one, with no answer given and none kept;
+2. a walk of fewer than three candidates, or one with an empty text or an unknown `standing`;
+3. `caused_by` beside an answer that says the cause was not looked for: the two contradict each other;
+4. a change with `repair` `corrected_cause` that answers a defect whose cause was not looked for. What nobody looked for
+   cannot be said to be corrected; `contained_symptom` is open to it, and so is walking the steps first.
+
+A walk in which every candidate was refuted is taken: that the cause was not found is an answer.
+
+**What is not refused.** A defect recorded before the argument existed is revised as before, and nothing is owed for it:
+nobody was asked. A file brought in keeps what it says. A finding of any other `fact_type` may carry the answer and is never
+asked for it; the program does not guess from its words that it states a cause.
+
+**The side doors.** `create_node` and `create_nodes` can write a finding too. They ask the same function, over the
+properties the record would hold, so there is one rule and no way round it but a file.
+
+**Kept** as the property `root_cause` of the finding, a JSON text as `value` is. The schema, whose files are reflow2's, does
+not declare it, and both programs keep an undeclared property ([interface 11](../interfaces/11-the-import-and-export-file.md),
+section 3), so no design's format changes.
+
+**Owed.** `loop_status` lists, in `causes_not_looked_for`, each finding that says so, until its steps are walked, and is not
+clean while there is one. A finding that has ended, or whose subject an accepted decision withdrew, is not listed.
+
+Rejected: *a free text that says the steps were done*, which can be written without them; *asking of every finding that
+sounds like a cause*, which guesses from words; *a new tool*, against the owner's word that the tools stop at 76.
+
 ### Marking a file or a check as having answered
 
 Added on 2026-12-17, with the first part of step 1 of the increment "a change leaves something owed". The
