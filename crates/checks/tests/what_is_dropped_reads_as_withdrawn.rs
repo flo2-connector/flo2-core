@@ -20,7 +20,7 @@ use checks::reports::unscheduled::{accepted_unscheduled, unscheduled_among};
 use checks::{Finding, FindingName, Until};
 use graph::stand_in::StandInReader;
 use graph::{StampOrigin, Stamps, props};
-use kinds::common::definitions::{DIRECT_THREAD, view_definitions};
+use kinds::common::definitions::{DIRECT_THREAD, withdrawn_definition};
 use one_thread::*;
 use schema::names::{link, record};
 
@@ -304,7 +304,7 @@ fn a_dropped_requirement_is_not_crossed_on_the_way_to_a_decision() {
         let mut allowance = Allowance::of(100);
         let alone = unanswered_behind(
             d,
-            &view_definitions().withdrawn,
+            &withdrawn_definition(),
             &DIRECT_THREAD,
             record::DECISION,
             "dec:choice",

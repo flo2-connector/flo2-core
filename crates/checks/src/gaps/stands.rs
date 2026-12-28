@@ -33,7 +33,7 @@ use views::{Kept, Withdrawn};
 
 /// What withdraws a record, `kinds`' definition, made once.
 static WITHDRAWN: LazyLock<Withdrawn> =
-    LazyLock::new(|| kinds::common::definitions::view_definitions().withdrawn);
+    LazyLock::new(kinds::common::definitions::withdrawn_definition);
 
 /// The status of a requirement that is wanted by nobody.
 const DROPPED: &str = "dropped";

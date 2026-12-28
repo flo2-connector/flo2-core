@@ -15,18 +15,18 @@ use views::stand_in::StandInResults;
 
 fn views_of(design: &Design) -> views::Views {
     let definitions = views::Definitions {
-        withdrawn: views::Withdrawn {
+        withdrawn: Some(views::Withdrawn {
             by_type: "Decision".into(),
             property: "status".into(),
             value: "accepted".into(),
             link_type: "OBSOLETES".into(),
-        },
-        network: views::NetworkDefinition {
+        }),
+        network: Some(views::NetworkDefinition {
             member_types: vec!["Requirement".into()],
             coupling_types: vec!["DEPENDS_ON".into()],
             review_prefix: "decision:ack:".into(),
-        },
-        chains: views::Chains::default(),
+        }),
+        chains: None,
     };
     views::Views::register(design, definitions).expect("views registered")
 }

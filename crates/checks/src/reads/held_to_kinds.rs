@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use graph::stand_in::StandInReader;
 use graph::{Properties, Reader, Value, props};
-use kinds::common::definitions::view_definitions;
+use kinds::common::definitions::withdrawn_definition;
 use kinds::common::{keep_prior, pin, resolve};
 use kinds::typed_links::{reference_target, schedule, spine};
 use schema::names::{link, record};
@@ -167,7 +167,7 @@ fn alike<T: PartialEq + std::fmt::Debug>(
 #[test]
 fn what_is_read_for_a_rule_is_what_the_module_of_the_rule_reads() {
     let mut numbers = Numbers(20_261_226);
-    let definition = view_definitions().withdrawn;
+    let definition = withdrawn_definition();
     // How many answers said something, so that no reading is held alike on nothing.
     let mut said = [0usize; 8];
     for round in 0..300 {

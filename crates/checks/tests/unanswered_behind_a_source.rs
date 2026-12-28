@@ -26,7 +26,7 @@ use views::stand_in::StandInKept;
 
 /// What withdraws a record, as `kinds` hands it to `views` when a design is put together.
 fn withdrawn_by() -> views::Withdrawn {
-    kinds::common::definitions::view_definitions().withdrawn
+    kinds::common::definitions::withdrawn_definition()
 }
 
 /// A time `graph` writes: `n` seconds into one made-up minute.

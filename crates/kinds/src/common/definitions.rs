@@ -22,9 +22,9 @@ use crate::common::owners_word::{SETTLING, Settling};
 /// The definitions handed to `views` when a design is put together (choice V1).
 pub fn view_definitions() -> views::Definitions {
     views::Definitions {
-        withdrawn: withdrawn_definition(),
-        network: network_definition(),
-        chains: chains_definition(),
+        withdrawn: Some(withdrawn_definition()),
+        network: Some(network_definition()),
+        chains: Some(chains_definition()),
     }
 }
 
@@ -53,7 +53,7 @@ pub fn search_definitions() -> search::Definitions {
 }
 
 /// What withdraws a record: an accepted decision's OBSOLETES link.
-pub(crate) fn withdrawn_definition() -> Withdrawn {
+pub fn withdrawn_definition() -> Withdrawn {
     Withdrawn {
         by_type: names::record::DECISION.into(),
         property: "status".into(),
@@ -635,7 +635,7 @@ mod tests {
     fn the_chains_definition_is_the_table_and_names_only_what_the_schema_knows() {
         let schema = schema::the_schema();
         let def = chains_definition();
-        assert_eq!(def, view_definitions().chains);
+        assert_eq!(view_definitions().chains.as_ref(), Some(&def));
         assert_eq!(def.rows.len(), TOUCHING_CHAINS.len());
         for (row, written) in def.rows.iter().zip(TOUCHING_CHAINS) {
             assert_eq!(row.len(), written.len());
