@@ -164,8 +164,17 @@ const A_CAUSE_IS_SAID_LOOKED_FOR_OR_NOT: &str = "a cause is said looked for, or 
 /// What the finding keeps where nobody looked.
 const NOBODY_LOOKED: &str = r#"{"looked_for":false}"#;
 
+/// What it keeps where the call names a cause, which is refused beside the answer that nobody looked: the steps walked.
+const LOOKED_FOR: &str = concat!(
+    r#"{"looked_for":true,"candidates":["#,
+    r#"{"candidate":"the one named","would_refute":"m1","came_back":"r1","standing":"kept"},"#,
+    r#"{"candidate":"a second","would_refute":"m2","came_back":"r2","standing":"refuted"},"#,
+    r#"{"candidate":"a third","would_refute":"m3","came_back":"r3","standing":"refuted"}]}"#
+);
+
 /// The recorded calls that write a finding of a defect and are followed by others that read it: each is sent with the
-/// answer that nobody looked for the cause, since every later call would otherwise be on another design. The calls of the
+/// answer that nobody looked for the cause, or where it names one that it was looked for, since every later call would
+/// otherwise be on another design. The calls of the
 /// other captures are sent as recorded, and what is refused there is a row of `answered_otherwise.json`.
 const GOES_ON_FROM_A_DEFECT: &str = "reflow2s_own_tests";
 
@@ -618,16 +627,20 @@ impl AsHere {
         *self.met.entry(rule).or_default() += 1;
     }
 
-    /// `args` of a recorded call with the answer that nobody looked for the cause, where it writes a finding of a defect
-    /// that later calls read ([`GOES_ON_FROM_A_DEFECT`]).
-    pub fn nobody_looked(&mut self, capture: &str, tool: &str, args: &mut Value) {
+    /// `args` of a recorded call with the answer on the cause, where it writes a finding of a defect that later calls read
+    /// ([`GOES_ON_FROM_A_DEFECT`]).
+    pub fn say_whether_looked_for(&mut self, capture: &str, tool: &str, args: &mut Value) {
         if capture != GOES_ON_FROM_A_DEFECT {
             return;
         }
         let of_a_defect = |says: &Value| says["fact_type"] == json!("defect");
         let mut said = 0;
         if tool == "record_finding" && of_a_defect(args) {
-            args["root_cause"] = json!({"looked_for": false});
+            let answer = match args["caused_by"].is_string() {
+                true => LOOKED_FOR,
+                false => NOBODY_LOOKED,
+            };
+            args["root_cause"] = serde_json::from_str(answer).unwrap();
             said += 1;
         }
         let mut one = |record: &mut Value| {
@@ -650,23 +663,17 @@ impl AsHere {
         }
     }
 
-    /// `reply` without that answer, wherever a record there holds it.
+    /// `reply` without that answer, wherever a record there holds it: whole, or in a receipt by its size, and then
+    /// without the receipt's note where nothing else is given by size.
     pub fn without_that_answer(capture: &str, reply: &mut Value) {
-        if capture != GOES_ON_FROM_A_DEFECT {
+        if capture != GOES_ON_FROM_A_DEFECT || !without_the_answer(reply) {
             return;
         }
-        match reply {
-            Value::Object(map) => {
-                if map.get("root_cause") == Some(&json!(NOBODY_LOOKED)) {
-                    map.remove("root_cause");
-                }
-                map.values_mut()
-                    .for_each(|v| Self::without_that_answer(capture, v));
-            }
-            Value::Array(items) => items
-                .iter_mut()
-                .for_each(|v| Self::without_that_answer(capture, v)),
-            _ => {}
+        let data = &mut reply["result"]["structuredContent"];
+        let said = data.to_string();
+        let more = said.contains("\"elided\":") || said.contains("\"prior_chars\":");
+        if !more && let Some(data) = data.as_object_mut() {
+            data.remove("receipt_note");
         }
     }
 
@@ -1727,6 +1734,40 @@ impl AsHere {
             _ => return None,
         }
         Some(found)
+    }
+}
+
+/// `v` without the answer on the cause of a defect; whether one was given by its size.
+fn without_the_answer(v: &mut Value) -> bool {
+    match v {
+        Value::Object(map) => {
+            let kept = map.get("root_cause").and_then(Value::as_str);
+            if kept.is_some_and(|kept| [NOBODY_LOOKED, LOOKED_FOR].contains(&kept)) {
+                map.remove("root_cause");
+            }
+            let mut by_size = false;
+            if let Some(Value::Object(elided)) = map.get_mut("elided")
+                && elided.get("root_cause") == Some(&json!(LOOKED_FOR.len()))
+            {
+                elided.remove("root_cause");
+                by_size = true;
+                if elided.is_empty() {
+                    map.remove("elided");
+                }
+            }
+            for v in map.values_mut() {
+                by_size |= without_the_answer(v);
+            }
+            by_size
+        }
+        Value::Array(items) => {
+            let mut by_size = false;
+            for v in items {
+                by_size |= without_the_answer(v);
+            }
+            by_size
+        }
+        _ => false,
     }
 }
 

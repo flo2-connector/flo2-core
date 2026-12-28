@@ -75,7 +75,7 @@ struct Whole {
 const OVER_INPUT_AND_OUTPUT: Whole = Whole {
     designs: 1456,
     calls: 8860,
-    rows: 72,
+    rows: 76,
     not_met: &[],
     not_named: &[],
 };
@@ -84,7 +84,7 @@ const OVER_INPUT_AND_OUTPUT: Whole = Whole {
 const HOSTED: Whole = Whole {
     designs: 1455,
     calls: 8845,
-    rows: 74,
+    rows: 78,
     not_met: &[
         (
             "a step of the batch is said once",
@@ -352,7 +352,7 @@ fn played(
     for (i, call) in design.calls.iter().enumerate() {
         for (tool, args) in &call.before {
             let mut args = args.clone();
-            here.nobody_looked(&design.capture, tool, &mut args);
+            here.say_whether_looked_for(&design.capture, tool, &mut args);
             let made = sent(tool, &args, None);
             so_far.heard(&Answer::of_the_protocol(&made));
             assert!(
@@ -377,7 +377,7 @@ fn played(
             text = text.replace("<this design>", this);
         }
         let mut args: Value = serde_json::from_str(&text).unwrap();
-        here.nobody_looked(&design.capture, tool, &mut args);
+        here.say_whether_looked_for(&design.capture, tool, &mut args);
         // The one tool not kept that a capture calls: `add_epoch` moves an epoch's status here.
         let mut made = if tool == "set_epoch_status" {
             sent(

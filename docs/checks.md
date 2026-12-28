@@ -844,8 +844,9 @@ must be there then. `crates/tools/tests/the_faults_not_copied.rs` shows that eac
 
 A finding of a defect that does not say whether its cause was looked for is refused (since 2026-12-28; interface 10,
 section 8). Where reflow2's own tests write one and go on from it, the pass sends the call with the answer that nobody
-looked, and takes that answer off the replies that show it, by the rule "a cause is said looked for, or not"; a recorded
-call that ends there is sent as it was, and its refusal is a row of `answered_otherwise.json`.
+looked, or, for one that names a cause, that it was looked for. It takes that answer off the replies that show it, by
+the rule "a cause is said looked for, or not". A recorded call that ends there is sent as it was, and its refusal is a
+row of `answered_otherwise.json`.
 
 A link that does not say how much of a requirement it covers is read by one rule, "a part is not read as the whole"
 (since 2026-12-23; interface 10, section 8). It is met in 62 of the recorded replies, in each of the two ways, and reads a
