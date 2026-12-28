@@ -142,13 +142,18 @@ fn split_nulls(props: Option<&Value>) -> Result<(Properties, Vec<String>), Strin
 
 /// The properties sent that the type does not declare, sorted (reflow2's `undeclared_properties`), read from what
 /// the call sent and not from the record, so a caller is not told of what somebody else wrote. None for a type the
-/// schema does not declare: the write refuses it.
+/// schema does not declare: the write refuses it. The answer on a defect's cause is not named, which the write itself
+/// asks for: a caller told so would take it for a slip.
 fn undeclared(record_type: &str, set: &Properties) -> Vec<String> {
     let Some(def) = schema::the_schema().record_type(record_type) else {
         return Vec::new();
     };
     set.keys()
         .filter(|k| !def.properties.contains_key(k.as_str()))
+        .filter(|k| {
+            record_type != schema::names::record::TEMPORAL_FACT
+                || *k != kinds::root_cause::ROOT_CAUSE
+        })
         .cloned()
         .collect()
 }
@@ -644,5 +649,8 @@ mod tests {
         let (set, _) = split_nulls(Some(&json!({"name": "N", "colour": "red"}))).unwrap();
         assert_eq!(undeclared("Actor", &set), ["colour"]);
         assert!(undeclared("Gizmo", &set).is_empty());
+        let (set, _) = split_nulls(Some(&json!({"root_cause": "{}", "colour": "red"}))).unwrap();
+        assert_eq!(undeclared("TemporalFact", &set), ["colour"]);
+        assert_eq!(undeclared("Actor", &set), ["colour", "root_cause"]);
     }
 }

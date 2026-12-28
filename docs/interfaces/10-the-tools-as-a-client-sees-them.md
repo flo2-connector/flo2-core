@@ -4227,7 +4227,8 @@ for. Its published description, word for word:
    that the cause was not found is an answer.
 3. *`caused_by` is refused beside `looked_for: false`*, and so is a change with `repair` `corrected_cause` that answers such
    a finding; `contained_symptom` is open to it.
-4. *`create_node` and `create_nodes` ask the same*, of the property `root_cause`, a JSON text of the same shape.
+4. *`create_node` and `create_nodes` ask the same*, of the property `root_cause`, a JSON text of the same shape. The
+   reply's `undeclared` does not name it, since the write asked for it.
 5. *Nobody is asked twice.* A defect recorded before the argument was there is revised as before and owes nothing, and an
    import keeps what its file says.
 

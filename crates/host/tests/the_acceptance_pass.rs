@@ -351,7 +351,9 @@ fn played(
     let mut this = None;
     for (i, call) in design.calls.iter().enumerate() {
         for (tool, args) in &call.before {
-            let made = sent(tool, args, None);
+            let mut args = args.clone();
+            here.nobody_looked(&design.capture, tool, &mut args);
+            let made = sent(tool, &args, None);
             so_far.heard(&Answer::of_the_protocol(&made));
             assert!(
                 made.get("error").is_none() && made["result"]["isError"] != json!(true),
@@ -374,9 +376,10 @@ fn played(
             });
             text = text.replace("<this design>", this);
         }
-        let args: Value = serde_json::from_str(&text).unwrap();
+        let mut args: Value = serde_json::from_str(&text).unwrap();
+        here.nobody_looked(&design.capture, tool, &mut args);
         // The one tool not kept that a capture calls: `add_epoch` moves an epoch's status here.
-        let made = if tool == "set_epoch_status" {
+        let mut made = if tool == "set_epoch_status" {
             sent(
                 "add_epoch",
                 &json!({"id": args["epoch_id"], "status": args["status"]}),
@@ -385,6 +388,7 @@ fn played(
         } else {
             sent(tool, &args, call.call.get("meta"))
         };
+        AsHere::without_that_answer(&design.capture, &mut made);
         let ours = Answer::of_the_protocol(&made);
         if way == Way::SaidToCoverAll && !SAY_WHAT_IS_DELIVERED.contains(&tool) {
             so_far.heard(&ours);
