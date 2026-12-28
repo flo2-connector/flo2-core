@@ -93,11 +93,7 @@ fn run<B: Below>(
         ))
     };
     // The input is read on a thread of its own that a closed session leaves waiting: it is not waited for.
-    runtime.shutdown_background();
-    match ended {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(why) => failed(&why),
-    }
+    ended_with(runtime, ended)
 }
 
 /// Hosted: the memory every store shares is set before anything can open one, then the program listens until it is
@@ -144,11 +140,21 @@ fn hosted<B: Below>(
         },
         below,
     ));
+    ended_with(runtime, ended)
+}
+
+/// The program's end once its runtime has run: no thread is waited for, and since one may still be in a store, the
+/// program does not return from `main` (`stopping.rs`, `end_now`).
+fn ended_with(runtime: tokio::runtime::Runtime, ended: Result<(), String>) -> ! {
     runtime.shutdown_background();
-    match ended {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(why) => failed(&why),
-    }
+    let code = match ended {
+        Ok(()) => 0,
+        Err(why) => {
+            let _ = failed(&why);
+            1
+        }
+    };
+    stopping::end_now(code)
 }
 
 fn failed(why: &str) -> ExitCode {

@@ -460,6 +460,7 @@ const ALONE: &[Alone] = &[
             "host::local::session_through_the_holder",
             "host::roots::plugin_folder",
             "host::roots::session",
+            "host::stopping::end_now",
             "host::stopping::next",
             "host::stopping::second_ends_at_once",
             "host::stopping::signal",
