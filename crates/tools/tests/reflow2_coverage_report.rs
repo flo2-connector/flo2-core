@@ -27,7 +27,7 @@ use tools::served_tool;
 mod replay;
 use replay::{
     args_of, call, captured, design_named, difference, hints_as_given_here, imported, masked,
-    said_as_here, with_the_hints,
+    said_as_here, with_the_hints, without_what_is_beside,
 };
 
 const CAPTURED: &str = include_str!("captured/coverage_report.json");
@@ -61,6 +61,7 @@ fn coverage_report_answers_as_reflow2_does() {
                     .answer
                     .unwrap_or_else(|w| panic!("{at} refused: {w}")),
             ));
+            let ours = without_what_is_beside(tool, ours);
             let mut theirs = masked(c["reply"].clone());
             hints_as_given_here(&mut theirs);
             assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));

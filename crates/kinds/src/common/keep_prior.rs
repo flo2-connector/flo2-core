@@ -22,7 +22,7 @@ use serde::Serialize;
 use crate::common::resolve::first_type_holding;
 
 /// The epoch the snapshots a write takes to keep earlier content are pinned to, made when one is first needed.
-pub(crate) const PRESERVE_EPOCH: &str = "epoch:preserved-on-write";
+pub const PRESERVE_EPOCH: &str = "epoch:preserved-on-write";
 
 /// The record types whose links are bookkeeping about the design, not part of it: a snapshot leaves them out.
 pub(crate) const BOOKKEEPING_TYPES: &[&str] = &[
@@ -40,8 +40,14 @@ pub(crate) const BOOKKEEPING_TYPES: &[&str] = &[
 /// The link types that are design content even though they reach a bookkeeping record: a snapshot keeps them.
 pub(crate) const COMMITMENT_LINKS: &[&str] = &[names::link::SCHEDULED_FOR];
 
-/// How many distinct snapshots one record may have in one epoch.
+/// How many distinct snapshots one record may have in one epoch that bounds a round of work. [`PRESERVE_EPOCH`] bounds
+/// none: every write's snapshot goes there for as long as the design is kept, so it holds as many as there are.
 const MAX_SNAPSHOT_REVISIONS: usize = 64;
+
+/// How many of a record's snapshots in [`PRESERVE_EPOCH`] a write looks through for the content it replaces, newest
+/// first, so that what a write reads does not grow with every write before it. Content only an older one holds is kept
+/// again.
+const LOOKED_THROUGH: usize = 64;
 
 /// The id prefix of the snapshots a release takes of statuses, which keep no earlier content.
 const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
@@ -149,6 +155,115 @@ fn snapshot_links<R: Reader + ?Sized>(
         .map_err(|e| GraphError::Storage(format!("snapshot edges for {id}: {e}")))
 }
 
+/// The id of a record's snapshot in an epoch: the first is `snap:{epoch}:{id}`, a later one adds `:r2`, `:r3`.
+fn snapshot_id(epoch: &str, id: &str, revision: usize) -> String {
+    if revision == 1 {
+        format!("snap:{epoch}:{id}")
+    } else {
+        format!("snap:{epoch}:{id}:r{revision}")
+    }
+}
+
+/// The number of the newest snapshot of `id` in `epoch`, 0 when there is none. They are numbered one after another, so
+/// it is found by doubling and then halving: a few reads, however many there are.
+fn newest_revision<R: Reader + ?Sized>(
+    reader: &R,
+    epoch: &str,
+    id: &str,
+) -> Result<usize, GraphError> {
+    let there = |revision: usize| {
+        let snapshot = reader.record(names::record::SNAPSHOT, &snapshot_id(epoch, id, revision))?;
+        Ok::<bool, GraphError>(snapshot.is_some())
+    };
+    let (mut held, mut free) = (0, 1);
+    while there(free)? {
+        held = free;
+        free *= 2;
+    }
+    while free - held > 1 {
+        let between = held + (free - held) / 2;
+        if there(between)? {
+            held = between;
+        } else {
+            free = between;
+        }
+    }
+    Ok(held)
+}
+
+/// The snapshots of `id` a write looks through for what it replaces: every one, but of [`PRESERVE_EPOCH`]'s only the
+/// newest [`LOOKED_THROUGH`] once there are more.
+fn looked_through<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Vec<Record>, GraphError> {
+    let past = snapshot_id(PRESERVE_EPOCH, id, LOOKED_THROUGH + 1);
+    if reader.record(names::record::SNAPSHOT, &past)?.is_none() {
+        return reader
+            .records_by_property(
+                names::record::SNAPSHOT,
+                "target_id",
+                &Value::String(id.to_string()),
+            )?
+            .collect();
+    }
+    let newest = newest_revision(reader, PRESERVE_EPOCH, id)?;
+    let of_writes = snapshot_id(PRESERVE_EPOCH, id, 1);
+    let mut ids: Vec<String> = (newest + 1 - LOOKED_THROUGH..=newest)
+        .map(|revision| snapshot_id(PRESERVE_EPOCH, id, revision))
+        .collect();
+    for link in reader.links_out(id, Some(names::link::HAS_SNAPSHOT))? {
+        let link = link?;
+        if !link.to.starts_with(&of_writes) {
+            ids.push(link.to);
+        }
+    }
+    let mut found = Vec::with_capacity(ids.len());
+    for id in ids {
+        found.extend(reader.record(names::record::SNAPSHOT, &id)?);
+    }
+    Ok(found)
+}
+
+/// Which properties of `now` differ from what the record held when the digits of its content's hash began with `mark`,
+/// sorted: read
+/// from its snapshots. `None` when none of those looked through has that content, so it cannot be told.
+pub fn changed_since(
+    reader: &dyn Reader,
+    now: &Record,
+    mark: &str,
+) -> Result<Option<Vec<String>>, GraphError> {
+    for snapshot in looked_through(reader, &now.id)? {
+        if !keeps_earlier_content(&snapshot.id) {
+            continue;
+        }
+        let Some(was) = state_of(&snapshot) else {
+            continue;
+        };
+        if content_digits(&was).starts_with(mark) {
+            let mut names: Vec<String> = was
+                .keys()
+                .chain(now.properties.keys())
+                .filter(|name| was.get(*name) != now.properties.get(*name))
+                .cloned()
+                .collect();
+            names.sort();
+            names.dedup();
+            return Ok(Some(names));
+        }
+    }
+    Ok(None)
+}
+
+/// The hex digits of the hash of a record's content, without the name of the hash before them.
+pub fn content_digits(properties: &Properties) -> String {
+    let hash = graph::content_hash(properties);
+    hash.strip_prefix("sha256:").unwrap_or(&hash).to_string()
+}
+
+/// The content a snapshot keeps, when it reads.
+fn state_of(snapshot: &Record) -> Option<Properties> {
+    let state = snapshot.properties.get("state").and_then(Value::as_str)?;
+    serde_json::from_str(state).ok()
+}
+
 /// [`snapshot_state`], with the record's links as `links_json` gives them.
 fn snapshot_with_links(
     batch: &mut dyn Writer,
@@ -160,21 +275,12 @@ fn snapshot_with_links(
 ) -> Result<String, GraphError> {
     let state_json = serde_json::to_string(state)
         .map_err(|e| GraphError::Storage(format!("snapshot state for {id}: {e}")))?;
-    let base = format!("snap:{epoch}:{id}");
-    let id_at = |revision: usize| {
-        if revision == 1 {
-            base.clone()
-        } else {
-            format!("{base}:r{revision}")
-        }
-    };
-    let mut revision = 1usize;
-    let mut tail = None;
-    while let Some(existing) = batch.record(names::record::SNAPSHOT, &id_at(revision))? {
-        tail = Some(existing);
-        revision += 1;
-    }
-    if let Some(existing) = tail {
+    let newest = newest_revision(&*batch, epoch, id)?;
+    let revision = newest + 1;
+    if newest > 0
+        && let Some(existing) =
+            batch.record(names::record::SNAPSHOT, &snapshot_id(epoch, id, newest))?
+    {
         let same = |key: &str, want: &str| {
             existing.properties.get(key).and_then(Value::as_str) == Some(want)
         };
@@ -182,13 +288,13 @@ fn snapshot_with_links(
             return Ok(existing.id);
         }
     }
-    if revision > MAX_SNAPSHOT_REVISIONS {
+    if revision > MAX_SNAPSHOT_REVISIONS && epoch != PRESERVE_EPOCH {
         return Err(GraphError::refused(format!(
             "node '{id}' already has {MAX_SNAPSHOT_REVISIONS} distinct snapshots in epoch '{epoch}'; open a new \
              epoch rather than revising further in this one"
         )));
     }
-    let snap = id_at(revision);
+    let snap = snapshot_id(epoch, id, revision);
     let props = Properties::from_iter([
         ("target_id".to_string(), Value::String(id.to_string())),
         (
@@ -291,21 +397,11 @@ pub(crate) fn coverage<R: Reader + ?Sized>(
     prior: &Properties,
 ) -> Result<Coverage, GraphError> {
     let mut out = Coverage::default();
-    for snapshot in reader.records_by_property(
-        names::record::SNAPSHOT,
-        "target_id",
-        &Value::String(target_id.to_string()),
-    )? {
-        let snapshot = snapshot?;
+    for snapshot in looked_through(reader, target_id)? {
         if !keeps_earlier_content(&snapshot.id) {
             continue;
         }
-        let Some(Ok(state)) = snapshot
-            .properties
-            .get("state")
-            .and_then(Value::as_str)
-            .map(serde_json::from_str::<Properties>)
-        else {
+        let Some(state) = state_of(&snapshot) else {
             continue;
         };
         if graph::content_hash(&state) == hash
@@ -730,6 +826,76 @@ mod tests {
             b.record("Snapshot", &format!("{snap}:r2"))
                 .unwrap()
                 .is_none()
+        );
+    }
+
+    #[test]
+    fn a_write_keeps_what_it_replaces_however_many_writes_came_before() {
+        let (d, mut prior) = design_with_a_requirement();
+        let mut b = d
+            .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+            .unwrap();
+        let held = |n: usize| Value::String(format!("Said {n}."));
+        for n in 1..=200 {
+            let mut now = prior.properties.clone();
+            now.insert("statement".into(), held(n));
+            b.put_record("Requirement", "req:a", now.clone(), Expect::Existing)
+                .unwrap();
+            preserve_prior(&mut b, &prior, &now).unwrap();
+            let kept = revision_of(&b, &prior, &now).unwrap();
+            assert_eq!(
+                kept.prior_state_preserved_in,
+                Some(snapshot_id(PRESERVE_EPOCH, "req:a", n)),
+                "write {n}"
+            );
+            prior.properties = now;
+        }
+        assert_eq!(newest_revision(&b, PRESERVE_EPOCH, "req:a").unwrap(), 200);
+        assert_eq!(newest_revision(&b, PRESERVE_EPOCH, "req:none").unwrap(), 0);
+        let every = snapshots_of(&b, "req:a").unwrap();
+        assert_eq!(every.len(), 200);
+        for (n, snapshot) in every.iter().enumerate().skip(1) {
+            assert_eq!(state_of(snapshot).unwrap()["statement"], held(n));
+        }
+        // A write looks through the newest alone.
+        assert_eq!(looked_through(&b, "req:a").unwrap().len(), LOOKED_THROUGH);
+
+        // What changed since a version was read, where one looked through holds it.
+        let was = state_of(&every[199]).unwrap();
+        let read = content_digits(&was);
+        let since = changed_since(&b, &prior, &read[..12]).unwrap();
+        assert_eq!(since, Some(vec!["statement".to_string()]));
+        let first = content_digits(&state_of(&every[0]).unwrap());
+        assert_eq!(changed_since(&b, &prior, &first).unwrap(), None);
+    }
+
+    #[test]
+    fn an_epoch_that_bounds_a_round_of_work_holds_64_snapshots_of_one_record() {
+        let (d, prior) = design_with_a_requirement();
+        let mut b = d
+            .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+            .unwrap();
+        let epoch = Properties::from_iter([
+            ("name".to_string(), Value::String("A round".into())),
+            ("epoch_type".to_string(), Value::String("revision".into())),
+            ("sequence".to_string(), Value::Int(1)),
+        ]);
+        b.put_record("DesignEpoch", "epoch:a", epoch, Expect::New)
+            .unwrap();
+        let mut take = |n: usize| {
+            let mut state = prior.properties.clone();
+            state.insert("statement".into(), Value::String(format!("Said {n}.")));
+            snapshot_state(&mut b, "epoch:a", "Requirement", "req:a", &state)
+        };
+        for n in 1..=64 {
+            assert_eq!(take(n).unwrap(), snapshot_id("epoch:a", "req:a", n));
+        }
+        // One the same as the last is not taken again, and one more is refused.
+        assert_eq!(take(64).unwrap(), snapshot_id("epoch:a", "req:a", 64));
+        let refused = take(65).unwrap_err().to_string();
+        assert!(
+            refused.contains("already has 64 distinct snapshots"),
+            "{refused}"
         );
     }
 

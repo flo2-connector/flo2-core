@@ -59,8 +59,13 @@ fn field() -> String {
     let kept = added_on_every_write();
     assert_eq!(
         kept,
-        ["increment", LEFT_UNANSWERED, WITH_NO_MODULE],
-        "three fields are on every write's reply"
+        [
+            "increment",
+            LEFT_UNANSWERED,
+            WITH_NO_MODULE,
+            "records_written"
+        ],
+        "four fields are on every write's reply"
     );
     kept[0].clone()
 }
@@ -238,6 +243,14 @@ fn traced(
         .wait_confirmed()
         .expect("the index confirmed");
     design.search().hold(false);
+    // What a write says of the records it wrote is no part of stage 12, and holds the times of each design's own writes:
+    // taken off, and held in `what_a_write_read.rs`.
+    let result = result.map(|mut reply| {
+        if let Some(Value::Object(data)) = reply.structured_content.as_mut() {
+            data.remove("records_written");
+        }
+        reply
+    });
     (result, trace)
 }
 

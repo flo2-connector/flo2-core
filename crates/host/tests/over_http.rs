@@ -3219,7 +3219,9 @@ fn an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does(
             let (ours, theirs) = match (refused, call.get("reply"), call.get("refused")) {
                 (false, Some(theirs), None) => {
                     let tool = call["tool"].as_str().unwrap();
-                    let ours = without_who_acted(tool, data(&answer));
+                    let mut ours = without_who_acted(tool, data(&answer));
+                    // What flo2-core says of the records a write wrote (interface 10, section 11).
+                    ours.as_object_mut().unwrap().remove("records_written");
                     (design_masked(&ours), as_answered_here(theirs))
                 }
                 (true, None, Some(theirs)) => (json!(refusal(&answer)), as_answered_here(theirs)),

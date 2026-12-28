@@ -27,6 +27,7 @@ use serde_json::{Map, Value};
 use tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS;
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
+use tools::as_read::AsRead;
 use tools::increment::{Said, Wrote};
 use tools::list::{Access, Entry};
 use tools::served::{Files, Given, Handler, Opened, Session, Tool};
@@ -515,13 +516,20 @@ impl<B: Below> Program<B> {
             transport,
             session,
         };
-        let check_only = general.check_only;
+        let asked = Asked {
+            check_only: general.check_only,
+            as_read: &general.as_read,
+        };
         let of_others = OfOthers {
             carried: carried.as_deref(),
             places: places.as_deref(),
         };
-        let ran = self.run_the_handler(on, tool, &given, of_others, check_only, trace);
-        let (answer, wrote) = match ran {
+        let ran = self.run_the_handler(on, tool, &given, of_others, asked, trace);
+        let Ran {
+            answer,
+            wrote,
+            written,
+        } = match ran {
             Ok(answered) => answered,
             Err(answer) => return (answer, Vec::new()),
         };
@@ -538,6 +546,13 @@ impl<B: Below> Program<B> {
             as_a_receipt(answer, general.echo)
         } else {
             answer
+        };
+        let answer = match (answer, written) {
+            (Answer::Reply(Reply::Data(mut reply)), Some(written)) => {
+                reply.insert(tools::as_read::FIELD.into(), written);
+                Answer::Reply(Reply::Data(reply))
+            }
+            (answer, _) => answer,
         };
         let answer = if writes && self.keeps(StepFour::Increment) {
             let said = &general.working_on;
@@ -592,7 +607,7 @@ fn offer_the_hints(
     (result, ids)
 }
 
-/// The general arguments stage 2 takes: `echo`, `budget_chars` and `working_on` taken out, `check_only` looked at
+/// The general arguments stage 2 takes: `echo`, `budget_chars`, `working_on` and `as_read` taken out, `check_only` looked at
 /// and left for the handler, which words its reply by it.
 #[derive(Debug, Clone)]
 pub(crate) struct General {
@@ -602,6 +617,9 @@ pub(crate) struct General {
     /// What a write sent for `working_on`, flo2-core's own argument on every write: read by stage 12, and seen by
     /// neither stage 3 nor the handler.
     working_on: Said,
+    /// What a write sent for `as_read`, the marks of the records it read: asked of its batch before the handler runs. An
+    /// import's is left among its arguments, since it asks in a batch of its own.
+    as_read: AsRead,
 }
 
 /// What a stage answers when the call goes no further.
@@ -646,11 +664,17 @@ fn check_the_arguments<D: Opened>(
     } else {
         Said::Nothing
     };
+    let as_read = if writes && !matches!(tool.handler, Handler::Imports(_)) {
+        AsRead::of(args.take(tools::as_read::ARGUMENT).as_ref())
+    } else {
+        AsRead::default()
+    };
     Ok(General {
         echo,
         budget_chars,
         check_only,
         working_on,
+        as_read,
     })
 }
 
@@ -764,14 +788,14 @@ impl<B: Below> Program<B> {
         tool: &Tool<B::Design>,
         given: &Given<'_, B::Design>,
         of_others: OfOthers<'_>,
-        check_only: bool,
+        asked: Asked<'_>,
         trace: &mut Trace,
-    ) -> Result<(Answer, Wrote), Answered> {
+    ) -> Result<Ran, Answered> {
         let name = tool.entry.name.as_str();
         match tool.handler {
             Handler::Reads(handler) => Ok(a_read(on, trace, |view| handler(given, view))),
             Handler::Writes(handler) => {
-                self.a_write(on, name, check_only, trace, |batch| handler(given, batch))
+                self.a_write(on, name, asked, trace, |batch| handler(given, batch))
             }
             // A change's walk is handed what it was carried into, found before it ran (build 8, step 4).
             Handler::ReadsCarried(handler) => Ok(a_read(on, trace, |view| {
@@ -786,7 +810,7 @@ impl<B: Below> Program<B> {
             Handler::ReadsAcross(handler) => Ok(a_read(on, trace, |view| {
                 handler(given, view, &on.facts.others())
             })),
-            Handler::WritesAcross(handler) => self.a_write(on, name, check_only, trace, |batch| {
+            Handler::WritesAcross(handler) => self.a_write(on, name, asked, trace, |batch| {
                 handler(given, batch, &on.facts.others())
             }),
             // An import opens its own batch, in `exchange`, and commits or lets it go there. It credits nobody
@@ -803,7 +827,11 @@ impl<B: Below> Program<B> {
                         on.facts.stop.signal(),
                     )
                 }) {
-                    Ok(answer) => Ok((answer, Wrote::NotRead)),
+                    Ok(answer) => Ok(Ran {
+                        answer,
+                        wrote: Wrote::NotRead,
+                        written: None,
+                    }),
                     Err(graph::GraphError::Stopped) => Err(stopped_before_it_wrote(name)),
                     Err(e @ graph::GraphError::Busy { .. }) => Err(busy(name, &e)),
                     Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
@@ -818,10 +846,11 @@ impl<B: Below> Program<B> {
         &self,
         on: On<'_, B::Design>,
         name: &str,
-        check_only: bool,
+        asked: Asked<'_>,
         trace: &mut Trace,
         handler: impl FnOnce(&mut <B::Design as Opened>::Batch) -> Answer,
-    ) -> Result<(Answer, Wrote), Answered> {
+    ) -> Result<Ran, Answered> {
+        let check_only = asked.check_only;
         trace.ran(5);
         // The call's stop signal goes around its batch, and the view the batch writes over (interface 9, rule 7).
         let (stop, beside) = (on.facts.stop.signal(), on.beside.cloned());
@@ -833,6 +862,19 @@ impl<B: Below> Program<B> {
             Err(e @ graph::GraphError::Busy { .. }) => return Err(busy(name, &e)),
             Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
         };
+        // What the call says it read, asked in the batch, so that nobody writes between this and the write.
+        if !asked.as_read.is_empty() {
+            let refused = match self.below.read_since(&batch, asked.as_read) {
+                Ok(None) => None,
+                Ok(Some(words)) => Some(Ok(Ran::of_nothing_written(Answer::Refusal(words)))),
+                Err(e) => Some(Err(Err(ErrorData::internal_error(e.to_string(), None)))),
+            };
+            if let Some(refused) = refused {
+                trace.discards += 1;
+                B::Design::discard(batch);
+                return refused;
+            }
+        }
         trace.ran(6);
         let answer = measured(on.design, trace, || {
             let answer = handler(&mut batch);
@@ -851,7 +893,16 @@ impl<B: Below> Program<B> {
             B::Design::discard(batch);
             return Err(stopped_before_it_wrote(name));
         }
+        let mut written = None;
         let wrote = if answer.commits() && !check_only {
+            match self.below.written(&batch) {
+                Ok(records) => written = records,
+                Err(e) => {
+                    trace.discards += 1;
+                    B::Design::discard(batch);
+                    return Err(Err(ErrorData::internal_error(e.to_string(), None)));
+                }
+            }
             // The writer's credit, then the commit. A failed credit fails the batch, and nothing is written
             // (decided on 2026-12-05; interface 13).
             trace.credits_asked += 1;
@@ -870,7 +921,11 @@ impl<B: Below> Program<B> {
             B::Design::discard(batch);
             Wrote::Nothing
         };
-        Ok((answer, wrote))
+        Ok(Ran {
+            answer,
+            wrote,
+            written,
+        })
     }
 
     /// Stage 12: what a write's reply says about the increment, and what the write left unanswered (interface 10,
@@ -930,21 +985,45 @@ impl<B: Below> Program<B> {
     }
 }
 
+/// What stages 5 to 7 are asked of a write beside its handler's arguments: whether it only checks, and what it says it
+/// read.
+#[derive(Debug, Clone, Copy)]
+struct Asked<'a> {
+    check_only: bool,
+    as_read: &'a AsRead,
+}
+
+/// What stages 5 to 7 answer: the handler's answer, what the write changed, and what its reply says of the records it
+/// wrote.
+struct Ran {
+    answer: Answer,
+    wrote: Wrote,
+    written: Option<Value>,
+}
+
+impl Ran {
+    /// An answer of a call that wrote nothing.
+    fn of_nothing_written(answer: Answer) -> Self {
+        Self {
+            answer,
+            wrote: Wrote::Nothing,
+            written: None,
+        }
+    }
+}
+
 /// Stages 5 and 6 of a tool that reads: a view, and the handler run on it.
 fn a_read<D: Opened>(
     on: On<'_, D>,
     trace: &mut Trace,
     handler: impl FnOnce(&D::View) -> Answer,
-) -> (Answer, Wrote) {
+) -> Ran {
     trace.ran(5);
     // The call's stop signal around its view: once raised, the next pull on any of its streams ends as
     // "stopped" (interface 9, rule 7).
     let view = on.design.seen(on.facts.stop.signal(), on.beside.cloned());
     trace.ran(6);
-    (
-        measured(on.design, trace, || handler(&view)),
-        Wrote::Nothing,
-    )
+    Ran::of_nothing_written(measured(on.design, trace, || handler(&view)))
 }
 
 /// The refusal of a write that did not get its batch in time (choice P1).

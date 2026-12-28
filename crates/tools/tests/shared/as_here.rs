@@ -1026,6 +1026,17 @@ impl AsHere {
         }
     }
 
+    /// The members flo2-core puts beside a record or a writer taken off a reply of `tool`, at any depth
+    /// (`beside_a_writer` of `added.json`).
+    pub fn without_what_is_beside(&self, tool: &str, reply: &mut Value) {
+        let beside = self.added["beside_a_writer"].as_array().unwrap().iter();
+        let beside: Vec<String> = beside
+            .filter(|row| names(&row["tools"]).iter().any(|t| t == tool))
+            .map(|row| row["member"].as_str().unwrap().into())
+            .collect();
+        without_members(reply, &beside);
+    }
+
     /// flo2-core's reply with what it adds taken off, and what neither side is held to.
     fn ours(&mut self, tool: &str, reply: &mut Value) {
         for row in self.added["on_every_write"].as_array().unwrap() {
@@ -1036,12 +1047,7 @@ impl AsHere {
                 remove(reply, row["field"].as_str().unwrap());
             }
         }
-        let beside = self.added["beside_a_writer"].as_array().unwrap().iter();
-        let beside: Vec<String> = beside
-            .filter(|row| names(&row["tools"]).iter().any(|t| t == tool))
-            .map(|row| row["member"].as_str().unwrap().into())
-            .collect();
-        without_members(reply, &beside);
+        self.without_what_is_beside(tool, reply);
         remove(reply, "index_rebuilt");
         if remove(reply, "reasoning_steps") {
             self.met("the steps of reasoning a file holds");
@@ -1720,7 +1726,11 @@ impl AsHere {
                         .and_then(|n| self.adds.get(n))
                         .into_iter()
                         .flatten();
-                    takes.extend(adds.filter(|a| *a != "working_on").cloned());
+                    let on_every_write = ["as_read", "working_on"];
+                    takes.extend(
+                        adds.filter(|a| !on_every_write.contains(&a.as_str()))
+                            .cloned(),
+                    );
                     if *name == "reasoning_report" {
                         // The one argument of reflow2's not taken: the map of a proof search.
                         takes.remove("map");

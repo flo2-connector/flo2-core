@@ -25,6 +25,7 @@ fn an_unknown_argument_is_refused_with_every_name_the_tool_takes() {
         .replace("(0.105.0)", &format!("({})", env!("CARGO_PKG_VERSION")));
     let expected = replay::said_as_here(&expected);
     assert!(expected.contains("`variables`, `working_on`, `would_hold_if`."));
+    assert!(expected.contains("`approver`, `as_read`, `claimed_by`"));
     assert!(expected.contains("`same_formula_as`, `scheduled_for`, `silent_on`"));
     let got = refused(
         "add_requirement",

@@ -287,12 +287,13 @@ const ALONE: &[Alone] = &[
         ],
         not_asked: &[],
     },
-    // On the stand-in design, whose batch for an import it writes through. `import` opens a real batch and hands it to
+    // On the stand-in design, whose batch for an import it writes through. `import_asking` opens a real batch, asks what it
+    // was handed to ask first, and hands the batch to
     // `import_into_batch`, which the tests ask. `tests/the_real_design.rs` holds an import into the real design and one into
     // the stand-in to the same answers.
     Alone {
         module: "exchange",
-        joins: &[("graph::Design", &["import"])],
+        joins: &[("graph::Design", &["import", "import_asking"])],
         through_a_join: &[],
         joining_file: None,
         tests: &[
@@ -764,6 +765,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::typed_links::says_nothing_of_coverage",
             "kinds::artifact::is_built_status",
             "kinds::common::design_reference::reference_id",
+            "kinds::common::keep_prior::content_digits",
             "kinds::common::keep_prior::keeps_earlier_content",
             "kinds::common::keep_prior::oldest_first",
             "kinds::common::owners_word::authored_roles",
@@ -881,7 +883,9 @@ const PLAIN: &[(&str, &[&str])] = &[
             "exchange::ExchangeError",
             "exchange::Fingerprint",
             // An export read from its text or made of the files of a folder, which is what it says and no more; what an import
-            // is asked, what it is told of the values that settle intent and of what a record held, and what it reports.
+            // is asked, what it is told of the values that settle intent and of what a record held, the two functions it is
+            // handed to ask as it goes, and what it reports.
+            "exchange::Asks",
             "exchange::EarlierContent",
             "exchange::ExportDocument",
             "exchange::ExportedEdge",
@@ -1021,6 +1025,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "tools::answer::Answer",
             "tools::answer::Reply",
             "tools::arguments::Transport",
+            "tools::as_read::AsRead",
             "tools::hints::HeldBack",
             "tools::hints::Memory",
             "tools::hints::Offer",

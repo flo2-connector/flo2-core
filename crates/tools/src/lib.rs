@@ -10,6 +10,7 @@ pub mod list;
 pub mod answer;
 pub mod arguments;
 mod as_it_runs;
+pub mod as_read;
 pub mod assemble;
 pub mod below;
 mod carriers;

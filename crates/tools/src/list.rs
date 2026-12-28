@@ -825,17 +825,34 @@ const PLAN_EPOCH_STEPS: (&str, &str, &str) = (
 /// `working_on` (2026-12-16; increment "increments have teeth", step 3): which open increment the session is
 /// working on. Its words are short, since every client's tool list holds them once for each tool that writes; what
 /// they leave out is in interface 10, section 11.
-pub const ADDED_ON_EVERY_WRITE: &[(&str, &str)] = &[(
-    crate::increment::ARGUMENT,
-    concat!(
-        r#"{"#,
-        r#"  "default": null,"#,
-        r#"  "description": "THE INCREMENT THIS SESSION IS WORKING ON: an open DesignEpoch's id, kept for its "#,
-        r#"later writes; empty clears it. flo2-core's own: reflow2 0.105.0 does not take it.","#,
-        r#"  "type": ["string", "null"]"#,
-        r#"}"#,
+///
+/// `as_read` (2026-12-28; increment "several sessions work one plan without losing each other's work", step 1): the
+/// marks of the records the write rests on, as the caller read them ([`crate::as_read`]).
+pub const ADDED_ON_EVERY_WRITE: &[(&str, &str)] = &[
+    (
+        crate::increment::ARGUMENT,
+        concat!(
+            r#"{"#,
+            r#"  "default": null,"#,
+            r#"  "description": "THE INCREMENT THIS SESSION IS WORKING ON: an open DesignEpoch's id, kept for its "#,
+            r#"later writes; empty clears it. flo2-core's own: reflow2 0.105.0 does not take it.","#,
+            r#"  "type": ["string", "null"]"#,
+            r#"}"#,
+        ),
     ),
-)];
+    (
+        crate::as_read::ARGUMENT,
+        concat!(
+            r#"{"#,
+            r#"  "additionalProperties": {"type": "string"},"#,
+            r#"  "default": null,"#,
+            r#"  "description": "{id: the `as_read` a read gave}: refused if that record changed since, so nobody's "#,
+            r#"work is overwritten unseen. flo2-core's own: reflow2 0.105.0 does not take it.","#,
+            r#"  "type": ["object", "null"]"#,
+            r#"}"#,
+        ),
+    ),
+];
 
 /// Every description in an entry's arguments, each to be edited in place.
 pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {
@@ -1388,8 +1405,15 @@ mod tests {
         let writing = with.iter().filter(|e| e.access() == Access::Writes).count();
         let added = size(&with) - size(&without);
         assert_eq!(writing, 53);
-        assert_eq!(added, 12_402, "the bytes `working_on` adds to the list");
-        assert_eq!(added / writing, 234, "to each entry of a tool that writes");
+        assert_eq!(
+            added, 26_765,
+            "the bytes `working_on` and `as_read` add to the list"
+        );
+        assert_eq!(
+            added / writing,
+            234 + 271,
+            "to each entry of a tool that writes"
+        );
         for (_, description) in ADDED_ON_EVERY_WRITE {
             let description: Value = serde_json::from_str(description).unwrap();
             let words = description["description"].as_str().unwrap().chars().count();

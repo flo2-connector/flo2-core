@@ -11,12 +11,9 @@
 use std::fmt::Debug;
 use std::time::{Duration, Instant};
 
-use exchange::{
-    EarlierContent, ExchangeError, ExportDocument, ImportOptions, ImportReport, SettleRule,
-};
+use exchange::{Asks, ExchangeError, ExportDocument, ImportOptions, ImportReport, SettleRule};
 use graph::{
-    Beside, Change, ChangeList, CommitView, GraphError, Identity, Properties, Record, StopSignal,
-    Writer, WriterFacts,
+    Beside, Change, ChangeList, CommitView, GraphError, Identity, StopSignal, Writer, WriterFacts,
 };
 use hub::finder::Finder;
 use hub::pins::{Declaration, ExternalDependency, KeptOfOthers, UpstreamReport};
@@ -36,10 +33,6 @@ mod of_kinds;
 
 pub use of_checks::{Checks, ReadsReasoning};
 pub use of_kinds::Kinds;
-
-/// How an import keeps what a record held before it, as `exchange` is handed it.
-pub type Keeps<'a> =
-    &'a mut dyn FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError>;
 
 /// What an import is asked: the document, how it is to be read, and who asks.
 #[derive(Debug)]
@@ -195,11 +188,12 @@ pub trait Below: Checks + Kinds + Debug + Sized + 'static {
         id: &str,
     ) -> Result<ExportDocument, ExchangeError>;
 
-    /// Import a document, whole or not at all, keeping what records held by `keeps`.
+    /// Import a document, whole or not at all, asking `asks` before anything is read into the batch and of what each
+    /// record held.
     fn import(
         design: &Self::Design,
         import: ToImport<'_>,
-        keeps: Keeps<'_>,
+        asks: Asks<'_>,
     ) -> Result<ImportReport, ExchangeError>;
 
     // Of `hub`, handed what `kinds` writes and `exchange` works out.

@@ -34,7 +34,7 @@ use crate::conversions::{
 use crate::document::{
     ExportDocument, ExportedEdge, READS_AND_WRITES_AS, current_acceptances, is_newer,
 };
-use crate::kept::{KeepEarlier, PriorStatePreserved};
+use crate::kept::{Asks, KeepEarlier, PriorStatePreserved};
 
 /// reflow2's import arguments (interface 11, section 4), and the call's stop signal beside them.
 #[derive(Debug, Clone, Default)]
@@ -504,6 +504,24 @@ pub fn import(
     facts: WriterFacts,
     wait: Duration,
 ) -> Result<ImportReport, ExchangeError> {
+    let asks = Asks {
+        first: &mut |_| Ok(()),
+        keep,
+    };
+    import_asking(design, doc, options, settling, asks, facts, wait)
+}
+
+/// [`import`], with `asks.first` asked of the design as the batch found it, before the document is read into it. What it
+/// answers with an error is let go, and nothing is written: nobody writes between the answer and the import.
+pub fn import_asking(
+    design: &Design,
+    doc: &ExportDocument,
+    options: ImportOptions,
+    settling: &[SettleRule],
+    asks: Asks<'_>,
+    facts: WriterFacts,
+    wait: Duration,
+) -> Result<ImportReport, ExchangeError> {
     // Refused before the design is waited for.
     if let Some(refused) = refused_as_later(doc, &options) {
         return refused;
@@ -513,8 +531,14 @@ pub fn import(
     batch.set_stop(options.stop.clone());
     // The writer is held, so the last commit is the batch's own base: the design before the import.
     let base = design.view().with_stop(options.stop.clone());
+    if let Err(e) = (asks.first)(&base) {
+        batch.discard();
+        return Err(ExchangeError::Graph(e));
+    }
     let design_id = design.identity().id;
-    let answer = import_into_batch(&design_id, &base, &mut batch, doc, &options, settling, keep);
+    let answer = import_into_batch(
+        &design_id, &base, &mut batch, doc, &options, settling, asks.keep,
+    );
     match &answer {
         Ok(report) if !report.checked_only && report.faults.is_empty() => {
             batch.commit()?;

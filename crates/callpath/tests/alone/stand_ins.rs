@@ -23,6 +23,7 @@ use rmcp::model::CallToolResult;
 use serde_json::{Map, Value, json};
 use tools::answer::Answer;
 use tools::answer::budget::chars_of;
+use tools::as_read::AsRead;
 use tools::hints::HeldBack;
 use tools::increment::{Said, Wrote};
 use tools::list::Entry;
@@ -364,6 +365,7 @@ fn tool(name: &str, handler: Handler<Open>, arguments: &[&str]) -> Tool<Open> {
             ("check_only", "boolean"),
             ("echo", "string"),
             ("working_on", "string"),
+            ("as_read", "object"),
         ] {
             takes.insert(argument.into(), json!({"type": kind}));
         }
@@ -603,6 +605,17 @@ impl Below for Stands {
 
     fn not_served(&self, name: &str) -> String {
         format!("no `{name}` here.")
+    }
+
+    fn read_since(&self, batch: &Batch, sent: &AsRead) -> Result<Option<String>, GraphError> {
+        note(&self.log, "as read?");
+        let as_it_was = AsRead::of(Some(&json!({"req:new": "as it was"})));
+        let _ = batch;
+        Ok((*sent != as_it_was).then(|| format!("not as read: {sent:?}")))
+    }
+
+    fn written(&self, batch: &Batch) -> Result<Option<Value>, GraphError> {
+        Ok((!batch.puts.is_empty()).then(|| json!(batch.puts.len())))
     }
 
     fn now_refuted(&self, _batch: &Batch, answer: Answer) -> Answer {

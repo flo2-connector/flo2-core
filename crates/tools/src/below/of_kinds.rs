@@ -149,6 +149,14 @@ pub trait Kinds {
         now: &Properties,
     ) -> Result<common::keep_prior::Revision, GraphError>;
 
+    /// Which properties of a record differ from what it held when its content's hash began so, read from the versions kept
+    /// of it; `None` when none of those looked through has that content.
+    fn changed_since(
+        reader: &dyn Reader,
+        now: &Record,
+        mark: &str,
+    ) -> Result<Option<Vec<String>>, GraphError>;
+
     /// Whether the approver a call names is a contributor, or the words that refuse it.
     fn approver_must_exist(
         batch: &dyn Writer,

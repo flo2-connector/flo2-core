@@ -89,10 +89,17 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
 ];
 
 /// Arguments flo2-core adds to every tool that writes, and to no tool that reads: the argument, why.
-const ADDED_ON_EVERY_WRITE_HERE: &[(&str, &str)] = &[(
-    "working_on",
-    "which open increment the session is working on (2026-12-16, increment \"increments have teeth\", step 3)",
-)];
+const ADDED_ON_EVERY_WRITE_HERE: &[(&str, &str)] = &[
+    (
+        "working_on",
+        "which open increment the session is working on (2026-12-16, increment \"increments have teeth\", step 3)",
+    ),
+    (
+        "as_read",
+        "the marks of the records the write rests on, as they were read (2026-12-28, increment \"several sessions \
+         work one plan without losing each other's work\", step 1)",
+    ),
+];
 
 const NOT_KEPT: &str =
     "tools flo2-core does not keep (interface 10, section 8; the owner's word of 2026-12-09)";

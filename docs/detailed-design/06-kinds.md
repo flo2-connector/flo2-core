@@ -1078,7 +1078,8 @@ three things: `add_capability` takes `coverage` and puts it on the link `satisfi
 there holds; both tools of the verification unit take `does_not_show`; and `close_increment` is handed, with what is
 unfinished, which of it only waits on an answer, and says so when it refuses for an item with none.
 
-On 2026-12-09 he took three more: a snapshot past the 64 one record may have in one epoch is refused, as built;
+On 2026-12-09 he took three more: a snapshot past the 64 one record may have in one epoch is refused, as built
+(since 2026-12-28 the epoch writes keep versions in by themselves has no limit, for it bounds no round of work);
 `add_epoch` moving an existing epoch's status gets `set_epoch_status`'s checks (`arrived` refused on a dropped or
 superseded epoch, a reopen clearing why it closed); and `plan_epoch` refuses a status it would not leave on the
 epoch, where reflow2 ignored it. Later that day he ruled that a reply leaves out a tool flo2-core does not keep, as

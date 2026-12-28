@@ -25,9 +25,9 @@ pub use document::{
 pub use export::{Fingerprint, export, export_with_words_and_answers, fingerprint};
 pub use import::{
     ImportOptions, ImportReport, ReasoningSteps, SettleRule, SettleWhen, WouldWrite, import,
-    import_into_batch,
+    import_asking, import_into_batch,
 };
-pub use kept::{EarlierContent, KeepEarlier, KeptRecord, LostRecord, PriorStatePreserved};
+pub use kept::{Asks, EarlierContent, KeepEarlier, KeptRecord, LostRecord, PriorStatePreserved};
 pub use layout::ItemLayout;
 
 /// Why an import or an export did not happen (detailed design 8, section 5). Each says it in reflow2's words.

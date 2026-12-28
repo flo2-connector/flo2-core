@@ -314,15 +314,16 @@ fn the_reason_before_a_change_is_one_argument_of_one_tool() {
     let theirs = refusal("snapshot_before_change", "`name`, `repair`");
     let with_it = refusal(
         "snapshot_before_change",
-        "`name`, `rationale`, `repair`, `working_on`",
+        "`as_read`, `name`, `rationale`, `repair`, `working_on`",
     );
     assert_eq!(
         found(&mut here, &call, &theirs, &with_it),
         Vec::<String>::new()
     );
     for takes in [
-        "`name`, `repair`, `working_on`",
-        "`name`, `rationale`, `reason`, `repair`, `working_on`",
+        "`as_read`, `name`, `repair`, `working_on`",
+        "`name`, `rationale`, `repair`, `working_on`",
+        "`as_read`, `name`, `rationale`, `reason`, `repair`, `working_on`",
     ] {
         let otherwise = refusal("snapshot_before_change", takes);
         assert_eq!(

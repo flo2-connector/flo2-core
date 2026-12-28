@@ -57,6 +57,7 @@ tool, in step 4.
 |---|---|---|---|
 | `echo` | every tool that writes | `receipt`: the reply says what was written. `node`: the reply carries the record back | `receipt` |
 | `working_on` | every tool that writes. flo2-core's own (section 11; designed 2026-12-16, built with the third step of the increment "increments have teeth") | which open increment the session is working on, from this call on. Sent empty, the session goes back to the one the design works out | what the session said before; with nothing said, the first open increment that still has unfinished work |
+| `as_read` | every tool that writes. flo2-core's own (section 11; 2026-12-28, the first step of the increment "several sessions work one plan without losing each other's work") | the marks of the records the write rests on, as they were read, `{id: mark}`. The write is refused, and nothing written, when one of them has changed since | nothing is asked, and the write's reply says when each record it replaced something in had last changed |
 | `budget_chars` | tools whose reply can be long | the size the reply may be before it is cut, in a stated order | 30,000 |
 | `check_only` | `import_graph`, `create_nodes`, `create_edges`, `acknowledge_gaps`, `set_artifact_checksums`, `draw_edges` | reports what the call would write, and writes nothing | off |
 | `member` | every tool, in the list served for a hub (decided on 2026-12-05, [detailed design 11](../detailed-design/11-tools.md), choice L2) | which design of the hub the call is for, a member or the hub itself ([interface 8](08-find-a-design-by-its-id.md), section 3; built 2026-12-22, build 8, step 3). An id that begins with a member's id and a colon names the member too. On an address that is no hub's it is refused | the hub, or every design the caller may read, for a tool that reads |
@@ -245,6 +246,8 @@ Section 9 says which the owner has settled so far.
 | `close_increment`'s refusal of an approver who is not a Contributor says "Create them with add_contributor first, or check the id." | it says "Record them as a Contributor first, or check the id.", as every approver check here does (built 2026-12-16) | `add_contributor` is not kept (rule 7) |
 | `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
 | No tool takes an argument that says what the caller is working on, and a write's reply says what was written and nothing about the increment it was for. The open increments are listed by `loop_status` and `graph_report`, when they are asked | every tool that writes also takes `working_on`, optional, and every write's reply also holds `increment`: which open increment is current, whether the design worked it out or the session said it, and whether the write touched it. After three writes in a row that touched no open increment, the reply asks once, in one sentence, whether to go back, add the work, start another increment or set this one aside. No write is refused for it, nothing is stored in the design, and on a design with no open increment the field is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 3; built with that step) | the owner's accepted requirement that the person can name the increment being worked on, and that each write's reply says whether it touched that increment (rule 8) |
+| `create_node` alone can be told the hash of what the caller read (`expected_content_hash`), and no read gives it. Any other write replaces what it finds, and its reply does not say when that was last changed | `create_node` takes it as reflow2 does. Every tool that writes also takes `as_read`, the marks `get_node` and `scan_nodes` give, and is refused with nothing written when a record it names has changed since; every write's reply holds `records_written`, the records it wrote, each with its mark and when it had last changed before. Set out whole in section 11 (2026-12-28) | the owner's word of 2026-12-28: several sessions work one plan, and none overwrites another's work unseen |
+| Writes keep at most 64 versions of one record by themselves: after that a write is made, and its reply is the only place what it replaced appears | every version is kept, however many (2026-12-28). A write looks through the newest 64 for what it replaces, so what it reads does not grow. `snapshot_before_change` keeps the limit of 64 in one epoch | a plan several sessions keep reaches 64 in two days |
 | `add_change_event`'s reply says what was recorded: the event, what it changed, the findings it answers and the checksums it accepted. Nothing in it says which increment the change belongs to | its reply's `increment` (the row above) also holds `change_touches`: every open increment the recorded change touches, each with its id and its name, the list empty when it touches none; and then `change_in_none`, the one line "This change is in no open increment." The change is recorded as sent whatever it touches: it is never a refusal, nothing is stored for it, and `loop_status` does not count it. On a design with no open increment neither is there. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 4) | the owner's accepted requirement that when a change is recorded, the reply names each open increment the change touches, and says so in one line when it touches none (rule 8) |
 | `set_capability_status`, `add_capability` and the generic writes mark a function built (`realized` or `verified`) whether or not a requirement is behind it, and the reply says what was written. A function nothing asked for shows only when `detect_gaps` is run, as the finding `unmotivated_capability` | the write is made as reflow2 makes it, and is never refused. On a design with an open increment, the reply's `increment` (two rows above) also holds `built_with_no_requirement` when the write left a function built with no requirement behind it: the function, by its id, its name and its status, and one line saying what to do. It is said by whichever write did it: one that made the function built, one that took the last requirement out from behind a built one, and one that took back what had set a built one aside. `detect_gaps` lists the function as before, in reflow2's words. Nothing is stored for it, and on a design with no open increment it is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11. Designed 2026-12-17 and built with the step: increment "increments have teeth", step 8 | the owner's settled choice of 2026-12-16 that a function marked built with no requirement behind it is named in the reply to the write, in one line, and that the write is never refused (rule 8) |
 | `add_capability` and the generic writes make a function whether or not a module delivers it, and `delete_edge` and `delete_node` take a function's last module from it, and the reply says what was written. A function no part provides shows only when `detect_gaps` is run, as the finding `unallocated_capability` | the write is made as reflow2 makes it, and is never refused. Its reply also holds `with_no_module` when the write left a function that no module delivers, on a design that holds a component or a flow: how many, the first five by id, and one sentence that asks whether a new module should deliver each or which existing one does. It is read with the gap check's own functions, so it names a function exactly where `detect_gaps` lists it. Nothing is stored for it, and whether an increment is open makes no difference. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11. Built 2026-12-18: increment "a change leaves something owed", step 7 | the owner's settled choice of 2026-12-16 that when a function is added and no module delivers it, the reply says so in one line and names the question, and the gap that lists it keeps listing it (rule 8) |
@@ -876,6 +879,7 @@ argument too.
 | `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do. On the reply of `add_change_event` the field holds two members more, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none. On the reply of a write that leaves a requirement or an idea newly accepted and scheduled for nothing it holds one member more, `accepted_unscheduled`: the record, the open increments, and one ask | designed 2026-12-16, increment "increments have teeth", step 3; built with that step. The two members on `add_change_event`'s reply: 2026-12-16, increment "increments have teeth", step 4. The member `accepted_unscheduled`: 2026-12-17, increment "increments have teeth", step 7 |
 | none | `left_unanswered` | a write that changed the words of a requirement, an accepted decision or an interface says which files and checks behind it have not answered since: for each such source the count, whether the reading went as far as it could (`or_more`), the first five by id, and the ids that answer them in words through `acknowledge_gaps`. Read within an allowance of 96 stored items for the whole write, beside the bound of 48 on what a call reads outside its handler and apart from it. Absent when the write left nothing unanswered; `not_read` alone, with the reason, for an import and a write of more than 10,000 changes, and when the reading failed. A link drawn behind a source whose words the write did not change is not in it: `unanswered_in_design` reads that, served by step 4 | 2026-12-17, increment "a change leaves something owed", step 3 |
 | none | `with_no_module` | a write that made a function, or took the last module from one, and left no module delivering it says so: how many, the first five by id, and one sentence that asks whether a new module should deliver each or which existing one does, with the calls that answer it. It is read as the gap check `unallocated_capabilities` reads, with that check's own functions, on a design that holds a component or a flow, within the bound on what a call reads outside its handler. The field is absent when the write left no such function | 2026-12-18, increment "a change leaves something owed", step 7 |
+| `as_read` | `records_written` | a write says what it read of the records it rests on, and is refused when one has changed since; every write's reply names the records it wrote, each with its mark now and when it had last changed before | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 1 |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -891,6 +895,7 @@ the list `beside_a_writer` in the same file beside the tests, either way.
 | Added member | Tools | What it does | Since |
 |---|---|---|---|
 | `who_acted` | `get_node`, `scan_nodes`, `create_node`, `create_nodes`, `replace_text`, `create_edge`, `create_edges`, `authored_by`, `draw_edges`, `ask_question`, `answer_question`, `open_questions` | where a reply shows an author link or a question's answer and no agent was named for the act, it names each of reflow2's agent fields left empty and says "unknown agent" for it. Absent where every agent was named, where the writer is itself an agent, and where nothing shows a writer | 2026-12-21, build 7, step 7 |
+| `as_read` | `get_node`, `scan_nodes` | the mark of a record given whole, beside its `properties`, for a write to send back ("Every write: the argument `as_read`") | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 1 |
 
 ### `plan_epoch`: the argument `steps`
 
@@ -1173,6 +1178,63 @@ because every client's tool list holds it 52 times; what it does not say is said
   design works out.
 - **flo2-core takes what the call says.** Whether the person named the increment, or the agent proposed it and
   the person confirmed, happens before the call and is not something the program can tell.
+
+### Every write: the argument `as_read`
+
+Added on 2026-12-28, on the owner's word, as the first step of the increment "several sessions work one plan without losing
+each other's work". Optional, on every tool that writes. Its published description, word for word, the same on each:
+
+```json
+"as_read": {
+  "additionalProperties": {"type": "string"},
+  "default": null,
+  "description": "{id: the `as_read` a read gave}: refused if that record changed since, so nobody's work is overwritten unseen. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["object", "null"]
+}
+```
+
+**The mark.** `get_node`, and `scan_nodes` in full, give `as_read` beside a record's `properties`: the first 12 hex digits
+of the hash of those properties. It is outside the size a reply is held to. A record given in brief and a search's hit do not
+show the record whole, and have none.
+
+**Sent back.** A write names each record it rests on and the mark it was read with, for one record or many:
+`{"req:x": "3f9a1c2b4d5e"}`. A record may be one the write does not itself change. The whole hash is taken too, which is what
+`prior_content_hash` gives.
+
+1. *It is asked in the write's own batch, before the tool runs.* Nobody can write between the check and the write. An
+   import asks the same in the batch it opens itself. A check only is asked too.
+2. *When a record is not as it was read, the call is refused and nothing of it is written.* The refusal names every such
+   record, says when it last changed and what its mark is now, and names the properties that differ from what was read, where
+   a kept version of the record shows them. A record that is gone, and a value that is no mark, are refused in the same
+   words.
+3. *A record that reads as it was read passes*, whatever was written and taken back in between.
+4. *A link is not part of the mark.* One drawn meanwhile refuses no write.
+5. *Nobody has to send it.* A write that sends none is made as before.
+6. *Through a hub*, an id may carry its design's id, as anywhere else.
+
+The refusal:
+
+```text
+Nothing was written: what this call says it read (`as_read`) is not what the design holds now.
+  · '{id}' has changed since you read it, last at {time}. What differs from what you read: `{property}`, `{property}`. Its mark is now "{mark}".
+Read it again, put your change on top of what it says now, and send its new mark.
+```
+
+The server does not keep who read what. A caller is known by its door, its person and its app, so two sessions of one
+person's app are one caller, and only the mark tells them apart.
+
+### Every write: the reply field `records_written`
+
+Added with the argument above. It is absent when the write made or changed no record, on a check only, and on
+`import_graph`, whose changes are not listed.
+
+| Member | What it holds |
+|---|---|
+| `records` | the first 20 records the write made or changed, in the order it did: each its `node_id`, its mark now (`as_read`) and, when it was there before, when it had last changed (`last_changed_before`) |
+| `left_out` | how many more; absent when all are named. A read gives the mark of each |
+
+The next write can send the mark given here, with nothing read again. `last_changed_before` is how a session that sent no
+mark can see that somebody else had been there. The versions a write keeps by itself are not named.
 
 ### Every write: the reply field `increment`
 
@@ -2167,6 +2229,7 @@ the same day so that the step could be designed whole, and each can be changed b
     234 to each of the 52 entries; a test of `tools` holds the number. Measured when it was built: the list a
     client is sent today, with 49 tools that write among the 66 served, is 11,466 bytes larger, and a test of
     `host` holds that number too; with 51 among the 72 served since build 7, step 6, it is 11,934 bytes larger.
+    `as_read` is held to the same length: 154 characters, and 271 bytes on each of the 53 entries, 14,363 in all.
 16. **When the increment cannot be read after a write, the write stands and the reply says so** (`not_read`):
     the reading is never a reason for a write to fail.
 
@@ -3165,7 +3228,7 @@ Added on 2026-12-23, on the owner's word: an import keeps what it replaces, as e
 | `count` | how many records the design held had something replaced or removed, and what they held is kept |
 | `nodes` | the first 10 of them, in the document's order, each with `node_id` and `preserved_in`, the snapshots that hold what it held: one that holds it whole, or, when snapshots already there hold every value replaced between them, those |
 | `nodes_not_shown` | how many more; absent when all are shown |
-| `not_preserved`, `not_preserved_nodes` | how many records' content could not be kept, and the first 10, each with `why`: a record may have 64 snapshots in one epoch, as in reflow2, and an import stands there as any write does. Absent when every one is kept |
+| `not_preserved`, `not_preserved_nodes` | how many records' content could not be kept, and the first 10, each with `why`. An import stands there as any write does. Absent when every one is kept: since 2026-12-28 there is no limit to how many versions of one record writes keep |
 | `note` | what it means and how to read one back, one paragraph |
 
 It is on the reply of an import and of a check, whose note says "would", and absent when nothing was replaced. Its size
