@@ -461,6 +461,7 @@ fn make(program: &Program, folder: &Path, id: &str, export: Option<&Value>) {
             program_stale: Some(false),
             through_shell: false,
             working_folder: None,
+            design_folder: None,
             serves_many: false,
             machine: "box-a".into(),
         };

@@ -558,8 +558,11 @@ Built on 2026-12-22 (build 8, step 12), in `exports.rs`, for a person's own mach
   pinned design by its id, the design itself, imported into a store in memory with its rules, its derived results and
   its text index, all of it taken in before it is handed over. The first needs no import, and `upstream_status`, a
   declaration and a link ask no more.
-- **Where a path is.** Against the working folder of the program the session started, which the holder is told, so two
-  sessions in two folders each read their own; what is kept is by the whole path. Links are followed. A pipe or a device
+- **Where a path is.** In the design's own folder first (`making.rs`, `own_folder`), and where nothing is there in
+  the working folder of the program the session started, which the holder is told, so two sessions in two folders
+  each read their own (the first since 2026-12-28; [interface 8](../interfaces/08-find-a-design-by-its-id.md),
+  section 3, "Where a path is"). The rule is one function of `tools` (`Folders::places`), which `search_design` asks
+  too when it says which files are there. What is kept is by the whole path. Links are followed. A pipe or a device
   is not opened, and a file over 128 MiB is not read. An export may be a folder (below).
 - **How long what was read is kept.** By the program that has the design open, for all its sessions, until the file
   changes or goes, or the design is closed. On every ask the system is asked about the file: its length, when it was

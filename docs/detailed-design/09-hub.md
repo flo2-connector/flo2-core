@@ -170,7 +170,8 @@ drops the fingerprint it held, the reply's `revision` names what went, and a sna
 
 ### `upstream_status`
 
-For each pinned design (at most 16, as in reflow2), the finder is asked for it. If it gives it, its fingerprint
+For each pinned design, the finder is asked for it, until the call's time is over (at most 16 until 2026-12-28, as in
+reflow2). If it gives it, its fingerprint
 is worked out from a read view and compared with the one kept; each reference to a record in it is checked
 against that view, so a far end that has gone is found whether the pin was by file or by address (more than
 reflow2 can do for a pin by address). If the finder does not give it, the finding says it was not reached and
@@ -183,6 +184,16 @@ reflow2's findings are never given: `missing`, `unreadable`, `unreachable` and `
 answered, and here every one of them is `not_observed` with why; and `graph_id_mismatch` cannot be, since a design
 is found by the id the pin names. A pin that names a design and nowhere to watch it stays `not_watched`, as in
 reflow2: it holds no fingerprint, so reading the design would settle nothing.
+
+**All of them, by time and not by count** (2026-12-28). The clock is asked before each design and the design it ends
+before is named in `not_read`; `callpath` does the same in a search over the pinned designs. The reading of one
+export is not cut short, so a pass may go over by one. What was read is kept by a program that stays open ([detailed
+design 13](13-host.md), "The designs a design pins"), so there the next pass goes further.
+
+**A path of another machine** (2026-12-28). When nothing is at a path from the root of the disk, `pins.rs` asks the
+finder's `exports` where the end of that path names something in the design's own folder, longest end first, and
+reads what each holds: the first that is an export of the pinned design is named in the finding, in a declaration's
+note, and in the refusal of a call aimed at it. It is offered and not read in the other's place.
 
 **On a person's own machine** (built on 2026-12-22, build 8, step 12) both tools look at the export file the pin names,
 by its path and not by an id, through the finder's `exports`; the export may be a folder of one file for each record and

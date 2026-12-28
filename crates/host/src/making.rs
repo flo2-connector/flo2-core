@@ -125,6 +125,17 @@ pub fn default_label(graph_path: &Path) -> String {
     "design".to_string()
 }
 
+/// The design's own folder, for the store at `graph_path`: the one that holds the store's folder (`.flo2`, `.reflow2`),
+/// or, of a store kept in neither, the one it is in. A path in a pin is read from it first (interface 8, section 3).
+pub fn own_folder(graph_path: &Path) -> Option<PathBuf> {
+    let place = store_real_path(graph_path);
+    let mut folder = place.parent()?;
+    while folder.ends_with(".flo2") || folder.ends_with(".reflow2") {
+        folder = folder.parent()?;
+    }
+    Some(folder.to_path_buf())
+}
+
 /// The identity file of the store at `graph_path`, if one is there and can be read.
 pub fn read(graph_path: &Path) -> std::io::Result<Option<IdentityFile>> {
     let path = identity_path(graph_path);

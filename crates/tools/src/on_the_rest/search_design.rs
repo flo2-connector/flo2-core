@@ -20,7 +20,7 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_rows_first};
-use crate::served::{Files, GivenOf};
+use crate::served::{Files, Folders, GivenOf};
 
 /// How long an excerpt may be, in characters, its mark of a cut included (reflow2's `EXCERPT_CHARS`).
 pub(crate) const EXCERPT_CHARS: usize = 160;
@@ -100,8 +100,12 @@ pub(crate) fn search_design<B: Below>(given: &GivenOf<'_, B>, view: &B::View) ->
     reply.insert("searched".into(), json!(found.searched));
     // Whether a pin's export file is there is looked at only where a tool may open a file: hosted, a path names a file
     // on the server's own machine. The file is not opened on either.
+    let folders = Folders {
+        own: given.session.design_folder.clone(),
+        working: given.session.working_folder.clone(),
+    };
     let is_there = |path: &str| {
-        (given.files != Files::NotServed).then(|| crate::on_exchange::on_disk(given, path).exists())
+        (given.files != Files::NotServed).then(|| folders.places(path).iter().any(|at| at.exists()))
     };
     let pinned = match B::pins(view) {
         Ok(pins) => hub::pins::not_searched(pins, is_there),

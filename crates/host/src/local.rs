@@ -14,8 +14,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use callpath::Stage;
 use callpath::session::{CallFacts, Connection, Counts, Increments};
+use callpath::{Folders, Stage};
 use rmcp::ErrorData;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, InitializeRequestParams,
@@ -304,13 +304,21 @@ pub fn call<B: Below>(
         facts,
         counts,
     } = *asking;
+    let connection = &Connection {
+        design_folder: making::own_folder(&own.place),
+        ..connection.clone()
+    };
+    let folders = Folders {
+        own: connection.design_folder.clone(),
+        working: connection.working_folder.clone(),
+    };
     // The finder of a person's own machine: one design is served here, and what it finds besides is the designs that
     // one pins, read from their exports (interface 8, section 2). With no design yet it is the empty one.
     let on = |design: &Arc<B::Design>| {
         facts.clone().with_finder(Arc::new(Finder::for_call(
             Arc::clone(design),
             Arc::clone(&own.exports),
-            connection.working_folder.clone(),
+            folders.clone(),
             facts.stop.clone(),
         )))
     };

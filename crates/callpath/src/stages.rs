@@ -364,6 +364,7 @@ impl<B: Below> Program<B> {
             program_version: connection.program_version,
             program_stale: connection.program_stale,
             working_folder: connection.working_folder.clone(),
+            design_folder: connection.design_folder.clone(),
             serves_many: connection.serves_many,
             machine: connection.machine.clone(),
             own_seat: None,

@@ -34,7 +34,7 @@ use hub::aim::{
 use hub::clock::Clock;
 use hub::far::{NamedElsewhere, Until};
 use hub::finder::{Held, Members, NotFound};
-use hub::pins::{MOST_READ, NotSearched, Pinned, Pins};
+use hub::pins::{NotSearched, Pinned, Pins};
 use hub::together::{Answers, Part, held_to, ran_on, read_from_its_export};
 use hub::walk::Carried;
 use rmcp::ErrorData;
@@ -617,8 +617,8 @@ impl<B: Below> Program<B> {
     }
 
     /// `search_design` on the design the call came to, then on each design it pins whose export reads, one after
-    /// another and one held at a time, and the hits put in one list. At most [`MOST_READ`] exports are read. There is
-    /// no clock, as in reflow2: the files are this machine's own, and a call that is stopped reads no more of them.
+    /// another and one held at a time, and the hits put in one list. The call's one clock bounds them, and no count: a
+    /// design whose turn it ended is named, and one begun is searched to its end. A call that is stopped reads no more.
     fn on_every_pin(
         &self,
         design: &B::Design,
@@ -632,12 +632,12 @@ impl<B: Below> Program<B> {
         let mut parts = vec![(pins.here.as_str(), part(own))];
         let mut searched: Vec<&Pinned> = Vec::new();
         let mut unsearched: Vec<NotSearched> = Vec::new();
-        for (n, pin) in pins.pinned.iter().enumerate() {
+        let clock = self.clock(call, None);
+        for pin in &pins.pinned {
             let id = pin.design.as_str();
-            if n >= MOST_READ {
+            if clock.spent() {
                 let why = format!(
-                    "this search reads at most {MOST_READ} pinned designs' exports, because each is a whole document \
-                     loaded for the call; search it with `{MEMBER}: \"{id}\"`"
+                    "the call's time ran out before its export was read; search it with `{MEMBER}: \"{id}\"`"
                 );
                 unsearched.push(pin.not_searched("not_read", why));
                 continue;
@@ -664,7 +664,7 @@ impl<B: Below> Program<B> {
             named: ids,
             not_readable: Vec::new(),
         };
-        let mut answers = Answers::new(SEARCH, &members, self.clock(call, None));
+        let mut answers = Answers::new(SEARCH, &members, clock);
         for (id, part) in parts {
             answers.answered(id, part);
         }

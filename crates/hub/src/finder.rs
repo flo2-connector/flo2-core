@@ -82,6 +82,14 @@ pub trait Finder<D>: Debug + Send + Sync {
 pub trait Exports: Debug + Send + Sync {
     /// What the file at `path`, as a pin writes it, holds.
     fn read(&self, path: &str) -> Result<Arc<Exported>, Unread>;
+
+    /// Where the end of `path`, which begins at the root of the disk, names something in the design's own folder: each
+    /// written from that folder, the longest first. A hub's folder copied from another machine holds the exports its pins
+    /// name there. Nothing is read, and none is taken for the export: who asks looks at what it holds.
+    fn in_its_own_folder(&self, path: &str) -> Vec<String> {
+        let _ = path;
+        Vec::new()
+    }
 }
 
 /// What an export file holds, as far as a watch or a link needs it: the file's own content, and not what an import of

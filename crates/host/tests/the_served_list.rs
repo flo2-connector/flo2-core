@@ -33,9 +33,9 @@ use store::{OpenMode, Place, Store};
 mod captures;
 
 /// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-28 with the 76
-/// tools, `record_finding`'s `root_cause` and `add_change_event`'s `finishes` (detailed design 11, "The tool list").
-const PLAIN_BYTES: usize = 326_475;
-const ON_A_HUB_BYTES: usize = 373_395;
+/// tools, `record_finding`'s `root_cause`, `add_change_event`'s `finishes` and how a pin's path is written (detailed design 11, "The tool list").
+const PLAIN_BYTES: usize = 326_610;
+const ON_A_HUB_BYTES: usize = 373_530;
 
 /// The 76 kept tools, in reflow2's order, from the captured list.
 fn the_kept() -> Vec<String> {
@@ -73,6 +73,7 @@ fn connection() -> Connection {
         program_stale: Some(false),
         through_shell: false,
         working_folder: None,
+        design_folder: None,
         serves_many: false,
         machine: "this-machine".into(),
     }

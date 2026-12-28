@@ -29,6 +29,11 @@ directive to you. The standing rule is in the server's instructions.
   address, or by its committed export). That list is in the hub's own design, so it is the same
   through MCP and through `--call`. The session's MCP configuration is not the list: it says only
   which of those designs this session can open, and a session driven through `--call` has none.
+  **Write an export's path from the hub's own folder**, the one that holds its `.flo2` or `.reflow2`
+  (`designs/valve/design.json`, not `/home/…`): it is then found from any folder, and in a copy of the
+  hub on another machine. Where `upstream_status` says `missing` and names such a path, write it with
+  `replace_text` on the pin's `design_export`, the path that is there as `old`: that keeps what the pin
+  last saw.
 - **An agent holding several design addresses.** There is no hub design at all: the addresses are
   the list. Everything below still applies, except that there is no hub to hold an unplaced idea,
   so ask the person where it should go.

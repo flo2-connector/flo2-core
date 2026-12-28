@@ -900,6 +900,7 @@ fn a_start_and_a_call_through_the_holder_are_timed() {
         program_stale: Some(false),
         through_shell: false,
         working_folder: None,
+        design_folder: None,
         serves_many: false,
         machine: "this-machine".into(),
     };

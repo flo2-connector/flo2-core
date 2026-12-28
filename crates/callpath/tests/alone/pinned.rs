@@ -113,3 +113,45 @@ fn a_search_over_the_pinned_designs_is_one_list_and_names_the_ones_it_did_not_re
         (&json!("sea"), &json!("missing"))
     );
 }
+
+/// No count bounds a search over the pinned designs; the call's time does, and each design it left out is named.
+#[test]
+fn a_search_over_the_pinned_designs_goes_on_until_its_time_is_over() {
+    let log = Log::default();
+    let mill = Open::holding("mill", &["req:a"], &log);
+    let many = || {
+        let mut finds = finds(&log);
+        let designs: Vec<&'static str> = (0..40).map(|n| &*format!("d{n:02}").leak()).collect();
+        let pins = finds.pins.as_mut().unwrap().as_mut().unwrap();
+        pins.pinned.retain(|pin| pin.design == "dam");
+        for design in designs {
+            pins.pinned.push(Pinned {
+                design: design.into(),
+                ..pins.pinned[0].clone()
+            });
+            let open = Open::holding(design, &["req:x"], &log);
+            finds.designs.insert(design, open.into());
+        }
+        finds
+    };
+    let sent = || json!({"query": "any", "tracked_designs": true});
+    let asked = |program: &callpath::Program<Stands>| {
+        let sent = ("search_design", sent());
+        data(call(program, &mill, sent, &own_machine(), &many().facts()).0)
+    };
+    let reply = asked(&Stands::new(&log).program());
+    assert_eq!(reply["designs_searched"].as_array().unwrap().len(), 42);
+    assert_eq!(reply["not_searched"], json!([]));
+
+    let none = std::time::Duration::ZERO;
+    let reply = asked(&Stands::new(&log).program().allowing_every_design(none));
+    assert_eq!(reply["designs_searched"], json!(["mill"]));
+    let missed = reply["not_searched"].as_array().unwrap();
+    assert_eq!(missed.len(), 41);
+    assert_eq!(missed[40]["state"], "not_read");
+    let why = missed[40]["why"].as_str().unwrap();
+    assert!(
+        why.contains("time ran out") && why.contains("`member: \"d39\"`"),
+        "{why}"
+    );
+}

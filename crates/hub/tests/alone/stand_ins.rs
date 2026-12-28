@@ -157,6 +157,12 @@ impl Exports for Files {
             None => Err(Unread::Missing),
         }
     }
+
+    /// Every end of the path, whether there is a file of that name or not: who asks looks.
+    fn in_its_own_folder(&self, path: &str) -> Vec<String> {
+        let ends = path.match_indices('/').map(|(n, _)| path[n + 1..].into());
+        ends.collect()
+    }
 }
 
 /// An export of the design `id` as it stands at `state`, holding these records.

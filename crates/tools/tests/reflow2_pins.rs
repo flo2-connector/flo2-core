@@ -10,7 +10,7 @@
 //! - by_export: designs watched by an export file reflow2 read, there and not there, unchanged, moved, never seen,
 //!   and no longer watched; links into them, whose other ends are there, gone, moved or cannot be looked at; what
 //!   another design sent and what was sent to one; and searches with each kind of pin;
-//! - seventeen: more pins than one pass reads;
+//! - seventeen: more pins than one pass of reflow2 reads, all of them read here;
 //! - by_address: a design watched at a second reflow2, which served it over HTTP, and one at a server that answers
 //!   nobody;
 //! - served_for_others: the same calls behind a stand-in for the trusted gateway, where reflow2 reaches out to
@@ -155,6 +155,8 @@ struct Differences {
     not_kept: usize,
     /// The note on `tracked_designs`, where reflow2 serves many designs.
     tracked: usize,
+    /// A pinned design past reflow2's sixteenth, which is read here.
+    past_the_sixteenth: usize,
 }
 
 const EXPORT_WORKS_TOO: &str = " For a design still kept beside its repository, `design_export` pointing at its \
@@ -246,6 +248,21 @@ fn as_answered_here(tool: &str, theirs: &Value, met: &RefCell<Differences>) -> V
                     met.not_kept += 1;
                 }
                 f["detail"] = json!(detail);
+            }
+            if reply.as_object_mut().unwrap().remove("not_read").is_some() {
+                // The seventeenth pin is of the design the first sixteen are, and as it was when it was declared.
+                met.past_the_sixteenth += 1;
+                let first = reply["findings"][0]["detail"].as_str().unwrap();
+                let detail = first.replace("'valve 1'", "'valve 17'");
+                let last = &mut reply["findings"][16];
+                assert_eq!(last["dependency"], "dep:17");
+                last["detail"] = json!(detail);
+                last["kind"] = json!("unchanged");
+                reply["members"][16]["record_state"] = json!("unchanged");
+                reply["note"] = json!(
+                    "17 upstream design(s) watched, none moved since this design last looked. Findings that say no \
+                     baseline exists are listed rather than counted as agreement."
+                );
             }
             let members = reply.get_mut("members").and_then(Value::as_array_mut);
             for m in members.into_iter().flatten() {
@@ -425,7 +442,8 @@ fn the_two_tools_and_a_search_over_pins_answer_as_reflow2_does() {
             no_baseline: 4,
             export_works_too: 7,
             not_kept: 2,
-            tracked: 2
+            tracked: 2,
+            past_the_sixteenth: 1,
         }
     );
 }

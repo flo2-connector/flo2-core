@@ -286,7 +286,7 @@ flo2-core, in reflow2's words but where [interface 10](10-the-tools-as-a-client-
 |---|---|
 | names no other design | runs on the design it came to, and nowhere else: a read does not go to the pinned designs of itself, as it goes to a hub's members |
 | a read that names a pinned design, by `member` or by an id that begins with the pinned design's id and a colon | runs on that design alone, read from its export. The mark is taken off the arguments and put on the ids of the reply, by the rules of a hub's member, and `view_note` says which design answered, from which file, as of when it was taken |
-| `search_design` with `tracked_designs: true` | runs on the design and on each one it pins, one after another, at most 16 files read, and answers one list of hits in order of score, each with its `design`. `read_from` and `design_names` say what was read; `not_searched` names each pinned design that was not, with its `state` and why |
+| `search_design` with `tracked_designs: true` | runs on the design and on each one it pins, one after another, until the call's time is over (rule 5), and answers one list of hits in order of score, each with its `design`. `read_from` and `design_names` say what was read; `not_searched` names each pinned design that was not, with its `state` and why |
 | a write that names a pinned design by `member`, and an export to a path with the same | is refused, and nothing runs: an export is another design's record, read here and never written |
 | any other write | is this design's own, whatever its ids begin with |
 | `member` as null | names nothing, and nothing else in the call is read as naming a design either |
@@ -298,11 +298,29 @@ flo2-core, in reflow2's words but where [interface 10](10-the-tools-as-a-client-
 | `unreadable` | the file could not be read as a design; or it holds another design than the pin says; or an import refuses it, as it does an id that holds a hidden character since 2026-12-23 |
 | `not_reached` | its pin names a server and no file |
 | `nowhere` | its pin names neither |
-| `not_read` | 16 were read already |
+| `not_read` | the call's time was over before its turn |
 | `not_followed` | it is pinned by a design that was searched, and not by this one |
 
-**What a file may be.** Its path is read against the folder of the program the session started ([interface
-9](09-a-session.md), section 2), as reflow2 reads it against its own, and links are followed. It is one .json file of at
+**Where a path is** (changed 2026-12-28). A path that does not begin at the root of the disk is read from the
+design's own folder, the one that holds its store's folder (`.flo2` or `.reflow2`; of a store kept in neither, the
+folder it is in). Where nothing is there, it is read against the folder of the program the session started
+([interface 9](09-a-session.md), section 2), the one place reflow2 looks. So a pin written from the design's own
+folder names its file from wherever the program is started, and in a copy of that folder on another machine. Links
+are followed. Whatever is found is held to the id the pin names, so a path that now names another design's file says
+so and is not read as the one pinned.
+
+A path from the root of the disk names one place. When nothing is there, and the design's own folder holds an export
+of the pinned design under the end of that path, as a copied hub's does, `missing` says so and how the pin is
+written to be read there; `replace_text` on the pin's `design_export`, with the path that is there as `old`, writes
+it and keeps the baseline. It is not read in the other's place: it may be an older copy, and which one is watched is
+the pin's to say.
+
+**How many are read** (changed 2026-12-28). All of them, one after another, within the call's 25 seconds (rule 5),
+by `upstream_status` and by a search. reflow2 reads sixteen. What the bound is for is time, and sixteen says little
+of it: on a hub of 28 designs, reading sixteen exports took 0.05 seconds, and a search of them 0.32. A design whose
+turn did not come is named: `not_read` in both, and its finding is `not_observed`, never `unchanged`.
+
+**What a file may be.** It is one .json file of at
 most 128 MiB, over twice the largest export measured ([interface 11](11-the-import-and-export-file.md), section 8), or
 a folder; what is neither is not opened, since a read of it might never end. Whichever program wrote it is read, and its
 schema version is compared with nothing. One a later reflow2 wrote is watched, and refused as an import when it is to be
@@ -362,8 +380,10 @@ up from its end.
    arrived. Members not reached in time are named as not reached; the reply is still given. A read that is running
    when the clock ends stops at its next pull, and its design is named as not reached; one read to its end by then
    is answered. A call aimed at one member has no clock of its own, but for a change's spread carried on from it
-   (rule 11). reflow2 lets the operator set the 25 seconds; that is not carried
-   ([interface 10](10-the-tools-as-a-client-sees-them.md), section 8).
+   (rule 11). reflow2 lets the operator set the 25 seconds; that is not carried ([interface
+   10](10-the-tools-as-a-client-sees-them.md), section 8). A pass over the designs one pins, and a search over them
+   on a person's own machine, have the 25 seconds too: a design whose turn comes after is named and not read, and
+   one begun is read to its end (since 2026-12-28).
 6. **Each member is read on its own view.** A reply across members is not as of one moment: each part is as of
    that member's last commit when it was read.
 7. **A found design is held only for the call.** `host` does not close a design that is held. When all the
@@ -411,7 +431,7 @@ up from its end.
 | Tool | Reads or writes | What it needs from another design |
 |---|---|---|
 | `external_dependency` | writes | the pinned design's content, for the fingerprint it records, when the finder gives it. It records, in this design, which other design is used, at which version, and where it can be read; a design not given is recorded all the same, and the reply says no fingerprint was taken and why |
-| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned (at most 16 in reflow2). It is read through the finder when the pinned design is one the finder gives (section 8), and is said not to have been looked at when it is not |
+| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned. It is read through the finder when the pinned design is one the finder gives (section 8), and is said not to have been looked at when it is not |
 | `send_to_design` | writes | nothing live. It records in the sending design where a requirement or decision went |
 | `receive_from_design` | writes | nothing live. It makes a proposed requirement that names the design and the record it came from |
 
@@ -419,11 +439,12 @@ up from its end.
 names (`graph_id`), whatever place the pin says it is watched at, and is held only while its fingerprint is worked
 out and the records this design's links point to in it are looked for. A pin that names no design's id is read
 nowhere, and both tools say so. `external_dependency` asks while its own batch is open, so it waits at most five
-seconds, half of what another write waits for its turn. `upstream_status` asks for at most 16, one after another,
-under the call's one clock of rule 5. What this design keeps of others, its pins and its references, the handler in
-`tools` has `kinds` read, and hands to `hub` as it was read (since 2026-12-26; section 8). Whatever the finder does not give reads `not_observed`, with the finder's own
-words, and never as unchanged; a link into it reads as one whose other end is unknown. An error in reading a design
-the finder did give is said the same way, and a call that was stopped ends there.
+seconds, half of what another write waits for its turn. `upstream_status` asks for each, one after another, under
+the call's one clock of rule 5 (at most 16 until 2026-12-28, as in reflow2). What this design keeps of others, its
+pins and its references, the handler in `tools` has `kinds` read, and hands to `hub` as it was read (since
+2026-12-26; section 8). Whatever the finder does not give reads `not_observed`, with the finder's own words, and
+never as unchanged; a link into it reads as one whose other end is unknown. An error in reading a design the finder
+did give is said the same way, and a call that was stopped ends there.
 
 **On a person's own machine** (built on 2026-12-22, build 8, step 12) both read the export file the pin names, whatever
 design the pin says it holds, or names none, as reflow2 does. The fingerprint is the file's content hash worked out from
@@ -662,7 +683,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 |---|---|
 | The finder: the asks of section 3, which `host` answers | `hub::finder::Finder` |
 | The export files pins name, what one holds, and why one was not read (sections 3 and 5) | `hub::finder::Exports`, `hub::finder::Exported`, `hub::finder::Unread`, `hub::finder::NotALayout`, `hub::finder::Unread::state`, `hub::finder::Unread::words` |
-| The designs one pins, on a person's own machine (section 3) | `hub::pins::Pins`, `hub::pins::Pins::of`, `hub::pins::Pins::named`, `hub::pins::Pins::as_members`, `hub::pins::Pinned`, `hub::pins::Pinned::readable`, `hub::pins::Pinned::not_searched`, `hub::pins::MOST_READ` |
+| The designs one pins, on a person's own machine (section 3) | `hub::pins::Pins`, `hub::pins::Pins::of`, `hub::pins::Pins::named`, `hub::pins::Pins::as_members`, `hub::pins::Pinned`, `hub::pins::Pinned::readable`, `hub::pins::Pinned::not_searched` |
 | A found design, held open until it is let go (section 3; rule 7) | `hub::finder::Held` |
 | The hub and its members, those the caller may read and those they may not | `hub::finder::Members` |
 | Why a design was not found, and its words (sections 3 and 6) | `hub::finder::NotFound`, `hub::finder::NotFound::words` |
@@ -718,6 +739,7 @@ hub::far::far_ends_of_a_write<D>(finder: &dyn Finder<D>, named: NamedElsewhere) 
 hub::far::known<D: AnswersForOthers>(far: &FarEnds<'_, D>, id: &str) -> Option<Beside>
 hub::far::read_for_one_held<D: AnswersForOthers>(far: &mut FarEnds<'_, D>, id: &str, held: Box<dyn Held<D>>, until: &Until) -> Result<Box<dyn Held<D>>, NotFound>
 hub::far::read_for_the_one_here<D: AnswersForOthers>(far: &mut FarEnds<'_, D>, id: &str, design: &D, until: &Until) -> Result<Option<Beside>, NotFound>
+hub::finder::Exports::in_its_own_folder(&self, path: &str) -> Vec<String>
 hub::finder::Exports::read(&self, path: &str) -> Result<Arc<Exported>, Unread>
 hub::finder::Finder::exports(&self) -> Option<&dyn Exports>
 hub::finder::Finder::find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<D>>, NotFound>

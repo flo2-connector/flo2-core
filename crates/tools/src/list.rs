@@ -251,6 +251,12 @@ pub const EDITS: &[(&str, &str, &str)] = &[
          when the server this call reaches holds\nit itself, and is `not_observed` otherwise, never unchanged. Never \
          put a\nkey here.",
     ),
+    (
+        "external_dependency",
+        "this is a pointer this design supplies itself.",
+        "this is a pointer this design supplies itself: write it from\nthe folder that holds this design's `.flo2` or `.reflow2`,\nand a \
+         copy of that folder\non another machine reads it too.",
+    ),
     ("get_skill", "by name (see list_skills) or", "by name or"),
     (
         "get_skill",

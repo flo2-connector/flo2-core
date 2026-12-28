@@ -1016,6 +1016,7 @@ const PLAIN: &[(&str, &[&str])] = &[
         &[
             // Values: a session's facts and what a call brings, where a call stands before it needs a design, and the
             // reply that is a refusal's words.
+            "callpath::Folders",
             "callpath::Stage",
             "callpath::reply::refused_before_running",
             "callpath::session::Allows",
@@ -1049,6 +1050,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "tools::list::Access",
             "tools::list::Entry",
             "tools::served::Files",
+            "tools::served::Folders",
             "tools::served::Given",
             "tools::served::Handler",
             "tools::served::Session",

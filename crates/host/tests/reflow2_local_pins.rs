@@ -11,7 +11,7 @@
 //!   program and of a later reflow2, of one the schema faults, one edited by hand, and of what is no export at all; and
 //!   which paths are taken;
 //! - links: into a pinned design, looked for in its export as they are drawn, and as they stand;
-//! - seventeen: more pins than are read.
+//! - seventeen: more pins than reflow2 reads, all of them read here.
 //!
 //! `captured/pins_to_a_folder.json` holds 282 calls more, made the same day, on designs that reflow2's own export saved
 //! both ways, as one file and as a folder with one file for each record and each link:
@@ -90,7 +90,15 @@ struct Differences {
     refused_whole: usize,
     /// A type there is not is refused by `scan_nodes`, and not answered as an empty list.
     no_such_type: usize,
+    /// A pinned design past reflow2's sixteenth is read here: in the capture its file holds another design.
+    past_the_sixteenth: usize,
 }
+
+/// What this program says of the seventeenth pinned design of the capture, which reflow2 does not read in a pass and
+/// refuses in these words when it is asked for by its id.
+const ANOTHER_DESIGN: &str = "the export at tank.json holds design cccccccccccccccc, not 0000000000000017 as the pin \
+                              dep:17 says, so it was not read as that design; re-declare the pin with the right \
+                              graph_id or export";
 
 /// Where reflow2 was sent to ask a server, which answers nobody.
 const SERVER: &str = "http://127.0.0.1:9/mcp";
@@ -148,6 +156,30 @@ fn as_answered_here(theirs: &Value, ours: &Value, met: &mut Differences) -> Valu
     let Some(data) = answer.pointer_mut("/result/structuredContent") else {
         return answer;
     };
+    if data.as_object_mut().unwrap().remove("not_read").is_some() {
+        met.past_the_sixteenth += 1;
+        let last = &mut data["findings"][16];
+        assert_eq!(last["dependency"], "dep:17");
+        last["kind"] = json!("graph_id_mismatch");
+        last["detail"] = json!(
+            "'tank 17' is declared against design '0000000000000017' but the export at tank.json belongs to \
+             'cccccccccccccccc'. Watching it would compare two different designs and always disagree."
+        );
+        data["members"][16]["record_state"] = json!("graph_id_mismatch");
+        let note = data["note"].as_str().unwrap();
+        data["note"] = json!(note.replace("16 could not be read", "15 could not be read"));
+    }
+    for missed in data
+        .get_mut("not_searched")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+        .filter(|missed| missed["state"] == "not_read")
+    {
+        met.past_the_sixteenth += 1;
+        missed["state"] = json!("unreadable");
+        missed["why"] = json!(ANOTHER_DESIGN);
+    }
     if tool == "external_dependency" {
         let at = |name: &str| data["properties"][name].as_str().map(String::from);
         if data["address_baseline"]["taken"] == false {
@@ -388,6 +420,7 @@ fn every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it() {
         said: 28,
         refused_whole: 1,
         no_such_type: 1,
+        past_the_sixteenth: 2,
     };
     assert_eq!(met, named);
 }

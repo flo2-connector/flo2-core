@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use callpath::Folders;
 use callpath::session::Stop;
 use hub::finder::{Finder as _, NotFound};
 use serde_json::json;
@@ -62,7 +63,10 @@ fn finder(
     Finder::for_call(
         Arc::clone(here),
         Arc::clone(exports),
-        Some(folder.0.clone()),
+        Folders {
+            own: None,
+            working: Some(folder.0.clone()),
+        },
         stop,
     )
 }
@@ -222,4 +226,75 @@ fn a_look_tells_a_folder_from_a_file_and_one_at_rest_from_one_just_changed() {
     put(&folder.at("two/design.json"), &export(TWO, "It shuts."));
     assert!(look(&folder.at("two"), MOST, &stop).unwrap().is_a_folder());
     look(&folder.at("nothing"), MOST, &stop).unwrap_err();
+}
+
+/// A pin's path is read from the design's own folder, wherever the session works, and from the session's folder where the
+/// design's own holds nothing there; and the end of a path from another machine's root is looked for in the design's own.
+#[test]
+fn a_pins_path_is_read_from_the_designs_own_folder_and_then_from_the_sessions() {
+    let (below, folder) = (StandIn::default(), Folder::new("own-folder"));
+    for name in ["here/designs", "elsewhere/designs"] {
+        std::fs::create_dir_all(folder.at(name)).unwrap();
+    }
+    put(
+        &folder.at("here/designs/one.json"),
+        &export(ONE, "Its own."),
+    );
+    put(
+        &folder.at("elsewhere/designs/one.json"),
+        &export(TWO, "Another."),
+    );
+    put(
+        &folder.at("elsewhere/designs/two.json"),
+        &export(TWO, "Another."),
+    );
+    let away = "/another/machine/hub/designs/one.json";
+    let pins = [
+        (ONE, "designs/one.json"),
+        (TWO, "designs/two.json"),
+        ("3333333333333333", away),
+    ];
+    drop(pinning(&below, &folder, &pins));
+    let place = folder.store("here");
+    assert_eq!(
+        crate::making::own_folder(&place),
+        Some(std::fs::canonicalize(folder.at("here")).unwrap())
+    );
+    let own = OwnDesign::at_start(below.clone(), place.clone(), Making::Never, false).unwrap();
+    let mut connection = crate::session::own_machine(false, false);
+    connection.working_folder = Some(folder.at("elsewhere"));
+    let asking = crate::local::Asking {
+        place: &place,
+        connection: &connection,
+        facts: &crate::session::facts_on_own_machine(None),
+        counts: &callpath::session::Counts::default(),
+    };
+    for id in [ONE, TWO] {
+        let found = crate::local::call(&own, "find", args(json!({"design": id})), &asking).unwrap();
+        assert_eq!(found.structured_content.unwrap(), json!({"found": id}));
+    }
+    let finder = Finder::for_call(
+        own.for_call(false).unwrap().unwrap(),
+        exports(&below),
+        Folders {
+            own: crate::making::own_folder(&place),
+            working: connection.working_folder.clone(),
+        },
+        Stop::default(),
+    );
+    let files = finder.exports().unwrap();
+    assert_eq!(files.in_its_own_folder(away), ["designs/one.json"]);
+    assert!(
+        files.in_its_own_folder("designs/one.json").is_empty(),
+        "no root of a disk"
+    );
+    assert_eq!(
+        files.in_its_own_folder("/a/designs/../designs/one.json"),
+        ["designs/one.json"]
+    );
+    assert!(
+        files
+            .in_its_own_folder("/another/machine/none.json")
+            .is_empty()
+    );
 }

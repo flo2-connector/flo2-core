@@ -155,6 +155,21 @@ impl Session {
     }
 }
 
+/// One call from the shell, by a program started in `folder` on the design at `store`, which must answer: its data.
+pub fn one_call(folder: &Path, store: &Path, tool: &str, args: &Value) -> Value {
+    let done = program(folder)
+        .arg("--graph-path")
+        .arg(store)
+        .args(["--call", tool, "--args", &args.to_string()])
+        .stdin(Stdio::null())
+        .output()
+        .expect("the program starts");
+    let said = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+    let (out, err) = (said(&done.stdout), said(&done.stderr));
+    assert!(done.status.success(), "{tool}: {out}{err}");
+    serde_json::from_str(&out).unwrap_or_else(|e| panic!("{tool} answers in JSON ({e}): {out}"))
+}
+
 /// The runtime folder of the programs this test process starts, where each holder keeps its socket and its log, there
 /// while any of these is. In the account's own runtime folder every design ever tested would leave a log behind, in
 /// memory (102,304 of them, 400 MB, on the test machine on 2026-12-24). One for the process and not one in each test's
