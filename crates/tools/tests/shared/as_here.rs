@@ -113,6 +113,10 @@ pub const RULES: &[(&str, &str)] = &[
         "section 8: A SATISFIES link that does",
     ),
     (
+        A_PLANNED_FUNCTION_IS_ASKED_ABOUT,
+        "section 8: A function marked `planned` reads built",
+    ),
+    (
         A_STEP_IS_SAID_BY_ITS_RULE,
         "section 8: `awaiting_word` says of a requirement",
     ),
@@ -144,6 +148,10 @@ const WHAT_AN_IMPORT_KEPT: &str = "what an import replaced is kept";
 /// The rule of what a link does not say (the owner's word of 2026-12-23): a requirement waits on the answer where reflow2
 /// reads it delivered.
 const A_PART_IS_NOT_THE_WHOLE: &str = "a part is not read as the whole";
+
+/// The rule of a function marked `planned` whose part is built (the owner's word of 2026-12-28): it is asked whether it is
+/// built, and what rests on it does not read delivered.
+const A_PLANNED_FUNCTION_IS_ASKED_ABOUT: &str = "a planned function is asked about";
 
 /// The rule of what a step of reasoning delivers: reflow2 says it is realized with a passing check, which a step never is.
 const A_STEP_IS_SAID_BY_ITS_RULE: &str = "a step is said by its rule";
@@ -1316,6 +1324,10 @@ impl AsHere {
         for list in ["items", "top_gaps"] {
             if ["detect_gaps", "graph_report"].contains(&tool) {
                 read += findings_that_wait(ours, theirs, list, &waits);
+                let asked = rests_on_what_is_asked(&standing, &ours[list]);
+                if findings_that_wait(ours, theirs, list, &asked) > 0 {
+                    self.met(A_PLANNED_FUNCTION_IS_ASKED_ABOUT);
+                }
             }
         }
         if tool == "loop_status"
@@ -1661,6 +1673,38 @@ fn waits(standing: &Value) -> BTreeSet<String> {
         ));
     }
     waits
+}
+
+/// Every requirement that rests on a function `delivery_standing` asks of whether it is built, and every whole split into
+/// one, as the findings of `rows` on a split name the whole and its pieces: `delivery_standing` names the first alone.
+fn rests_on_what_is_asked(standing: &Value, rows: &Value) -> BTreeSet<String> {
+    let splits: Vec<(String, Vec<String>)> = rows
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|row| row["gap_source"] == "decomposition_coverage")
+        .filter_map(|row| {
+            let said = row["evidence"].as_str()?.split_once("on record: ")?.1;
+            let (whole, pieces) = said.split_once(". ")?.0.split_once(" <- ")?;
+            Some((
+                whole.to_string(),
+                pieces.split(", ").map(String::from).collect(),
+            ))
+        })
+        .collect();
+    let asked = standing["whether_built"]["items"].as_array();
+    let mut all: BTreeSet<String> = asked
+        .into_iter()
+        .flatten()
+        .flat_map(|row| names(&row["requirement_ids"]))
+        .collect();
+    while let Some((whole, _)) = splits
+        .iter()
+        .find(|(whole, pieces)| !all.contains(whole) && pieces.iter().any(|id| all.contains(id)))
+    {
+        all.insert(whole.clone());
+    }
+    all
 }
 
 /// A count a value holds, none being no such member; and the member taken off.

@@ -386,6 +386,15 @@ impl Checks for StandsIn {
         Ok(the_answer("together_answer"))
     }
 
+    fn still_planned_answer(
+        _view: &dyn Reader,
+        gap_id: &str,
+        affected: &[String],
+    ) -> Result<Option<String>, ChecksError> {
+        stored("still_planned_answer", &format!("{gap_id} {affected:?}"))?;
+        Ok(the_answer("still_planned_answer"))
+    }
+
     fn unclaimed_findings_near(
         _view: &dyn Reader,
         change_event_ids: &[&str],

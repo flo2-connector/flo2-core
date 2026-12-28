@@ -10,6 +10,8 @@
 //!   did not show, the ones that rested on something a decision withdrew or on pieces marked `dropped`, and the
 //!   ones that read delivered without a piece that was withdrawn or dropped. It holds the one question, asked once
 //!   for each requirement, and how each answer is recorded.
+//!   ones that read delivered without a piece that was withdrawn or dropped. Since 2026-12-28 it holds a second question,
+//!   asked once for each function: whether one marked `planned`, whose part is built and checked, is built.
 //! - `coverage_not_said`, the field of a write that left a SATISFIES link saying nothing of how much it covers.
 //! - `still_does_not_show`, the field of a write that recorded a passing run on a check that says what it did not show,
 //!   and said nothing of it.
@@ -20,7 +22,7 @@
 use crate::below::Below;
 use std::collections::BTreeSet;
 
-use checks::reports::said_of_delivery::{Asked, Less, SaidOfDelivery, Withdrawn};
+use checks::reports::said_of_delivery::{Asked, Less, Planned, SaidOfDelivery, Withdrawn};
 use checks::{ChecksError, Until};
 use graph::{Link, Reader};
 use schema::names;
@@ -42,7 +44,7 @@ const LISTED: usize = 5;
 const SHARE: usize = 4;
 
 /// How many lists of rows the field holds.
-const LISTS: usize = 6;
+const LISTS: usize = 7;
 
 /// How many characters of what a check did not show a report quotes; `get_node` on the check gives it whole.
 const QUOTED: usize = 240;
@@ -92,6 +94,15 @@ const SAY_WITHOUT_DROPPED: &str = "Each of these was split, and reads delivered 
                                    decision withdrew the pieces under `withdrawn_pieces`, and the ones under \
                                    `dropped_pieces` were marked `dropped`. None of them is delivered, and they are no \
                                    longer needed for the whole. Say so wherever you say that one is delivered.";
+
+/// The one question of a function marked `planned` whose part is built and checked, and how each answer is recorded.
+const ASK_WHETHER_BUILT: &str = "Each of these functions is marked `planned` and has no file and no passing check of its own. What is \
+                                 built and checked is a part it is allocated to, and that does not say that the function \
+                                 is, so it is not counted, and nothing reads delivered by it. Ask the person once for each: \
+                                 is it built? It is: move its status on with set_capability_status, and it counts by its \
+                                 part. It is not: acknowledge_gaps with the row's `still_planned_gap_id`, the function as \
+                                 `affected_ids`, and the person's words and name; it is asked again when another of its \
+                                 parts is built or checked. Never answer it from the function's own description.";
 
 /// Where the rows not listed are read.
 const MORE: &str = "detect_gaps lists more of them with a larger `budget_chars`.";
@@ -173,6 +184,25 @@ fn row(asked: &Asked) -> Value {
     });
     out.insert("satisfied_by".into(), functions.collect::<Vec<_>>().into());
     out.insert("together_gap_id".into(), asked.together_id.as_str().into());
+    Value::Object(out)
+}
+
+/// One function's row.
+fn whether_built_row(of: &Planned) -> Value {
+    let mut out = Map::new();
+    out.insert("capability_id".into(), of.function.as_str().into());
+    if let Some(name) = &of.name {
+        out.insert("name".into(), name.as_str().into());
+        if of.name_cut {
+            out.insert("name_cut".into(), true.into());
+        }
+    }
+    out.insert("parts".into(), json!(of.parts));
+    if !of.requirements.is_empty() {
+        out.insert("requirement_ids".into(), json!(of.requirements));
+    }
+    let id = of.still_planned_id.as_str();
+    out.insert("still_planned_gap_id".into(), id.into());
     Value::Object(out)
 }
 
@@ -258,6 +288,7 @@ fn field(found: &SaidOfDelivery, most: usize, share: usize) -> Option<Value> {
             .iter()
             .filter_map(without_row)
             .collect(),
+        found.whether_built.iter().map(whether_built_row).collect(),
     ];
     let sizes = rows
         .each_ref()
@@ -332,6 +363,12 @@ fn made(found: &SaidOfDelivery, rows: &[Vec<Value>; LISTS], shown: [usize; LISTS
             false => SAY_WITHOUT,
         };
         out.insert("delivered_without".into(), list(5, ("say", say), None));
+    }
+    if !rows[6].is_empty() {
+        out.insert(
+            "whether_built".into(),
+            list(6, ("ask", ASK_WHETHER_BUILT), None),
+        );
     }
     if found.links_saying_nothing > 0 {
         out.insert(
@@ -423,6 +460,7 @@ mod tests {
                 SAY_DROPPED,
                 SAY_WITHOUT,
                 SAY_WITHOUT_DROPPED,
+                ASK_WHETHER_BUILT,
                 MORE,
                 NOT_COMPUTED
             ]
@@ -444,7 +482,12 @@ mod tests {
     /// Every call the sentences name is one a client can make, and the arguments are those it takes.
     #[test]
     fn what_the_sentences_name_is_served() {
-        for tool in ["draw_edges", "acknowledge_gaps", "detect_gaps"] {
+        for tool in [
+            "draw_edges",
+            "acknowledge_gaps",
+            "detect_gaps",
+            "set_capability_status",
+        ] {
             assert!(
                 crate::list::captured_entry(tool).is_some(),
                 "{tool} is not served"

@@ -28,6 +28,7 @@ pub(crate) mod kpp_violations;
 pub(crate) mod lines_of_reasoning;
 pub(crate) mod open_breaches;
 pub(crate) mod phase_coverage;
+pub(crate) mod planned;
 pub(crate) mod possible_duplicates;
 pub(crate) mod prohibitions_in_prose;
 pub(crate) mod published_surface_carries_no_intent;

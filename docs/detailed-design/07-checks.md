@@ -1830,6 +1830,25 @@ idea and `unresolved_setup` all ask it, so two reports of one requirement agree.
 phase of `closure_report`, the check on a requirement marked `met` and the maturity's function band ask whether anything
 serves a need at all, not whether it is delivered, and read a link whatever it says of how much.
 
+**A function marked planned** (the owner's word of 2026-12-28). reflow2 0.105.0 reads a function built and checked when a part
+it is allocated to has a file and a passing check, and never reads the function's own status: a function planned today for
+a part that has stood for months reads built the moment it is allocated. `stands.rs` decides, once, for every reader:
+`Stands::says_planned_and_shows_nothing` is true of a function marked `planned`, or with no status, with neither a file nor a
+passing check of its own that stands; `is_built`, `is_checked_somewhere` and `WithoutSteps::done` then count nothing of its
+parts. The reading that a check on a need, an increment or a claim makes of a function is one of the three, so all agree.
+`unrealized_capabilities` goes on asking whether any file is there at all, since "nothing builds it" is not known of such
+a function either.
+
+What to say of it was measured before it was built, on a copy of 98 designs: 65 of 1,983 functions read so, 55 of them with
+nothing of their own, and by their names a good part of those are built and had their status never moved. `planned` is the
+default, so "not built" would assert what nobody chose. So it is asked: `gaps/planned.rs` says of which functions
+(`whether_built`: would read built and checked by its parts, and is neither withdrawn, parked nor answered) and makes the id
+the answer "it is still planned" is kept under, of the function and the parts that are built or checked.
+`said_of_delivery.rs` gathers them for the reports, one reading of the design's functions beside the one of its
+requirements, and `unfinished_items` names those behind an item, for the refusal of a close. It adds nothing to `clean`.
+`accepted_unscheduled` leaves out a requirement that waits on that answer, as it leaves out one whose links do not say how
+much they cover: listed there, it would be said to be unbuilt after all. Once the answer is "still planned" it is listed.
+
 **What an accepted decision has withdrawn no longer counts** (the owner's word of 2026-12-23, in two steps: first a
 function, his answer to what the step above left open; then whatever else is withdrawn). reflow2 0.105.0 leaves a
 withdrawn record out of some readings and counts it in the others. What withdraws a record is `kinds`' one

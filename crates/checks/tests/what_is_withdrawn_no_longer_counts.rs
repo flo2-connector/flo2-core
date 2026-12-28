@@ -98,13 +98,18 @@ fn each_report_reads_what_was_withdrawn_the_same_way() {
     }
 }
 
-/// Through the part a function is allocated to: its check and its file count while they stand.
+/// Through the part a function is allocated to: its check and its file count while they stand, for a function that says it is
+/// built (one marked `planned` is asked about: `a_planned_function_is_asked_about.rs`).
 #[test]
 fn a_check_and_a_file_of_the_part_count_while_they_stand() {
     let part = || {
         let d = design()
             .with_record(record::COMPONENT, "cmp:p", props! {"name" => "P"})
-            .with_record(record::CAPABILITY, "cap:a", props! {"name" => "a"})
+            .with_record(
+                record::CAPABILITY,
+                "cap:a",
+                props! {"name" => "a", "status" => "realized"},
+            )
             .with_record(record::ARTIFACT, "art:p", props! {"name" => "p"})
             .with_record(
                 record::VERIFICATION,

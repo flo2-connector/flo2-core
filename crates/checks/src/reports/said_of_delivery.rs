@@ -4,6 +4,9 @@
 //! interface 10, section 11, "The reports of what is delivered: the reply field `delivery_standing`"; detailed design
 //! 7, "What a link covers").
 //!
+//! Beside them stand the functions of which it is asked whether they are built: marked `planned`, with nothing of their own to
+//! show, while a part they are allocated to is built and checked (the owner's word of 2026-12-28; `gaps/planned.rs`).
+//!
 //! It is no check and raises no finding, and reflow2 0.105.0 has none of it. How a requirement stands is
 //! [`Deliveries::standing`](crate::gaps::deliveries::Deliveries::standing)'s alone, so a requirement listed here is one that every report reads as
 //! not delivered, and a check listed here is one behind a requirement that every report reads as delivered.
@@ -24,6 +27,7 @@ use crate::far;
 use crate::gaps::common::{is_parked, priority_bump, text};
 use crate::gaps::deliveries::Deliveries;
 use crate::gaps::delivery::{Gone, SPLIT_DEPTH, ShowsLess, Standing, Waiting, together_id};
+use crate::gaps::planned::{parts_not_counted, still_planned_id, whether_built};
 use crate::reports::increment::name_as_shown;
 use crate::run::Until;
 
@@ -124,6 +128,23 @@ impl Withdrawn {
     }
 }
 
+/// A function of which it is asked whether it is built.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Planned {
+    /// The function.
+    pub function: String,
+    /// Its name as an item is shown.
+    pub name: Option<String>,
+    /// Whether the name was cut.
+    pub name_cut: bool,
+    /// The parts it is allocated to that are built or checked, in order of id.
+    pub parts: BTreeSet<String>,
+    /// The requirements it satisfies that are wanted, in order of id.
+    pub requirements: Vec<String>,
+    /// The id that records "it is still planned".
+    pub still_planned_id: String,
+}
+
 /// What is not said of how much is delivered, every count whole.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SaidOfDelivery {
@@ -145,6 +166,8 @@ pub struct SaidOfDelivery {
     /// The requirements that read delivered by the pieces that stand, and would not if the withdrawn and the
     /// dropped ones were still needed. In the same order.
     pub delivered_without: Vec<Withdrawn>,
+    /// The functions of which it is asked whether they are built, in order of id.
+    pub whether_built: Vec<Planned>,
     /// How many SATISFIES links into the requirements read say nothing of how much they cover.
     pub links_saying_nothing: usize,
     /// How many of those come from a function that is not built and checked yet, so that the answer changes nothing now.
@@ -194,6 +217,16 @@ impl SaidOfDelivery {
                 .collect(),
             withdrawn: gone(&self.withdrawn),
             delivered_without: gone(&self.delivered_without),
+            whether_built: self
+                .whether_built
+                .iter()
+                .filter(|row| {
+                    region.contains(&row.function)
+                        || !row.parts.is_disjoint(region)
+                        || row.requirements.iter().any(|r| region.contains(r))
+                })
+                .cloned()
+                .collect(),
             links_saying_nothing: 0,
             links_from_functions_not_done: 0,
         }
@@ -212,6 +245,8 @@ struct Gathering<'a> {
     not_said: BTreeMap<Order, Asked>,
     in_part: BTreeMap<Order, Asked>,
     less: BTreeMap<ShowsLess, BTreeSet<String>>,
+    /// By the function.
+    whether_built: BTreeMap<String, Planned>,
     found: SaidOfDelivery,
 }
 
@@ -311,6 +346,28 @@ impl Gathering<'_> {
         Ok(())
     }
 
+    /// Read one function: whether it is to be asked if it is built.
+    fn function(&mut self, record: &Record) -> Result<(), ChecksError> {
+        let stands = self.deliveries.stands();
+        let Some((parts, still_planned_id)) = whether_built(stands, &record.id)? else {
+            return Ok(());
+        };
+        let (name, name_cut) = name_as_shown(record);
+        let satisfies = stands.near_ends(&record.id, names::link::SATISFIES)?;
+        self.whether_built.insert(
+            record.id.clone(),
+            Planned {
+                function: record.id.clone(),
+                name,
+                name_cut,
+                parts,
+                requirements: satisfies.stand,
+                still_planned_id,
+            },
+        );
+        Ok(())
+    }
+
     fn pieces(&mut self, waiting: &Waiting) -> Result<(), ChecksError> {
         for piece in &waiting.pieces {
             if let Some(record) = self.view.record(names::record::REQUIREMENT, piece)? {
@@ -350,6 +407,7 @@ impl Gathering<'_> {
         found.in_part = self.in_part.into_values().collect();
         found.withdrawn = self.withdrawn.into_values().collect();
         found.delivered_without = self.delivered_without.into_values().collect();
+        found.whether_built = self.whether_built.into_values().collect();
         found.shows_less = self
             .less
             .into_iter()
@@ -381,13 +439,19 @@ pub fn in_the_design(
         }
         gathering.read(&record?)?;
     }
+    for record in view.records_of_type(names::record::CAPABILITY)? {
+        if until.is_past() {
+            return Err(ChecksError::Stopped);
+        }
+        gathering.function(&record?)?;
+    }
     let found = Arc::new(gathering.done());
     far::keep(view, kept, KEPT, Arc::clone(&found));
     Ok(found)
 }
 
-/// What is not said of the delivery of these records, those of them that are requirements, read as `arrival_delta` reads
-/// what is scheduled.
+/// What is not said of the delivery of these records, those of them that are requirements or functions, read as
+/// `arrival_delta` reads what is scheduled. With a requirement, the functions behind it are asked about.
 pub fn of_these<'a>(
     view: &dyn Reader,
     kept: &dyn Kept,
@@ -397,6 +461,16 @@ pub fn of_these<'a>(
     for id in ids {
         if let Some(record) = view.record(names::record::REQUIREMENT, id)? {
             gathering.read(&record)?;
+            if gathering.deliveries.not_wanted(id)?.is_some() {
+                continue;
+            }
+            for function in gathering.deliveries.to_ask_whether_built(id)? {
+                if let Some(function) = view.record(names::record::CAPABILITY, &function)? {
+                    gathering.function(&function)?;
+                }
+            }
+        } else if let Some(record) = view.record(names::record::CAPABILITY, id)? {
+            gathering.function(&record)?;
         }
     }
     Ok(gathering.done())
@@ -413,6 +487,7 @@ fn gathering<'a>(view: &'a dyn Reader, kept: &'a dyn Kept) -> Gathering<'a> {
         not_said: BTreeMap::new(),
         in_part: BTreeMap::new(),
         less: BTreeMap::new(),
+        whether_built: BTreeMap::new(),
         found: SaidOfDelivery::default(),
     }
 }
@@ -440,6 +515,26 @@ pub fn together_answer(
             && crate::finding::acknowledgement_id(&together_id(id, &functions)) == given
         {
             return Ok(Some((id.clone(), functions)));
+        }
+    }
+    Ok(None)
+}
+
+/// Whether an acknowledgement under `gap_id`, about the records `affected`, is the answer "it is still planned", and of which
+/// function: one of `affected` whose parts make that id as the design now stands.
+pub fn still_planned_answer(
+    view: &dyn Reader,
+    gap_id: &str,
+    affected: &[String],
+) -> Result<Option<String>, ChecksError> {
+    let stands = crate::gaps::stands::Stands::of(view, None);
+    let given = crate::finding::acknowledgement_id(gap_id);
+    for id in affected {
+        let parts = parts_not_counted(stands, id)?;
+        if !parts.is_empty()
+            && crate::finding::acknowledgement_id(&still_planned_id(id, &parts)) == given
+        {
+            return Ok(Some(id.clone()));
         }
     }
     Ok(None)

@@ -24,7 +24,7 @@ use crate::shared::{SharedResult, live_records};
 pub(crate) struct UnderstatedStatuses;
 
 /// Whether a status still says not started: `planned`, or none.
-fn still_planned(n: &Record) -> bool {
+pub(super) fn still_planned(n: &Record) -> bool {
     matches!(text(&n.properties, "status"), None | Some("planned"))
 }
 

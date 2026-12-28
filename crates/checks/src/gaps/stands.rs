@@ -18,6 +18,10 @@
 //! are dropped is asked of the index once and kept beside that set, and asked of the one requirement where nothing
 //! is kept.
 //!
+//! A function marked `planned` with no file and no passing check of its own is not built or checked by what hangs on
+//! the parts it is allocated to (the owner's word of 2026-12-28; [`Stands::says_planned_and_shows_nothing`]). reflow2 counts
+//! it. The readings that also say what was withdrawn (`..._but_for`) leave that to their caller.
+//!
 //! Drawn from reflow2 0.105.0's `verify.rs` (`has_passing_verification`, `capability_verification`), `detect.rs`
 //! (`capability_is_realized`, `realized_via_component`) and `graph.rs` (`decomposed_children`).
 
@@ -25,6 +29,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, LazyLock};
 
 use super::common::{into, out_of, text};
+use super::understated_statuses::still_planned;
 use crate::check::ChecksError;
 use crate::reads;
 use graph::{ById, Properties, Reader, Record, Value};
@@ -299,9 +304,42 @@ impl<'a> Stands<'a> {
     }
 
     /// Whether a check that passes and stands verifies the capability, or a component that stands and it is allocated
-    /// to (reflow2's `capability_verification` reading other than `Unchecked`).
+    /// to (reflow2's `capability_verification` reading other than `Unchecked`). The component's check does not count for
+    /// one that says it is planned and shows nothing of its own.
     pub(crate) fn is_checked_somewhere(&self, capability: &str) -> Result<bool, ChecksError> {
-        self.is_checked_somewhere_but_for(capability, &mut Vec::new(), &mut Vec::new())
+        Ok(
+            self.is_checked_somewhere_but_for(capability, &mut Vec::new(), &mut Vec::new())?
+                && !self.says_planned_and_shows_nothing(capability)?,
+        )
+    }
+
+    /// Whether the record is a function marked `planned`, or with no status, which reads so, and neither a file nor a
+    /// passing check of its own stands. Whether it is built is then not known: what its parts show is not of it, and
+    /// `planned` is also what a function says when nobody has said. So it is not counted, and it is asked about
+    /// ([`super::planned::whether_built`]).
+    pub(crate) fn says_planned_and_shows_nothing(&self, id: &str) -> Result<bool, ChecksError> {
+        let function = self.view.record(names::record::CAPABILITY, id)?;
+        Ok(function.as_ref().is_some_and(still_planned)
+            && !self.has_a_file_but_for(id, &mut Vec::new())?
+            && !self.is_checked(id)?)
+    }
+
+    /// The parts that stand, the capability is allocated to and a file that stands realizes, and those a passing check
+    /// covers, each in order of id.
+    pub(crate) fn built_and_checked_parts(
+        &self,
+        capability: &str,
+    ) -> Result<(BTreeSet<String>, BTreeSet<String>), ChecksError> {
+        let (mut built, mut checked) = (BTreeSet::new(), BTreeSet::new());
+        for part in self.near_ends(capability, names::link::ALLOCATED_TO)?.stand {
+            if self.has_a_file_but_for(&part, &mut Vec::new())? {
+                built.insert(part.clone());
+            }
+            if self.is_checked(&part)? {
+                checked.insert(part);
+            }
+        }
+        Ok((built, checked))
     }
 
     /// [`Self::is_checked_somewhere`]; when it is not, the checks that pass and were withdrawn are in `withdrawn`, and
@@ -342,9 +380,13 @@ impl<'a> Stands<'a> {
     }
 
     /// Whether the capability is built: a file that stands realizes it, or a component that stands and it is allocated
-    /// to (reflow2's `capability_is_realized`).
+    /// to (reflow2's `capability_is_realized`). The component's file does not count for one that says it is planned and
+    /// shows nothing of its own.
     pub(crate) fn is_built(&self, capability: &str) -> Result<bool, ChecksError> {
-        self.is_built_but_for(capability, &mut Vec::new(), &mut Vec::new())
+        Ok(
+            self.is_built_but_for(capability, &mut Vec::new(), &mut Vec::new())?
+                && !self.says_planned_and_shows_nothing(capability)?,
+        )
     }
 
     /// [`Self::is_built`]; when it is not, the files that were withdrawn are in `withdrawn`, and the components that a
