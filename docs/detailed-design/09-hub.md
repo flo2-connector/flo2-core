@@ -287,6 +287,9 @@ Built on 2026-12-27, in `place.rs`, for `loop_status`' field `stands_to_others`.
   closed the designs the next one needed and opened them all again, 3.5 and 5.5 seconds where the call had taken 0.2 to 0.4
   (its log, 27 December 2026). A register of what open designs say would be right only until one is written to. What a
   closed one said cannot change while it is closed, and its files show whether another program wrote to it.
+- **On a person's own machine** (added 2026-12-28) no other design is opened for it. The export of each design the hub pins is read
+  as `upstream_status` reads it, and `Exported` holds its pins beside its id, its fingerprint and the ids of its records. The
+  design the call came to is found by its id like any other, from what is open.
 - **The hub itself is always read**, since what a person answered in it is asked too, and that is no pin.
 - **What is open in each design is a second pass** (`open_across`, added 2026-12-28, for `open_now` of `loop_status`), run when
   the call is of the hub itself or of every design. It could have been read with the pins, in one opening of each design. It takes many times as

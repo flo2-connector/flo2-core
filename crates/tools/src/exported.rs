@@ -6,7 +6,10 @@
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/tracked.rs` (`read`) and `upstream.rs` (`observe_one`).
 
 use exchange::{Asks, ExportDocument, ImportOptions, ItemLayout};
+use graph::Record;
 use hub::finder::Exported;
+use kinds::common::pin::Pin;
+use schema::names::record::RESOURCE;
 
 use crate::assemble::Assembled;
 use crate::below::{Below, ToImport};
@@ -45,14 +48,31 @@ impl Export {
             .map_err(|e| e.to_string())
     }
 
-    /// What a watch or a link needs of it: the file's own content, before an import fills in, converts or skips
+    /// What a watch, a link or a reading of who names whom needs of it: the file's own content, before an import fills in, converts or skips
     /// anything, so its fingerprint is the one reflow2 works out from the same file.
     pub fn says(&self) -> Exported {
         Exported {
             graph_id: self.0.graph_id.clone(),
             content_hash: self.0.compute_content_hash(),
             ids: self.0.nodes.iter().map(|n| n.node_id.clone()).collect(),
+            pins: self.pins(),
         }
+    }
+
+    /// The other designs it pins, as their records in the file say it.
+    fn pins(&self) -> Vec<Pin> {
+        let resources = self.0.nodes.iter().filter(|n| n.node_type == RESOURCE);
+        let mut pins: Vec<Pin> = resources
+            .filter_map(|n| {
+                Pin::of(Record {
+                    record_type: n.node_type.clone(),
+                    id: n.node_id.clone(),
+                    properties: n.properties.clone(),
+                })
+            })
+            .collect();
+        pins.sort_by(|a, b| a.id.cmp(&b.id));
+        pins
     }
 
     /// Import it into `design`, a new one in memory, whole or not at all, and wait for its text index to take it in: a

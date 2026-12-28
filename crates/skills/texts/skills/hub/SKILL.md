@@ -47,12 +47,25 @@ infer it. Record it in the design it is part of, or that uses it, on that design
 `external_dependency` `relation` (`part_of` and/or `uses`) and, for one it uses, `interfaces` (the
 Interface ids the use crosses). `upstream_status` lists every member with its relation, and reports one linked by
 nothing a ripple could follow: `relation_not_stated`, or `no_interface_to_follow` for a `uses`
-link with no mirrored Interface. Put those to the person as one question per member. Through a hub's
-address `loop_status` names, in `stands_to_others`, each member no other design names, until its
-place is recorded or the person says it belongs to nothing; that field says how to keep either. **Then
+link with no mirrored Interface. `loop_status` names, in `stands_to_others`, each member no other
+design names, until its place is recorded or the person says it belongs to nothing; that field says
+how to keep either. On a person's own machine it reads the members' exports, so export a design again
+once its own pins change. **Then
 connect the pin to what uses it**: `draw_edges` with a `depends_on` item from the hub's component or capability that uses
 that design to the pin. A pin nothing in the hub is wired to threads only itself to the member, so
 that member is a cut-off cluster of the whole.
+
+**Ask for all of them in one message, with what you propose.** Never one question at a time: list
+every member with no relation or no place, and beside each what you propose it is a part of, or which
+design uses it, and why. The person confirms or corrects the list, and only that is recorded.
+
+- **A part with a design of its own.** `stands_to_others` names, in `not_tied`, each design that is a
+  part of this one and that no part here is said to be. In the same message propose which part it is,
+  or that none is. The part then holds the design's pin: `create_edges` with a `CONTAINS` link.
+- **An entry that names a design by word only**, a dependency with no design id, written before that
+  design was in the hub. Where one is now, propose that they are the same; on a yes, give the entry its
+  id (`external_dependency` under the entry's own id, with `graph_id`), and it is asked about as any other.
+- **An entry that is no design**, a library or a repository somebody else owns, is owed nothing.
 
 **When a requirement or decision of the whole belongs to a part, send it down; never copy it.** Ask
 the person, then make both writes, the part's first: `receive_from_design` in the part, then

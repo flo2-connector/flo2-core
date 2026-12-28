@@ -1331,6 +1331,15 @@ its field `causes_not_looked_for` ([interface 10](../interfaces/10-the-tools-as-
 by the call's time it answers nothing, since a part of the answer would read as the whole. Like the others it is no check
 and writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/a_cause_not_looked_for_is_owed.rs`.
 
+### A part and the design it has of its own
+
+Built on 2026-12-28. `reports/not_tied.rs` answers with the designs a pin says are a part of this one, where this design has
+parts, no part holds the pin, and no person said that no part is it: a `CONTAINS` link from a part to the pin is what says so, as
+the page that draws a hub reads it. It is asked by `loop_status` and `open_questions` for the field `stands_to_others`
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11). It reads the pins by their index, the first
+part there is, and the links into each pin of a part. Like the others it is no check and writes nothing, and reflow2 0.105.0 has
+none of it. Its tests: `crates/checks/tests/a_part_and_its_own_design.rs`.
+
 ### What is open now
 
 Built on 2026-12-28, on the owner's word. `reports/open_now.rs` puts together, for `loop_status`' field `open_now`

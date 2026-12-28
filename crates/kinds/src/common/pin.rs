@@ -123,6 +123,14 @@ impl Pin {
         })
     }
 
+    /// The pin a record is; `None` for a record that is none.
+    pub fn of(record: Record) -> Option<Self> {
+        let kind = record.properties.get("resource_type");
+        let is = record.record_type == names::record::RESOURCE
+            && kind.and_then(Value::as_str) == Some(DESIGN_DEPENDENCY);
+        is.then(|| Self::read(record))
+    }
+
     /// The pin a record says, one whose `resource_type` is [`DESIGN_DEPENDENCY`].
     pub fn read(record: Record) -> Self {
         let get = |k: &str| {

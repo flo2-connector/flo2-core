@@ -262,8 +262,8 @@ Section 9 says which the owner has settled so far.
 | The finding on settled decisions still named as open questions names `what_next` among what lists decisions by name | the same; `what_next` was left out until it was served, and was put back then, with the same words in an accepted decision's settle reply (build 5 step 8, 2026-12-13) | — |
 | `what_next` reads every decision, those an accepted decision has withdrawn included: one can be ranked, marked, drawn as the unexplored one or listed as shaping the design, and counts toward the scores and the count that picks the unexplored one | a withdrawn decision is in no band and counts toward nothing (detailed design 7, choice C6, which the owner's choice of 2026-12-13 extended to every band; built in build 5 step 8) | recommending a withdrawn decision is wrong, and every other report already leaves them out |
 | `loop_status` adds blocks that read outside the design or keep records beside it: `behind_record`, `repaired_on_open`, `identity_on_open`, `search_index_rebuilt_on_open`, `auto_export`, `artifacts` (the registered files measured on disk), `nudge` and `nudge_advisory`, the other designs' exports (`received_waiting`, `cross_design_links`, `upstream_moved`, each finding of which is also appended to `next`), the saved copy (`sync`, `record_moved`, `unexported`, `unexported_unavailable`, `export_standing`, `ahead_of_export`), and with `since_export` what is owed beyond the committed export; each puts a line first in `next` when it is owed | none of these blocks or their lines. `since_export: true` answers `since_export_unavailable`, saying no committed export is kept to compare with (built 2026-12-13, build 5 step 8) | `checks` reads nothing outside the design; files are not measured, and the saved copy and the session-end nudge are not carried ([detailed design 7](../detailed-design/07-checks.md), choice C4, and choice K6). What the three blocks on other designs say, `upstream_status` says, on a person's own machine from the same export files (since 2026-12-22, build 8, step 12). The fourth, `members_unlinked`, is read from the design's own pins and is given as reflow2 gives it since 2026-12-27 (the next row) |
-| `loop_status`' `members_unlinked` names every pinned design whose relation nobody stated, or that is used across no interface a change could follow, each also a line of `next`; `clean` is as it was | the same, in reflow2's words and order, but one whose relation is not stated is left out where another design the call may read says it is a part of it; and where several pins leave the same unsaid, one line names them all, where the first of them stands | asked once and answered in one design, the question is not asked again in another (the owner's requirement that a design in a hub says what it is a part of, 2026-12-27); and one question is one line, however many pins it is about (2026-12-28) |
-| `loop_status` says nothing of which designs name this one, nor of a design of a hub that none names | it holds `stands_to_others` where another design names this one or a design of the hub has no place, and `clean` is then false for the second: an addition, set out whole in section 11 (2026-12-27) | the same requirement |
+| `loop_status`' `members_unlinked` names every pinned design whose relation nobody stated, or that is used across no interface a change could follow, each also a line of `next`; `clean` is as it was | the same, in reflow2's words and order, but one whose relation is not stated is left out where another design the call may read says it is a part of it, and where the design has no place at all, which `stands_to_others` asks (2026-12-28); and where several pins leave the same unsaid, one line names them all, where the first of them stands | asked once and answered in one design, the question is not asked again in another (the owner's requirement that a design in a hub says what it is a part of, 2026-12-27); and one question is one line, however many pins it is about (2026-12-28) |
+| `loop_status` says nothing of which designs name this one, nor of a design of a hub that none names | it holds `stands_to_others` where another design names this one, where a design of the hub has no place, or where one that is a part of this one is not said to be any part here, and `clean` is then false for the last two: an addition, set out whole in section 11 (2026-12-27; on a person's own machine, and which part it is, 2026-12-28) | the same requirement |
 | `loop_status` says what the loop owes, and not in one place what is open in a design: the increment being worked on is `what_next`'s, a defect a finding's, a question `open_questions`' | it holds `open_now`, what is open in the design, or on a hub itself in each of its designs, where anything is; `clean` and `next` are as they were: an addition, set out whole in section 11 (2026-12-28) | the owner's word that a hub used to run something says what is open now (2026-12-28) |
 | `loop_status`' `served_by` gives `reflow2_version`, the program file's date (`binary_mtime_unix`) and whether the file was replaced, by the kernel's mark on `/proc/self/exe` or, failing that, by its size and date against those read at start; when it was replaced or that cannot be told, `stale_note` and a line first in `next` say so and to refresh with `--stop-shared` | `served_by` gives `flo2_core_version` and `stale`: whether the program file was replaced, by the kernel's mark alone, `null` where that cannot be read; the note and the line say to restart the server (built 2026-12-13, build 5 step 8; the owner's choice of that day). Through the holder, `stale` is also true when the program a session started is another than the holder's, by its size or its time of change (built 2026-12-18, build 6 step 7; [detailed design 13](../detailed-design/13-host.md), R7) | the file's date and fingerprint are reads outside the design that the kernel's mark makes unneeded on Linux (choice C4); flo2-core has no shared server to stop |
 | `loop_status`' `session.seat` is the server's own handle for the session, always present | the seat the host sent with the call, empty when none was | flo2-core names no seat of its own (interface 9) |
@@ -3329,7 +3329,8 @@ the function and of the parts that are built or checked, so another such part ma
 
 Since 2026-12-27 so is one more: that a design of a hub belongs to nothing (`stands_to_others`, below). It is given in the
 hub's own design under the row's `answer_under`, with the design's id in `affected_ids`; its row in `recorded_answers` holds
-`decision_id`, `design` and `belongs_to_nothing`.
+`decision_id`, `design` and `belongs_to_nothing`. And since 2026-12-28 that no part here is a design that is a part of this one
+(`not_tied` of the same field): under that row's `answer_under`, in this design, and its row holds `no_part_is_it`.
 
 **What is written** is what reflow2 0.105.0 writes for any acknowledgement, and nothing else: the accepted
 decision `decision:ack:` and the id's 16 digits, with reflow2's fixed words and the reason; a GOVERNED_BY link
@@ -4062,42 +4063,53 @@ that has not said is owed. A design says that another is a part of it, or is use
 itself did not say it; and nothing named a design of a hub that nobody had placed. The field says both. Nothing in it is
 inferred: a relation is what a pin says, and a design with none is a question for a person.
 
+Since 2026-12-28 it says so on a person's own machine too, and asks one thing more: where a design is a part of this one, which
+part drawn here it is. A part that is told in a design of its own holds that design's pin (a `CONTAINS` link from the part to
+it), and that link alone says so. All that waits for an answer is put to the person together, each with what the agent proposes.
+
 **Which designs are read** is [interface 8](08-find-a-design-by-its-id.md)'s, section 3, "How the designs a call may read
 stand to one another". Behind a trusted gateway: at a hub's address, whatever design the call is aimed at, the hub and each
 member the caller may read; at any other design's address, each design the caller may read. On a person's own machine no
-other design is reached, and the field is never there.
+other design is opened: the designs read are the one the call came to and each it pins, by the pins its export holds.
 
-**When it is there.** On `loop_status`' reply when another design names this one, when a design of the hub has no place, or
-when one was not read. Otherwise it is absent.
+**When it is there.** On `loop_status`' reply when another design names this one, when a design of the hub has no place,
+when one was not read, or when a design that is a part of this one is not said to be any part here. Otherwise it is absent.
 
 | Member | What it holds |
 |---|---|
 | `named_by`, `named_by_count` | the designs that name the one the call ran on, each with its id (`design`), its name, and what it says that design is to it (`relation`: `part_of`, `uses` or both) |
-| `not_placed`, `not_placed_count` | through a hub alone: the members no other design names either way, and that no person said belong to nothing. On the hub itself every one; on a member, that member. Each row holds `design`, `name`, and `answer_under`, the id the answer "it belongs to nothing" is given under. A design's own pins do not place it, and the hub is never a row |
+| `not_placed`, `not_placed_count` | through a hub alone: the members no other design names either way, and that no person said belong to nothing. On the hub itself every one; on a member, that member. Each row holds `design`, `name`, and `answer_under`, the id the answer "it belongs to nothing" is given under. A design's own pins do not place it, and the hub is never a row. On a person's own machine the hub is the design the call came to, and its members the designs it pins |
 | `answer_in` | beside `not_placed`: the hub's id, the design that answer is kept in |
 | `may_not_read`, `may_not_read_count` | beside `not_placed`: the hub's members the caller may not read |
-| `not_read`, `not_read_count` | each design that was not read, with why |
-| `reads_clean`, `clean_note` | false, and why, when a design has no place, or when one was not read and it could matter |
+| `not_read`, `not_read_count` | each design that was not read, with why: on a person's own machine, one whose pin names no export among them |
+| `not_tied`, `not_tied_count` | the designs this one says are a part of it, where this design has parts, none of them holds the pin, and no person said that none is it: each with `design`, `name`, `dependency` (the pin), and `answer_under`, the id that answer is given under. Read from this design's own records, so it is there wherever the call came from |
+| `reads_clean`, `clean_note` | false, and why, when a design has no place, when one was not read and it could matter, or when one waits in `not_tied` |
 | `how` | what to do with the rows that are there |
 
-A list shows its first ten; the count beside it is the whole.
+A list shows its first ten, and the two that are put to a person, `not_placed` and `not_tied`, their first hundred; the
+count beside it is the whole.
 
-- **`clean` is false** while a member has no place. It is false too, through a hub, when a design was not read, unless
-  another already names the member the call ran on, or it was said to belong to nothing: what is not known is not clean.
-- **One line in `next`**, the last, names the members with no place: "NO PLACE IN THE HUB YET: no other design names", each
-  as its name and its id, "as a part of it or as one it uses. Ask the person what each is a part of, or whether it belongs
-  to nothing; `stands_to_others` says how to record the answer."
+- **`clean` is false** while a member has no place, and while a design waits in `not_tied`. It is false too, through a hub, when
+  a design was not read, unless it is known to have a place: on a member, the member the call ran on; on the hub, each that was
+  not read. It has one when another names it, or when it was said to belong to nothing. What is not known is not clean.
+- **Lines in `next`**, the last. One names the members with no place, "NO PLACE IN THE HUB YET: no other design names", and one the
+  designs in `not_tied`, "A PART WITH A DESIGN OF ITS OWN: no part here is said to be"; each gives the first ten by name and id
+  and, of more than one, how many there are, and says to put all of them to the person together with what the agent proposes.
+  A pin with no relation whose design has no place is not asked about a second time in `members_unlinked`.
 - **`open_questions`**, asked when no question is open, does not call it an all-clear, and says "a design of this hub with no
-  place yet", or "a design of this hub that was not read".
+  place yet", "a design of this hub that was not read", or "a design that is a part of this one and not said to be any part here".
 - **"It belongs to nothing" is an answer.** It is given once, in the hub's own design, with `acknowledge_gaps` under the
   row's `answer_under`, and is an accepted decision there with the person's words. The id is `gap:` and 16 digits made from
   the design's id, so it holds while the design is in the hub, and no finding has it. The reply's `recorded_answers` holds
   `decision_id`, `design` and `belongs_to_nothing`.
-- **At a design's own address nothing is owed**: which hub it is in is not known there. It is told who names it.
+- **"No part is it" is an answer** too, given in this design with `acknowledge_gaps` under the row's `answer_under`. Its row in
+  `recorded_answers` holds `decision_id`, `design` and `no_part_is_it`. In a design with no parts it is not asked.
+- **At a design's own address no place is owed**: which hub it is in is not known there. It is told who names it.
 - **It is not cut** and is outside `budget_chars`, as `carriers_overdue` is.
 
-Word for word, `clean_note` when a design has no place; `clean_note` when none is known to have none and one was not read;
-then what `how` holds, joined by a space: beside `not_placed`; beside `may_not_read`; beside `not_read`:
+Word for word, `clean_note` when a design has no place; when none is known to have none and one was not read; and when all that
+waits is in `not_tied`; then what `how` holds, joined by a space: beside `not_placed`; beside `may_not_read`; beside `not_read`;
+beside `not_tied`:
 
 ```text
 A design of this hub has no place yet, so the design does not read clean: `clean` is false.
@@ -4108,7 +4120,11 @@ Not every design of this hub was read, so whether one has no place is not known,
 ```
 
 ```text
-Ask the person what each design in `not_placed` is a part of, naming the designs of the hub it could belong to, or which design uses it. Never infer it. Record the answer in the design it is a part of, or that uses it: `external_dependency` there with the design's id as `graph_id` and `relation` `part_of` or `uses`. If the person says it belongs to nothing, record that once in the hub's own design (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`.
+A design that is a part of this one is not said to be any part here, so the design does not read clean: `clean` is false.
+```
+
+```text
+Put the designs in `not_placed` to the person together, in one message: for each, say what you propose it is a part of, naming the designs of the hub it could belong to, or which design uses it, or that it belongs to nothing. Never infer it: record only what the person confirms. Record the answer in the design it is a part of, or that uses it: `external_dependency` there with the design's id as `graph_id` and `relation` `part_of` or `uses`, under the id of the pin that design already has of it, if any. If the person says it belongs to nothing, record that once in the hub's own design (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`.
 ```
 
 ```text
@@ -4119,14 +4135,19 @@ The designs in `may_not_read` are of this hub and you may not read them, so noth
 The designs in `not_read` were not read on this call, so what they say of the others is not known, and one of them may name a design this answer says none names.
 ```
 
+```text
+Each design in `not_tied` is a part of this one, and no part here is said to be that design. Put them to the person together: for each, propose the part it is, or that none is. A likeness of names is a reason to propose and never an answer. Where a part is it, record that with `create_edges`: one `CONTAINS` link from the part to the row's `dependency`. If the person says no part is it, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`.
+```
+
 **A worked example.** The hub "The mill" holds two members, "The dam" and "The farm". The mill pins the dam as a part of it;
-the farm pins the mill as one it uses; nothing names the farm. On the hub `loop_status` holds:
+the farm pins the mill as one it uses; nothing names the farm. The mill has parts, and none is said to be the
+dam. On the hub `loop_status` holds:
 
 ```json
 {
   "answer_in": "0123456789abcdef",
   "clean_note": "A design of this hub has no place yet, so the design does not read clean: `clean` is false.",
-  "how": "Ask the person what each design in `not_placed` is a part of, naming the designs of the hub it could belong to, or which design uses it. Never infer it. Record the answer in the design it is a part of, or that uses it: `external_dependency` there with the design's id as `graph_id` and `relation` `part_of` or `uses`. If the person says it belongs to nothing, record that once in the hub's own design (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`.",
+  "how": "Put the designs in `not_placed` to the person together, in one message: for each, say what you propose it is a part of, naming the designs of the hub it could belong to, or which design uses it, or that it belongs to nothing. Never infer it: record only what the person confirms. Record the answer in the design it is a part of, or that uses it: `external_dependency` there with the design's id as `graph_id` and `relation` `part_of` or `uses`, under the id of the pin that design already has of it, if any. If the person says it belongs to nothing, record that once in the hub's own design (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`. Each design in `not_tied` is a part of this one, and no part here is said to be that design. Put them to the person together: for each, propose the part it is, or that none is. A likeness of names is a reason to propose and never an answer. Where a part is it, record that with `create_edges`: one `CONTAINS` link from the part to the row's `dependency`. If the person says no part is it, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`.",
   "named_by": [
     {
       "design": "1111111111111111",
@@ -4145,22 +4166,34 @@ the farm pins the mill as one it uses; nothing names the farm. On the hub `loop_
     }
   ],
   "not_placed_count": 1,
+  "not_tied": [
+    {
+      "answer_under": "gap:8f6814cc9b80d1f7",
+      "dependency": "dep:dam",
+      "design": "fedcba9876543210",
+      "name": "The dam"
+    }
+  ],
+  "not_tied_count": 1,
   "reads_clean": false
 }
 ```
 
-Once the mill, or the dam, pins the farm as a part of it, `not_placed` and what stands beside it are gone.
+Once the mill, or the dam, pins the farm as a part of it, `not_placed` and what stands beside it are gone; and once a part of the
+mill holds `dep:dam`, `not_tied`.
 
 **What it costs.** Each design is found once for a call, one held at a time, for at most 5 seconds in all
 (`hub::place::PLACES_TIME`), and its pins are read by the index of their type. A call to every design of a hub reads them
 once. A design closed since the program started is not opened for it: what it said as it was closed is kept, and holds
 good until it is opened or its files are written. Any other that is not open is opened; one given up on goes on
-opening, so the same call again reads it.
+opening, so the same call again reads it. On a person's own machine the exports are read, and no design is made of them.
 
 **How it is held.** One row of `fields` in `crates/tools/tests/shared/added.json` and the row of `loop_status` in the table
 "The additions". The sentences and the worked example by the unit tests of `tools`' `stands_to_others.rs`; what the reply
 makes of it, `clean`, `next` and the all-clear in `crates/tools/tests/alone/replies_from_checks.rs`; who is named and who has
-no place in `crates/hub/tests/alone/places.rs`; that it is read once for a call in `crates/callpath/tests/alone/on_a_hub.rs`;
+no place in `crates/hub/tests/alone/places.rs`; which part a design is in `crates/checks/tests/a_part_and_its_own_design.rs`; a
+hub on a person's own machine, asked by the one-shot call alone, in `crates/host/tests/a_hub_on_one_machine.rs`; that
+it is read once for a call in `crates/callpath/tests/alone/on_a_hub.rs`;
 and the whole over HTTP, a hub of three designs, in `crates/host/tests/over_http.rs`,
 `a_design_of_a_hub_with_no_place_is_named_until_its_place_is_recorded`.
 

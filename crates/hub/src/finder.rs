@@ -20,6 +20,8 @@ use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use kinds::common::pin::Pin;
+
 use crate::pins::Pins;
 use crate::place::Says;
 
@@ -92,8 +94,8 @@ pub trait Exports: Debug + Send + Sync {
     }
 }
 
-/// What an export file holds, as far as a watch or a link needs it: the file's own content, and not what an import of
-/// it would make.
+/// What an export file holds, as far as a watch, a link or a reading of who names whom needs it: the file's own content,
+/// and not what an import of it would make.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Exported {
     /// The id of the design it holds.
@@ -102,6 +104,8 @@ pub struct Exported {
     pub content_hash: String,
     /// The ids of its records.
     pub ids: BTreeSet<String>,
+    /// The other designs it pins, in id order of the pins.
+    pub pins: Vec<Pin>,
 }
 
 /// Why an export file was not read.

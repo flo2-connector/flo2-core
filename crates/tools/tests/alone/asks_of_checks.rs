@@ -214,6 +214,7 @@ fn every_reading() -> Vec<Asking> {
             &[
                 "loop_status_for who:a",
                 "invalidated_verifications []",
+                "not_tied",
                 "accepted_unscheduled 10",
                 "unanswered_in_design",
                 "causes_not_looked_for",
@@ -229,6 +230,7 @@ fn every_reading() -> Vec<Asking> {
                 "loop_status_for",
                 "unanswered_in_design",
                 "causes_not_looked_for",
+                "not_tied",
             ],
         ),
         ("choices_in_doubt", json!({}), &["choices_in_doubt"]),

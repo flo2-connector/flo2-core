@@ -8,10 +8,13 @@ use checks::belongs_to_nothing_id;
 use checks::reports::open_now::{Listed, OpenNow};
 use graph::StopSignal;
 use hub::far::{AnswersForOthers, Until};
-use hub::finder::{Members, NotFound};
+use hub::finder::{Exported, Members, NotFound};
+use hub::pins::Pins;
 use hub::place::{Places, Says, open_across, places, says_as_it_closes};
 
-use crate::stand_ins::{Finds, Open, at, taken};
+use kinds::common::pin::Pin;
+
+use crate::stand_ins::{Files, Finds, Open, at, exported, taken};
 
 fn says(id: &'static str, pins: &[(&'static str, &'static [&'static str])]) -> Open {
     Open {
@@ -172,7 +175,14 @@ fn a_design_that_was_not_read_is_named_with_why_and_the_answer_is_partial_where_
         ["farm"],
         "one not read is not said to have no place"
     );
-    assert!(said.is_partial("H") && said.is_partial("farm"));
+    assert!(
+        said.is_partial("farm"),
+        "the dam may name the one that asks"
+    );
+    assert!(
+        !said.is_partial("H"),
+        "the dam has its place, and the farm is told to have none"
+    );
     assert!(
         !said.is_partial("mill") && !said.is_partial("dam"),
         "another names each, whatever the dam says"
@@ -203,6 +213,109 @@ fn a_design_that_was_not_read_is_named_with_why_and_the_answer_is_partial_where_
             .all(|(_, why)| why.contains("not read in time"))
     );
     assert!(not_placed(&said, "H").is_empty() && said.is_partial("H"));
+}
+
+/// A pin of the design `of` by the export at `at`, which says what that design is to the one that pins it.
+fn pin(of: &str, at: Option<&str>, relation: &[&str]) -> Pin {
+    Pin {
+        id: format!("dep:{of}"),
+        name: format!("the {of}, as it is pinned"),
+        graph_id: Some(of.into()),
+        design_export: at.map(str::to_string),
+        relation: relation.iter().map(ToString::to_string).collect(),
+        ..Pin::default()
+    }
+}
+
+/// On a person's own machine the design that pins others is their hub, and each says what the pins of its export say.
+#[test]
+fn on_a_persons_own_machine_the_pinned_designs_are_read_by_their_exports() {
+    let pins = vec![
+        pin("mill", Some("mill.json"), &["part_of"]),
+        pin("dam", Some("dam.json"), &[]),
+        pin("farm", Some("farm.json"), &[]),
+        pin("river", None, &["uses"]),
+        pin("road", Some("road.json"), &[]),
+        Pin {
+            graph_id: None,
+            ..pin("a library", None, &[])
+        },
+    ];
+    let own: &[(&str, &[&str])] = &[
+        ("mill", &["part_of"]),
+        ("dam", &[]),
+        ("farm", &[]),
+        ("river", &["uses"]),
+        ("road", &[]),
+    ];
+    let mut finds = Finds::with([("H", says("H", own))]);
+    let export = |id: &str, pins: Vec<Pin>| {
+        Ok(Exported {
+            pins,
+            ..exported(id, "now", &[])
+        })
+    };
+    finds.files = Some(Files(
+        [
+            (
+                "mill.json",
+                export("mill", vec![pin("dam", None, &["uses"])]),
+            ),
+            ("dam.json", export("dam", Vec::new())),
+            (
+                "farm.json",
+                export("farm", vec![pin("mill", None, &["uses"])]),
+            ),
+        ]
+        .into(),
+    ));
+    finds.pins = Some(Pins::of("H".into(), pins));
+    let said = read(&finds, "H");
+    assert_eq!(said.hub.as_deref(), Some("H"));
+    assert_eq!(
+        taken(&finds.log),
+        ["find H", "let go H"],
+        "no pinned design is opened"
+    );
+    assert_eq!(not_placed(&said, "H"), ["farm"]);
+    assert_eq!(said.not_placed("H")[0].name, "the farm, as it is pinned");
+    assert_eq!(
+        named_by(&said, "mill"),
+        [
+            ("H".to_string(), vec!["part_of"]),
+            ("farm".to_string(), vec!["uses"]),
+        ]
+    );
+    let not_read: Vec<&str> = said.not_read.iter().map(|(id, _)| id.as_str()).collect();
+    assert_eq!(not_read, ["river", "road"]);
+    assert!(
+        said.not_read[0]
+            .1
+            .contains("neither an export nor an address")
+    );
+    assert!(
+        said.is_partial("H"),
+        "nobody says where the road stands, and it was not read"
+    );
+
+    // What a person answered in it stands, of one that was read and of one that was not.
+    let ids = ["farm", "road"].map(belongs_to_nothing_id).to_vec();
+    change(&mut finds, "H").accepted = ids;
+    let said = read(&finds, "H");
+    assert!(not_placed(&said, "H").is_empty() && !said.is_partial("H"));
+
+    // Out of time, each pinned one is named so.
+    let by = Instant::now() - Duration::from_millis(1);
+    let until = Until {
+        by: Some(by),
+        stop: StopSignal::new(),
+    };
+    let late = places(&finds, "H", &until).unwrap();
+    assert_eq!(late.not_read.len(), 5);
+
+    // One that pins no design has nothing to say.
+    finds.pins = Some(Pins::of("H".into(), Vec::new()));
+    assert!(places(&finds, "H", &in_time()).is_none());
 }
 
 #[test]

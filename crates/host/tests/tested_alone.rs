@@ -223,6 +223,7 @@ const ALONE: &[Alone] = &[
             "tests/asked_as_the_tools_ask.rs",
             "tests/a_function_built_with_no_requirement.rs",
             "tests/a_cause_not_looked_for_is_owed.rs",
+            "tests/a_part_and_its_own_design.rs",
             "tests/a_part_is_never_read_as_the_whole.rs",
             "tests/a_planned_function_is_asked_about.rs",
             "tests/a_step_reads_done.rs",
@@ -828,6 +829,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::reports::functions::BuiltWithNoRequirement",
             "checks::reports::functions::WithNoModule",
             "checks::reports::graph_report::GraphReport",
+            "checks::reports::not_tied::NotTied",
             "checks::reports::increment::Current",
             "checks::reports::increment::NextInCurrent",
             "checks::reports::increment::NextItem",
@@ -872,8 +874,9 @@ const PLAIN: &[(&str, &[&str])] = &[
             // design; the findings cut to a reply's size, or to the part of a design a call names; a report as a document or a
             // digest; the ids of the checks it names; the sentences about the reader; and what one record says. The one about
             // parking is a text put together once from constants.
-            // The id a person's answer about a member of a hub is given under is a hash of the member's id.
+            // The ids a person's answers about a design of a hub are given under are hashes of that design's id.
             "checks::belongs_to_nothing_id",
+            "checks::no_part_is_it_id",
             "checks::cut_to_size",
             "checks::far::beside_another_design",
             "checks::reports::gaps::in_scope",

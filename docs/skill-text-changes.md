@@ -5062,3 +5062,46 @@ the owner's objection.
 ```
 
 > A path from the root of the disk is still read; it names a place on one machine.
+
+## 18. How the designs of a hub stand to one another, asked for all together, on 2026-12-28
+
+The owner's accepted requirement: for any hub, with flo2-core alone, how its designs stand to one another is recorded as part of
+the ordinary work, and what nobody has answered reads as owed ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md),
+section 11, `stands_to_others`). Two changes, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 50** · on a person's own machine too, and not one question per member
+
+```diff
+- link with no mirrored Interface. Put those to the person as one question per member. Through a hub's
+- address `loop_status` names, in `stands_to_others`, each member no other design names, until its
+- place is recorded or the person says it belongs to nothing; that field says how to keep either. **Then
++ link with no mirrored Interface. `loop_status` names, in `stands_to_others`, each member no other
++ design names, until its place is recorded or the person says it belongs to nothing; that field says
++ how to keep either. On a person's own machine it reads the members' exports, so export a design again
++ once its own pins change. **Then
+```
+
+**Line 58** · all of it in one message, the tie of a part to its own design among it
+
+```diff
+- that design to the pin. A pin nothing in the hub is wired to threads only itself to the member, so
+- that member is a cut-off cluster of the whole.
++ that design to the pin. A pin nothing in the hub is wired to threads only itself to the member, so
++ that member is a cut-off cluster of the whole.
++
++ **Ask for all of them in one message, with what you propose.** Never one question at a time: list
++ every member with no relation or no place, and beside each what you propose it is a part of, or which
++ design uses it, and why. The person confirms or corrects the list, and only that is recorded.
++
++ - **A part with a design of its own.** `stands_to_others` names, in `not_tied`, each design that is a
++   part of this one and that no part here is said to be. In the same message propose which part it is,
++   or that none is. The part then holds the design's pin: `create_edges` with a `CONTAINS` link.
++ - **An entry that names a design by word only**, a dependency with no design id, written before that
++   design was in the hub. Where one is now, propose that they are the same; on a yes, give the entry its
++   id (`external_dependency` under the entry's own id, with `graph_id`), and it is asked about as any other.
++ - **An entry that is no design**, a library or a repository somebody else owns, is owed nothing.
+```
+
+> The agent proposes and the person confirms; a likeness of names is a reason to propose and never an answer.

@@ -497,6 +497,7 @@ tools::below::Checks::increments_touched(view: &dyn Reader, ids: &BTreeSet<Strin
 tools::below::Checks::invalidated_verifications(view: &dyn Reader, ids: &[&str]) -> Result<Vec<reports::loop_status::InvalidatedCheck>, ChecksError>
 tools::below::Checks::loop_status_for(view: &dyn Reader, kept: &dyn Kept, contributor: Option<&str>, until: checks::Until) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError>
 tools::below::Checks::next_in_current(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, show: usize) -> Result<Option<reports::increment::NextInCurrent>, ChecksError>
+tools::below::Checks::not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError>
 tools::below::Checks::open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::loop_status::OpenIncrements, ChecksError>
 tools::below::Checks::open_questions_for(view: &dyn Reader, kept: &dyn Kept, asked_of: Option<&str>) -> Result<Vec<reports::questions::AskedRecord>, ChecksError>
 tools::below::Checks::propagate_arriving(view: &dyn Reader, kept: &dyn Kept, here: &str, from: &str, interfaces: &[String], max_depth: usize) -> Result<Option<reports::propagate::Arriving>, ChecksError>

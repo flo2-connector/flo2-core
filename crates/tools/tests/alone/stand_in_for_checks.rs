@@ -432,6 +432,11 @@ impl Checks for StandsIn {
         Ok(the_answer("causes_not_looked_for").unwrap_or_default())
     }
 
+    fn not_tied(_view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError> {
+        stored("not_tied", "")?;
+        Ok(the_answer("not_tied").unwrap_or_default())
+    }
+
     fn open_now(
         _view: &dyn Reader,
         _kept: &dyn Kept,

@@ -8,7 +8,9 @@
 //!
 //! **Which designs are asked.** On a call to a hub, the hub and each member the caller may read. On a call to any other
 //! design behind a trusted gateway, each design the caller may read, and then no design is said to have no place, since no
-//! hub is known. On a person's own machine, none.
+//! hub is known. On a person's own machine, the design the call came to and each design it pins by an export, whose file is
+//! read for its pins and which is not opened (since 2026-12-28): there a hub is the design that pins the others, and one it
+//! pins that nobody can read here is named so, never as having no place.
 //!
 //! `callpath` reads them, since it holds the finder that gives open designs, and hands `loop_status` what was read
 //! ([`Places`]) and no way to another design. One design is held at a time (choice H3), under a clock of its own
@@ -31,7 +33,8 @@ use graph::GraphError;
 use kinds::common::pin::Pin;
 
 use crate::far::{AnswersForOthers, Until};
-use crate::finder::{Finder, NotFound};
+use crate::finder::{Exports, Finder, NotFound};
+use crate::pins::Pins;
 
 /// How long the designs may take to be read, counted from when the reading starts. An open given up on goes on, so the
 /// next call finds the design open.
@@ -166,9 +169,17 @@ impl Places {
         let Some(hub) = self.hub.as_deref() else {
             return false;
         };
-        let answered = here != hub
-            && (self.belong_to_nothing.contains(here) || !self.named_by(here).is_empty());
-        !self.not_read.is_empty() && !answered
+        let answered = |design: &str| {
+            design != hub
+                && (self.belong_to_nothing.contains(design) || !self.named_by(design).is_empty())
+        };
+        // On the hub, one that was not read may still be known to have a place, as the others say it; and one that is known
+        // to have none is told whatever the rest say.
+        if here == hub {
+            self.not_read.iter().any(|(design, _)| !answered(design))
+        } else {
+            !self.not_read.is_empty() && !answered(here)
+        }
     }
 }
 
@@ -188,6 +199,9 @@ pub fn places<D: SaysOfOthers>(
             (among.collect::<Vec<_>>(), members.readable)
         }
         None => {
+            if let (Some(pins), Some(exports)) = (finder.pins(), finder.exports()) {
+                return by_their_exports(finder, here, &pins.ok()?, exports, until);
+            }
             let others = finder.readable()?.into_iter().filter(|id| id != here);
             (others.collect(), Vec::new())
         }
@@ -228,6 +242,62 @@ pub fn places<D: SaysOfOthers>(
                 places.not_read.push((id, NOT_IN_TIME.into()));
             }
             Err(why) => places.not_read.push((id, why.to_string())),
+        }
+    }
+    Some(places)
+}
+
+/// What the design `here` and the designs it pins say of one another on a person's own machine, each pinned one by the pins
+/// its export holds; `None` where it pins no design, or cannot itself be read.
+fn by_their_exports<D: SaysOfOthers>(
+    finder: &dyn Finder<D>,
+    here: &str,
+    pins: &Pins,
+    exports: &dyn Exports,
+    until: &Until,
+) -> Option<Places> {
+    if pins.pinned.is_empty() {
+        return None;
+    }
+    let mut places = Places {
+        hub: Some(here.into()),
+        ..Places::default()
+    };
+    let held = finder.find(here, until.by).ok()?;
+    let design = held.design();
+    let view = design.view(until.stop.clone(), None);
+    places.said.push(says(design, &view, here).ok()?);
+    for pinned in &pins.pinned {
+        if design
+            .accepted(&view, &belongs_to_nothing_id(&pinned.design))
+            .ok()?
+        {
+            places.belong_to_nothing.insert(pinned.design.clone());
+        }
+    }
+    for pinned in &pins.pinned {
+        let id = &pinned.design;
+        let late = until.by.is_some_and(|by| std::time::Instant::now() >= by);
+        let read = if late {
+            Err(NOT_IN_TIME.into())
+        } else {
+            pinned
+                .readable(exports)
+                .and_then(|path| {
+                    let unread = |why: crate::finder::Unread| NotFound::NotRead {
+                        state: why.state(),
+                        why: why.words(path),
+                    };
+                    exports.read(path).map_err(unread)
+                })
+                .map_err(|why| in_words(&why))
+        };
+        match read {
+            Ok(export) => {
+                let name = pinned.name.clone();
+                places.said.push(as_pinned(id, name, &export.pins));
+            }
+            Err(why) => places.not_read.push((id.clone(), why)),
         }
     }
     Some(places)
@@ -283,12 +353,17 @@ fn in_words(why: &NotFound) -> String {
 
 /// What the open design `id` says of the others. A pin of itself says nothing of another.
 pub fn says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError> {
+    Ok(as_pinned(id, design.called(), &design.pins_of(view)?))
+}
+
+/// What the pins of the design `id` say of the others.
+fn as_pinned(id: &str, name: String, pins: &[Pin]) -> Says {
     let mut says = Says {
         design: id.into(),
-        name: design.called(),
+        name,
         ..Says::default()
     };
-    for pin in design.pins_of(view)? {
+    for pin in pins {
         let Some(other) = pin.graph_id.as_deref().map(str::trim) else {
             continue;
         };
@@ -302,7 +377,7 @@ pub fn says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Say
             says.uses.insert(other.into());
         }
     }
-    Ok(says)
+    says
 }
 
 /// What the design `id` says as it is closed, with what is open in it: both hold good until it is written to again. What is

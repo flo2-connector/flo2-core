@@ -166,3 +166,74 @@ fn a_pin_by_a_path_of_the_first_machine_says_how_it_is_written_and_keeps_its_bas
     let report = ask("upstream_status", json!({}));
     assert_eq!(of_kind(&report, "unchanged"), 1, "{report}");
 }
+
+/// The done test of "how the designs of a hub stand to one another is asked for together, on one machine" (interface 10,
+/// section 11, `stands_to_others`), by the one-shot call alone, on a hub of four members: one whose place nobody said, one
+/// that is the design of a part drawn in the hub, one with no export, and one that is no design.
+#[test]
+fn a_hub_says_who_has_no_place_and_which_part_a_design_is_until_it_is_answered() {
+    let folder = Folder::new("how its designs stand");
+    let hub = folder.0.join("hub");
+    let [unplaced, a_part, no_export] = [0, 2, 4];
+    write_member(&hub, unplaced);
+    write_member(&hub, a_part);
+    let ask = |tool: &str, args: Value| one_call(&folder.0, &hub.join(".flo2/graph"), tool, &args);
+    let pin = |n: usize, more: Value| {
+        let mut args = json!({"id": format!("dep:{n:02}"), "name": format!("member {n}"), "source": "beside the hub",
+            "version": "v1", "graph_id": id(n)});
+        args.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        ask("external_dependency", args);
+    };
+    ask(
+        "add_component",
+        json!({"id": "cmp:gate", "name": "The gate", "description": "It holds the water back."}),
+    );
+    pin(unplaced, json!({"design_export": path(unplaced)}));
+    pin(
+        a_part,
+        json!({"design_export": path(a_part), "relation": ["part_of"]}),
+    );
+    pin(no_export, json!({"relation": ["uses"]}));
+    let library = json!({"id": "dep:library", "name": "a library", "source": "somebody else's", "version": "1.0"});
+    ask("external_dependency", library);
+
+    let owed = ask("loop_status", json!({}));
+    let field = &owed["stands_to_others"];
+    let designs = |list: &str| -> Vec<String> {
+        let rows = field[list].as_array().unwrap().iter();
+        rows.map(|row| row["design"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(designs("not_placed"), [id(unplaced)], "{owed}");
+    assert_eq!(designs("not_tied"), [id(a_part)], "{owed}");
+    assert_eq!(designs("not_read"), [id(no_export)], "{owed}");
+    assert!(!field.to_string().contains("library"), "{owed}");
+    assert_eq!(owed["clean"], false);
+    let lines = |status: &Value| {
+        let next = status["next"].as_array().unwrap().iter();
+        let of = |line: &&Value| {
+            let line = line.as_str().unwrap();
+            line.starts_with("NO PLACE") || line.starts_with("A PART WITH A DESIGN")
+        };
+        next.filter(of).count()
+    };
+    assert_eq!(lines(&owed), 2, "{owed}");
+    // The member's own loop is told, from the hub, that it has no place.
+    let member = ask("loop_status", json!({"member": id(unplaced)}));
+    assert_eq!(member["stands_to_others"]["not_placed_count"], 1);
+
+    // The person's answers: one belongs to nothing, and the other is the gate.
+    let answer = json!({"gap_id": field["not_placed"][0]["answer_under"], "affected_ids": [id(unplaced)],
+        "reason": "It stands by itself."});
+    ask("acknowledge_gaps", json!({"gaps": [answer]}));
+    let tie = json!({"edge_type": "CONTAINS", "from_type": "Component", "from_id": "cmp:gate",
+        "to_type": "Resource", "to_id": "dep:02"});
+    ask("create_edges", json!({"edges": [tie]}));
+    let answered = ask("loop_status", json!({}));
+    let field = answered["stands_to_others"].as_object().unwrap();
+    let keys: Vec<&String> = field.keys().collect();
+    assert_eq!(keys, ["how", "not_read", "not_read_count"], "{answered}");
+    assert_eq!(lines(&answered), 0, "{answered}");
+}

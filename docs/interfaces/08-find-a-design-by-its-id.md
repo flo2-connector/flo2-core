@@ -105,7 +105,7 @@ the empty finder.
 | Every design the caller may read | nothing | their ids, each once, in the order the host sent them with the call; or that none is reached by its id, or that no list was sent. Added 2026-12-27 |
 | What a design said of the others when it was closed | an id | which designs are a part of it and which it uses, as its pins said it, without opening it; or nothing: for one the caller may not read, one that is open, one not closed here since the program started, and one whose store was written since. It is then found and read. Added 2026-12-27 |
 | The designs this one pins | nothing | on a person's own machine, the id of the design the call came to and the designs it pins by their ids, each once, by the first pin that names it, with where each could be read; or why they could not be read. Nothing hosted, where a pin is no way to another design. Added 2026-12-22 (build 8, step 12) |
-| The export files pins name | nothing; then a path, as a pin writes it | on a person's own machine, what the file there holds, or the folder of one file for each record and link: its design's id, its content hash as worked out from it, and the ids of its records; or why it was not read. Nothing hosted: no path is ever opened there, whatever a pin says. Added 2026-12-22 (build 8, step 12) |
+| The export files pins name | nothing; then a path, as a pin writes it | on a person's own machine, what the file there holds, or the folder of one file for each record and link: its design's id, its content hash as worked out from it, the ids of its records, and the designs it pins; or why it was not read. Nothing hosted: no path is ever opened there, whatever a pin says. Added 2026-12-22 (build 8, step 12) |
 
 The asker waits for the answer. `host` opens a design on tasks of its own, and a call runs on a thread it may block,
 so the waiting is `host`'s, behind a plain function. It ends when the design is open, when the call's clock ends
@@ -226,7 +226,8 @@ address which members no other design names ([interface 10](10-the-tools-as-a-cl
 |---|---|---|
 | a hub | the hub, then each member the caller may read, in the host's order | each of those members |
 | any other design, where the host sent the list of what the caller may read | each design on the list but the one the call came to | none: which hub it is in is not known there |
-| a design on a person's own machine, or where no gateway is trusted, or no list was sent | none | none |
+| a design on a person's own machine that pins others (since 2026-12-28) | that design, then each it pins, by the pins its export holds, none of them opened | each it pins |
+| any other on a person's own machine, or where no gateway is trusted, or no list was sent | none | none |
 
 - **What is read** of each: its name, and its pins that name a design; and of the hub, whether a person accepted, under the
   id made from a member's id, that the member belongs to nothing. A design's pin of itself says nothing.
@@ -238,6 +239,9 @@ address which members no other design names ([interface 10](10-the-tools-as-a-cl
   by then, or that could not be opened or read, is named with why, and never said to have no place.
 - **A member the caller may not read** is not looked for. A pin that names it is not read either, but by its id beside the
   members with no place, so that an answer that may not be whole says so.
+- **On a person's own machine** a design that pins others is their hub. One with no export, or whose export does not read, is named
+  as not read, with why: where a pin says how it stands it has a place all the same. A dependency that is no design, a library or
+  a code repository of somebody else's, is none of them, and nothing is asked of it.
 - **Nothing is kept past the call**, and nothing is written.
 
 **What is open in each** is read too when `loop_status` is asked of the hub itself or of every design (added 2026-12-28; interface 10, section 11,
@@ -601,7 +605,8 @@ Built with a change's spread on 2026-12-22 (build 8, step 4), in `crates/host/te
 - which designs name one and which member none names, one design held at a time, a design not read, and the clock ended
   (`crates/hub/tests/alone/places.rs`); and a hub of three designs over HTTP, one with no place until it is recorded, or said
   to belong to nothing (`crates/host/tests/over_http.rs`,
-  `a_design_of_a_hub_with_no_place_is_named_until_its_place_is_recorded`; 2026-12-27);
+  `a_design_of_a_hub_with_no_place_is_named_until_its_place_is_recorded`; 2026-12-27); and a hub on a person's own machine
+  (`crates/host/tests/a_hub_on_one_machine.rs`; 2026-12-28);
 - 72 calls of `propagate_from` that reflow2 0.105.0 answered over HTTP behind a stand-in for the gateway, on nine
   made-up designs, are answered alike, but for the differences interface 10, section 8, names, each counted: from
   the hub, a member and every design; two designs in a row and a circle; a design that refers only to one come to

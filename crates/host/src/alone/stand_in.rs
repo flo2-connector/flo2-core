@@ -383,6 +383,7 @@ impl Below for StandIn {
             graph_id: export.0.graph_id.clone(),
             content_hash: json!(export.0).to_string(),
             ids: export.0.records.keys().cloned().collect(),
+            pins: Vec::new(),
         }
     }
 

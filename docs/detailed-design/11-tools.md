@@ -68,7 +68,7 @@ handler file uses one module below it.
 | `carriers.rs` | whether a carrier back from the build is overdue: the names the two that write mark their runs under, the limit of 10 change records (`CHANGES_BEFORE_OVERDUE`), the field `carriers_overdue` of `loop_status`, its shape and its two sentences, each once. Built on 2026-12-18 with step 6 of the increment "a change leaves something owed" | none: reflow2 0.105.0 keeps no mark of a run |
 | `steps.rs` | the steps of an increment a change finishes: the fields `finishes` and `steps_not_named` of `add_change_event`'s reply and the member `nothing_left` of a write's `increment`, their shapes and every sentence in them, each once, made of what `checks` read (added 2026-12-28; [detailed design 7](07-checks.md), "When a step of an increment reads done") | none: reflow2 0.105.0 has none of it |
 | `causes_not_looked_for.rs` | a cause nobody has looked for: the field `causes_not_looked_for` of `loop_status`, its shape and its sentences, each once, made of what `checks` read (added 2026-12-28; [detailed design 6](06-kinds.md), "Whether the cause of a defect was looked for") | none: reflow2 0.105.0 has none of it |
-| `stands_to_others.rs` | how a design stands to the others: the field `stands_to_others` of `loop_status`, its shape, its sentences and its line of `next`, each once, made of what `hub::place` read (added 2026-12-27) | none: reflow2 0.105.0 has none of it |
+| `stands_to_others.rs` | how a design stands to the others: the field `stands_to_others` of `loop_status`, its shape, its sentences and its lines of `next`, each once, made of what `hub::place` read (added 2026-12-27) and of `checks`' `not_tied` (2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `open_now.rs` | what is open now: the field `open_now` of `loop_status`, its rows, its sentences and how it is held to its size, each once, made of what `checks` read of one design or `hub::place` of a hub's (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
@@ -922,9 +922,9 @@ Built on 2026-12-27 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-
 reply field `stands_to_others`"). `loop_status` and `open_questions` are handed, beside the view, what the designs the call may
 read say of one another (`Handler::ReadsPlaced`), or nothing; which are read, and what is made of their pins, is `hub`'s
 (detailed design 9). `loop_status` puts reflow2's `members_unlinked` and its lines on the reply before it is held to its size, as
-reflow2 does, leaving out a pin whose question another design has answered; then the line of `next`; and, last, the field.
+reflow2 does, leaving out a pin whose question another design has answered; then the lines of `next`; and, last, the field.
 `acknowledge_gaps` names in `recorded_answers` an acknowledgement that says a design belongs to nothing: one given under the id
-made from an id among its own `affected_ids`.
+made from an id among its own `affected_ids`. Another says that no part here is a design that is a part of this one (2026-12-28).
 
 ### What is open now
 
