@@ -185,6 +185,11 @@ impl<'a> Looked<'a> {
         {
             return Ok(false);
         }
+        // Nor does one that waits on whether a function marked `planned` is built: that is asked there too, and it is
+        // listed here once the answer is that it is not.
+        if any && self.deliveries.waits_on_whether_built(id, SPLIT_DEPTH)? {
+            return Ok(false);
+        }
         if is_a_statement(&record.properties)
             || is_parked(self.view, id)?
             || is_concluded(self.view, id)?

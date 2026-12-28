@@ -9,6 +9,7 @@ use checks::reports::closure::closure_report;
 use checks::reports::graph_report::graph_report;
 use checks::reports::loop_status::open_increments;
 use checks::reports::said_of_delivery::{Planned, in_the_design, of_these, still_planned_answer};
+use checks::reports::unscheduled::accepted_unscheduled;
 use checks::{FindingName, Until, run_checks};
 use graph::props;
 use graph::stand_in::StandInReader;
@@ -106,7 +107,7 @@ fn design(of: Of) -> StandInReader {
 
 fn kept(d: &StandInReader) -> StandInKept<'_> {
     StandInKept::over(d)
-        .with_withdrawn_by(kinds::common::definitions::view_definitions().withdrawn)
+        .with_withdrawn_by(kinds::common::definitions::withdrawn_definition())
         .with_network(kinds::common::definitions::network_definition())
 }
 
@@ -410,4 +411,49 @@ fn an_answer_is_kept_until_another_part_is_built() {
         props! {"ruling" => "parks"},
     );
     assert!(asked(&parked).is_empty());
+}
+
+/// An accepted need that waits on the answer owes that answer and no place in an increment, itself or through what it was
+/// split into; once the answer is "still planned" it is listed as scheduled for nothing.
+#[test]
+fn a_need_that_waits_on_the_answer_is_not_said_to_be_scheduled_for_nothing() {
+    const WHOLE: &str = "req:comfort";
+    let listed = |d: &StandInReader| -> Vec<String> {
+        let found = accepted_unscheduled(d, &kept(d), usize::MAX, Until::none()).unwrap();
+        let items = found.map(|found| found.items).unwrap_or_default();
+        items.into_iter().map(|item| item.item_id).collect()
+    };
+    // The same design with nothing scheduled, and the need split off from a whole that is accepted too.
+    let unscheduled = |of: Of| {
+        let d = design(of)
+            .without_link(link::SCHEDULED_FOR, REQ, "epoch:one")
+            .without_link(link::SCHEDULED_FOR, CAP, "epoch:one")
+            .with_record(
+                record::REQUIREMENT,
+                WHOLE,
+                props! {"name" => "The hall is a comfort", "status" => "accepted"},
+            );
+        joined(d, link::DECOMPOSES, REQ, WHOLE)
+    };
+    let waits = unscheduled(BY_ITS_PART);
+    assert_eq!(asked(&waits).len(), 1);
+    assert_eq!(listed(&waits), Vec::<String>::new());
+
+    let id = asked(&waits).remove(0).still_planned_id;
+    let answered = waits.with_record(
+        record::DECISION,
+        &id.replace("gap:", "decision:ack:"),
+        props! {"name" => "It is still planned", "status" => "accepted"},
+    );
+    assert_eq!(asked(&answered).len(), 0);
+    assert_eq!(listed(&answered), vec![WHOLE.to_string(), REQ.to_string()]);
+
+    let nothing_there = unscheduled(Of {
+        status: Some("planned"),
+        ..Of::default()
+    });
+    assert_eq!(
+        listed(&nothing_there),
+        vec![WHOLE.to_string(), REQ.to_string()]
+    );
 }
