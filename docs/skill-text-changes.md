@@ -5020,3 +5020,23 @@ owner's objection.
 
 > The refusals and the reply's words are the tool's own, `steps_not_named` and `nothing_left` among them, each with its
 > ask; that a step is never marked by hand is said here, beside why.
+
+## 16. What is open now in all of a hub's designs, on 2026-12-28
+
+The owner's word: a hub used to run something says what is open now ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `open_now`). One change, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 71** · one call that says what is open in each design
+
+```diff
+-    moved" is worth saying too.
++    moved" is worth saying too.
++    **What is open in all of them** is one call, `loop_status` through the hub's address: `open_now` has a
++    row for each design, with the increment it is on and what is left of it, what is broken, which fix
++    nobody confirmed, whom it waits for, and what has not moved for weeks. Lead with it when the person
++    asks where things stand, above all when the designs describe something that is being run.
+```
+
+> What each part means is the reply's own `how`; when to ask, and to lead with it, is said here.

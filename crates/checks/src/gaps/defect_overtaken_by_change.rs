@@ -6,13 +6,13 @@
 //! flo2-core runs only as a `draw_edges` item, so the words say so (interface 10, rule 7 and section 8).
 
 use super::common::{is_parked, name_of, record_by_id, text};
-use super::fix_sweep::{changes_that_may_have_fixed, finding_is_closed};
+use super::fix_sweep::{FixSweep, changes_that_may_have_fixed, finding_is_closed};
 use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
-use graph::Reader;
+use graph::{Reader, Record};
 use schema::names;
 use views::Kept;
 
@@ -20,10 +20,33 @@ use views::Kept;
 #[derive(Debug)]
 pub(crate) struct DefectOvertakenByChange;
 
-/// The findings, one for each open defect a change may have fixed. The open breaches check reads them too.
-pub(super) fn findings(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<Finding>, ChecksError> {
+/// A defect that reads open, with the changes that may have fixed it.
+#[derive(Debug)]
+pub(crate) struct OpenDefect {
+    /// The finding.
+    pub(crate) fact: Record,
+    /// What it is about.
+    subject: String,
+    /// The day it was recorded, when it says one.
+    recorded_on: Option<i64>,
+    sweep: FixSweep,
+}
+
+impl OpenDefect {
+    /// Whether a change may have fixed it that nobody has judged not to.
+    pub(crate) fn may_be_fixed(&self) -> bool {
+        self.sweep.offered.iter().any(|c| !c.judged)
+    }
+}
+
+/// Every defect that reads open, in the order the store gives: one that nothing closed, of something still wanted, and that
+/// nobody has set aside. What is open now (`reports/open_now.rs`) reads them too.
+pub(crate) fn open_defects(
+    view: &dyn Reader,
+    views: &dyn Kept,
+) -> Result<Vec<OpenDefect>, ChecksError> {
     let stands = Stands::of(view, Some(views));
-    let mut found = Vec::new();
+    let mut open = Vec::new();
     for fact in live_records(view, views, names::record::TEMPORAL_FACT)? {
         let prop = |k: &str| text(&fact.properties, k);
         if prop("fact_type") != Some("defect") {
@@ -41,6 +64,28 @@ pub(super) fn findings(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<Findin
         }
         let recorded_on = prop("valid_from").and_then(schema::dates::parse_day);
         let sweep = changes_that_may_have_fixed(view, views, &fact.id, subject, recorded_on)?;
+        open.push(OpenDefect {
+            subject: subject.to_string(),
+            recorded_on,
+            sweep,
+            fact,
+        });
+    }
+    Ok(open)
+}
+
+/// The findings, one for each open defect a change may have fixed. The open breaches check reads them too.
+pub(super) fn findings(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<Finding>, ChecksError> {
+    let mut found = Vec::new();
+    for OpenDefect {
+        fact,
+        subject,
+        recorded_on,
+        sweep,
+    } in open_defects(view, views)?
+    {
+        let prop = |k: &str| text(&fact.properties, k);
+        let subject = subject.as_str();
         let Some(first) = sweep.offered.iter().find(|c| !c.judged) else {
             continue;
         };

@@ -8,7 +8,7 @@ use graph::{Batch, Beside, GraphError, StopSignal, View, WriterFacts};
 use hub::clock::Clock;
 use hub::far::{FarEnds, NamedElsewhere, Until};
 use hub::finder::{Exports, Finder, Held, NotFound};
-use hub::place::Places;
+use hub::place::{OpenAcross, Places};
 use hub::together::Its;
 use hub::walk::{Carried, Walks};
 use serde_json::{Map, Value};
@@ -162,6 +162,10 @@ impl Below for AsItRuns {
 
     fn places(&self, finder: &dyn Finder<OpenDesign>, here: &str, until: &Until) -> Option<Places> {
         hub::place::places(finder, here, until)
+    }
+
+    fn open_across(&self, finder: &dyn Finder<OpenDesign>, until: &Until) -> Option<OpenAcross> {
+        hub::place::open_across(finder, until)
     }
 
     fn links_to_nothing(

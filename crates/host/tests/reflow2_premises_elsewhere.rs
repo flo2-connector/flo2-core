@@ -70,6 +70,13 @@ const READS_WHAT_IT_NAMES: [&str; 2] = [
     "hub / a step on the same, named again",
 ];
 
+/// Takes off what flo2-core says of all of a hub's designs beside the reply of each (`open_now`).
+fn the_table_is_taken_off(data: &mut Value) {
+    if data.get("by_design").is_some() {
+        data.as_object_mut().unwrap().remove("open_now");
+    }
+}
+
 /// Each design's own part of a reply: the reply itself, or each under `by_design`; and of a walk, each design's it was
 /// carried into.
 fn each_part(data: &mut Value, change: &mut dyn FnMut(&mut Value)) {
@@ -127,6 +134,7 @@ fn as_kept(tool: &str, answer: &Result<CallToolResult, ErrorData>) -> Value {
     } else {
         json!(["<the data>"])
     };
+    the_table_is_taken_off(&mut result["structuredContent"]);
     each_part(&mut result["structuredContent"], &mut |part| {
         // The line `stands_to_others` adds to `next`, the last, there exactly when the field names a design with no place.
         if tool == "loop_status" {
@@ -340,7 +348,8 @@ impl Hub {
 /// A design whose reasoning rests on nothing elsewhere reaches for no other design, whatever is asked of it; one whose
 /// reasoning does reaches once for each design it rests on, whatever is asked and however many records of it; and a tool
 /// that says nothing of the reasoning reaches for none. `loop_status` reaches once more for the hub and each member the
-/// caller may read, before the call is aimed, for what they say of one another.
+/// caller may read, before the call is aimed, for what they say of one another; and on the hub itself, once more for what is
+/// open in each.
 #[test]
 fn a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call() {
     let hub = Hub::new();
@@ -369,6 +378,9 @@ fn a_design_is_reached_only_where_a_claim_rests_on_it_and_once_for_a_call() {
             let mut wanted = wanted;
             if tool == "loop_status" {
                 wanted.extend([HUB].into_iter().chain(VIEW));
+                if member == HUB {
+                    wanted.extend([HUB].into_iter().chain(VIEW));
+                }
             }
             wanted.sort_unstable();
             assert_eq!(asked, wanted, "{tool} on {member}");

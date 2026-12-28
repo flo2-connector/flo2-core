@@ -292,9 +292,25 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
     assert_eq!(steps, 3);
     println!("replies of `loop_status` with a block of hints: {blocks}");
     assert!(blocks > 0, "blocks of hints compared");
-    // The field is on each of the eight replies of `loop_status` on the one design with an open increment, at
-    // every size and with no time, and on no reply on a design without one.
-    assert_eq!(with_an_added_field, vec!["debts".to_string(); 8]);
+    // A field is on each of the eight replies of `loop_status` on the one design with an open increment, at every size and
+    // with no time; and elsewhere on the replies that were given no time alone, where `open_now` says it was not read.
+    let mut on: Vec<(&str, usize)> = Vec::new();
+    for name in &with_an_added_field {
+        match on.last_mut() {
+            Some((last, count)) if last == name => *count += 1,
+            _ => on.push((name, 1)),
+        }
+    }
+    assert_eq!(
+        on,
+        [
+            ("empty", 1),
+            ("people", 2),
+            ("debts", 8),
+            ("reasoning", 2),
+            ("owed", 2)
+        ]
+    );
 }
 
 /// On the design that holds a step of reasoning, what it owes is served with its line in `next`; on one that holds none

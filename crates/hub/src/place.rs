@@ -16,10 +16,16 @@
 //! ([`Finder::said_when_closed`]): the caller may read more designs than are held open at once, and opening each would push
 //! out the ones the next call needs. A design that was not read is named with why, so that one it may name is not said for certain to have
 //! no place.
+//!
+//! **What is open in each** ([`open_across`]; interface 10, "`loop_status`: the reply field `open_now`") is asked of the hub's
+//! designs too, when `loop_status` is asked of the hub itself or of every design. It is read after the pins and under a clock of its own
+//! ([`OPEN_TIME`]), since it takes longer than they do: a slow one is then a row that is missing, and never a design that is
+//! not known to have a place.
 
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+use checks::reports::open_now::OpenNow;
 use checks::{ChecksError, belongs_to_nothing_id};
 use graph::GraphError;
 use kinds::common::pin::Pin;
@@ -30,6 +36,9 @@ use crate::finder::{Finder, NotFound};
 /// How long the designs may take to be read, counted from when the reading starts. An open given up on goes on, so the
 /// next call finds the design open.
 pub const PLACES_TIME: Duration = Duration::from_secs(5);
+
+/// How long what is open in a hub's designs may take to be read, counted from when that reading starts.
+pub const OPEN_TIME: Duration = Duration::from_secs(5);
 
 /// The relation of a pin whose design is a part of the one that pins it.
 const PART_OF: &str = "part_of";
@@ -46,6 +55,9 @@ pub trait SaysOfOthers: AnswersForOthers {
 
     /// Whether a person accepted the finding `id` in it.
     fn accepted(&self, view: &Self::View, id: &str) -> Result<bool, ChecksError>;
+
+    /// What is open in it now.
+    fn open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError>;
 }
 
 /// What one design says of the others.
@@ -59,6 +71,8 @@ pub struct Says {
     pub parts: BTreeSet<String>,
     /// The designs it says it uses.
     pub uses: BTreeSet<String>,
+    /// What was open in it as it was closed ([`says_as_it_closes`]), which [`open_across`] reads; nothing of one that is open.
+    pub open: Option<Box<OpenNow>>,
 }
 
 /// A design that names another.
@@ -83,6 +97,28 @@ pub struct Places {
     pub not_read: Vec<(String, String)>,
     /// The hub's members the caller may not read.
     pub may_not_read: Vec<String>,
+    /// What is open in each design of the hub; `None` where that was not asked.
+    pub open: Option<OpenAcross>,
+}
+
+/// What is open in a hub's designs.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OpenAcross {
+    /// Each design that was read, in the order they were asked, with what is open in it.
+    pub read: Vec<OpenIn>,
+    /// Each design that was not, with why.
+    pub not_read: Vec<(String, String)>,
+}
+
+/// What is open in one design of a hub.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OpenIn {
+    /// Its id.
+    pub design: String,
+    /// What it is called.
+    pub name: String,
+    /// What is open in it.
+    pub open: OpenNow,
 }
 
 impl Places {
@@ -161,7 +197,7 @@ pub fn places<D: SaysOfOthers>(
         if places.hub.as_deref() != Some(id.as_str())
             && let Some(says) = finder.said_when_closed(&id)
         {
-            places.said.push(says);
+            places.said.push(Says { open: None, ..says });
             continue;
         }
         let held = match finder.find(&id, until.by) {
@@ -197,6 +233,43 @@ pub fn places<D: SaysOfOthers>(
     Some(places)
 }
 
+/// What is open in each design of the hub the call came to: the hub, then each member the caller may read; `None` where it
+/// came to no hub. A closed design is not opened for it when `host` still has what was open in it as it was closed.
+pub fn open_across<D: SaysOfOthers>(finder: &dyn Finder<D>, until: &Until) -> Option<OpenAcross> {
+    let members = finder.members()?;
+    let mut across = OpenAcross::default();
+    for design in std::iter::once(members.hub).chain(members.readable) {
+        if let Some(says) = finder.said_when_closed(&design)
+            && let Some(open) = says.open
+        {
+            let name = says.name;
+            let open = *open;
+            across.read.push(OpenIn { design, name, open });
+            continue;
+        }
+        let held = match finder.find(&design, until.by) {
+            Ok(held) => held,
+            Err(why) => {
+                across.not_read.push((design, in_words(&why)));
+                continue;
+            }
+        };
+        let of = held.design();
+        let view = of.view(until.stop.clone(), None);
+        match of.open_now(&view) {
+            Ok(open) => {
+                let name = of.called();
+                across.read.push(OpenIn { design, name, open });
+            }
+            Err(_) if until.stop.time_stopped_it() => {
+                across.not_read.push((design, NOT_IN_TIME.into()));
+            }
+            Err(why) => across.not_read.push((design, why.to_string())),
+        }
+    }
+    Some(across)
+}
+
 /// What is said of a design the reading's clock ended before.
 const NOT_IN_TIME: &str =
     "it was not read in time; an open already begun goes on, so the same call again may read it";
@@ -230,4 +303,18 @@ pub fn says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Say
         }
     }
     Ok(says)
+}
+
+/// What the design `id` says as it is closed, with what is open in it: both hold good until it is written to again. What is
+/// open is left out when it cannot be read, and is then read when it is asked.
+pub fn says_as_it_closes<D: SaysOfOthers>(
+    design: &D,
+    view: &D::View,
+    id: &str,
+) -> Result<Says, ChecksError> {
+    let open = design.open_now(view).ok().map(Box::new);
+    Ok(Says {
+        open,
+        ..says(design, view, id)?
+    })
 }

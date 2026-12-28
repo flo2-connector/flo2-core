@@ -735,20 +735,80 @@ fn the_note(declared: &[Pin], watched: usize, findings: &[UpstreamFinding]) -> S
     }
 }
 
-/// What a pin that names a design leaves unsaid of how that design stands to this one: that it does not say, or that a
-/// change has no interface to follow. In id order of the pins, as `upstream_status` gives the same findings.
-pub fn unlinked(
-    pins: &[Pin],
-    interfaces_not_here: &BTreeMap<String, Vec<String>>,
-) -> Vec<UpstreamFinding> {
-    let said_of = |pin: &Pin| {
+/// What the pins that name a design leave unsaid of how that design stands to this one, for the person it is asked of: that
+/// a pin does not say, or that a change has no interface to follow. One line for one question: where several pins leave the
+/// same unsaid, one line names them all, and where one does, it is `upstream_status`' sentence. In id order of the pins, a
+/// shared question where the first of them stands.
+pub fn unlinked(pins: &[Pin], interfaces_not_here: &BTreeMap<String, Vec<String>>) -> Vec<String> {
+    let asked = |pin: &Pin| -> Option<(Unsaid, String)> {
         let design = stated(&pin.graph_id)?;
         let missing = interfaces_not_here
             .get(&pin.id)
             .map_or(&[][..], Vec::as_slice);
-        of_the_relation(pin, design, missing)
+        let detail = of_the_relation(pin, design, missing)?.detail;
+        let unsaid = match (pin.relation.is_empty(), pin.interfaces.is_empty()) {
+            (true, _) => Unsaid::HowItStands,
+            (false, true) => Unsaid::WhatTheUseCrosses,
+            // Which interfaces are missing is that pin's own.
+            (false, false) => Unsaid::OfItsOwn,
+        };
+        Some((unsaid, detail))
     };
-    pins.iter().filter_map(said_of).collect()
+    let of_each: Vec<(&Pin, Unsaid, String)> = pins
+        .iter()
+        .filter_map(|pin| asked(pin).map(|(unsaid, detail)| (pin, unsaid, detail)))
+        .collect();
+    let mut lines = Vec::new();
+    let mut said: Vec<Unsaid> = Vec::new();
+    for (_, unsaid, detail) in &of_each {
+        let same: Vec<&Pin> = of_each
+            .iter()
+            .filter(|(_, other, _)| other == unsaid)
+            .map(|(pin, _, _)| *pin)
+            .collect();
+        if *unsaid == Unsaid::OfItsOwn || same.len() == 1 {
+            lines.push(detail.clone());
+        } else if !said.contains(unsaid) {
+            said.push(*unsaid);
+            lines.push(unsaid.of_all(&same));
+        }
+    }
+    lines
+}
+
+/// What a pin leaves unsaid.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Unsaid {
+    HowItStands,
+    WhatTheUseCrosses,
+    OfItsOwn,
+}
+
+impl Unsaid {
+    /// The question asked once of several pins.
+    fn of_all(self, pins: &[&Pin]) -> String {
+        let names: Vec<String> = pins
+            .iter()
+            .map(|pin| {
+                let design = pin.graph_id.as_deref().unwrap_or_default().trim();
+                format!("'{}' ({design})", pin.name)
+            })
+            .collect();
+        let (n, names) = (pins.len(), names.join(", "));
+        match self {
+            Unsaid::HowItStands => format!(
+                "{n} pinned designs do not say how they stand to this design, so a change in one cannot be followed into \
+                 another: {names}. Ask the person of each whether it is PART OF this design or a PEER this design USES (or \
+                 both), and for a peer which interfaces it crosses; record it with external_dependency `relation` and \
+                 `interfaces`."
+            ),
+            _ => format!(
+                "{n} pinned designs are recorded as peers this design USES, and their pins name no interface the use \
+                 crosses, so a ripple has nothing to follow into them: {names}. Name them in `interfaces` and mirror each \
+                 one here."
+            ),
+        }
+    }
 }
 
 /// Whether a change here could be followed into the pinned design: `None` when the pin says how it stands to this

@@ -262,8 +262,9 @@ Section 9 says which the owner has settled so far.
 | The finding on settled decisions still named as open questions names `what_next` among what lists decisions by name | the same; `what_next` was left out until it was served, and was put back then, with the same words in an accepted decision's settle reply (build 5 step 8, 2026-12-13) | — |
 | `what_next` reads every decision, those an accepted decision has withdrawn included: one can be ranked, marked, drawn as the unexplored one or listed as shaping the design, and counts toward the scores and the count that picks the unexplored one | a withdrawn decision is in no band and counts toward nothing (detailed design 7, choice C6, which the owner's choice of 2026-12-13 extended to every band; built in build 5 step 8) | recommending a withdrawn decision is wrong, and every other report already leaves them out |
 | `loop_status` adds blocks that read outside the design or keep records beside it: `behind_record`, `repaired_on_open`, `identity_on_open`, `search_index_rebuilt_on_open`, `auto_export`, `artifacts` (the registered files measured on disk), `nudge` and `nudge_advisory`, the other designs' exports (`received_waiting`, `cross_design_links`, `upstream_moved`, each finding of which is also appended to `next`), the saved copy (`sync`, `record_moved`, `unexported`, `unexported_unavailable`, `export_standing`, `ahead_of_export`), and with `since_export` what is owed beyond the committed export; each puts a line first in `next` when it is owed | none of these blocks or their lines. `since_export: true` answers `since_export_unavailable`, saying no committed export is kept to compare with (built 2026-12-13, build 5 step 8) | `checks` reads nothing outside the design; files are not measured, and the saved copy and the session-end nudge are not carried ([detailed design 7](../detailed-design/07-checks.md), choice C4, and choice K6). What the three blocks on other designs say, `upstream_status` says, on a person's own machine from the same export files (since 2026-12-22, build 8, step 12). The fourth, `members_unlinked`, is read from the design's own pins and is given as reflow2 gives it since 2026-12-27 (the next row) |
-| `loop_status`' `members_unlinked` names every pinned design whose relation nobody stated, or that is used across no interface a change could follow, each also a line of `next`; `clean` is as it was | the same, in reflow2's words and order, but one whose relation is not stated is left out where another design the call may read says it is a part of it | asked once and answered in one design, the question is not asked again in another (the owner's requirement that a design in a hub says what it is a part of, 2026-12-27) |
+| `loop_status`' `members_unlinked` names every pinned design whose relation nobody stated, or that is used across no interface a change could follow, each also a line of `next`; `clean` is as it was | the same, in reflow2's words and order, but one whose relation is not stated is left out where another design the call may read says it is a part of it; and where several pins leave the same unsaid, one line names them all, where the first of them stands | asked once and answered in one design, the question is not asked again in another (the owner's requirement that a design in a hub says what it is a part of, 2026-12-27); and one question is one line, however many pins it is about (2026-12-28) |
 | `loop_status` says nothing of which designs name this one, nor of a design of a hub that none names | it holds `stands_to_others` where another design names this one or a design of the hub has no place, and `clean` is then false for the second: an addition, set out whole in section 11 (2026-12-27) | the same requirement |
+| `loop_status` says what the loop owes, and not in one place what is open in a design: the increment being worked on is `what_next`'s, a defect a finding's, a question `open_questions`' | it holds `open_now`, what is open in the design, or on a hub itself in each of its designs, where anything is; `clean` and `next` are as they were: an addition, set out whole in section 11 (2026-12-28) | the owner's word that a hub used to run something says what is open now (2026-12-28) |
 | `loop_status`' `served_by` gives `reflow2_version`, the program file's date (`binary_mtime_unix`) and whether the file was replaced, by the kernel's mark on `/proc/self/exe` or, failing that, by its size and date against those read at start; when it was replaced or that cannot be told, `stale_note` and a line first in `next` say so and to refresh with `--stop-shared` | `served_by` gives `flo2_core_version` and `stale`: whether the program file was replaced, by the kernel's mark alone, `null` where that cannot be read; the note and the line say to restart the server (built 2026-12-13, build 5 step 8; the owner's choice of that day). Through the holder, `stale` is also true when the program a session started is another than the holder's, by its size or its time of change (built 2026-12-18, build 6 step 7; [detailed design 13](../detailed-design/13-host.md), R7) | the file's date and fingerprint are reads outside the design that the kernel's mark makes unneeded on Linux (choice C4); flo2-core has no shared server to stop |
 | `loop_status`' `session.seat` is the server's own handle for the session, always present | the seat the host sent with the call, empty when none was | flo2-core names no seat of its own (interface 9) |
 | `loop_status`' time is 20 seconds unless the call or the server's `REFLOW2_LOOP_STATUS_BUDGET_MS` sets another (`time_budget.set_by`: `argument`, `server` or `default`) | the call's `time_budget_ms` or 20 seconds: `set_by` is `argument` or `default` (built 2026-12-13, build 5 step 8) | a server-wide setting read from the environment is not carried; no other report reads one |
@@ -847,7 +848,7 @@ over its input and output, and the one comparison script that starts the program
 | `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
-| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `delivery_standing`, `stands_to_others` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of |
+| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `delivery_standing`, `stands_to_others`, `open_now` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of |
 | `graph_report` | none | `accepted_unscheduled`, `delivery_standing` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`) | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole |
 | `export_graph` | `words_and_answer_stamps` | `unanswered_left_out` | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's (`words_and_answer_stamps`); and an export that does not carry the two times says how many items, behind how many sources, stand unanswered that the file cannot say (`unanswered_left_out`) | 2026-12-17, increment "a change leaves something owed", step 1; `unanswered_left_out` on 2026-12-18, step 4 |
 | `snapshot_before_change` | `rationale` | `absorbed_markup` | why the change is made, kept on the change event as `add_change_event` keeps it; nothing is written when it is left out (`rationale`). When the call's `name` swallowed it, as tool-call markup, the reply says so in reflow2's words (`absorbed_markup`) | 2026-12-23, the four faults copied from reflow2 |
@@ -4159,6 +4160,132 @@ makes of it, `clean`, `next` and the all-clear in `crates/tools/tests/alone/repl
 no place in `crates/hub/tests/alone/places.rs`; that it is read once for a call in `crates/callpath/tests/alone/on_a_hub.rs`;
 and the whole over HTTP, a hub of three designs, in `crates/host/tests/over_http.rs`,
 `a_design_of_a_hub_with_no_place_is_named_until_its_place_is_recorded`.
+
+### `loop_status`: the reply field `open_now`
+
+Added on 2026-12-28, for a hub whose designs describe things that are being run: what is being worked on, what is broken and
+whom it waits for is read in one call, and not design by design. `next` says what the agent owes the design; this says what
+is open in it.
+
+**Where it is asked.** Through a hub, of the hub itself (`member` the hub's own id) or of every design (no `member`), it holds
+a row for each design of the hub with something open. In the reply of every design it stands once, beside `by_design`, and no
+design's own reply holds it: on a hub of thirty designs their replies are held to so small a share that they say little else.
+Of one design the reply holds that design's row.
+
+| Member | What it holds |
+|---|---|
+| `designs` | the rows, the hub first and then its members in the host's order |
+| `nothing_open_in` | how many of the designs read have nothing open; absent when none |
+| `not_read` | each design that was not read, with why (`design`, `why`) |
+| `not_shown` | the ids of the designs whose rows were left out for the size of the reply |
+| `how` | what the parts of a row mean |
+
+A row holds `design`, `name`, and each of these there is any of:
+
+| Part | What it holds |
+|---|---|
+| `increment` | the increment being worked on, the one `what_next` answers: `id`, `name`, `steps_done`, `steps_left`, and the `next` of those left. Absent where no open increment has work left |
+| `moved_last` | the open increment a recorded change touched last, and the day (`on`), when it is another one and it moved on a later day |
+| `to_close` | the open increments with every step done |
+| `broken` | the findings of a defect that read open and that no recorded change may have fixed |
+| `cause_not_looked_for` | those the field of that name counts, whether or not they were mended |
+| `fix_not_confirmed` | the findings of a defect that read open though a later recorded change may have fixed them: what the check `defect_overtaken_by_change` asks about |
+| `waits_for_a_person` | the open questions, then the proposed decisions someone was asked to settle, each with whom it waits for (`contributor_id`) where that is recorded |
+| `not_moved` | the increments that were begun, and the broken things, that nothing recorded has touched for 28 days, the longest ago first, each with the day it last moved (`since`) |
+
+- **Every part but `increment` and `moved_last`** holds `count`, whole, and `first`, at most three. A broken thing or an
+  unconfirmed fix is named newest first. An id of a member's is given with the member's own id in front, as the hub's caller
+  passes it back.
+- **An increment no change was ever recorded for** is not begun, and is not in `not_moved`. A broken thing moved when it was
+  recorded, or when its record last changed.
+- **It says nothing of `clean`**, and adds no line to `next`. Each thing owed is said by a field of its own, and an open
+  increment owes nothing.
+- **It is held to a third of `budget_chars`**, outside what the reply of one design is held to, and at least 600 characters. In
+  the reply of every design it is part of what is held to `budget_chars`, and each design has a share of the rest. Over that, each part names one, then none; then `how` is left out; then the last rows,
+  each named in `not_shown`. A count is always whole.
+- **It is absent** when nothing is open and every design was read.
+- **When the time of the call ran out** first, on one design, it holds `not_computed`, the second sentence below, and nothing
+  else.
+
+```text
+What is open now, one row for each design with something open. `increment` is the one being worked on, worked out as `what_next` does; `moved_last` is another one a change was recorded for later. `to_close`: every step is done, and closing it is the owner's. `broken`: a defect that reads open and that no recorded change may have fixed. `cause_not_looked_for`: a defect nobody has looked for the cause of. `fix_not_confirmed`: a recorded change may have fixed the defect, and nothing says that it did; ask, then draw INVALIDATES from the change to the finding. `waits_for_a_person`: a question put to someone, or a decision they were asked to settle. `not_moved`: an increment that was begun, or a broken thing, that nothing recorded has touched for 28 days. A `count` is whole, and `first` names a few. To go on in one design, pass its id as `member`.
+```
+
+```text
+The time of the call ran out before what is open was read. Call again with a larger `time_budget_ms`.
+```
+
+**A worked example.** The hub "The mill" has two members, "The dam", with a leak recorded on 2 November, and "The farm", with
+nothing open. On 28 December `loop_status` on the hub holds:
+
+```json
+{
+  "designs": [
+    {
+      "design": "0123456789abcdef",
+      "increment": {
+        "id": "epoch:wheel",
+        "name": "The wheel turns",
+        "next": [
+          {
+            "id": "cap:brake",
+            "name": "A brake"
+          }
+        ],
+        "steps_done": 2,
+        "steps_left": 1
+      },
+      "name": "The mill",
+      "waits_for_a_person": {
+        "count": 1,
+        "first": [
+          {
+            "contributor_id": "who:ann",
+            "id": "q:wood",
+            "name": "Oak or elm?"
+          }
+        ]
+      }
+    },
+    {
+      "broken": {
+        "count": 1,
+        "first": [
+          {
+            "id": "fedcba9876543210:fact:leak",
+            "name": "It leaks at the gate"
+          }
+        ]
+      },
+      "design": "fedcba9876543210",
+      "name": "The dam",
+      "not_moved": {
+        "count": 1,
+        "first": [
+          {
+            "id": "fedcba9876543210:fact:leak",
+            "name": "It leaks at the gate",
+            "since": "2026-11-02"
+          }
+        ]
+      }
+    }
+  ],
+  "how": "What is open now, one row for each design with something open. `increment` is the one being worked on, worked out as `what_next` does; `moved_last` is another one a change was recorded for later. `to_close`: every step is done, and closing it is the owner's. `broken`: a defect that reads open and that no recorded change may have fixed. `cause_not_looked_for`: a defect nobody has looked for the cause of. `fix_not_confirmed`: a recorded change may have fixed the defect, and nothing says that it did; ask, then draw INVALIDATES from the change to the finding. `waits_for_a_person`: a question put to someone, or a decision they were asked to settle. `not_moved`: an increment that was begun, or a broken thing, that nothing recorded has touched for 28 days. A `count` is whole, and `first` names a few. To go on in one design, pass its id as `member`.",
+  "nothing_open_in": 1
+}
+```
+
+**What it costs.** On a hub each design is found once more, one held at a time, for at most 5 seconds in all
+(`hub::place::OPEN_TIME`), a time of its own so that a slow reading never leaves `stands_to_others` partial. A design closed
+since the program started is not opened for it: what was open in it as it was closed is kept, with the days, and how long ago
+they are is worked out when it is asked.
+
+**How it is held.** One row of `fields` in `crates/tools/tests/shared/added.json` and the row of `loop_status` in the table
+"The additions". The reading by `crates/checks/tests/what_is_open_now.rs`; which designs are read by
+`crates/hub/tests/alone/places.rs` and `crates/callpath/tests/alone/on_a_hub.rs`; the sentences, the worked example and what is
+left out for size by the unit tests of `tools`' `open_now.rs` and by `crates/tools/tests/alone/replies_from_checks.rs`; and the
+whole over HTTP in `crates/host/tests/over_http.rs`, `one_question_about_a_hub_says_what_is_open_in_each_of_its_designs`.
 
 ### `add_capability`: the argument `coverage`
 

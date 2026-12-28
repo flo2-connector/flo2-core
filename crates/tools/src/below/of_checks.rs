@@ -331,6 +331,14 @@ pub trait Checks {
         until: checks::Until,
     ) -> Result<Vec<reports::causes_not_looked_for::Owed>, ChecksError>;
 
+    /// What is open in the design now. `held` is the increment the session said it works on.
+    fn open_now(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        held: Option<&str>,
+        until: checks::Until,
+    ) -> Result<reports::open_now::OpenNow, ChecksError>;
+
     /// The open, unclaimed findings near the changes `change_event_ids` (reflow2's `unclaimed_findings_near`).
     fn unclaimed_findings_near(
         view: &dyn Reader,

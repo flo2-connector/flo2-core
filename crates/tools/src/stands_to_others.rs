@@ -167,6 +167,7 @@ mod tests {
             name: name.into(),
             parts: parts.iter().map(ToString::to_string).collect(),
             uses: uses.iter().map(ToString::to_string).collect(),
+            ..Says::default()
         };
         let (mill, dam, farm) = ("0123456789abcdef", "fedcba9876543210", "1111111111111111");
         let places = Places {

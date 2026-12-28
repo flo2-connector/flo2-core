@@ -3,8 +3,9 @@
 
 use std::sync::Arc;
 
-use checks::ChecksError;
 use checks::far::{FarReading, Reference};
+use checks::reports::open_now::OpenNow;
+use checks::{ChecksError, Until};
 use graph::{Beside, GraphError, Reader, StopSignal};
 use hub::far::AnswersForOthers;
 use hub::place::SaysOfOthers;
@@ -61,5 +62,9 @@ impl<B: Below> SaysOfOthers for Assembled<B> {
 
     fn accepted(&self, view: &Self::View, id: &str) -> Result<bool, ChecksError> {
         Ok(B::acknowledgement(view, id)?.is_some())
+    }
+
+    fn open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError> {
+        B::open_now(view, &*self.views().kept_of(view), None, Until::none())
     }
 }

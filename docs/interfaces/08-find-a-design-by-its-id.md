@@ -240,6 +240,12 @@ address which members no other design names ([interface 10](10-the-tools-as-a-cl
   members with no place, so that an answer that may not be whole says so.
 - **Nothing is kept past the call**, and nothing is written.
 
+**What is open in each** is read too when `loop_status` is asked of the hub itself or of every design (added 2026-12-28; interface 10, section 11,
+"`loop_status`: the reply field `open_now`"): of the hub, then of each member the caller may read. It is a second reading,
+after the first has ended and with a clock of its own, again 5 seconds, since it takes longer: when it runs out, designs are
+named as not read, and what was read of their places stands. In the reply of every design it stands beside `by_design`. On any
+other call nothing is read of another design for it.
+
 ### A change's spread carried on
 
 `propagate_from` walks one design. On a hub, whatever design the call runs on, the walk goes on from there, as in
@@ -669,6 +675,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | The replies of every design put together (section 3), and what a search through a hub says of `tracked_designs` | `hub::together::Answers`, `hub::together::Answers::new`, `hub::together::Answers::answered`, `hub::together::Answers::not_reached`, `hub::together::Answers::by_design`, `hub::together::Answers::merged_search`, `hub::together::Answers::over_pins`, `hub::together::Answers::search_sentence`, `hub::together::Part`, `hub::together::TRACKED_DESIGNS` |
 | What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what a write names of other designs; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::NamedElsewhere`, `hub::far::NamedElsewhere::in_arguments`, `hub::far::far_ends_of_a_write`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
 | How the designs a call may read stand to one another (section 3): the reading and how long it may take; what is asked of an open design, which `tools` answers; what each design says, and the reading of it; a design that names another; and what is made of them | `hub::place::places`, `hub::place::PLACES_TIME`, `hub::place::SaysOfOthers`, `hub::place::Says`, `hub::place::says`, `hub::place::Names`, `hub::place::Places`, `hub::place::Places::named_by`, `hub::place::Places::is_a_part_elsewhere`, `hub::place::Places::not_placed`, `hub::place::Places::is_partial` |
+| What is open in a hub's designs (section 3): the reading and how long it may take; what was read, with a design's own; and what is kept of a design as it is closed | `hub::place::open_across`, `hub::place::OPEN_TIME`, `hub::place::OpenAcross`, `hub::place::OpenIn`, `hub::place::says_as_it_closes` |
 | What a pin leaves unsaid of how its design stands to this one (section 5), for `loop_status`' `members_unlinked` | `hub::pins::unlinked` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
@@ -736,7 +743,7 @@ hub::pins::external_dependency<D: Reader, B>(batch: &mut B, pins: Vec<Pin>, othe
 hub::pins::links_to_nothing<'a>(pins: impl FnOnce() -> Result<Vec<Pin>, GraphError>, exports: &dyn Exports, argument: impl Fn(&str) -> Option<&'a serde_json::Value>) -> Result<Option<String>, GraphError>
 hub::pins::not_searched(pins: Vec<Pin>, is_there: impl Fn(&str) -> Option<bool>) -> Vec<NotSearched>
 hub::pins::not_searched_note(count: usize, through_a_hub: bool) -> String
-hub::pins::unlinked(pins: &[Pin], interfaces_not_here: &BTreeMap<String, Vec<String>>) -> Vec<UpstreamFinding>
+hub::pins::unlinked(pins: &[Pin], interfaces_not_here: &BTreeMap<String, Vec<String>>) -> Vec<String>
 hub::pins::upstream_status<D: Reader>(kept: KeptOfOthers, others: &dyn Finder<D>, fingerprint: Fingerprints<D>, arrived: Instant) -> Result<UpstreamReport, GraphError>
 hub::place::Places::is_a_part_elsewhere(&self, design: &str, but: &str) -> bool
 hub::place::Places::is_partial(&self, here: &str) -> bool
@@ -744,9 +751,12 @@ hub::place::Places::named_by(&self, design: &str) -> Vec<Names<'_>>
 hub::place::Places::not_placed(&self, here: &str) -> Vec<&Says>
 hub::place::SaysOfOthers::accepted(&self, view: &Self::View, id: &str) -> Result<bool, ChecksError>
 hub::place::SaysOfOthers::called(&self) -> String
+hub::place::SaysOfOthers::open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError>
 hub::place::SaysOfOthers::pins_of(&self, view: &Self::View) -> Result<Vec<Pin>, GraphError>
+hub::place::open_across<D: SaysOfOthers>(finder: &dyn Finder<D>, until: &Until) -> Option<OpenAcross>
 hub::place::places<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, until: &Until) -> Option<Places>
 hub::place::says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError>
+hub::place::says_as_it_closes<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError>
 hub::together::Answers::answered(&mut self, design: &str, part: Part)
 hub::together::Answers::by_design(self) -> (Value, String)
 hub::together::Answers::merged_search(&self, tracked: Option<&str>) -> Value

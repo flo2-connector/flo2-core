@@ -401,6 +401,7 @@ callpath::below::Below::mark(&self, member: &str, view: &<Self::Design as Opened
 callpath::below::Below::mark_words(&self, member: &str, view: &<Self::Design as Opened>::View, passed: &BTreeSet<String>, words: &str) -> String
 callpath::below::Below::not_served(&self, name: &str) -> String
 callpath::below::Below::now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer
+callpath::below::Below::open_across(&self, finder: &dyn Finder<Self::Design>, until: &Until) -> Option<OpenAcross>
 callpath::below::Below::places(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Option<Places>
 callpath::below::Below::read_for_one_held(&self, far: &mut Self::Far<'_>, id: &str, held: Box<dyn Held<Self::Design>>, until: &Until) -> Result<Box<dyn Held<Self::Design>>, NotFound>
 callpath::below::Below::read_since(&self, batch: &<Self::Design as Opened>::Batch, sent: &AsRead) -> Result<Option<String>, GraphError>
@@ -482,6 +483,7 @@ tools::below::Checks::arrival_delta(view: &dyn Reader, kept: &dyn Kept, target_t
 tools::below::Checks::built_with_no_requirement(view: &dyn Reader, changes: &[Change]) -> Result<Option<reports::functions::BuiltWithNoRequirement>, ChecksError>
 tools::below::Checks::causes_not_looked_for(view: &dyn Reader, kept: &dyn Kept, until: checks::Until) -> Result<Vec<reports::causes_not_looked_for::Owed>, ChecksError>
 tools::below::Checks::nothing_left(view: &dyn Reader, ids: &std::collections::BTreeSet<String>) -> Result<Vec<(String, usize)>, ChecksError>
+tools::below::Checks::open_now(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, until: checks::Until) -> Result<reports::open_now::OpenNow, ChecksError>
 tools::below::Checks::steps_not_named(view: &dyn Reader, event: &str, named: &std::collections::BTreeSet<String>) -> Result<Vec<reports::step::Step>, ChecksError>
 tools::below::Checks::steps_read(view: &dyn Reader, ids: &[String]) -> Result<Vec<reports::step::Step>, ChecksError>
 tools::below::Checks::change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError>

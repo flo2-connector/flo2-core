@@ -8,6 +8,7 @@ use checks::reports::causes_not_looked_for::Owed;
 use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoModule};
 use checks::reports::increment::{Current, NextInCurrent, NextItem, NotOpen, Open, Scheduled};
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
+use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{
     Arriving, BlastRadius, EdgeProseReport, IncrementsReached, StaleEdgeEvidence,
 };
@@ -16,7 +17,7 @@ use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
 use checks::reports::unscheduled::{AcceptedUnscheduled, UnscheduledItem};
 use checks::{Finding, FindingName, Found, NotComputed, Scope};
 use graph::{Change, ChangeList, CommitNumber};
-use hub::place::{Places, Says};
+use hub::place::{OpenAcross, OpenIn, Places, Says};
 use kinds::common::pin::Pin;
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
@@ -24,6 +25,7 @@ use tools::increment::{Held, Said, Wrote};
 use tools::{increment, left_unanswered, with_no_module};
 
 use crate::asks_of_checks::{first, nothing_next, small};
+use crate::stand_in_for_checks::STOPPED;
 use crate::stand_ins::{
     StandsIn, Way, a_pin, answers, asked, call, call_by, data, fails, holding, no_answer,
     no_longer_fails,
@@ -837,6 +839,7 @@ fn says(design: &str, name: &str, parts: &[&str], uses: &[&str]) -> Says {
         name: name.into(),
         parts: ids(parts),
         uses: ids(uses),
+        ..Says::default()
     }
 }
 
@@ -1029,6 +1032,121 @@ fn a_pin_that_does_not_say_how_its_design_stands_is_named_unless_another_design_
     assert_eq!(reply["members_unlinked"].as_array().unwrap().len(), 1);
     let reply = standing(&open, answered(&[ANOTHER]));
     assert!(reply.get("members_unlinked").is_none(), "{reply}");
+}
+
+fn an_item(id: &str, name: &str) -> Item {
+    Item {
+        id: id.into(),
+        name: Some(name.into()),
+    }
+}
+
+/// What is open in a design: its increment, and a leak nobody mended.
+fn a_leak() -> OpenNow {
+    OpenNow {
+        at_work: Some(AtWork {
+            increment: an_item("epoch:valve", "The valve"),
+            done: 1,
+            left: 2,
+            next: vec![an_item("cap:seal", "The seal")],
+        }),
+        broken: Listed {
+            count: 4,
+            first: vec![an_item("fact:leak", "It leaks")],
+        },
+        ..OpenNow::default()
+    }
+}
+
+/// A design says what is open in it, asked with the increment the session works on; it owes nothing for that.
+#[test]
+fn what_is_open_now_is_a_row_beside_the_loop_and_clean_stays() {
+    let open = a_clean_loop();
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("open_now").is_none(), "{reply}");
+    answers("open_now", a_leak());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(
+        (&reply["clean"], &reply["next"]),
+        (&json!(true), &json!([]))
+    );
+    let rows = reply["open_now"]["designs"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["design"], HERE);
+    assert_eq!(
+        rows[0]["increment"],
+        json!({"id": "epoch:valve", "name": "The valve", "steps_done": 1, "steps_left": 2,
+               "next": [{"id": "cap:seal", "name": "The seal"}]})
+    );
+    assert_eq!(
+        rows[0]["broken"],
+        json!({"count": 4, "first": [{"id": "fact:leak", "name": "It leaks"}]})
+    );
+    assert!(asked().contains(&"open_now".to_string()), "{:?}", asked());
+
+    // A reading that ran out of time says so, and the loop is answered.
+    fails("open_now", STOPPED);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply["open_now"]["not_computed"].is_string(), "{reply}");
+    assert_eq!(reply["clean"], true);
+}
+
+/// On a hub itself each design with something open has a row, its ids as a caller of the hub passes them back; how many have
+/// nothing is told, and one not read is named. Held to its size it names fewer things, and then says which rows are not
+/// there.
+#[test]
+fn on_a_hub_what_is_open_in_each_of_its_designs_is_one_row() {
+    let open = a_clean_loop();
+    let of = |design: &str, name: &str, open: OpenNow| OpenIn {
+        design: design.into(),
+        name: name.into(),
+        open,
+    };
+    let across = OpenAcross {
+        read: vec![
+            of(HERE, "The mill", a_leak()),
+            of(ANOTHER, "The dam", a_leak()),
+            of(THIRD, "The farm", OpenNow::default()),
+        ],
+        not_read: vec![("2222222222222222".into(), "it is moving".into())],
+    };
+    let places = |across: OpenAcross| Places {
+        hub: Some(HERE.into()),
+        said: vec![says(HERE, "The mill", &[ANOTHER, THIRD], &[])],
+        open: Some(across),
+        ..Places::default()
+    };
+    let field = standing(&open, places(across.clone()))["open_now"].take();
+    let rows = field["designs"].as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{field}");
+    assert_eq!(rows[0]["increment"]["id"], "epoch:valve");
+    assert_eq!(rows[1]["increment"]["id"], format!("{ANOTHER}:epoch:valve"));
+    assert_eq!(
+        rows[1]["broken"]["first"][0]["id"],
+        format!("{ANOTHER}:fact:leak")
+    );
+    assert_eq!(field["nothing_open_in"], 1);
+    assert_eq!(
+        field["not_read"],
+        json!([{"design": "2222222222222222", "why": "it is moving"}])
+    );
+    assert!(
+        !asked().contains(&"open_now".to_string()),
+        "the hub's own row was read with the others"
+    );
+
+    let mut many = across;
+    for n in 0..200 {
+        many.read
+            .push(of(&format!("{n:016}"), "One more", a_leak()));
+    }
+    let field = standing(&open, places(many))["open_now"].take();
+    let rows = field["designs"].as_array().unwrap();
+    assert!(rows[0]["broken"].get("first").is_none(), "{}", rows[0]);
+    assert_eq!(rows[0]["broken"]["count"], 4);
+    let not_shown = field["not_shown"].as_array().unwrap();
+    assert_eq!(rows.len() + not_shown.len(), 202);
+    assert_eq!(not_shown.last().unwrap(), "0000000000000199");
 }
 
 /// Accepting that a design belongs to nothing says back which design it is of.

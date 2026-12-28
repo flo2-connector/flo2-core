@@ -13,6 +13,7 @@ pub mod gaps;
 pub mod graph_report;
 pub mod increment;
 pub mod loop_status;
+pub mod open_now;
 pub mod propagate;
 pub mod questions;
 pub mod reasoning;

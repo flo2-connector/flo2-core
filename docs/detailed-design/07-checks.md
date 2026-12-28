@@ -1331,6 +1331,22 @@ its field `causes_not_looked_for` ([interface 10](../interfaces/10-the-tools-as-
 by the call's time it answers nothing, since a part of the answer would read as the whole. Like the others it is no check
 and writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/a_cause_not_looked_for_is_owed.rs`.
 
+### What is open now
+
+Built on 2026-12-28, on the owner's word. `reports/open_now.rs` puts together, for `loop_status`' field `open_now`
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11), what a person who runs or mends the thing a
+design describes asks first. Each part is a reading that stands elsewhere, called and not written again, so the two cannot
+differ: the current increment (`increment.rs`), an increment with nothing left (`step.rs`), a cause nobody looked for
+(`causes_not_looked_for.rs`), a defect that reads open and whether a change may have fixed it
+(`gaps/defect_overtaken_by_change.rs`, whose loop became `open_defects`), an open question (`questions.rs`), and a decision
+someone was asked to settle (`loop_status.rs`, whose loop became `assigned_decisions`). Its own is when a piece of open work
+last moved: for an increment the newest change that named something scheduled for it, or something that delivers it, as
+`changes_since_it_moved` counts them; for a broken thing the day it was recorded or its record changed.
+
+**It answers days and not ages.** The answer is kept while a design is closed (detailed design 9), so an age would grow
+wrong in it. `LastMoved::before` is asked with a day when the reply is made. It writes nothing, and stopped by its time it
+answers nothing. Its tests: `crates/checks/tests/what_is_open_now.rs`.
+
 ### When a step of an increment reads done
 
 Built on 2026-12-28. `reports/step.rs` holds what a scheduled check and a scheduled decision need to read delivered, and

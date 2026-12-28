@@ -45,7 +45,7 @@ impl Design for OpenDesign {
     }
 
     fn says_of_others(&self, id: &str) -> Result<Says, String> {
-        hub::place::says(self, &self.view(Stop::default().signal(), None), id)
+        hub::place::says_as_it_closes(self, &self.view(Stop::default().signal(), None), id)
             .map_err(|e| e.to_string())
     }
 

@@ -218,6 +218,7 @@ fn every_reading() -> Vec<Asking> {
                 "unanswered_in_design",
                 "causes_not_looked_for",
                 "said_of_delivery",
+                "open_now",
             ],
         ),
         (
