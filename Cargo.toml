@@ -14,10 +14,11 @@ tantivy = "=0.27.0"
 # The shared modules, each at one whole commit of their repository, the same for all: the modules of one commit are the
 # ones tested together. A crate that uses one writes `store.workspace = true`, so the commit is named here alone
 # (crates/host/tests/module_uses.rs). To take a newer one, change it in every line and run `cargo update -p store`.
-# A module that flo2-core builds one of its own on, under the same name, is taken as `shared_<name>`: `schema`, which
-# keeps here what is about designs.
-store = { git = "https://github.com/flo2-connector/modules", rev = "1e29e532b126f71d98623af50cd51dd480fa7577" }
-shared_schema = { git = "https://github.com/flo2-connector/modules", rev = "1e29e532b126f71d98623af50cd51dd480fa7577", package = "schema" }
+# A module that flo2-core builds one of its own on, under the same name, is taken as `shared_<name>`: `schema` and
+# `graph`, which keep here what is about designs.
+store = { git = "https://github.com/flo2-connector/modules", rev = "6dcda45ab5acaa305492b18f29725d441b8e0739" }
+shared_schema = { git = "https://github.com/flo2-connector/modules", rev = "6dcda45ab5acaa305492b18f29725d441b8e0739", package = "schema" }
+shared_graph = { git = "https://github.com/flo2-connector/modules", rev = "6dcda45ab5acaa305492b18f29725d441b8e0739", package = "graph" }
 
 [workspace.package]
 version = "0.1.0"

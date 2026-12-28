@@ -3,7 +3,7 @@
 //! build 3 adds, kept in step through `graph`'s in-step consumer mechanism.
 //! Each check runs on `graph`'s stand-in design (`<check>::in_memory`), and on its open design over RocksDB
 //! (`<check>::on_rocksdb`) with `views`' `rocksdb` feature. `graph`'s own checks of the same points, with a toy
-//! consumer, are in `crates/graph/tests`.
+//! consumer, are in the shared `graph`'s tests.
 
 mod common;
 

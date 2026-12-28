@@ -58,7 +58,7 @@ const WORDS: [&str; 6] = ["pump", "valve", "tank", "water", "alarm", "roof"];
 
 #[test]
 fn search_answers_the_same_on_the_stand_ins_as_on_the_real_design_after_the_same_commits() {
-    let real = Design::in_memory(schema::the_schema(), DESIGN_ID, "test").unwrap();
+    let real = Design::in_memory(graph::settings(schema::the_schema()), DESIGN_ID, "test").unwrap();
     let on_real = {
         let views = views_of(&real);
         Search::attach(&real, definitions(), &IndexPlace::Memory, views).unwrap()

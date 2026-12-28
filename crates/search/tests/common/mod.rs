@@ -379,7 +379,7 @@ impl Fixture {
             #[cfg(feature = "rocksdb")]
             Backend::RocksDb => TestDesign::Real(
                 Design::open(
-                    schema::the_schema(),
+                    graph::settings(schema::the_schema()),
                     &self.store_place(),
                     OpenMode::MakeNew,
                     Some(Identity::new(DESIGN_ID, "test-design")),
@@ -450,7 +450,7 @@ impl Fixture {
             #[cfg(feature = "rocksdb")]
             None => TestDesign::Real(
                 Design::open(
-                    schema::the_schema(),
+                    graph::settings(schema::the_schema()),
                     &self.store_place(),
                     OpenMode::OpenExisting,
                     None,

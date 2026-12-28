@@ -5,7 +5,7 @@
 //! test's record and its lock are read as the write that records them reads them: both are `kinds`' own
 //! (`kinds::verification::hypothesis_test`).
 
-use graph::{Properties, Reader};
+use graph::{Properties, Reader, Reason};
 use kinds::verification::hypothesis_test::{CriteriaLock, HypothesisTest, LockedField};
 use schema::names;
 
@@ -135,8 +135,10 @@ pub fn criteria_changes(
         // reflow2 reads a record of a type it does not know as absent; this view refuses the type.
         let current = match view.record(&record_type, &cid) {
             Ok(r) => r,
-            Err(graph::GraphError::RecordTypeNotKnown(_) | graph::GraphError::BadId { .. }) => None,
-            Err(e) => return Err(e.into()),
+            Err(e) => match e.reason() {
+                Some(Reason::RecordTypeNotKnown(_) | Reason::BadId { .. }) => None,
+                _ => return Err(e.into()),
+            },
         };
         let now = current
             .as_ref()

@@ -8,7 +8,8 @@
 //! one: `graph` may use `schema`, for its types. This file reads `graph`'s source, by Rust's own
 //! tokens, and fails on either function's name.
 //!
-//! Read: every `.rs` file under `crates/graph/src/`. Not read: code that is only built for tests (an
+//! Read: every `.rs` file under `crates/graph/src/`, and since 2026-12-27 those of the shared `graph` it is built on, at the
+//! commit flo2-core is built with (`shared/the_modules.rs`). Not read: code that is only built for tests (an
 //! item under `#[cfg(test)]` or `#[test]`, and a file such an item names with `mod name;`), which
 //! plays the caller and hands a schema in; attributes, which hold the documentation and its examples;
 //! and `crates/graph/tests/`, which is a caller too.
@@ -17,6 +18,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
+
+#[path = "shared/the_modules.rs"]
+#[allow(dead_code)]
+mod the_modules;
 
 /// The two functions of `schema` that hand out the one schema of the program.
 const THE_PROGRAMS_OWN: [&str; 2] = ["the_schema", "try_the_schema"];
@@ -130,12 +135,13 @@ fn rust_files(folder: &Path, into: &mut Vec<PathBuf>) {
 #[test]
 fn graphs_source_reads_no_schema_of_its_own() {
     let root = workspace_root();
-    let src = root.join("crates/graph/src");
     let mut files = Vec::new();
-    rust_files(&src, &mut files);
+    rust_files(&root.join("crates/graph/src"), &mut files);
+    let shared = the_modules::shared(&root)["shared_graph"].join("src");
+    rust_files(&shared, &mut files);
     assert!(
         files.len() >= 10,
-        "crates/graph/src holds graph's files: {} found",
+        "graph's files are in crates/graph/src and in the shared graph: {} found",
         files.len()
     );
     let mut found: Vec<(PathBuf, Read)> = Vec::new();
@@ -160,7 +166,7 @@ fn graphs_source_reads_no_schema_of_its_own() {
         for (line, name) in &read.calls {
             breaches.push(format!(
                 "{}:{line}: `{name}`",
-                file.strip_prefix(&root).unwrap().display()
+                file.strip_prefix(&root).unwrap_or(file).display()
             ));
         }
     }
@@ -193,7 +199,7 @@ fn a_call_is_found_wherever_the_code_puts_it() {
 fn code_built_only_for_tests_and_the_documentation_may_name_it() {
     let found = read_source(
         r#"
-        //! let design = Design::in_memory(schema::the_schema(), "id", "name").unwrap();
+        //! let design = Design::in_memory(graph::settings(schema::the_schema()), "id", "name").unwrap();
         /// Opened with `schema::the_schema()` by its caller.
         fn open(schema: &'static Schema) {}
         #[cfg(test)]

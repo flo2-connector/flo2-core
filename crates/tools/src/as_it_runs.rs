@@ -61,7 +61,7 @@ pub fn key_spaces() -> Vec<KeySpace> {
 /// this program knows, asked without writing anything, or the refusal in `graph`'s words. Any other fault is left for
 /// the open itself to say.
 pub fn look_first(place: &Place) -> Result<(), String> {
-    Design::look_first(schema::the_schema(), place).map_err(|e| e.to_string())
+    Design::look_first(graph::settings(schema::the_schema()), place).map_err(|e| e.to_string())
 }
 
 /// A design put together from the store `host` opened at `place` ([`crate::assemble::put_together`]).
@@ -600,7 +600,7 @@ impl Below for AsItRuns {
     }
 
     fn on_store(store: Store, new: Option<Identity>) -> Result<Design, GraphError> {
-        Design::from_store(schema::the_schema(), store, new)
+        Design::from_store(graph::settings(schema::the_schema()), store, new)
     }
 
     fn register_rules(design: &Design) -> Result<(), GraphError> {

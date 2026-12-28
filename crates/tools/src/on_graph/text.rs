@@ -17,7 +17,7 @@
 
 use crate::below::Below;
 use graph::Writer;
-use graph::{GraphError, Properties, Reader as _, Value as GraphValue};
+use graph::{GraphError, Properties, Reader as _, Reason, Value as GraphValue};
 use kinds::common::owners_word::newly_settles;
 use serde_json::{Value, json};
 
@@ -99,7 +99,8 @@ pub(crate) fn replace_text<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
     // A type the schema does not declare holds no record, as reflow2 answers it.
     let prior = match batch.record(&record_type, id) {
         Ok(Some(record)) => record,
-        Ok(None) | Err(GraphError::RecordTypeNotKnown(_)) => {
+        Ok(None) => return Answer::BadArguments(format!("no {record_type} `{id}` to edit")),
+        Err(e) if matches!(e.reason(), Some(Reason::RecordTypeNotKnown(_))) => {
             return Answer::BadArguments(format!("no {record_type} `{id}` to edit"));
         }
         Err(e) => return Answer::Failure(e.to_string()),

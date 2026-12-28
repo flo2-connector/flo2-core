@@ -29,7 +29,12 @@ fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
 
 /// The call as `callpath` makes it, `budget_chars` taken out. `Err` is a refusal's words.
 fn describe(args: Value) -> Result<Value, String> {
-    let design = Design::in_memory(schema::the_schema(), "2222222222222222", "vocabulary").unwrap();
+    let design = Design::in_memory(
+        graph::settings(schema::the_schema()),
+        "2222222222222222",
+        "vocabulary",
+    )
+    .unwrap();
     let views =
         views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
     let index = search::Search::attach(

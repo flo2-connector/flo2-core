@@ -146,7 +146,7 @@ impl Opened for Open {
     ) -> Result<Batch, GraphError> {
         note(&self.log, "a batch");
         if self.busy {
-            return Err(GraphError::Busy { waited: wait });
+            return Err(busy(wait));
         }
         Ok(Batch {
             design: Arc::clone(&self.holds),
@@ -331,9 +331,7 @@ fn take_in(
         return Err(GraphError::Stopped);
     }
     match given.args.get("document").and_then(Value::as_str) {
-        Some("busy") => Err(GraphError::Busy {
-            waited: Duration::from_secs(10),
-        }),
+        Some("busy") => Err(busy(Duration::from_secs(10))),
         Some("broken") => Err(GraphError::Storage("the disk".into())),
         _ => {
             design.commit(|holds| {
@@ -867,5 +865,16 @@ pub fn refused(answer: Answered) -> String {
             assert_eq!(reply.is_error, Some(true), "{reply:?}");
             reply.content[0].as_text().unwrap().text.clone()
         }
+    }
+}
+
+/// That another write held the design this long, in the words a design says it in.
+fn busy(waited: Duration) -> GraphError {
+    GraphError::Busy {
+        waited,
+        words: format!(
+            "another write held the design for {} ms; nothing was written",
+            waited.as_millis()
+        ),
     }
 }

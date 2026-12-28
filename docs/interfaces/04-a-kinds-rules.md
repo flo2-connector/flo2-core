@@ -7,6 +7,12 @@ rule is run, and what a rule may do when it runs.
 
 **Built:** `graph` holds code, since build 1 of 8.
 
+**In two parts since 2026-12-27.** Registering a kind's rules and running them is the shared module of the same
+name, which other programs are built with too; its boundary is in [its own interface
+document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/04-a-kinds-rules.md), where every rule
+keeps the number it has here. This document says which rules `kinds` registers, where each of reflow2's rules lands,
+and what the owner decided. What a rule is handed and when it runs did not change.
+
 It is built on [reflow2 as found](../reflow2-as-found.md), sections 1 and 5, on a reading of reflow2 0.105.0's
 source for this document, and on interfaces [2 (schema)](02-schema.md),
 [3 (read view and write batch)](03-read-view-and-write-batch.md) and [5 (list of changes)](05-list-of-changes.md).
@@ -262,39 +268,20 @@ these sections (`crates/host/tests/public_names.rs`; `graph` came under it on 20
 What `kinds` itself makes public, the function that registers every unit's rules among it, is in
 [interface 13](13-what-a-kind-offers.md), section 9.
 
+**A type handed on from the shared `graph` is listed by its name**, and what it offers is in [the shared interface
+document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/04-a-kinds-rules.md), beside how each
+function is called.
+
 | What it belongs to | Names in `graph` |
 |---|---|
-| One rule: its name, the type it is registered for, and whether it runs on an import too (sections 2 and 3) | `graph::Rule`, `graph::Rule::name`, `graph::Scope`, `graph::Scope::of`, `graph::Rule::on_import_too` |
-| The six points a rule runs at | `graph::Rule::before_record_put`, `graph::Rule::before_link_put`, `graph::Rule::before_record_delete`, `graph::Rule::before_link_delete`, `graph::Rule::after_write`, `graph::Rule::when_read` |
-| What a rule is handed: the record or link about to be put, and what was written | `graph::RecordPut`, `graph::LinkPut`, `graph::Written`, `graph::Written::type_name` |
+| One rule: its name, the type it is registered for, and whether it runs on an import too (sections 2 and 3) | `graph::Rule`, `graph::Scope` |
+| What a rule is handed: the record or link about to be put, and what was written | `graph::RecordPut`, `graph::LinkPut`, `graph::Written` |
 | The named fields a rule adds to a reply | `graph::Fields` |
-| Registering a rule while a design is put together, and the seal after which none is taken; and the first as a trait, which the open design and its stand-in answer (added 2026-12-23) | `graph::Design::register_rule`, `graph::Design::seal`, `graph::RunsRules` |
-| The registered rules, and how many times each has run (section 10, counted where the rule runs) | `graph::Design::rules`, `graph::RuleSet`, `graph::RuleSet::len`, `graph::RuleSet::is_empty`, `graph::RuleSet::listed`, `graph::RuleSet::runs` |
+| Registering a rule while a design is put together, and the seal after which none is taken; and the first as a trait, which the open design and its stand-in answer (added 2026-12-23) | `graph::RunsRules` |
+| The registered rules, and how many times each has run (section 10, counted where the rule runs) | `graph::RuleSet` |
 
 ## 12. How each function is called
 
-Every public function the section above lists, and every function of a trait it lists, written as it is called: what
-it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
-way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a function is called means changing its
-line here in the same pull request.
-
-```text
-graph::Design::register_rule(&self, rule: Rule) -> Result<(), GraphError>
-graph::Design::rules(&self) -> Option<&RuleSet>
-graph::Design::seal(&self)
-graph::Rule::after_write(name: impl Into<String>, scope: Scope, rule: impl Fn(&mut dyn Writer, &Written, &WriterFacts) -> Result<Fields, GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::before_link_delete(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Writer, &Link, &WriterFacts) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::before_link_put(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Writer, &LinkPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::before_record_delete(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Writer, &Record) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::before_record_put(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Writer, &RecordPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
-graph::Rule::name(&self) -> &str
-graph::Rule::on_import_too(self) -> Rule
-graph::Rule::when_read(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Reader, &Record) -> Result<Fields, GraphError> + Send + Sync + 'static) -> Rule
-graph::RuleSet::is_empty(&self) -> bool
-graph::RuleSet::len(&self) -> usize
-graph::RuleSet::listed(&self) -> Vec<(&str, &'static str, Option<&str>)>
-graph::RuleSet::runs(&self, name: &str) -> u64
-graph::RunsRules::register_rule(&self, rule: Rule) -> Result<(), GraphError>
-graph::Scope::of(type_name: impl Into<String>) -> Scope
-graph::Written::type_name(&self) -> &str
-```
+No function of flo2-core's own stands behind this interface since 2026-12-27. How each is called is in
+[the shared interface document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/04-a-kinds-rules.md), section 9, where
+that repository's own test holds each line to the code.

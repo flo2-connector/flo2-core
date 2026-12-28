@@ -349,7 +349,7 @@ fn a_circle_between_two_designs_ends_after_one_reading_of_each() {
 fn a_batch_reads_by_the_readings_beside_it() {
     let village = village("req:wall-is-sound")
         .0
-        .with_schema(schema::the_schema());
+        .with_settings(graph::settings(schema::the_schema()));
     let design = StandInDesign::new("village", village);
     let facts = WriterFacts::nobody("a test");
     let mut batch = design.batch(Duration::from_secs(1), facts).unwrap();

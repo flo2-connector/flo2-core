@@ -3,7 +3,7 @@
 //! See `docs/modules.md` and `docs/detailed-design/` for what this module does and may use.
 
 use common::fields::NotUnset;
-use graph::{GraphError, RunsRules};
+use graph::{GraphError, Reason, RunsRules};
 
 pub mod artifact;
 pub mod capability;
@@ -48,11 +48,13 @@ impl From<GraphError> for Refused {
                 Refused::Failure(e.to_string())
             }
             // A record named by its type that is not there, in reflow2's words (`dyno_err` on `NodeNotFound`).
-            GraphError::DoesNotExist {
-                record_type: Some(record_type),
-                id,
-            } => Refused::Refusal(common::fields::not_found(&record_type, &id)),
-            other => Refused::Refusal(other.to_string()),
+            other => match other.reason() {
+                Some(Reason::DoesNotExist {
+                    record_type: Some(record_type),
+                    id,
+                }) => Refused::Refusal(common::fields::not_found(record_type, id)),
+                _ => Refused::Refusal(other.to_string()),
+            },
         }
     }
 }

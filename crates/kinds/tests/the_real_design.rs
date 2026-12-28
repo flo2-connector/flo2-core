@@ -21,7 +21,8 @@ struct Real {
 
 impl Real {
     fn new() -> Self {
-        let design = Design::in_memory(schema::the_schema(), DESIGN_ID, "test").unwrap();
+        let design =
+            Design::in_memory(graph::settings(schema::the_schema()), DESIGN_ID, "test").unwrap();
         design.set_clock(common::clock());
         kinds::register_rules(&design).unwrap();
         let views = Views::register(&design, view_definitions()).unwrap();

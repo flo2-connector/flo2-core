@@ -413,9 +413,11 @@ impl Below for StandsIn {
         );
         match told("import", &of) {
             Ok(()) => Ok(scripted(|s| s.imported.clone())),
-            Err("busy") => Err(ExchangeError::Graph(GraphError::Busy {
-                waited: import.wait,
-            })),
+            Err("busy") => Err(ExchangeError::Graph(
+                graph::settings(schema::the_schema()).refusal(graph::Reason::Busy {
+                    waited: import.wait,
+                }),
+            )),
             Err(words) => Err(ExchangeError::LaterVersion(words.into())),
         }
     }
@@ -641,7 +643,7 @@ pub fn tools_alone() -> Vec<Tool<Assembled<StandsIn>>> {
 /// A design put together that holds this, on a store in memory.
 pub fn holding(holds: StandInReader) -> Assembled<StandsIn> {
     let shelf = Shelf {
-        holds: holds.with_schema(schema::the_schema()),
+        holds: holds.with_settings(graph::settings(schema::the_schema())),
         read_only: false,
     };
     let new = Some(("0123456789abcdef".to_string(), "alone".to_string()));

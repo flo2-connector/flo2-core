@@ -121,7 +121,7 @@ fn a_read_that_fails_is_told_from_a_refusal_and_nothing_is_written() {
 #[test]
 fn the_typed_links_rules_run_on_a_design_they_were_registered_with_and_on_no_other() {
     let unscheduled = |registered: bool| {
-        let nothing = StandInReader::new().with_schema(schema::the_schema());
+        let nothing = StandInReader::new().with_settings(graph::settings(schema::the_schema()));
         let design = StandInDesign::new(DESIGN_ID, nothing);
         if registered {
             kinds::typed_links::register(&design).unwrap();
