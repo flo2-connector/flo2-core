@@ -849,8 +849,9 @@ two designs, where an increment is closed with such an item unanswered for, the 
 asked to say (`SAID_FIRST`), since every later call would otherwise be on another design. `a_part_and_the_whole.rs` shows
 that the rule can still fail, and each fix was undone once and seen to fail its tests. **And the reports are asked a third
 time**, 228 calls on the 56 designs that hold such links and are asked a report, with each of those 100 links saying that
-it covers all: flo2-core then asks nothing, the rule is met nowhere, and every reply is reflow2's but for the differences that stood
-before.
+it covers all: the rule is then met nowhere, and every reply is reflow2's but for the differences that stood before and
+one that no link says anything of: a function marked `planned` whose part is built is asked about (since 2026-12-28), by
+a rule of its own, "a planned function is asked about". One recorded design holds such a function.
 
 **The key reads.** The questions a design must always answer are named in one place, `tools/key-reads/reads.json`,
 each with what it shows and why it is there (build 8, step 9, on 2026-12-23; the owner's choice of 2026-12-17).

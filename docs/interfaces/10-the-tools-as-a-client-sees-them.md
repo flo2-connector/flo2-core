@@ -4411,8 +4411,8 @@ of `crates/tools/tests/shared/as_here.rs`, which reads the other fields that cha
 `crates/checks/tests/what_is_withdrawn_no_longer_counts.rs`,
 `crates/checks/tests/what_is_dropped_reads_as_withdrawn.rs` and `crates/tools/tests/a_part_and_the_whole.rs`, where
 every report is asked of each case. The acceptance pass asks every recorded report of reflow2's a third time with
-each silent link said to cover all, and there each must be reflow2's in every field
-(`crates/host/tests/the_acceptance_pass.rs`).
+each silent link said to cover all, and there each must be reflow2's in every field, but where a function marked
+`planned` is asked about, which has a rule of its own (`crates/host/tests/the_acceptance_pass.rs`).
 
 ### Beside a writer shown: the member `who_acted`
 

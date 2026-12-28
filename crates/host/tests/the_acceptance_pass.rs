@@ -668,7 +668,8 @@ fn every_captured_call_is_answered_as_reflow2_answers_it_hosted_behind_the_gatew
 }
 
 /// Where every link says that it covers all of its requirement, flo2-core reports what reflow2 reports, in every field but
-/// for the differences that stood before, and asks nothing.
+/// for the differences that stood before, and asks of nothing but a function marked `planned` whose part is built, which no
+/// link says anything of.
 #[test]
 fn where_every_link_says_it_covers_all_every_report_is_as_reflow2_gave_it() {
     let found = none_differs(Way::SaidToCoverAll);
@@ -683,6 +684,8 @@ fn where_every_link_says_it_covers_all_every_report_is_as_reflow2_gave_it() {
     );
     let rule = "a part is not read as the whole";
     assert_eq!(found.met.get(rule), None, "there is no part to read so");
+    let asked = found.met.get("a planned function is asked about");
+    assert_eq!(asked, Some(&1), "the one design with such a function");
 }
 
 #[test]
