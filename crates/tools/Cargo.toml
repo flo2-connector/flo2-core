@@ -13,7 +13,7 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 store.workspace = true
 schema = { path = "../schema" }
 graph = { path = "../graph" }
-views = { path = "../views" }
+views.workspace = true
 search = { path = "../search" }
 kinds = { path = "../kinds" }
 checks = { path = "../checks" }
@@ -25,7 +25,8 @@ skills = { path = "../skills" }
 [features]
 # The check of interface 6 that a batch commits while a report runs is made on RocksDB as well as the in-memory
 # store: `cargo test -p tools --features rocksdb`. Off by default, as it is in `views`, `graph` and `store`.
-rocksdb = ["store/rocksdb"]
+# `views`' own is passed on, so a build with every feature is the one their repository tests with every feature.
+rocksdb = ["store/rocksdb", "views/rocksdb"]
 
 [lints]
 workspace = true
@@ -37,4 +38,4 @@ workspace = true
 graph = { path = "../graph", features = ["stand-in"] }
 # The stand-ins `views` and `search` ship, with that one, so that the tools run with nothing real below (tests/alone).
 search = { path = "../search", features = ["stand-in"] }
-views = { path = "../views", features = ["stand-in"] }
+views = { workspace = true, features = ["stand-in"] }

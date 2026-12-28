@@ -114,7 +114,7 @@ pub fn without(mut d: StandInReader, gone: &[&str]) -> StandInReader {
 
 pub fn kept(d: &StandInReader) -> StandInKept<'_> {
     StandInKept::over(d)
-        .with_withdrawn_by(kinds::common::definitions::view_definitions().withdrawn)
+        .with_withdrawn_by(kinds::common::definitions::withdrawn_definition())
         .with_network(kinds::common::definitions::network_definition())
 }
 

@@ -446,6 +446,7 @@ const ALONE: &[Alone] = &[
             "host::local::session_through_the_holder",
             "host::roots::plugin_folder",
             "host::roots::session",
+            "host::stopping::end_now",
             "host::stopping::next",
             "host::stopping::second_ends_at_once",
             "host::stopping::signal",
@@ -735,6 +736,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::definitions::network_definition",
             "kinds::common::definitions::part_network_definition",
             "kinds::common::definitions::view_definitions",
+            "kinds::common::definitions::withdrawn_definition",
             "kinds::common::definitions::settle_definitions",
             // Rules of their arguments alone: words, a status, or records and links the caller has read. None is handed a
             // reader, so none can read a design.

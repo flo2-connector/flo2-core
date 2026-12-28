@@ -158,7 +158,7 @@ fn a_pass_over_all_the_steps_finds_what_each_record_says_of_itself() {
     for captured in captured() {
         let name = captured["name"].as_str().unwrap();
         let design = design(&captured["export"]).0;
-        let withdrawn_by = kinds::common::definitions::view_definitions().withdrawn;
+        let withdrawn_by = kinds::common::definitions::withdrawn_definition();
         let kept = StandInKept::over(&design).with_withdrawn_by(withdrawn_by);
         let outside = TheDesign::of(&design, Some(&kept));
         let r = Reasoning::of(&design, Some(&kept), &outside).unwrap();

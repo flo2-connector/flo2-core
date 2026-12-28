@@ -28,7 +28,7 @@ use crate::below::Below;
 use checks::ChecksError;
 use checks::reports::behind::{Allowance, Unanswered};
 use graph::{ChangeList, Reader};
-use kinds::common::definitions::{DIRECT_THREAD, view_definitions};
+use kinds::common::definitions::{DIRECT_THREAD, withdrawn_definition};
 use serde_json::{Value, json};
 
 use crate::increment::Wrote;
@@ -119,7 +119,7 @@ fn read<B: Below>(
     if sources.is_empty() {
         return Ok((None, 0));
     }
-    let withdrawn = view_definitions().withdrawn;
+    let withdrawn = withdrawn_definition();
     let mut allowance = Allowance::of(ALLOWANCE - FIRST_LOOKS);
     let mut rows: Vec<Value> = Vec::new();
     let mut unread: Vec<&str> = Vec::new();

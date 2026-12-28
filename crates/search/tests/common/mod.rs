@@ -278,18 +278,18 @@ fn views_of(design: &Design) -> views::Views {
     views::Views::register(
         design,
         views::Definitions {
-            withdrawn: views::Withdrawn {
+            withdrawn: Some(views::Withdrawn {
                 by_type: "Decision".into(),
                 property: "status".into(),
                 value: "accepted".into(),
                 link_type: "OBSOLETES".into(),
-            },
-            network: views::NetworkDefinition {
+            }),
+            network: Some(views::NetworkDefinition {
                 member_types: vec!["Requirement".into(), "Capability".into(), "Decision".into()],
                 coupling_types: vec!["SATISFIES".into(), "DEPENDS_ON".into()],
                 review_prefix: "decision:ack:".into(),
-            },
-            chains: views::Chains::default(),
+            }),
+            chains: None,
         },
     )
     .expect("views registered")
