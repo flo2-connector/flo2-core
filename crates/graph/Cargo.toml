@@ -8,31 +8,21 @@ publish = false
 description = "flo2-core: The records and links of one design: read, list, write, link, delete, and the design's identity"
 
 [dependencies]
-store.workspace = true
+# The shared module it is built on, of the same name: it keeps the records and links of one design, for any program. Two
+# packages have the name, so cargo is told which: `cargo test --manifest-path crates/graph/Cargo.toml`, not `-p graph`.
+shared_graph.workspace = true
 schema = { path = "../schema" }
-# A record's properties, a link's properties, the design's `meta` value and each list of changes are stored as
-# MessagePack, as reflow2 stores its properties (schema's choice S4).
-serde = { version = "1.0.229", features = ["derive"] }
-rmp-serde = "1.3.1"
-# A record's content hash is reflow2's: SHA-256 over the properties as JSON (choice G8). The id's 8-byte hash is
-# the first 8 bytes of its SHA-256 (choice G1), the function `schema` uses for a type's code.
-serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
-sha2 = "0.11.3"
 
 [features]
-# The checks counted at the store run against RocksDB as well as the in-memory store (detailed design 3, section
-# 8): `cargo test -p graph --features rocksdb`. Off by default, as it is in `store`.
-rocksdb = ["store/rocksdb"]
-# The stand-in reader (`graph::stand_in`): a design held in memory that answers the read asks with no store, for the
-# tests of a module that reads through `graph::Reader`; and the stand-in design, which commits and tells its consumers,
-# for the tests of `views` and `search`, with its write batch, for a module that writes through `graph::Writer`. Off by
-# default: a module names it under its
-# `[dev-dependencies]` and nowhere else, so no program is built with it.
-stand-in = []
+# RocksDB under the store. Off by default, as it is in `store`.
+rocksdb = ["shared_graph/rocksdb"]
+# The stand-ins (`graph::stand_in`), for the tests of a module that reads, writes or follows a design through `graph`'s
+# traits. Off by default: a module names it under its `[dev-dependencies]` and nowhere else, so no program is built with
+# it.
+stand-in = ["shared_graph/stand-in"]
 
 [dev-dependencies]
-# For the tests only: the stand-in store `store` ships (its `stand-in` feature), so that a design is opened over a
-# store whose read or commit fails (`tests/a_store_that_fails.rs`). No program is built with it.
+# For the tests only: the stand-in store `store` ships, so that a design is opened again over the store it was kept in.
 store = { workspace = true, features = ["stand-in"] }
 
 [lints]

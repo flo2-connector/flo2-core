@@ -6,6 +6,14 @@ calls for. It says what `graph` offers every module above it.
 
 **Built:** `graph` holds code, since build 1 of 8.
 
+**In two parts since 2026-12-27.** Keeping records and links, in views, batches and lists of changes, is the shared
+module of the same name, which other programs are built with too; its boundary is in [its own interface
+document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/03-read-view-and-write-batch.md),
+where every rule keeps the number it has here. What is a design's own is here: the settings a design is opened with,
+and reflow2's words for a refusal. `graph` here hands the shared part on, so a module of flo2-core uses this one
+alone. What it is asked and what it answers did not change; how a design is opened and how a refusal is read did
+(sections 3 and 5).
+
 It is built on [reflow2 as found](../reflow2-as-found.md), sections 1, 2, 5 and 8, and on interfaces
 [1 (storage)](01-storage.md) and [2 (schema)](02-schema.md).
 
@@ -60,6 +68,13 @@ for as long as it is open; a view and a batch read it from the design. `graph` n
 not ask `schema` for the one built into the program (added 2026-12-15 on the owner's word; before that `graph` read
 the program's schema itself in twenty places, and could be tried with no other). In the program as built, `tools`
 hands in the program's one schema when it puts a design together.
+
+**What else is handed in (since 2026-12-27).** `graph` takes all of it as one thing, the settings a design is opened
+with, and `graph::settings`, given the schema, answers flo2-core's: a design is written under one version number and
+opens only under one the program knows; a refusal is said in reflow2's words; a whole number is written as a number
+where the schema declares one; and a record keeps the two later times (rule 9). Another program that is built with
+the shared `graph` hands in its own. A view, a batch and a stand-in each answer which settings they were opened
+with.
 
 **How `graph` holds its store (added 2026-12-16).** `graph` reaches its store through the two traits `store`
 writes ([interface 1](01-storage.md), section 3): it holds the open store as one and each view of it as the other,
@@ -310,6 +325,12 @@ program.
 | Not indexed | records by a property that is not indexed, or by a value of a kind the index does not hold (added 2026-12-15) | the type and the property |
 | Storage failed | any ask | the store's message, unchanged |
 
+**How a refusal is read (since 2026-12-27).** A refusal of `graph`'s own (every row above but the schema's, a kind's
+rule's, stopped and storage failed) carries its reason as data and its whole message in reflow2's words, or in
+flo2-core's where reflow2 has none. Before, each was a kind of failure of its own. A module above that has to refuse
+the same way, for a record that is not there, asks the reader or batch it holds for that refusal. A link to itself
+is the schema's refusal and comes as one. No message changed.
+
 A failure inside a batch leaves the batch open and unchanged by the failed write. The holder decides whether to go
 back to a mark, discard, or go on.
 
@@ -409,7 +430,7 @@ For step 4.
 - An import batch runs only the rules registered to run on an import: it stores a record that another of a kind's
   rules refuses in an ordinary batch, refuses an author link in someone else's name, and keeps the stamps it came
   with.
-- The two times of rule 9 (added 2026-12-17; `crates/graph/tests/words_and_answers.rs`, on both stores, and the
+- The two times of rule 9 (added 2026-12-17; the shared `graph`'s `tests/words_and_answers.rs`, on both stores, and the
   tests of `graph`'s `stamps.rs` and `open.rs`): a record first written holds its words time; a write of its
   status, of another property that is not full-text, or of a link leaves that time; a write of a full-text
   property moves it, and a wording that returns to an earlier one moves it again; a mark of an answer writes the
@@ -420,7 +441,7 @@ For step 4.
   both back and raises the design's newest to them, and a time that does not read as one is not believed; a
   property under either name is refused.
 - The stand-in batch and the real one, given the same writes, answer the same (added 2026-12-23;
-  `crates/graph/tests/the_stand_in_batch.rs`, on both stores): 6,000 random writes, more than half of them refusals, under a
+  the shared `graph`'s `tests/the_stand_in_batch.rs`, on both stores): 6,000 random writes, more than half of them refusals, under a
   rule at each of the six points, with marks gone back to, batches thrown away and a clock that goes back as well as on.
   After each write the answer or the refusal, every record with its times, its content hash and its reading in full, every
   link in its order and the records named are the same; and so are each commit's receipt, its list in its order, and the
@@ -444,178 +465,51 @@ A module above `graph` may not use `schema` or `store` itself (the module rule),
 asks are worded in: a value and a property map, the date and hash helpers, and the two things a store is opened
 with.
 
+**A type handed on from the shared `graph` is listed by its name**, and what it offers is in [the shared interface
+document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/03-read-view-and-write-batch.md),
+beside how each function is called.
+
 | What it belongs to | Names in `graph` |
 |---|---|
+| What a design is opened with (section 3; since 2026-12-27): flo2-core's settings over the schema handed in, and what they are made of: the schema, the words for a refusal, and which versions open | `graph::settings`, `graph::Settings`, `graph::Schema`, `graph::Versions`, `graph::Words`, `graph::plain_words` |
+| Why `graph` did not do what was asked, as data, with its words (section 5; since 2026-12-27) | `graph::Reason`, `graph::Refused` |
 | An open design (section 2) | `graph::Design` |
-| Opening a design: on a store at a place, on a store already open (anything that answers `store`'s trait for an open store, since 2026-12-16), and in memory for tests (section 3) | `graph::Design::open`, `graph::Design::from_store`, `graph::Design::in_memory` |
-| Before a store is opened for writing: whether the design there is under a schema version the program knows, asked with nothing written (added 2026-12-22, [detailed design 3](../detailed-design/03-graph.md), section 3) | `graph::Design::look_first` |
 | What a design's store is opened with: the eight key spaces, and `store`'s own place and way of opening, handed on | `graph::key_spaces`, `graph::Place`, `graph::OpenMode` |
-| Closing a design and handing its store back (`store`'s own store; a design opened on another form of a store is handed back itself) | `graph::Design::into_store` |
-| Copying a design's store while the design stays open, for `host`'s copy of every design ([detailed design 13](../detailed-design/13-host.md); added 2026-12-22, build 8, step 5): `store`'s "copy while open" ([interface 1](01-storage.md), section 3), asked through the design that holds the store | `graph::Design::copy_while_open` |
-| Asked of an open design: a read view, a write batch, an import batch, its identity (section 3) | `graph::Design::view`, `graph::Design::batch`, `graph::Design::import_batch`, `graph::Design::identity`, `graph::Identity`, `graph::Identity::new` |
-| The number of the design's last commit | `graph::Design::commit_number` |
-| For the checks that count: what the store reports of itself, how many batches were opened, and a clock a test sets | `graph::Design::store_stats`, `graph::Design::batches_opened`, `graph::Design::set_clock`, `graph::Clock`, `graph::format_stamp_time` |
+| Asked of an open design: a read view, a write batch, an import batch, its identity (section 3) | `graph::Identity` |
+| For the checks that count: what the store reports of itself, how many batches were opened, and a clock a test sets | `graph::Clock`, `graph::format_stamp_time` |
 | A record, a link, and what their properties are made of (`schema`'s own, handed on; `props` writes a property map out) | `graph::Record`, `graph::Link`, `graph::Properties`, `graph::Value`, `graph::props` |
 | `schema`'s date and hash helpers, handed on | `graph::dates`, `graph::fnv1a` |
-| A commit number | `graph::CommitNumber`, `graph::CommitNumber::ZERO`, `graph::CommitNumber::new`, `graph::CommitNumber::get` |
+| A commit number | `graph::CommitNumber` |
 | A read view, and every read ask of section 3, answered alike by a view and a batch | `graph::View`, `graph::Reader` |
-| A stream of records or links, one record by its id alone, and a record read in full with what its read rules added | `graph::Stream`, `graph::ById`, `graph::ById::one`, `graph::Reading` |
+| A stream of records or links, one record by its id alone, and a record read in full with what its read rules added | `graph::Stream`, `graph::ById`, `graph::Reading` |
 | The far ends of one type's links into a record, at most a number of them, and whether there are more (section 3; added 2026-12-17) | `graph::Ends` |
 | A record's stamps: the reserved names, the times, and whether they were written here or came with an import. The two names reflow2 0.105.0 does not know, for when a record's words last changed and when it last answered, are `STAMP_WORDS` and `STAMP_ANSWERED` (added 2026-12-17, rule 9) | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES`, `graph::STAMP_WORDS`, `graph::STAMP_ANSWERED` |
 | A record's content hash | `graph::content_hash` |
-| A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
-| A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20); and the same signal raised of itself too at a time, for one design's part of a call to every design of a hub, with whether that time stopped a reader (since 2026-12-22) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::StopSignal::with_time`, `graph::StopSignal::time_stopped_it`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
-| What a call puts beside a view or a batch, and what is found there (section 3; added 2026-12-25) | `graph::Beside`, `graph::Beside::of`, `graph::Beside::get`, `graph::View::with_beside`, `graph::Batch::set_beside` |
-| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16); a record or a link taken out of it, and a counter or a stop signal put around a copy (added 2026-12-23) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::without_record`, `graph::stand_in::StandInReader::without_link`, `graph::stand_in::StandInReader::with_counter`, `graph::stand_in::StandInReader::with_stop`, `graph::stand_in::StandInReader::with_beside`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::with_schema`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
-| A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
+| A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadKind` |
+| A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20); and the same signal raised of itself too at a time, for one design's part of a call to every design of a hub, with whether that time stopped a reader (since 2026-12-22) | `graph::StopSignal` |
+| What a call puts beside a view or a batch, and what is found there (section 3; added 2026-12-25) | `graph::Beside` |
+| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16); a record or a link taken out of it, and a counter or a stop signal put around a copy (added 2026-12-23) | `graph::stand_in::StandInReader` |
+| A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::Established` |
 | The write asks a kind makes of a batch, answered alike by a batch and by its stand-in (section 3; added 2026-12-23) | `graph::Writer` |
 | The further asks of an import, answered alike by an import batch and by its stand-in (section 3; added 2026-12-26) | `graph::ImportWriter` |
-| A stand-in batch, for tests only, behind the build switch `stand-in` (section 3; added 2026-12-23), which the stand-in design opens (interface 5) | `graph::stand_in::StandInBatch`, `graph::stand_in::StandInBatch::commit`, `graph::stand_in::StandInBatch::discard`, `graph::stand_in::StandInBatch::set_counter`, `graph::stand_in::StandInBatch::set_stop`, `graph::stand_in::StandInBatch::set_beside`, `graph::stand_in::StandInBatch::view_before_writes`, `graph::stand_in::StandInBatch::changes_so_far` |
-| Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
-| Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
-| Mark a point and go back to it | `graph::Batch::mark`, `graph::Mark`, `graph::Batch::go_back` |
-| Mark a record as having answered (section 3 and rule 9; added 2026-12-17) | `graph::Batch::mark_answered` |
-| A run marked, and what the design's commits made since (section 3 and rule 14; added 2026-12-18) | `graph::Batch::mark_ran`, `graph::View::runs`, `graph::Runs`, `graph::Runs::ran_at`, `graph::Runs::made_since` |
-| Commit and discard | `graph::Batch::commit`, `graph::Receipt`, `graph::Batch::discard` |
-| The view the batch writes over, what it has changed against it so far (as its commit would list it; added 2026-12-25), the records it named, and setting the design's name | `graph::Batch::view_before_writes`, `graph::Batch::changes_so_far`, `graph::Batch::records_named`, `graph::Batch::set_name` |
-| An import batch only (section 4, rules 6, 7 and 13): an imported record and link with the times they bring, the design's id taken from the file, and what the import met | `graph::Batch::put_imported_record`, `graph::Batch::put_imported_link`, `graph::ImportedTimes`, `graph::ImportWrite`, `graph::Batch::set_id`, `graph::Batch::import_report`, `graph::ImportReport`, `graph::ImportFault` |
-| Hidden characters removed from text, for stage 3 of the call path ([interface 7](07-a-tool.md), section 4) and an import ([interface 11](11-the-import-and-export-file.md), section 4, rule 7); kept as reflow2 has it ([detailed design 3](../detailed-design/03-graph.md)) | `graph::sanitize_text`, `graph::SanitizeReport`, `graph::SanitizeReport::total`, `graph::SanitizeReport::is_clean`, `graph::SanitizeReport::merge`, `graph::SanitizeReport::describe` |
-| A failure (section 5), and a kind's refusal in its own words | `graph::GraphError`, `graph::GraphError::refused` |
+| A stand-in batch, for tests only, behind the build switch `stand-in` (section 3; added 2026-12-23), which the stand-in design opens (interface 5) | `graph::stand_in::StandInBatch` |
+| Put, change and delete a record | `graph::Expect`, `graph::WriteOutcome` |
+| Mark a point and go back to it | `graph::Mark` |
+| A run marked, and what the design's commits made since (section 3 and rule 14; added 2026-12-18) | `graph::Runs` |
+| Commit and discard | `graph::Receipt` |
+| An import batch only (section 4, rules 6, 7 and 13): an imported record and link with the times they bring, the design's id taken from the file, and what the import met | `graph::ImportedTimes`, `graph::ImportWrite`, `graph::ImportReport`, `graph::ImportFault` |
+| Hidden characters removed from text, for stage 3 of the call path ([interface 7](07-a-tool.md), section 4) and an import ([interface 11](11-the-import-and-export-file.md), section 4, rule 7); kept as reflow2 has it ([detailed design 3](../detailed-design/03-graph.md)) | `graph::sanitize_text`, `graph::SanitizeReport` |
+| A failure (section 5), and a kind's refusal in its own words | `graph::GraphError` |
 
 ## 10. How each function is called
 
-Every public function the section above lists, and every function of a trait it lists, written as it is called: what
-it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
-way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a function is called means changing its
-line here in the same pull request.
+The two functions of flo2-core's own that the section above lists, written as each is called: what it is given, in
+order, and what it answers. How each of the rest is called is in
+[the shared interface document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/03-read-view-and-write-batch.md), section 10. A
+test reads this section and fails when it and the code differ, either way (`crates/host/tests/public_names.rs`; added
+2026-12-16).
 
 ```text
-graph::Batch::change_record(&mut self, record_type: &str, id: &str, set: Properties, remove: &[String]) -> Result<WriteOutcome, GraphError>
-graph::Batch::changes_so_far(&self) -> Result<Vec<Change>, GraphError>
-graph::Batch::commit(self) -> Result<Receipt, GraphError>
-graph::Batch::delete_link(&mut self, link_type: &str, from: &str, to: &str) -> Result<bool, GraphError>
-graph::Batch::delete_record(&mut self, record_type: &str, id: &str) -> Result<bool, GraphError>
-graph::Batch::discard(self)
-graph::Batch::go_back(&mut self, mark: &Mark)
-graph::Batch::import_report(&self) -> &ImportReport
-graph::Batch::mark(&self) -> Mark
-graph::Batch::mark_answered(&mut self, record_type: &str, id: &str) -> Result<(), GraphError>
-graph::Batch::mark_ran(&mut self, name: &str)
-graph::Batch::paired_link_refusal(&self, link_type: &str, from: &str, to: &str) -> Result<Option<GraphError>, GraphError>
-graph::Batch::put_imported_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<ImportWrite, GraphError>
-graph::Batch::put_imported_record(&mut self, record_type: &str, id: &str, properties: Properties, times: Option<ImportedTimes>) -> Result<ImportWrite, GraphError>
-graph::Batch::put_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<WriteOutcome, GraphError>
-graph::Batch::put_record(&mut self, record_type: &str, id: &str, properties: Properties, expect: Expect) -> Result<WriteOutcome, GraphError>
-graph::Batch::records_named(&self) -> &[(String, String)]
-graph::Batch::set_beside(&mut self, beside: Beside)
-graph::Batch::set_counter(&mut self, counter: ReadCounter)
-graph::Batch::set_id(&mut self, id: impl Into<String>) -> Result<(), GraphError>
-graph::Batch::set_name(&mut self, name: impl Into<String>)
-graph::Batch::set_stop(&mut self, stop: StopSignal)
-graph::Batch::view_before_writes(&self) -> &View
-graph::Batch::writer_facts(&self) -> &WriterFacts
-graph::ById::one(self) -> Option<Record>
-graph::Beside::get<T: Any + Send + Sync>(&self) -> Option<&T>
-graph::Beside::of<T: Any + Send + Sync>(what: T) -> Self
-graph::CommitNumber::get(self) -> u64
-graph::CommitNumber::new(n: u64) -> Self
-graph::Design::batch(&self, wait: Duration, facts: WriterFacts) -> Result<Batch, GraphError>
-graph::Design::batches_opened(&self) -> u64
-graph::Design::commit_number(&self) -> CommitNumber
-graph::Design::copy_while_open(&self, into: &Path) -> Result<CommitNumber, GraphError>
-graph::Design::from_store(schema: &'static Schema, store: impl OpenStore, new: Option<Identity>) -> Result<Design, GraphError>
-graph::Design::identity(&self) -> Identity
-graph::Design::import_batch(&self, wait: Duration, facts: WriterFacts, keep_faulted: bool) -> Result<Batch, GraphError>
-graph::Design::in_memory(schema: &'static Schema, id: impl Into<String>, name: impl Into<String>) -> Result<Design, GraphError>
-graph::Design::into_store(self) -> Result<Store, Design>
-graph::Design::look_first(schema: &'static Schema, place: &Place) -> Result<(), GraphError>
-graph::Design::open(schema: &'static Schema, place: &Place, mode: OpenMode, new: Option<Identity>) -> Result<Design, GraphError>
-graph::Design::set_clock(&self, clock: Clock)
-graph::Design::store_stats(&self) -> StoreStats
-graph::Design::view(&self) -> View
-graph::GraphError::refused(message: impl Into<String>) -> Self
-graph::Identity::new(id: impl Into<String>, name: impl Into<String>) -> Self
-graph::ReadCounter::get(&self, kind: ReadKind) -> u64
-graph::ReadCounter::new() -> Self
-graph::ReadCounter::total(&self) -> u64
-graph::Reader::beside(&self) -> Option<&Beside>
-graph::Reader::commit_number(&self) -> CommitNumber
-graph::Reader::content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError>
-graph::Reader::count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError>
-graph::Reader::derived(&self, consumer: ConsumerId) -> Option<DerivedState>
-graph::Reader::ends_in(&self, id: &str, link_type: &str, most: usize) -> Result<Ends, GraphError>
-graph::Reader::fulltext_mark(&self) -> &'static str
-graph::Reader::fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError>
-graph::Reader::hold_links(&self)
-graph::Reader::holds_value(&self, record_type: &str, id: &str, property: &str, value: &Value) -> Result<bool, GraphError>
-graph::Reader::is_stopped(&self) -> bool
-graph::Reader::link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError>
-graph::Reader::links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>
-graph::Reader::links_of_type(&self, link_type: &str) -> Result<Stream<'_, Link>, GraphError>
-graph::Reader::links_out(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>
-graph::Reader::reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError>
-graph::Reader::record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError>
-graph::Reader::record_by_id(&self, id: &str) -> Result<ById, GraphError>
-graph::Reader::records_by_property(&self, record_type: &str, property: &str, value: &Value) -> Result<Stream<'_, Record>, GraphError>
-graph::Reader::records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError>
-graph::Reader::stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError>
-graph::Runs::made_since(&self, name: &str, record_type: &str) -> Option<u64>
-graph::Runs::ran_at(&self, name: &str) -> Option<CommitNumber>
-graph::SanitizeReport::describe(&self) -> String
-graph::SanitizeReport::is_clean(&self) -> bool
-graph::SanitizeReport::merge(&mut self, other: &SanitizeReport)
-graph::SanitizeReport::total(&self) -> usize
-graph::StopSignal::is_raised(&self) -> bool
-graph::StopSignal::new() -> Self
-graph::StopSignal::raise(&self)
-graph::StopSignal::time_stopped_it(&self) -> bool
-graph::StopSignal::with_time(&self, ends: Instant) -> Self
-graph::View::is_stopped(&self) -> bool
-graph::View::runs(&self) -> Result<Runs, GraphError>
-graph::View::with_beside(&self, beside: Beside) -> View
-graph::View::with_counter(&self, counter: ReadCounter) -> View
-graph::View::with_stop(&self, stop: StopSignal) -> View
-graph::ImportWriter::import_report(&self) -> &ImportReport
-graph::ImportWriter::put_imported_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<ImportWrite, GraphError>
-graph::ImportWriter::put_imported_record(&mut self, record_type: &str, id: &str, properties: Properties, times: Option<ImportedTimes>) -> Result<ImportWrite, GraphError>
-graph::ImportWriter::set_id(&mut self, id: String) -> Result<(), GraphError>
-graph::Writer::before_writes(&self) -> &dyn Reader
-graph::Writer::change_record(&mut self, record_type: &str, id: &str, set: Properties, remove: &[String]) -> Result<WriteOutcome, GraphError>
-graph::Writer::delete_link(&mut self, link_type: &str, from: &str, to: &str) -> Result<bool, GraphError>
-graph::Writer::delete_record(&mut self, record_type: &str, id: &str) -> Result<bool, GraphError>
-graph::Writer::go_back(&mut self, mark: &Mark)
-graph::Writer::mark(&self) -> Mark
-graph::Writer::mark_answered(&mut self, record_type: &str, id: &str) -> Result<(), GraphError>
-graph::Writer::put_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<WriteOutcome, GraphError>
-graph::Writer::put_record(&mut self, record_type: &str, id: &str, properties: Properties, expect: Expect) -> Result<WriteOutcome, GraphError>
-graph::Writer::records_named(&self) -> &[(String, String)]
-graph::Writer::writer_facts(&self) -> &WriterFacts
-graph::WriterFacts::nobody(why: impl Into<String>) -> Self
-graph::content_hash(properties: &Properties) -> String
 graph::fnv1a(input: &str) -> u64
-graph::format_stamp_time(secs: i64, micros: u32) -> String
-graph::key_spaces() -> Vec<KeySpace>
-graph::sanitize_text(input: &str) -> (Cow<'_, str>, SanitizeReport)
-graph::stand_in::StandInBatch::changes_so_far(&self) -> Vec<Change>
-graph::stand_in::StandInBatch::commit(self) -> Result<Receipt, GraphError>
-graph::stand_in::StandInBatch::discard(self)
-graph::stand_in::StandInBatch::set_beside(&mut self, beside: Beside)
-graph::stand_in::StandInBatch::set_counter(&mut self, counter: ReadCounter)
-graph::stand_in::StandInBatch::set_stop(&mut self, stop: StopSignal)
-graph::stand_in::StandInBatch::view_before_writes(&self) -> &StandInReader
-graph::stand_in::StandInReader::counter(&self) -> &ReadCounter
-graph::stand_in::StandInReader::failing(self, read: ReadKind, type_name: Option<&str>, message: &str) -> Self
-graph::stand_in::StandInReader::new() -> Self
-graph::stand_in::StandInReader::stop(&self)
-graph::stand_in::StandInReader::stopped_from_read(self, n: u64) -> Self
-graph::stand_in::StandInReader::with_beside(&self, beside: Beside) -> Self
-graph::stand_in::StandInReader::with_counter(&self, counter: ReadCounter) -> Self
-graph::stand_in::StandInReader::with_fulltext(self, record_type: &str, names: &[&str]) -> Self
-graph::stand_in::StandInReader::with_link(self, link_type: &str, from: &str, to: &str, properties: Properties) -> Self
-graph::stand_in::StandInReader::with_record(self, record_type: &str, id: &str, properties: Properties) -> Self
-graph::stand_in::StandInReader::with_schema(self, schema: &'static schema::Schema) -> Self
-graph::stand_in::StandInReader::with_stamps(self, record_type: &str, id: &str, stamps: Stamps) -> Self
-graph::stand_in::StandInReader::with_stop(&self, stop: StopSignal) -> Self
-graph::stand_in::StandInReader::without_link(self, link_type: &str, from: &str, to: &str) -> Self
-graph::stand_in::StandInReader::without_record(self, record_type: &str, id: &str) -> Self
+graph::settings(schema: &'static schema::Schema) -> Settings
 ```

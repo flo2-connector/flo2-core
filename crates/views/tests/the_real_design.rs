@@ -1,5 +1,5 @@
 //! What holds the stand-in design `graph` ships and `graph`'s real open design to one behaviour under `views`
-//! (`crates/graph/tests/the_stand_in_design.rs` holds the two to one behaviour of their own), and the asks of `views`
+//! (the shared `graph`'s `tests/the_stand_in_design.rs` holds the two to one behaviour of their own), and the asks of `views`
 //! a real batch may make. Every other check of `views` in this folder runs on the stand-in, and on the real design
 //! over RocksDB where the check says so (`common/mod.rs`).
 
@@ -167,7 +167,12 @@ fn every_answer(views: &Views, view: &dyn CommitView) -> Vec<String> {
 fn views_answers_the_same_on_the_stand_in_design_as_on_the_real_one_after_the_same_commits() {
     let (mut commits, mut withdrawn, mut chained) = (0, 0, 0);
     for seed in 1..=6 {
-        let real = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        let real = Design::in_memory(
+            graph::settings(schema::the_schema()),
+            "0123456789abcdef",
+            "test",
+        )
+        .unwrap();
         let stand_in = StandInDesign::new("0123456789abcdef", StandInReader::new());
         let on_real = Views::register(&real, definitions()).unwrap();
         let on_stand_in = Views::register(&stand_in, definitions()).unwrap();
@@ -240,7 +245,12 @@ fn the_stand_in_for_the_kept_results_answers_as_views_does_on_a_real_view() {
     use common::{chains_definition, network_definition};
     use views::stand_in::StandInKept;
 
-    let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    let design = Design::in_memory(
+        graph::settings(schema::the_schema()),
+        "0123456789abcdef",
+        "test",
+    )
+    .unwrap();
     let views = Views::register(&design, definitions()).unwrap();
     let mut numbers = Numbers(11);
     for _ in 0..30 {
@@ -277,7 +287,12 @@ fn the_stand_in_for_the_kept_results_answers_as_views_does_on_a_real_view() {
 /// A record's neighbours are asked of any reader: of a batch too, which reads its own writes.
 #[test]
 fn a_batch_is_asked_for_a_records_neighbours_as_a_view_is_and_sees_its_own_links() {
-    let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+    let design = Design::in_memory(
+        graph::settings(schema::the_schema()),
+        "0123456789abcdef",
+        "test",
+    )
+    .unwrap();
     let mut b = batch(&design);
     for id in ["req:a", "req:b"] {
         b.put_record("Requirement", id, common::req(id), Expect::New)

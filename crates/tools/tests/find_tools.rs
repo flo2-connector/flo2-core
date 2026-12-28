@@ -228,7 +228,12 @@ struct Fixture {
 
 impl Fixture {
     fn new() -> Self {
-        let design = Design::in_memory(schema::the_schema(), "5555555555555555", "find").unwrap();
+        let design = Design::in_memory(
+            graph::settings(schema::the_schema()),
+            "5555555555555555",
+            "find",
+        )
+        .unwrap();
         let views = views::Views::register(&design, kinds::common::definitions::view_definitions())
             .unwrap();
         let index = search::Search::attach(

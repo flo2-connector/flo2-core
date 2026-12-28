@@ -34,6 +34,9 @@ impl Asked<'_> {
 }
 
 impl Reader for Asked<'_> {
+    fn settings(&self) -> &graph::Settings {
+        self.of.settings()
+    }
     fn commit_number(&self) -> CommitNumber {
         self.of.commit_number()
     }

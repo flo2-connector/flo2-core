@@ -100,30 +100,15 @@ const ALONE: &[Alone] = &[
         tests: &[],
         not_asked: &[],
     },
-    // On `store`'s stand-in, through `Design::from_store`. Opening a design by its place opens the real store, and
-    // `into_store` hands the real store back; `tests/the_real_store.rs` and the runs on RocksDB hold those.
+    // Its words and its settings, on `store`'s stand-in and in memory. What it hands on is tested alone where it is kept,
+    // in the repository of shared modules.
     Alone {
         module: "graph",
-        joins: &[("store::Store", &["open", "look_first", "into_store"])],
-        through_a_join: &["in_memory"],
+        joins: &[],
+        through_a_join: &[],
         joining_file: None,
-        tests: &[
-            "tests/common/mod.rs",
-            "tests/a_kinds_rules.rs",
-            "tests/a_store_that_fails.rs",
-            "tests/an_import_sets_the_id.rs",
-            "tests/graph_own.rs",
-            "tests/list_of_changes.rs",
-            "tests/read_view_and_write_batch.rs",
-            "tests/the_smaller_asks.rs",
-            "tests/the_stand_in_batch.rs",
-            "tests/the_stand_in_design.rs",
-            "tests/words_and_answers.rs",
-            "src/clean.rs",
-            "src/runs.rs",
-        ],
-        // `graph` asks this one of the module above, at each commit; the tests answer it.
-        not_asked: &["graph::InStepConsumer::move_forward"],
+        tests: &["tests/a_design_is_kept.rs", "src/words.rs"],
+        not_asked: &[],
     },
     // On `graph`'s stand-in design and reader. No function of it opens anything: it is registered with a design, and
     // asked about a view, through the traits `graph` states for its consumers. `tests/the_real_design.rs` holds the
@@ -564,6 +549,14 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::Value",
             "graph::WriterFacts",
             "graph::Written",
+            // What a design, or a stand-in for one, is opened with, and why something was refused: data, handed in or
+            // read. `settings` makes the first from the schema.
+            "graph::Reason",
+            "graph::Refused",
+            "graph::Schema",
+            "graph::Settings",
+            "graph::Versions",
+            "graph::settings",
             // Functions of their arguments alone. `props` writes properties out, and `dates` is the reckoning of days: both
             // are `schema`'s, handed on. `sanitize_text` takes hidden characters out of a text.
             "graph::content_hash",

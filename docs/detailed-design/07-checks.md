@@ -1085,7 +1085,7 @@ scheduling writes to the tool's limit ("The walk after a write that leaves the n
 In `crates/views`: the result itself, built and changed in place, on stand-ins and through real commits
 ([detailed design 4](04-views.md), section 8).
 
-In `crates/graph`: after each commit of the generated write sequences, every link ends at records and is found
+In the shared `graph`: after each commit of the generated write sequences, every link ends at records and is found
 from both its ends ([detailed design 3](03-graph.md), section 8).
 
 ### What is next in the current increment

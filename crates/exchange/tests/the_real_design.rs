@@ -20,7 +20,12 @@ use graph::{
 };
 
 fn empty() -> Design {
-    Design::in_memory(schema::the_schema(), "1111111111111111", "an empty design").unwrap()
+    Design::in_memory(
+        graph::settings(schema::the_schema()),
+        "1111111111111111",
+        "an empty design",
+    )
+    .unwrap()
 }
 
 fn export_of(design: &Design) -> ExportDocument {
@@ -301,7 +306,7 @@ fn an_import_answers_and_leaves_the_same_on_a_real_design_and_on_the_stand_in() 
     let mut said = [0; 14];
     for seed in 1..=60 {
         let real = empty();
-        let nothing = StandInReader::new().with_schema(schema::the_schema());
+        let nothing = StandInReader::new().with_settings(graph::settings(schema::the_schema()));
         let stand_in = StandInDesign::new("1111111111111111", nothing);
         let time = Arc::new(Mutex::new(1_000_000i64));
         let clock: Clock = {
@@ -451,7 +456,8 @@ fn after_an_import_opening_the_design_reads_no_record_and_the_conversions_leave_
         let store = g.into_store().expect("nothing else holds it");
         let before = store.stats().values_copied_out;
         let read_at_open = {
-            let reopened = Design::from_store(schema::the_schema(), store, None).unwrap();
+            let reopened =
+                Design::from_store(graph::settings(schema::the_schema()), store, None).unwrap();
             let opened = reopened.store_stats().values_copied_out - before;
             let again = export_of(&reopened);
             assert_eq!(

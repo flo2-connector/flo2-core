@@ -32,7 +32,7 @@ fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
 pub const WAIT: Duration = Duration::from_secs(10);
 
 fn of_id(id: &str) -> Design {
-    let nothing = StandInReader::new().with_schema(schema::the_schema());
+    let nothing = StandInReader::new().with_settings(graph::settings(schema::the_schema()));
     Design::new(id, nothing)
 }
 

@@ -40,8 +40,12 @@ impl Fixture {
     /// A design with two people and an agent, as made-up contributors: `who:ann` and `who:ben`, and `who:bot`, an
     /// automated agent.
     fn new() -> Self {
-        let design =
-            Design::in_memory(schema::the_schema(), "7777777777777777", "who-acted").unwrap();
+        let design = Design::in_memory(
+            graph::settings(schema::the_schema()),
+            "7777777777777777",
+            "who-acted",
+        )
+        .unwrap();
         let views = views::Views::register(&design, kinds::common::definitions::view_definitions())
             .unwrap();
         let search = search::Search::attach(

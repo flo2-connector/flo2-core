@@ -68,7 +68,7 @@ impl OnDisk {
             std::fs::remove_dir_all(&folder).expect("an old folder removed");
         }
         let design = Design::open(
-            schema::the_schema(),
+            graph::settings(schema::the_schema()),
             &Place::Folder(folder.clone()),
             OpenMode::MakeNew,
             Some(Identity::new("0123456789abcdef", "test-design")),
@@ -174,7 +174,7 @@ impl TestDesign {
                 store.close().expect("closed");
                 real.design = Some(
                     Design::open(
-                        schema::the_schema(),
+                        graph::settings(schema::the_schema()),
                         &Place::Folder(real.folder.clone()),
                         OpenMode::OpenExisting,
                         None,

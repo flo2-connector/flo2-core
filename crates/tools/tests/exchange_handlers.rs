@@ -19,7 +19,7 @@ struct Beside {
 /// A design in memory with the kinds' rules registered, as `tools` puts a design together, holding `req:a`.
 fn design() -> (Design, Beside) {
     let design = Design::in_memory(
-        schema::the_schema(),
+        graph::settings(schema::the_schema()),
         "4444444444444444",
         "exchange handlers",
     )
@@ -241,8 +241,12 @@ fn the_two_newer_times_ride_only_when_asked_with_stamps_and_an_import_brings_the
         (stamped, None, None),
     ] {
         let (empty, beside) = {
-            let design =
-                Design::in_memory(schema::the_schema(), "5555555555555555", "empty").unwrap();
+            let design = Design::in_memory(
+                graph::settings(schema::the_schema()),
+                "5555555555555555",
+                "empty",
+            )
+            .unwrap();
             kinds::register_rules(&design).unwrap();
             let views =
                 views::Views::register(&design, kinds::common::definitions::view_definitions())

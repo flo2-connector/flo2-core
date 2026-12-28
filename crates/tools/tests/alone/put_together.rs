@@ -13,7 +13,7 @@ use crate::stand_ins::{Shelf, StandsIn, a_pin, answers, asked, fails, holding};
 
 fn shelf(read_only: bool) -> Shelf {
     Shelf {
-        holds: StandInReader::new().with_schema(schema::the_schema()),
+        holds: StandInReader::new().with_settings(graph::settings(schema::the_schema())),
         read_only,
     }
 }

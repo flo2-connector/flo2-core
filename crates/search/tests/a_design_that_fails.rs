@@ -12,7 +12,7 @@ use common::{DESIGN_ID, OpenGate, definitions, ids, req, searched, wait_until};
 use graph::stand_in::{StandInDesign, StandInReader};
 use graph::{
     Bell, CommitNumber, CommitView, FollowerId, GraphError, Place, Properties, ReadKind,
-    Reader as _, StopSignal, TellsFollowers,
+    Reader as _, Reason, StopSignal, TellsFollowers,
 };
 use search::{BatchRecord, IndexPlace, Search, SearchError, SearchResult, Why};
 use views::stand_in::StandInResults;
@@ -332,9 +332,14 @@ fn a_design_let_go_answers_closed_and_one_already_put_together_is_refused() {
         &IndexPlace::Memory,
         StandInResults::new(),
     );
+    let Err(SearchError::Read(late)) = late else {
+        panic!("registered after the design was put together");
+    };
     assert_eq!(
-        late.unwrap_err().to_string(),
-        "the follower `search` was registered after the design was put together; the set is fixed by then"
+        late.reason(),
+        Some(&Reason::RegisteredTooLate {
+            what: "the follower `search`".into()
+        })
     );
 }
 

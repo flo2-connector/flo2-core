@@ -117,16 +117,17 @@ jobs:
           # The workspace's crates and the shared modules it takes from their own repository.
           with=$(cargo metadata --format-version 1 --locked | jq -r '.packages[]
             | select(.source == null or (.source | startswith("git+https://github.com/flo2-connector/modules?")))
-            | select(.features | has("rocksdb")) | .name')
-          echo "$with" | grep -qx store || { echo "::error::store was not found among the crates"; exit 1; }
-          for crate in $with; do
-            if cargo tree --workspace $ALL_BACKENDS -e features -i "$crate" | grep -qE "(^|[^a-z_])$crate feature \"rocksdb\""; then
-              echo "$crate: on"
+            | select(.features | has("rocksdb")) | .name + " " + .id')
+          echo "$with" | grep -q '^store ' || { echo "::error::store was not found among the crates"; exit 1; }
+          # By its id and not its name: a crate here may be built on a shared one of the same name.
+          while read -r crate id; do
+            if cargo tree --workspace $ALL_BACKENDS -e features -i "$id" | grep -qE "(^|[^a-z_])$crate feature \"rocksdb\""; then
+              echo "$crate: on ($id)"
             else
               echo "::error::$crate has a rocksdb feature the test step leaves off, so its RocksDB checks would not run"
               status=1
             fi
-          done
+          done <<< "$with"
           exit $status
 
       - name: The linter reports no warning, for every crate, both store backends

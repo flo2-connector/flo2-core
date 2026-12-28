@@ -7,6 +7,12 @@ what they give back.
 
 **Built:** `graph` holds code, since build 1 of 8.
 
+**In two parts since 2026-12-27.** Making the list of changes and telling its consumers is the shared module of the
+same name, which other programs are built with too; its boundary is in [its own interface
+document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/05-list-of-changes.md), where every
+rule keeps the number it has here. This document says what `views` and `search` are told and what the owner decided.
+Neither the list nor how it is told changed.
+
 It is built on [reflow2 as found](../reflow2-as-found.md), sections 2 and 8, and on
 [interface 3 (read view and write batch)](03-read-view-and-write-batch.md).
 
@@ -234,7 +240,7 @@ For step 4.
   commit (its order aside), the same views before and after, the same state attached, the same bells, the same lists
   after every commit number, a failing consumer reported and dropped alike, a list over the limit handed on alike, and
   a consumer that comes too late refused in the same words (added 2026-12-23;
-  `crates/graph/tests/the_stand_in_design.rs`, on both stores).
+  the shared `graph`'s `tests/the_stand_in_design.rs`, on both stores).
 - A write's time does not grow with the size of the design for a fixed-size batch (measured at 1,000 and at 10,000
   records), on the RocksDB store. The in-memory store, for tests and scratch, copies each changed key space at a
   commit and is not held to it (owner's word, 2026-12-06; detailed design 1).
@@ -245,53 +251,22 @@ The names `graph` makes public for the list of changes and its consumers, beside
 document. The rest of `graph`'s names are in [interface 3](03-read-view-and-write-batch.md), section 9, which says
 how the test reads these sections (`crates/host/tests/public_names.rs`; `graph` came under it on 2026-12-15).
 
+**A type handed on from the shared `graph` is listed by its name**, and what it offers is in [the shared interface
+document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/05-list-of-changes.md), beside how
+each function is called.
+
 | What it belongs to | Names in `graph` |
 |---|---|
-| One commit's list and its entries (section 2) | `graph::ChangeList`, `graph::ChangeList::is_empty`, `graph::Change` |
-| What a consumer is handed for one commit: the list, or "everything may have changed"; and the size over which a list is handed on that way | `graph::Changes`, `graph::Changes::after`, `graph::LIST_LIMIT` |
-| An in-step consumer: registering it, the state it keeps with a view, and its failure at a commit (sections 3 to 5) | `graph::InStepConsumer`, `graph::Design::register_in_step`, `graph::ConsumerId`, `graph::DerivedState`, `graph::View::attach_derived`, `graph::ConsumerFailure` |
-| A follow-behind consumer: registering it with its bell, and "caught up to commit number N" | `graph::Design::register_follower`, `graph::FollowerId`, `graph::Bell`, `graph::Design::confirm` |
+| One commit's list and its entries (section 2) | `graph::ChangeList`, `graph::Change` |
+| What a consumer is handed for one commit: the list, or "everything may have changed"; and the size over which a list is handed on that way | `graph::Changes`, `graph::LIST_LIMIT` |
+| An in-step consumer: registering it, the state it keeps with a view, and its failure at a commit (sections 3 to 5) | `graph::InStepConsumer`, `graph::ConsumerId`, `graph::DerivedState`, `graph::ConsumerFailure` |
+| A follow-behind consumer: registering it with its bell, and "caught up to commit number N" | `graph::FollowerId`, `graph::Bell` |
 | What a consumer asks of the open design and of a view of it, as traits (section 5; added 2026-12-23) | `graph::TellsInStep`, `graph::TellsFollowers`, `graph::CommitView` |
-| A stand-in for the open design, for tests only, behind the build switch `stand-in` (section 5; added 2026-12-23) | `graph::stand_in::StandInDesign`, `graph::stand_in::StandInDesign::new`, `graph::stand_in::StandInDesign::view`, `graph::stand_in::StandInDesign::import_batch`, `graph::stand_in::StandInDesign::batch`, `graph::stand_in::StandInDesign::commit`, `graph::stand_in::StandInDesign::commit_with_no_list`, `graph::stand_in::StandInDesign::fail`, `graph::stand_in::StandInDesign::fail_lists`, `graph::stand_in::StandInDesign::mend`, `graph::stand_in::StandInDesign::forget_lists_through`, `graph::stand_in::StandInDesign::confirmed`, `graph::stand_in::StandInDesign::counter`, `graph::stand_in::StandInDesign::reopened`, `graph::stand_in::StandInDesign::set_clock` |
-| The lists after commit number N, and how many unconfirmed lists are kept | `graph::Design::lists_after`, `graph::View::lists_after`, `graph::ListsAfter`, `graph::LISTS_KEPT` |
+| A stand-in for the open design, for tests only, behind the build switch `stand-in` (section 5; added 2026-12-23) | `graph::stand_in::StandInDesign` |
+| The lists after commit number N, and how many unconfirmed lists are kept | `graph::ListsAfter`, `graph::LISTS_KEPT` |
 
 ## 11. How each function is called
 
-Every public function the section above lists, and every function of a trait it lists, written as it is called: what
-it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
-way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a function is called means changing its
-line here in the same pull request.
-
-```text
-graph::ChangeList::is_empty(&self) -> bool
-graph::Changes::after(&self) -> CommitNumber
-graph::CommitView::attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState
-graph::CommitView::lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError>
-graph::Design::confirm(&self, follower: FollowerId, through: CommitNumber)
-graph::Design::lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError>
-graph::Design::register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError>
-graph::Design::register_in_step(&self, consumer: Arc<dyn InStepConsumer>) -> Result<ConsumerId, GraphError>
-graph::InStepConsumer::move_forward(&self, changes: &Changes, before: &dyn Reader, after: &dyn Reader, state: &DerivedState) -> Result<DerivedState, String>
-graph::InStepConsumer::name(&self) -> &str
-graph::TellsFollowers::confirm(&self, follower: FollowerId, through: CommitNumber)
-graph::TellsFollowers::design_id(&self) -> String
-graph::TellsFollowers::newest(&self) -> Arc<dyn CommitView>
-graph::TellsFollowers::register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError>
-graph::TellsInStep::register_in_step(&self, consumer: Arc<dyn InStepConsumer>) -> Result<ConsumerId, GraphError>
-graph::View::attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState
-graph::View::lists_after(&self, after: CommitNumber) -> Result<crate::ListsAfter, GraphError>
-graph::stand_in::StandInDesign::batch(&self, wait: Duration, facts: WriterFacts) -> Result<StandInBatch, GraphError>
-graph::stand_in::StandInDesign::commit(&self, write: impl FnOnce(StandInReader) -> StandInReader) -> Receipt
-graph::stand_in::StandInDesign::commit_with_no_list(&self, write: impl FnOnce(StandInReader) -> StandInReader) -> Receipt
-graph::stand_in::StandInDesign::confirmed(&self, name: &str) -> Option<CommitNumber>
-graph::stand_in::StandInDesign::counter(&self) -> ReadCounter
-graph::stand_in::StandInDesign::fail(&self, read: ReadKind, type_name: Option<&str>, message: &str)
-graph::stand_in::StandInDesign::fail_lists(&self, message: &str)
-graph::stand_in::StandInDesign::forget_lists_through(&self, through: CommitNumber)
-graph::stand_in::StandInDesign::import_batch(&self, wait: Duration, facts: WriterFacts, keep_faulted: bool) -> Result<StandInBatch, GraphError>
-graph::stand_in::StandInDesign::mend(&self)
-graph::stand_in::StandInDesign::new(id: &str, holding: StandInReader) -> Self
-graph::stand_in::StandInDesign::reopened(&self) -> Self
-graph::stand_in::StandInDesign::set_clock(&self, clock: Clock)
-graph::stand_in::StandInDesign::view(&self) -> Arc<StandInReader>
-```
+No function of flo2-core's own stands behind this interface since 2026-12-27. How each is called is in
+[the shared interface document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/05-list-of-changes.md), section 9, where
+that repository's own test holds each line to the code.

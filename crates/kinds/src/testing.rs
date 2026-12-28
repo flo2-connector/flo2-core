@@ -14,7 +14,7 @@ use crate::Refused;
 
 /// A design in memory holding nothing, whose writes are checked by the program's schema.
 pub(crate) fn empty() -> StandInDesign {
-    let nothing = StandInReader::new().with_schema(schema::the_schema());
+    let nothing = StandInReader::new().with_settings(graph::settings(schema::the_schema()));
     StandInDesign::new("0123456789abcdef", nothing)
 }
 

@@ -45,7 +45,7 @@
 //!
 //! A module kept in the repository of shared modules is read there, its source and its interface document both, at the
 //! commit flo2-core is built with (since 2026-12-27; `shared/the_modules.rs`). Where a module here is built on one of
-//! them, a type it hands on is listed here by its name, as any type handed on is, and its functions there.
+//! them, what it hands on (a type, a trait or a function) is listed here by its name, and how it is called there.
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -706,10 +706,16 @@ fn what_is<'a>(all: &'a BTreeMap<String, Offered>, places: &[String], steps: usi
         let Some(home) = all.get(module) else {
             continue;
         };
-        if let Some(call) = home.free.get(place) {
+        let (function, of_a_trait) = (home.free.get(place), home.traits.get(place));
+        // How it is called is said, and held, in the shared module's own document.
+        if module.starts_with(the_modules::BUILT_ON) && (function.is_some() || of_a_trait.is_some())
+        {
+            return What::Other;
+        }
+        if let Some(call) = function {
             return What::Function(call);
         }
-        if let Some(functions) = home.traits.get(place) {
+        if let Some(functions) = of_a_trait {
             return What::Trait(functions);
         }
         // A module and what it hands on may share one name, `mod export; pub use export::export;`: the function is
@@ -1651,6 +1657,30 @@ fn a_function_handed_on_is_written_under_the_name_it_is_offered_by() {
         ]
     );
     assert_eq!(all["b"].calls["b::Questions::ask"].with, "b::Questions");
+}
+
+/// The shared module's own document has the lines, so here each is a name and no more.
+#[test]
+fn what_is_handed_on_from_a_shared_module_is_a_name_here_and_its_lines_are_there() {
+    let load = in_memory(&[
+        (
+            "shared_a/src/lib.rs",
+            "mod deep; pub use deep::Asks; pub fn make() -> u8 { 1 }",
+        ),
+        (
+            "shared_a/src/deep.rs",
+            "pub trait Asks { fn ask(&self) -> u8; }",
+        ),
+        (
+            "a/src/lib.rs",
+            "pub use shared_a::{Asks, make}; pub fn own() {}",
+        ),
+    ]);
+    let all = offered_together(&["shared_a", "a"], &load);
+    assert!(all["a"].unread.is_empty(), "{:?}", all["a"].unread);
+    let names: Vec<&str> = all["a"].names.iter().map(String::as_str).collect();
+    assert_eq!(names, ["a::Asks", "a::make", "a::own"]);
+    assert_eq!(lines(&all["a"].calls), ["a::own()"]);
 }
 
 /// Until 2026-12-26 the module was taken for the name, so how such a function is called was held by nothing.

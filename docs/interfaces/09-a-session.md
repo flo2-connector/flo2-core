@@ -268,7 +268,7 @@ For step 4.
   answer to it is sent, and the session goes on; the same write not cancelled writes them all
   (`crates/host/tests/over_stdio.rs::a_write_the_client_cancels_writes_nothing`). A batch with the signal around it
   ends its streams, and those of the view it writes over, as "stopped"
-  (`crates/graph/tests/graph_own.rs::a_stop_signal_put_around_a_batch_stops_its_streams_and_the_view_it_writes_over`).
+  (the shared `graph`'s `tests/graph_own.rs::a_stop_signal_put_around_a_batch_stops_its_streams_and_the_view_it_writes_over`).
   An import of a file that changes 3,000 records the design holds, raised before it or once it has read a tenth of
   what its check reads whole, writes nothing (the commit number is unchanged and every record says what it said)
   and reads under a tenth more; a check raised before it ends as stopped, having read almost nothing; the same
