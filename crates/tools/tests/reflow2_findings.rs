@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use checks::reports::said_of_delivery::in_the_design;
 use exchange::{ExportDocument, ImportOptions};
-use graph::WriterFacts;
+use graph::{Reader, WriterFacts};
 use serde_json::Value;
 use tools::on_checks::{findings, names_raised};
 use tools::{assemble::Assembled, key_spaces, put_together};
@@ -138,6 +138,18 @@ fn compare(capture: &str, captured: &str) -> usize {
         let said = in_the_design(&view, &open.views().of(&view), checks::Until::none()).unwrap();
         let mut waits = said.not_said_through_pieces.clone();
         waits.extend(said.not_said.iter().map(|asked| asked.requirement.clone()));
+        // Nor does one that rests on a function marked `planned` whose part is built, nor what was split into such a one
+        // (the same section, since 2026-12-28).
+        let mut asked: Vec<String> = said
+            .whether_built
+            .iter()
+            .flat_map(|of| of.requirements.clone())
+            .collect();
+        while let Some(id) = asked.pop() {
+            let wholes = view.links_out(&id, Some("DECOMPOSES")).unwrap();
+            asked.extend(wholes.map(|l| l.unwrap().to));
+            waits.insert(id);
+        }
         if replay::a_split_that_waits(&mut theirs, &waits)
             + replay::an_idea_whose_heir_waits(&ours, &mut theirs, &waits)
             > 0

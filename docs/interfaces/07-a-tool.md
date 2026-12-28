@@ -496,6 +496,7 @@ tools::below::Checks::said_of_delivery_of<'a>(view: &dyn Reader, kept: &dyn Kept
 tools::below::Checks::set_acknowledged_apart(view: &dyn Reader, findings: Vec<checks::Finding>) -> Result<checks::SetApart, ChecksError>
 tools::below::Checks::sources_changed(view: &dyn Reader, thread: &[ThreadSource], changes: &ChangeList) -> Result<Vec<(String, String)>, ChecksError>
 tools::below::Checks::stale_edge_evidence(view: &dyn Reader, id: &str) -> Result<reports::propagate::EdgeProseReport, ChecksError>
+tools::below::Checks::still_planned_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<String>, ChecksError>
 tools::below::Checks::together_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<(String, Vec<String>)>, ChecksError>
 tools::below::Checks::turned_refuted(before: &dyn Reader, after: &dyn Reader, changes: &[Change]) -> Result<Vec<Self::Turned>, ChecksError>
 tools::below::Checks::unanswered_behind(view: &dyn Reader, withdrawn: &views::Withdrawn, thread: &[ThreadSource], source_type: &str, source: &str, allowance: &mut reports::behind::Allowance) -> Result<Option<reports::behind::Unanswered>, ChecksError>

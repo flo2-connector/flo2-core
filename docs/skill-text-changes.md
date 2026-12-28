@@ -4126,12 +4126,16 @@ line is the text's as it was served before them.
 +    and what its check showed, and never answer it yourself. On a design that came from elsewhere there may
 +    be hundreds: `count` is whole, the rows come by priority, and a few a round is enough, those of the
 +    current increment first. `in_part` lists those covered in part: ask what is left.
++    `whether_built` lists the functions marked `planned` that show nothing of their own while the part
++    they belong to is built and checked: ask once for each, "is it built?", and write the answer as its
++    `ask` says.
 +    `checks_that_show_less` needs no answer: say what was not shown whenever you say that its
 +    requirements are delivered.
 ```
 
 > `delivery_standing` is a field of flo2-core's own (interface 10, section 11). The question is asked once for each
-> requirement, in the rounds the text already sets.
+> requirement, in the rounds the text already sets. Since 2026-12-28 it holds a second one, asked once for each
+> function marked `planned` whose part is built.
 
 **Line 158** · a function drawn in answer to a gap says how much it covers
 

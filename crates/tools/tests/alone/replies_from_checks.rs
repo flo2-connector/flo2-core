@@ -393,6 +393,12 @@ fn an_acknowledgement_that_answers_says_what_it_answers() {
             "decision_id": "dec:ack", "requirement_id": "req:a", "together_all_of_it": ["cap:a", "cap:b"],
         }]))
     );
+    no_answer("together_answer");
+    answers("still_planned_answer", "cap:a".to_string());
+    assert_eq!(
+        answered(),
+        Some(json!([{"decision_id": "dec:ack", "capability_id": "cap:a", "still_planned": true}]))
+    );
 }
 
 /// What a change reaches is walked from what it changed, with the wording it left behind and the open increments it touches; a

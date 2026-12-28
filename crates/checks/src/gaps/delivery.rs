@@ -281,7 +281,9 @@ impl<'a> WithoutSteps<'a> {
             } else {
                 found.parts.append(&mut parts);
             }
-            found.done = checked && built;
+            // What its part shows does not say that a function marked `planned` is built (the owner's word of 2026-12-28).
+            found.done =
+                checked && built && !self.stands.says_planned_and_shows_nothing(function)?;
         }
         for list in [&mut found.checks, &mut found.files, &mut found.parts] {
             list.sort();

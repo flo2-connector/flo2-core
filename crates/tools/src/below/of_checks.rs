@@ -297,6 +297,14 @@ pub trait Checks {
         affected: &[String],
     ) -> Result<Option<(String, Vec<String>)>, ChecksError>;
 
+    /// Whether an acknowledgement under `gap_id`, about the records `affected`, is the answer "it is still planned", and of
+    /// which function.
+    fn still_planned_answer(
+        view: &dyn Reader,
+        gap_id: &str,
+        affected: &[String],
+    ) -> Result<Option<String>, ChecksError>;
+
     /// The open, unclaimed findings near the changes `change_event_ids` (reflow2's `unclaimed_findings_near`).
     fn unclaimed_findings_near(
         view: &dyn Reader,

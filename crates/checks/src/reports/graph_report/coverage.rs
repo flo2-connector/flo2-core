@@ -74,6 +74,10 @@ pub struct RealizationCoverage {
     pub realized: usize,
     /// Not realized, and a component it is allocated to is marked built.
     pub built_but_unmodelled: usize,
+    /// Marked `planned` with nothing of its own, and a file realizes a component it is allocated to: counted in neither of
+    /// the two above. flo2-core's own (interface 10, section 11), absent when there is none.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub planned_with_a_built_part: usize,
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -212,11 +216,14 @@ pub(crate) fn realization_coverage(
         capabilities: 0,
         realized: 0,
         built_but_unmodelled: 0,
+        planned_with_a_built_part: 0,
     };
     for cap in live_records(view, views, names::record::CAPABILITY)? {
         c.capabilities += 1;
         if stands.is_built(&cap.id)? {
             c.realized += 1;
+        } else if stands.is_built_but_for(&cap.id, &mut Vec::new(), &mut Vec::new())? {
+            c.planned_with_a_built_part += 1;
         } else if a_component_says_it_is_built(stands, &cap.id)? {
             c.built_but_unmodelled += 1;
         }

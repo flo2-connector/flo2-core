@@ -1113,6 +1113,14 @@ impl Checks for AsItRuns {
         reports::said_of_delivery::together_answer(view, gap_id, affected)
     }
 
+    fn still_planned_answer(
+        view: &dyn Reader,
+        gap_id: &str,
+        affected: &[String],
+    ) -> Result<Option<String>, ChecksError> {
+        reports::said_of_delivery::still_planned_answer(view, gap_id, affected)
+    }
+
     fn unclaimed_findings_near(
         view: &dyn Reader,
         change_event_ids: &[&str],

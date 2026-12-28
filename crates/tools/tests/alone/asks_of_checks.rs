@@ -513,6 +513,11 @@ fn a_reading_in_a_write_that_fails_fails_the_write() {
             &args,
             "together_answer gap:a [\"req:a\"]",
         ),
+        (
+            "acknowledge_gaps",
+            &args,
+            "still_planned_answer gap:a [\"req:a\"]",
+        ),
         ("close_increment", &close, "unfinished_items epoch:a"),
     ] {
         fails(name(ask), "the disk is gone");
@@ -530,6 +535,7 @@ fn a_reading_in_a_write_that_fails_fails_the_write() {
     for ask in [
         "recorded_answer gap:a [\"req:a\"]",
         "together_answer gap:a [\"req:a\"]",
+        "still_planned_answer gap:a [\"req:a\"]",
         "commit",
     ] {
         assert!(asks.contains(&ask.to_string()), "{ask}: {asks:?}");

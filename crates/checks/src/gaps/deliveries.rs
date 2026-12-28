@@ -98,6 +98,21 @@ impl<'a> Deliveries<'a> {
         self.links.built_and_checked(function)
     }
 
+    /// The functions behind the requirement that are to be asked about, whether they are built
+    /// ([`super::planned::whether_built`]), in order of id; the ones withdrawn or only promised are not among them.
+    pub(crate) fn to_ask_whether_built(&self, id: &str) -> Result<Vec<String>, ChecksError> {
+        let said = self.said_by_its_links(id)?;
+        let mut functions = Vec::new();
+        for function in said.all.into_iter().chain(said.part).chain(said.nothing) {
+            if super::planned::whether_built(self.stands(), &function)?.is_some() {
+                functions.push(function);
+            }
+        }
+        functions.sort();
+        functions.dedup();
+        Ok(functions)
+    }
+
     /// What the links into the requirement say of how much each covers.
     pub(crate) fn said_by_its_links(&self, id: &str) -> Result<Said, ChecksError> {
         self.links.said_by_its_links(id)

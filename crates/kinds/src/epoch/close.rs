@@ -100,6 +100,10 @@ pub struct Unfinished {
     /// Which of the unfinished items would be delivered if what satisfies them were all of it, and nobody has said so
     /// (flo2-core's own reading; interface 10, section 8).
     pub not_said: Vec<String>,
+    /// The functions behind an unfinished item, itself where it is one, that are marked `planned` and show nothing of
+    /// their own while a part they are allocated to is built and checked, by the item: whether they are built is asked
+    /// (flo2-core's own reading; interface 10, section 8).
+    pub whether_built: BTreeMap<String, Vec<String>>,
 }
 
 /// What a close wrote (reflow2's `ClosedIncrement`), the tool's reply.
@@ -409,6 +413,20 @@ pub fn close(
                  first whether it is all of it: a `satisfies` item of draw_edges with `coverage` `full` makes it \
                  delivered, and it needs no answer here",
                 not_said.join(", ")
+            ));
+        }
+        let whether_built: BTreeSet<&str> = unanswered
+            .iter()
+            .filter_map(|id| unfinished.whether_built.get(*id))
+            .flatten()
+            .map(String::as_str)
+            .collect();
+        if !whether_built.is_empty() {
+            problems.push(format!(
+                "behind those, {} read(s) `planned` and shows nothing of its own, while a part it is allocated to is \
+                 built and checked, so ask first whether it is built: if it is, set_capability_status moves it on, and it \
+                 counts",
+                whether_built.into_iter().collect::<Vec<_>>().join(", ")
             ));
         }
     }
@@ -744,6 +762,7 @@ mod tests {
             ],
             delivered: 0,
             not_said: Vec::new(),
+            whether_built: BTreeMap::new(),
             withdrawn: 0,
             by_a_decision: BTreeSet::new(),
             dropped: BTreeSet::new(),

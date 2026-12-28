@@ -36,6 +36,7 @@ use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
 use crate::gaps::deliveries::Deliveries;
 use crate::gaps::delivery::Standing;
+use crate::gaps::planned::whether_built;
 use crate::gaps::stands::NotWanted;
 use crate::reads::{plan_of, snapshots_of, type_holding};
 
@@ -446,6 +447,17 @@ pub(crate) fn unfinished_by(
                     && matches!(deliveries.standing(item_id)?, Standing::NotSaid(_))
                 {
                     unfinished.not_said.push(item_id.clone());
+                }
+                let ask = match item_type.as_str() {
+                    names::record::REQUIREMENT => deliveries.to_ask_whether_built(item_id)?,
+                    names::record::CAPABILITY => whether_built(deliveries.stands(), item_id)?
+                        .map(|_| item_id.clone())
+                        .into_iter()
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                if !ask.is_empty() {
+                    unfinished.whether_built.insert(item_id.clone(), ask);
                 }
                 unfinished
                     .items
