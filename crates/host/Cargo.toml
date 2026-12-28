@@ -37,6 +37,9 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-
 # copy of every design asks how much room the disk has, with `statvfs` (`backup.rs`).
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["fs", "process"] }
+# The program's end once a design may be in use on another thread: `low_level::exit` is libc's `_exit`, called safely
+# (`stopping.rs`, `end_now`). tokio builds on the same project's registry already.
+signal-hook = { version = "0.4", default-features = false }
 
 [features]
 # The store on disk. On by default: the program always keeps a design on disk. Off only to check that the code
