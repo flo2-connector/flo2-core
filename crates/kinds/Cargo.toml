@@ -10,7 +10,7 @@ description = "flo2-core: Everything particular to one kind of record or link, o
 [dependencies]
 graph = { path = "../graph" }
 views = { workspace = true }
-search = { path = "../search" }
+search = { workspace = true }
 schema = { path = "../schema" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -24,4 +24,4 @@ workspace = true
 # no program is built with it.
 graph = { path = "../graph", features = ["stand-in"] }
 views = { workspace = true, features = ["stand-in"] }
-search = { path = "../search", features = ["stand-in"] }
+search = { workspace = true, features = ["stand-in"] }

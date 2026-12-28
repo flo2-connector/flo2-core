@@ -22,7 +22,10 @@ pub(crate) fn empty() -> StandInDesign {
 pub(crate) fn design() -> (StandInDesign, StandInSearch) {
     let d = empty();
     put(&d, "Contributor", "who:owner", &[("name", "The Owner")]);
-    let types = crate::common::definitions::search_definitions().record_types;
+    let types: Vec<String> = schema::the_schema()
+        .record_types()
+        .map(str::to_string)
+        .collect();
     (d, StandInSearch::over(&types))
 }
 

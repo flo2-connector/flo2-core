@@ -277,7 +277,7 @@ fn as_answered_here(tool: &str, theirs: &Value, met: &RefCell<Differences>) -> V
 }
 
 /// A search's reply as it is compared here, on what a search says of the pins: its hits by id, for the order of equal
-/// scores is a named difference (interface 15, section 5); without their scores, which move with the records a
+/// scores is a named difference (interface 15, "Different from reflow2"); without their scores, which move with the records a
 /// revise replaced in each index, and which `search_design.rs` and the comparison on real designs hold; and without
 /// the report of the index made for the first search.
 fn on_the_pins(tool: &str, mut reply: Value) -> Value {

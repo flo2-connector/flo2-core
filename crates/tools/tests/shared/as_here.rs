@@ -2191,7 +2191,7 @@ fn without_moments(text: &str) -> String {
 
 /// What neither program is held to, taken off both: a design's own id, a clock, a session's counts and its seat, the
 /// size of a finding's words, the hash and the stamp of a file, which say by what it was written, and which of several
-/// hits of one score comes first (interface 15, section 5).
+/// hits of one score comes first (interface 15, "Different from reflow2").
 fn neutral(tool: &str, reply: &mut Value) {
     fn masked(v: &mut Value) {
         match v {

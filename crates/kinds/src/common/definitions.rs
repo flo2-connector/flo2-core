@@ -45,10 +45,8 @@ pub fn search_definitions() -> search::Definitions {
             .map(|t| (*t).to_string())
             .collect(),
         linked_at_most: LINKED_PER_HIT,
-        record_types: schema::the_schema()
-            .record_types()
-            .map(str::to_string)
-            .collect(),
+        // Every record's words are searched: a design holds none that a reader of it may not read.
+        left_out: None,
     }
 }
 
@@ -720,7 +718,7 @@ mod tests {
     }
 
     #[test]
-    fn every_link_type_and_record_type_handed_to_search_is_one_the_schema_declares() {
+    fn every_link_type_handed_to_search_is_one_the_schema_declares_and_nothing_is_left_out() {
         let definitions = search_definitions();
         let schema = schema::the_schema();
         for link_type in &definitions.linked_types {
@@ -731,7 +729,7 @@ mod tests {
         }
         assert_eq!(definitions.linked_types.len(), 14);
         assert_eq!(definitions.linked_at_most, 8);
-        assert_eq!(definitions.record_types.len(), schema.record_types().len());
+        assert!(definitions.left_out.is_none());
     }
 
     #[test]

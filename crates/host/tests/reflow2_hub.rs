@@ -270,7 +270,7 @@ fn as_answered_here(theirs: &Value, reads: u64, met: &mut Differences) -> Value 
 /// Both answers with what neither is held to taken off: the seat of a session, made of a process's number; how long a
 /// call took; the stamp of an export, which says when and by what it was written; the rest of the refusal of a type
 /// there is not, which lists every type; and which of several hits with one score comes first, or was left when the
-/// list was cut, for the order of equal scores is each index's own (interface 15, section 5).
+/// list was cut, for the order of equal scores is each index's own (interface 15, "Different from reflow2").
 fn held_to(answer: &mut Value) {
     fn cut(v: &mut Value) {
         match v {

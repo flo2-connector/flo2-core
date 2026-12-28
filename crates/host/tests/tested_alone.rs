@@ -143,6 +143,7 @@ const ALONE: &[Alone] = &[
         tests: &[
             "tests/common/mod.rs",
             "tests/a_design_that_fails.rs",
+            "tests/left_out.rs",
             "tests/like_reflow2.rs",
             "tests/list_of_changes.rs",
             "tests/one_writer.rs",
