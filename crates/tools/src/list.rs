@@ -616,6 +616,9 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 /// `add_capability`'s `coverage`, and `does_not_show` on the two tools that record a check's run (2026-12-23; the
 /// owner's word that a part is never read as the whole). The two rows of the second hold one description,
 /// [`DOES_NOT_SHOW`].
+///
+/// `record_finding`'s `root_cause` (2026-12-28; the owner's word that a defect is refused until it says whether its cause
+/// was looked for).
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
@@ -627,6 +630,7 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ADD_CAPABILITY_COVERAGE,
     ("add_verification", "does_not_show", DOES_NOT_SHOW),
     ("set_verification_status", "does_not_show", DOES_NOT_SHOW),
+    RECORD_FINDING_ROOT_CAUSE,
 ];
 
 /// `add_capability`'s `coverage`, as a row of [`ADDED`]: what a `satisfies` item of `draw_edges` takes, beside the
@@ -645,6 +649,28 @@ const ADD_CAPABILITY_COVERAGE: (&str, &str, &str) = (
         r#"  "enum": ["full", "partial", "planned", null],"#,
         r#"  "type": ["string", "null"]"#,
         r#"}"#,
+    ),
+);
+
+/// `record_finding`'s `root_cause`, as a row of [`ADDED`]: whether the cause of a defect was looked for.
+const RECORD_FINDING_ROOT_CAUSE: (&str, &str, &str) = (
+    "record_finding",
+    "root_cause",
+    concat!(
+        r#"{"additionalProperties": false, "default": null, "description": "WHETHER THE CAUSE WAS LOOKED FOR. "#,
+        r#"Asked of a finding whose `fact_type` is `defect`, which is refused without it: `{looked_for: "#,
+        r#"false}` when nobody has looked yet (kept, and owed in loop_status until somebody does), or "#,
+        r#"`{looked_for: true, candidates: [...]}` once the `root-cause` skill's steps are walked, three "#,
+        r#"candidates at least, each with the measurement that could have ruled it out and what came back. Any "#,
+        r#"other finding may carry it. flo2-core's own: reflow2 0.105.0 does not take it.", "properties": "#,
+        r#"{"looked_for": {"type": "boolean"}, "candidates": {"items": {"additionalProperties": false, "#,
+        r#""properties": {"candidate": {"description": "One possible cause, in a sentence.", "type": "#,
+        r#""string"}, "would_refute": {"description": "The measurement that could have ruled it out, and the "#,
+        r#"result that would have.", "type": "string"}, "came_back": {"description": "What the measurement "#,
+        r#"gave.", "type": "string"}, "standing": {"description": "`refuted`, `kept`, or `not_told_apart` from "#,
+        r#"another.", "enum": ["refuted", "kept", "not_told_apart"], "type": "string"}}, "required": "#,
+        r#"["candidate", "would_refute", "came_back", "standing"], "type": "object"}, "type": "array"}}, "#,
+        r#""required": ["looked_for"], "type": ["object", "null"]}"#,
     ),
 );
 

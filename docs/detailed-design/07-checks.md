@@ -1321,6 +1321,16 @@ Its tests: the unit tests of `tools::with_no_module` and `crates/tools/tests/a_f
 ([detailed design 11](11-tools.md), "An addition on every write"), which set the field beside what `detect_gaps`
 lists after every write; the check's own tests are as they were.
 
+### A cause nobody has looked for
+
+Built on 2026-12-28, on the owner's word. `reports/causes_not_looked_for.rs` reads every finding once and answers with those
+whose `root_cause` says that nobody looked ([detailed design 6](06-kinds.md), "Whether the cause of a defect was looked
+for"), in order of id. Left out is one that has ended, or that an accepted decision has withdrawn, itself or by its subject.
+One a change has answered stays: a repair does not say why the thing broke. It is asked by `loop_status`' handler alone, for
+its field `causes_not_looked_for` ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11). Stopped
+by the call's time it answers nothing, since a part of the answer would read as the whole. Like the others it is no check
+and writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/a_cause_not_looked_for_is_owed.rs`.
+
 ### What is accepted and scheduled for nothing
 
 Built on 2026-12-17, with the seventh step of the increment "increments have teeth". A fifth reading beside the four

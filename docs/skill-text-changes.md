@@ -4949,3 +4949,27 @@ of those above; their wording is open to the owner's objection.
 ```
 
 > How each answer is kept is written once, in hub.
+
+## 13. Whether the cause of a defect was looked for, on 2026-12-28
+
+The owner's word: recording a defect is refused until it is said whether its cause was looked for
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `root_cause`). The skill said how to walk the
+steps and not where what they left behind is kept. One change, open to the owner's objection.
+
+### root-cause (`texts/skills/root-cause/SKILL.md`)
+
+**Line 250** · what the steps left behind is part of the finding
+
+```diff
+-   that already exist.)
++   that already exist.)
++
++   **For a finding of a defect, pass `root_cause` too: the call is refused without it.** What steps ③ to
++   ⑤ left behind goes in it as it is, `{looked_for: true, candidates: [...]}`: each candidate, the
++   measurement that could have ruled it out, what came back, and whether it was `refuted`, `kept` or
++   `not_told_apart`. When you are only writing down that something broke, say `{looked_for: false}`:
++   it is kept, and `loop_status` owes it until somebody walks these steps. Never list candidates you
++   did not measure; the record would then say something that was not done.
+```
+
+> A finding that only says something broke is taken, and owed.

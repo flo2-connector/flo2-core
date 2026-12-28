@@ -206,6 +206,7 @@ Section 9 says which the owner has settled so far.
 | `reasoning_report` takes `map`, which gives a proof search as one page: its target, the holes and their routes, what was tried and what to go back to. The descriptions of that tool, of `add_decision` and of the schema send a reader to it | the argument is not offered, so a call that sends it is refused as any with an argument the tool does not take, and nothing is read. The descriptions leave the page out. All else the tool answers is reflow2's (2026-12-25) | the owner's word of 2026-12-24: the map of a proof search is not carried |
 | Some texts about a line of reasoning, and some refusals of `add_inference`, which writes a step of one in one call, hold a run of spaces where a line of reflow2's source was broken, and some call the program reflow2 | each run of spaces is one space (so a premise's reason that only such a run makes longer than 100 characters stands in its row of `reasoning_report`, and not among `premise_whys`), and the program is called flo2-core. reflow2's words and ours stand side by side in one table, `crates/checks/src/reasoning/words.rs` (2026-12-24, with the evaluator). Until 2026-12-25, while `reasoning_report` and `add_inference` were not served, a text that names either pointed to `get_node` or to `create_node` with links; every such text says reflow2's words again | a run of spaces is a slip of the source, and the name is this program's |
 | `record_finding` takes a round of a proof search (`fact_type` `search_round`) and writes how each claim on the path reads when it ends | refused, saying the proof-search map is not carried (detailed design 6, choice K7) | a round recorded without its reading would be wrong if the map is added later |
+| A finding of a defect may be recorded with nothing said of its cause, and its cause with nothing said of how it was found: the steps are asked for in words | `record_finding`, and `create_node` and `create_nodes` of a finding, are refused for a `fact_type` of `defect` until `root_cause` says that the cause was not looked for, or that it was, with three candidates at least, each with the measurement that could have ruled it out and what came back; `caused_by` is refused beside the first, and so is a change with `repair` `corrected_cause` that answers such a finding. A defect recorded before is revised as it was, and an import keeps what a file says. `loop_status` holds `causes_not_looked_for` while one is owed (section 11) | the owner's word of 2026-12-28: words that ask for the steps were read and did not hold; an answer that must be given cannot be forgotten |
 | `record_finding` with a cause that is not there says "The finding WAS written", and nothing was | the refusal says nothing was written, neither the finding nor its CAUSES link (detailed design 6, choice K8) | a refusal that misstates what was written misleads the caller about the design |
 | A finding's `steps` must name a skill or tool reflow2 serves (36 skills, 200 tools), and the refusal points to `list_skills` | they must name one of the kept skills (twenty since 2026-12-25) or the 76 kept tools, served yet or not, so a lesson filed now is delivered once its skill or tool is served; the refusal names the nearest of those and no tool flo2-core does not keep (the owner's word of 2026-12-10) | skills come in build 6 of 8, and `root-cause` is the step most lessons name |
 | `ask_question` asked again under its id in other words says to withdraw the old one with `withdraw_question`; `answer_question` says to draw `answers` from the record an answer became | the refusal says to withdraw the old one, naming no tool; the words say to draw `answers` with `draw_edges` (built 2026-12-11) | `withdraw_question` is not kept, and `answers` is run here only as a `draw_edges` item (rule 7) |
@@ -841,7 +842,7 @@ over its input and output, and the one comparison script that starts the program
 | `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
-| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `delivery_standing`, `stands_to_others` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of |
+| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `delivery_standing`, `stands_to_others` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of |
 | `graph_report` | none | `accepted_unscheduled`, `delivery_standing` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`) | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole |
 | `export_graph` | `words_and_answer_stamps` | `unanswered_left_out` | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's (`words_and_answer_stamps`); and an export that does not carry the two times says how many items, behind how many sources, stand unanswered that the file cannot say (`unanswered_left_out`) | 2026-12-17, increment "a change leaves something owed", step 1; `unanswered_left_out` on 2026-12-18, step 4 |
 | `snapshot_before_change` | `rationale` | `absorbed_markup` | why the change is made, kept on the change event as `add_change_event` keeps it; nothing is written when it is left out (`rationale`). When the call's `name` swallowed it, as tool-call markup, the reply says so in reflow2's words (`absorbed_markup`) | 2026-12-23, the four faults copied from reflow2 |
@@ -856,6 +857,7 @@ over its input and output, and the one comparison script that starts the program
 | `create_edges` | none | `coverage_not_said` | a link the call wrote that satisfies a requirement and does not say how much of it: how many, the first five, and one line | 2026-12-23, a part is never read as the whole |
 | `add_verification` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
 | `set_verification_status` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
+| `record_finding` | `root_cause` | none | whether the cause of a defect was looked for, and, when it was, each candidate with the measurement that could have ruled it out and what came back; a defect is refused without it | 2026-12-28, a cause is written only with its steps walked |
 
 ### The additions on every write
 
@@ -4154,6 +4156,102 @@ The same argument, on the tool that records a run of a check that is there:
   "description": "WHAT THIS CHECK DID NOT SHOW, in words: the cases not tried, the parts left as they were. Put it here and not only in `findings`, which nothing reads: a requirement that reads delivered on this check then says so, in every report that says what is delivered. Left out, what stands stays, a later passing run included, and the reply says so. Send an empty string when a run has shown all of it. flo2-core's own: reflow2 0.105.0 does not take it.",
   "type": ["string", "null"]
 }
+```
+
+### `record_finding`: the argument `root_cause`
+
+Added on 2026-12-28, on the owner's word that recording a defect is refused until it is said whether its cause was looked
+for. Its published description, word for word:
+
+```json
+"root_cause": {
+  "additionalProperties": false,
+  "default": null,
+  "description": "WHETHER THE CAUSE WAS LOOKED FOR. Asked of a finding whose `fact_type` is `defect`, which is refused without it: `{looked_for: false}` when nobody has looked yet (kept, and owed in loop_status until somebody does), or `{looked_for: true, candidates: [...]}` once the `root-cause` skill's steps are walked, three candidates at least, each with the measurement that could have ruled it out and what came back. Any other finding may carry it. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "properties": {
+    "looked_for": {
+      "type": "boolean"
+    },
+    "candidates": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate": {
+            "description": "One possible cause, in a sentence.",
+            "type": "string"
+          },
+          "would_refute": {
+            "description": "The measurement that could have ruled it out, and the result that would have.",
+            "type": "string"
+          },
+          "came_back": {
+            "description": "What the measurement gave.",
+            "type": "string"
+          },
+          "standing": {
+            "description": "`refuted`, `kept`, or `not_told_apart` from another.",
+            "enum": [
+              "refuted",
+              "kept",
+              "not_told_apart"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate",
+          "would_refute",
+          "came_back",
+          "standing"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "looked_for"
+  ],
+  "type": [
+    "object",
+    "null"
+  ]
+}
+```
+
+**Its rules** ([detailed design 6](../detailed-design/06-kinds.md), "Whether the cause of a defect was looked for").
+
+1. *A finding that becomes a defect says one of the two*, whether it is made as one or revised into one. A refusal names
+   the `root-cause` skill, and nothing is written.
+2. *A walk holds three candidates at least*, each with its three texts. One in which every candidate was refuted is taken:
+   that the cause was not found is an answer.
+3. *`caused_by` is refused beside `looked_for: false`*, and so is a change with `repair` `corrected_cause` that answers such
+   a finding; `contained_symptom` is open to it.
+4. *`create_node` and `create_nodes` ask the same*, of the property `root_cause`, a JSON text of the same shape.
+5. *Nobody is asked twice.* A defect recorded before the argument was there is revised as before and owes nothing, and an
+   import keeps what its file says.
+
+The answer is kept as the finding's property `root_cause`, a JSON text, which the schema does not declare and both programs
+keep ([interface 11](11-the-import-and-export-file.md), section 3).
+
+### `loop_status`: the reply field `causes_not_looked_for`
+
+The findings that say `looked_for: false`: `count`, whole; `items`, the first five by id, each a `finding_id`, its `name` and
+the `subject_id` it is about; `not_shown`; `reads_clean`, false; `clean_note`; and `how`. `clean` is false while it is there,
+and it adds no line to `next`. One that has ended, or that an accepted decision has withdrawn, itself or by its subject, is
+not listed; one a change has answered is. It is absent when none is owed, and is outside `budget_chars`. When the time of
+the call ran out before the findings were read it holds `not_computed`, the third sentence below, and nothing else.
+
+```text
+A defect whose cause nobody has looked for is owed one, so the design does not read clean: `clean` is false, whatever `next` lists.
+```
+
+```text
+Read `get_skill` `root-cause`, walk its steps, and call `record_finding` on the same id with `root_cause` {"looked_for": true, "candidates": [...]}. A repair does not clear it: it says what was done and not why it broke. A finding that has ended (`valid_to`) is not listed.
+```
+
+```text
+The time of the call ran out before the findings were read, so it is not known whether a cause is owed. Call again with a larger `time_budget_ms`.
 ```
 
 ### The recording of a run: the reply field `still_does_not_show`

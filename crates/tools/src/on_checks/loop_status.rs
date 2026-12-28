@@ -334,9 +334,23 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::carriers::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
-    // Either one keeps the design from reading clean (the owner's settled choice, 2026-12-17), a reading the call's
+    // The defects whose cause nobody has looked for (interface 10, section 11): flo2-core's own field, with what is left of
+    // the call's time. When none is owed the field is absent.
+    match crate::causes_not_looked_for::on_the_loop::<B>(
+        view,
+        &*given.views.kept_of(view),
+        time.until(),
+    ) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::causes_not_looked_for::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
+    // Any of the three keeps the design from reading clean (the owner's settled choice, 2026-12-17), a reading the call's
     // time did not reach included, as reflow2 has it for its own. `next` is left as it is: the field says what is owed.
-    if [unanswered::FIELD, crate::carriers::FIELD]
+    if [
+        unanswered::FIELD,
+        crate::carriers::FIELD,
+        crate::causes_not_looked_for::FIELD,
+    ]
         .iter()
         .any(|field| reply.get(field).is_some())
     {
@@ -448,6 +462,12 @@ fn owed_beside_reflow2s<B: Below>(
         .is_some()
     {
         owed.push("an overdue comparison with the build");
+    }
+    if crate::causes_not_looked_for::on_the_loop::<B>(view, &*kept, until)
+        .map_err(|e| e.to_string())?
+        .is_some()
+    {
+        owed.push("a defect whose cause nobody has looked for");
     }
     if let Some(places) = places {
         let here = given.design.id.as_str();

@@ -136,6 +136,102 @@
     },
     {
       "capture": "checks_and_findings",
+      "label": "f whole",
+      "refuses": "A finding of a defect says whether its cause was looked for, and this one does not. Read `get_skill` `root-cause`",
+      "why": "the call says nothing of whether the cause was looked for (the owner's word of 2026-12-28)",
+      "where": "section 8: A finding of a defect may be recorded"
+    },
+    {
+      "capture": "checks_and_findings",
+      "label": "f revise keeps defaults",
+      "answers": [
+        {
+          "at": "/edges_already_present",
+          "is": null
+        },
+        {
+          "at": "/edges_drawn",
+          "is": [
+            "cap:a HAS_TEMPORAL_FACT fact:b"
+          ]
+        },
+        {
+          "at": "/finding/properties/fact_type",
+          "is": "finding"
+        },
+        {
+          "at": "/finding/properties/value",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/confidence",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/name",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/source",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/valid_from",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/valid_to",
+          "is": null
+        }
+      ],
+      "why": "the call before it was refused, so the finding is made here and holds what this call says and the defaults",
+      "where": "section 8: A finding of a defect may be recorded"
+    },
+    {
+      "capture": "checks_and_findings",
+      "label": "f null value",
+      "answers": [
+        {
+          "at": "/finding/properties/fact_type",
+          "is": "finding"
+        },
+        {
+          "at": "/finding/unset",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/confidence",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/name",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/source",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/valid_from",
+          "is": null
+        },
+        {
+          "at": "/finding/properties/valid_to",
+          "is": null
+        }
+      ],
+      "why": "the call before it was refused, so the finding is made here and holds what this call says and the defaults",
+      "where": "section 8: A finding of a defect may be recorded"
+    },
+    {
+      "capture": "checks_and_findings",
+      "label": "f unknown arg",
+      "refuses": "`record_finding` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `severity` is not a parameter of this tool; it takes `basis`, `cause_evidence`, `caused_by`, `caused_by_type`, `confidence`, `echo`, `fact_type`, `id`, `name`, `node_type`, `root_cause`,",
+      "why": "the argument flo2-core adds is among those it takes",
+      "where": "section 11"
+    },
+    {
+      "capture": "checks_and_findings",
       "label": "f round",
       "refuses": "`search_round` findings are not recorded here: when a round of a proof search ends",
       "why": "the map of a proof search is not carried (choice K7)",

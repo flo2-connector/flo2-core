@@ -1121,6 +1121,14 @@ impl Checks for AsItRuns {
         reports::said_of_delivery::still_planned_answer(view, gap_id, affected)
     }
 
+    fn causes_not_looked_for(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::causes_not_looked_for::Owed>, ChecksError> {
+        reports::causes_not_looked_for::causes_not_looked_for(view, kept, until)
+    }
+
     fn unclaimed_findings_near(
         view: &dyn Reader,
         change_event_ids: &[&str],

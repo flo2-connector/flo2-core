@@ -216,6 +216,7 @@ fn every_reading() -> Vec<Asking> {
                 "invalidated_verifications []",
                 "accepted_unscheduled 10",
                 "unanswered_in_design",
+                "causes_not_looked_for",
                 "said_of_delivery",
             ],
         ),
@@ -226,6 +227,7 @@ fn every_reading() -> Vec<Asking> {
                 "open_questions_for",
                 "loop_status_for",
                 "unanswered_in_design",
+                "causes_not_looked_for",
             ],
         ),
         ("choices_in_doubt", json!({}), &["choices_in_doubt"]),
@@ -348,7 +350,7 @@ fn every_reading_is_asked_with_what_the_call_says_and_its_failure_is_the_calls()
     }
 }
 
-/// What a report is held to when the call's time is up: the two fields flo2-core puts beside reflow2's say they were not
+/// What a report is held to when the call's time is up: the fields flo2-core puts beside reflow2's say they were not
 /// worked out, and the design does not read clean for it. A report of its own that is stopped is a failure.
 #[test]
 fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
@@ -364,7 +366,11 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
     assert_eq!(clean["clean"], true, "{clean}");
     assert!(clean.get("unanswered").is_none(), "{clean}");
     assert!(clean.get("delivery_standing").is_none(), "{clean}");
-    for ask in ["unanswered_in_design", "said_of_delivery"] {
+    for ask in [
+        "unanswered_in_design",
+        "causes_not_looked_for",
+        "said_of_delivery",
+    ] {
         fails(ask, STOPPED);
     }
     for tool in ["loop_status", "detect_gaps"] {
@@ -377,6 +383,8 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
         }
         if tool == "loop_status" {
             assert_eq!(reply["clean"], false, "{reply}");
+            let field = &reply["causes_not_looked_for"];
+            assert!(field["not_computed"].is_string(), "{reply}");
         }
     }
     let Answer::Failure(_) = call(&open, "export_graph", json!({})) else {

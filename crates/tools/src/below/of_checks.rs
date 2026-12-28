@@ -305,6 +305,13 @@ pub trait Checks {
         affected: &[String],
     ) -> Result<Option<String>, ChecksError>;
 
+    /// The findings of a defect that say their cause was not looked for, in order of id.
+    fn causes_not_looked_for(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::causes_not_looked_for::Owed>, ChecksError>;
+
     /// The open, unclaimed findings near the changes `change_event_ids` (reflow2's `unclaimed_findings_near`).
     fn unclaimed_findings_near(
         view: &dyn Reader,

@@ -20,6 +20,7 @@ use crate::common::fields::not_found;
 use crate::common::keep_prior::snapshot_state;
 use crate::common::resolve::{Unresolved, resolve};
 use crate::epoch::parse_enum;
+use crate::root_cause::{RootCause, corrected_and_not_looked_for};
 
 /// Why a change happened (reflow2's `ChangeType`, in its order).
 pub(crate) const CHANGE_TYPES: &[&str] = &[
@@ -627,11 +628,20 @@ fn change_event_steps(
                 a.finding_id
             )));
         }
-        if batch.record(&f_type, &a.finding_id)?.is_none() {
+        let Some(found) = batch.record(&f_type, &a.finding_id)? else {
             return Err(Refused::Refusal(format!(
                 "answers: finding not found: {f_type} {:?}. Nothing was written — every finding a change answers \
                  must already exist.",
                 a.finding_id
+            )));
+        };
+        if repair
+            .as_ref()
+            .is_some_and(|r| r.as_str() == "corrected_cause")
+            && RootCause::of(&found.properties).is_some_and(|answer| !answer.looked_for)
+        {
+            return Err(Refused::Refusal(corrected_and_not_looked_for(
+                &a.finding_id,
             )));
         }
         answered.push((f_type, a.finding_id.clone(), a.note.clone()));
@@ -966,6 +976,53 @@ mod tests {
             link.properties["checksum_after"],
             Value::String("sha256:bb".into())
         );
+    }
+
+    /// What nobody looked for cannot be said to be corrected; it may be said to be contained.
+    #[test]
+    fn a_cause_nobody_looked_for_is_not_said_to_be_corrected() {
+        let (d, _s) = design();
+        put(
+            &d,
+            "Component",
+            "comp:a",
+            &[("name", "The pump"), ("purpose", "It pumps.")],
+        );
+        let finding = |id: &str, answer: Option<&str>| {
+            let mut held = vec![
+                ("statement", "It hums."),
+                ("fact_type", "defect"),
+                ("subject_id", "comp:a"),
+            ];
+            held.extend(answer.map(|a| ("root_cause", a)));
+            put(&d, "TemporalFact", id, &held);
+        };
+        finding("fact:owed", Some(r#"{"looked_for":false}"#));
+        finding("fact:old", None);
+        let mut b = batch(&d);
+        let fix = |id: &str, repair: &str| AddChangeEvent {
+            id: "chg:x".into(),
+            name: Some("The pump is quiet".into()),
+            change_type: Some("defect_fix".into()),
+            repair: Some(repair.into()),
+            stands_in_for: (repair == "contained_symptom").then(|| "A new bearing.".into()),
+            answers: Some(vec![AnswerArg {
+                finding_id: id.into(),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        };
+        assert_eq!(
+            refusal(add_change_event(
+                &mut b,
+                fix("fact:owed", "corrected_cause"),
+                &[]
+            )),
+            corrected_and_not_looked_for("fact:owed")
+        );
+        assert!(b.record("ChangeEvent", "chg:x").unwrap().is_none());
+        add_change_event(&mut b, fix("fact:owed", "contained_symptom"), &[]).unwrap();
+        add_change_event(&mut b, fix("fact:old", "corrected_cause"), &[]).unwrap();
     }
 
     #[test]

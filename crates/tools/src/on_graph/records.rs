@@ -224,6 +224,18 @@ fn unchanged(
     Ok(())
 }
 
+/// Why a finding of a defect may not be written this way: it does not say whether its cause was looked for. The same rule
+/// `record_finding` asks, of the record as it would stand (detailed design 6).
+fn defect_not_asked(
+    record_type: &str,
+    prior: Option<&Record>,
+    set: &Properties,
+    unset: &[String],
+) -> Option<String> {
+    let after = overlaid(prior, set, unset);
+    kinds::root_cause::refused(record_type, prior.map(|p| &p.properties), &after)
+}
+
 /// Write `set` onto the record and unset `unset`, as reflow2's `upsert_node` then `remove_properties` do. Answers
 /// the record as it now stands.
 fn write<B: Below>(
@@ -297,6 +309,9 @@ pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
         &unset,
         approver,
     ) {
+        return Answer::Refusal(words);
+    }
+    if let Some(words) = defect_not_asked(record_type, prior.as_ref(), &set, &unset) {
         return Answer::Refusal(words);
     }
     if let Some(expected) = text(given, "expected_content_hash")
@@ -390,7 +405,7 @@ fn every_items_word<B: Below>(
     items: &[Item],
 ) -> Result<Result<(), String>, GraphError> {
     let mut refusals = Vec::new();
-    let mut nobody_there = false;
+    let (mut nobody_there, mut unasked) = (false, false);
     for (i, item) in items.iter().enumerate() {
         if let Err(words) = B::approver_must_exist(batch, item.approver.as_deref(), "create_nodes")?
         {
@@ -410,11 +425,17 @@ fn every_items_word<B: Below>(
         ) {
             refusals.push(format!("nodes[{i}]: {words}"));
         }
+        if let Some(words) =
+            defect_not_asked(&item.record_type, prior.as_ref(), &item.set, &item.unset)
+        {
+            unasked = true;
+            refusals.push(format!("nodes[{i}]: {words}"));
+        }
     }
     if refusals.is_empty() {
         return Ok(Ok(()));
     }
-    let heading = if nobody_there {
+    let heading = if nobody_there || unasked {
         "were refused"
     } else {
         "would settle intent with nobody's name on them"

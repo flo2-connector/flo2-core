@@ -221,6 +221,7 @@ const ALONE: &[Alone] = &[
         tests: &[
             "tests/asked_as_the_tools_ask.rs",
             "tests/a_function_built_with_no_requirement.rs",
+            "tests/a_cause_not_looked_for_is_owed.rs",
             "tests/a_part_is_never_read_as_the_whole.rs",
             "tests/a_planned_function_is_asked_about.rs",
             "tests/accepted_and_scheduled_for_nothing.rs",
@@ -809,6 +810,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::reports::behind::RecordedAnswer",
             "checks::reports::behind::Unanswered",
             "checks::reports::behind::UnansweredItem",
+            "checks::reports::causes_not_looked_for::Owed",
             "checks::reports::closure::ClosurePhase",
             "checks::reports::closure::ClosureReading",
             "checks::reports::closure::ClosureReport",

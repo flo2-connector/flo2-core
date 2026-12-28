@@ -395,6 +395,15 @@ impl Checks for StandsIn {
         Ok(the_answer("still_planned_answer"))
     }
 
+    fn causes_not_looked_for(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+        _until: checks::Until,
+    ) -> Result<Vec<checks::reports::causes_not_looked_for::Owed>, ChecksError> {
+        stored("causes_not_looked_for", "")?;
+        Ok(the_answer("causes_not_looked_for"))
+    }
+
     fn unclaimed_findings_near(
         _view: &dyn Reader,
         change_event_ids: &[&str],

@@ -81,6 +81,11 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
         "does_not_show",
         "what the check did not show (2026-12-23, a part is never read as the whole)",
     ),
+    (
+        "record_finding",
+        "root_cause",
+        "whether the cause of a defect was looked for (2026-12-28, a cause is written only with its steps walked)",
+    ),
 ];
 
 /// Arguments flo2-core adds to every tool that writes, and to no tool that reads: the argument, why.

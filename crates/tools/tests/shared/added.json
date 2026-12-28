@@ -55,6 +55,12 @@
     },
     {
       "tool": "loop_status",
+      "field": "causes_not_looked_for",
+      "makes_false": "clean",
+      "why": "The findings of a defect that say their cause was not looked for: how many, the first five by id with what each is about, `reads_clean` false, a sentence, and `clean` itself false while one is owed. It adds no line to `next`. Absent when none is owed, as in every design that holds no such answer. Added on 2026-12-28 (the owner's word: a defect is refused until it says whether its cause was looked for)."
+    },
+    {
+      "tool": "loop_status",
       "field": "stands_to_others",
       "makes_false": "clean",
       "why": "Which other designs the call may read name this one as a part of them or as one they use; and, through a hub's address, which members no other design names either way and no person said belong to nothing, each with the id that answer is given under. `reads_clean` false, a sentence, and `clean` itself false while one has no place, or while one was not read and it could matter. It adds one line to `next`, the last. Read from the other designs' pins before the handler runs; absent where no other design is reached, and where there is nothing to say. Added on 2026-12-27 (a design in a hub says what it is a part of)."
