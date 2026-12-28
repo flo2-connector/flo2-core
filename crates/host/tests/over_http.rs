@@ -1659,6 +1659,63 @@ fn two_people(session: &Session) {
     );
 }
 
+/// Several callers over one connection, as flo2.io's gateway sends them: `loop_status` tells each what it did itself (the
+/// owner's word of 2026-12-28), and a call that names no seat what the connection's own calls did.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn behind_the_gateway_each_seat_is_told_its_own_reads_and_writes() {
+    let (dir, root, run_dir) = root_and_run("counted-apart");
+    let a = make(&root, "first", &run_dir);
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    // One write that names no seat.
+    two_people(&session);
+    let by = |who: &str, seat: &str| json!({"reflow2/writes_for": who, "reflow2/seat": seat});
+    let (first, second) = (by("who:ann", "seat-1"), by("who:bo", "seat-2"));
+    let write = json!({"id": "req:one", "name": "One", "statement": "One valve is brass."});
+    data(&session.call_with(2, "add_requirement", write, first.clone()));
+    for n in 3..6 {
+        data(&session.call_with(n, "get_node", json!({"id": "req:one"}), first.clone()));
+    }
+    let told = |n: u64, meta: Value| {
+        let status = data(&session.call_with(n, "loop_status", json!({}), meta));
+        let of = &status["session"];
+        (
+            of["reads"].clone(),
+            of["writes"].clone(),
+            of["counted"].clone(),
+            of["note"].clone(),
+        )
+    };
+    // This is the second's first call, and its note is about it, not about a server that others have called. A call is
+    // counted once it is answered, as in reflow2.
+    let (reads, writes, counted, note) = told(6, second.clone());
+    assert_eq!((reads, writes, counted), (json!(0), json!(0), json!(false)));
+    let note = note.as_str().unwrap();
+    assert!(
+        note.starts_with("this connection has carried at most one call of this caller"),
+        "{note}"
+    );
+    assert_eq!(
+        told(7, first),
+        (json!(3), json!(1), json!(true), json!(null))
+    );
+    // The second's own two readings before, and nothing of the first's.
+    told(8, second.clone());
+    assert_eq!(
+        told(9, second),
+        (json!(2), json!(0), json!(true), json!(null))
+    );
+    let (reads, writes, ..) = told(10, json!({}));
+    assert_eq!((reads, writes), (json!(0), json!(1)));
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Interface 12, sections 3 and 4, behind the trusted gateway: the caller is the one the call's metadata names, its
 /// seat and the design's owners are taken, and a signature naming anyone else is refused in reflow2's words with
 /// nothing written. The opening says so, in reflow2's words, with the gateway's name flo2.io's upgrade check reads.

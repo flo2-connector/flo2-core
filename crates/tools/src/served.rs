@@ -113,9 +113,9 @@ pub type GivenOf<'a, B> = Given<'a, Assembled<B>>;
 pub struct Session {
     /// When the call arrived: what a call's time is counted from.
     pub arrived: std::time::Instant,
-    /// The connection's reads before this call.
+    /// The caller's reads on this connection before this call.
     pub reads: u64,
-    /// The connection's writes before this call.
+    /// The caller's writes on this connection before this call.
     pub writes: u64,
     /// The design is served for reading only.
     pub read_only: bool,

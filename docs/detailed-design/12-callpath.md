@@ -65,7 +65,7 @@ One crate, `callpath`.
 | `offered.rs` | stage 9, and the table of hints held back (choices P2, P3): at most three chosen by `tools`' ranks, the block at the end of the reply, their names in the notes | `cues.rs` |
 | `size.rs` | stage 10: the hints block never pushes a reply over its size; through a hub, a reply over its size with what the hub adds is asked for again, smaller. As built it has no file of its own: the first is made with the block (`offered.rs`, below), and the second is `aim.rs`'s, which has what the hub adds | `cues.rs` `attach_block`; `service/view.rs` `within_budget` |
 | `reply.rs` | a handler's answer, or a stage's refusal, made into the protocol's reply or error, in interface 10's shapes (choice P6) | `service.rs` `json_result`, `dyno_err` |
-| `counts.rs` | the connection's counts of reads and writes | `service.rs` `count_call` |
+| `counts.rs` | each caller's counts of reads and writes on a connection | `service.rs` `count_call` |
 
 ```mermaid
 flowchart TB
@@ -312,9 +312,9 @@ flo2-core keeps neither `detect_defects` nor the check-health skill. A connectio
 handle takes when it is made (`session::Increments`), so the calls over one connection share one entry when no
 seat is sent. reflow2 counts every call its session made, refused ones too (its usage file records each). A call
 refused before a design is named for it (an unknown tool, an argument the tool does not take, a write served for
-reading only) has no entry, so the connection counts it (`session::Counts`) and the entry of the caller's next call
-over the same connection adds it to the 25; over another connection a seat's refusals are not counted, as they
-were that connection's.
+reading only) has no entry, so it is counted for its caller on the connection (`session::Counts`) and the entry of the
+caller's next call over the same connection adds it to the 25; over another connection a seat's refusals are not
+counted, as they were that connection's.
 
 ### Stage 12: the increment a write was for
 
@@ -765,7 +765,7 @@ Interface 7, section 6, and interface 9, section 5, with the shapes of interface
 | `service/view.rs`: `serve`, `route`, `on_one`, `within_budget`, `reply_value` | where a call is aimed and how replies are put together are `hub`'s (detailed design 9); running each design and asking again within the size are `aim.rs` and `size.rs` (P5) |
 | `time_budget.rs`: 20 seconds for `loop_status`, 25 for a call across members | kept |
 | `registry_http.rs`: the "busy" answers when a design cannot be opened | `host`'s |
-| `service.rs` `count_call` | `counts.rs`: every call counted once, on its connection (P5) |
+| `service.rs` `count_call` | `counts.rs`: every call counted once, for its caller on its connection (P5) |
 | the program's name, `reflow2-mcp` | flo2-core's own name; seen only on a person's own machine |
 
 ## 8. Tests

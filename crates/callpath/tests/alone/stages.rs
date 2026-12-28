@@ -382,9 +382,13 @@ fn a_call_that_makes_no_sense_is_refused_before_the_handler_and_counted() {
     one("look", json!({}));
     one("no_such", json!({}));
     one("write", json!({"id": "req:new", "text": "yes"}));
-    assert_eq!(counts.read(), (2, 1));
+    assert_eq!(counts.read(None), (2, 1));
     let answer = program.run_call(&design, "look", None, &own_machine(), &nobody(), &counts);
     assert_eq!(data(answer)["calls_before"], json!([2, 1]));
+    // Another seat on the connection is told its own.
+    let other = nobody().with_seat(Some("another"));
+    let answer = program.run_call(&design, "look", None, &own_machine(), &other, &counts);
+    assert_eq!(data(answer)["calls_before"], json!([0, 0]));
 }
 
 #[test]

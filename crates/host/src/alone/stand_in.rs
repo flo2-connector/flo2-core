@@ -428,14 +428,14 @@ impl Below for StandIn {
         name: &str,
         args: Option<Map<String, Value>>,
         connection: &Connection,
-        _facts: &CallFacts<Whole>,
+        facts: &CallFacts<Whole>,
         counts: &Counts,
     ) -> Stage<Ready> {
         let Some(writes) = self.writes(name) else {
             let refused = ErrorData::invalid_params(self.not_served(name), None);
             return Stage::Answered(Err(refused));
         };
-        counts.count(writes);
+        counts.count(facts.seat.as_deref(), writes);
         let args = args.unwrap_or_default();
         if args.contains_key("typo") {
             let words = "no argument is called typo".to_string();

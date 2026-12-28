@@ -197,12 +197,19 @@ fn session_block(session: &Session) -> (Value, Option<String>) {
         "counted": counted,
     });
     if !counted {
-        b["note"] = json!(
-            "this server instance has seen no call before this one, so it \
+        // Where a seat is named the caller is counted, not the server, and others may have called it before.
+        let none_seen = match &session.seat {
+            Some(_) => {
+                "this connection has carried at most one call of this caller before this one"
+            }
+            None => "this server instance has seen no call before this one",
+        };
+        b["note"] = json!(format!(
+            "{none_seen}, so it \
              cannot count the session: a gateway or a per-request transport \
              may start one per call. `reads` and `writes` here say nothing \
              about what the session wrote."
-        );
+        ));
     }
     (b, line)
 }

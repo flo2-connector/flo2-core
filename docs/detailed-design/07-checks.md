@@ -2706,7 +2706,7 @@ count (`confirm.rs`), whether a real result ever came back (`loop_closure.rs`), 
 The reasoning section is a fixed reading, `{steps, note}`, on a design that holds steps and absent on one that holds
 none (choice C5, and the owner's word of 2026-12-13; since 2026-12-24 it is what the reasoning owes, reflow2's own).
 The handler adds the checks' digest, `served_by` with the program's version and whether its file was replaced
-(`host` reads the kernel's mark on each call; choice C4), the session's counts of the calls before this one, the
+(`host` reads the kernel's mark on each call; choice C4), the caller's counts of its calls before this one, the
 lens and the time block, then holds the reply to its size; the other blocks of reflow2's reply are not carried
 (interface 10, section 8). `callpath` hands every handler the call's arrival, the counts, whether the design is
 served for reading only, the seat and the program's state, read once per call (`Given::session`); `time_budget_ms`

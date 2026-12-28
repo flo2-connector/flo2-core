@@ -386,7 +386,7 @@ fn every_call_on_a_hub_is_answered_as_reflow2_answers_it() {
             }
             let (tool, label) = (c["tool"].as_str().unwrap(), c["label"].as_str().unwrap());
             let facts = facts(&folder, way, &c["meta"]).with_increments(session.clone());
-            let (reads, _) = counts.read();
+            let (reads, _) = counts.read(facts.seat.as_deref());
             let (ours, _) = called(
                 &program,
                 &folder,
@@ -587,7 +587,7 @@ fn stages_1_to_3_run_once_and_the_rest_on_each_design() {
     assert_ne!(answer["isError"], true, "{answer}");
     assert_eq!(write.argument_passes[..3], [1, 1, 1]);
     assert_eq!((write.argument_passes[5], write.commits), (1, 1));
-    assert_eq!(hub.counts.read(), (1, 1));
+    assert_eq!(hub.counts.read(None), (1, 1));
     let facts = hub.facts(&[VALVE, TANK, PRIVATE]);
     for (nowhere, a) in [
         (
@@ -602,7 +602,7 @@ fn stages_1_to_3_run_once_and_the_rest_on_each_design() {
         let (refused, trace) = hub.call("get_node", a, &facts);
         assert_eq!(refused["code"], -32602, "{nowhere}: {refused}");
         assert_eq!(trace.stages, [1], "{nowhere}");
-        assert_eq!(hub.counts.read(), (1, 1), "{nowhere}: it ran nowhere");
+        assert_eq!(hub.counts.read(None), (1, 1), "{nowhere}: it ran nowhere");
     }
 }
 
