@@ -77,7 +77,7 @@ flowchart TB
 | The finder | interface 8. Made by `host` for the call and already narrowed; on a person's own machine, one that finds the designs the open design pins, each from its export file, read against the working folder above (since 2026-12-22, build 8, step 12), and the empty one while there is no design yet. `callpath` hands it to the tools of `hub` with each found design as a read view that carries the call's stop signal (rule 7). Built on 2026-12-22, with build 8 of 8, step 1. Since step 4 `callpath` also carries a change's spread through it (interface 8, section 3) |
 | Why no hub is served | on a call that carried a list of a hub's members which this program does not take: no gateway was named, or it serves one design on a person's own machine; with why, in reflow2's words. The finder then says that there is no hub, and the reply says why ([interface 8](08-find-a-design-by-its-id.md), section 3). Built on 2026-12-22, with build 8 of 8, step 3 |
 | When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5). Built on 2026-12-20, with build 6's checks: `host` makes a signal for each call and raises it when rmcp cancels the call, which rmcp does when the client sends a cancellation for it and when the connection closes, once the calls still running have had the grace to answer: the 5 seconds of R6, the stop every way of running shares (rule 7). Hosted, the call's time is applied since build 7 of 8, step 4, on 2026-12-21: it runs from when the request reached the door, and at its end `host` raises the signal ([detailed design 13](../detailed-design/13-host.md), section 3, "What a session is filled in with") |
-| What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 7) |
+| What the caller has done so far on this connection | the counts of its reads and writes, each seat's apart and the connection's own when no seat is sent, and whether they are counted at all (section 7) |
 | What the caller has said and been asked about the increment | for each caller on the connection (the seat sent, or the connection itself when none is) and each design it has written to: the open increment it said it is working on, if it said one; the increment its count runs against; how many writes in a row have touched no open increment (none to three); and whether it has been asked since the count was last at none. `host` makes it empty when the connection opens and hands it with every call; only stage 12 of `callpath` reads and changes it. Designed on 2026-12-16 and built with the third step of the increment "increments have teeth" (section 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11). Since the sixth step of the same increment, built on 2026-12-16, `callpath` also reads, of this, the increment the caller said for the design a call is on, and hands it to the handler with the caller's other facts ([interface 7](07-a-tool.md), section 3), so that `what_next` answers inside the increment the session named. That read changes nothing here, and stage 12 stays the one place that does |
 
 ## 3. What crosses
@@ -124,7 +124,7 @@ All four are asked by `host` of `callpath`.
    stopped before its commit lets its batch go, writes nothing, and ends in the words of a stopped write.
 8. **A session is one caller's.** Two connections never share one, whichever design they are on. Where a gateway sends
    the calls of several callers over one connection, each seat it names is a caller, and what is kept of the increment
-   is kept for each apart (section 2; since 2026-12-28).
+   is kept for each apart, as are the counts of its calls (sections 2 and 7; since 2026-12-28).
 
 ## 5. Failures
 
@@ -158,10 +158,13 @@ and hosted behind flo2.io.
 Decided on 2026-12-02:
 
 - **Where the session's shape is declared.** In `callpath`; `host` fills a session in and asks (section 1).
-- **What is kept between calls.** The counts of a connection's reads and writes are kept where a connection lasts,
+- **What is kept between calls.** The counts of a caller's reads and writes are kept where a connection lasts,
   and the session says "not counted" where it does not, as reflow2 does today when it has no session. reflow2
   0.105.0 already answers a later protocol version that treats each call on its own, and `loop_status` uses the
-  counts to say that a write is owed after many reads.
+  counts to say that a write is owed after many reads. Each seat a gateway names is counted apart, and the calls that
+  name none are counted as the connection's own (the owner's word of 2026-12-28; reflow2 counts every call over a
+  connection as one session's). At most 1,024 callers are remembered on a connection, and the one that called longest
+  ago is let go first.
 - **How the acting agent is found.** It is taken only when the call or the gateway names it. Guessing it from the
   client's name is dropped. Step 4's count found seven reflow2 0.105.0 tests that depend on the guess, all in one
   file, and the owner decided the same day that they are named differences and are not restated
@@ -301,7 +304,7 @@ on 2026-12-15). Changing what `callpath` offers means changing these tables in t
 | The facts said once, for a connection | `callpath::session::Connection` |
 | The facts said with every call; a call on a person's own machine that names nobody; the seat as sent | `callpath::session::CallFacts`, `callpath::session::CallFacts::nobody_named`, `callpath::session::CallFacts::with_seat` |
 | A named contributor, and how a fact about the caller was established (rule 2) | `callpath::session::Named`, `callpath::session::Established` |
-| A connection's counts of reads and writes, where a connection lasts (section 7) | `callpath::session::Counts`, `callpath::session::Counts::count`, `callpath::session::Counts::read` |
+| The counts of reads and writes of each caller on a connection, where a connection lasts (section 7) | `callpath::session::Counts`, `callpath::session::Counts::count`, `callpath::session::Counts::read` |
 | A connection's memory of the increment, kept for each caller and each design it writes to (section 2), and a call's facts handed that memory: `host` makes one for a connection, hands it with every call and does not look inside it | `callpath::session::Increments`, `callpath::session::CallFacts::with_increments` |
 | A call's stop signal, said with every call (section 2 and rule 7): `host` makes one for each call and raises it, and asks it while the call waits for another design to open (since 2026-12-22); `callpath` puts it around the view or the batch (added 2026-12-20), and `host` around the import of a pinned design's export (added 2026-12-22) | `callpath::session::Stop`, `callpath::session::Stop::raise`, `callpath::session::Stop::is_raised`, `callpath::session::Stop::signal` |
 | The finder of a call (section 2; [interface 8](08-find-a-design-by-its-id.md)): put among the call's facts by `host`, and as a tool of `hub` is handed it (added 2026-12-22) | `callpath::session::CallFacts::with_finder`, `callpath::session::CallFacts::others` |
@@ -320,8 +323,8 @@ callpath::session::CallFacts::others(&self) -> impl Finder<D::View> in impl<D: O
 callpath::session::CallFacts::with_finder(self, finder: Arc<dyn Finder<D>>) -> Self in impl<D> CallFacts<D>
 callpath::session::CallFacts::with_increments(self, increments: Increments) -> Self in impl<D> CallFacts<D>
 callpath::session::CallFacts::with_seat(self, seat: Option<&str>) -> Self in impl<D> CallFacts<D>
-callpath::session::Counts::count(&self, wrote: bool)
-callpath::session::Counts::read(&self) -> (u64, u64)
+callpath::session::Counts::count(&self, seat: Option<&str>, wrote: bool)
+callpath::session::Counts::read(&self, seat: Option<&str>) -> (u64, u64)
 callpath::session::Stop::is_raised(&self) -> bool
 callpath::session::Stop::raise(&self)
 callpath::session::Stop::signal(&self) -> graph::StopSignal

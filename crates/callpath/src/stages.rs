@@ -291,12 +291,12 @@ impl<B: Below> Program<B> {
             Err(answer) => return Stage::Answered(answer),
         };
         let call = self
-            .stages_two_to_four(tool, args, connection, counts, trace)
+            .stages_two_to_four(tool, args, connection, facts.seat.as_deref(), counts, trace)
             .map_err(Box::new);
         // A call refused here names no design, and the table of hints counts it with the caller's next call that
         // does, as reflow2 counts every call of a session (stage 9).
         if call.is_err() {
-            counts.count_refused();
+            counts.count_refused(facts.seat.as_deref());
         }
         match call {
             // A call aimed at a member, or at a pinned design, is that design's to refuse: it is found first, and it
@@ -323,8 +323,8 @@ impl<B: Below> Program<B> {
         let sent = self.take_member(name, &mut args, connection, facts)?;
         // An unknown tool is counted as a read, as reflow2 counts it.
         let Some(tool) = self.find(name) else {
-            counts.count(false);
-            counts.count_refused();
+            counts.count(facts.seat.as_deref(), false);
+            counts.count_refused(facts.seat.as_deref());
             return Err(Err(unknown_tool(
                 &self.not_served(name),
                 &self.where_to_look(),
@@ -340,6 +340,7 @@ impl<B: Below> Program<B> {
         tool: &'static Tool<B::Design>,
         mut args: Arguments,
         connection: &Connection,
+        seat: Option<&str>,
         counts: &Counts,
         trace: &mut Trace,
     ) -> Result<Checked, Answered> {
@@ -347,9 +348,10 @@ impl<B: Below> Program<B> {
         // 7, rule 7).
         let today = graph::dates::today_utc();
         let arrived = std::time::Instant::now();
-        // The connection's calls before this one, as reflow2 counts them for `loop_status`' session block.
-        let (reads, writes) = counts.read();
-        counts.count(tool.access() == Access::Writes);
+        // The caller's calls before this one, for `loop_status`' session block: reflow2 counts a call once it is
+        // answered.
+        let (reads, writes) = counts.read(seat);
+        counts.count(seat, tool.access() == Access::Writes);
         // And the program serving it.
         let session = Session {
             arrived,
@@ -389,7 +391,7 @@ impl<B: Below> Program<B> {
             today,
             transport,
             session,
-            refused_before: counts.refused(),
+            refused_before: counts.refused(seat),
             stands_alone: stands_alone(connection),
             carried: None,
             places: None,

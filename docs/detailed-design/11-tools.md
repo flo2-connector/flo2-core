@@ -1069,7 +1069,7 @@ they wrote when a later check refuses. Here the near-match check runs before the
 discards the batch (interface 7, rule 3).
 
 **What a handler reads of the call comes from the caller's facts** (interface 7, rule 7): the stop signal for
-`detect_gaps`; the time allowed, the counts of the connection's reads and writes, and the program's version for
+`detect_gaps`; the time allowed, the counts of the caller's reads and writes, and the program's version for
 `loop_status` and `graph_report` (choice C4); the way of running for `get_skill` (the hosted or the local text)
 and for `mint_seat` (whether a seat can be followed, read since 2026-12-18 from whether the serving process serves
 other sessions too, and the machine's name, [interface 9](../interfaces/09-a-session.md), section 2); the seat for

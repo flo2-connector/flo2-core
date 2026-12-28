@@ -315,14 +315,15 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | On a person's own machine a pinned design's export is read, one file or a folder of files, up to 128 MiB, 500,000 files and eight folders deep, and a folder only once nothing in it has just changed. Anything past that, or a pipe or a device, is named as unreadable, with why. | A read that never ends would hold every other call, and a folder half written is some of two designs. | "On a person's own" |
 | A search over pinned designs with wrong arguments is refused once. | Arguments are checked once for a call. | "`search_design` with `tracked_designs: true`" |
 | A link into a pinned design is checked before the write begins, so of two faults another may be named first. | No other writer waits while a file is read. | "A link that names" |
-| A pinned design's `loop_status` counts the connection's own calls. | A call is counted where it was made. | "A pinned design's `loop_status`" |
+| A pinned design's `loop_status` counts the caller's own calls. | A call is counted where it was made. | "A pinned design's `loop_status`" |
 | A design pinned at a server is not asked for over the network: `not_observed`. | flo2-core makes no network call. | "A pinned design at" |
 | A read of every design of a hub is held to one size: each design has a fair share, and says which fields it leaves out and the call that answers them. reflow2 gives each design the whole size, and the reply can be many times over it. | The owner's word of 2026-12-24: a reply that is too long is refused whole. | "A read of every design of a hub" |
 | An id is whole in a shortened reply, at any length. reflow2 cuts one over 80 characters, as it cuts prose. | The owner's word of 2026-12-24: an id that is cut names no record. | "A reply shortened to its size" |
 | A read through a hub has 25 seconds, and no setting of the server changes it. | As for `loop_status`. | "A read through a" |
 | At the end of that time the design being read is stopped and named. reflow2 lets it finish, however long it takes. | One slow member would lose the whole answer. | "When the time of" |
-| `loop_status` on a member counts the connection's calls. | One connection is one caller. | "`loop_status`' `session` on a" |
-| A hint given once at the end of a batch is not repeated on each member when the caller names no seat. | The same. | "The end-of-batch hints are" |
+| `loop_status` on a member counts the caller's calls on every design of the hub. | A call is its caller's, whichever design it ran on. | "`loop_status`' `session` on a" |
+| `loop_status` counts each caller's reads and writes apart where a gateway sends several callers over one connection. reflow2 counts them all as one session's. | The owner's word of 2026-12-28. | "Where a gateway sends the calls" |
+| A hint given once at the end of a batch is not repeated on each member when the caller names no seat. | One connection with no seat is one caller. | "The end-of-batch hints are" |
 | Carrying a change into a hub's other designs has the same 25 seconds, and names those not reached. | reflow2 sets no limit when one design is named. | "A change's spread carried" |
 | A design that cannot be opened is asked for once in such a walk. | reflow2 asks again each time it is reached. | "A design that cannot" |
 

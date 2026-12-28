@@ -481,42 +481,65 @@ impl Increments {
     }
 }
 
-/// A connection's counts of reads and writes, where a connection lasts (interface 9, section 7).
+/// The counts of reads and writes of a connection's callers, where a connection lasts (interface 9, section 7): each
+/// seat's apart, and the connection's own for the calls that name none, since a gateway sends the calls of many callers
+/// over one connection (rule 8).
 #[derive(Debug, Default)]
 pub struct Counts {
-    reads: std::sync::atomic::AtomicU64,
-    writes: std::sync::atomic::AtomicU64,
+    /// Each caller's counts, the one that called longest ago first; at most [`REMEMBERED`].
+    callers: std::sync::Mutex<Vec<(Option<String>, Count)>>,
+}
+
+/// One caller's calls so far.
+#[derive(Debug, Clone, Copy, Default)]
+struct Count {
+    reads: u64,
+    writes: u64,
     /// The calls refused before a design was named for them, which the table of hints counts (detailed design 12,
     /// "The table of hints held back").
-    refused: std::sync::atomic::AtomicU64,
+    refused: u64,
 }
 
 impl Counts {
-    /// Count one call, a read or a write.
-    pub fn count(&self, wrote: bool) {
-        use std::sync::atomic::Ordering::Relaxed;
-        if wrote {
-            self.writes.fetch_add(1, Relaxed);
-        } else {
-            self.reads.fetch_add(1, Relaxed);
+    /// What `ask` answers of the counts of the caller `seat` names; the caller is then the one that called last.
+    fn of<T>(&self, seat: Option<&str>, ask: impl FnOnce(&mut Count) -> T) -> T {
+        let mut callers = self
+            .callers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut caller = match callers.iter().position(|(who, _)| who.as_deref() == seat) {
+            Some(at) => callers.remove(at),
+            None => (seat.map(str::to_string), Count::default()),
+        };
+        let answer = ask(&mut caller.1);
+        if callers.len() >= REMEMBERED {
+            callers.remove(0);
         }
+        callers.push(caller);
+        answer
     }
 
-    /// The reads and writes counted so far.
-    pub fn read(&self) -> (u64, u64) {
-        use std::sync::atomic::Ordering::Relaxed;
-        (self.reads.load(Relaxed), self.writes.load(Relaxed))
+    /// Count one call of the caller `seat` names, or of the connection when it names none: a read or a write.
+    pub fn count(&self, seat: Option<&str>, wrote: bool) {
+        self.of(seat, |count| match wrote {
+            true => count.writes += 1,
+            false => count.reads += 1,
+        });
     }
 
-    /// Count one call refused before a design was named for it.
-    pub(crate) fn count_refused(&self) {
-        self.refused
-            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    /// The reads and writes of that caller counted so far.
+    pub fn read(&self, seat: Option<&str>) -> (u64, u64) {
+        self.of(seat, |count| (count.reads, count.writes))
     }
 
-    /// The calls refused before a design was named for them, so far.
-    pub(crate) fn refused(&self) -> u64 {
-        self.refused.load(std::sync::atomic::Ordering::Relaxed)
+    /// Count one call of that caller refused before a design was named for it.
+    pub(crate) fn count_refused(&self, seat: Option<&str>) {
+        self.of(seat, |count| count.refused += 1);
+    }
+
+    /// That caller's calls refused before a design was named for them, so far.
+    pub(crate) fn refused(&self, seat: Option<&str>) -> u64 {
+        self.of(seat, |count| count.refused)
     }
 }
 
@@ -524,6 +547,31 @@ impl Counts {
 mod tests {
     use super::*;
     use crate::OpenDesign;
+
+    #[test]
+    fn each_caller_on_a_connection_is_counted_apart_and_so_many_are_remembered() {
+        let counts = Counts::default();
+        counts.count(Some("a"), false);
+        counts.count(Some("a"), true);
+        counts.count(Some("b"), false);
+        counts.count(None, true);
+        counts.count_refused(Some("b"));
+        assert_eq!(counts.read(Some("a")), (1, 1));
+        assert_eq!(counts.read(Some("b")), (1, 0));
+        assert_eq!(counts.read(None), (0, 1));
+        assert_eq!(counts.read(Some("c")), (0, 0));
+        let refused = [Some("a"), Some("b"), None].map(|seat| counts.refused(seat));
+        assert_eq!(refused, [0, 1, 0]);
+        // Past the most that are remembered, the caller that called longest ago starts again; one that called since does
+        // not.
+        counts.count(Some("a"), false);
+        for n in 0..REMEMBERED - 1 {
+            counts.count(Some(&format!("n{n}")), false);
+        }
+        assert_eq!(counts.callers.lock().unwrap().len(), REMEMBERED);
+        assert_eq!(counts.read(Some("a")), (2, 1));
+        assert_eq!(counts.read(Some("b")), (0, 0));
+    }
 
     #[test]
     fn a_seat_over_128_characters_or_with_a_control_character_is_treated_as_not_sent() {
