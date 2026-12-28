@@ -1159,6 +1159,10 @@ impl Checks for AsItRuns {
         reports::causes_not_looked_for::causes_not_looked_for(view, kept, until)
     }
 
+    fn not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError> {
+        reports::not_tied::not_tied(view)
+    }
+
     fn open_now(
         view: &dyn Reader,
         kept: &dyn Kept,

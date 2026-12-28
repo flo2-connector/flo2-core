@@ -8,6 +8,7 @@ use checks::reports::causes_not_looked_for::Owed;
 use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoModule};
 use checks::reports::increment::{Current, NextInCurrent, NextItem, NotOpen, Open, Scheduled};
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
+use checks::reports::not_tied::NotTied;
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{
     Arriving, BlastRadius, EdgeProseReport, IncrementsReached, StaleEdgeEvidence,
@@ -974,17 +975,17 @@ fn a_design_of_a_hub_with_no_place_is_named_and_keeps_the_loop_from_reading_clea
             .starts_with("Not every design")
     );
 
-    // The lists show ten, with how many there are.
+    // The rows a person is asked about are all there, the line names ten, and both say how many there are.
     places.not_read.clear();
-    for n in 0..12 {
+    for n in 0..102 {
         places
             .said
             .push(says(&format!("{n:016}"), "One more", &[], &[]));
     }
     let reply = standing(&open, places);
     let field = &reply["stands_to_others"];
-    assert_eq!(field["not_placed_count"], 12);
-    assert_eq!(field["not_placed"].as_array().unwrap().len(), 10);
+    assert_eq!(field["not_placed_count"], 102);
+    assert_eq!(field["not_placed"].as_array().unwrap().len(), 100);
     let line = reply["next"]
         .as_array()
         .unwrap()
@@ -992,7 +993,11 @@ fn a_design_of_a_hub_with_no_place_is_named_and_keeps_the_loop_from_reading_clea
         .unwrap()
         .as_str()
         .unwrap();
-    assert!(line.contains("and 2 more as a part of it"), "{line}");
+    assert!(
+        line.contains("no other design names 102 designs ('One more'")
+            && line.contains("and 92 more) as a part of it"),
+        "{line}"
+    );
 
     // Nothing to say, and no other design reached: no field.
     let alone = Places {
@@ -1032,6 +1037,55 @@ fn a_pin_that_does_not_say_how_its_design_stands_is_named_unless_another_design_
     assert_eq!(reply["members_unlinked"].as_array().unwrap().len(), 1);
     let reply = standing(&open, answered(&[ANOTHER]));
     assert!(reply.get("members_unlinked").is_none(), "{reply}");
+    // One with no place at all is asked about once, by the line that says so.
+    let no_place = Places {
+        hub: Some(HERE.into()),
+        said: vec![says(ANOTHER, "The dam", &[], &[])],
+        ..Places::default()
+    };
+    let reply = standing(&open, no_place);
+    assert!(reply.get("members_unlinked").is_none(), "{reply}");
+    assert_eq!(reply["next"].as_array().unwrap().len(), 1, "{reply}");
+}
+
+/// A design that is a part of this one, and that no part here is said to be, is asked about whatever else is reached.
+#[test]
+fn a_part_with_a_design_of_its_own_is_asked_about_and_the_answer_that_none_is_it_is_said_back() {
+    let open = a_clean_loop();
+    answers(
+        "not_tied",
+        vec![NotTied {
+            design: ANOTHER.into(),
+            name: "The dam".into(),
+            dependency: "dep:dam".into(),
+        }],
+    );
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], false, "{reply}");
+    let id = checks::no_part_is_it_id(ANOTHER);
+    let field = &reply["stands_to_others"];
+    assert_eq!(
+        field["not_tied"],
+        json!([{"design": ANOTHER, "name": "The dam", "dependency": "dep:dam", "answer_under": id}])
+    );
+    assert_eq!(field["reads_clean"], false);
+    let line = reply["next"][0].as_str().unwrap();
+    assert!(
+        line.starts_with("A PART WITH A DESIGN OF ITS OWN: no part here is said to be 'The dam'"),
+        "{line}"
+    );
+    let empty = data(call(&open, "open_questions", json!({})));
+    let hint = empty["loop_hint"].as_str().unwrap();
+    assert!(hint.contains("not said to be any part here"), "{hint}");
+
+    let open = holding(small());
+    answers("record_acknowledgement", "dec:ack".to_string());
+    let item = json!({"gap_id": id, "affected_ids": [ANOTHER], "reason": "None of them is it."});
+    let reply = data(call(&open, "acknowledge_gaps", json!({"gaps": [item]})));
+    assert_eq!(
+        reply["recorded_answers"],
+        json!([{"decision_id": "dec:ack", "design": ANOTHER, "no_part_is_it": true}])
+    );
 }
 
 fn an_item(id: &str, name: &str) -> Item {

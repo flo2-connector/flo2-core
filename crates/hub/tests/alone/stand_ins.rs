@@ -16,6 +16,7 @@ use graph::stand_in::StandInReader;
 use graph::{Beside, GraphError, Properties, Reader, StopSignal, Value, props};
 use hub::far::AnswersForOthers;
 use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
+use hub::pins::Pins;
 use hub::place::{Says, SaysOfOthers};
 use hub::walk::{Reached, Walkable};
 use kinds::common::pin::Pin;
@@ -43,6 +44,8 @@ pub struct Finds<D> {
     /// What a closed design said of the others, where that is known.
     pub said_when_closed: BTreeMap<String, Says>,
     pub files: Option<Files>,
+    /// What the design the call came to pins, on a person's own machine.
+    pub pins: Option<Pins>,
     /// When the last design asked for was to be open.
     pub by: Mutex<Option<Instant>>,
     pub log: Log,
@@ -58,6 +61,7 @@ impl<D> Default for Finds<D> {
             may_read: None,
             said_when_closed: BTreeMap::new(),
             files: None,
+            pins: None,
             by: Mutex::default(),
             log: Log::default(),
             held: Arc::default(),
@@ -140,6 +144,10 @@ impl<D: std::fmt::Debug + Send + Sync + 'static> Finder<D> for Finds<D> {
         Some(self.may_read.as_ref()?.iter().cloned().collect())
     }
 
+    fn pins(&self) -> Option<Result<Pins, String>> {
+        self.pins.clone().map(Ok)
+    }
+
     fn exports(&self) -> Option<&dyn Exports> {
         self.files.as_ref().map(|files| files as &dyn Exports)
     }
@@ -171,6 +179,7 @@ pub fn exported(id: &str, state: &str, records: &[&str]) -> Exported {
         graph_id: id.into(),
         content_hash: format!("hash of {state}"),
         ids: records.iter().map(ToString::to_string).collect(),
+        pins: Vec::new(),
     }
 }
 

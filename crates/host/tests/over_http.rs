@@ -2179,7 +2179,7 @@ fn a_design_of_a_hub_with_no_place_is_named_until_its_place_is_recorded() {
     );
     let said = ask("loop_status", json!({"member": hub}));
     assert_eq!(not_placed(&said), [c.as_str()], "{said}");
-    assert_eq!(said["members_unlinked"].as_array().unwrap().len(), 1);
+    assert!(said.get("members_unlinked").is_none(), "asked once: {said}");
     let gap = said["stands_to_others"]["not_placed"][0]["answer_under"].clone();
     let answer =
         json!({"gap_id": gap, "affected_ids": [c], "reason": "It stands by itself, they said."});

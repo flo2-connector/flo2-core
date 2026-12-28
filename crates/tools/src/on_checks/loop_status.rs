@@ -30,10 +30,12 @@
 //!
 //! `members_unlinked` is reflow2's, with its line in `next`: a design this one pins whose relation nobody stated, or that it
 //! uses across no interface a change could follow. It reads this design's own pins. One is left out that reflow2 names:
-//! where another design the call may read already says the pinned one is a part of it, that question is answered there.
+//! where another design the call may read already says the pinned one is a part of it, that question is answered there. One
+//! whose design has no place at all is left out too: the line on it asks the same, and more.
 //!
-//! A fifth is flo2-core's own, `stands_to_others`: which designs name this one, and which of a hub's designs none names
-//! (`crate::stands_to_others`). `clean` is false while one of a hub's designs has no place, or was not read.
+//! A fifth is flo2-core's own, `stands_to_others`: which designs name this one, which of a hub's designs none names, and
+//! which design is a part of this one while no part here is said to be it (`crate::stands_to_others`). `clean` is false
+//! while one waits for an answer, or was not read and it could matter.
 //!
 //! A sixth is flo2-core's own, `open_now`: what is open now, in this design, or in each design of a hub when the call runs on
 //! the hub itself (`crate::open_now`). It says nothing of `clean`.
@@ -268,13 +270,14 @@ pub(crate) fn loop_status<B: Below>(
         Ok(unlinked) => unlinked,
         Err(e) => return Answer::Failure(e.to_string()),
     };
+    let not_tied = match B::not_tied(view) {
+        Ok(not_tied) => not_tied,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     if let Some(next) = obj.get_mut("next").and_then(Value::as_array_mut) {
         next.extend(unlinked.iter().map(|line| json!(line)));
-        next.extend(
-            places
-                .and_then(|p| stands_to_others::line(p, here))
-                .map(Value::String),
-        );
+        let lines = stands_to_others::lines(places, &not_tied, here);
+        next.extend(lines.into_iter().map(Value::String));
     }
     if !unlinked.is_empty() {
         obj.insert(MEMBERS_UNLINKED.into(), json!(unlinked));
@@ -380,15 +383,13 @@ pub(crate) fn loop_status<B: Below>(
         Err(e) => return Answer::Failure(e.to_string()),
     }
     // How the design stands to the others (interface 10, section 11): flo2-core's own field, worked out before the
-    // handler ran. A design of a hub that no other names waits for a person's answer, so `clean` is then false; and
-    // where one was not read, whether any waits is not known, which is not clean either.
-    if let Some(places) = places {
-        if !places.not_placed(here).is_empty() || places.is_partial(here) {
-            reply["clean"] = json!(false);
-        }
-        let field = stands_to_others::field(places, here);
-        unanswered::put_on(&mut reply, stands_to_others::FIELD, field);
+    // handler ran, with which part a design that is a part of this one is. One that waits for a person's answer makes
+    // `clean` false; and where one was not read, whether any waits is not known, which is not clean either.
+    if stands_to_others::is_owed(places, &not_tied, here) {
+        reply["clean"] = json!(false);
     }
+    let field = stands_to_others::field(places, &not_tied, here);
+    unanswered::put_on(&mut reply, stands_to_others::FIELD, field);
     // What is open now (interface 10, section 11): flo2-core's own field, with what is left of the call's time. Each part of
     // it is said elsewhere in the reply, or is a reading of its own that breaks nothing, so `clean` and `next` stay.
     match crate::open_now::on_the_loop::<B>(given, view, places, budget, time.until()) {
@@ -402,14 +403,19 @@ pub(crate) fn loop_status<B: Below>(
 const MEMBERS_UNLINKED: &str = "members_unlinked";
 
 /// What the design's own pins leave unsaid, one line for one question; without a pin whose design another already says is a part
-/// of it.
+/// of it, or that is asked about as one with no place.
 fn unlinked<B: Below>(
     view: &B::View,
     here: &str,
     places: Option<&Places>,
 ) -> Result<Vec<String>, graph::GraphError> {
     let (mut pins, not_here) = crate::on_hub::pins_and_what_they_miss::<B>(view)?;
-    let answered = |design: &str| places.is_some_and(|p| p.is_a_part_elsewhere(design, here));
+    let answered = |design: &str| {
+        places.is_some_and(|p| {
+            p.is_a_part_elsewhere(design, here)
+                || p.not_placed(here).iter().any(|says| says.design == design)
+        })
+    };
     pins.retain(|pin| {
         let design = pin.graph_id.as_deref().unwrap_or_default().trim();
         !pin.relation.is_empty() || !answered(design)
@@ -491,6 +497,9 @@ fn owed_beside_reflow2s<B: Below>(
         } else if places.is_partial(here) {
             owed.push("a design of this hub that was not read");
         }
+    }
+    if !B::not_tied(view).map_err(|e| e.to_string())?.is_empty() {
+        owed.push("a design that is a part of this one and not said to be any part here");
     }
     Ok(owed)
 }

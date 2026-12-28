@@ -461,7 +461,7 @@ impl<B: Below> Finder<B> {
     }
 }
 
-/// A pinned design, held in memory until this is dropped.
+/// A design, held until this is dropped: one that is pinned, in memory, or the one the call came to.
 #[derive(Debug)]
 struct Pinned<D>(Arc<D>);
 
@@ -476,9 +476,12 @@ impl<B: Below> hub::finder::Finder<B::Design> for Finder<B> {
         None
     }
 
-    /// The design of this id, from the export of the first pin that names it. It waits for no clock: the file is this
-    /// machine's own.
+    /// The design of this id: the one the call came to, or the one in the export of the first pin that names it. It waits
+    /// for no clock: the file is this machine's own.
     fn find(&self, id: &str, _by: Option<Instant>) -> Result<Box<dyn Held<B::Design>>, NotFound> {
+        if self.here.id() == id {
+            return Ok(Box::new(Pinned(Arc::clone(&self.here))));
+        }
         let pins = self.here.pins().map_err(NotFound::NotNow)?;
         let Some(pin) = pins.named(id) else {
             return Err(NotFound::NotHere(format!(
@@ -1116,6 +1119,9 @@ mod tests {
         let pins = finder.pins().unwrap().unwrap();
         assert_eq!(pins.pinned.len(), 2, "each design once");
         assert_eq!(finder.find(ONE, None).unwrap().design().id(), ONE);
+        // The design the call came to is found as it stands, from no file.
+        let here = finder.find("aaaaaaaaaaaaaaaa", None).unwrap();
+        assert_eq!(here.design().id(), "aaaaaaaaaaaaaaaa");
         let looks =
             |finder: &Finder<AsItRuns>| finder.exports.exports.looks.load(Ordering::Relaxed);
         let before = looks(&finder);
@@ -1128,7 +1134,6 @@ mod tests {
                 "holds design eeeeeeeeeeeeeeee",
             ),
             ("eeeeeeeeeeeeeeee", "", "was not read"),
-            ("aaaaaaaaaaaaaaaa", "", "was not read"),
         ] {
             let why = finder.find(id, None).unwrap_err();
             assert!(why.words().contains(says), "{why:?}");

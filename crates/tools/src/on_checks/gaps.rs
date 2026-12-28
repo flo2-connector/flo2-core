@@ -373,7 +373,8 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                     "requirement_id": requirement,
                     "together_all_of_it": functions,
                 })),
-                // Or that a function whose part is built is still planned, or a design of a hub belongs to nothing.
+                // Or that a function whose part is built is still planned, a design of a hub belongs to nothing, or no
+                // part here is a design that is a part of this one.
                 Ok(None) => {
                     match B::still_planned_answer(&*batch, &item.gap_id, &item.affected_ids) {
                         Ok(None) => {}
@@ -395,6 +396,15 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                             "decision_id": id,
                             "design": design,
                             "belongs_to_nothing": true,
+                        }));
+                    }
+                    let mut named = item.affected_ids.iter();
+                    if let Some(design) = named.find(|d| checks::no_part_is_it_id(d) == item.gap_id)
+                    {
+                        answers.push(json!({
+                            "decision_id": id,
+                            "design": design,
+                            "no_part_is_it": true,
                         }));
                     }
                 }

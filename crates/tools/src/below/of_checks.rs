@@ -331,6 +331,9 @@ pub trait Checks {
         until: checks::Until,
     ) -> Result<Vec<reports::causes_not_looked_for::Owed>, ChecksError>;
 
+    /// The designs that are a part of this one and that no part here is said to be.
+    fn not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError>;
+
     /// What is open in the design now. `held` is the increment the session said it works on.
     fn open_now(
         view: &dyn Reader,

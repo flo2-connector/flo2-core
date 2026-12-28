@@ -123,6 +123,12 @@ pub fn belongs_to_nothing_id(design: &str) -> String {
     )
 }
 
+/// The id a person's answer is given under that no part of this design is the design `design`, which is a part of it: made
+/// as [`belongs_to_nothing_id`] is, and no finding's either.
+pub fn no_part_is_it_id(design: &str) -> String {
+    format!("gap:{:016x}", fnv1a(&format!("no_part_is_it|{design}")))
+}
+
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
 pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)
