@@ -14,7 +14,7 @@ store.workspace = true
 schema = { path = "../schema" }
 graph = { path = "../graph" }
 views.workspace = true
-search = { path = "../search" }
+search.workspace = true
 kinds = { path = "../kinds" }
 checks = { path = "../checks" }
 reconcile = { path = "../reconcile" }
@@ -25,8 +25,9 @@ skills = { path = "../skills" }
 [features]
 # The check of interface 6 that a batch commits while a report runs is made on RocksDB as well as the in-memory
 # store: `cargo test -p tools --features rocksdb`. Off by default, as it is in `views`, `graph` and `store`.
-# `views`' own is passed on, so a build with every feature is the one their repository tests with every feature.
-rocksdb = ["store/rocksdb", "views/rocksdb"]
+# `views`' and `search`'s own is passed on, so a build with every feature is the one their repository tests with every
+# feature.
+rocksdb = ["store/rocksdb", "views/rocksdb", "search/rocksdb"]
 
 [lints]
 workspace = true
@@ -37,5 +38,5 @@ workspace = true
 # `graph` is a dependency above.
 graph = { path = "../graph", features = ["stand-in"] }
 # The stand-ins `views` and `search` ship, with that one, so that the tools run with nothing real below (tests/alone).
-search = { path = "../search", features = ["stand-in"] }
+search = { workspace = true, features = ["stand-in"] }
 views = { workspace = true, features = ["stand-in"] }
