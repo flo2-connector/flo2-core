@@ -4,7 +4,9 @@
 //! which `exchange` may not use (docs/modules.md), so `tools` hands it in for each import, as it does the table of which
 //! stored values settle intent.
 
-use graph::{GraphError, Properties, Record, Writer};
+use std::fmt;
+
+use graph::{GraphError, Properties, Reader, Record, Writer};
 use serde::Serialize;
 
 /// Where the content a record held is kept, once an import replaced some of it.
@@ -22,6 +24,21 @@ pub enum EarlierContent {
 /// before the import, and its properties now. `kinds`' function, handed in by `tools`.
 pub type KeepEarlier<'k> =
     dyn FnMut(&mut dyn Writer, &Record, &Properties) -> Result<EarlierContent, GraphError> + 'k;
+
+/// What an import asks as it goes, both handed in by `tools`.
+pub struct Asks<'k> {
+    /// Asked once, of the design as the import's batch found it and before the document is read into it. An error ends the
+    /// import with nothing written.
+    pub first: &'k mut (dyn FnMut(&dyn Reader) -> Result<(), GraphError> + 'k),
+    /// Asked of each record the document replaces some of.
+    pub keep: &'k mut KeepEarlier<'k>,
+}
+
+impl fmt::Debug for Asks<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Asks").finish_non_exhaustive()
+    }
+}
 
 /// One record whose earlier content is kept, and where.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

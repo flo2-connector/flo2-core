@@ -143,6 +143,10 @@
     {
       "field": "with_no_module",
       "why": "A function this write made, or took the last module from, that no module delivers: no ALLOCATED_TO link to a component and no PART_OF_FLOW link to a flow runs from it. How many, the first five by id, and one sentence that asks the person whether a new module should deliver each or which existing one does, and names the calls that answer it. It is read as the gap check `unallocated_capabilities` reads, with that check's own functions, so a function it names is one `detect_gaps` lists open. Read within the bound on what a call reads outside its handler. Added on 2026-12-18 (increment \"a change leaves something owed\", step 7). It is on the reply of a tool that writes only when the write left such a function on a design that holds a component or a flow, or, as `not_read` alone with the failure, when the reading failed. An import, a write of more than 10,000 changes, every other write's reply, a read's reply and a refusal never hold it."
+    },
+    {
+      "field": "records_written",
+      "why": "Which records the write made or changed: each by its id, with its mark as it is now (`as_read`), which the next write can send back, and, where it was there before, when it had last changed (`last_changed_before`). The first 20 are named and `left_out` says how many more there are; the versions a write keeps by itself are not among them. Absent when the write made or changed no record, on a check only, and on `import_graph`, whose changes are not listed. Added on 2026-12-28 with the argument `as_read` (increment \"several sessions work one plan without losing each other's work\", step 1)."
     }
   ],
   "beside_a_writer": [
@@ -163,6 +167,14 @@
         "open_questions"
       ],
       "why": "Who acted, where the reply shows who wrote something and no agent was named: an object whose keys are the names of reflow2's fields that hold the agent a write went through and are empty (`authored_via`, `reviewed_via`, `approved_via` on an author link; `answered_via` on a question's answer), each with \"unknown agent\". It is beside a link's `properties` where a reply shows an author link (the reply of `create_edge`, `authored_by`, each item of `create_edges` and `draw_edges`, and each row of `get_node`'s links), beside a record's `properties` where a reply gives a question whole (`get_node`, `scan_nodes` in full, `create_node`, `create_nodes`, `replace_text`), and at the top of the reply or the row where the reply shows a question's answer field by field (`ask_question`, `answer_question`, `open_questions`). Absent where every agent was named, where the writer is itself a Contributor of kind `automated_agent`, and where nothing shows a writer; nothing stored changes. Added on 2026-12-21 (build 7, step 7: the template item \"who acted is always said\", the owner's choice of 2026-12-17)."
+    },
+    {
+      "member": "as_read",
+      "tools": [
+        "get_node",
+        "scan_nodes"
+      ],
+      "why": "The mark of a record given whole: the first 12 hex digits of the hash of its properties. It is beside the record's `properties`, outside the size a reply is held to, and a write sends it back in its argument of the same name, so that it is refused when the record has changed since. A record given in brief has none. Added on 2026-12-28 (increment \"several sessions work one plan without losing each other's work\", step 1)."
     }
   ],
   "arguments": [
@@ -170,6 +182,11 @@
       "tool": "every tool that writes",
       "argument": "working_on",
       "why": "Which open increment the session is working on (interface 10, section 11)."
+    },
+    {
+      "tool": "every tool that writes",
+      "argument": "as_read",
+      "why": "What the write read of the records it rests on, by their marks (interface 10, section 11)."
     },
     {
       "tool": "plan_epoch",

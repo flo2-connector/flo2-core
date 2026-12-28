@@ -128,6 +128,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 |---|---|---|
 | Every tool that writes takes `working_on`, and its reply holds `increment`: which open increment is current and whether the write touched it. | The owner's accepted requirement. Absent when no increment is open. | "No tool takes an" |
 | `add_change_event` also names each open increment the change touches, or says it is in none. | The same. | "`add_change_event`'s reply says what" |
+| Every tool that writes takes `as_read`, the marks `get_node` and `scan_nodes` give of the records it rests on, and is refused when one has changed since. Its reply holds `records_written`: each record it wrote, its mark, and when it had last changed before. | The owner's word of 2026-12-28. Several sessions work on one plan. | "`create_node` alone can be told" |
 | A write that leaves a function built with no requirement behind it says so. | The owner's choice of 2026-12-16. The write is never refused. | "`set_capability_status`, `add_capability` and the" |
 | A write that leaves a function no module delivers says so, in `with_no_module`. | The same. | "`add_capability` and the generic" |
 | `plan_epoch` takes `steps`, the records an increment is to deliver, and its reply holds `plan`. | So an increment cannot be planned as a list in prose. | "`plan_epoch` takes an epoch's" |
@@ -330,7 +331,8 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | What is written | Accepting a checksum leaves a change recorded as `added` as it was. | reflow2 writes `modified` over it. | the same |
 | What is written | A list of checksums is tried whole and every failure is named, by `set_artifact_checksums` and by `add_change_event`. | reflow2 stops at the first. | [detailed design 6](detailed-design/06-kinds.md), choice K8 |
 | What is written | `add_epoch` refuses a null status, and `plan_epoch` refuses a status it would not leave on the epoch. | reflow2 ignores it. | [detailed design 6](detailed-design/06-kinds.md), section 7, 2026-12-09 |
-| What is written | A snapshot past the 64 one record may have in one epoch is refused. | The number is a limit reflow2 has not. | the same |
+| What is written | Writes keep every version of a record they replace, however many. | reflow2 keeps the first 64, and after that the write's reply is the only copy. | "Writes keep at most 64" |
+| What is written | A snapshot past the 64 one record may have in one epoch, asked for with `snapshot_before_change`, is refused. | The number is a limit reflow2 has not. | the same |
 | Search | Hits with equal scores come in the order of their ids, so a limit keeps the same ones each time. | reflow2 leaves the order to its index. | [interface 15](interfaces/15-text-search.md), "Different from reflow2" |
 | Files | `export_graph` writes one file. Writing the folder form, the coordinate of the working tree and a file kept current after each write are not carried; hosted, a path is refused. | To start. | [interface 11](interfaces/11-the-import-and-export-file.md), sections 3, 7 and 8 |
 | Files | An export carries no seal of the store that wrote it. | No kept tool reads it. | the same, section 7 |

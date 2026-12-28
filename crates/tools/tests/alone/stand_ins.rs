@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use exchange::{ExchangeError, ExportDocument, ImportReport};
+use exchange::{Asks, ExchangeError, ExportDocument, ImportReport};
 use graph::stand_in::{StandInBatch, StandInDesign, StandInReader};
 use graph::{
     Beside, Change, ChangeList, GraphError, Identity, ReadCounter, StopSignal, WriterFacts,
@@ -30,7 +30,7 @@ use serde_json::{Value, json};
 use store::StoreStats;
 use tools::answer::{Answer, Reply};
 use tools::assemble::Assembled;
-use tools::below::{Below, Keeps, ToImport};
+use tools::below::{Below, ToImport};
 use tools::served::{Files, Given, Handler, Opened, Tool};
 use views::stand_in::StandInResults;
 use views::{Direction, Neighbour, ViewsError};
@@ -392,10 +392,11 @@ impl Below for StandsIn {
     }
 
     fn import(
-        _design: &Open,
+        design: &Open,
         import: ToImport<'_>,
-        _keeps: Keeps<'_>,
+        asks: Asks<'_>,
     ) -> Result<ImportReport, ExchangeError> {
+        (asks.first)(&*design.design.view()).map_err(ExchangeError::Graph)?;
         let o = &import.options;
         let of = format!(
             "{} of {} newer={} merge={} check={} add={} proposals={} stopped={} settling={} by={:?} wait={:?}",

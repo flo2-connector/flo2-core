@@ -222,7 +222,7 @@
     {
       "capture": "checks_and_findings",
       "label": "f unknown arg",
-      "refuses": "`record_finding` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `severity` is not a parameter of this tool; it takes `basis`, `cause_evidence`, `caused_by`, `caused_by_type`, `confidence`, `echo`, `fact_type`, `id`, `name`, `node_type`, `root_cause`,",
+      "refuses": "`record_finding` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `severity` is not a parameter of this tool; it takes `as_read`, `basis`, `cause_evidence`, `caused_by`, `caused_by_type`, `confidence`, `echo`, `fact_type`, `id`, `name`, `node_type`, `root_cause`,",
       "why": "the argument flo2-core adds is among those it takes",
       "where": "section 11"
     },

@@ -12,13 +12,14 @@
 //! two times and something stands unanswered: how many items, behind how many sources, the file cannot say stand
 //! unanswered (interface 10, section 11; `crate::unanswered`).
 
+use crate::as_read::{self, AsRead};
 use crate::below::{Below, ToImport};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use views::Results;
 
 use exchange::{
-    EarlierContent, ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen,
+    Asks, EarlierContent, ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen,
 };
 use graph::{GraphError, Properties, Record, Writer};
 use kinds::common::keep_prior::Kept;
@@ -519,7 +520,23 @@ pub(crate) fn import_graph<B: Below>(
         facts,
         wait: IMPORT_WAIT,
     };
-    let imported = B::import(design, asked, &mut keeping_earlier::<B>());
+    // What the call says it read is asked in the import's own batch, as `callpath` asks it of every other write.
+    let read = AsRead::of(given.args.get(as_read::ARGUMENT));
+    let mut moved = None;
+    let asks = Asks {
+        first: &mut |before| match as_read::refused::<B>(before, &read)? {
+            None => Ok(()),
+            Some(words) => {
+                moved = Some(words);
+                Err(graph::GraphError::Stopped)
+            }
+        },
+        keep: &mut keeping_earlier::<B>(),
+    };
+    let imported = B::import(design, asked, asks);
+    if let Some(words) = moved {
+        return Ok(Answer::Refusal(words));
+    }
     let report = match imported {
         Ok(report) => report,
         Err(exchange::ExchangeError::Graph(e)) => return Err(e),

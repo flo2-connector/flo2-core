@@ -236,6 +236,12 @@ pub fn masked(mut reply: Value) -> Value {
     reply
 }
 
+/// flo2-core's reply of `tool` without the members it puts beside a record or a writer (`as_here.rs`).
+pub fn without_what_is_beside(tool: &str, mut reply: Value) -> Value {
+    HERE.without_what_is_beside(tool, &mut reply);
+    reply
+}
+
 /// reflow2's words as flo2-core says them (`as_here.rs`).
 pub fn said_as_here(text: &str) -> String {
     HERE.words(text)

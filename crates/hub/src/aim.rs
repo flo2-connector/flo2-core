@@ -68,23 +68,30 @@ pub fn member_sent(sent: Option<Value>) -> Result<Option<String>, String> {
     }
 }
 
+/// The argument in which a write says what it read: an object whose names are records' ids (interface 10, section 11).
+pub const AS_READ: &str = "as_read";
+
 /// Take the marks off a call's arguments, in one walk over them: every text, at any depth, that begins with the id of
-/// one of the hub's members and a colon. An argument's own name is never looked at. A call that names two members is
+/// one of the hub's members and a colon. An argument's own name is never looked at, and neither is a name inside one, but
+/// for [`AS_READ`]'s, whose names are records' ids. A call that names two members is
 /// refused by [`aim`], so it does not matter that the marks of both are off.
 pub fn take_marks_off(arguments: &mut Map<String, Value>, members: &Members) -> Named {
+    fn taken_off(text: &str, members: &[String], named: &mut Named) -> Option<String> {
+        let (member, id) = members.iter().find_map(|member| {
+            let id = text.strip_prefix(member.as_str())?.strip_prefix(':')?;
+            Some((member, id.to_string()))
+        })?;
+        if !named.members.contains(member) {
+            named.members.push(member.clone());
+        }
+        named.ids.insert(id.clone());
+        Some(id)
+    }
     fn walk(value: &mut Value, members: &[String], named: &mut Named) {
         match value {
             Value::String(text) => {
-                let marked = members.iter().find_map(|member| {
-                    let id = text.strip_prefix(member.as_str())?.strip_prefix(':')?;
-                    Some((member, id.to_string()))
-                });
-                if let Some((member, id)) = marked {
-                    if !named.members.contains(member) {
-                        named.members.push(member.clone());
-                    }
-                    text.clone_from(&id);
-                    named.ids.insert(id);
+                if let Some(id) = taken_off(text, members, named) {
+                    *text = id;
                 }
             }
             Value::Array(items) => items.iter_mut().for_each(|v| walk(v, members, named)),
@@ -93,6 +100,15 @@ pub fn take_marks_off(arguments: &mut Map<String, Value>, members: &Members) -> 
         }
     }
     let mut named = Named::default();
+    if let Some(Value::Object(read)) = arguments.get_mut(AS_READ) {
+        *read = std::mem::take(read)
+            .into_iter()
+            .map(|(key, mark)| {
+                let id = taken_off(&key, &members.named, &mut named);
+                (id.unwrap_or(key), mark)
+            })
+            .collect();
+    }
     for value in arguments.values_mut() {
         walk(value, &members.named, &mut named);
     }
@@ -346,13 +362,16 @@ mod tests {
             "bare": "abc",
             "longer": "abcde:req:x",
             "inside": "req:abc:x",
+            "as_read": {"abc:req:r": "0123456789ab", "req:s": "ba9876543210"},
             "number": 3
         });
         let named = take_marks_off(args.as_object_mut().unwrap(), &members());
         assert_eq!(named.members, ["abc", "abcd"]);
         assert_eq!(
             named.ids,
-            ["req:x", "req:y", "req:z"].map(String::from).into()
+            ["req:r", "req:x", "req:y", "req:z"]
+                .map(String::from)
+                .into()
         );
         assert_eq!(
             args,
@@ -363,6 +382,7 @@ mod tests {
                 "bare": "abc",
                 "longer": "abcde:req:x",
                 "inside": "req:abc:x",
+                "as_read": {"req:r": "0123456789ab", "req:s": "ba9876543210"},
                 "number": 3
             })
         );

@@ -16,6 +16,7 @@ use hub::place::Places;
 use hub::walk::Carried;
 use serde_json::{Map, Value};
 use tools::answer::Answer;
+use tools::as_read::AsRead;
 use tools::increment::{Said, Wrote};
 use tools::served::{Opened, Tool};
 
@@ -43,6 +44,18 @@ pub trait Below: Debug + Send + Sync + 'static {
 
     /// That no tool has this name, and what the name was near.
     fn not_served(&self, name: &str) -> String;
+
+    /// Why a write is refused for what it says it read, asked of its batch before anything is written; `None` when every
+    /// record is as it was read.
+    fn read_since(
+        &self,
+        batch: &<Self::Design as Opened>::Batch,
+        sent: &AsRead,
+    ) -> Result<Option<String>, GraphError>;
+
+    /// What a write's reply says of the records it wrote, asked of its batch before the commit.
+    fn written(&self, batch: &<Self::Design as Opened>::Batch)
+    -> Result<Option<Value>, GraphError>;
 
     /// The answer of a write with what it turned refuted, asked of the batch it wrote in, before the commit.
     fn now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer;

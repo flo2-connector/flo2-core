@@ -229,6 +229,15 @@ impl Kinds for StandsIn {
         Ok(says("revision_of"))
     }
 
+    fn changed_since(
+        _reader: &dyn Reader,
+        now: &Record,
+        mark: &str,
+    ) -> Result<Option<Vec<String>>, GraphError> {
+        stored("changed_since", &format!("{} {mark}", now.id))?;
+        Ok(None)
+    }
+
     fn approver_must_exist(
         _batch: &dyn Writer,
         approver: Option<&str>,

@@ -123,6 +123,12 @@ Settled so far, on 2026-12-02: stages 3, 8 and 10 are kept (interface 10, sectio
 Stage 11 is left out, to start, decided on 2026-12-03 (section 8). reflow2's notice of removal has no stage here
 until there is something to remove (interface 10, section 9).
 
+What a write says it read, `as_read`, is another general argument stage 2 takes out (since 2026-12-28). It is asked
+between stages 5 and 6, in the write's batch: when a record is not as it was read, the batch is let go and the
+handler does not run. An import opens its own batch, so its argument is left to it, and it asks there. What a
+write's reply says of the records it wrote, `records_written`, is read from the batch before the commit and put on
+after stage 8 (interface 10, section 11).
+
 Stage 12 is the one stage that is not reflow2's. Its argument, `working_on`, is one of the general arguments
 stage 2 takes out, so no handler sees it. It runs for each design a call names, as stages 4 to 9 do. It can be
 left out as stages 3 and 8 can (rule 9), and a reply made with it left out is the same reply less the one field.
@@ -338,7 +344,7 @@ each find it by the tool's name. Each name has one path.
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
 | A tool's entry as reflow2 0.105.0 served it, and in a hub's form with `member` (since build 6, step 6), whether it reads or writes, whether it stays on a hub's own design (since build 8, step 3), the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the program's own name in them (since 2026-12-23), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Entry::as_served_on_a_hub`, `tools::list::Entry::stays_on_the_hub`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::OWN_NAME`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
 | An open design put together with its rules and consumers, the key spaces its store is opened with, whether it is under a schema version the program knows, and taking it apart to close (section 3; `callpath` hands the first four on to `host`). `tools::assemble::put_together` makes one over whatever answers for the modules below, and `tools::put_together` the one the program runs on (since 2026-12-27); and the pins it keeps of other designs, which `callpath` and `host` hand to `hub` ([interface 8](08-find-a-design-by-its-id.md), section 8) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::put_together`, `tools::key_spaces`, `tools::look_first`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::pins`, `tools::assemble::Assembled::take_apart` |
-| What the tools ask of the modules below, as one trait, with what an import is asked and what keeps a record's earlier content; and the real modules' answer to it, which the program runs on (added 2026-12-27, so that `tools` is tested on a stand-in; [detailed design 11](../detailed-design/11-tools.md), section 3) | `tools::below::Below`, `tools::below::Kinds` (what they ask of `kinds`, which `Below` includes), `tools::below::Checks` (what they ask of `checks`, which it includes too), `tools::below::ReadsReasoning` (what reads a line of reasoning for them), `tools::below::ToImport`, `tools::below::Keeps`, `tools::AsItRuns` |
+| What the tools ask of the modules below, as one trait, with what an import is asked; and the real modules' answer to it, which the program runs on (added 2026-12-27, so that `tools` is tested on a stand-in; [detailed design 11](../detailed-design/11-tools.md), section 3) | `tools::below::Below`, `tools::below::Kinds` (what they ask of `kinds`, which `Below` includes), `tools::below::Checks` (what they ask of `checks`, which it includes too), `tools::below::ReadsReasoning` (what reads a line of reasoning for them), `tools::below::ToImport`, `tools::AsItRuns` |
 | The document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12; `callpath` hands it on to `host`, which opens the file) | `tools::exported::Export`, `tools::exported::Export::read`, `tools::exported::Export::says`, `tools::exported::Export::put_into` |
 | The files of an export that is a folder, one for each record and link, taken in one at a time and made into that document (added the same day) | `tools::exported::ExportFiles`, `tools::exported::ExportFiles::name`, `tools::exported::ExportFiles::add`, `tools::exported::ExportFiles::together` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
@@ -351,6 +357,7 @@ each find it by the tool's name. Each name has one path.
 | What a write's reply says it left unanswered (section 9; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `left_unanswered`"): the one function `callpath`'s stage 12 asks after the field `increment`, handed a view of the commit and what the write changed, which answers the field or nothing and what the reading took of its allowance; the allowance of 96 stored items, the owner's number; and the name of the field | `tools::left_unanswered::after_a_write`, `tools::left_unanswered::ALLOWANCE`, `tools::left_unanswered::FIELD` |
 | What a write's reply says of a function no module delivers ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `with_no_module`"): the one function `callpath`'s stage 12 asks after the field `left_unanswered`, handed a view of the commit and what the write changed, which answers the field or nothing; and the name of the field. Built on 2026-12-18 with step 7 of the increment "a change leaves something owed" | `tools::with_no_module::after_a_write`, `tools::with_no_module::FIELD` |
 | What a write turned refuted ([interface 10](10-the-tools-as-a-client-sees-them.md), section 8, `now_refuted`; added 2026-12-25): the one function `callpath`'s stage 6 hands the answer of every write to, with the batch it wrote in, which puts the field on it when there is any. A reading that fails is the answer in its place, and the batch is let go | `tools::now_refuted::said` |
+| What a write says it read, and what its reply says it wrote ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the argument `as_read`"; added 2026-12-28): the argument's name and what the call sent under it, empty when it sent nothing; the function `callpath` asks in the write's batch before the handler runs, which answers a refusal's words or nothing; and the name of the reply field with the function that answers it, asked of the batch before the commit | `tools::as_read::ARGUMENT`, `tools::as_read::AsRead`, `tools::as_read::AsRead::of`, `tools::as_read::AsRead::is_empty`, `tools::as_read::refused`, `tools::as_read::FIELD`, `tools::as_read::written` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
 | `kinds`' keeping of what an import replaces, as an import is handed it (added 2026-12-23) | `tools::on_exchange::keeping_earlier` |
 | The fixed part of the text a new connection is given, which `callpath` puts the lines that vary in front of (since build 6, step 3; [interface 16](16-the-skill-texts.md), section 2) | `tools::opening::fixed_text` |
@@ -396,11 +403,13 @@ callpath::below::Below::not_served(&self, name: &str) -> String
 callpath::below::Below::now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer
 callpath::below::Below::places(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Option<Places>
 callpath::below::Below::read_for_one_held(&self, far: &mut Self::Far<'_>, id: &str, held: Box<dyn Held<Self::Design>>, until: &Until) -> Result<Box<dyn Held<Self::Design>>, NotFound>
+callpath::below::Below::read_since(&self, batch: &<Self::Design as Opened>::Batch, sent: &AsRead) -> Result<Option<String>, GraphError>
 callpath::below::Below::read_for_the_one_here(&self, far: &mut Self::Far<'_>, id: &str, design: &Self::Design, until: &Until) -> Result<Option<Beside>, NotFound>
 callpath::below::Below::served(&self) -> &'static [Tool<Self::Design>]
 callpath::below::Below::set_out(&self, design: &Self::Design, view: &<Self::Design as Opened>::View, argument: Argument<'_, '_>) -> Result<Option<Carried>, String>
 callpath::below::Below::walks<'a>(&self, finder: &'a dyn Finder<Self::Design>, clock: Clock, stop: StopSignal) -> Option<Self::Walks<'a>>
 callpath::below::Below::with_no_module(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> Option<Value>
+callpath::below::Below::written(&self, batch: &<Self::Design as Opened>::Batch) -> Result<Option<Value>, GraphError>
 callpath::key_spaces() -> Vec<KeySpace>
 callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Result<Self, String>
 callpath::listing::Listing::result(&self) -> ListToolsResult
@@ -418,6 +427,10 @@ tools::answer::budget::hold_every_design(reply: Value, budget: usize, tool: &str
 tools::answer::structured_only() -> &'static str
 tools::arguments::check(schema: &Map<String, Value>, args: &Map<String, Value>) -> Vec<Violation>
 tools::arguments::refusal(tool: &str, violations: &[Violation], transport: Transport) -> String
+tools::as_read::AsRead::is_empty(&self) -> bool
+tools::as_read::AsRead::of(sent: Option<&Value>) -> Self
+tools::as_read::refused<B: Below>(reader: &dyn Reader, sent: &AsRead) -> Result<Option<String>, GraphError>
+tools::as_read::written<B: Below>(batch: &B::Batch) -> Result<Option<Value>, GraphError>
 tools::assemble::Assembled::design(&self) -> &B::Design in impl<B: Below> Assembled<B>
 tools::assemble::Assembled::id(&self) -> String in impl<B: Below> Assembled<B>
 tools::assemble::Assembled::name(&self) -> String in impl<B: Below> Assembled<B>
@@ -439,7 +452,7 @@ tools::below::Below::export(view: &Self::View, id: &str, stamps: bool) -> Result
 tools::below::Below::export_with_words_and_answers(view: &Self::View, id: &str) -> Result<ExportDocument, ExchangeError>
 tools::below::Below::external_dependency(batch: &mut Self::Batch, pins: Vec<Pin>, others: &dyn Finder<Self::View>, args: ExternalDependency) -> Result<Declaration, Refused>
 tools::below::Below::identity(design: &Self::Design) -> Identity
-tools::below::Below::import(design: &Self::Design, import: ToImport<'_>, keeps: Keeps<'_>) -> Result<ImportReport, ExchangeError>
+tools::below::Below::import(design: &Self::Design, import: ToImport<'_>, asks: Asks<'_>) -> Result<ImportReport, ExchangeError>
 tools::below::Below::into_store(design: Self::Design) -> Option<Self::Store>
 tools::below::Below::is_read_only(store: &Self::Store) -> bool
 tools::below::Below::let_go(search: &Self::Search)
@@ -524,6 +537,7 @@ tools::below::Kinds::approver_must_exist(batch: &dyn Writer, approver: Option<&s
 tools::below::Kinds::ask_question(batch: &mut dyn Writer, args: question::AskQuestion) -> Result<question::Asked, Refused>
 tools::below::Kinds::authored_by(batch: &mut dyn Writer, args: typed_links::govern::AuthoredBy) -> Result<Link, Refused>
 tools::below::Kinds::built_reading(views: &dyn Results, view: &dyn CommitView, component_id: &str) -> Result<artifact::BuiltReading, ViewsError>
+tools::below::Kinds::changed_since(reader: &dyn Reader, now: &Record, mark: &str) -> Result<Option<Vec<String>>, GraphError>
 tools::below::Kinds::claim_age(reader: &dyn Reader, record: &Record, today: &str) -> Result<ClaimAge, GraphError>
 tools::below::Kinds::claim_region(batch: &mut dyn Writer, claim: &claims::ClaimRegion<'_>, liveness: &dyn Fn(&str) -> claims::Liveness) -> Result<claims::Claim, Refused>
 tools::below::Kinds::close_increment(batch: &mut dyn Writer, args: epoch::close::CloseIncrement, unfinished: &epoch::close::Unfinished) -> Result<epoch::close::Closed, Refused>

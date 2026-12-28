@@ -400,6 +400,7 @@ changing this table in the same pull request.
 | A design's content fingerprint, worked out from a read view as from an export of it without times (section 1; added 2026-12-22) | `exchange::fingerprint`, `exchange::Fingerprint` |
 | An import and its arguments (section 4) | `exchange::import`, `exchange::ImportOptions` |
 | The whole of an import but opening its batch and committing it: a document read into an import batch the caller opened, handed over as `graph`'s trait `ImportWriter` (added 2026-12-26) | `exchange::import_into_batch` |
+| An import that asks first (added 2026-12-28): one function is asked of the design as the batch found it, before the document is read into it, and an error from it ends the import with nothing written. With it goes the function that keeps what is replaced | `exchange::import_asking`, `exchange::Asks` |
 | The report (section 4, rule 6): what was written, what a check would write, the count of reasoning steps | `exchange::ImportReport`, `exchange::WouldWrite`, `exchange::ReasoningSteps` |
 | The third one-time conversion's part of the report (section 4, rule 4), and its line for a person | `exchange::TwinRepairs`, `exchange::TwinRepairs::is_empty`, `exchange::TwinRepairs::total`, `exchange::TwinRepairs::summary` |
 | What was taken out of a document's texts in hidden characters (section 4, rule 7; until 2026-12-23 the ask that said what it held) | `exchange::HiddenCharacters` |
@@ -434,5 +435,6 @@ exchange::export(view: &impl Reader, graph_id: &str, stamps: bool) -> Result<Exp
 exchange::export_with_words_and_answers(view: &impl Reader, graph_id: &str) -> Result<ExportDocument, ExchangeError>
 exchange::fingerprint(view: &impl Reader, graph_id: &str) -> Result<Fingerprint, ExchangeError>
 exchange::import(design: &Design, doc: &ExportDocument, options: ImportOptions, settling: &[SettleRule], keep: &mut KeepEarlier<'_>, facts: WriterFacts, wait: Duration) -> Result<ImportReport, ExchangeError>
+exchange::import_asking(design: &Design, doc: &ExportDocument, options: ImportOptions, settling: &[SettleRule], asks: Asks<'_>, facts: WriterFacts, wait: Duration) -> Result<ImportReport, ExchangeError>
 exchange::import_into_batch(design_id: &str, base: &dyn Reader, batch: &mut dyn ImportWriter, doc: &ExportDocument, options: &ImportOptions, settling: &[SettleRule], keep: &mut KeepEarlier<'_>) -> Result<ImportReport, ExchangeError>
 ```

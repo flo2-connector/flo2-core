@@ -51,13 +51,14 @@ fn to_usize(n: u64) -> usize {
 }
 
 /// `{node, ...}`, held to `budget_chars` when the caller named one (reflow2's `ok_read_bounded`, without
-/// sampling: only prose gives). Omitted, the reply is whole. The member `who_acted` is outside the budget: the
-/// record's, `node_said`, and each link row's are put on once the reply is bounded as reflow2 bounds it (interface
-/// 10, section 11).
+/// sampling: only prose gives). Omitted, the reply is whole. The members `who_acted` and `as_read` are outside the
+/// budget: the record's, `node_said` and its mark, and each link row's are put on once the reply is bounded as reflow2
+/// bounds it (interface 10, section 11).
 fn bounded(
     mut reply: Value,
     budget_chars: Option<u64>,
     node_said: Option<kinds::common::who_acted::WhoActed>,
+    as_read: String,
 ) -> Answer {
     let rows = crate::who_acted::take_off(
         reply.pointer_mut("/edges/items"),
@@ -74,8 +75,11 @@ fn bounded(
         None,
         rows,
     );
-    if let (Some(said), Some(Value::Object(node))) = (node_said, reply.get_mut("node")) {
-        node.insert(kinds::common::who_acted::MEMBER.into(), json!(said));
+    if let Some(Value::Object(node)) = reply.get_mut("node") {
+        node.insert(crate::as_read::ARGUMENT.into(), Value::String(as_read));
+        if let Some(said) = node_said {
+            node.insert(kinds::common::who_acted::MEMBER.into(), json!(said));
+        }
     }
     Answer::data(reply)
 }
@@ -165,8 +169,14 @@ pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answ
         Ok(said) => said,
         Err(e) => return Answer::Failure(e.to_string()),
     };
+    let as_read = crate::as_read::mark(&found.properties);
     let Some((query, edge_budget)) = edges_asked else {
-        return bounded(json!({ "node": node }), given.budget_chars, node_said);
+        return bounded(
+            json!({ "node": node }),
+            given.budget_chars,
+            node_said,
+            as_read,
+        );
     };
     // The record is sent whole, as it always is; the links get what is left of the budget, the smaller of
     // their own and the whole reply's.
@@ -179,6 +189,7 @@ pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answ
             json!({ "node": node, "edges": edges }),
             given.budget_chars,
             node_said,
+            as_read,
         ),
         Err(EdgesError::Refused(why)) => Answer::Refusal(why),
         Err(EdgesError::Read(e)) => Answer::Failure(e.to_string()),
@@ -379,13 +390,15 @@ pub(crate) fn scan_nodes<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> An
         }
         bytes += size + 1;
         // In full, a question that shows an answer says when no agent was recorded for it, outside the budget
-        // (interface 10, section 11); in brief it shows no answerer, so nothing is said.
+        // (interface 10, section 11); in brief it shows no answerer, so nothing is said. The mark
+        // of a record given whole is put beside it the same way.
         let mut rendered = rendered;
-        if !brief
-            && let Value::Object(out) = &mut rendered
-            && let Err(e) = crate::who_acted::beside_record::<B>(view, &record, out)
-        {
-            return Answer::Failure(e.to_string());
+        if !brief && let Value::Object(out) = &mut rendered {
+            if let Err(e) = crate::who_acted::beside_record::<B>(view, &record, out) {
+                return Answer::Failure(e.to_string());
+            }
+            let mark = crate::as_read::mark(&record.properties);
+            out.insert(crate::as_read::ARGUMENT.into(), Value::String(mark));
         }
         items.push(rendered);
     }

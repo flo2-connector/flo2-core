@@ -4973,3 +4973,27 @@ steps and not where what they left behind is kept. One change, open to the owner
 ```
 
 > A finding that only says something broke is taken, and owed.
+
+## 14. A write says what it read, on 2026-12-28
+
+The owner's word: several sessions work one plan, and none overwrites another's work unseen ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `as_read` and `records_written`). One change,
+open to the owner's objection.
+
+### revise-design (`texts/skills/revise-design/SKILL.md`)
+
+**Line 44** · a write sends back the mark of what it read
+
+```diff
+-    `detect_gaps` reads it over the whole design, in its `unanswered`.
++    `detect_gaps` reads it over the whole design, in its `unanswered`.
++
++    **Send back the mark of what you read.** `get_node` gives a record's `as_read`; pass it on the
++    write as `as_read: {"<id>": "<mark>"}`. If somebody changed the record since you read it, nothing is
++    written and the refusal says what changed: read it again and put your change on top of what it says
++    now. Never send the new mark with a text made from the old one. The reply's `records_written` gives the
++    mark for your next change, and `last_changed_before`: a time you do not expect means somebody else
++    was there first.
+```
+
+> The tool's own description says what the argument is; when to send it, and what to do when it is refused, is said here.

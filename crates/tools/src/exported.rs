@@ -5,7 +5,7 @@
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/tracked.rs` (`read`) and `upstream.rs` (`observe_one`).
 
-use exchange::{ExportDocument, ImportOptions, ItemLayout};
+use exchange::{Asks, ExportDocument, ImportOptions, ItemLayout};
 use hub::finder::Exported;
 
 use crate::assemble::Assembled;
@@ -75,8 +75,11 @@ impl Export {
             // The design is this call's own: no other writer is waited for.
             wait: std::time::Duration::ZERO,
         };
-        B::import(design.design(), asked, &mut keeping_earlier::<B>())
-            .map_err(|e| e.to_string())?;
+        let asks = Asks {
+            first: &mut |_| Ok(()),
+            keep: &mut keeping_earlier::<B>(),
+        };
+        B::import(design.design(), asked, asks).map_err(|e| e.to_string())?;
         B::wait_confirmed(design.search()).map_err(|e| e.to_string())?;
         // The index of a design just read is always new, which is no news to who asks: the report of it, which the
         // first search is given, is taken here.

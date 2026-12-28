@@ -95,6 +95,46 @@ fn a_write_is_checked_credited_and_committed_once_and_its_reply_says_what_it_lef
 }
 
 #[test]
+fn what_a_write_says_it_read_is_asked_in_its_batch_before_the_handler_runs() {
+    let log = Log::default();
+    let (program, design) = (Stands::new(&log).program(), open(&log));
+    let write = |mark: &str, check_only: bool| {
+        let read = json!({"req:new": mark});
+        let sent =
+            json!({"id": "req:new", "text": "yes", "check_only": check_only, "as_read": read});
+        call(
+            &program,
+            &design,
+            ("write", sent),
+            &own_machine(),
+            &nobody(),
+        )
+    };
+
+    for check_only in [true, false] {
+        let (answer, trace) = write("something else", check_only);
+        assert!(refused(answer).starts_with("not as read: "));
+        assert_eq!((trace.commits, trace.discards), (0, 1));
+        assert_eq!(trace.stages, [1, 2, 3, 4, 5, 8, 9]);
+        assert_eq!(design.says("req:new"), None);
+        // The batch is held first, and let go once it is not as read: no handler ran.
+        assert_eq!(
+            taken(&log),
+            ["who writes? None", "a batch", "as read?", "discard"]
+        );
+    }
+
+    let (answer, trace) = write("as it was", false);
+    assert_eq!(data(answer)["records_written"], 1);
+    assert_eq!(trace.commits, 1);
+    assert_eq!(
+        taken(&log)[..3],
+        ["who writes? None", "a batch", "as read?"]
+    );
+    assert!(design.says("req:new").is_some());
+}
+
+#[test]
 fn what_is_only_checked_or_refused_or_cancelled_or_not_credited_is_let_go() {
     let log = Log::default();
     let design = open(&log);

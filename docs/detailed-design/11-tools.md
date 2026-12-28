@@ -261,6 +261,15 @@ So the next addition is: a row in interface 10's table; for an argument, a row o
 of it; for a reply field, a row of `added.json` and the handler's write of it. Each of the tests above fails
 until the three agree.
 
+### What a write read, and what it wrote
+
+`as_read.rs`, since 2026-12-28 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11,
+`as_read` and `records_written`). It holds the mark of a record, what a call sent, and two functions no handler
+calls: `refused`, asked of the write's batch before the handler runs, and `written`, asked of it before the commit.
+`callpath` asks both, through its own `Below`; `on_exchange.rs` asks the first in the import's batch, by the `first`
+of `exchange`'s `Asks`. Which properties changed since a mark was taken is `kinds`' to say (`changed_since`,
+`common/keep_prior.rs`), from the versions kept.
+
 ### An addition on every write
 
 Designed on 2026-12-16, with the third step of the same increment, and built with that step. That step adds an

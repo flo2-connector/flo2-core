@@ -186,10 +186,13 @@ fn edge_of<'a>(reply: &'a Value, edge_type: &str) -> &'a Value {
 fn without_include_edges_the_reply_is_unchanged_and_false_or_null_is_the_same_as_leaving_it_out() {
     let f = linked();
     let plain = f.ok("get_node", json!({"id": "req:r"}));
+    assert_eq!(plain["node"]["as_read"].as_str().map(str::len), Some(12));
     let keys: Vec<&String> = plain.as_object().unwrap().keys().collect();
     assert_eq!(keys, ["node"], "no edges block unless asked: {plain:#}");
+    let mut as_reflow2s = plain["node"].clone();
+    as_reflow2s.as_object_mut().unwrap().remove("as_read");
     assert_eq!(
-        plain["node"],
+        as_reflow2s,
         json!({
             "graph_id": "4444444444444444", "node_id": "req:r", "node_type": "Requirement",
             "properties": {"name": "Read one node's edges", "statement": "A node's edges can be read.",

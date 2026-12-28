@@ -13,6 +13,7 @@ use hub::together::Its;
 use hub::walk::{Carried, Walks};
 use serde_json::{Map, Value};
 use tools::answer::Answer;
+use tools::as_read::AsRead;
 use tools::increment::{Said, Wrote};
 use tools::served::Tool;
 
@@ -55,6 +56,14 @@ impl Below for AsItRuns {
 
     fn not_served(&self, name: &str) -> String {
         tools::unknown_tool::refused(name)
+    }
+
+    fn read_since(&self, batch: &Batch, sent: &AsRead) -> Result<Option<String>, GraphError> {
+        tools::as_read::refused::<tools::AsItRuns>(batch, sent)
+    }
+
+    fn written(&self, batch: &Batch) -> Result<Option<Value>, GraphError> {
+        tools::as_read::written::<tools::AsItRuns>(batch)
     }
 
     fn now_refuted(&self, batch: &Batch, answer: Answer) -> Answer {

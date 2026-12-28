@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use checks::reports::reasoning::Readings;
 use checks::{ChecksError, far, reports};
-use exchange::{ExchangeError, ExportDocument, ImportReport};
+use exchange::{Asks, ExchangeError, ExportDocument, ImportReport};
 use graph::dates::ClaimAge;
 use graph::{
     Batch, Beside, Change, ChangeList, CommitView, Design, GraphError, Identity, Link, Properties,
@@ -33,7 +33,7 @@ use store::{KeySpace, Place, Store, StoreStats};
 use views::{Kept, Neighbour, Results, Views, ViewsError};
 
 use crate::assemble::Assembled;
-use crate::below::{Below, Checks, Keeps, Kinds, ReadsReasoning, ToImport};
+use crate::below::{Below, Checks, Kinds, ReadsReasoning, ToImport};
 use crate::served::Tool;
 
 /// The real modules below.
@@ -237,6 +237,14 @@ impl Kinds for AsItRuns {
         now: &Properties,
     ) -> Result<common::keep_prior::Revision, GraphError> {
         common::keep_prior::revision_of(reader, prior, now)
+    }
+
+    fn changed_since(
+        reader: &dyn Reader,
+        now: &Record,
+        mark: &str,
+    ) -> Result<Option<Vec<String>>, GraphError> {
+        common::keep_prior::changed_since(reader, now, mark)
     }
 
     fn approver_must_exist(
@@ -736,14 +744,14 @@ impl Below for AsItRuns {
     fn import(
         design: &Design,
         import: ToImport<'_>,
-        keeps: Keeps<'_>,
+        asks: Asks<'_>,
     ) -> Result<ImportReport, ExchangeError> {
-        exchange::import(
+        exchange::import_asking(
             design,
             import.document,
             import.options,
             import.settling,
-            keeps,
+            asks,
             import.facts,
             import.wait,
         )
