@@ -242,6 +242,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | Parts built and still planned: reflow2's words. No difference is left. | It held only until `add_component` was served. | "The finding on components" |
 | Parts coupled with no contract: draw `provides` and `consumes` with `draw_edges`. | Items of `draw_edges`. | "The finding on parts coupled" |
 | `find_tools` names the `draw_edges` items that draw a relation. | An item of `draw_edges`. | "`find_tools` names, for a relation" |
+| `add_component` without a description is refused asking for `description`. | reflow2 asks for `purpose`, which the tool does not take. | "`add_component` without a description is" |
 | `add_component` offers no hint. | reflow2's points to `detect_defects`, which is not here; `loop_status` counts the defects. | "`add_component`'s reply ends with" |
 | `add_interface`'s hint ends before the same pointer. | The same. | "`add_interface`'s hint says the" |
 | `add_interface` refusing a side that is not there says to draw it later with `draw_edges`. | An item of `draw_edges`. | "`add_interface`'s refusal of a" |

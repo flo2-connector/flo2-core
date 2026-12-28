@@ -34,7 +34,8 @@
 //! Three of the made-up parts are in the same words, so they score the same. reflow2 lists records of equal score
 //! in the order its index holds them, and gave two orders in this one capture; flo2-core lists them by id
 //! (interface 15, "Decided by the owner", decided 2026-12-07). The two calls that list all three, and the one that lists two
-//! interfaces of the same name, are rows of `shared/answered_otherwise.json`.
+//! interfaces of the same name, are rows of `shared/answered_otherwise.json`. So are the two refusals of a part with no
+//! description, which name `description` here and `purpose` there.
 
 use serde_json::{Value, json};
 use tools::list::Access;

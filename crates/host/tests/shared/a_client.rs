@@ -147,6 +147,11 @@ impl Session {
         as_captured(&self.ask("tools/call", call(tool, args, meta)))
     }
 
+    /// The tools the program offers, as `tools/list` gives them.
+    pub fn list(&mut self) -> Value {
+        self.ask("tools/list", json!({}))["result"]["tools"].take()
+    }
+
     /// Close the input, as a client does when it ends, and wait for the program to end.
     pub fn stop(mut self) {
         drop(self.input.take());
