@@ -2631,10 +2631,15 @@ fn a_call_still_running_when_the_grace_runs_out_is_stopped_writes_nothing_and_it
 fn a_second_signal_ends_the_program_at_once_with_1() {
     let (dir, root, run_dir) = root_and_run("second");
     let a = make(&root, "first", &run_dir);
+    let loader = dir.join("loader");
     let mut hosted = Hosted::start(
         &root,
         &["--http", "127.0.0.1:0", "--shutdown-grace", "60"],
-        &[("FLO2_CORE_TEST_CALL_DELAY", "get_node=600000")],
+        &[
+            ("FLO2_CORE_TEST_CALL_DELAY", "get_node=600000"),
+            ("LD_DEBUG", "files"),
+            ("LD_DEBUG_OUTPUT", loader.to_str().unwrap()),
+        ],
     );
     let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
     let slow = {
@@ -2678,7 +2683,63 @@ fn a_second_signal_ends_the_program_at_once_with_1() {
         "nothing was drained: {:#?}",
         hosted.lines
     );
+    no_exit_handler_ran(&dir);
     let _ = slow.join();
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The program ended without running what its libraries registered for its end, by the word of the system's loader,
+/// asked for with `LD_DEBUG=files` and written to `dir`: it names each library it loads, and each one it takes down.
+///
+/// Root cause of 2026-12-28 (flo2-core's design): an ordinary exit takes RocksDB's own statics down while the stop's
+/// close of a store may still be running on another thread, and the program then ends by an abort in place of its
+/// exit code. That is too rare to test by repeating (3 of 529 ends by a second signal), so what is held here is its
+/// condition, which shows every time.
+#[cfg(all(unix, feature = "rocksdb"))]
+fn no_exit_handler_ran(dir: &Path) {
+    if !cfg!(all(target_os = "linux", target_env = "gnu")) {
+        return;
+    }
+    let said: String = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| {
+            path.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("loader")
+        })
+        .map(|path| std::fs::read_to_string(path).unwrap())
+        .collect();
+    assert!(said.contains("calling init"), "the loader said nothing");
+    assert!(
+        !said.contains("calling fini"),
+        "the program ended by an ordinary exit: a store still closing would abort it"
+    );
+}
+
+/// The ordinary stop ends the same way, since a design may still be held, or its close still running, when the time
+/// for closing has run out.
+#[cfg(all(unix, feature = "rocksdb"))]
+#[test]
+fn the_ordinary_stop_runs_no_exit_handler_either() {
+    let (dir, root, _) = root_and_run("ordinary-end");
+    let loader = dir.join("loader");
+    let mut hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0"],
+        &[
+            ("LD_DEBUG", "files"),
+            ("LD_DEBUG_OUTPUT", loader.to_str().unwrap()),
+        ],
+    );
+    hosted.signal(rustix::process::Signal::TERM);
+    let status = hosted
+        .ended(Duration::from_secs(30))
+        .expect("the program stops");
+    assert_eq!(status.code(), Some(0), "{:#?}", hosted.lines);
+    no_exit_handler_ran(&dir);
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
 }
