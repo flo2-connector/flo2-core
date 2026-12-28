@@ -1856,6 +1856,8 @@ default, so "not built" would assert what nobody chose. So it is asked: `gaps/pl
 the answer "it is still planned" is kept under, of the function and the parts that are built or checked.
 `said_of_delivery.rs` gathers them for the reports, one reading of the design's functions beside the one of its
 requirements, and `unfinished_items` names those behind an item, for the refusal of a close. It adds nothing to `clean`.
+`accepted_unscheduled` leaves out a requirement that waits on that answer, as it leaves out one whose links do not say how
+much they cover: listed there, it would be said to be unbuilt after all. Once the answer is "still planned" it is listed.
 
 **What an accepted decision has withdrawn no longer counts** (the owner's word of 2026-12-23, in two steps: first a
 function, his answer to what the step above left open; then whatever else is withdrawn). reflow2 0.105.0 leaves a

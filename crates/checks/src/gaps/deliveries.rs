@@ -113,6 +113,37 @@ impl<'a> Deliveries<'a> {
         Ok(functions)
     }
 
+    /// Whether the requirement would read delivered, or would once its links said how much they cover, were a function
+    /// that is to be asked about built: one said to cover all of it, or whose link says nothing. One split into others
+    /// does when each of them reads so or waits so, and one of them waits; read to `depth` splits down.
+    pub(crate) fn waits_on_whether_built(
+        &self,
+        id: &str,
+        depth: usize,
+    ) -> Result<bool, ChecksError> {
+        let said = self.said_by_its_links(id)?;
+        for function in said.all.iter().chain(&said.nothing) {
+            if super::planned::whether_built(self.stands(), function)?.is_some() {
+                return Ok(true);
+            }
+        }
+        if depth == 0 {
+            return Ok(false);
+        }
+        let mut one_waits = false;
+        for piece in self.pieces(id)?.stand {
+            if self.waits_on_whether_built(&piece, depth - 1)? {
+                one_waits = true;
+            } else if !matches!(
+                self.standing(&piece)?,
+                Standing::Delivered(_) | Standing::NotSaid(_)
+            ) {
+                return Ok(false);
+            }
+        }
+        Ok(one_waits)
+    }
+
     /// What the links into the requirement say of how much each covers.
     pub(crate) fn said_by_its_links(&self, id: &str) -> Result<Said, ChecksError> {
         self.links.said_by_its_links(id)
