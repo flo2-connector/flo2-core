@@ -59,6 +59,8 @@ pub struct Connection {
     /// The design's own folder, on a person's own machine: the one that holds its store's folder, as `host` finds it for
     /// each call. A path in a pin is read from it first, and from the working folder after (interface 8, section 3).
     pub design_folder: Option<std::path::PathBuf>,
+    /// Where the note of the file the design was last exported to is kept, on a person's own machine; `None` hosted.
+    pub export_note: Option<std::path::PathBuf>,
     /// The process serving the call serves other sessions too: the holder, which every session on a person's own
     /// machine goes through (detailed design 13, choice R7), and a hosted program. `false` for a call from the shell
     /// that opened the design itself. A seat that process hands out cannot be followed by its process (reflow2's

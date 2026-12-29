@@ -70,6 +70,10 @@ you. The standing rule is in the server's instructions.
   `item_count` count them over the whole design, and `sources` lists the first five. Its
   `reads_clean` is false in the same way. `not_computed` means the call's time ran out before
   the reading ended: say it was not read, never that nothing is owed.
+- `loop_status` → `exported_file` — **whether the file others read this design from is behind it.**
+  There once the design was exported to a file on this machine. `standing` says how the two stand
+  and `says` what to do; `behind` means a colleague who reads the file does not see the latest
+  changes, and `clean` is false. Exporting is one call, and committing the file is theirs to ask for.
 - `loop_status` → `open_increments` — **what was started and never finished.** Every increment
   that is still planned, oldest first, each with how much of what was scheduled for it is
   delivered and which of three signs it shows: everything scheduled is delivered and it was never

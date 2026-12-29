@@ -50,6 +50,10 @@ pub const RULES: &[(&str, &str)] = &[
         "section 8: `loop_status` adds blocks that",
     ),
     (
+        THE_EXPORTED_FILE_IS_BEHIND,
+        "section 8: `loop_status` says how the design",
+    ),
+    (
         "the program's own name and version",
         "section 8: `loop_status`' `served_by` gives",
     ),
@@ -145,6 +149,13 @@ const TAKEN_OUT_OF_A_DOCUMENT: [&str; 2] = [
      joiner emoji use is kept. So an export of these records does not come back byte for byte as this document, and its \
      content hash is another.",
 ];
+
+/// The rule of the file a design was last exported to, or taken in from (the owner's word of 2026-12-29): while it is behind
+/// the design, the design does not read clean.
+const THE_EXPORTED_FILE_IS_BEHIND: &str = "the exported file is behind the design";
+
+/// What `open_questions` says of it among what the loop is owed.
+const OWED_FOR_THE_FILE: &str = ", an exported file that is behind the design";
 
 /// The rule of what an import replaced (the owner's word of 2026-12-23): it is kept, and the reply says so.
 const WHAT_AN_IMPORT_KEPT: &str = "what an import replaced is kept";
@@ -1233,6 +1244,9 @@ impl AsHere {
         }
         if tool == "loop_status" && a_step_is_said_by_its_rule(&a, &mut there) > 0 {
             self.met(A_STEP_IS_SAID_BY_ITS_RULE);
+        }
+        if the_file_is_behind(tool, &mut a, &there) {
+            self.met(THE_EXPORTED_FILE_IS_BEHIND);
         }
         let theirs = &there;
         self.ours(tool, &mut a);
@@ -2565,4 +2579,34 @@ pub fn difference(ours: &Value, theirs: &Value, at: &str) -> Option<String> {
         }
         _ => (ours != theirs).then(|| format!("{at}: here {ours}, reflow2 {theirs}")),
     }
+}
+
+/// Take off flo2-core's reply that the exported file is behind: `clean` reads as reflow2's only where that field, and no
+/// other of flo2-core's, made it false; and the one part of the line of `open_questions` goes.
+pub fn the_file_is_behind(tool: &str, ours: &mut Value, theirs: &Value) -> bool {
+    if tool == "open_questions" {
+        let Some(hint) = ours["loop_hint"].as_str() else {
+            return false;
+        };
+        let without = hint.replacen(OWED_FOR_THE_FILE, "", 1);
+        let taken = without != hint;
+        ours["loop_hint"] = json!(without);
+        return taken;
+    }
+    let unclean = |(_, field): (&String, &Value)| field["reads_clean"] == json!(false);
+    let only_it = tool == "loop_status"
+        && ours["exported_file"]["reads_clean"] == json!(false)
+        && ours
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|f| unclean(*f))
+            .count()
+            == 1
+        && ours["clean"] == json!(false)
+        && theirs["clean"] == json!(true);
+    if only_it {
+        ours["clean"] = json!(true);
+    }
+    only_it
 }

@@ -175,6 +175,9 @@ fn the_identity_file_is_held_to_the_record_and_written_from_it_when_it_is_missin
     let id = folder.design(&below, "one");
     let place = folder.store("one");
     let file = crate::making::identity_path(&place);
+    let note = crate::making::export_note_path(&place);
+    assert_eq!(note.parent(), file.parent(), "both are beside the store");
+    assert!(note.to_string_lossy().ends_with(".export.json"), "{note:?}");
     std::fs::remove_file(&file).unwrap();
     let looks = below.asked("look_first");
     let reading = waiting(&below, &place, Making::Never, true);

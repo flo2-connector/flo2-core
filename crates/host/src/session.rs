@@ -139,6 +139,7 @@ pub fn own_machine(read_only: bool, through_shell: bool) -> Connection {
         through_shell,
         working_folder: None,
         design_folder: None,
+        export_note: None,
         serves_many: false,
         machine: machine().to_string(),
     }
@@ -165,6 +166,7 @@ pub fn hosted(read_only: bool, rule: &CallerRule) -> Connection {
         through_shell: false,
         working_folder: None,
         design_folder: None,
+        export_note: None,
         serves_many: true,
         machine: machine().to_string(),
     }

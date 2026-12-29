@@ -68,14 +68,23 @@ pub fn store_real_path(graph_path: &Path) -> PathBuf {
 
 /// Where the identity file of the store at `graph_path` is: `<real store>.id.json`.
 pub fn identity_path(graph_path: &Path) -> PathBuf {
+    beside(graph_path, ".id.json")
+}
+
+/// Where the note of the file the design was last exported to is: `<real store>.export.json` (`tools::exported_file`).
+pub fn export_note_path(graph_path: &Path) -> PathBuf {
+    beside(graph_path, ".export.json")
+}
+
+fn beside(graph_path: &Path, ending: &str) -> PathBuf {
     let store = store_real_path(graph_path);
     match store.file_name() {
         Some(name) => {
             let mut sibling = name.to_os_string();
-            sibling.push(".id.json");
+            sibling.push(ending);
             store.with_file_name(sibling)
         }
-        None => PathBuf::from(format!("{}.id.json", store.display())),
+        None => PathBuf::from(format!("{}{ending}", store.display())),
     }
 }
 

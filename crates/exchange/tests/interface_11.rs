@@ -710,6 +710,9 @@ fn a_designs_fingerprint_is_the_hash_of_its_export_without_times() {
     let mut document = export(&g);
     assert_eq!(Some(&first.content_hash), document.content_hash.as_ref());
     assert_eq!(first.records, document.nodes.len());
+    let stamped = exchange::export(&*g.view(), &id(&g), true).unwrap();
+    assert_ne!(stamped.compute_content_hash(), first.content_hash);
+    assert_eq!(stamped.hash_without_times(), first.content_hash);
     document.content_hash = None;
     assert_eq!(document.effective_content_hash(), first.content_hash);
     document.content_hash = Some("sha256:0".to_string());

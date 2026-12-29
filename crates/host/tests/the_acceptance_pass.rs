@@ -91,6 +91,10 @@ const HOSTED: Whole = Whole {
             "the gateway's seat is another on each call here, and a step is said once to a seat",
         ),
         (
+            "the exported file is behind the design",
+            "no path is served hosted, so no file is followed",
+        ),
+        (
             "what an import replaced is kept",
             "the document of the one recorded import that replaces a record first brings an accepted record too, and is \
              refused hosted, where nobody is named to settle it",
@@ -462,6 +466,7 @@ fn make(program: &Program, folder: &Path, id: &str, export: Option<&Value>) {
             through_shell: false,
             working_folder: None,
             design_folder: None,
+            export_note: None,
             serves_many: false,
             machine: "box-a".into(),
         };

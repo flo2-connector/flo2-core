@@ -374,3 +374,44 @@ fn no_description_says_a_file_is_measured_or_a_setting_is_read() {
         of("reconcile_artifacts").contains("flo2-core measures no file itself: your observations")
     );
 }
+
+/// Of 2026-12-29: a file behind the design makes `clean` false. It is taken off only where nothing else of flo2-core's
+/// made it so, and only from that one member.
+#[test]
+fn a_file_behind_the_design_is_taken_off_only_where_it_alone_made_it_unclean() {
+    let read = |tool, mut ours: Value, theirs: Value| {
+        let taken = as_here::the_file_is_behind(tool, &mut ours, &theirs);
+        (taken, ours)
+    };
+    let behind = json!({"standing": "behind", "reads_clean": false});
+    let clean = json!({"clean": true});
+
+    let ours = json!({"clean": false, "exported_file": behind});
+    let (taken, read_as) = read("loop_status", ours, clean.clone());
+    assert_eq!((taken, &read_as["clean"]), (true, &json!(true)));
+
+    let current = json!({"clean": false, "exported_file": {"standing": "current"}});
+    let two =
+        json!({"clean": false, "exported_file": behind, "unanswered": {"reads_clean": false}});
+    let not_said = json!({"clean": true, "exported_file": behind});
+    for ours in [current, two, not_said] {
+        assert_eq!(
+            read("loop_status", ours.clone(), clean.clone()),
+            (false, ours)
+        );
+    }
+
+    let line = "loop owes: 1 gap(s) never asked, an exported file that is behind the design — run loop_status";
+    let (taken, read_as) = read("open_questions", json!({"loop_hint": line}), json!({}));
+    assert!(taken);
+    assert_eq!(
+        read_as["loop_hint"],
+        "loop owes: 1 gap(s) never asked — run loop_status"
+    );
+    let more = line.replace("design —", "design and more —");
+    let (_, read_as) = read("open_questions", json!({"loop_hint": more}), json!({}));
+    assert_ne!(
+        read_as["loop_hint"],
+        "loop owes: 1 gap(s) never asked — run loop_status"
+    );
+}
