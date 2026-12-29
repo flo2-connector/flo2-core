@@ -28,6 +28,9 @@
 //! On the reply of a write that left an open increment with every step done, the field also names the increment and asks,
 //! once in a session, whether the owner closes it (`steps.rs`).
 //!
+//! An increment is named as current when the session said it, when the write touched it, or when the design leaves no
+//! other to be the one. With several open and nothing that says which, the field says so and names none (2026-12-29).
+//!
 //! reflow2 0.105.0 has none of this. No write is refused for it, and on a design with no open increment the field
 //! is absent, so such a design's replies are what they were.
 
@@ -188,8 +191,18 @@ fn read_after<B: Below>(
         }
     };
 
+    // An increment that was only worked out is named as current when this write touched it, or when the design leaves
+    // no other to be the one. Otherwise it is the first of several in the line, which says what to do next and not what
+    // this session is doing: naming it tells a session of an increment it has nothing to do with, on every write.
+    let named_as_current = match (&now.current, &read) {
+        (None, _) => None,
+        (Some(id), _) if now.by_session => Some(id),
+        (Some(id), Did::Changed { touched, .. }) if touched.contains(id) => Some(id),
+        (Some(id), _) => B::increment_told_by_the_design(view, id)?.then_some(id),
+    };
+
     let mut field = Map::new();
-    if let Some(id) = &now.current {
+    if let Some(id) = named_as_current {
         field.insert("epoch_id".into(), id.as_str().into());
         if let Some(open) = now.open.iter().find(|o| &o.epoch_id == id) {
             field.insert("name".into(), open.name.as_str().into());
@@ -282,7 +295,11 @@ fn read_after<B: Below>(
                 // count has been back at none.
                 if next.outside >= ASKED_AFTER && !next.asked {
                     next.asked = true;
-                    field.insert("ask".into(), ask(id).into());
+                    let words = match named_as_current {
+                        Some(_) => ask(id),
+                        None => ask_which(now.open.len()),
+                    };
+                    field.insert("ask".into(), words.into());
                 }
             }
         }
@@ -296,6 +313,8 @@ fn read_after<B: Below>(
     }
     if now.current.is_none() {
         field.insert("none_because".into(), none_because(now.open.len()).into());
+    } else if named_as_current.is_none() {
+        field.insert("none_because".into(), not_said_which(now.open.len()).into());
     }
     Ok((Some(field), next))
 }
@@ -386,6 +405,24 @@ fn ask(epoch: &str) -> String {
         "The last three writes touched no open increment: should the work go back to '{epoch}' (arrival_delta lists \
          what it still owes), be added to it (plan_epoch with `steps`), start another increment (plan_epoch), or \
          should '{epoch}' be set aside (close_increment)?"
+    )
+}
+
+/// The same, where nothing says which of several open increments the session is on: none is named, since the first of
+/// them is no more this session's than the others.
+fn ask_which(open: usize) -> String {
+    format!(
+        "The last three writes touched no open increment, and nothing says which of the {open} open ones this session is \
+         on (loop_status lists them): should the session say it (`working_on`), should this work be added to one of them \
+         (plan_epoch with `steps`), or should it start another increment (plan_epoch)?"
+    )
+}
+
+/// Why no increment is named, where several are open and nothing says which one the session is on.
+fn not_said_which(open: usize) -> String {
+    format!(
+        "No increment is named, because {open} are open and nothing says which one this session is on: say it with \
+         `working_on`."
     )
 }
 

@@ -231,6 +231,14 @@ impl Checks for StandsIn {
         Ok(the_answer("current_increment").unwrap_or_default())
     }
 
+    fn increment_told_by_the_design(
+        _view: &dyn Reader,
+        epoch_id: &str,
+    ) -> Result<bool, ChecksError> {
+        stored("increment_told_by_the_design", epoch_id)?;
+        Ok(the_answer("increment_told_by_the_design").unwrap_or_default())
+    }
+
     fn next_in_current(
         _view: &dyn Reader,
         _kept: &dyn Kept,

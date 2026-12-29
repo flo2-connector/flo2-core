@@ -188,13 +188,15 @@ fn the_phase_coverage_check_finds_what_reflow2_finds() {
 fn the_checks_from_unsatisfied_requirements_to_the_unit_sweep_find_what_reflow2_finds() {
     // Twenty-eight designs, a few for each of the thirteen checks, made to reach each of their branches: what is
     // left alone (met, dropped, parked, concluded, withdrawn, deferred, a statement of reasoning, a mirror), what
-    // a check waits for before it asks, and each wording of each finding.
+    // a check waits for before it asks, and each wording of each finding. One finding of reflow2's fewer: a design
+    // with fewer than five files of a program is not asked where its agents' instructions are
+    // (`answered_otherwise.json`).
     assert_eq!(
         compare(
             "findings_unsatisfied_to_unit_sweep",
             UNSATISFIED_TO_UNIT_SWEEP
         ),
-        180
+        179
     );
 }
 

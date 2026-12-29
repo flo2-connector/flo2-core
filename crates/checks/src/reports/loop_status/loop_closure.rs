@@ -2,6 +2,12 @@
 //! `last_reconciled_outcome`, a `status_mismatch` divergence naming it, or a computed check's kept record), and
 //! whether any such run reported a failure. It states the fact and judges no check.
 //!
+//! A computed check's own result is what its run reported. So one that reads `failing`, or whose kept record says it
+//! failed, is a failure that came back (flo2-core's own since 2026-12-29: reflow2 counts such a run as compared and never
+//! as failed). A check somebody marked `failing`, with no run on record, is a claim, as in reflow2; where no run reported
+//! a failure the sentence says how many such there are, so that one reply never says "none has ever reported a failure"
+//! beside checks that read failing.
+//!
 //! Drawn from reflow2 0.105.0's `loop_closure.rs` (`LoopClosureState`, `LoopClosure`, `loop_closure`), with its
 //! words. Every Verification and DriftEvent is read, a withdrawn one included, as reflow2's scan reads them: whether a run
 //! ever came back is what happened, and a decision made since does not undo it. A withdrawn check claims no outcome now
@@ -11,7 +17,7 @@ use graph::{Properties, Reader, Value};
 use schema::names;
 use serde::Serialize;
 
-use super::kept_record::{ByLocation, computed_with_a_kept_record};
+use super::kept_record::{ByLocation, KeptRun, kept_run};
 use crate::ChecksError;
 use crate::gaps::common::out_of;
 use crate::run::Until;
@@ -74,7 +80,7 @@ pub(crate) fn loop_closure(
         }
     }
     let mut by_location: Option<ByLocation> = None;
-    let (mut checks, mut claiming, mut compared, mut failed) = (0, 0, 0, 0);
+    let (mut checks, mut claiming, mut compared, mut failed, mut only_marked) = (0, 0, 0, 0, 0);
     let mut last: Option<String> = None;
     for v in view.records_of_type(names::record::VERIFICATION)? {
         if view.is_stopped() || until.is_past() {
@@ -87,27 +93,27 @@ pub(crate) fn loop_closure(
         }
         checks += 1;
         let claims = status == "passing" || status == "failing";
-        if claims && !views.is_withdrawn(&v.id)? {
+        let stands = claims && !views.is_withdrawn(&v.id)?;
+        if stands {
             claiming += 1;
         }
         let outcome = str_prop(&v.properties, "last_reconciled_outcome");
-        if outcome.is_some()
-            || mismatched.contains(&v.id)
-            || (claims
-                && computed_with_a_kept_record(
-                    view,
-                    views,
-                    &v.id,
-                    &v.properties,
-                    &mut by_location,
-                )?)
-        {
+        let kept = if claims {
+            kept_run(view, views, &v.id, &v.properties, &mut by_location)?
+        } else {
+            KeptRun::None
+        };
+        if outcome.is_some() || mismatched.contains(&v.id) || kept != KeptRun::None {
             compared += 1;
         }
         if outcome.as_deref() == Some("failed")
             || str_prop(&v.properties, "last_failed_run_at").is_some()
+            || kept == KeptRun::Failed
+            || (kept == KeptRun::Kept && status == "failing")
         {
             failed += 1;
+        } else if stands && status == "failing" {
+            only_marked += 1;
         }
         if let Some(at) = str_prop(&v.properties, "last_reconciled_at")
             && last.as_ref().is_none_or(|l| at > *l)
@@ -138,6 +144,11 @@ pub(crate) fn loop_closure(
             "{claiming} check(s) claim a result and no real run has ever been fed back \
              against any of them — every pass and fail this design holds is what \
              somebody recorded, never what a run was compared to."
+        ),
+        LoopClosureState::ClosedWithoutAFailure if only_marked > 0 => format!(
+            "Real runs have been compared against {compared} of {checks} check(s){when}, \
+             and none of those runs reported a failure; {only_marked} check(s) read failing \
+             by what somebody recorded, with no failed run fed back."
         ),
         LoopClosureState::ClosedWithoutAFailure => format!(
             "Real runs have been compared against {compared} of {checks} check(s){when}, \

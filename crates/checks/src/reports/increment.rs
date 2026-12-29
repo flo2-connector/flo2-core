@@ -159,6 +159,41 @@ fn decided<W: Default>(
     Ok((found, W::default()))
 }
 
+/// Whether the design itself tells that `epoch_id`, the increment [`current`] worked out, is the one being worked on:
+/// every other open increment holds no unfinished work, or is drawn after it with PRECEDES and not before it too.
+///
+/// The line puts any two open increments in an order, by `sequence` and then by the order of making where PRECEDES
+/// says nothing, and that order is good enough to say what to do next. It does not say what a session is doing now. So
+/// a reply that would name the first in the line as current asks this first, and names none when the answer is no.
+pub fn told_by_the_design(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError> {
+    let after = drawn_after(view, epoch_id)?;
+    for other in open_records(view)? {
+        if other.id == epoch_id
+            || (after.contains(&other.id) && !drawn_after(view, &other.id)?.contains(epoch_id))
+        {
+            continue;
+        }
+        if any_unfinished(view, &other.id)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Every epoch a chain of PRECEDES links leads to from `epoch_id`, open or not.
+fn drawn_after(view: &dyn Reader, epoch_id: &str) -> Result<HashSet<String>, ChecksError> {
+    let mut found = HashSet::new();
+    let mut queue = VecDeque::from([epoch_id.to_string()]);
+    while let Some(from) = queue.pop_front() {
+        for link in out_of(view, &from, names::link::PRECEDES)? {
+            if found.insert(link.to.clone()) {
+                queue.push_back(link.to);
+            }
+        }
+    }
+    Ok(found)
+}
+
 /// One unfinished item of the current increment, as it is named where what is next is listed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NextItem {

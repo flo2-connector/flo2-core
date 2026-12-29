@@ -1633,6 +1633,35 @@
       ],
       "why": "the refusal names the argument the tool takes, where reflow2 names the property it is stored under, which the tool refuses (the owner's word of 2026-12-28)",
       "where": "section 8: `add_component` without a description is"
+    },
+    {
+      "capture": "findings_unsatisfied_to_unit_sweep",
+      "design": "standard declared",
+      "label": "detect_gaps",
+      "answers": [
+        {
+          "at": "/budget/listed",
+          "is": 5
+        },
+        {
+          "at": "/budget/of",
+          "is": 5
+        },
+        {
+          "at": "/by_source/agent_instructions_unregistered",
+          "is": null
+        },
+        {
+          "at": "/count",
+          "is": 5
+        },
+        {
+          "at": "/items/gap:8b0400d44491b743",
+          "is": null
+        }
+      ],
+      "why": "fewer than five of the design's files are code, tests or configuration, so nothing says it is a repository agents work in (the owner's word of 2026-12-29)",
+      "where": "section 8: `agent_instructions_unregistered` is raised"
     }
   ]
 }

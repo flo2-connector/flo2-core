@@ -1,6 +1,11 @@
 //! What an agent needs to know about the repository: conventions the project follows that no step delivers, and,
-//! once five files are registered, a design that does not know where the agent's instructions live. A line of
-//! reasoning and a project mirrored from another design are not asked the second.
+//! once five files of a program are registered, a design that does not know where the agent's instructions live. A line
+//! of reasoning and a project mirrored from another design are not asked the second.
+//!
+//! **Files of a program** are those of type `code`, `test` or `config` (flo2-core's own since 2026-12-29). The finding is
+//! about a repository that agents work in, and only such files say there is one: reflow2 counts five files of any type,
+//! so a ring with its models and drawings, or a story with its chapters, was asked where its repository's instructions
+//! are.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_repo_know_how`), with its words and severities, except where
 //! they point to what flo2-core does otherwise (interface 10, rule 7 and section 8): a rule is delivered with
@@ -17,6 +22,15 @@ use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::Value;
 use schema::names;
+
+/// The types of the files that say a design is about a program, by `Artifact.artifact_type`.
+const OF_A_PROGRAM: [&str; 3] = ["code", "test", "config"];
+
+/// The type a file that states none has, by the schema.
+const UNSTATED_TYPE: &str = "code";
+
+/// How many files of a program are registered before the design is asked where the agent's instructions live.
+const ASKED_FROM: usize = 5;
 
 /// The repository know-how check.
 #[derive(Debug)]
@@ -88,8 +102,16 @@ impl Check for RepoKnowHow {
             ));
         }
 
-        let artifacts = live_records(view, views, names::record::ARTIFACT)?.len();
-        if artifacts < 5 || reading.shared.population(view, views)?.reasoning_only {
+        let files = live_records(view, views, names::record::ARTIFACT)?;
+        let artifacts = files.len();
+        let of_a_program = files
+            .iter()
+            .filter(|f| {
+                let file_type = text(&f.properties, "artifact_type").unwrap_or(UNSTATED_TYPE);
+                OF_A_PROGRAM.contains(&file_type)
+            })
+            .count();
+        if of_a_program < ASKED_FROM || reading.shared.population(view, views)?.reasoning_only {
             return Ok(Ran::Findings(found));
         }
         let mut projects: Vec<String> = live_records(view, views, names::record::PROJECT)?

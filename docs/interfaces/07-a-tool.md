@@ -500,6 +500,7 @@ tools::below::Checks::current_increment(view: &dyn Reader, sent: Option<&str>, h
 tools::below::Checks::drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError>
 tools::below::Checks::graph_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::graph_report::GraphReport, ChecksError>
 tools::below::Checks::holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>
+tools::below::Checks::increment_told_by_the_design(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError>
 tools::below::Checks::increments_reached(view: &dyn Reader, kept: &dyn Kept, radius: &reports::propagate::BlastRadius) -> Result<Option<reports::propagate::IncrementsReached>, ChecksError>
 tools::below::Checks::increments_touched(view: &dyn Reader, ids: &BTreeSet<String>, events: &BTreeSet<String>, open: &[reports::increment::Open]) -> Result<BTreeSet<String>, ChecksError>
 tools::below::Checks::invalidated_verifications(view: &dyn Reader, ids: &[&str]) -> Result<Vec<reports::loop_status::InvalidatedCheck>, ChecksError>

@@ -7,7 +7,7 @@
 //! a kept record is a run that came back, and has a form that can be run again.
 //!
 //! Drawn from reflow2 0.105.0's `kept_record.rs` (`CALC_RECORD_SUFFIX`, `artifact_ids_in`, `location_path`,
-//! `records_of_check`, `record_has_drifted`, `check_is_computed`, `computed_with_a_kept_record`). No file is opened:
+//! `records_of_check`, `record_has_drifted`, `check_is_computed`, `computed_with_a_kept_record`, here [`kept_run`]). No file is opened:
 //! only the records' properties are read. A withdrawn Artifact is no check's record (the
 //! owner's word of 2026-12-23), where reflow2's scan reads it as one.
 
@@ -185,15 +185,30 @@ pub(crate) fn check_is_computed(props: &Properties, records: &[CheckRecord]) -> 
             .any(|r| r.location.as_deref().is_some_and(calc))
 }
 
-/// Whether a check is computed and has a kept record. `by_location` holds the Artifacts by their location once a
-/// check with no Artifact id in its location has asked for them, so they are read once for a call.
-pub(crate) fn computed_with_a_kept_record(
+/// The outcome a check's PRODUCES link gives its record when the run it is the record of failed.
+const FAILED: &str = "fail";
+
+/// What a computed check's kept record says of the run it is the record of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeptRun {
+    /// The check is not computed, or has no kept record: no run is on record this way.
+    None,
+    /// A run is on record, and none of its records says it failed.
+    Kept,
+    /// A run is on record, and a kept record of it says it failed.
+    Failed,
+}
+
+/// Whether a check is computed and has a kept record, and whether that record says its run failed. `by_location` holds
+/// the Artifacts by their location once a check with no Artifact id in its location has asked for them, so they are
+/// read once for a call.
+pub(crate) fn kept_run(
     view: &dyn Reader,
     views: &dyn Kept,
     check_id: &str,
     props: &Properties,
     by_location: &mut Option<ByLocation>,
-) -> Result<bool, ChecksError> {
+) -> Result<KeptRun, ChecksError> {
     let at = |location: &str| {
         if by_location.is_none() {
             *by_location = Some(artifacts_by_location(view)?);
@@ -202,7 +217,17 @@ pub(crate) fn computed_with_a_kept_record(
         Ok(index.get(location).cloned().unwrap_or_default())
     };
     let records = records_of_check(Stands::of(view, Some(views)), check_id, props, at)?;
-    Ok(check_is_computed(props, &records) && records.iter().any(CheckRecord::is_kept))
+    if !check_is_computed(props, &records) || !records.iter().any(CheckRecord::is_kept) {
+        return Ok(KeptRun::None);
+    }
+    let failed = records
+        .iter()
+        .any(|r| r.is_kept() && r.outcome.as_deref() == Some(FAILED));
+    Ok(if failed {
+        KeptRun::Failed
+    } else {
+        KeptRun::Kept
+    })
 }
 
 #[cfg(test)]

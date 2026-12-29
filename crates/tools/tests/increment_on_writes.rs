@@ -269,12 +269,12 @@ fn plan_empty(open: &Assembled, id: &str, sequence: i64) {
     );
 }
 
-/// The increment a fresh session's write is for, with nothing said and nothing written: what the design works out.
+/// The increment the design works out, with nothing said: the first in the line that has unfinished work.
 fn worked_out(open: &Assembled) -> Value {
-    Session::on(open)
-        .after(&Wrote::Nothing, &Said::Nothing)
-        .expect("the design holds an open increment")["epoch_id"]
-        .clone()
+    checks::reports::increment::current(&open.design().view(), None, None)
+        .unwrap()
+        .current
+        .into()
 }
 
 // =================================================================================================================
@@ -425,8 +425,8 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
     let sentences = the_sentences();
     assert_eq!(
         sentences.iter().map(Vec::len).collect::<Vec<_>>(),
-        [1, 3, 3, 2, 1, 1],
-        "one `ask`, three `not_taken`, three `no_longer`, two `none_because`, one `not_read` and one \
+        [2, 3, 3, 3, 1, 1],
+        "two `ask`, three `not_taken`, three `no_longer`, three `none_because`, one `not_read` and one \
          `change_in_none`"
     );
     let said = |template: &str, with: &[(&str, &str)]| -> Value {
@@ -450,6 +450,13 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
         session.outside(2)["ask"],
         said(&sentences[0][0], &[("{epoch}", "epoch:one")])
     );
+    // The same, where nothing says which of several the session is on; and why none is named.
+    let several = with_two_increments();
+    let mut among = Session::on(&several);
+    let n = [("{n}", "2")];
+    assert_eq!(among.outside(1)["none_because"], said(&sentences[3][2], &n));
+    among.outside(2);
+    assert_eq!(among.outside(3)["ask"], said(&sentences[0][1], &n));
 
     // `not_taken`: an id no DesignEpoch holds, and one that is not open.
     put(
@@ -1053,7 +1060,15 @@ fn a_write_is_read_by_what_its_list_of_changes_names() {
     plan_empty(&open, "epoch:two", 20);
     let mut session = Session::on(&open);
     let touched = |field: &Value| {
-        assert_eq!(named(field), ("epoch:one", "worked_out"), "{field}");
+        // The increment worked out is named while the other holds no step, and from then on where the write touched it.
+        let expected = match field.get("none_because") {
+            None => ("epoch:one", "worked_out"),
+            Some(_) => {
+                assert_eq!(field["touched"], false, "{field}");
+                ("", "")
+            }
+        };
+        assert_eq!(named(field), expected, "{field}");
         (
             field["touched"].clone(),
             field.get("also_touched").cloned().unwrap_or(Value::Null),
@@ -1107,6 +1122,7 @@ fn a_write_is_read_by_what_its_list_of_changes_names() {
         json!({"id": "epoch:two", "steps": [{"item_id": APART[0].0}]}),
     );
     assert_eq!(touched(&other), (json!(false), json!(["epoch:two"])));
+    assert_eq!(other["none_because"], NOT_SAID_WHICH);
     // A link between an item of each touches both.
     let both = session.write(
         "create_edge",
@@ -1189,6 +1205,10 @@ fn the_line_is_precedes_then_sequence_then_the_order_of_making_on_a_design_the_t
 /// The one line, as the owner's requirement has it.
 const IN_NONE: &str = "This change is in no open increment.";
 
+/// Why no increment is named, on a design with two open ones and nothing that says which.
+const NOT_SAID_WHICH: &str = "No increment is named, because 2 are open and nothing says which one this session is on: \
+                              say it with `working_on`.";
+
 /// A change recorded with `add_change_event`: its id and the records it changed.
 fn change(id: &str, affected: &[&str]) -> Value {
     let affected: Vec<Value> = affected
@@ -1208,7 +1228,8 @@ fn members(field: &Value) -> (Value, Value) {
 }
 
 /// `with_an_increment()` and a second open increment, `epoch:two`, that holds one step: the requirement
-/// `APART[0]`. `epoch:one` has the lower `sequence`, so it is the one worked out.
+/// `APART[0]`. `epoch:one` has the lower `sequence`, so it is the first in the line; nothing says which of the two a
+/// session is on.
 fn with_two_increments() -> Assembled {
     let open = with_an_increment();
     let mut setup = Session::on(&open);
@@ -1240,11 +1261,12 @@ fn a_recorded_change_names_every_open_increment_it_touches_or_says_it_is_in_none
         json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": true,
                "change_touches": [one()]})
     );
-    // Another open one: the current increment is not touched, and the list names the one that is.
+    // Another open one: the first in the line has nothing to do with the write and is not named, and the list names the
+    // one that has.
     assert_eq!(
         session.write(CHANGE, change("chg:other", &[APART[0].0])),
-        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": false,
-               "also_touched": ["epoch:two"], "change_touches": [two()]})
+        json!({"touched": false, "also_touched": ["epoch:two"], "change_touches": [two()],
+               "none_because": NOT_SAID_WHICH})
     );
     // Two: the current one included, in order of id.
     assert_eq!(
@@ -1257,8 +1279,8 @@ fn a_recorded_change_names_every_open_increment_it_touches_or_says_it_is_in_none
     for (id, affected) in [("chg:apart", &[APART[1].0][..]), ("chg:bare", &[][..])] {
         assert_eq!(
             session.write(CHANGE, change(id, affected)),
-            json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": false,
-                   "change_touches": [], "change_in_none": IN_NONE}),
+            json!({"touched": false, "change_touches": [], "change_in_none": IN_NONE,
+                   "none_because": NOT_SAID_WHICH}),
             "{id}"
         );
     }
@@ -1275,6 +1297,50 @@ fn a_recorded_change_names_every_open_increment_it_touches_or_says_it_is_in_none
         json!({"epoch_id": "epoch:two", "name": "The second increment", "by": "session", "touched": false,
                "also_touched": ["epoch:one"], "change_touches": [one()]})
     );
+}
+
+/// With several increments open, a write that has nothing to do with any names none: not the oldest, which it would be
+/// told of on every write. One that touches the first is told of it, and so is one whose session said which it is on,
+/// or whose design draws one before all the others.
+#[test]
+fn an_unrelated_open_increment_is_never_named_as_the_current_one() {
+    let open = with_two_increments();
+    let mut session = Session::on(&open);
+    let unnamed = json!({"touched": false, "none_because": NOT_SAID_WHICH});
+    for n in 1..3 {
+        assert_eq!(session.outside(n), unnamed, "write {n}");
+    }
+    let third = session.outside(3);
+    let ask = third["ask"].as_str().unwrap();
+    assert!(!ask.contains("epoch:"), "{ask}");
+    assert_eq!(session.outside(4), unnamed, "asked once");
+    // A call that wrote nothing, and an import, whose changes are not read, name none either.
+    let nothing = session.after(&Wrote::Nothing, &Said::Nothing).unwrap();
+    assert_eq!(nothing, unnamed);
+    let import = session.after(&Wrote::NotRead, &Said::Nothing).unwrap();
+    assert_eq!(
+        import,
+        json!({"touched": null, "none_because": NOT_SAID_WHICH})
+    );
+
+    let touching = session.write(
+        "replace_text",
+        json!({"node_id": "req:scheduled", "field": "statement", "new": "Every letter is stamped and dated."}),
+    );
+    assert_eq!(named(&touching), ("epoch:one", "worked_out"));
+    assert_eq!(touching["touched"], true);
+
+    let said = session.outside_working_on(5, json!("epoch:two"));
+    assert_eq!(named(&said), ("epoch:two", "session"));
+    assert_eq!(named(&session.outside(6)), ("epoch:two", "session"));
+
+    // The owner draws the two in order: the design says which comes first.
+    let mut other = Session::on(&open);
+    other.write(
+        "create_edge",
+        json!({"edge_type": "PRECEDES", "from_id": "epoch:one", "to_id": "epoch:two"}),
+    );
+    assert_eq!(named(&other.outside(7)), ("epoch:one", "worked_out"));
 }
 
 #[test]
@@ -1421,7 +1487,7 @@ fn a_revise_of_a_recorded_change_is_read_as_the_change_it_is() {
     assert_eq!(open.design().view().commit_number(), before);
     assert_eq!(
         again,
-        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": false})
+        json!({"touched": false, "none_because": NOT_SAID_WHICH})
     );
     // A revise of a change that is in no open increment says so again.
     session.write(CHANGE, change("chg:apart", &[APART[1].0]));

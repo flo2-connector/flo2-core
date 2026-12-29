@@ -1979,7 +1979,10 @@ withdrawn.
 
 One reading is of what happened and not of what counts, and reads a withdrawn check as before: whether a real run
 ever came back, and whether one ever failed (`loop_closure`, but for the number of checks that claim an outcome now).
-Its sentence is "none has ever reported a failure", which a decision made since cannot make true.
+Its sentence is "none has ever reported a failure", which a decision made since cannot make true. Since 2026-12-29 a
+computed check's kept result is read for what it says and not only for being there (`kept_record::kept_run`), so one
+that reads failing is a failure that came back; and where no run failed and somebody marked a check failing, the sentence
+counts those checks beside it (interface 10, section 8).
 
 `reports/said_of_delivery.rs` says it where it is why a requirement reads as it does. A requirement that is not
 delivered is listed with what it rested on and was withdrawn (`gone_from`): a function built and checked for it,
