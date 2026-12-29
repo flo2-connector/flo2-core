@@ -9,10 +9,11 @@
 //! machine share one design: the program passes its input and output through, and the holder serves each
 //! connection as a session of its own, with the facts the program would have had serving it itself (interface 9,
 //! section 2). A call from the shell goes through the holder when one is running, and opens the design itself
-//! otherwise.
+//! otherwise, waiting its turn when another process has the store.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Instant;
 
 use callpath::session::{CallFacts, Connection, Counts, Increments};
 use callpath::{Folders, Stage};
@@ -27,6 +28,7 @@ use store::{Found, OpenMode, Place, StoreError};
 
 use crate::below::{Below, Design as _};
 use crate::exports::{Exports, Finder};
+use crate::holder::{ASK_AGAIN, WAIT};
 use crate::making;
 
 /// When a design may be made where there is none (choice R2).
@@ -49,6 +51,8 @@ pub struct OwnDesign<B: Below> {
     making: Making,
     read_only: bool,
     open: Mutex<Option<Arc<B::Design>>>,
+    /// The file by which programs on this machine take turns at opening the design; without one, none is taken.
+    turn: Option<PathBuf>,
     /// The export files read of the designs it pins.
     exports: Arc<Exports<B>>,
 }
@@ -85,7 +89,8 @@ pub enum Closing {
 }
 
 impl<B: Below> OwnDesign<B> {
-    /// Find the design at `place`, or make it now when `making` says so.
+    /// Find the design at `place`, or make it now when `making` says so: what the tests open one with.
+    #[cfg(test)]
     pub fn at_start(
         below: B,
         place: PathBuf,
@@ -107,6 +112,42 @@ impl<B: Below> OwnDesign<B> {
             making,
             read_only,
             open: Mutex::new(None),
+            turn: None,
+        }
+    }
+
+    /// The same design, opened only in turn with every other program that names `file`.
+    pub fn in_turn(mut self, file: PathBuf) -> Self {
+        self.turn = Some(file);
+        self
+    }
+
+    /// This program's turn to open the design, held until what is returned is dropped; `Held` when another has it.
+    ///
+    /// The store reads a folder's format number before it asks for the folder's lock, so that a folder another program
+    /// made is left as it was. A design being made has its files a moment before that number, and one that looked then
+    /// took it for another program's. A turn covers the opening, or the making whole, and never the use of a design. A
+    /// file that cannot be locked at all stops nothing: the design is opened as it would be with no turns.
+    fn turn(&self) -> Result<Option<std::fs::File>, NotOpened> {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        let Some(path) = &self.turn else {
+            return Ok(None);
+        };
+        let Ok(file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .mode(0o600)
+            .open(path)
+        else {
+            return Ok(None);
+        };
+        match file.try_lock() {
+            Ok(()) => Ok(Some(file)),
+            Err(std::fs::TryLockError::WouldBlock) => Err(NotOpened::Held(format!(
+                "the design at {} could not be opened: another process is opening it",
+                self.place.display()
+            ))),
+            Err(std::fs::TryLockError::Error(_)) => Ok(None),
         }
     }
 
@@ -119,7 +160,7 @@ impl<B: Below> OwnDesign<B> {
         if let Some(found) = self.open_existing()? {
             *open = Some(Arc::new(found));
         } else if make {
-            *open = Some(Arc::new(self.make().map_err(NotOpened::Failed)?));
+            *open = Some(Arc::new(self.make()?));
         }
         Ok(())
     }
@@ -131,17 +172,44 @@ impl<B: Below> OwnDesign<B> {
 
     /// The open design, made now for a write when there is none yet and making is allowed. `None` when there is
     /// no design and this call may not make one.
+    ///
+    /// Another program may be making one at the same place: the write then waits, for as long as the holder waits for a
+    /// store, and goes into the design that one made. The lock is let go between two tries, so nothing else that asks
+    /// for the design waits with it.
     pub fn for_call(&self, writes: bool) -> Result<Option<Arc<B::Design>>, String> {
-        let mut open = self.lock();
-        if let Some(design) = open.as_ref() {
-            return Ok(Some(Arc::clone(design)));
+        let until = Instant::now() + WAIT;
+        let mut met_another = false;
+        loop {
+            {
+                let mut open = self.lock();
+                if let Some(design) = open.as_ref() {
+                    return Ok(Some(Arc::clone(design)));
+                }
+                if !writes || self.making == Making::Never {
+                    return Ok(None);
+                }
+                let found = if met_another {
+                    self.open_existing()
+                } else {
+                    Ok(None)
+                };
+                let design = match found {
+                    Ok(Some(design)) => Ok(design),
+                    Ok(None) => self.make(),
+                    Err(why) => Err(why),
+                };
+                match design {
+                    Ok(design) => {
+                        let design = Arc::new(design);
+                        *open = Some(Arc::clone(&design));
+                        return Ok(Some(design));
+                    }
+                    Err(NotOpened::Held(_)) if Instant::now() < until => met_another = true,
+                    Err(why) => return Err(why.words()),
+                }
+            }
+            std::thread::sleep(ASK_AGAIN);
         }
-        if !writes || self.making == Making::Never {
-            return Ok(None);
-        }
-        let made = Arc::new(self.make()?);
-        *open = Some(Arc::clone(&made));
-        Ok(Some(made))
     }
 
     /// Close the design, if one is open: everything committed is on disk when this returns (interface 1).
@@ -191,6 +259,7 @@ impl<B: Below> OwnDesign<B> {
 
     /// The store at the place, put together, with its identity file checked; `None` when there is no store.
     fn open_existing(&self) -> Result<Option<B::Design>, NotOpened> {
+        let _turn = self.turn()?;
         let mode = if self.read_only {
             OpenMode::ReadOnly
         } else {
@@ -252,26 +321,39 @@ impl<B: Below> OwnDesign<B> {
     }
 
     /// A new design at the place (choice R2): the id minted, the store made, the id and name written by `graph`
-    /// in the store's first commit, and the identity file written last.
-    fn make(&self) -> Result<B::Design, String> {
+    /// in the store's first commit, and the identity file written last. A store another program is making, or has just
+    /// made, is `Held`: asked again, it is found there.
+    fn make(&self) -> Result<B::Design, NotOpened> {
+        let _turn = self.turn()?;
         let identity = making::new_identity(&self.place);
         let place = Place::Folder(self.place.clone());
         let store = self.below.open(&place, OpenMode::MakeNew).map_err(|e| {
-            format!(
+            let words = format!(
                 "a design could not be made at {}: {e}",
                 self.place.display()
-            )
+            );
+            match e {
+                StoreError::HeldByAnotherProcess { .. }
+                | StoreError::PlaceMismatch {
+                    found: Found::AStore,
+                    ..
+                } => NotOpened::Held(words),
+                _ => NotOpened::Failed(words),
+            }
         })?;
-        let design = self.below.put_together(
-            &place,
-            store,
-            Some((identity.graph_id.clone(), identity.label.clone())),
-        )?;
+        let design = self
+            .below
+            .put_together(
+                &place,
+                store,
+                Some((identity.graph_id.clone(), identity.label.clone())),
+            )
+            .map_err(NotOpened::Failed)?;
         making::write_once(&self.place, &identity).map_err(|e| {
-            format!(
+            NotOpened::Failed(format!(
                 "the identity file beside {} could not be written: {e}",
                 self.place.display()
-            )
+            ))
         })?;
         Ok(design)
     }

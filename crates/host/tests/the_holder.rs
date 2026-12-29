@@ -597,6 +597,90 @@ fn a_call_from_the_shell_on_a_held_design_goes_through_the_holder_and_paths_are_
     );
 }
 
+/// Calls from the shell started at once on `place`, one for each of `calls`, with no holder: each one's output.
+fn at_once(folders: &Folders, place: &Path, calls: &[(&str, Value)]) -> Vec<Output> {
+    let started: Vec<Child> = calls
+        .iter()
+        .map(|(tool, args)| {
+            folders
+                .program(&folders.root, "1")
+                .arg("--graph-path")
+                .arg(place)
+                .args(["--call", tool, "--args", &args.to_string()])
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .expect("the program starts")
+        })
+        .collect();
+    started
+        .into_iter()
+        .map(|child| child.wait_with_output().expect("the program ran"))
+        .collect()
+}
+
+/// Reported from use as F-001 (2026-12-29): with no holder running, a call from the shell opened the store itself and
+/// was refused at once when another call had it, 20 of 25 in five rounds of five. The cause: of the three ways this
+/// program opens a store on a person's own machine, only the holder's waited for one held for a moment. So all three
+/// are held here: calls on a design that is there, first writes that all find none, and a call beside a process that
+/// lets the store go a while later.
+#[test]
+fn calls_from_the_shell_at_once_with_no_holder_wait_their_turn_and_each_is_answered() {
+    let folders = Folders::new(12);
+    // First writes at once: one makes the design, and the others write into it.
+    for round in 0..3 {
+        let place = folders.place(&format!("made-{round}"));
+        let writes: Vec<_> = (0..5)
+            .map(|n| ("add_requirement", requirement(n)))
+            .collect();
+        for answered in at_once(&folders, &place, &writes) {
+            assert!(answered.status.success(), "{answered:?}");
+        }
+        // Then reads and writes at once on the design that is there; every first write is found.
+        let mut calls: Vec<_> = (0..5)
+            .map(|n| ("get_node", json!({"id": said(n).0})))
+            .collect();
+        calls.extend((5..8).map(|n| ("add_requirement", requirement(n))));
+        let answers = at_once(&folders, &place, &calls);
+        for (n, answered) in answers.iter().enumerate() {
+            assert!(answered.status.success(), "{answered:?}");
+            if n < 5 {
+                let printed: Value = serde_json::from_slice(&answered.stdout).unwrap();
+                assert_eq!(printed["node"]["properties"]["statement"], said(n).1);
+            }
+        }
+        assert_eq!(
+            holders_of(&place),
+            0,
+            "a call from the shell starts no holder"
+        );
+        assert!(free(&place), "the store is free when the calls have ended");
+    }
+
+    // A process that is no holder has the store, and lets it go after a second: the call waits for it.
+    let place = folders.place("made-0");
+    let held = store::Store::open(
+        &store::Place::Folder(place.clone()),
+        &callpath::key_spaces(),
+        store::OpenMode::OpenExisting,
+    )
+    .unwrap();
+    let letting_go = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(1));
+        held.close().unwrap();
+    });
+    let asked = Instant::now();
+    let answered = at_once(&folders, &place, &[("get_node", json!({"id": said(7).0}))]);
+    letting_go.join().unwrap();
+    assert!(answered[0].status.success(), "{:?}", answered[0]);
+    assert!(
+        asked.elapsed() >= Duration::from_millis(900),
+        "the store was held while the call asked, so the call waited: {:?}",
+        asked.elapsed()
+    );
+}
+
 /// A requirement tied to nothing: a write that touches no increment.
 fn outside(n: usize) -> Value {
     requirement(n + 1)

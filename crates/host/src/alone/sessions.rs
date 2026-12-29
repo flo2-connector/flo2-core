@@ -155,7 +155,7 @@ async fn a_holder_opens_the_design_for_who_comes_and_closes_it_when_the_last_has
     let wrote = loop {
         let given = json!({"key": "a", "text": "It opens."});
         match one_call("write", given).await.unwrap() {
-            OneCall::NoHolder => {
+            OneCall::NoHolder(_) => {
                 assert!(!holds.is_finished(), "the holder ended");
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }

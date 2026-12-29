@@ -2,7 +2,8 @@
 //! FILE|-`, which runs the `import_graph` tool, so the shell's import checks and refuses what the tool does.
 //!
 //! The call goes through `callpath`, as on a person's own machine: in the holder when one holds the design
-//! (choice R7), and on the design this program opens itself otherwise; a call from the shell never starts a holder.
+//! (choice R7), and on the design this program opens itself otherwise, waiting its turn when another process has the
+//! store; a call from the shell never starts a holder.
 //! The reply's structured content is printed as one line of JSON. The exit codes are reflow2 0.105.0's, measured
 //! from its shell on 2026-12-05 on a scratch store:
 //!
@@ -14,6 +15,7 @@
 
 use std::io::Read as _;
 use std::path::Path;
+use std::time::Instant;
 
 use callpath::session::Counts;
 use rmcp::ErrorData;
@@ -21,8 +23,8 @@ use rmcp::model::CallToolResult;
 use serde_json::{Map, Value};
 
 use crate::below::Below;
-use crate::holder::OneCall;
-use crate::local::{Asking, Making, OwnDesign, call};
+use crate::holder::{ASK_AGAIN, OneCall, WAIT};
+use crate::local::{Asking, Making, NotOpened, OwnDesign, call};
 
 /// How a shell call ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,36 +105,48 @@ pub struct Design<'a> {
 
 /// One call from the shell, through the holder when one holds the design, and on the design opened here otherwise,
 /// which is closed again before the answer is handed back: `Err` is refused before the tool ran.
+///
+/// Another process may have the store for a moment, most often another call from the shell. So this asks again until it
+/// is free, for as long as the holder waits for the same, and knocks for a holder each time, since one may have started
+/// meanwhile. Nothing of the call has run by then, so asking again repeats nothing.
 fn one_call<B: Below>(
     below: &B,
     design: Design<'_>,
     tool: &str,
     args: Map<String, Value>,
 ) -> Result<Result<CallToolResult, ErrorData>, String> {
-    match crate::holder::one_call(design.place, tool, &args, design.read_only) {
-        OneCall::Answered(answer) => Ok(answer),
-        OneCall::Refused(words) => Err(words),
-        OneCall::NoHolder => {
-            let own = OwnDesign::at_start(
-                below.clone(),
-                design.place.to_path_buf(),
-                design.making,
-                design.read_only,
-            )?;
-            let connection = crate::session::own_machine(design.read_only, true);
-            let facts = crate::session::facts_on_own_machine(None);
-            let counts = Counts::default();
-            let asking = Asking {
-                place: design.place,
-                connection: &connection,
-                facts: &facts,
-                counts: &counts,
-            };
-            let answer = call(&own, tool, Some(args), &asking);
-            own.close()?;
-            Ok(answer)
+    let until = Instant::now() + WAIT;
+    let own = loop {
+        let turn = match crate::holder::one_call(design.place, tool, &args, design.read_only) {
+            OneCall::Answered(answer) => return Ok(answer),
+            OneCall::Refused(words) => return Err(words),
+            OneCall::NoHolder(turn) => turn,
+        };
+        let own = OwnDesign::waiting(
+            below.clone(),
+            design.place.to_path_buf(),
+            design.making,
+            design.read_only,
+        )
+        .in_turn(turn);
+        match own.open_now(design.making == Making::AtStart) {
+            Ok(()) => break own,
+            Err(NotOpened::Held(_)) if Instant::now() < until => std::thread::sleep(ASK_AGAIN),
+            Err(why) => return Err(why.words()),
         }
-    }
+    };
+    let connection = crate::session::own_machine(design.read_only, true);
+    let facts = crate::session::facts_on_own_machine(None);
+    let counts = Counts::default();
+    let asking = Asking {
+        place: design.place,
+        connection: &connection,
+        facts: &facts,
+        counts: &counts,
+    };
+    let answer = call(&own, tool, Some(args), &asking);
+    own.close()?;
+    Ok(answer)
 }
 
 /// One call from the shell: printed, and how it ended. The design is made by a write, never by a read

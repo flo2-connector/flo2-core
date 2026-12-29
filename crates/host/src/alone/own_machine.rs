@@ -104,6 +104,69 @@ fn a_store_another_process_holds_is_told_apart_from_one_that_fails() {
     second.open_now(false).unwrap();
 }
 
+/// A first write that meets another program making the design at the same place waits, and is written into the design
+/// that one made: none is made twice, and no write is refused for having come second (F-001).
+#[test]
+fn a_first_write_beside_another_waits_and_goes_into_the_design_that_one_made() {
+    let (below, folder) = (StandIn::default(), Folder::new("beside"));
+    let place = folder.store("one");
+    let second = waiting(&below, &place, Making::AtFirstWrite, false);
+    second.open_now(false).unwrap();
+    // The first has made it by the time the second writes, and holds it a while longer.
+    let id = folder.design(&below, "one");
+    let first = waiting(&below, &place, Making::Never, false);
+    first.open_now(false).unwrap();
+    let letting_go = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        first.close().unwrap();
+    });
+    let written = second.for_call(true).unwrap().unwrap();
+    letting_go.join().unwrap();
+    assert_eq!(written.id(), id);
+    assert_eq!(named(&place), id);
+}
+
+/// Programs take turns at opening a design: one that is opening it or making it is waited for, so that nobody looks at
+/// a design half made and takes it for another program's. A turn ends with the opening, and one that cannot be taken at
+/// all stops nothing.
+#[test]
+fn a_design_is_opened_and_made_in_turn_and_the_turn_ends_with_the_opening() {
+    let (below, folder) = (StandIn::default(), Folder::new("turns"));
+    let id = folder.design(&below, "one");
+    let place = folder.store("one");
+    let file = place.with_extension("turn");
+    let another = std::fs::File::create(&file).unwrap();
+    another.try_lock().unwrap();
+    let own = waiting(&below, &place, Making::AtFirstWrite, false).in_turn(file.clone());
+    let opens = below.asked("open");
+    let held = own.open_now(false).unwrap_err();
+    assert!(matches!(&held, NotOpened::Held(_)), "{held:?}");
+    assert!(held.words().contains("another process is opening it"));
+    assert_eq!(below.asked("open"), opens, "the store was not looked at");
+    another.unlock().unwrap();
+    own.open_now(false).unwrap();
+    another
+        .try_lock()
+        .expect("the turn is over while the design is open");
+    own.close().unwrap();
+
+    // A first write waits for the turn too, and makes the design once it has it.
+    let new = folder.store("new");
+    let first = waiting(&below, &new, Making::AtFirstWrite, false).in_turn(file);
+    let letting_go = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert!(held_at(&new).is_none(), "nothing is made out of turn");
+        another.unlock().unwrap();
+    });
+    assert!(first.for_call(true).unwrap().is_some());
+    letting_go.join().unwrap();
+
+    let nowhere = folder.store("no/such/folder").join("turn");
+    let without = waiting(&below, &place, Making::Never, false).in_turn(nowhere);
+    without.open_now(false).unwrap();
+    assert_eq!(without.for_call(false).unwrap().unwrap().id(), id);
+}
+
 /// The store's own record is the truth: a file that names another id is refused, and one that is missing is written from
 /// the record, but not by a program that is for reading only.
 #[test]
