@@ -349,6 +349,10 @@ and words, `flo2-core` where reflow2 names itself:
 - **The order** means that a file always names a store that exists. A stop between the commit and the file leaves
   a store with no file. On a person's own machine the file is written again from `meta` at the next start.
   Hosted, such a store is not served, and the log names it.
+- **A stop while the store itself is being made** leaves RocksDB's files with no format number. Since 2026-12-29 `store`
+  marks a folder while it makes a store there, so such a folder is told from another program's: a read says there is no
+  design, and the next write makes one there. Until then it was refused for good. A folder left so by a version before
+  has no mark, and is still refused.
 - **A stop before the first commit** leaves a store in which nothing was ever written. It holds no design: a read says
   there is none, and the next write, or a start that makes one, makes the design in that store. Until 2026-12-29 every
   call was refused for good, with "the store holds no design's identity" (5 of 68 kills aimed at that moment). Held by
