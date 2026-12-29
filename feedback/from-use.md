@@ -63,7 +63,7 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
 - **Expected:** a named way to report from a machine that has only the shell
 - **Worked around by:** this file and its branch
 - **In the design:** `fact:field-f-004-the-instructions-ask-for-friction-reports-and-name-nowhere-to-send-them-2026-12-29` (2026-12-29)
-- **Fixed by:** not yet
+- **Fixed by:** pull request #203, merged to `main` on 2026-12-29 (f0e5d14); to be released in 0.3.0
 
 ## F-005 — The installer waits without end when a download stalls
 - **Date / version:** 2026-12-29, `tools/install.sh` of v0.1.0, claude-opus-5-6
