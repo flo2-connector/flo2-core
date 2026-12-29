@@ -184,6 +184,22 @@ impl Checks for StandsIn {
         Ok(the_answer("with_no_module").unwrap_or_default())
     }
 
+    fn lives_lower(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+    ) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError> {
+        stored("lives_lower", "")?;
+        Ok(the_answer("lives_lower").unwrap_or_default())
+    }
+
+    fn written_lower(
+        _view: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError> {
+        stored("written_lower", "")?;
+        Ok(the_answer("written_lower").unwrap_or_default())
+    }
+
     fn holds_a_record(_view: &dyn Reader, seed: &str) -> Result<bool, ChecksError> {
         stored("holds_a_record", seed)?;
         Ok(the_answer("holds_a_record").unwrap_or(true))

@@ -21,8 +21,8 @@ use kinds::Refused;
 use kinds::common::pin::Pin;
 use kinds::requirement::handoff::{ReceiveFromDesign, Received, SendToDesign, Sent};
 use reconcile::{
-    Failed, FilesAsked, FilesCompared, ObservedFile, ObservedOutcome, ObservedPath,
-    ObservedTestFile, PathsCompared, RunAsked, RunCompared, Types, WhatTheKindsSay,
+    ChangedCompared, Failed, FilesAsked, FilesCompared, ObservedFile, ObservedOutcome,
+    ObservedPath, ObservedTestFile, PathsCompared, RunAsked, RunCompared, Types, WhatTheKindsSay,
 };
 use search::stand_in::StandInSearch;
 use search::{BatchRecord, Hit, IndexPlace, ReadAlike, ReadsAlike, SearchError, SearchResult};
@@ -526,6 +526,17 @@ impl Below for StandsIn {
         );
         told("compare_files", &of).map_err(|words| Failed::Kinds(words.into()))?;
         Ok(scripted(|s| s.files.clone()).expect("the test says how the files compare"))
+    }
+
+    fn compare_changed(
+        _batch: &StandInBatch,
+        _says: &dyn WhatTheKindsSay,
+        types: &Types<'_>,
+        changed: &[String],
+    ) -> Result<ChangedCompared, Failed> {
+        let of = format!("{changed:?} {:?}", types.behind);
+        told("compare_changed", &of).map_err(|words| Failed::Kinds(words.into()))?;
+        Ok(the_answer("compare_changed").unwrap_or_default())
     }
 
     fn compare_run(

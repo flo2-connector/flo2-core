@@ -45,7 +45,7 @@ fn without_reasoning() -> (Value, Value) {
 /// asks for the links that told whether to say its note, nor does a scan. A walk asks of what it sets out from the few links
 /// a loss could be carried over. A write asks once whether the design holds a contradiction.
 /// `loop_status` asks for the designs this one pins, which has nothing to do with reasoning: once for how each stands to it,
-/// and since 2026-12-28 once more, on both sides of the table, for which part here each is.
+/// and since 2026-12-28 twice more, on both sides of the table, for which part here each is and for what may belong to one.
 /// Since 2026-12-28 three reports read each function's status and what it shows itself, to ask of one marked `planned`: 10 more
 /// stored items for `closure_report`, 286 for `graph_report` and 536 for `loop_status`, on both sides of the table. And `loop_status` asks once for the findings
 /// whose cause nobody has looked for, 1 more. What is open now, since the same day, is 395 more of `loop_status`, on both
@@ -62,7 +62,7 @@ const READS: &[(&str, usize, u64, u64)] = &[
     ("get_node", 984, 5_557, 6_897),
     ("get_node with its links", 984, 8_646, 9_954),
     ("graph_report", 1, 7_701, 7_702),
-    ("loop_status", 1, 29_937, 29_947),
+    ("loop_status", 1, 29_938, 29_948),
     ("propagate_from", 155, 18_338, 19_748),
     ("review_relations", 1, 5, 6),
     ("scan_nodes", 3, 1_047, 762),

@@ -149,6 +149,18 @@ pub trait Checks {
         changes: &[Change],
     ) -> Result<reports::functions::WithNoModule, ChecksError>;
 
+    /// The requirements of this design that may belong wholly to one design below it, in order of id.
+    fn lives_lower(
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>;
+
+    /// The requirements, decisions and findings a write made that may belong wholly to one design below, by their names.
+    fn written_lower(
+        view: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>;
+
     /// Whether `seed` names a record of this design, under any type.
     fn holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>;
 

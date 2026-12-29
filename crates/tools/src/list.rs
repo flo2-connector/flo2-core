@@ -631,6 +631,9 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 ///
 /// `graph_report`'s `page` (2026-12-28; increment "a hub on one machine is read whole, linked and seen", step 3): a page that
 /// shows the design and those it pins.
+///
+/// `reconcile_artifacts`' `source` (2026-12-28; increment "a thing is written once in the design it is about", part 4): which
+/// version of its source the design describes, and what changed since.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
@@ -645,7 +648,32 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     RECORD_FINDING_ROOT_CAUSE,
     ADD_CHANGE_EVENT_FINISHES,
     GRAPH_REPORT_PAGE,
+    RECONCILE_ARTIFACTS_SOURCE,
 ];
+
+/// `reconcile_artifacts`' `source`, as a row of [`ADDED`]: the version of its source a design describes, and what changed since.
+const RECONCILE_ARTIFACTS_SOURCE: (&str, &str, &str) = (
+    "reconcile_artifacts",
+    "source",
+    concat!(
+        r#"{"additionalProperties": false, "default": null, "description": "WHICH VERSION OF ITS SOURCE THIS "#,
+        r#"DESIGN DESCRIBES, and what changed in the source since. The source is what the design was read from or "#,
+        r#"is built into and that moves on without it: a repository, a set of drawings, a supplier's document. "#,
+        r#"Nothing here opens it: you say what version it is at now and what changed. The reply says which version "#,
+        r#"the design describes; with `changed`, which records those files stand behind, and which files no record "#,
+        r#"knows. Use it before you rely on the design of something others change. Pass it alone. flo2-core's own: "#,
+        r#"reflow2 0.105.0 does not take it.", "properties": {"version": {"description": "The version the source "#,
+        r#"is at now, whole, as the source names it: a commit, an issue of a drawing set, the date of a "#,
+        r#"document.", "type": "string"}, "name": {"default": null, "description": "What the source is called. "#,
+        r#"Needed the first time, and where the design describes several.", "type": ["string", "null"]}, "#,
+        r#""changed": {"default": null, "description": "Each file that changed from the version the design "#,
+        r#"describes to this one, by the path or name the design registers it under: added, altered, taken away, "#,
+        r#"and both names of one renamed. An empty list says nothing changed.", "items": {"type": "string"}, "#,
+        r#""type": ["array", "null"]}, "describes": {"default": false, "description": "True once the design agrees "#,
+        r#"with `version`: from now on it says it describes that one.", "type": "boolean"}}, "required": "#,
+        r#"["version"], "type": ["object", "null"]}"#,
+    ),
+);
 
 /// `graph_report`'s `page`, as a row of [`ADDED`]: one file that shows a design and those it pins.
 const GRAPH_REPORT_PAGE: (&str, &str, &str) = (

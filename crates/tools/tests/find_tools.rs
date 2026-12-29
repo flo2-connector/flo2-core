@@ -365,6 +365,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("plan_epoch", "argument steps added"),
     ("realizes", "summary"),
     ("reasoning_report", "argument map not taken"),
+    ("reconcile_artifacts", "argument source added"),
     ("reconcile_verification", "summary"),
     ("record_finding", "argument root_cause added"),
     ("release_claim", "summary"),

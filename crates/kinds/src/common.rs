@@ -11,6 +11,7 @@ pub mod bulk;
 pub mod claim_age;
 pub mod credit;
 pub mod definitions;
+pub mod described_source;
 pub mod design_reference;
 pub mod drawn;
 pub mod fields;

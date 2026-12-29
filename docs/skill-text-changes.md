@@ -5177,3 +5177,68 @@ about each. One change, open to the owner's objection.
 +
 + 2. **Seed the brief into P0/P1 — and stop there.** Extract the user's brief in context:
 ```
+
+## 22. What may belong to a design below, on 2026-12-28
+
+The owner's accepted requirement of 2026-12-27: what belongs wholly to one design below is put to a person as a candidate to move
+down, and a new decision or finding is asked about where it is written. The replies name them ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `may_belong_lower`), and this says what to do with them. One
+change, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 51** · what the replies name, and that each is read before the person is asked
+
+```diff
+- **When a requirement or decision of the whole belongs to a part, send it down; never copy it.** Ask
++ **Where one design below may be what a thing is about, the replies say so.** `loop_status` lists such
++ requirements in `stands_to_others`, as `may_belong_lower`, and a write that makes a requirement, a
++ decision or a finding says it at once. It goes by a name or by who delivers it, so read each first and
++ put to the person only those you would move, all in one message, with why. A yes is sent down as below;
++ a no is kept, so it is not asked again. A decision or a finding just written that is wholly the part's
++ is written there and taken out here. Older decisions and findings stay where they are.
++
++ **The two signs do not find them all.** The first time you work in a design that has parts, and again
++ once many requirements were added, read through its requirements (`scan_nodes`) and ask of each whether
++ it belongs wholly to one part. Put those that do in the same message, naming the part and why; one that
++ spans several parts stays. Where the person says one you found so stays, keep that as a decision with
++ their reason, and link the requirement to it (`governed_by`), so nobody asks again.
++
++ **When a requirement or decision of the whole belongs to a part, send it down; never copy it.** Ask
+```
+
+## 23. How far behind its source a design is, on 2026-12-28
+
+The owner's choice of 2026-12-27: a design keeps the version of its source it describes, and the agent hands over what changed
+since ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`reconcile_artifacts`: the argument
+`source`"). Two changes, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 71** · asked before a design of something others change is relied on
+
+```diff
+-    moved" is worth saying too.
++    moved" is worth saying too.
++    **Before you rely on a design of something others change**, ask how far behind it is:
++    `reconcile_artifacts` on that design with `source` and the `version` it is at now, alone. Where it
++    is behind, list what changed since the version it names (`git diff --name-only`, or the sheets
++    reissued) and call again with that list in `changed`. The reply names the records behind those files
++    and the files no record knows. Say how far behind it is before you quote it, and bring up to date
++    what your work rests on.
+```
+
+### adopt (`texts/skills/adopt/SKILL.md`)
+
+**Line 196** · said once the system is read
+
+```diff
+-
+- ## Phase 3 · Recover — intent, as questions, never as invention
++ - **Say which version you read**, where the system goes on changing without this design:
++   `reconcile_artifacts` with `source`: its `name`, the `version` you read (the whole commit, the issue
++   of the drawings) and `describes` true, alone, after the import. From then on anybody can ask how far
++   behind the design is.
++
++ ## Phase 3 · Recover — intent, as questions, never as invention
+```

@@ -274,9 +274,13 @@ pub(crate) fn loop_status<B: Below>(
         Ok(not_tied) => not_tied,
         Err(e) => return Answer::Failure(e.to_string()),
     };
+    let lower = match B::lives_lower(view, &*given.views.kept_of(view)) {
+        Ok(lower) => lower,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     if let Some(next) = obj.get_mut("next").and_then(Value::as_array_mut) {
         next.extend(unlinked.iter().map(|line| json!(line)));
-        let lines = stands_to_others::lines(places, &not_tied, here);
+        let lines = stands_to_others::lines(places, &not_tied, &lower, here);
         next.extend(lines.into_iter().map(Value::String));
     }
     if !unlinked.is_empty() {
@@ -388,7 +392,7 @@ pub(crate) fn loop_status<B: Below>(
     if stands_to_others::is_owed(places, &not_tied, here) {
         reply["clean"] = json!(false);
     }
-    let field = stands_to_others::field(places, &not_tied, here);
+    let field = stands_to_others::field(places, &not_tied, &lower, here);
     unanswered::put_on(&mut reply, stands_to_others::FIELD, field);
     // What is open now (interface 10, section 11): flo2-core's own field, with what is left of the call's time. Each part of
     // it is said elsewhere in the reply, or is a reading of its own that breaks nothing, so `clean` and `next` stay.

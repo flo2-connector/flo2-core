@@ -674,6 +674,10 @@ impl Below for Stands {
         (Some(json!("left")), 7)
     }
 
+    fn may_belong_lower(&self, _view: &StandInReader, _wrote: &Wrote) -> Option<Value> {
+        Some(json!("may go lower"))
+    }
+
     fn with_no_module(&self, _view: &StandInReader, _wrote: &Wrote) -> Option<Value> {
         Some(json!("homeless"))
     }
@@ -826,7 +830,10 @@ impl Below for Stands {
         until: &Until,
     ) -> HeldElsewhere {
         assert!(until.by.is_some(), "the reading has a clock");
-        note(&self.log, format!("what others than {of} hold, from {here}"));
+        note(
+            &self.log,
+            format!("what others than {of} hold, from {here}"),
+        );
         let held = written.iter().map(|w| HeldIn {
             design: "dam".into(),
             called: "the dam".into(),

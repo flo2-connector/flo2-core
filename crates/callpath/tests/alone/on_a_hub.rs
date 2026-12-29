@@ -494,21 +494,31 @@ fn what_a_write_made_is_looked_for_in_the_other_designs_once_its_own_is_let_go()
         ]
     );
 
-    let (answer, asked) = write(json!({"id": "req:of-the-hub", "text": "yes"}), on_a_hub(&log));
+    let (answer, asked) = write(
+        json!({"id": "req:of-the-hub", "text": "yes"}),
+        on_a_hub(&log),
+    );
     let field = &data(answer)["held_elsewhere"];
     assert_eq!(field["records"][0]["written"], "req:of-the-hub");
     assert_eq!(asked.last().unwrap(), "what others than H hold, from H");
 
     // The same record again is no new one.
-    let (answer, asked) = write(json!({"id": "req:of-the-hub", "text": "still"}), on_a_hub(&log));
+    let (answer, asked) = write(
+        json!({"id": "req:of-the-hub", "text": "still"}),
+        on_a_hub(&log),
+    );
     assert_eq!(data(answer).get("held_elsewhere"), None);
     assert!(!looked(&asked));
     let check = json!({"id": "req:another", "text": "yes", "check_only": true});
     assert!(!looked(&write(check, on_a_hub(&log)).1));
-    assert!(!looked(&write(json!({"id": "req:another", "text": "no"}), on_a_hub(&log)).1));
+    assert!(!looked(
+        &write(json!({"id": "req:another", "text": "no"}), on_a_hub(&log)).1
+    ));
     let alone = Finds {
         here: "H",
         ..Finds::default()
     };
-    assert!(!looked(&write(json!({"id": "req:alone", "text": "yes"}), alone).1));
+    assert!(!looked(
+        &write(json!({"id": "req:alone", "text": "yes"}), alone).1
+    ));
 }

@@ -1340,6 +1340,25 @@ the page that draws a hub reads it. It is asked by `loop_status` and `open_quest
 part there is, and the links into each pin of a part. Like the others it is no check and writes nothing, and reflow2 0.105.0 has
 none of it. Its tests: `crates/checks/tests/a_part_and_its_own_design.rs`.
 
+### What may belong to a design below
+
+Built on 2026-12-28, for the owner's accepted requirement that what belongs wholly to one design below is put to a person as a
+candidate to move down. `reports/lives_lower.rs` answers with the requirements two signs point at, and with what one write made
+that the first of them points at ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11,
+`may_belong_lower`).
+
+- **A sign is not a proof, so nothing is concluded from one.** Of the 11 requirements the name pointed at in a real hub, read
+  by hand on 2026-12-28, about a third belonged lower. So it is a question the agent reads through and puts to a person, it
+  leaves `clean` alone, and "it stays here" ends it.
+- **The second sign is what the design itself says**: every function that satisfies the requirement is allocated to the part that
+  holds that design's pin, or inside it. It points at nothing while no part holds a pin (`not_tied` asks for those).
+- **Any tier.** It reads this design's own pins and records, so it is the same on a hub and on a part of a part.
+- **At a write** the pins are read, by their index, only when the write made one of the three types, and the first sign alone is
+  read: nothing satisfies what was just made.
+
+Like the others it is no check and writes nothing, and reflow2 0.105.0 has none of it. Its tests:
+`crates/checks/tests/what_may_belong_to_a_design_below.rs`.
+
 ### What is shown of a design to somebody who does not run it
 
 Built on 2026-12-28. `reports/drawn.rs` answers with what a page shows of one design ([interface

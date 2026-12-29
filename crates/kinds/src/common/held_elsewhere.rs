@@ -149,7 +149,8 @@ pub fn written(
 
 /// Whether two records are one by their names alone.
 fn one_name(here: &str, there: &str) -> bool {
-    let words = |name: &str| -> Vec<String> { name.split_whitespace().map(str::to_lowercase).collect() };
+    let words =
+        |name: &str| -> Vec<String> { name.split_whitespace().map(str::to_lowercase).collect() };
     let of_it = words(here);
     of_it.len() >= NAME_SAYS_IT && of_it == words(there)
 }
@@ -236,8 +237,8 @@ pub fn held_alike(
 
 #[cfg(test)]
 mod tests {
-    use graph::stand_in::StandInDesign;
     use graph::Writer as _;
+    use graph::stand_in::StandInDesign;
     use search::stand_in::StandInSearch;
 
     use super::*;
@@ -249,8 +250,7 @@ mod tests {
 
     const NEED: &str = "Every door of the mill opens outward, so that nobody inside is shut in when the grain dust catches \
                         fire";
-    const SAME_NEED: &str =
-        "Each door of the mill opens outward: when the grain dust catches fire nobody inside is shut in";
+    const SAME_NEED: &str = "Each door of the mill opens outward: when the grain dust catches fire nobody inside is shut in";
     const OF_THE_SAME_FIELD: &str = "The mill grinds the grain of three farms in a day, and the dust is drawn off by a fan \
                                      above the stones before it settles";
 
@@ -311,8 +311,14 @@ mod tests {
         let [one] = held.as_slice() else {
             panic!("{held:?}");
         };
-        assert_eq!((one.written.as_str(), one.node_id.as_str()), ("req:way-out", "req:doors"));
-        assert_eq!((one.node_type.as_str(), one.name.as_str()), ("Requirement", "Doors open outward"));
+        assert_eq!(
+            (one.written.as_str(), one.node_id.as_str()),
+            ("req:way-out", "req:doors")
+        );
+        assert_eq!(
+            (one.node_type.as_str(), one.name.as_str()),
+            ("Requirement", "Doors open outward")
+        );
         assert_eq!(one.status.as_deref(), Some("proposed"));
         assert!(one.close >= CLOSE && one.close <= 1.0, "{held:?}");
     }
@@ -347,8 +353,16 @@ mod tests {
                     two millers and buy a second pair of stones from the quarry";
         a_need(&here, "req:sluices", "Sluice 3 is shut in a frost", long);
         let other = the_other("accepted");
-        a_need(&other.0, "req:frost", "Sluice 3 is shut in a frost", "Ice breaks the boards of an open one");
-        assert_eq!(found_in(&other, &[new_need(&here, "req:sluices")]), ["req:frost"]);
+        a_need(
+            &other.0,
+            "req:frost",
+            "Sluice 3 is shut in a frost",
+            "Ice breaks the boards of an open one",
+        );
+        assert_eq!(
+            found_in(&other, &[new_need(&here, "req:sluices")]),
+            ["req:frost"]
+        );
         assert!(!one_name("Grinding", "Grinding"));
     }
 
@@ -408,7 +422,10 @@ mod tests {
             ("statement_kind", "lemma"),
         ];
         put(&here, "Requirement", "req:lemma", &step);
-        assert!(none("Requirement", "req:lemma"), "a statement of a line of reasoning");
+        assert!(
+            none("Requirement", "req:lemma"),
+            "a statement of a line of reasoning"
+        );
         let ack = [("name", "Accepted as it is"), ("decision", NEED)];
         put(&here, "Decision", "decision:ack:0123", &ack);
         assert!(none("Decision", "decision:ack:0123"));

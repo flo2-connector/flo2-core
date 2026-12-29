@@ -81,6 +81,13 @@ pub trait Below: Debug + Send + Sync + 'static {
         wrote: &Wrote,
     ) -> (Option<Value>, u64);
 
+    /// What a write made that may belong to one design below.
+    fn may_belong_lower(
+        &self,
+        view: &<Self::Design as Opened>::View,
+        wrote: &Wrote,
+    ) -> Option<Value>;
+
     /// The functions a write left with no module delivering them.
     fn with_no_module(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote)
     -> Option<Value>;

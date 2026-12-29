@@ -62,7 +62,13 @@ fn until(time: Duration) -> Until {
 }
 
 fn ask(finds: &Finds<Open>, here: &str, of: &str) -> HeldElsewhere {
-    held_elsewhere(finds, here, of, &new_need(), &until(Duration::from_secs(60)))
+    held_elsewhere(
+        finds,
+        here,
+        of,
+        &new_need(),
+        &until(Duration::from_secs(60)),
+    )
 }
 
 fn held(found: &HeldElsewhere) -> Vec<(&str, &str)> {
@@ -152,7 +158,10 @@ fn a_call_straight_to_a_design_asks_the_designs_the_pins_tie_it_to() {
     designs.sort_unstable();
     assert_eq!(designs, ["H", "dam", "wheel"]);
     let log = taken(&finds.log);
-    assert!(!log.iter().any(|w| w.starts_with("stranger is asked")), "{log:?}");
+    assert!(
+        !log.iter().any(|w| w.starts_with("stranger is asked")),
+        "{log:?}"
+    );
 }
 
 /// On a person's own machine each pinned design is asked by its export. A pin that gives no way to its design says so in

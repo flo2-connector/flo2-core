@@ -8,8 +8,10 @@
 //! It carries the module's read ask, [`Reads`], the comparison of the registered files for `reconcile_artifacts`
 //! ([`compare_files`], build 5 step 10) and the comparison of a test run for `reconcile_verification`
 //! ([`compare_run`], step 13), and what the design claims of a list of paths for `coverage_report`
-//! ([`compare_paths`], step 14).
+//! ([`compare_paths`], step 14); and, since 2026-12-28, what stands behind the files that changed since the version of its
+//! source the design describes ([`compare_changed`]), for `reconcile_artifacts`' argument `source`.
 
+mod changed;
 mod files;
 mod ids;
 mod paths;
@@ -17,6 +19,7 @@ mod record;
 mod run;
 mod says;
 
+pub use changed::{ChangedCompared, StandsBehind, compare_changed};
 pub use files::{
     Direction, FileDivergence, FileKind, FilesAsked, FilesCompared, ObservedFile, compare_files,
 };
@@ -29,7 +32,7 @@ pub use says::WhatTheKindsSay;
 
 use graph::{GraphError, Link, Record, Stream};
 
-/// The four reads the three comparisons make of a design, and no other (interface 17, section 3; agreed by the
+/// The four reads the comparisons make of a design, and no other (interface 17, section 3; agreed by the
 /// owner on 2026-12-14). A comparison is written against this trait, so the compiler holds it to these four, and
 /// a test's stand-in answers four asks from two lists it writes itself.
 ///
@@ -86,6 +89,8 @@ pub struct Types<'a> {
     pub implements: &'a str,
     /// The link type from a drift event to the record it is about.
     pub depends_on: &'a str,
+    /// The link types from a registered file to what it stands behind.
+    pub behind: &'a [&'a str],
 }
 
 /// Why a comparison ended with no answer (interface 17, section 8). Nothing is to be recorded, and there is no part

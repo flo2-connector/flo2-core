@@ -68,6 +68,23 @@ impl Kinds for StandsIn {
         Ok(true)
     }
 
+    fn described_sources(
+        _reader: &dyn Reader,
+    ) -> Result<Vec<common::described_source::DescribedSource>, GraphError> {
+        stored("described_sources", "")?;
+        Ok(the_answer("described_sources").unwrap_or_default())
+    }
+
+    fn describe_source(
+        _batch: &mut dyn Writer,
+        source: &common::described_source::DescribedSource,
+    ) -> Result<(), Refused> {
+        refusable(
+            "describe_source",
+            &format!("{} {:?} at {}", source.id, source.name, source.version),
+        )
+    }
+
     fn record_drift_event(
         _batch: &mut dyn Writer,
         event: &artifact::drift::DriftEvent<'_>,

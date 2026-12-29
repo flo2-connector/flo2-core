@@ -459,7 +459,8 @@ impl<B: Below> Program<B> {
             .then(|| ready.args.get("name").and_then(Value::as_str))
             .flatten()
             .map(str::to_string);
-        let (answer, offered) = self.run_stages(design, tool, ready, facts, Some(&key), trace, made);
+        let (answer, offered) =
+            self.run_stages(design, tool, ready, facts, Some(&key), trace, made);
         self.offered.record(
             key,
             name,
@@ -970,7 +971,8 @@ impl<B: Below> Program<B> {
     /// `working_on` and what the session holds for this design, it answers the field `increment` and what the session
     /// holds from now on; handed a view and what the write changed, it answers the field `left_unanswered`, read
     /// within an allowance of stored items of its own, which the trace counts apart; and handed the same, the field
-    /// `with_no_module`, read within the bound on what a call reads outside its handler (2026-12-18). No write fails
+    /// `with_no_module`, read within the bound on what a call reads outside its handler (2026-12-18), and after it
+    /// `may_belong_lower`, within the same bound (2026-12-28). No write fails
     /// here: a reading that fails is said in its field.
     fn the_increment(
         &self,
@@ -1015,6 +1017,14 @@ impl<B: Below> Program<B> {
         };
         if let Some(with_no_module) = with_no_module {
             reply.insert(tools::with_no_module::FIELD.into(), with_no_module);
+        }
+        // What the write made that may belong to one design below, within the same bound.
+        let lower = {
+            let view = on.view();
+            self.below.may_belong_lower(&view, wrote)
+        };
+        if let Some(lower) = lower {
+            reply.insert(tools::may_belong_lower::FIELD.into(), lower);
         }
         Answer::Reply(Reply::Data(reply))
     }

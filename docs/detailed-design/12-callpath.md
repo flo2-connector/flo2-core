@@ -577,6 +577,14 @@ the made-up design of the timing run (9,636 records, `tool_timing.rs`): `add_cap
 module, its reply naming it, 0.068 s, within the limit of 1 second the owner gave the tool that day, as the other
 writes have (docs/checks.md, section 5).
 
+### Stage 12: what may belong to a design below
+
+Built on 2026-12-28, with part 3 of the increment "a thing is written once in the design it is about": the reply field
+`may_belong_lower` ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11). After `with_no_module`, the
+stage asks `tools` (`may_belong_lower::after_a_write`) with a view and what the write changed, and puts what it answers on the
+reply. It is read within the bound on what a call reads outside its handler: nothing for a write that made no requirement,
+decision or finding, and one ask of an index in a design that pins no other.
+
 ### After the stages: what another design holds already
 
 Built on 2026-12-28, with part 2 of the increment "a thing is written once in the design it is about". What a client sees of it,

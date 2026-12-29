@@ -215,6 +215,7 @@ fn every_reading() -> Vec<Asking> {
                 "loop_status_for who:a",
                 "invalidated_verifications []",
                 "not_tied",
+                "lives_lower",
                 "accepted_unscheduled 10",
                 "unanswered_in_design",
                 "causes_not_looked_for",

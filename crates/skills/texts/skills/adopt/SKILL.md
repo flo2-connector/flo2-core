@@ -200,6 +200,10 @@ Dynamic — run the thing; the graph has a typed receptor for each observation:
   carrier last marked. Until each has run so, `loop_status` holds `carriers_overdue`,
   counting every recorded change against it, and says the design does not read clean; a
   look, or a sweep of only some files or checks, leaves it so.
+- **Say which version you read**, where the system goes on changing without this design:
+  `reconcile_artifacts` with `source`: its `name`, the `version` you read (the whole commit, the issue
+  of the drawings) and `describes` true, alone, after the import. From then on anybody can ask how far
+  behind the design is.
 
 ## Phase 3 · Recover — intent, as questions, never as invention
 

@@ -63,12 +63,17 @@
       "tool": "loop_status",
       "field": "stands_to_others",
       "makes_false": "clean",
-      "why": "Which other designs the call may read name this one as a part of them or as one they use; and, through a hub's address, which members no other design names either way and no person said belong to nothing, each with the id that answer is given under. `reads_clean` false, a sentence, and `clean` itself false while one has no place, or while one was not read and it could matter. And which designs are a part of this one while no part here holds their pin, each with the id the answer that none is it is given under. It adds at most two lines to `next`, the last. Read from the other designs' pins before the handler runs, on a person's own machine from their exports, and from this design's own records; absent where there is nothing to say. Added on 2026-12-27 (a design in a hub says what it is a part of); on a person's own machine, and which part it is, on 2026-12-28."
+      "why": "Which other designs the call may read name this one as a part of them or as one they use; and, through a hub's address, which members no other design names either way and no person said belong to nothing, each with the id that answer is given under. `reads_clean` false, a sentence, and `clean` itself false while one has no place, or while one was not read and it could matter. And which designs are a part of this one while no part here holds their pin, each with the id the answer that none is it is given under. And which requirements here may belong wholly to one design below, each with the sign it goes by and the id the answer that it stays is given under; those leave `clean` alone. It adds at most three lines to `next`, the last. Read from the other designs' pins before the handler runs, on a person's own machine from their exports, and from this design's own records; absent where there is nothing to say. Added on 2026-12-27 (a design in a hub says what it is a part of); on a person's own machine, and which part it is, on 2026-12-28."
     },
     {
       "tool": "graph_report",
       "field": "page",
       "why": "What the page the call wrote holds: its path and size, whether it replaced an earlier one, the lists asked for, how much of each design is on it, the designs not read and those with no place, how many things were left out, and what to tell the person. The reply to a call with the argument `page`, and to no other; it then holds none of the report's own fields. Added on 2026-12-28 (increment \"a hub on one machine is read whole, linked and seen\", step 3)."
+    },
+    {
+      "tool": "reconcile_artifacts",
+      "field": "source",
+      "why": "Which version of its source the design describes, the version it is at now, and whether the design is behind it; with `changed`, which registered files cover each file that changed and which records those stand behind, the files no registered file covers, and the records a change's spread starts from; and one fixed sentence that says what to do. The reply to a call with the argument `source`, and to no other; it then holds none of the comparison's own fields. Added on 2026-12-28 (increment \"a thing is written once in the design it is about\", part 4)."
     },
     {
       "tool": "loop_status",
@@ -171,6 +176,10 @@
     {
       "field": "held_elsewhere",
       "why": "Each requirement, decision or function of another design of the hub that reads like one this write made: how many, the first six with the design, what it is called, the record's id, type, name and status there, and which record written here it is like; one fixed sentence that says how to refer to it instead of keeping a second copy; and each design that was not asked, with why. Read after the write, one design at a time, within 3 seconds, and nothing is written elsewhere. Added on 2026-12-28 (increment \"a thing is written once in the design it is about\", part 2). It is on the reply of a tool that writes only when the write made such a record and another design holds one like it, or could not be asked. Every other write's reply, a read's reply and a refusal never hold it."
+    },
+    {
+      "field": "may_belong_lower",
+      "why": "What the write made that may belong wholly to one design below this one: each requirement, decision or finding whose name names one design that is a part of this one, and nothing in it another: how many, the first five with the design and what its pin calls it, and one fixed sentence that says what to do if the person agrees. A sign and not a proof: nothing moves and `clean` is not touched. Added on 2026-12-28 (increment \"a thing is written once in the design it is about\", part 3). It is on the reply of a tool that writes only when the write made such a record in a design that names others as its parts, or, as `not_read` alone with the failure, when the reading failed. Every other write's reply, a read's reply and a refusal never hold it."
     }
   ],
   "beside_a_writer": [
@@ -275,6 +284,11 @@
     {
       "tool": "graph_report",
       "argument": "page",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "reconcile_artifacts",
+      "argument": "source",
       "why": "Interface 10, section 11."
     }
   ]

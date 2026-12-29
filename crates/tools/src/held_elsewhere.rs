@@ -73,11 +73,7 @@ pub fn written<B: Below>(view: &dyn Reader, made: &Made) -> Vec<Written> {
 
 /// The field, or nothing when no other design holds any of it and every one was asked. `mark` puts the mark of the design
 /// written to on an id of its own, where the rest of the reply has it.
-pub fn field(
-    found: &HeldElsewhere,
-    made: &Made,
-    mark: &dyn Fn(&str) -> String,
-) -> Option<Value> {
+pub fn field(found: &HeldElsewhere, made: &Made, mark: &dyn Fn(&str) -> String) -> Option<Value> {
     if found.held.is_empty() && found.not_read.is_empty() {
         return None;
     }

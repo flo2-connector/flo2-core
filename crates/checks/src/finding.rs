@@ -129,6 +129,12 @@ pub fn no_part_is_it_id(design: &str) -> String {
     format!("gap:{:016x}", fnv1a(&format!("no_part_is_it|{design}")))
 }
 
+/// The id a person's answer is given under that the record `id` belongs in this design and to none below it: made as the two
+/// above are, and no finding's either.
+pub fn belongs_here_id(id: &str) -> String {
+    format!("gap:{:016x}", fnv1a(&format!("belongs_here|{id}")))
+}
+
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
 pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)

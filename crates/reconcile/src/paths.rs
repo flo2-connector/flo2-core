@@ -76,14 +76,14 @@ pub struct PathsCompared {
 
 /// A path in the one form two spellings of it are compared in: forward slashes, no leading `./`, no trailing
 /// slash.
-fn one_form(path: &str) -> String {
+pub(crate) fn one_form(path: &str) -> String {
     let p = path.replace('\\', "/");
     let p = p.strip_prefix("./").unwrap_or(&p);
     p.trim_end_matches('/').to_string()
 }
 
 /// Whether `claim` is `path` itself or a folder that holds it. `src/foo` does not claim `src/foobar`.
-fn claims(claim: &str, path: &str) -> bool {
+pub(crate) fn claims(claim: &str, path: &str) -> bool {
     path == claim
         || path
             .strip_prefix(claim)

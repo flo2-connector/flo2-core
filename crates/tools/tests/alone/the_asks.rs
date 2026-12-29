@@ -3,7 +3,11 @@
 
 use graph::stand_in::StandInReader;
 use graph::{GraphError, Link, Reader, Record, StopSignal, props};
-use reconcile::{DependsOn, EventToWrite, FilesCompared, PathsCompared, RunCompared, ToRecord};
+use kinds::common::described_source::DescribedSource;
+use reconcile::{
+    ChangedCompared, DependsOn, EventToWrite, FilesCompared, PathsCompared, RunCompared,
+    StandsBehind, ToRecord,
+};
 use search::Hit;
 use serde_json::{Value, json};
 use tools::answer::Answer;
@@ -590,4 +594,134 @@ fn a_call_that_is_stopped_is_answered_as_a_failure() {
         Answer::Failure(said) => assert!(said.contains(&words), "{said}"),
         other => panic!("{other:?}"),
     }
+}
+
+/// `reconcile_artifacts`' `source`: the version the design describes is said and kept, a move is refused until somebody says
+/// what changed, and what the changed files stand behind is `reconcile`'s answer.
+#[test]
+fn the_version_of_its_source_a_design_describes_is_kept_and_moved_only_with_what_changed() {
+    let described = |name: &str, version: &str| DescribedSource {
+        id: format!("source:{name}"),
+        name: name.into(),
+        version: version.into(),
+    };
+    let open = holding(a_file_and_a_check());
+    let said = |source: Value| {
+        data(call(
+            &open,
+            "reconcile_artifacts",
+            json!({ "source": source }),
+        ))["source"]
+            .clone()
+    };
+    let refused = |args: Value| match call(&open, "reconcile_artifacts", args) {
+        Answer::BadArguments(words) => {
+            assert!(words.contains("Nothing was written."), "{words}");
+            words
+        }
+        other => panic!("{other:?}"),
+    };
+
+    let reply = said(json!({"version": "c1"}));
+    assert_eq!(
+        (&reply["describes"], &reply["is_behind"]),
+        (&Value::Null, &Value::Null)
+    );
+    assert!(
+        reply["next"]
+            .as_str()
+            .unwrap()
+            .starts_with("Nothing says which version"),
+        "{reply}"
+    );
+    assert!(
+        refused(json!({"source": {"version": "c1", "describes": true}})).contains("`source.name`")
+    );
+    assert!(refused(json!({"source": {"version": " "}})).contains("blank"));
+    let seen = json!([{"artifact_id": "art:a", "present": true}]);
+    assert!(
+        refused(json!({"source": {"version": "c1"}, "observed": seen}))
+            .contains("no other argument")
+    );
+    asked();
+    let reply = said(json!({"version": "c1", "name": "The Works", "describes": true}));
+    assert_eq!(
+        (&reply["describes"], &reply["is_behind"]),
+        (&json!("c1"), &json!(false))
+    );
+    assert_eq!(
+        asked(),
+        [
+            "batch",
+            "described_sources",
+            "describe_source source:the-works \"The Works\" at c1",
+            "commit"
+        ]
+    );
+
+    answers("described_sources", vec![described("works", "c1")]);
+    let reply = said(json!({"version": "c2"}));
+    assert_eq!(
+        (&reply["name"], &reply["is_behind"]),
+        (&json!("works"), &json!(true))
+    );
+    assert!(
+        reply["next"]
+            .as_str()
+            .unwrap()
+            .contains("List what changed"),
+        "{reply}"
+    );
+    let words = refused(json!({"source": {"version": "c2", "describes": true}}));
+    assert!(words.contains("describes c1 of 'works'"), "{words}");
+    let behind = StandsBehind {
+        location: "a.rs".into(),
+        artifacts: vec!["art:a".into()],
+        records: vec!["cap:a".into()],
+    };
+    answers(
+        "compare_changed",
+        ChangedCompared {
+            stands_behind: vec![behind],
+            unknown: vec!["b.rs".into()],
+            propagation_seeds: vec!["cap:a".into()],
+        },
+    );
+    let reply = said(json!({"version": "c2", "changed": ["a.rs", "b.rs"]}));
+    assert_eq!(reply["stands_behind"][0]["records"], json!(["cap:a"]));
+    assert_eq!(
+        (&reply["stands_behind_count"], &reply["unknown"]),
+        (&json!(1), &json!(["b.rs"]))
+    );
+    assert!(
+        reply["next"].as_str().unwrap().contains("adopt from it"),
+        "{reply}"
+    );
+    asked();
+    let reply = said(json!({"version": "c2", "changed": [], "describes": true}));
+    assert_eq!(
+        (&reply["describes"], &reply["described_before"]),
+        (&json!("c2"), &json!("c1"))
+    );
+    assert!(asked().contains(&"describe_source source:works \"works\" at c2".to_string()));
+    // Said again it is the same, and nothing is written.
+    let _ = said(json!({"version": "c1", "describes": true}));
+    assert!(!asked().iter().any(|a| a.starts_with("describe_source")));
+
+    answers(
+        "described_sources",
+        vec![described("works", "c1"), described("drawings", "issue 3")],
+    );
+    assert!(refused(json!({"source": {"version": "c2"}})).contains("'works', 'drawings'"));
+    assert_eq!(
+        said(json!({"version": "issue 4", "name": "Drawings"}))["describes"],
+        "issue 3"
+    );
+    fails("compare_changed", "it was stopped");
+    let failed = call(
+        &open,
+        "reconcile_artifacts",
+        json!({"source": {"version": "c2", "name": "works", "changed": ["a"]}}),
+    );
+    assert!(matches!(failed, Answer::Failure(_)), "{failed:?}");
 }

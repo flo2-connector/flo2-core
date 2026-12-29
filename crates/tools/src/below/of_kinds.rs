@@ -44,6 +44,17 @@ pub trait Kinds {
     fn mark_confirmed(batch: &mut dyn Writer, artifact_id: &str, at: &str)
     -> Result<bool, Refused>;
 
+    /// The sources this design says it describes, each with the version, in order of id.
+    fn described_sources(
+        reader: &dyn Reader,
+    ) -> Result<Vec<common::described_source::DescribedSource>, GraphError>;
+
+    /// Say that the design describes a source at a version from now on.
+    fn describe_source(
+        batch: &mut dyn Writer,
+        source: &common::described_source::DescribedSource,
+    ) -> Result<(), Refused>;
+
     /// Write a drift event and what it is about; whether it is new.
     fn record_drift_event(
         batch: &mut dyn Writer,

@@ -25,8 +25,8 @@ use kinds::{
     epoch, finding, interface, project_start, question, requirement, typed_links, verification,
 };
 use reconcile::{
-    Failed, FilesAsked, FilesCompared, ObservedFile, ObservedOutcome, ObservedPath,
-    ObservedTestFile, PathsCompared, RunAsked, RunCompared, Types, WhatTheKindsSay,
+    ChangedCompared, Failed, FilesAsked, FilesCompared, ObservedFile, ObservedOutcome,
+    ObservedPath, ObservedTestFile, PathsCompared, RunAsked, RunCompared, Types, WhatTheKindsSay,
 };
 use search::{IndexPlace, ReadsAlike, Search, SearchError, SearchResult};
 use store::{KeySpace, Place, Store, StoreStats};
@@ -106,6 +106,19 @@ impl Kinds for AsItRuns {
         at: &str,
     ) -> Result<bool, Refused> {
         artifact::drift::mark_confirmed(batch, artifact_id, at)
+    }
+
+    fn described_sources(
+        reader: &dyn Reader,
+    ) -> Result<Vec<common::described_source::DescribedSource>, GraphError> {
+        common::described_source::described_sources(reader)
+    }
+
+    fn describe_source(
+        batch: &mut dyn Writer,
+        source: &common::described_source::DescribedSource,
+    ) -> Result<(), Refused> {
+        common::described_source::describe_source(batch, source)
     }
 
     fn record_drift_event(
@@ -834,6 +847,15 @@ impl Below for AsItRuns {
         reconcile::compare_files(batch, says, types, observed, asked)
     }
 
+    fn compare_changed(
+        batch: &Batch,
+        says: &dyn WhatTheKindsSay,
+        types: &Types<'_>,
+        changed: &[String],
+    ) -> Result<ChangedCompared, Failed> {
+        reconcile::compare_changed(batch, says, types, changed)
+    }
+
     fn compare_run(
         batch: &Batch,
         types: &Types<'_>,
@@ -970,6 +992,20 @@ impl Checks for AsItRuns {
         changes: &[Change],
     ) -> Result<reports::functions::WithNoModule, ChecksError> {
         reports::functions::with_no_module(view, changes)
+    }
+
+    fn lives_lower(
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError> {
+        reports::lives_lower::lives_lower(view, views)
+    }
+
+    fn written_lower(
+        view: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError> {
+        reports::lives_lower::written_lower(view, changes)
     }
 
     fn holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError> {

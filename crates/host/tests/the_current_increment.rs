@@ -63,9 +63,11 @@ fn field() -> String {
             "increment",
             LEFT_UNANSWERED,
             WITH_NO_MODULE,
-            "records_written"
+            "records_written",
+            "held_elsewhere",
+            "may_belong_lower"
         ],
-        "four fields are on every write's reply"
+        "six fields are on every write's reply"
     );
     kept[0].clone()
 }

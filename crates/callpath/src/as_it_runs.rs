@@ -90,6 +90,10 @@ impl Below for AsItRuns {
         tools::left_unanswered::after_a_write::<tools::AsItRuns>(view, wrote)
     }
 
+    fn may_belong_lower(&self, view: &View, wrote: &Wrote) -> Option<Value> {
+        tools::may_belong_lower::after_a_write::<tools::AsItRuns>(view, wrote)
+    }
+
     fn with_no_module(&self, view: &View, wrote: &Wrote) -> Option<Value> {
         tools::with_no_module::after_a_write::<tools::AsItRuns>(view, wrote)
     }

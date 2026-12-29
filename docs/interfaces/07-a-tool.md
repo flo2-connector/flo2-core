@@ -359,6 +359,7 @@ each find it by the tool's name. Each name has one path.
 | What a write turned refuted ([interface 10](10-the-tools-as-a-client-sees-them.md), section 8, `now_refuted`; added 2026-12-25): the one function `callpath`'s stage 6 hands the answer of every write to, with the batch it wrote in, which puts the field on it when there is any. A reading that fails is the answer in its place, and the batch is let go | `tools::now_refuted::said` |
 | What a write says it read, and what its reply says it wrote ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the argument `as_read`"; added 2026-12-28): the argument's name and what the call sent under it, empty when it sent nothing; the function `callpath` asks in the write's batch before the handler runs, which answers a refusal's words or nothing; and the name of the reply field with the function that answers it, asked of the batch before the commit | `tools::as_read::ARGUMENT`, `tools::as_read::AsRead`, `tools::as_read::AsRead::of`, `tools::as_read::AsRead::is_empty`, `tools::as_read::refused`, `tools::as_read::FIELD`, `tools::as_read::written` |
 | What another design of the hub holds already ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `held_elsewhere`"; added 2026-12-28): the field's name; how many records are looked for; what a write made, from its list of changes; what is looked for of it, read in the design written to; and the field, worded from what `hub` found | `tools::held_elsewhere::FIELD`, `tools::held_elsewhere::LOOKED_FOR`, `tools::held_elsewhere::Made`, `tools::held_elsewhere::Made::by`, `tools::held_elsewhere::written`, `tools::held_elsewhere::field` |
+| What a write made that may belong to one design below ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `may_belong_lower`"; added 2026-12-28): the one function `callpath`'s stage 12 asks after the field `with_no_module`, handed a view of the commit and what the write changed; and the name of the field, which `loop_status` has too | `tools::may_belong_lower::after_a_write`, `tools::may_belong_lower::FIELD` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
 | `kinds`' keeping of what an import replaces, as an import is handed it (added 2026-12-23) | `tools::on_exchange::keeping_earlier` |
 | The fixed part of the text a new connection is given, which `callpath` puts the lines that vary in front of (since build 6, step 3; [interface 16](16-the-skill-texts.md), section 2) | `tools::opening::fixed_text` |
@@ -401,6 +402,7 @@ callpath::below::Below::left_unanswered(&self, view: &<Self::Design as Opened>::
 callpath::below::Below::links_to_nothing(&self, design: &Self::Design, exports: &dyn Exports, argument: Argument<'_, '_>) -> Result<Option<String>, GraphError>
 callpath::below::Below::mark(&self, member: &str, view: &<Self::Design as Opened>::View, passed: &BTreeSet<String>, reply: &mut Value)
 callpath::below::Below::mark_words(&self, member: &str, view: &<Self::Design as Opened>::View, passed: &BTreeSet<String>, words: &str) -> String
+callpath::below::Below::may_belong_lower(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> Option<Value>
 callpath::below::Below::not_served(&self, name: &str) -> String
 callpath::below::Below::now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer
 callpath::below::Below::open_across(&self, finder: &dyn Finder<Self::Design>, until: &Until) -> Option<OpenAcross>
@@ -449,6 +451,7 @@ tools::below::Below::batch(design: &Self::Design, wait: Duration, facts: WriterF
 tools::below::Below::before(batch: &Self::Batch) -> &Self::View
 tools::below::Below::changes_so_far(batch: &Self::Batch) -> Result<Vec<Change>, GraphError>
 tools::below::Below::commit(batch: Self::Batch) -> Result<ChangeList, GraphError>
+tools::below::Below::compare_changed(batch: &Self::Batch, says: &dyn WhatTheKindsSay, types: &Types<'_>, changed: &[String]) -> Result<ChangedCompared, Failed>
 tools::below::Below::compare_files(batch: &Self::Batch, says: &dyn WhatTheKindsSay, types: &Types<'_>, observed: &[ObservedFile], asked: &FilesAsked) -> Result<FilesCompared, Failed>
 tools::below::Below::compare_paths(view: &Self::View, types: &Types<'_>, observed: &[ObservedPath], exclusions: &[String], swept_at: Option<&str>) -> Result<PathsCompared, Failed>
 tools::below::Below::compare_run(batch: &Self::Batch, types: &Types<'_>, by_id: &[ObservedOutcome], by_file: &[ObservedTestFile], asked: &RunAsked) -> Result<RunCompared, Failed>
@@ -502,6 +505,7 @@ tools::below::Checks::increments_touched(view: &dyn Reader, ids: &BTreeSet<Strin
 tools::below::Checks::invalidated_verifications(view: &dyn Reader, ids: &[&str]) -> Result<Vec<reports::loop_status::InvalidatedCheck>, ChecksError>
 tools::below::Checks::loop_status_for(view: &dyn Reader, kept: &dyn Kept, contributor: Option<&str>, until: checks::Until) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError>
 tools::below::Checks::next_in_current(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, show: usize) -> Result<Option<reports::increment::NextInCurrent>, ChecksError>
+tools::below::Checks::lives_lower(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
 tools::below::Checks::not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError>
 tools::below::Checks::open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::loop_status::OpenIncrements, ChecksError>
 tools::below::Checks::open_questions_for(view: &dyn Reader, kept: &dyn Kept, asked_of: Option<&str>) -> Result<Vec<reports::questions::AskedRecord>, ChecksError>
@@ -531,6 +535,7 @@ tools::below::Checks::unfinished_items(view: &dyn Reader, epoch_id: &str) -> Res
 tools::below::Checks::unscheduled_among(view: &dyn Reader, accepted: &[(String, String)], open: &[reports::increment::Open]) -> Result<Vec<reports::unscheduled::UnscheduledItem>, ChecksError>
 tools::below::Checks::what_next(view: &dyn Reader, kept: &dyn Kept, limit: usize) -> Result<reports::what_next::WhatNext, ChecksError>
 tools::below::Checks::with_no_module(view: &dyn Reader, changes: &[Change]) -> Result<reports::functions::WithNoModule, ChecksError>
+tools::below::Checks::written_lower(view: &dyn Reader, changes: &[Change]) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
 tools::below::Kinds::add_artifact(batch: &mut dyn Writer, args: artifact::register::AddArtifact, nulled: &[String]) -> Result<artifact::register::Added, Refused>
 tools::below::Kinds::add_capability(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: capability::AddCapability, nulled: &[String]) -> Result<capability::Added, Refused>
 tools::below::Kinds::add_change_event(batch: &mut dyn Writer, args: change_event::AddChangeEvent, nulled: &[String]) -> Result<change_event::ChangeAdded, Refused>
@@ -552,6 +557,8 @@ tools::below::Kinds::changed_since(reader: &dyn Reader, now: &Record, mark: &str
 tools::below::Kinds::claim_age(reader: &dyn Reader, record: &Record, today: &str) -> Result<ClaimAge, GraphError>
 tools::below::Kinds::claim_region(batch: &mut dyn Writer, claim: &claims::ClaimRegion<'_>, liveness: &dyn Fn(&str) -> claims::Liveness) -> Result<claims::Claim, Refused>
 tools::below::Kinds::close_increment(batch: &mut dyn Writer, args: epoch::close::CloseIncrement, unfinished: &epoch::close::Unfinished) -> Result<epoch::close::Closed, Refused>
+tools::below::Kinds::describe_source(batch: &mut dyn Writer, source: &common::described_source::DescribedSource) -> Result<(), Refused>
+tools::below::Kinds::described_sources(reader: &dyn Reader) -> Result<Vec<common::described_source::DescribedSource>, GraphError>
 tools::below::Kinds::discontinued(views: &dyn Results, view: &dyn CommitView, id: &str) -> Result<bool, ViewsError>
 tools::below::Kinds::draw_edges(batch: &mut dyn Writer, items: &[typed_links::draw::Item], unfit: &[Option<String>], check_only: bool) -> Result<typed_links::draw::Drawn, Refused>
 tools::below::Kinds::first_type_holding(reader: &dyn Reader, id: &str) -> Result<Option<String>, GraphError>
@@ -634,6 +641,7 @@ tools::list::Entry::stays_on_the_hub(&self) -> bool
 tools::list::captured() -> &'static [Entry]
 tools::list::captured_entry(name: &str) -> Option<&'static Entry>
 tools::look_first(place: &Place) -> Result<(), String>
+tools::may_belong_lower::after_a_write<B: Below>(view: &dyn Reader, wrote: &Wrote) -> Option<Value>
 tools::now_refuted::said<B: Below>(batch: &B::Batch, answer: Answer) -> Answer
 tools::on_checks::findings<B: Below>(view: &dyn CommitView, views: &dyn Results) -> Result<Findings, checks::ChecksError>
 tools::on_checks::names_raised() -> Vec<checks::FindingName>

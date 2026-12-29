@@ -71,7 +71,7 @@ fn a_write_is_checked_credited_and_committed_once_and_its_reply_says_what_it_lef
         (1, 0, 1)
     );
     assert_eq!((trace.records_written, trace.left_unanswered_reads), (1, 7));
-    // Stage 8 cut the long text; stage 12 put its three fields on the receipt.
+    // Stage 8 cut the long text; stage 12 put its four fields on the receipt.
     assert_eq!(reply["elided"]["text"], 4000);
     assert_eq!(reply["properties"].get("text"), None);
     assert_eq!(
@@ -80,6 +80,7 @@ fn a_write_is_checked_credited_and_committed_once_and_its_reply_says_what_it_lef
     );
     assert_eq!(reply["left_unanswered"], "left");
     assert_eq!(reply["with_no_module"], "homeless");
+    assert_eq!(reply["may_belong_lower"], "may go lower");
 
     // `echo` asks for the record whole.
     let mut whole = sent;

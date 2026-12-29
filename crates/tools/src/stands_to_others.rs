@@ -4,15 +4,19 @@
 //!
 //! What a design is a part of is written in the design it is a part of, so a design opened by itself does not say it. The
 //! other designs' pins are read before the handler runs (`hub::place`), and this makes the words; which part a design is
-//! stands in this design's own records (`checks`' `not_tied`). Nothing is inferred: either is a question for a person, and
+//! stands in this design's own records (`checks`' `not_tied`), and so does which requirement may belong wholly to one design
+//! below (`checks`' `lives_lower`; [`crate::may_belong_lower`]). Nothing is inferred: each is a question for a person, and
 //! the agent puts all of them together, each with what it proposes. The answer is a pin in another design, or a link here;
 //! or that it belongs to nothing, or that no part is it, given with `acknowledge_gaps` under the id its row carries. reflow2
 //! 0.105.0 has none of this.
 
+use checks::reports::lives_lower::LivesLower;
 use checks::reports::not_tied::NotTied;
 use checks::{belongs_to_nothing_id, no_part_is_it_id};
 use hub::place::{Places, Says};
 use serde_json::{Map, Value, json};
+
+use crate::may_belong_lower;
 
 /// The field of `loop_status`' reply.
 pub(crate) const FIELD: &str = "stands_to_others";
@@ -43,7 +47,7 @@ const HOW: &str = "Put the designs in `not_placed` to the person together, in on
                    `graph_id` and `relation` `part_of` or `uses`, under the id of the pin that design already has of it, \
                    if any. If the person says it belongs to nothing, record that once in the hub's own design \
                    (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in \
-                   `affected_ids`, and the person's words as `reason`.";
+                   `affected_ids`, the person as `approver`, and their words as `reason`.";
 
 /// What the field says when some of the designs were not read.
 const NOT_READ: &str = "The designs in `not_read` were not read on this call, so what they say of the others is not \
@@ -59,7 +63,7 @@ const HOW_TIED: &str = "Each design in `not_tied` is a part of this one, and no 
                         names is a reason to propose and never an answer. Where a part is it, record that with \
                         `create_edges`: one `CONTAINS` link from the part to the row's `dependency`. If the person says \
                         no part is it, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in \
-                        `affected_ids`, and the person's words as `reason`.";
+                        `affected_ids`, the person as `approver`, and their words as `reason`.";
 
 /// Whether a person still has to answer how a design stands, or that is not known.
 pub(crate) fn is_owed(places: Option<&Places>, not_tied: &[NotTied], here: &str) -> bool {
@@ -69,7 +73,12 @@ pub(crate) fn is_owed(places: Option<&Places>, not_tied: &[NotTied], here: &str)
 
 /// The field, or `None` when no design names this one, none waits for its place or its part, and all were read. `places` is
 /// `None` where the call can reach no other design.
-pub(crate) fn field(places: Option<&Places>, not_tied: &[NotTied], here: &str) -> Option<Value> {
+pub(crate) fn field(
+    places: Option<&Places>,
+    not_tied: &[NotTied],
+    lower: &[LivesLower],
+    here: &str,
+) -> Option<Value> {
     let mut field = Map::new();
     let mut how = Vec::new();
     let mut note = None;
@@ -116,6 +125,11 @@ pub(crate) fn field(places: Option<&Places>, not_tied: &[NotTied], here: &str) -
     if list(&mut field, "not_tied", ASKED, not_tied, tied_row) {
         how.push(HOW_TIED);
         note = note.or(Some(TIE_NOTE));
+    }
+    // A question on a sign, which nobody owes an answer: `clean` stays as it is.
+    let asked = may_belong_lower::asked_row;
+    if list(&mut field, may_belong_lower::FIELD, ASKED, lower, asked) {
+        how.push(may_belong_lower::HOW);
     }
     if let Some(note) = note {
         field.insert("reads_clean".into(), json!(false));
@@ -166,7 +180,12 @@ fn tied_row(one: &NotTied) -> Value {
 
 /// The lines of `next`: one when a design of the hub has no place, and one when a design is a part of this one and no part
 /// here is said to be it.
-pub(crate) fn lines(places: Option<&Places>, not_tied: &[NotTied], here: &str) -> Vec<String> {
+pub(crate) fn lines(
+    places: Option<&Places>,
+    not_tied: &[NotTied],
+    lower: &[LivesLower],
+    here: &str,
+) -> Vec<String> {
     let mut lines = Vec::new();
     let not_placed = places.map(|p| p.not_placed(here)).unwrap_or_default();
     if !not_placed.is_empty() {
@@ -182,6 +201,19 @@ pub(crate) fn lines(places: Option<&Places>, not_tied: &[NotTied], here: &str) -
             "A PART WITH A DESIGN OF ITS OWN: no part here is said to be {named}, though this design says each is a part \
              of it. Put all of them to the person together, each with the part you propose or that none is; `{FIELD}` \
              says how to record each answer."
+        ));
+    }
+    if !lower.is_empty() {
+        let many = lower.len();
+        let of = if many == 1 {
+            "requirement"
+        } else {
+            "requirements"
+        };
+        lines.push(format!(
+            "MAY BELONG LOWER: {many} {of} of this design may belong wholly to one design below it. Read each and put them to \
+             the person together, each with what you propose; `{FIELD}` names them in `may_belong_lower` and says how to \
+             record each answer."
         ));
     }
     lines
@@ -238,6 +270,7 @@ mod tests {
             MAY_NOT_READ,
             NOT_READ,
             HOW_TIED,
+            may_belong_lower::HOW,
         ];
         assert_eq!(blocks("text"), sentences);
         let says = |design: &str, name: &str, parts: &[&str], uses: &[&str]| Says {
@@ -263,6 +296,6 @@ mod tests {
             dependency: "dep:dam".into(),
         };
         let example: Value = serde_json::from_str(&blocks("json")[0]).expect("the example reads");
-        assert_eq!(field(Some(&places), &[the_dam], mill), Some(example));
+        assert_eq!(field(Some(&places), &[the_dam], &[], mill), Some(example));
     }
 }

@@ -51,8 +51,16 @@ impl Hub {
             .collect();
         dam.push(need("req:flood", "A flood passes by itself", SPILL));
         let of = |id: &str, nodes: Value| json!({"graph_id": id, "nodes": nodes, "edges": []});
-        let grain = need("req:grain", "Grain stays dry", "The grain of the mill stays dry through the wettest autumn there has been");
-        let whole = need("req:whole", "One river, one season", "The works on the river are finished within one dry season");
+        let grain = need(
+            "req:grain",
+            "Grain stays dry",
+            "The grain of the mill stays dry through the wettest autumn there has been",
+        );
+        let whole = need(
+            "req:whole",
+            "One river, one season",
+            "The works on the river are finished within one dry season",
+        );
         let exports = json!({"hub": of(HUB, json!([whole])), "mill": of(MILL, json!([grain])), "dam": of(DAM, json!(dam))});
         let folder = Folder::of(&program, &exports, &json!(null));
         Self { program, folder }
@@ -61,9 +69,19 @@ impl Hub {
     fn call(&self, tool: &str, sent: Value) -> Value {
         let meta = json!({"reflow2/view_graph_ids": [MILL, DAM], "reflow2/readable_graph_ids": [HUB, MILL, DAM]});
         let facts = facts(&self.folder, "gateway", &meta);
-        let connection = connection(WayOfRunning::Hosted { gateway: Some("flo2.io".into()) });
+        let connection = connection(WayOfRunning::Hosted {
+            gateway: Some("flo2.io".into()),
+        });
         let counts = Counts::default();
-        let (answer, _) = called(&self.program, &self.folder, tool, &sent, &connection, &facts, &counts);
+        let (answer, _) = called(
+            &self.program,
+            &self.folder,
+            tool,
+            &sent,
+            &connection,
+            &facts,
+            &counts,
+        );
         let answer = answer.unwrap();
         assert_ne!(answer.is_error, Some(true), "{answer:?}");
         answer.structured_content.unwrap()
@@ -78,7 +96,10 @@ fn a_need_another_design_holds_is_named_on_the_hub_and_in_a_member_and_nothing_e
     let field = &on_the_hub["held_elsewhere"];
     assert_eq!(field["count"], 1, "{on_the_hub}");
     let named = &field["records"][0];
-    assert_eq!((&named["other_design"], &named["other_id"]), (&json!(DAM), &json!("req:flood")));
+    assert_eq!(
+        (&named["other_design"], &named["other_id"]),
+        (&json!(DAM), &json!("req:flood"))
+    );
     assert_eq!(named["written"], "req:spill");
     assert_eq!(named["name"], "A flood passes by itself");
 
@@ -87,14 +108,30 @@ fn a_need_another_design_holds_is_named_on_the_hub_and_in_a_member_and_nothing_e
     in_the_mill["member"] = json!(MILL);
     in_the_mill["id"] = json!("req:no-flood-at-the-mill");
     let field = hub.call("add_requirement", in_the_mill)["held_elsewhere"].clone();
-    let mut designs: Vec<&str> = field["records"].as_array().unwrap().iter().map(|r| r["other_design"].as_str().unwrap()).collect();
+    let mut designs: Vec<&str> = field["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["other_design"].as_str().unwrap())
+        .collect();
     designs.sort_unstable();
     assert_eq!(designs, [HUB, DAM], "{field}");
-    assert_eq!(field["records"][0]["written"], format!("{MILL}:req:no-flood-at-the-mill"));
+    assert_eq!(
+        field["records"][0]["written"],
+        format!("{MILL}:req:no-flood-at-the-mill")
+    );
 
     for (member, id, says) in [
-        (HUB, "req:road", "The road to the dam is wide enough for the cart that brings the stone from the quarry"),
-        (MILL, "req:wheel", "The wheel of the mill turns with the water the gate of the dam lets through in a dry summer"),
+        (
+            HUB,
+            "req:road",
+            "The road to the dam is wide enough for the cart that brings the stone from the quarry",
+        ),
+        (
+            MILL,
+            "req:wheel",
+            "The wheel of the mill turns with the water the gate of the dam lets through in a dry summer",
+        ),
     ] {
         let sent = json!({"id": id, "name": id, "statement": says, "member": member});
         let reply = hub.call("add_requirement", sent);

@@ -34,8 +34,8 @@ mod captures;
 
 /// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-28 with the 76
 /// tools, `record_finding`'s `root_cause`, `add_change_event`'s `finishes`, how a pin's path is written and `graph_report`'s `page` (detailed design 11, "The tool list").
-const PLAIN_BYTES: usize = 327_973;
-const ON_A_HUB_BYTES: usize = 374_893;
+const PLAIN_BYTES: usize = 329_477;
+const ON_A_HUB_BYTES: usize = 376_397;
 
 /// The 76 kept tools, in reflow2's order, from the captured list.
 fn the_kept() -> Vec<String> {

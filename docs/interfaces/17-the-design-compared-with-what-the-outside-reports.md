@@ -65,6 +65,7 @@ writing tools write. "Withdrawn" is the decision kind's, and the comparison of c
 | Compare the registered files | a read view; what the kinds say; the names of the types it reads; the observations, each: the file's id, whether it is there, its checksum if one was taken, what it was seen to implement if that was assessed; whether to say what to record; whether the list is a complete sweep; the time the caller gives, if any | the divergences, in order; how many matched; which files are to be marked confirmed, and which matched and cannot be because no time was given; the files not observed (only for a complete sweep); the records to start a change's spread from; and what is to be recorded |
 | Compare a test run | a read view; the outcomes by check; the outcomes by test file; whether to say what to record; whether the run covered every check; the time the caller gives, if any | the divergences, in order; how many agreed; the ids no check has; the checks not observed (only for a complete run); the earlier drift events this run answers; the checks to be stamped; the files the design names no check for; the records to start a change's spread from; and what is to be recorded |
 | Say what the design claims of a list of paths | a read view; the names of the types it reads; the paths, each with the caller's measure of its size; the paths left out on purpose; when the sweep was taken, if said | how many paths were considered, claimed and unclaimed, and their sizes; the unclaimed regions, largest first; each path left out, with the exclusion that left it out; the registered locations the sweep did not reach; the files registered as placeholders, and those registered as one unit on purpose. Nothing is to be recorded |
+| Say what stands behind the files that changed (added 2026-12-28) | a read view; what the kinds say; the names of the types it reads; the files that changed since the version of its source the design describes, by the path or name the design registers them under | each file the design knows, with the registered files that cover it and what those stand behind; the files no registered file covers; the records to start a change's spread from |
 
 Each answer has reflow2's field names, so the handler builds the reply from it without renaming. The fields are listed in section 5.
 
@@ -79,6 +80,7 @@ four are asks of interface 3, section 3, under the same names, with a link type 
 | One record, by its type and id | Artifact; Verification | each observation of a file or a check; the file at the far end of an IMPLEMENTS link |
 | The records of one type | Artifact; Verification; DriftEvent | a complete sweep or run; turning test files into checks; the claims of a list of paths; the earlier drift events a run answers |
 | The links out of a record, of one type | REALIZES from a file; VERIFIES from a check; DEPENDS_ON from a drift event | where a divergence lands in the design; which check an earlier drift event is about |
+| The same, for the files that changed | REALIZES, SPECIFIES, DOCUMENTS and IMPLEMENTS from a file | what a changed file stands behind |
 | The links into a record, of one type | IMPLEMENTS into a check | which file is a check's test |
 
 It asks for no batch, no commit number, no stamp, no derived result and no text search. A view
@@ -205,6 +207,20 @@ Returned (reflow2's field names): `observed`, `claimed`,
 `unobserved_locations`, `swept_at`, `pending_expansion`, `opaque_claims`.
 
 To be recorded: nothing. The sweep is not kept.
+
+### The files that changed since the version the design describes
+
+Read: every Artifact, its `location`; for each that covers a file named, whether it is withdrawn, and its links of the four types
+from a file to what it is about.
+
+A registered file covers a path as it does in a list of paths, at the path itself or at a folder above it. Here the nearest one
+answers: what a file says of itself comes before what is said of its folder.
+
+Returned, for flo2-core's own argument `source` of `reconcile_artifacts` ([interface
+10](10-the-tools-as-a-client-sees-them.md), section 11): `stands_behind` (each: `location`, `artifacts`, `records`), `unknown`,
+`propagation_seeds`.
+
+To be recorded: nothing here. The version a design describes is kept by the kinds ([interface 13](13-what-a-kind-offers.md)).
 
 How a path is judged (reflow2's `coverage.rs`, as built in step 14):
 
@@ -435,6 +451,7 @@ same pull request.
 | Compare a test run, and what a run reported for a check or a test file (section 3) | `reconcile::compare_run`, `reconcile::ObservedOutcome`, `reconcile::ObservedTestFile`, `reconcile::RunAsked` |
 | The answer for a test run, and a divergence of a check (section 5) | `reconcile::RunCompared`, `reconcile::RunDivergence` |
 | Say what the design claims of a list of paths, and a path a sweep saw (section 3) | `reconcile::compare_paths`, `reconcile::ObservedPath` |
+| Say what stands behind the files that changed, and the answer (sections 3 and 5) | `reconcile::compare_changed`, `reconcile::ChangedCompared`, `reconcile::StandsBehind` |
 | The answer for a list of paths, an unclaimed region and a path left out (section 5) | `reconcile::PathsCompared`, `reconcile::UnclaimedRegion`, `reconcile::ExcludedPath` |
 | What is to be recorded, and what a drift event depends on (section 5) | `reconcile::ToRecord`, `reconcile::EventToWrite`, `reconcile::DependsOn` |
 | Stopped, storage failed, or an answer of the kinds failed (section 8) | `reconcile::Failed` |
@@ -454,6 +471,7 @@ reconcile::Reads::records_of_type(&self, record_type: &str) -> Result<Stream<'_,
 reconcile::WhatTheKindsSay::agree(&self, a: &str, b: &str) -> bool
 reconcile::WhatTheKindsSay::one_form(&self, checksum: &str) -> String
 reconcile::WhatTheKindsSay::withdrawn(&self, id: &str) -> Result<bool, Failed>
+reconcile::compare_changed<R: Reads + ?Sized>(reads: &R, says: &dyn WhatTheKindsSay, types: &Types<'_>, changed: &[String]) -> Result<ChangedCompared, Failed>
 reconcile::compare_files<R: Reads + ?Sized>(reads: &R, says: &dyn WhatTheKindsSay, types: &Types<'_>, observed: &[ObservedFile], asked: &FilesAsked) -> Result<FilesCompared, Failed>
 reconcile::compare_paths<R: Reads + ?Sized>(reads: &R, types: &Types<'_>, observed: &[ObservedPath], exclusions: &[String], swept_at: Option<&str>) -> Result<PathsCompared, Failed>
 reconcile::compare_run<R: Reads + ?Sized>(reads: &R, types: &Types<'_>, by_id: &[ObservedOutcome], by_file: &[ObservedTestFile], asked: &RunAsked) -> Result<RunCompared, Failed>

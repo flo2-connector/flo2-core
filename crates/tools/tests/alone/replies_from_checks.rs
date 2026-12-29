@@ -805,10 +805,16 @@ fn a_write_says_what_another_design_holds_already() {
         ..Written::default()
     };
     answers("written", Some(new.clone()));
-    assert_eq!(written::<StandsIn>(&view, &made), [new.clone()]);
+    assert_eq!(
+        written::<StandsIn>(&view, &made),
+        std::slice::from_ref(&new)
+    );
     assert_eq!(asked(), ["written Requirement req:new"]);
     fails("written", "the disk is gone");
-    assert!(written::<StandsIn>(&view, &made).is_empty(), "the write stands");
+    assert!(
+        written::<StandsIn>(&view, &made).is_empty(),
+        "the write stands"
+    );
     no_longer_fails("written");
 
     let alike = HeldAlike {
@@ -823,7 +829,10 @@ fn a_write_says_what_another_design_holds_already() {
     let open = holding(small());
     let view = open.seen(graph::StopSignal::default(), None);
     asked();
-    assert_eq!(open.held_alike(&view, "H", &[new]).unwrap(), [alike.clone()]);
+    assert_eq!(
+        open.held_alike(&view, "H", &[new]).unwrap(),
+        vec![alike.clone()]
+    );
     assert_eq!(asked(), ["held_alike 0123456789abcdef H [\"req:new\"]"]);
 
     let plain = |id: &str| id.to_string();
@@ -839,7 +848,10 @@ fn a_write_says_what_another_design_holds_already() {
         not_read: Vec::new(),
     };
     let said = field(&found, &made, &|id| format!("mill:{id}")).unwrap();
-    assert_eq!((&said["count"], said["records"].as_array().unwrap().len()), (&json!(8), 6));
+    assert_eq!(
+        (&said["count"], said["records"].as_array().unwrap().len()),
+        (&json!(8), 6)
+    );
     assert_eq!(
         said["records"][0],
         json!({"written": "mill:req:new", "other_design": "dam", "called": "the dam", "other_id": "req:same",
