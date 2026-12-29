@@ -35,6 +35,7 @@ pub fn connection(way: WayOfRunning) -> Connection {
         through_shell: false,
         working_folder: None,
         design_folder: None,
+        export_note: None,
         serves_many: !own,
         machine: "box-a".into(),
     }

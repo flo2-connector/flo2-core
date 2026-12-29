@@ -852,6 +852,10 @@ looked, or, for one that names a cause, that it was looked for. It takes that an
 the rule "a cause is said looked for, or not". A recorded call that ends there is sent as it was, and its refusal is a
 row of `answered_otherwise.json`.
 
+A design taken in from a file in its own folder and then written to reads as ahead of that file (since 2026-12-29; interface
+10, section 11, `exported_file`). The rule "the exported file is behind the design" takes that off a reply only where nothing
+else of flo2-core's makes `clean` false. `the_faults_not_copied.rs` shows that it can still fail.
+
 A link that does not say how much of a requirement it covers is read by one rule, "a part is not read as the whole"
 (since 2026-12-23; interface 10, section 8). It is met in 62 of the recorded replies, in each of the two ways, and reads a
 report otherwise only of the requirements that report itself says wait, or by counts that must add up to reflow2's own. On
