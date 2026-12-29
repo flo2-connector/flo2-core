@@ -144,6 +144,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `detect_gaps` and `loop_status` count what stands unanswered over the whole design, and `export_graph` says when a file leaves that out. While anything does, `loop_status`'s `clean` is false. | The same. | "`detect_gaps`, `loop_status` and `export_graph`" |
 | `acknowledge_gaps` given one of those ids records the answer in words and says so, in `recorded_answers`. | The same. | "`acknowledge_gaps` records each acknowledgement" |
 | `loop_status` says when the files or the test results have not been fed back for more than ten changes, in `carriers_overdue`, and its `clean` is then false. | The same. | "`loop_status` says nothing of when" |
+| `loop_status` says whether the file a design was last exported to is behind it, in `exported_file`, and its `clean` is then false. | People who share a design by a committed file were not told (reported from use, 2026-12-29). | "`loop_status` says how the design stands" |
 | Two times more are kept beside each record: when its words last changed and when it last answered. | They are what the four lines above are read from. | "A record keeps two" |
 | `export_graph` takes `words_and_answer_stamps`, which carries those two times in the file. | Off unless asked, since reflow2 does not know the two names. | "`export_graph` with `stamps` writes" |
 | A write of a property under one of those two names is refused. | A caller could otherwise mark its own work as answered. | "A write that sets" |

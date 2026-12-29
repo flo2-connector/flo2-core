@@ -914,6 +914,7 @@ pub fn own_machine() -> Connection {
         through_shell: false,
         working_folder: None,
         design_folder: None,
+        export_note: None,
         serves_many: false,
         machine: "box".into(),
     }

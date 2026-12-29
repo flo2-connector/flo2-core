@@ -5260,3 +5260,22 @@ section 8).
 +      kind of thing says to record them first, record those now, with `add_component`. Otherwise leave
 +      structure unspecified. That is deliberate: the
 ```
+
+## 25. Whether the exported file is behind the design, on 2026-12-29
+
+The owner's word of 2026-12-29, for a design people share by a file kept with their project
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`loop_status`: the reply field
+`exported_file`"). One change.
+
+### where-am-i (`texts/skills/where-am-i/SKILL.md`)
+
+**Line 73** · the file others read
+
+```diff
+- - `loop_status` → `open_increments` — **what was started and never finished.** Every increment
++ - `loop_status` → `exported_file` — **whether the file others read this design from is behind it.**
++   There once the design was exported to a file on this machine. `standing` says how the two stand
++   and `says` what to do; `behind` means a colleague who reads the file does not see the latest
++   changes, and `clean` is false. Exporting is one call, and committing the file is theirs to ask for.
++ - `loop_status` → `open_increments` — **what was started and never finished.** Every increment
+```

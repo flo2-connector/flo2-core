@@ -318,6 +318,9 @@ Decided on 2026-12-02:
   holds that the copy does not, and whether a shared copy moved since the session last looked) and the reading
   of a file that names a folder's design: decided on 2026-12-03. `loop_status` reports the first two in reflow2,
   so its reply differs there.
+  **Changed in one point on the owner's word of 2026-12-29:** on a person's own machine `loop_status` says whether the
+  file the design was last exported to is behind it, in `exported_file` ([interface 10](10-the-tools-as-a-client-sees-them.md),
+  section 11). No file is kept current by itself still, and what the file lacks is not listed.
 - **flo2-core does not read a design's pinned designs from export files in a folder, to start** (interface 8,
   section 8). It goes with the point above. **Changed on the owner's word of 2026-12-22:** on a person's own machine it
   reads them, as reflow2 does (built the same day, build 8, step 12; section 1).
@@ -421,7 +424,7 @@ changing this table in the same pull request.
 | The format version flo2-core reads and writes (section 2, `stamp`) | `exchange::READS_AND_WRITES_AS` |
 | Reading a file's text or a sent document, and writing one out | `exchange::ExportDocument::from_text`, `exchange::ExportDocument::from_object`, `exchange::ExportDocument::to_file_text`, `exchange::ExportDocument::to_value` |
 | The files of a design laid out as one for each record and link, taken in one at a time and made into the document (section 1; added 2026-12-22, build 8, step 12) | `exchange::ItemLayout`, `exchange::ItemLayout::name`, `exchange::ItemLayout::add`, `exchange::ItemLayout::document` |
-| The content hash: worked out, read, and checked against the file's own (sections 2 and 3) | `exchange::ExportDocument::compute_content_hash`, `exchange::ExportDocument::effective_content_hash`, `exchange::ExportDocument::verify_content_hash` |
+| The content hash: worked out, read, and checked against the file's own (sections 2 and 3) | `exchange::ExportDocument::compute_content_hash`, `exchange::ExportDocument::effective_content_hash`, `exchange::ExportDocument::hash_without_times`, `exchange::ExportDocument::verify_content_hash` |
 | A file with no stamp, and chaining `prev_content_hash` from the file it replaces (section 3) | `exchange::ExportDocument::is_unstamped`, `exchange::ExportDocument::chain_after` |
 | An export (section 3), and the export with `stamps` that also carries the two times reflow2 0.105.0 does not know (rule 4; added 2026-12-17) | `exchange::export`, `exchange::export_with_words_and_answers` |
 | A design's content fingerprint, worked out from a read view as from an export of it without times (section 1; added 2026-12-22) | `exchange::fingerprint`, `exchange::Fingerprint` |
@@ -449,6 +452,7 @@ exchange::ExportDocument::compute_content_hash(&self) -> String
 exchange::ExportDocument::effective_content_hash(&self) -> String
 exchange::ExportDocument::from_object(object: serde_json::Map<String, serde_json::Value>) -> Result<ExportDocument, serde_json::Error>
 exchange::ExportDocument::from_text(text: &str) -> Result<ExportDocument, serde_json::Error>
+exchange::ExportDocument::hash_without_times(self) -> String
 exchange::ExportDocument::is_unstamped(&self) -> bool
 exchange::ExportDocument::to_file_text(&self) -> Result<String, serde_json::Error>
 exchange::ExportDocument::to_value(&self) -> Result<serde_json::Value, serde_json::Error>

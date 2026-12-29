@@ -74,6 +74,7 @@ fn connection() -> Connection {
         through_shell: false,
         working_folder: None,
         design_folder: None,
+        export_note: None,
         serves_many: false,
         machine: "this-machine".into(),
     }

@@ -388,6 +388,7 @@ pub fn call<B: Below>(
     } = *asking;
     let connection = &Connection {
         design_folder: making::own_folder(&own.place),
+        export_note: Some(making::export_note_path(&own.place)),
         ..connection.clone()
     };
     let folders = Folders {

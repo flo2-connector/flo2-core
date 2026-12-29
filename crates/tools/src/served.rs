@@ -162,6 +162,9 @@ pub struct Session {
     pub working_folder: Option<std::path::PathBuf>,
     /// The design's own folder, on a person's own machine: a path in a pin is read from it first ([`Folders`]).
     pub design_folder: Option<std::path::PathBuf>,
+    /// Where the note of the file the design was last exported to is kept, on a person's own machine
+    /// (`crate::exported_file`).
+    pub export_note: Option<std::path::PathBuf>,
     /// The process serving the call serves other sessions too (the holder, or a hosted program), so a seat it mints
     /// is not followed: `mint_seat` says so, as reflow2 does on a shared server (interface 9, section 2).
     pub serves_many: bool,
@@ -192,6 +195,7 @@ impl Default for Session {
             program_stale: Some(false),
             working_folder: None,
             design_folder: None,
+            export_note: None,
             serves_many: false,
             machine: "this-machine".into(),
             own_seat: None,

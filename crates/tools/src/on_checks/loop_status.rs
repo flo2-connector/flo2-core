@@ -40,6 +40,9 @@
 //! A sixth is flo2-core's own, `open_now`: what is open now, in this design, or in each design of a hub when the call runs on
 //! the hub itself (`crate::open_now`). It says nothing of `clean`.
 //!
+//! A seventh is flo2-core's own, `exported_file`: how the file the design was last exported to stands to it
+//! (`crate::exported_file`). `clean` is false while that file is behind the design, or cannot be read.
+//!
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
@@ -295,8 +298,9 @@ pub(crate) fn loop_status<B: Below>(
         obj.insert(
             "since_export_unavailable".into(),
             json!(
-                "not computed: flo2-core keeps no committed export to compare the design with, so what this \
-                 session introduced cannot be told from it"
+                "not computed: flo2-core does not list what the design holds that its last exported file does \
+                 not, so what this session introduced cannot be told from it. `exported_file` says whether that file \
+                 is behind"
             ),
         );
     }
@@ -361,6 +365,16 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::causes_not_looked_for::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // How the file the design was last exported to stands to it (interface 10, section 11): flo2-core's own field. It is
+    // read whole each time, on a person's own machine only, and is absent when the design was never exported to one.
+    let file = match crate::exported_file::on_the_loop::<B>(given, view) {
+        Ok(field) => field,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    if crate::exported_file::is_owed(file.as_ref()) {
+        reply["clean"] = json!(false);
+    }
+    unanswered::put_on(&mut reply, crate::exported_file::FIELD, file);
     // Any of the three keeps the design from reading clean (the owner's settled choice, 2026-12-17), a reading the call's
     // time did not reach included, as reflow2 has it for its own. `next` is left as it is: the field says what is owed.
     if [
@@ -493,6 +507,10 @@ fn owed_beside_reflow2s<B: Below>(
         .is_some()
     {
         owed.push("a defect whose cause nobody has looked for");
+    }
+    let file = crate::exported_file::on_the_loop::<B>(given, view).map_err(|e| e.to_string())?;
+    if crate::exported_file::is_owed(file.as_ref()) {
+        owed.push("an exported file that is behind the design");
     }
     if let Some(places) = places {
         let here = given.design.id.as_str();

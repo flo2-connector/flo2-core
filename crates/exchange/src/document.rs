@@ -369,6 +369,15 @@ impl ExportDocument {
         hex
     }
 
+    /// The content hash with every record's times left out, so a file made with `stamps` and one made without have the
+    /// same when they hold the same design.
+    pub fn hash_without_times(mut self) -> String {
+        for node in &mut self.nodes {
+            node.stamps.clear();
+        }
+        self.compute_content_hash()
+    }
+
     /// The hash for the chain: the one the document holds, or worked out when it holds none.
     pub fn effective_content_hash(&self) -> String {
         self.content_hash

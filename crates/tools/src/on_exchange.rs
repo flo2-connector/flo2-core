@@ -27,6 +27,7 @@ use kinds::common::owners_word;
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
+use crate::exported_file;
 use crate::served::{Files, GivenOf};
 use crate::unanswered;
 
@@ -224,6 +225,7 @@ pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
         receipt["sync_note"] = json!(note);
     }
     unanswered::put_on(&mut receipt, unanswered::LEFT_OUT, left_out);
+    exported_file::note(&given.session, &target, export);
     Answer::data(receipt)
 }
 
@@ -512,6 +514,7 @@ pub(crate) fn import_graph<B: Below>(
         stop,
     };
     let check_only = options.check_only;
+    let whole = !(options.check_only || options.add_only || options.proposals_only);
     let settling = settling();
     let asked = ToImport {
         document: &doc,
@@ -549,6 +552,12 @@ pub(crate) fn import_graph<B: Below>(
         }
     } else {
         let unsigned = report.settled_without_approver.clone();
+        // What was taken in whole is what the file held: from here the loop's reading says how the two stand. A file
+        // of another design, merged into this one, is not this design's file.
+        let ours = doc.graph_id == given.design.id || report.adopted_identity.is_some();
+        if let Some(path) = path.as_deref().filter(|_| whole && ours) {
+            exported_file::note_taken_in(&given.session, &on_disk(given, path), doc);
+        }
         let mut reply = match serde_json::to_value(report) {
             Ok(Value::Object(reply)) => reply,
             Ok(_) => Map::new(),

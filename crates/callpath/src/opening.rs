@@ -97,6 +97,7 @@ mod tests {
             through_shell: false,
             working_folder: None,
             design_folder: None,
+            export_note: None,
             serves_many: true,
             machine: "a-machine".into(),
         }
