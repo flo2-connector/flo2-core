@@ -1168,9 +1168,15 @@ for a test. A release build has no such seam.
   said (reported from use as F-005). A file that is not there is refused at once. Held by
   `crates/host/tests/the_installer.rs`.
 - **The release files the script fetches** are made by `.github/workflows/release.yml` (build 7 of 8, step 9,
-  written on 2026-12-21). The owner makes a release by pushing a tag named `v` and the version, such as `v0.1.0`:
-  nothing is published without a tag, and pushing one is the owner's alone. The workflow first holds that the tag
-  names the version `Cargo.toml` gives the workspace. It then builds the program with its default features, RocksDB
+  written on 2026-12-21). Since 2026-12-29 the owner makes a release by merging its pull request: one titled
+  `Release` and the version, which raises the version in `Cargo.toml`, `Cargo.lock`, `plugin.json` and
+  `.claude-plugin/plugin.json` and says, under the heading `## Notes for the release`, what is new and what a person has to
+  do. On the pull request the workflow holds it to that title and those notes and builds all of it, publishing nothing; on
+  the merge it does the same again, and makes the tag, `v` and the version, with the release at the end. The notes stand
+  over GitHub's own list of the merged pull requests. A push to `main` that leaves the version as it was publishes nothing,
+  and one that raises it otherwise fails (`tools/release-of.sh`, held by `crates/host/tests/the_release.rs`). A tag pushed by
+  hand still publishes, as it alone did until then; the workflow first holds that it names the version `Cargo.toml` gives
+  the workspace. It then builds the program with its default features, RocksDB
   among them, on four of GitHub's machines, each the machine the program is for, with nothing cross-compiled:
   `linux-x86_64` on `ubuntu-22.04`, `linux-arm64` on `ubuntu-22.04-arm`, `macos-x86_64` on `macos-15-intel` and
   `macos-arm64` on `macos-15` (GitHub has retired its `macos-13` and `macos-14` machines). Linux is built on 22.04,

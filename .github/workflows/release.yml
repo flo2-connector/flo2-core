@@ -1,16 +1,23 @@
-# The release (build 7 of 8, step 9; detailed design 13, "As built", R9). On a pushed tag whose name starts with v,
-# GitHub builds the program for Linux and macOS, each on x86-64 and ARM, and publishes the files tools/install.sh
-# fetches: flo2-core-<os>-<arch>.tar.gz, each holding the one program flo2-core at its top, and checksums.txt, one
-# line per archive with its sha256, two spaces and its name. Nothing publishes without a tag, and pushing a tag is
-# the owner's alone. The files' names are written once, in tools/pack-release.sh, which packs and sums here and in
-# crates/host/tests/the_plugin.rs, where install.sh installs what it packs.
+# The release (build 7 of 8, step 9; detailed design 13, "As built", R9). GitHub builds the program for Linux and
+# macOS, each on x86-64 and ARM, and publishes the files tools/install.sh fetches:
+# flo2-core-<os>-<arch>.tar.gz, each holding the one program flo2-core at its top, and checksums.txt, one line per
+# archive with its sha256, two spaces and its name. The files' names are written once, in tools/pack-release.sh, which
+# packs and sums here and in crates/host/tests/the_plugin.rs, where install.sh installs what it packs.
+#
+# What publishes (the owner's word of 2026-12-29; until then a pushed tag alone):
+#   - merging the release pull request: a push to main that changes the version Cargo.toml gives the workspace, from a
+#     pull request titled "Release X.Y.Z" that holds the notes (tools/release-of.sh). The tag is made with the release,
+#     at its end, so a build that fails leaves no tag and is run again.
+#   - a pushed tag whose name starts with v, as before: for a pre-release, or by hand.
+# A push to main that leaves the version as it was ends after the first job.
 #
 # The container image (docker/Dockerfile) is built from each Linux archive on that archive's own machine, started and
 # tried there, before anything is published. It is pushed to no registry: publishing an image is the owner's decision,
 # and is not taken.
 #
-# A pull request that changes this file, or one of the scripts and recipes it runs, builds the four and keeps them as
-# the run's artifacts only, never as a release: so the change is seen to build before a tag uses it.
+# A pull request that changes this file, Cargo.toml, or one of the scripts and recipes it runs, builds the four and keeps
+# them as the run's artifacts only, never as a release: so a change, and a release, is seen to build before it is merged.
+# One that raises the version is held to its title and its notes there too.
 #
 # Actions are pinned by commit, with their release beside. No build is cached: a run on a tag cannot read what a run
 # on another tag saved, and a release is built from nothing but its own commit.
@@ -19,10 +26,13 @@ name: release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - Cargo.toml
+      - tools/release-of.sh
       - tools/pack-release.sh
       - tools/install.sh
       - docker/**
@@ -31,7 +41,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  # Each push to main by itself: one that waits is otherwise put aside for the next, and it may be the release.
+  group: release-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -39,42 +50,81 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
-  # First, and in seconds: the version the release is. On a tag it is the tag's, without its v, and it must be the
-  # version Cargo.toml gives the workspace, so a tag that names another fails here before four runners build. On a
-  # pull request it is Cargo.toml's.
+  # First, and in seconds: the version the release is, and whether this is one. On a tag it is the tag's, without its v,
+  # and it must be the version Cargo.toml gives the workspace, so a tag that names another fails here before four runners
+  # build. On main, and on a pull request, it is Cargo.toml's, and it is a release when it was another version before: then
+  # the pull request's title and notes are looked at here. The pull request's text is anybody's, so it is only ever handled
+  # as a file and as a quoted value.
   version:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+      go: ${{ steps.version.outputs.go }}
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: The version the release is
+      - name: The version the release is, and whether this is one
         id: version
         env:
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          workspace=$(awk '/^\[/ { in_package = ($0 == "[workspace.package]") }
-            in_package && /^version *=/ { gsub(/^version *= *"|".*$/, ""); print; exit }' Cargo.toml)
-          if [ -z "$workspace" ]; then
-            echo "::error::Cargo.toml gives the workspace no version"
-            exit 1
-          fi
-          if [ "$EVENT" = "push" ]; then
+          workspace=$(sh tools/release-of.sh version < Cargo.toml)
+          go=yes
+          notes="$RUNNER_TEMP/release-notes.md"
+          : > "$notes"
+          if [ "$REF" = "refs/heads/main" ] || [ "$EVENT" = "pull_request" ]; then
+            version="$workspace"
+            gh api "repos/$REPO/contents/Cargo.toml?ref=$BEFORE" -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/before.toml"
+            before=$(sh tools/release-of.sh version < "$RUNNER_TEMP/before.toml")
+            if [ "$before" != "$version" ]; then
+              echo "the version goes from $before to $version: a release"
+              if [ -z "$NUMBER" ]; then
+                NUMBER=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'map(select(.merge_commit_sha == "'"$SHA"'")) | .[0].number // empty')
+              fi
+              if [ -z "$NUMBER" ]; then
+                echo "::error::the version was raised by a push and not by a pull request, so there are no notes; nothing is published. Push the tag v$version to publish it by hand."
+                exit 1
+              fi
+              # Asked for now and not read from the event, so a run started again sees a title or notes put right since.
+              gh api "repos/$REPO/pulls/$NUMBER" > "$RUNNER_TEMP/pull.json"
+              title=$(jq -r .title "$RUNNER_TEMP/pull.json")
+              jq -r '.body // ""' "$RUNNER_TEMP/pull.json" | sh tools/release-of.sh notes "$version" "$title" > "$notes"
+              cat "$notes"
+            elif [ "$EVENT" = "push" ]; then
+              echo "the version stays $version: nothing to release"
+              go=no
+            fi
+          else
             version="${TAG#v}"
             if [ "$version" != "$workspace" ]; then
               echo "::error::the tag $TAG names the version $version, and Cargo.toml gives the workspace $workspace; nothing is built or published"
               exit 1
             fi
-          else
-            version="$workspace"
           fi
           echo "version: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.version.outputs.go == 'yes'
+        with:
+          name: notes
+          path: ${{ runner.temp }}/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
 
   # Each machine's program is built on that machine, not cross-compiled, so that it is run there before it is packed:
   # it must say the release's version, or nothing is published. The install script then installs the archive on the
@@ -82,6 +132,7 @@ jobs:
   build:
     name: build (${{ matrix.machine }})
     needs: version
+    if: needs.version.outputs.go == 'yes'
     strategy:
       fail-fast: false
       matrix:
@@ -224,14 +275,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Only on a pushed tag, and the only job that may write: it makes the GitHub release for the tag. The release is
+  # Only on a push, and the only job that may write: it makes the GitHub release, and on main its tag with it, at the
+  # commit that was built. (A tag made with a workflow's own token starts no workflow, so this one goes to the end.) Above
+  # GitHub's list of the merged pull requests stand the release pull request's notes. The release is
   # made as a draft with its five files, checked to hold all five, and only then published, so that the latest
   # release is never one with a file missing (reflow2 learned this from a release whose upload failed half way). A
   # tag with a hyphen, such as v0.2.0-rc.1, is published as a pre-release, which the install script's "latest" does
   # not fetch.
   publish:
     needs: [version, checksums, image]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && needs.version.outputs.go == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -242,6 +295,11 @@ jobs:
           pattern: release-*
           path: dist
           merge-multiple: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: notes
 
       - name: Each archive has the sum checksums.txt names for it
         working-directory: dist
@@ -254,7 +312,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: v${{ needs.version.outputs.version }}
+          SHA: ${{ github.sha }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
@@ -265,20 +324,29 @@ jobs:
             *-*) kind="--prerelease" ;;
             *) kind="--latest" ;;
           esac
+          # Of a tag that is there already, the release is that tag's: it has to be at the commit built here.
+          if tagged=$(gh api "repos/$REPO/commits/$TAG" --jq .sha 2> /dev/null) && [ "$tagged" != "$SHA" ]; then
+            echo "::error::the tag $TAG is at $tagged, and this built $SHA; nothing is published"
+            exit 1
+          fi
           {
-            echo "flo2-core $VERSION, for Linux and macOS, each on x86-64 and ARM."
+            cat notes/release-notes.md
+            if [ -s notes/release-notes.md ]; then echo; fi
+            echo "## Install or update"
             echo
-            echo "Install it, or update it, with"
+            echo "flo2-core $VERSION, for Linux and macOS, each on x86-64 and ARM."
             echo
             echo '```'
             echo "curl -fsSL https://raw.githubusercontent.com/$REPO/main/tools/install.sh | FLO2_CORE_VERSION=$TAG sh"
             echo '```'
             echo
             echo "The script installs a program only when its sum is the one checksums.txt names."
+            echo
+            gh api "repos/$REPO/releases/generate-notes" -f tag_name="$TAG" -f target_commitish="$SHA" --jq .body
           } > "$RUNNER_TEMP/notes.md"
           assets=$(awk '{ print "dist/" $2 }' dist/checksums.txt)
           # shellcheck disable=SC2086
-          gh release create "$TAG" --repo "$REPO" --verify-tag --draft --title "flo2-core $VERSION" \
+          gh release create "$TAG" --repo "$REPO" --target "$SHA" --draft --title "flo2-core $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" $assets dist/checksums.txt
           expected=$( (awk '{ print $2 }' dist/checksums.txt; echo checksums.txt) | sort)
           held=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' | sort)
