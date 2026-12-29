@@ -76,6 +76,10 @@ impl Below for AsItRuns {
         Store::open(place, &callpath::key_spaces(), mode)
     }
 
+    fn never_written(&self, store: &Store) -> bool {
+        store.last_commit_number().get() == 0
+    }
+
     fn copy_store(&self, store: &Store, into: &Path) -> Result<(), StoreError> {
         store.copy_while_open(into).map(|_| ())
     }

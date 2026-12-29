@@ -126,6 +126,26 @@ fn a_first_write_beside_another_waits_and_goes_into_the_design_that_one_made() {
     assert_eq!(named(&place), id);
 }
 
+/// A store in which nothing was ever written holds no design: a read says there is none, and the first write, or a start
+/// that makes one, makes the design there.
+#[test]
+fn a_store_whose_maker_was_stopped_before_the_first_record_gets_its_design() {
+    let (below, folder) = (StandIn::default(), Folder::new("nothing-written"));
+    for (name, making) in [("write", Making::AtFirstWrite), ("start", Making::AtStart)] {
+        let place = folder.store(name);
+        put_at(&place, &Held::default());
+        let reader = waiting(&below, &place, Making::Never, true);
+        reader.open_now(false).unwrap();
+        assert!(!reader.is_open() && !below.is_open(&place), "{name}");
+        let own = waiting(&below, &place, making, false);
+        own.open_now(making == Making::AtStart).unwrap();
+        assert_eq!(own.is_open(), making == Making::AtStart, "{name}");
+        let id = own.for_call(true).unwrap().unwrap().id();
+        assert_eq!(named(&place), id, "{name}");
+        assert_eq!(held_at(&place).unwrap().graph_id, id, "{name}");
+    }
+}
+
 /// Programs take turns at opening a design: one that is opening it or making it is waited for, so that nobody looks at
 /// a design half made and takes it for another program's. A turn ends with the opening, and one that cannot be taken at
 /// all stops nothing.

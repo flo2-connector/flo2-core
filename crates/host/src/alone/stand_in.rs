@@ -303,6 +303,10 @@ impl Below for StandIn {
         })
     }
 
+    fn never_written(&self, store: &Store) -> bool {
+        store.held.as_ref().is_none_or(|h| h.graph_id.is_empty())
+    }
+
     fn copy_store(&self, store: &Store, into: &Path) -> Result<(), StoreError> {
         self.ask_store("copy_store")?;
         put_at(into, &store.held.clone().unwrap_or_default());
