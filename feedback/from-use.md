@@ -30,7 +30,7 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
 - **Expected:** the second call waits briefly, or goes through a holder, as those instructions say
 - **Worked around by:** a rule there: one call at a time, and run it again if refused
 - **In the design:** `fact:field-f-001-a-second-call-from-the-shell-while-one-runs-is-refused-at-once-2026-12-29` (2026-12-29)
-- **Fixed by:** not yet
+- **Fixed by:** pull request #196, merged to `main` on 2026-12-29 (e19ef0f); in no release yet
 
 ## F-002 — Nothing keeps the committed export current after a write
 - **Date / version:** 2026-12-29, flo2-core 0.1.0, claude-opus-5-6
@@ -75,4 +75,4 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
 - **Expected:** it gives up on a stalled download, tries again, and says so
 - **Worked around by:** stopping that `curl` and running the installer again
 - **In the design:** `fact:field-f-005-the-installer-waits-without-end-when-a-download-stalls-2026-12-29` (2026-12-29)
-- **Fixed by:** not yet
+- **Fixed by:** pull request #195, merged to `main` on 2026-12-29 (c7a0c2f); in no release yet
