@@ -7,7 +7,8 @@
 //!
 //! Where it is met: a folder only this account can open, `<runtime folder>/flo2-core-<account number>`, where the
 //! runtime folder is `XDG_RUNTIME_DIR`, or the temporary folder. In it, for each design, a socket and a log named by
-//! the store's place, `<place key>.sock` and `<place key>.log`. The place and not the design's id names them, because
+//! the store's place, `<place key>.sock` and `<place key>.log`, and the file by which programs take turns at opening the
+//! design, `<place key>.turn`. The place and not the design's id names them, because
 //! a design not yet made has no id, and a folder copied whole holds the same id as the one it was copied from.
 //!
 //! Who holds it: a holder takes a lock on its log for as long as it runs, and the one that gets it is the holder. The
@@ -53,7 +54,8 @@ pub const IDLE: Duration = Duration::from_secs(60);
 /// The setting that changes it, in seconds: a test shortens it, so that a holder it starts does not outlive it.
 pub const IDLE_SETTING: &str = "FLO2_CORE_HOLDER_IDLE";
 
-/// How long a program waits for a holder to answer, and a holder for the store's lock (choice R7).
+/// How long a program waits for a holder to answer, and a holder, a call from the shell or a first write for the
+/// store's lock (choice R7).
 pub const WAIT: Duration = Duration::from_secs(30);
 
 /// The longest a socket's path may be: macOS's 104 bytes, less the zero that ends it (Linux allows 108).
@@ -61,6 +63,9 @@ const LONGEST_SOCKET_PATH: usize = 103;
 
 /// The version of what a program and its holder say to each other.
 const PROTOCOL: u32 = 1;
+
+/// How often a call from the shell, or a first write, asks again for a store another process holds.
+pub const ASK_AGAIN: Duration = Duration::from_millis(25);
 
 /// How often a program knocks again while it waits for a holder.
 const KNOCK_AGAIN: Duration = Duration::from_millis(10);
@@ -80,6 +85,8 @@ pub struct Meeting {
     pub socket: PathBuf,
     /// The holder's log.
     pub log: PathBuf,
+    /// The file a program locks while it opens the design, so that one opens it at a time (`local.rs`, `turn`).
+    pub turn: PathBuf,
     /// This account's number.
     account: u32,
 }
@@ -97,6 +104,7 @@ impl Meeting {
         let folder = base.join(format!("flo2-core-{account}"));
         let socket = folder.join(format!("{key}.sock"));
         let log = folder.join(format!("{key}.log"));
+        let turn = folder.join(format!("{key}.turn"));
         if socket.as_os_str().len() > LONGEST_SOCKET_PATH {
             return Err(format!(
                 "the holder's socket for the design at {} would be {}, which is longer than a socket's path may be \
@@ -111,6 +119,7 @@ impl Meeting {
             place,
             socket,
             log,
+            turn,
             account,
         })
     }
@@ -403,8 +412,8 @@ pub async fn join(place: &Path, hello: &Hello) -> Result<Joined, String> {
 /// What one call from the shell found.
 #[derive(Debug)]
 pub enum OneCall {
-    /// No holder holds the design: the shell opens it itself.
-    NoHolder,
+    /// No holder holds the design: the shell opens it itself, taking its turn by this file.
+    NoHolder(PathBuf),
     /// The holder answered the call.
     Answered(Result<CallToolResult, ErrorData>),
     /// Refused before the call ran, with why.
@@ -436,7 +445,7 @@ pub fn one_call(place: &Path, tool: &str, args: &Map<String, Value>, read_only: 
         let deadline = Instant::now() + WAIT;
         loop {
             let said = match knock(&meeting, &hello).await {
-                Ok(Knock::NoHolder) => return OneCall::NoHolder,
+                Ok(Knock::NoHolder) => return OneCall::NoHolder(meeting.turn),
                 Ok(Knock::Answered(said, from, _to)) => {
                     left(&meeting, from).await;
                     said
@@ -459,7 +468,7 @@ pub fn one_call(place: &Path, tool: &str, args: &Map<String, Value>, read_only: 
                 Said::Refused(words) => OneCall::Refused(words),
                 // A holder that had no session and ran another program lets the store go and ends: the shell then
                 // opens the design itself.
-                Said::Replaced => OneCall::NoHolder,
+                Said::Replaced => OneCall::NoHolder(meeting.turn),
                 // A holder that is stopping may still have the store open: knock again until it is gone.
                 Said::Stopping if Instant::now() < deadline => {
                     tokio::time::sleep(KNOCK_AGAIN).await;
@@ -724,12 +733,15 @@ pub async fn hold<B: Below>(below: B, place: PathBuf) -> Result<(), String> {
         idle.as_secs_f64()
     ));
     let holder = Arc::new(Holder {
-        own: Arc::new(OwnDesign::waiting(
-            below,
-            meeting.place.clone(),
-            crate::local::Making::AtFirstWrite,
-            false,
-        )),
+        own: Arc::new(
+            OwnDesign::waiting(
+                below,
+                meeting.place.clone(),
+                crate::local::Making::AtFirstWrite,
+                false,
+            )
+            .in_turn(meeting.turn.clone()),
+        ),
         meeting,
         this_program: this_program(),
         idle,

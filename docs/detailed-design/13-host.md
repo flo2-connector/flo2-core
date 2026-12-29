@@ -864,6 +864,20 @@ was built as follows. None of it changes a tool's answer.
   of one call, and opens the design itself otherwise, as it did before. So flo2.io's timing script, which runs
   `--read-only --call` beside the engine that holds the store, works as it did. A program started with
   `--read-only` goes through the holder like any other, and its session is served for reading only.
+- **A call from the shell that opens the design itself waits its turn.** Another process may have the store for a
+  moment: most often a second call from the shell, since an agent with only a shell sends several at once. Since
+  2026-12-29 the call asks again until the store is free, for up to 30 seconds, as the holder does, and looks for a
+  holder each time, since one may have started meanwhile. A first write that meets another program making the design at
+  the same place waits the same, and then writes into the design that one made. Nothing of the call has run while it
+  waits, so asking again repeats nothing. Until then both were refused at once: only the holder waited (reported from
+  use as F-001). A call for reading only takes no lock on the store and does not wait for one that is held. Held by
+  `calls_from_the_shell_at_once_with_no_holder_wait_their_turn_and_each_is_answered` (`crates/host/tests/the_holder.rs`).
+- **Programs take turns at opening a design.** The store reads a folder's format number before it asks for the folder's
+  lock, so that a folder another program made is left as it was. A design being made has its files a moment before
+  that number, so a call that looked then took it for another program's: of 64 first writes started eight at a time,
+  56 were refused so (measured on 2026-12-29). So a holder or a call from the shell first locks `<place key>.turn`,
+  beside the socket, while it opens a design or makes one whole, and lets it go before the design is used. A turn that
+  is taken is waited for as a held store is. Where that file cannot be locked, the design is opened without a turn.
 - **A call from the shell through the holder ends only once the store is free**, as a session's program does, when no
   other session is on the design. Since 2026-12-22 it waits for the holder to close its connection, for up to 30
   seconds, and says in its error output when the holder has not. Until then it ended as soon as its answer had come,
@@ -1148,7 +1162,11 @@ for a test. A release build has no such seam.
   `~/.local/bin` (or `FLO2_CORE_BIN_DIR`) and must answer `--version` before it replaces anything; the program it
   replaces is kept beside it under its version, as reflow2's script keeps its own. `--from` installs from a copy
   on the machine: a program built there, or a folder holding a release's files, whose sum is checked as a
-  download's is. So the check installs without a release.
+  download's is. So the check installs without a release. Since 2026-12-29 a download that stalls, or whose connection
+  fails, is given up after 30 seconds (`FLO2_CORE_STALL` sets another time) and asked for again, twice, each time in
+  words, and then refused with nothing installed. Until then one that stalled was waited for without end, with nothing
+  said (reported from use as F-005). A file that is not there is refused at once. Held by
+  `crates/host/tests/the_installer.rs`.
 - **The release files the script fetches** are made by `.github/workflows/release.yml` (build 7 of 8, step 9,
   written on 2026-12-21). The owner makes a release by pushing a tag named `v` and the version, such as `v0.1.0`:
   nothing is published without a tag, and pushing one is the owner's alone. The workflow first holds that the tag
@@ -1300,7 +1318,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | The holder's folder is not the account's alone | it is not a folder, belongs to another account, or other accounts may open it | the program ends saying which, and that nothing was opened; nothing is made |
 | The socket's path is too long | over 103 bytes | the program ends, naming the path and the two settings that shorten it |
 | A connection from another account | at the holder | refused, and said in the holder's log; the account's program is sent nothing |
-| The store is held by another process | when a session joins the holder | waited for up to 30 seconds; then the program ends with the store's words |
+| The store is held by another process | when a session joins the holder, when a call from the shell opens the design itself, or when a first write makes it | waited for up to 30 seconds; then refused with the store's words, and a program that was joining ends |
 | The holder ends a session first | the holder stopped on a signal, or ended | the program ends, naming the holder's log |
 | The holder's socket, log or folder is removed while it runs | a look, every second and before each wait for a connection | made again at the same path, for this account alone, and said in the log; the sessions on the holder go on, and a program started meanwhile joins it |
 | Too few open files allowed | at start | a warning with the numbers, never a refusal, as in reflow2 |
@@ -1459,6 +1477,8 @@ Not carried, each a way of running or a flag that the three ways do not need:
   - programs started at once make one holder, and share one design;
   - a shell call on a held design goes through it, served for reading only when the shell was started so, and a
     shell call with no holder running starts none;
+  - calls from the shell started at once with no holder each wait their turn and are answered, on a design that is
+    there and where the first of them makes it;
   - a relative path a tool is sent names a file in the folder of the program the caller started;
   - a socket removed while a session is on the holder, and then its whole folder, are made again, and a session
     started after each joins the same holder and the same design;

@@ -133,7 +133,9 @@ there are dependency edges, whoever calls them.
      requirement(s) it fulfills, with `coverage` where the brief says whether it is all of the need
      (`full`) or a part (`partial`). Leave it out where the brief does not say.
    - `draw_edges` with a `contains` item for each new node under the Project.
-   - **Do NOT create Components (P2) yet.** Leaving structure unspecified is deliberate: the
+   - **Do NOT guess at Components (P2).** Where the person already knows the parts, or a guide for this
+     kind of thing says to record them first, record those now, with `add_component`. Otherwise leave
+     structure unspecified. That is deliberate: the
      first DETECT round will surface `concept_without_design`, which is the right next question
      ("how should this be structured?"). Answer it *with the user*, not by guessing. Until a
      component or a flow is recorded, no reply says anything of a capability's module. From the

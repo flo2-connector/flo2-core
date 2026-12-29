@@ -18,10 +18,12 @@ use crate::served::GivenOf;
 use crate::writers::is_served;
 use kinds::project_start::{GENESIS_EPOCH_ID, Genesis, SetClosureCriterion};
 
-/// reflow2's first step, with both links it names said to be drawn with `draw_edges`.
+/// reflow2's first step, with both links it names said to be drawn with `draw_edges`, and the parts that are known
+/// already recorded at once.
 const SEED: &str = "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to \
-                    the Project with contains; draw both links with draw_edges). Do NOT create Components yet — let \
-                    DETECT surface the structure gap.";
+                    the Project with contains; draw both links with draw_edges). Do NOT guess at \
+                    Components: record those the person already knows, or a guide for this kind of thing says to \
+                    record first; for the rest, let DETECT surface the structure gap.";
 
 /// reflow2's second step, as it is.
 const CONTEXT: &str = "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, \
@@ -158,10 +160,16 @@ mod tests {
         assert_eq!(all[4], REFLOW2S[4], "both tools served: reflow2's step");
         assert_eq!(
             all[0],
-            REFLOW2S[0].replace(
-                "with contains)",
-                "with contains; draw both links with draw_edges)"
-            )
+            REFLOW2S[0]
+                .replace(
+                    "with contains)",
+                    "with contains; draw both links with draw_edges)"
+                )
+                .replace(
+                    "Do NOT create Components yet — let DETECT",
+                    "Do NOT guess at Components: record those the person already knows, or a guide for this kind of \
+                     thing says to record first; for the rest, let DETECT"
+                )
         );
         assert_eq!(
             all[2],
