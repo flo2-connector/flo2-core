@@ -5279,3 +5279,61 @@ The owner's word of 2026-12-29, for a design people share by a file kept with th
 +   changes, and `clean` is false. Exporting is one call, and committing the file is theirs to ask for.
 + - `loop_status` → `open_increments` — **what was started and never finished.** Every increment
 ```
+
+## 26. Where a report on flo2-core goes, on 2026-12-29
+
+The owner's word of 2026-12-29, on a report from use (F-004). The texts asked for a report and named nowhere to send it: the
+pointer to reflow2's report-friction skill was removed on 2026-12-05 (question 2) with nothing in its place. The opening
+instructions now say where, and what a report leaves out; the other texts point there. `crates/skills/tests/where_a_report_goes.rs`
+holds every text that calls something worth reporting to that. Four changes in three texts.
+
+### the opening instructions (`texts/AGENTS.md`)
+
+**Line 340** · where a report goes, and what it holds
+
+```diff
+  and you are the only one who saw it.
+
++ **Where it goes**, the first of these that is there:
++
++ 1. The place this project names for it, in its own `AGENTS.md` or the instructions you were given.
++ 2. A tool for feedback, if the server you reach flo2-core through has one.
++ 3. Otherwise write it for the person, and offer to open an issue at
++    <https://github.com/flo2-connector/flo2-core/issues>. Anyone can read it there, so send nothing
++    before they have read it and said yes.
++
++ Say which tool, the kind of arguments, what it answered in its own words, what you expected, and the
++ version (`flo2-core --version`, or `served_by` in `loop_status`). Leave out what the design says, its
++ ids, and the names of people, places and machines. Do not stop the work for it: note it, carry on, and
++ raise it at a natural break.
++
+  This is about **flo2-core**, not about the
+```
+
+**Line 375** · the same place
+
+```diff
+- something it should have caught, that is as worth reporting as anything that blocked you.
++ something it should have caught, that is as worth reporting as anything that blocked you, and it goes
++ to the same place.
+```
+
+### capture-session (`texts/skills/capture-session/SKILL.md`)
+
+**Line 201** · where a report goes
+
+```diff
+-   words session after session, that is worth reporting.
++   words session after session, that is worth reporting: `get_instructions`, "If flo2-core gets in your
++   way, say so", says where.
+```
+
+### build-gate (`texts/skills/build-gate/SKILL.md`)
+
+**Line 130** · where a report goes, and no ids in it
+
+```diff
+-   and worth reporting with the ids it named. Only if it names something you genuinely changed is
++   and worth reporting, with their kinds and how many. `get_instructions`, "If flo2-core gets in your
++   way, say so", says where a report goes. Only if it names something you genuinely changed is
+```

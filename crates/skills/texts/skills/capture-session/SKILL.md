@@ -198,7 +198,8 @@ confident sentence that turns out to be reconstructed is worse than nothing.
   everything to its nearest neighbour. Whether that is right, or whether the shape is missing, is
   open in reflow2's own design.
 - **A skill still has to be reached for.** If you notice the user asking for this in their own
-  words session after session, that is worth reporting.
+  words session after session, that is worth reporting: `get_instructions`, "If flo2-core gets in your
+  way, say so", says where.
 - **Test 7 no longer covers only the same-session case, but it is not complete either.**
   `unclaimed_findings` computes the candidates from what your changes touched, so a session is told
   about observations it never read — which was the missing half. It still cannot reach work that

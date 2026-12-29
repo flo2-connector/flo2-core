@@ -339,6 +339,19 @@ fought them. If a tool fails without telling you what would work, a gap fires on
 correctly, or you cannot record something the design clearly contains — that is worth reporting,
 and you are the only one who saw it.
 
+**Where it goes**, the first of these that is there:
+
+1. The place this project names for it, in its own `AGENTS.md` or the instructions you were given.
+2. A tool for feedback, if the server you reach flo2-core through has one.
+3. Otherwise write it for the person, and offer to open an issue at
+   <https://github.com/flo2-connector/flo2-core/issues>. Anyone can read it there, so send nothing
+   before they have read it and said yes.
+
+Say which tool, the kind of arguments, what it answered in its own words, what you expected, and the
+version (`flo2-core --version`, or `served_by` in `loop_status`). Leave out what the design says, its
+ids, and the names of people, places and machines. Do not stop the work for it: note it, carry on, and
+raise it at a natural break.
+
 This is about **flo2-core**, not about the
 project being designed: a missing requirement is a gap, a detector that cannot express the
 requirement is friction.
@@ -372,7 +385,8 @@ Four habits, none of which cost much:
 None of this argues for using flo2-core less. It is the other half of using it well: running the
 tools is what produces the evidence, and reading their answers sceptically is what turns it into
 something worth telling the user. **flo2-core is still being built** — if you find it silent about
-something it should have caught, that is as worth reporting as anything that blocked you.
+something it should have caught, that is as worth reporting as anything that blocked you, and it goes
+to the same place.
 
 ## The gap → question handshake (`gap_to_prompt`)
 
