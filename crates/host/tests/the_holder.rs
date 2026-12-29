@@ -681,6 +681,47 @@ fn calls_from_the_shell_at_once_with_no_holder_wait_their_turn_and_each_is_answe
     );
 }
 
+/// A program stopped between making the store and the design's first record leaves a store with nothing in it. A read
+/// says there is no design yet, and the next write makes it there. Until 2026-12-29 every call was refused for good:
+/// "the store holds no design's identity".
+#[test]
+fn a_design_whose_maker_was_stopped_before_its_first_record_is_made_by_the_next_write() {
+    let folders = Folders::new(14);
+    let place = folders.place("stopped");
+    store::Store::open(
+        &store::Place::Folder(place.clone()),
+        &callpath::key_spaces(),
+        store::OpenMode::MakeNew,
+    )
+    .unwrap()
+    .close()
+    .unwrap();
+    let call = |tool: &str, args: Value| {
+        shell(
+            folders
+                .program(&folders.root, "1")
+                .arg("--graph-path")
+                .arg(&place)
+                .args(["--call", tool, "--args", &args.to_string()]),
+        )
+    };
+    let read = call("get_node", json!({"id": said(0).0}));
+    let told = format!(
+        "{}{}",
+        String::from_utf8_lossy(&read.stdout),
+        String::from_utf8_lossy(&read.stderr)
+    );
+    assert!(told.contains("There is no design at"), "{told}");
+    let written = call("add_requirement", requirement(0));
+    assert!(
+        written.status.success(),
+        "{}",
+        String::from_utf8_lossy(&written.stderr)
+    );
+    let read = call("get_node", json!({"id": said(0).0}));
+    assert!(String::from_utf8_lossy(&read.stdout).contains(said(0).1));
+}
+
 /// A requirement tied to nothing: a write that touches no increment.
 fn outside(n: usize) -> Value {
     requirement(n + 1)

@@ -60,6 +60,9 @@ pub trait Below: Debug + Clone + Send + Sync + 'static {
     /// Open the store at `place`.
     fn open(&self, place: &Place, mode: OpenMode) -> Result<Self::Store, StoreError>;
 
+    /// Whether nothing was ever committed to a store: it holds no design, not even one's id.
+    fn never_written(&self, store: &Self::Store) -> bool;
+
     /// Copy a store into `into` while it stays open.
     fn copy_store(&self, store: &Self::Store, into: &Path) -> Result<(), StoreError>;
 

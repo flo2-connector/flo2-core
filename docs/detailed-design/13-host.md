@@ -349,6 +349,11 @@ and words, `flo2-core` where reflow2 names itself:
 - **The order** means that a file always names a store that exists. A stop between the commit and the file leaves
   a store with no file. On a person's own machine the file is written again from `meta` at the next start.
   Hosted, such a store is not served, and the log names it.
+- **A stop before the first commit** leaves a store in which nothing was ever written. It holds no design: a read says
+  there is none, and the next write, or a start that makes one, makes the design in that store. Until 2026-12-29 every
+  call was refused for good, with "the store holds no design's identity" (5 of 68 kills aimed at that moment). Held by
+  `a_design_whose_maker_was_stopped_before_its_first_record_is_made_by_the_next_write` (`crates/host/tests/the_holder.rs`)
+  and `a_store_whose_maker_was_stopped_before_the_first_record_gets_its_design` (`crates/host/src/alone/own_machine.rs`).
 
 ### Sessions and the protocol library (R3)
 

@@ -257,7 +257,8 @@ impl<B: Below> OwnDesign<B> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The store at the place, put together, with its identity file checked; `None` when there is no store.
+    /// The store at the place, put together, with its identity file checked; `None` when there is no store, or one in
+    /// which nothing was ever written: its maker was stopped before the design's first record, and `make` goes on there.
     fn open_existing(&self) -> Result<Option<B::Design>, NotOpened> {
         let _turn = self.turn()?;
         let mode = if self.read_only {
@@ -288,6 +289,12 @@ impl<B: Below> OwnDesign<B> {
                 )));
             }
         };
+        if self.below.never_written(&store) {
+            self.below
+                .close(store)
+                .map_err(|e| NotOpened::Failed(e.to_string()))?;
+            return Ok(None);
+        }
         let design = self
             .below
             .put_together(&place, store, None)
@@ -327,7 +334,11 @@ impl<B: Below> OwnDesign<B> {
         let _turn = self.turn()?;
         let identity = making::new_identity(&self.place);
         let place = Place::Folder(self.place.clone());
-        let store = self.below.open(&place, OpenMode::MakeNew).map_err(|e| {
+        let made = self
+            .below
+            .open(&place, OpenMode::MakeNew)
+            .or_else(|e| self.left_with_nothing_written(&place, e));
+        let store = made.map_err(|e| {
             let words = format!(
                 "a design could not be made at {}: {e}",
                 self.place.display()
@@ -356,6 +367,34 @@ impl<B: Below> OwnDesign<B> {
             ))
         })?;
         Ok(design)
+    }
+
+    /// The store that was in the way of making a new one, when nothing was ever written in it: a program stopped between
+    /// making the store and the design's first record leaves one, and until 2026-12-29 it was refused for good. A store
+    /// that holds anything is let go, and `met`, what "make new" was told, stands.
+    fn left_with_nothing_written(
+        &self,
+        place: &Place,
+        met: StoreError,
+    ) -> Result<B::Store, StoreError> {
+        if !matches!(
+            met,
+            StoreError::PlaceMismatch {
+                found: Found::AStore,
+                ..
+            }
+        ) {
+            return Err(met);
+        }
+        match self.below.open(place, OpenMode::OpenExisting) {
+            Ok(store) if self.below.never_written(&store) => Ok(store),
+            Ok(store) => {
+                self.below.close(store)?;
+                Err(met)
+            }
+            Err(held @ StoreError::HeldByAnotherProcess { .. }) => Err(held),
+            Err(_) => Err(met),
+        }
     }
 }
 
