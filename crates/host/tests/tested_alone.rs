@@ -308,6 +308,7 @@ const ALONE: &[Alone] = &[
             "tests/common/mod.rs",
             "tests/interface_11.rs",
             "tests/restated_from_reflow2.rs",
+            "tests/two_exports_joined.rs",
             "src/conversions.rs",
             "src/document.rs",
             "src/layout.rs",
@@ -933,6 +934,9 @@ const PLAIN: &[(&str, &[&str])] = &[
             "exchange::SettleRule",
             "exchange::SettleWhen",
             "exchange::WouldWrite",
+            // Two documents joined, by their three documents and the answers alone: it reads no design and keeps nothing.
+            "exchange::Side",
+            "exchange::merge",
         ],
     ),
     (
@@ -1053,6 +1057,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             // reply that is a refusal's words.
             "callpath::Folders",
             "callpath::Stage",
+            // And what came of two exports joined: a text, and what is asked.
+            "callpath::Joined",
             "callpath::reply::refused_before_running",
             "callpath::session::Allows",
             "callpath::session::CallFacts",

@@ -8,9 +8,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use callpath::Stage;
 use callpath::reply::refused_before_running;
 use callpath::session::{CallFacts, Connection, Counts, Stop};
+use callpath::{Joined, Stage};
 use hub::finder::Exported;
 use hub::pins::{Pinned, Pins, ReadAt};
 use hub::place::Says;
@@ -376,6 +376,33 @@ impl Below for StandIn {
 
     fn export_of(&self, files: Held) -> Result<Export, String> {
         self.ask("export_of").map(|()| Export(files))
+    }
+
+    /// One value a file: the side that left it as it was gives way, and two that both changed it are asked.
+    fn join_exports(
+        &self,
+        [base, ours, theirs]: [&str; 3],
+        decided: &[(String, String)],
+    ) -> Result<Joined, String> {
+        self.ask("join_exports")?;
+        let answer = decided.iter().find(|(id, _)| id == "merge:1");
+        let text = match answer.map(|(_, side)| side.as_str()) {
+            Some("theirs") => theirs,
+            Some(_) => ours,
+            None if ours == base => theirs,
+            None if theirs == base => ours,
+            None => {
+                return Ok(Joined {
+                    conflicts: vec![("merge:1".to_string(), "Which?".to_string())],
+                    ..Joined::default()
+                });
+            }
+        };
+        Ok(Joined {
+            text: Some(text.to_string()),
+            taken: 1,
+            ..Joined::default()
+        })
     }
 
     fn says(&self, export: &Export) -> Exported {

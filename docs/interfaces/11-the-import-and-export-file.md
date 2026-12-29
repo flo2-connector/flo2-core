@@ -249,6 +249,33 @@ Both can be true at once only if they are two things: the tool behaves as reflow
 design across is allowed to keep what the tool would refuse. The owner agreed that on 2026-12-02 (section 8). Rule
 2 of interface 2 and rules 6 and 7 of interface 3 now say what the reflow2 column says.
 
+## 6a. Two exports joined
+
+Built on 2026-12-29, on the owner's word, for people who share a design by an export kept in a git repository (F-003, reported
+from use). Git joins a JSON file line by line, so two people who changed different parts of a design are stopped, or get a
+file that reads and says what neither wrote. `flo2-core --merge-driver BASE OURS THEIRS [PATH]` is git's merge driver for the
+file: it takes the export both come from and the two made from it, and joins them record by record, link by link and value by
+value. Once in each clone, and one line in `.gitattributes`:
+
+```text
+git config merge.flo2-core.driver 'flo2-core --merge-driver %O %A %B %P'
+design.json merge=flo2-core
+```
+
+1. **What one side changed is taken, and what both changed alike is taken once.** The file that comes out is ours with theirs
+   merged in: `prev_content_hash` is ours', the stamp is ours', and the records and links are in an export's order.
+2. **What both changed differently is asked, never picked**: one value of a record or link, one id of two types, and a record
+   or link one side took out while the other changed it. A record one side took out is asked about too when the other drew or
+   changed a link to it.
+3. **While anything is left to ask, nothing is written** and the run ends with 1, so git leaves the path unmerged. Each
+   conflict is printed with its id, what each side holds and the commands that finish it: the same flag with
+   `--decide ID=base|ours|theirs` for each, on the three files taken from git's index. An id is the same each time for the
+   same difference against the same base. An answer to a conflict there is not is refused.
+4. **A file new on both sides has no base**: git hands over an empty file, read as a design with nothing in it.
+5. **Refused, with ours as it was**: a file that is no export, and exports of two designs. A file that does not match its own
+   `content_hash` is joined, and said.
+6. No design is opened, and hosted there is none of this.
+
 ## 7. Different from reflow2 0.105.0
 
 | In reflow2 | Here | Finding answered (reflow2 as found) |
@@ -409,6 +436,7 @@ changing this table in the same pull request.
 | What was taken out of a document's texts in hidden characters (section 4, rule 7; until 2026-12-23 the ask that said what it held) | `exchange::HiddenCharacters` |
 | What an import replaced, and where it is kept (section 4, rule 11; added 2026-12-23): the function handed in that keeps it, what it answers for one record, and the report's part | `exchange::KeepEarlier`, `exchange::EarlierContent`, `exchange::PriorStatePreserved`, `exchange::KeptRecord`, `exchange::LostRecord` |
 | The table of which stored values settle intent, handed in (section 4, rule 8) | `exchange::SettleRule`, `exchange::SettleWhen` |
+| Two exports joined (section 6a; added 2026-12-29): what is asked, which side an answer takes, and what came of it | `exchange::merge`, `exchange::Merged`, `exchange::Conflict`, `exchange::Side`, `exchange::Side::named` |
 | A failure (section 5) | `exchange::ExchangeError` |
 
 ## 11. How each function is called
@@ -435,10 +463,12 @@ exchange::ItemLayout::name(&mut self, stamp: &[u8]) -> Result<(), serde_json::Er
 exchange::TwinRepairs::is_empty(&self) -> bool
 exchange::TwinRepairs::summary(&self) -> Option<String>
 exchange::TwinRepairs::total(&self) -> usize
+exchange::Side::named(name: &str) -> Option<Self>
 exchange::export(view: &impl Reader, graph_id: &str, stamps: bool) -> Result<ExportDocument, ExchangeError>
 exchange::export_with_words_and_answers(view: &impl Reader, graph_id: &str) -> Result<ExportDocument, ExchangeError>
 exchange::fingerprint(view: &impl Reader, graph_id: &str) -> Result<Fingerprint, ExchangeError>
 exchange::import(design: &Design, doc: &ExportDocument, options: ImportOptions, settling: &[SettleRule], keep: &mut KeepEarlier<'_>, facts: WriterFacts, wait: Duration) -> Result<ImportReport, ExchangeError>
 exchange::import_asking(design: &Design, doc: &ExportDocument, options: ImportOptions, settling: &[SettleRule], asks: Asks<'_>, facts: WriterFacts, wait: Duration) -> Result<ImportReport, ExchangeError>
 exchange::import_into_batch(design_id: &str, base: &dyn Reader, batch: &mut dyn ImportWriter, doc: &ExportDocument, options: &ImportOptions, settling: &[SettleRule], keep: &mut KeepEarlier<'_>) -> Result<ImportReport, ExchangeError>
+exchange::merge(base: &ExportDocument, ours: &ExportDocument, theirs: &ExportDocument, decided: &BTreeMap<String, Side>) -> Result<Merged, String>
 ```

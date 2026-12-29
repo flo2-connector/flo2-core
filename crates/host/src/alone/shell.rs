@@ -10,6 +10,7 @@ use super::{Folder, named};
 use crate::command::Command;
 use crate::local::Making;
 use crate::making::{place_key, store_real_path};
+use crate::merging;
 use crate::shell::{Design, Ending, import, run};
 
 fn at(place: &Path) -> Design<'_> {
@@ -104,4 +105,55 @@ fn a_store_has_one_place_by_whatever_link_it_is_named() {
 fn a_call_from_the_shell_in_the_plugins_own_folder_is_told_where_to_run_it() {
     let said = crate::roots::shell_refused(Path::new("/the/plugin"));
     assert!(said.contains("/the/plugin") && said.contains("--graph-path"));
+}
+
+/// git's merge driver: the result is written over the second file only when nothing is left to ask, and an answer settles
+/// what was.
+#[test]
+fn a_merge_writes_ours_only_when_nothing_is_left_to_ask() {
+    let (below, folder) = (StandIn::default(), Folder::new("shell-merge"));
+    let files: Vec<String> = ["base", "ours", "theirs"]
+        .iter()
+        .map(|name| folder.at(name).display().to_string())
+        .collect();
+    let write = |texts: [&str; 3]| {
+        for (file, text) in files.iter().zip(texts) {
+            std::fs::write(file, text).unwrap();
+        }
+    };
+    let ours = || std::fs::read_to_string(&files[1]).unwrap();
+    let merge = |files: &[String], decided: &[&str]| {
+        let decided: Vec<String> = decided.iter().map(|d| (*d).to_string()).collect();
+        let merging = merging::Merging {
+            files,
+            decided: &decided,
+        };
+        merging::run(&below, merging)
+    };
+    write(["a", "a", "b"]);
+    assert_eq!(
+        (merge(&files, &[]), ours()),
+        (Ending::Reply, "b".to_string())
+    );
+    write(["a", "b", "c"]);
+    assert_eq!(
+        (merge(&files, &[]), ours()),
+        (Ending::Refused, "b".to_string())
+    );
+    assert_eq!(
+        merge(&files, &["merge:1"]),
+        Ending::Refused,
+        "no side is named"
+    );
+    assert_eq!(
+        (merge(&files, &["merge:1=theirs"]), ours()),
+        (Ending::Reply, "c".to_string())
+    );
+    assert_eq!(merge(&files[..2], &[]), Ending::Refused);
+    std::fs::remove_file(&files[2]).unwrap();
+    assert_eq!(
+        (merge(&files, &[]), ours()),
+        (Ending::Refused, "c".to_string())
+    );
+    assert_eq!(below.asked("open"), 0, "no design is opened");
 }

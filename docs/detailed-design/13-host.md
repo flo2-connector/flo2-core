@@ -61,6 +61,7 @@ One crate, `host`, which builds the one program, `flo2-core`.
 | `shell.rs` | one tool, an import or an export from the shell, through `callpath` (R8); the exit codes | `main.rs` `--call`, `--import`, `--export` |
 | `exports.rs` | on a person's own machine, the designs a design pins, read from their export files: the finder of a call there, and what is kept of the files it read (added 2026-12-22, build 8, step 12) | `service/tracked.rs` `read`; `upstream.rs` `observe_one` |
 | `export_files.rs` | what is at the path of such an export, one file or a folder of one file for each record and link: a look at it, by which a change is noticed, and the reading of it (added 2026-12-22, build 8, step 12) | `saved_design.rs` `read_items`, `walk` |
+| `merging.rs` | git's merge driver for an export: the three files read, the result written over ours, and what a person has to choose, with the commands that finish it (added 2026-12-29) | `main.rs` `--merge-driver`, `--merge-apply` |
 | `making.rs` | a new store made: the id minted, the identity file written (R1, R2) | `identity.rs` (library), the minting and the file |
 | `folder.rs` | a design found in the folder by its identity file (R1) | `registry.rs` `discover` |
 | `designs.rs` | hosted, the designs open at once: one open per design, the limit, the least recently used closed, the idle sweep, the holds (R4, R5) | `registry_http.rs`, the router and its slots |
@@ -1121,6 +1122,11 @@ for a test. A release build has no such seam.
   content was kept and where, are said on the error stream beside reflow2's lines (2026-12-23). reflow2's shell
   import calls the library directly and skips them (`main.rs` 2374-2387).
 - **`--export`**: the `export_graph` tool through `callpath`, with the document printed.
+- **`--merge-driver BASE OURS THEIRS [PATH]`**, with `--decide ID=SIDE` (`merging.rs`; added 2026-12-29, asked for from use as
+  F-003): two exports joined for git ([interface 11](../interfaces/11-the-import-and-export-file.md), section 6a). It opens no
+  design, and so runs beside a session. 0 when the result is in OURS, 1 when a person has to choose or a file cannot be read.
+  reflow2's own way to finish a conflict is a second flag, `--merge-apply`, whose printed command empties the file it is
+  about to read; here the same flag finishes it, on files taken from git's index.
 
 ### The plugin files (R9)
 
@@ -1377,7 +1383,7 @@ Not carried, each a way of running or a flag that the three ways do not need:
 - the server for a folder that has no design, and the flag that asks for it: a folder with no design makes its
   store at the first write instead (R2);
 - the pointer file to a remote design;
-- comparing and merging two exports, and the merge driver;
+- comparing two exports, and merging them but for git (the merge driver was not carried either, until 2026-12-29);
 - the snapshot export;
 - describing and listing the tools from the shell;
 - the two verbs for reading and writing from the shell;

@@ -10,8 +10,8 @@
 use std::fmt::Debug;
 use std::path::Path;
 
-use callpath::Stage;
 use callpath::session::{CallFacts, Connection, Counts, Stop};
+use callpath::{Joined, Stage};
 use hub::finder::Exported;
 use hub::pins::Pins;
 use hub::place::Says;
@@ -99,6 +99,14 @@ pub trait Below: Debug + Clone + Send + Sync + 'static {
 
     /// The export those files make together.
     fn export_of(&self, files: Self::ExportFiles) -> Result<Self::Export, String>;
+
+    /// The exports of one design with these texts joined: the one both come from, ours and theirs; `decided` says which
+    /// side each conflict takes, by its id.
+    fn join_exports(
+        &self,
+        texts: [&str; 3],
+        decided: &[(String, String)],
+    ) -> Result<Joined, String>;
 
     /// What a watch or a link needs of an export.
     fn says(&self, export: &Self::Export) -> Exported;

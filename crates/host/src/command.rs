@@ -63,6 +63,17 @@ pub struct Command {
     #[arg(long = "accept-newer", requires = "import")]
     pub accept_newer: bool,
 
+    /// Join two people's exports of one design, record by record: git's merge driver, given git's three files, and where
+    /// the file is in the project. The result is written over OURS; when both changed one thing, nothing is written, each
+    /// is asked, and the run ends with 1. Once in each clone: `git config merge.flo2-core.driver 'flo2-core
+    /// --merge-driver %O %A %B %P'`, with `design.json merge=flo2-core` in .gitattributes.
+    #[arg(long = "merge-driver", value_names = ["BASE", "OURS", "THEIRS", "PATH"], num_args = 3..=4)]
+    pub merge_driver: Vec<String>,
+
+    /// With `--merge-driver`: which side one conflict takes, by the id it was asked under. Repeatable.
+    #[arg(long, value_name = "ID=base|ours|theirs", requires = "merge_driver")]
+    pub decide: Vec<String>,
+
     /// Hold the design at `--graph-path` for every session of this account on this machine. The program starts
     /// it itself; a person never needs to.
     #[arg(long, hide = true, requires = "graph_path")]
@@ -166,6 +177,8 @@ pub enum Way {
     Call,
     /// An import from the shell.
     Import,
+    /// Two exports joined for git.
+    MergeDriver,
     /// Every design in one folder over HTTP.
     Hosted,
 }
@@ -178,6 +191,7 @@ impl Way {
             Way::Hold => "--hold",
             Way::Call => "--call",
             Way::Import => "--import",
+            Way::MergeDriver => "--merge-driver",
             Way::Hosted => "--registry-root",
         }
     }
@@ -189,6 +203,7 @@ impl Way {
             Way::Hold => &["graph_path"],
             Way::Call => &["graph_path", "read_only", "args"],
             Way::Import => &["graph_path", "accept_newer"],
+            Way::MergeDriver => &["decide"],
             Way::Hosted => &[
                 "registry_root",
                 "http",
@@ -215,6 +230,7 @@ impl Way {
             Way::Hold => Some("hold"),
             Way::Call => Some("call"),
             Way::Import => Some("import"),
+            Way::MergeDriver => Some("merge_driver"),
         }
     }
 }
@@ -264,6 +280,8 @@ impl Command {
     pub fn way(&self) -> Way {
         if self.hold {
             Way::Hold
+        } else if !self.merge_driver.is_empty() {
+            Way::MergeDriver
         } else if self.import.is_some() {
             Way::Import
         } else if self.call.is_some() {
