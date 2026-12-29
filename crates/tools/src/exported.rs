@@ -5,7 +5,9 @@
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/tracked.rs` (`read`) and `upstream.rs` (`observe_one`).
 
-use exchange::{Asks, ExportDocument, ImportOptions, ItemLayout};
+use std::collections::BTreeMap;
+
+use exchange::{Asks, ExportDocument, ImportOptions, ItemLayout, Side};
 use graph::Record;
 use hub::finder::Exported;
 use kinds::common::pin::Pin;
@@ -107,4 +109,71 @@ impl Export {
             .map(|_| ())
             .map_err(|e| e.to_string())
     }
+}
+
+/// Two exports of one design joined, as `host` writes and says it (interface 11, section 6a).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Joined {
+    /// The text of the file they make; none while a conflict has no answer.
+    pub text: Option<String>,
+    /// Each conflict with no answer: its id, and the question.
+    pub conflicts: Vec<(String, String)>,
+    /// How many changes were taken from the one side that made them.
+    pub taken: usize,
+    /// What a person is told beside it.
+    pub notes: Vec<String>,
+}
+
+/// Join the exports `ours` and `theirs`, which both come from `base`, each the text of its file; `base` is empty when the
+/// file is new on both sides. `decided` says which side a conflict takes, by its id: `base`, `ours` or `theirs`.
+pub fn join(
+    base: &str,
+    ours: &str,
+    theirs: &str,
+    decided: &[(String, String)],
+) -> Result<Joined, String> {
+    let read = |name: &str, text: &str| {
+        ExportDocument::from_text(text)
+            .map_err(|e| format!("{name} is not a flo2-core or reflow2 export: {e}"))
+    };
+    let base = read("base", if base.trim().is_empty() { "{}" } else { base })?;
+    let (ours, theirs) = (read("ours", ours)?, read("theirs", theirs)?);
+    let mut answers = BTreeMap::new();
+    for (id, side) in decided {
+        let taken = Side::named(side)
+            .ok_or_else(|| format!("{id} is answered {side:?}: say base, ours or theirs"))?;
+        if answers
+            .insert(id.clone(), taken)
+            .is_some_and(|before| before != taken)
+        {
+            return Err(format!("{id} is answered twice, differently"));
+        }
+    }
+    let merged = exchange::merge(&base, &ours, &theirs, &answers)?;
+    let mut notes = Vec::new();
+    for (name, document) in [("base", &base), ("ours", &ours), ("theirs", &theirs)] {
+        if document.verify_content_hash() == Some(false) {
+            notes.push(format!("{name} does not match its own content_hash: it was changed by hand, or joined line by line"));
+        }
+    }
+    notes.extend(
+        merged
+            .links_left_out
+            .iter()
+            .map(|link| format!("left out with the record at its end: {link}")),
+    );
+    Ok(Joined {
+        text: merged
+            .document
+            .map(|d| d.to_file_text())
+            .transpose()
+            .map_err(|e| e.to_string())?,
+        conflicts: merged
+            .conflicts
+            .into_iter()
+            .map(|c| (c.id, c.question))
+            .collect(),
+        taken: merged.taken,
+        notes,
+    })
 }

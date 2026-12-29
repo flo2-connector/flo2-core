@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use callpath::session::{CallFacts, Connection, Counts, Stop};
-use callpath::{Export, ExportFiles, OpenDesign, Program, Ready, Stage};
+use callpath::{Export, ExportFiles, Joined, OpenDesign, Program, Ready, Stage};
 use hub::far::AnswersForOthers as _;
 use hub::finder::Exported;
 use hub::pins::Pins;
@@ -124,6 +124,14 @@ impl Below for AsItRuns {
 
     fn export_of(&self, files: ExportFiles) -> Result<Export, String> {
         files.together()
+    }
+
+    fn join_exports(
+        &self,
+        [base, ours, theirs]: [&str; 3],
+        decided: &[(String, String)],
+    ) -> Result<Joined, String> {
+        callpath::join(base, ours, theirs, decided)
     }
 
     fn says(&self, export: &Export) -> Exported {

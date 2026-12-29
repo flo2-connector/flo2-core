@@ -31,6 +31,23 @@ the folder the agent works in, and is made at the first thing written.
 
 A design kept on [flo2.io](https://flo2.io) needs none of this: there the program runs on the server.
 
+## Share a design in a git repository
+
+Keep an export beside your project and commit it: `flo2-core --call export_graph --args '{"path":"design.json","overwrite":true}'`.
+So that git joins two people's changes record by record, add this line to `.gitattributes`:
+
+```text
+design.json merge=flo2-core
+```
+
+and run this once in each clone:
+
+```sh
+git config merge.flo2-core.driver 'flo2-core --merge-driver %O %A %B %P'
+```
+
+When you both changed the same thing, git stops and flo2-core prints what each of you wrote and the commands that settle it.
+
 ## License
 
 Apache-2.0 — see [LICENSE](LICENSE). Copyright 2026 Anthony Sligar.

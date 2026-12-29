@@ -12,6 +12,7 @@ mod export;
 mod import;
 mod kept;
 mod layout;
+mod merge;
 
 use std::fmt;
 
@@ -29,6 +30,7 @@ pub use import::{
 };
 pub use kept::{Asks, EarlierContent, KeepEarlier, KeptRecord, LostRecord, PriorStatePreserved};
 pub use layout::ItemLayout;
+pub use merge::{Conflict, Merged, Side, merge};
 
 /// Why an import or an export did not happen (detailed design 8, section 5). Each says it in reflow2's words.
 #[derive(Debug, Clone, PartialEq)]

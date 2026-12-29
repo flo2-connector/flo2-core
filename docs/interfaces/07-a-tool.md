@@ -326,7 +326,7 @@ for `host` to open a design with.
 | What one call did, counted as it ran, for the checks of section 9 | `callpath::Trace`, `callpath::Program::prepare_traced`, `callpath::Program::run_traced` |
 | A refusal made before the handler ran, what a refusal of an unknown tool says the name was near (added 2026-12-23), and what it says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::Program::not_served`, `callpath::Program::where_to_look` |
 | `tools`' own, handed on for `host`: an open design put together with its rules and consumers, the key spaces a store is opened with, and whether a design is under a schema version the program knows, asked before its store is opened for writing | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces`, `callpath::look_first` |
-| `tools`' own, handed on for `host`: the document of an export file, for a design read from one on a person's own machine ([interface 8](08-find-a-design-by-its-id.md), section 3; added 2026-12-22, build 8, step 12), and the files of one that is a folder | `callpath::Export`, `callpath::ExportFiles` |
+| `tools`' own, handed on for `host`: the document of an export file, for a design read from one on a person's own machine ([interface 8](08-find-a-design-by-its-id.md), section 3; added 2026-12-22, build 8, step 12), and the files of one that is a folder; and two export files joined (added 2026-12-29) | `callpath::Export`, `callpath::ExportFiles`, `callpath::Joined`, `callpath::join` |
 
 ### The names of `tools`
 
@@ -347,6 +347,7 @@ each find it by the tool's name. Each name has one path.
 | What the tools ask of the modules below, as one trait, with what an import is asked; and the real modules' answer to it, which the program runs on (added 2026-12-27, so that `tools` is tested on a stand-in; [detailed design 11](../detailed-design/11-tools.md), section 3) | `tools::below::Below`, `tools::below::Kinds` (what they ask of `kinds`, which `Below` includes), `tools::below::Checks` (what they ask of `checks`, which it includes too), `tools::below::ReadsReasoning` (what reads a line of reasoning for them), `tools::below::ToImport`, `tools::AsItRuns` |
 | The document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12; `callpath` hands it on to `host`, which opens the file) | `tools::exported::Export`, `tools::exported::Export::read`, `tools::exported::Export::says`, `tools::exported::Export::put_into` |
 | The files of an export that is a folder, one for each record and link, taken in one at a time and made into that document (added the same day) | `tools::exported::ExportFiles`, `tools::exported::ExportFiles::name`, `tools::exported::ExportFiles::add`, `tools::exported::ExportFiles::together` |
+| Two export files joined by their texts, for git ([interface 11](11-the-import-and-export-file.md), section 6a; added 2026-12-29; `callpath` hands it on to `host`, which reads and writes the files) | `tools::exported::join`, `tools::exported::Joined` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
 | What a name nothing serves was near, for the refusal of it (added 2026-12-23) | `tools::unknown_tool::refused` |
 | For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
@@ -619,6 +620,7 @@ tools::exported::Export::says(&self) -> Exported
 tools::exported::ExportFiles::add(&mut self, place: &str, content: &[u8]) -> Result<(), String>
 tools::exported::ExportFiles::name(&mut self, stamp: &[u8]) -> Result<(), String>
 tools::exported::ExportFiles::together(self) -> Result<Export, String>
+tools::exported::join(base: &str, ours: &str, theirs: &str, decided: &[(String, String)]) -> Result<Joined, String>
 tools::hints::Memory::held_back(&self, now: Instant) -> HeldBack
 tools::hints::Memory::pass(&mut self, calls: u64)
 tools::hints::Memory::record(&mut self, tool: &str, skill: Option<&str>, offered: &[String], now: Instant)

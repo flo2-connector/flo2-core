@@ -22,7 +22,7 @@ use tools::increment::{Said, Wrote};
 use tools::served::Tool;
 
 pub use tools::assemble::Assembled as OpenDesign;
-pub use tools::exported::{Export, ExportFiles};
+pub use tools::exported::{Export, ExportFiles, Joined, join};
 pub use tools::served::Folders;
 pub use tools::{key_spaces, look_first, put_together};
 

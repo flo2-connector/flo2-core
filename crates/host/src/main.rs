@@ -21,6 +21,7 @@ mod folder;
 mod holder;
 mod local;
 mod making;
+mod merging;
 mod probes;
 mod roots;
 mod session;
@@ -45,6 +46,17 @@ fn run<B: Below>(
 ) -> ExitCode {
     if let Some(why) = command.refused() {
         return failed(&why);
+    }
+    if command.way() == command::Way::MergeDriver {
+        let below = match below() {
+            Ok(below) => below,
+            Err(why) => return failed(&format!("the tool list could not be made: {why}")),
+        };
+        let merging = merging::Merging {
+            files: &command.merge_driver,
+            decided: &command.decide,
+        };
+        return ExitCode::from(merging::run(&below, merging).code());
     }
     if command.way() == command::Way::Hosted {
         return hosted(command, below);
