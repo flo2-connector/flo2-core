@@ -1148,7 +1148,11 @@ for a test. A release build has no such seam.
   `~/.local/bin` (or `FLO2_CORE_BIN_DIR`) and must answer `--version` before it replaces anything; the program it
   replaces is kept beside it under its version, as reflow2's script keeps its own. `--from` installs from a copy
   on the machine: a program built there, or a folder holding a release's files, whose sum is checked as a
-  download's is. So the check installs without a release.
+  download's is. So the check installs without a release. Since 2026-12-29 a download that stalls, or whose connection
+  fails, is given up after 30 seconds (`FLO2_CORE_STALL` sets another time) and asked for again, twice, each time in
+  words, and then refused with nothing installed. Until then one that stalled was waited for without end, with nothing
+  said (reported from use as F-005). A file that is not there is refused at once. Held by
+  `crates/host/tests/the_installer.rs`.
 - **The release files the script fetches** are made by `.github/workflows/release.yml` (build 7 of 8, step 9,
   written on 2026-12-21). The owner makes a release by pushing a tag named `v` and the version, such as `v0.1.0`:
   nothing is published without a tag, and pushing one is the owner's alone. The workflow first holds that the tag
