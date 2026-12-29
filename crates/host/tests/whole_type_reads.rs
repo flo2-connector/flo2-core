@@ -21,6 +21,12 @@ const WHOLE_TYPE_ASKS: [&str; 3] = [".records_of_type(", ".links_of_type(", ".co
 /// many times it asks each of `WHOLE_TYPE_ASKS`, in that order.
 const NAMED: &[(&str, &str, [usize; 3])] = &[
     (
+        "common/described_source.rs",
+        "the project record, linked to a source when the design first says it describes it; a design holds one. The count is \
+         a test's",
+        [1, 0, 1],
+    ),
+    (
         "common/owners_word.rs",
         "the project record, for the owner's word; a design holds one",
         [1, 0, 0],
