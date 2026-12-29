@@ -11,10 +11,13 @@ use hub::finder::{Exports, Finder, Held, NotFound};
 use hub::picture::Picture;
 use hub::place::{OpenAcross, Places};
 use hub::together::Its;
+use hub::twice::HeldElsewhere;
 use hub::walk::{Carried, Walks};
+use kinds::common::held_elsewhere::Written;
 use serde_json::{Map, Value};
 use tools::answer::Answer;
 use tools::as_read::AsRead;
+use tools::held_elsewhere::Made;
 use tools::increment::{Said, Wrote};
 use tools::served::Tool;
 
@@ -89,6 +92,10 @@ impl Below for AsItRuns {
 
     fn with_no_module(&self, view: &View, wrote: &Wrote) -> Option<Value> {
         tools::with_no_module::after_a_write::<tools::AsItRuns>(view, wrote)
+    }
+
+    fn written_once(&self, view: &View, made: &Made) -> Vec<Written> {
+        tools::held_elsewhere::written::<tools::AsItRuns>(view, made)
     }
 
     fn set_out(
@@ -177,6 +184,17 @@ impl Below for AsItRuns {
         until: &Until,
     ) -> Result<Picture, String> {
         hub::picture::picture(finder, here, until)
+    }
+
+    fn held_elsewhere(
+        &self,
+        finder: &dyn Finder<OpenDesign>,
+        here: &str,
+        of: &str,
+        written: &[Written],
+        until: &Until,
+    ) -> HeldElsewhere {
+        hub::twice::held_elsewhere(finder, here, of, written, until)
     }
 
     fn links_to_nothing(

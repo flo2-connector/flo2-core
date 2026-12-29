@@ -776,6 +776,90 @@ fn a_write_says_what_it_left_unanswered_and_in_no_part() {
     );
 }
 
+/// What a write made is told from its list of changes alone, read in the design that holds it, and looked for in another by
+/// that one's own index; the field names what is held there, or who was not asked, or is not there at all.
+#[test]
+fn a_write_says_what_another_design_holds_already() {
+    use hub::twice::{HeldElsewhere, HeldIn, HoldsAlike};
+    use kinds::common::held_elsewhere::{HeldAlike, Written};
+    use tools::held_elsewhere::{LOOKED_FOR, Made, field, written};
+    use tools::served::Opened;
+    let created = |record_type: &str, id: String| Change::RecordCreated {
+        record_type: record_type.into(),
+        id,
+    };
+    let write = wrote(vec![
+        created("Requirement", "req:new".into()),
+        created("Component", "cmp:new".into()),
+        accepted("req:a"),
+    ]);
+    let made = Made::by(&write);
+    assert_eq!(made.0, [("Requirement".to_string(), "req:new".to_string())]);
+    for quiet in [Wrote::Nothing, Wrote::NotRead] {
+        assert_eq!(Made::by(&quiet), Made::default());
+    }
+    assert!(asked().is_empty(), "nothing is read for it");
+    let view = small();
+    let new = Written {
+        id: "req:new".into(),
+        ..Written::default()
+    };
+    answers("written", Some(new.clone()));
+    assert_eq!(written::<StandsIn>(&view, &made), [new.clone()]);
+    assert_eq!(asked(), ["written Requirement req:new"]);
+    fails("written", "the disk is gone");
+    assert!(written::<StandsIn>(&view, &made).is_empty(), "the write stands");
+    no_longer_fails("written");
+
+    let alike = HeldAlike {
+        written: "req:new".into(),
+        node_id: "req:same".into(),
+        node_type: "Requirement".into(),
+        name: "The same".into(),
+        status: Some("accepted".into()),
+        close: 0.8,
+    };
+    answers("held_alike", vec![alike.clone()]);
+    let open = holding(small());
+    let view = open.seen(graph::StopSignal::default(), None);
+    asked();
+    assert_eq!(open.held_alike(&view, "H", &[new]).unwrap(), [alike.clone()]);
+    assert_eq!(asked(), ["held_alike 0123456789abcdef H [\"req:new\"]"]);
+
+    let plain = |id: &str| id.to_string();
+    let none = HeldElsewhere::default();
+    assert_eq!(field(&none, &made, &plain), None);
+    let held = HeldIn {
+        design: "dam".into(),
+        called: "the dam".into(),
+        alike,
+    };
+    let found = HeldElsewhere {
+        held: vec![held; 8],
+        not_read: Vec::new(),
+    };
+    let said = field(&found, &made, &|id| format!("mill:{id}")).unwrap();
+    assert_eq!((&said["count"], said["records"].as_array().unwrap().len()), (&json!(8), 6));
+    assert_eq!(
+        said["records"][0],
+        json!({"written": "mill:req:new", "other_design": "dam", "called": "the dam", "other_id": "req:same",
+            "node_type": "Requirement", "name": "The same", "status": "accepted"})
+    );
+    assert!(said.get("not_asked").is_none() && said.get("written_not_looked_for").is_none());
+
+    let unread = HeldElsewhere {
+        held: Vec::new(),
+        not_read: (0..7).map(|n| (format!("d{n}"), "late".into())).collect(),
+    };
+    let many = (0..LOOKED_FOR + 3).map(|n| created("Capability", format!("cap:{n}")));
+    let made = Made::by(&wrote(many.collect()));
+    let said = field(&unread, &made, &plain).unwrap();
+    assert_eq!(said["not_asked"]["count"], 7);
+    assert_eq!(said["not_asked"]["designs"].as_array().unwrap().len(), 5);
+    assert_eq!(said["written_not_looked_for"], 3);
+    assert_ne!(said["note"], field(&found, &made, &plain).unwrap()["note"]);
+}
+
 /// The walk another design of the hub asks of this one is the walk of this design, with the open increments it touches.
 #[test]
 fn a_walk_another_design_asks_for_is_this_designs_own() {

@@ -37,6 +37,7 @@ use hub::finder::{Held, Members, NotFound};
 use hub::pins::{NotSearched, Pinned, Pins};
 use hub::together::{Answers, Part, held_to, ran_on, read_from_its_export};
 use hub::walk::Carried;
+use kinds::common::held_elsewhere::Written;
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::{Value, json};
@@ -45,13 +46,14 @@ use tools::answer::budget::{
     DEFAULT_REPLY_BUDGET_CHARS, EVERY_DESIGN_REPLY_CHARS, chars_of, fair_share,
     hold_a_merged_search, hold_every_design,
 };
+use tools::held_elsewhere::Made;
 use tools::list::Access;
 use tools::served::{Handler, Opened, Tool};
 
 use crate::below::Below;
 use crate::reply::{from_answer, refused_before_running};
 use crate::session::{CallFacts, Connection, Stop, WayOfRunning};
-use crate::stages::{Answered, Arguments, Checked, Program, Ready, Trace};
+use crate::stages::{Answered, Arguments, Checked, Program, Ready, StepFour, Trace};
 
 /// The tool that says, on a hub itself, what is open in each of its designs.
 const LOOP_STATUS: &str = "loop_status";
@@ -329,14 +331,24 @@ impl<B: Below> Program<B> {
         match to {
             To::Here => {
                 let call = self.here(design, call, facts, trace)?;
-                self.run_on(design, tool, call, facts, trace)
+                let mut made = Made::default();
+                let answer = self.run_on_telling(design, tool, call, facts, trace, &mut made);
+                let written = self.written_once(design, facts, &made);
+                self.with_what_others_hold(answer, design, facts, None, &made, &written)
             }
             To::HubNotServed(why) => {
                 let note = hub::aim::alone(&design.identity().id, why);
                 let call = self.here(design, call, facts, trace)?;
                 noted(self.run_on(design, tool, call, facts, trace), &note)
             }
-            To::Noted(note) => noted(self.run_on(design, tool, call, facts, trace), &note),
+            To::Noted(note) => {
+                let mut made = Made::default();
+                let answer = self.run_on_telling(design, tool, call, facts, trace, &mut made);
+                let written = self.written_once(design, facts, &made);
+                let answer =
+                    self.with_what_others_hold(answer, design, facts, None, &made, &written);
+                noted(answer, &note)
+            }
             To::Pinned { id, path, passed } => {
                 let held = pinned(tool, &id, facts)?;
                 let facts = facts.on_a_member(&id);
@@ -355,11 +367,14 @@ impl<B: Below> Program<B> {
                     let started = self.set_out(design, &call, facts.stop.signal());
                     call.carried = self.carried_on(&mut walks, &mut far, started)?;
                 }
-                within_its_size(tool, call, &note, |call| {
-                    let answer = self.run_on(design, tool, call, facts, trace);
+                let mut made = Made::default();
+                let answer = within_its_size(tool, call, &note, |call| {
+                    let answer = self.run_on_telling(design, tool, call, facts, trace, &mut made);
                     let own = size_of(tool, &answer);
                     (answer, own)
-                })
+                });
+                let written = self.written_once(design, facts, &made);
+                self.with_what_others_hold(answer, design, facts, None, &made, &written)
             }
             To::Member { id, passed } => {
                 let mut call = call;
@@ -374,13 +389,18 @@ impl<B: Below> Program<B> {
                     Ok(call) => call,
                     Err(failed) => return self.marked(Err(failed), &id, &passed, member),
                 };
-                let facts = facts.on_a_member(&id);
+                let on_it = facts.on_a_member(&id);
+                let mut made = Made::default();
                 let answer = within_its_size(tool, call, &ran_on(&id), |call| {
-                    let answer = self.run_on(member, tool, call, &facts, trace);
+                    let answer = self.run_on_telling(member, tool, call, &on_it, trace, &mut made);
                     let own = size_of(tool, &answer);
                     (self.marked(answer, &id, &passed, member), own)
                 });
-                followed(held.as_ref(), answer)
+                let written = self.written_once(member, facts, &made);
+                let answer = followed(held.as_ref(), answer);
+                // Let go before another is asked for (choice H3).
+                drop(held);
+                self.with_what_others_hold(answer, design, facts, Some(&id), &made, &written)
             }
             To::Every { members, time } => {
                 self.on_every_design(design, tool, &call, facts, trace, &members, time)
@@ -401,26 +421,73 @@ impl<B: Below> Program<B> {
         on_the_hub: bool,
     ) -> Checked {
         if matches!(tool.handler, Handler::ReadsPlaced(_)) {
-            let within = |time| {
-                let ends = std::time::Instant::now() + time;
-                Until {
-                    by: Some(ends),
-                    stop: facts.stop.with_time(ends).signal(),
-                }
-            };
             let here = design.identity().id;
-            let until = within(hub::place::PLACES_TIME);
+            let until = within(facts, hub::place::PLACES_TIME);
             let mut places = self.below.places(&*facts.finder, &here, &until);
             if let Some(places) = &mut places
                 && on_the_hub
                 && tool.entry.name == LOOP_STATUS
             {
-                let until = within(hub::place::OPEN_TIME);
+                let until = within(facts, hub::place::OPEN_TIME);
                 places.open = self.below.open_across(&*facts.finder, &until);
             }
             call.places = places.map(Arc::new);
         }
         call
+    }
+
+    /// What a write made that another design may hold already, read in `design`, which now holds it; nothing where the call
+    /// can reach no other.
+    fn written_once(
+        &self,
+        design: &B::Design,
+        facts: &CallFacts<B::Design>,
+        made: &Made,
+    ) -> Vec<Written> {
+        let finder = &facts.finder;
+        let reaches_others = || {
+            finder.members().is_some()
+                || finder.readable().is_some()
+                || matches!(finder.pins(), Some(Ok(pins)) if !pins.pinned.is_empty())
+        };
+        if made.0.is_empty() || !self.keeps(StepFour::Increment) || !reaches_others() {
+            return Vec::new();
+        }
+        let view = design.seen(facts.stop.signal(), None);
+        self.below.written_once(&view, made)
+    }
+
+    /// A write's answer, with what the hub's other designs hold already of what it made: asked of each in turn, under a
+    /// clock of its own, once the design it wrote to is let go where the finder gave it. `here` is the design the call came
+    /// to, and `member` the one written to when it is another. The write has committed, and nothing here fails it.
+    fn with_what_others_hold(
+        &self,
+        answer: Answered,
+        here: &B::Design,
+        facts: &CallFacts<B::Design>,
+        member: Option<&str>,
+        made: &Made,
+        written: &[Written],
+    ) -> Answered {
+        let mut reply = answer?;
+        let data = reply.structured_content.as_mut();
+        let Some(data) = data.and_then(Value::as_object_mut) else {
+            return Ok(reply);
+        };
+        if written.is_empty() {
+            return Ok(reply);
+        }
+        let here = here.identity().id;
+        let until = within(facts, hub::twice::TWICE_TIME);
+        let of = member.unwrap_or(&here);
+        let found = self
+            .below
+            .held_elsewhere(&*facts.finder, &here, of, written, &until);
+        let mark = |id: &str| member.map_or_else(|| id.to_string(), |m| format!("{m}:{id}"));
+        if let Some(field) = tools::held_elsewhere::field(&found, made, &mark) {
+            data.insert(tools::held_elsewhere::FIELD.into(), field);
+        }
+        Ok(reply)
     }
 
     /// A read on the hub, then on each member the caller may read, one after another under one clock, counted from
@@ -905,6 +972,15 @@ fn not_found(member: &str, why: &NotFound) -> ErrorData {
             );
             ErrorData::internal_error(words, None)
         }
+    }
+}
+
+/// A reading of other designs with a clock of its own, which starts now.
+fn within<D>(facts: &CallFacts<D>, time: std::time::Duration) -> Until {
+    let ends = std::time::Instant::now() + time;
+    Until {
+        by: Some(ends),
+        stop: facts.stop.with_time(ends).signal(),
     }
 }
 

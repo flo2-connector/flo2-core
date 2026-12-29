@@ -249,6 +249,7 @@ Section 9 says which the owner has settled so far.
 | `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
 | No tool takes an argument that says what the caller is working on, and a write's reply says what was written and nothing about the increment it was for. The open increments are listed by `loop_status` and `graph_report`, when they are asked | every tool that writes also takes `working_on`, optional, and every write's reply also holds `increment`: which open increment is current, whether the design worked it out or the session said it, and whether the write touched it. After three writes in a row that touched no open increment, the reply asks once, in one sentence, whether to go back, add the work, start another increment or set this one aside. No write is refused for it, nothing is stored in the design, and on a design with no open increment the field is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 3; built with that step) | the owner's accepted requirement that the person can name the increment being worked on, and that each write's reply says whether it touched that increment (rule 8) |
 | `create_node` alone can be told the hash of what the caller read (`expected_content_hash`), and no read gives it. Any other write replaces what it finds, and its reply does not say when that was last changed | `create_node` takes it as reflow2 does. Every tool that writes also takes `as_read`, the marks `get_node` and `scan_nodes` give, and is refused with nothing written when a record it names has changed since; every write's reply holds `records_written`, the records it wrote, each with its mark and when it had last changed before. Set out whole in section 11 (2026-12-28) | the owner's word of 2026-12-28: several sessions work one plan, and none overwrites another's work unseen |
+| A write's reply says nothing of the hub's other designs, so a need written in two of them is found by whoever happens to read both | when a write makes a requirement, a decision or a function that another design of the hub already holds, the reply names the design and the record in `held_elsewhere`. The write is never refused. Set out whole in section 11 (2026-12-28) | the owner's word of 2026-12-27: in a hub a thing is written once, in the design it is about |
 | Writes keep at most 64 versions of one record by themselves: after that a write is made, and its reply is the only place what it replaced appears | every version is kept, however many (2026-12-28). A write looks through the newest 64 for what it replaces, so what it reads does not grow. `snapshot_before_change` keeps the limit of 64 in one epoch | a plan several sessions keep reaches 64 in two days |
 | `add_change_event`'s reply says what was recorded: the event, what it changed, the findings it answers and the checksums it accepted. Nothing in it says which increment the change belongs to | its reply's `increment` (the row above) also holds `change_touches`: every open increment the recorded change touches, each with its id and its name, the list empty when it touches none; and then `change_in_none`, the one line "This change is in no open increment." The change is recorded as sent whatever it touches: it is never a refusal, nothing is stored for it, and `loop_status` does not count it. On a design with no open increment neither is there. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 4) | the owner's accepted requirement that when a change is recorded, the reply names each open increment the change touches, and says so in one line when it touches none (rule 8) |
 | `set_capability_status`, `add_capability` and the generic writes mark a function built (`realized` or `verified`) whether or not a requirement is behind it, and the reply says what was written. A function nothing asked for shows only when `detect_gaps` is run, as the finding `unmotivated_capability` | the write is made as reflow2 makes it, and is never refused. On a design with an open increment, the reply's `increment` (two rows above) also holds `built_with_no_requirement` when the write left a function built with no requirement behind it: the function, by its id, its name and its status, and one line saying what to do. It is said by whichever write did it: one that made the function built, one that took the last requirement out from behind a built one, and one that took back what had set a built one aside. `detect_gaps` lists the function as before, in reflow2's words. Nothing is stored for it, and on a design with no open increment it is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11. Designed 2026-12-17 and built with the step: increment "increments have teeth", step 8 | the owner's settled choice of 2026-12-16 that a function marked built with no requirement behind it is named in the reply to the write, in one line, and that the write is never refused (rule 8) |
@@ -889,6 +890,7 @@ argument too.
 | none | `left_unanswered` | a write that changed the words of a requirement, an accepted decision or an interface says which files and checks behind it have not answered since: for each such source the count, whether the reading went as far as it could (`or_more`), the first five by id, and the ids that answer them in words through `acknowledge_gaps`. Read within an allowance of 96 stored items for the whole write, beside the bound of 48 on what a call reads outside its handler and apart from it. Absent when the write left nothing unanswered; `not_read` alone, with the reason, for an import and a write of more than 10,000 changes, and when the reading failed. A link drawn behind a source whose words the write did not change is not in it: `unanswered_in_design` reads that, served by step 4 | 2026-12-17, increment "a change leaves something owed", step 3 |
 | none | `with_no_module` | a write that made a function, or took the last module from one, and left no module delivering it says so: how many, the first five by id, and one sentence that asks whether a new module should deliver each or which existing one does, with the calls that answer it. It is read as the gap check `unallocated_capabilities` reads, with that check's own functions, on a design that holds a component or a flow, within the bound on what a call reads outside its handler. The field is absent when the write left no such function | 2026-12-18, increment "a change leaves something owed", step 7 |
 | `as_read` | `records_written` | a write says what it read of the records it rests on, and is refused when one has changed since; every write's reply names the records it wrote, each with its mark now and when it had last changed before | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 1 |
+| none | `held_elsewhere` | a write that made a requirement, a decision or a function another design of the hub already holds names that design and the record there, and says how to refer to it instead of keeping a second copy; designs that were not asked are named with why. Read after the write, one design at a time, on a clock of its own of 3 seconds. Absent when nothing was found and every design was asked | 2026-12-28, increment "a thing is written once in the design it is about", part 2 |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -1244,6 +1246,45 @@ Added with the argument above. It is absent when the write made or changed no re
 
 The next write can send the mark given here, with nothing read again. `last_changed_before` is how a session that sent no
 mark can see that somebody else had been there. The versions a write keeps by itself are not named.
+
+### Every write: the reply field `held_elsewhere`
+
+Built on 2026-12-28, with part 2 of the increment "a thing is written once in the design it is about". In a hub a thing is
+written once, in the design it is about, and the others refer to it. When a write makes a requirement, a decision or a
+function that another design of the hub already holds, the write goes through and its reply names the design and the record.
+Nothing is refused and nothing is written in any other design.
+
+**When it is there.** On the reply of a tool that writes, when the write made such a record and another design holds one that
+reads like it, or a design that should have been asked was not. A record is looked for when it is new, says at least twelve
+words in its name and main text, is not dropped or superseded, and is no statement in a line of reasoning and no
+acknowledgement. One already linked to the other design's record is left out: whoever wrote it knows. A revision, a write that
+made none of the three, a check only, a refusal, an import and a write of more than 10,000 changes hold no field, and neither
+does a write in a design no other can be reached from.
+
+**Which designs are asked** and how long it may take is [interface 8](08-find-a-design-by-its-id.md)'s (section 3, "What another design
+holds already"); how close two
+records must read is `kinds`' (`kinds::common::held_elsewhere::CLOSE`), and two with one name of at least five words are named
+however they read.
+
+| Member | What it holds |
+|---|---|
+| `count` | how many records of other designs read like one this write made |
+| `records` | the first 6 of them, the closest first: the record written (`written`), the other design (`other_design`) and what it is called (`called`), the record there (`other_id`, `node_type`, `name`, `status`) |
+| `note` | what to do, word for word below |
+| `not_asked` | present only when a design was not asked: how many (`count`) and the first 5, each with why (`designs`) |
+| `written_not_looked_for` | present only when the write made more than 20 such records: how many were not looked for |
+
+`note` when a record was found:
+
+```text
+The write was made as sent. Another design of this hub already holds a record that reads like it. Open each with get_node, its `other_id` with `member` set to its `other_design`, and compare. Where both say one thing, tell the person which design it is about, keep it there, and have the other refer to it, not say it again: review_relations with `other_design` and `other_id`. Where they differ, nothing is owed.
+```
+
+and when none was, and a design was not asked:
+
+```text
+The write was made as sent. The designs in `not_asked` were not asked whether they hold it already, so nothing found here is not nothing there. search_design with `member` asks one.
+```
 
 ### Every write: the reply field `increment`
 

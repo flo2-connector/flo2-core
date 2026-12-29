@@ -624,6 +624,7 @@ const PLAIN: &[(&str, &[&str])] = &[
         &[
             // Values: parts of what a write of a kind answers, which `tools` puts in its reply and a test writes out itself.
             "kinds::artifact::checksums::Accepted",
+            "kinds::common::held_elsewhere::HeldAlike",
             "kinds::common::near_match::NearMatch",
             "kinds::common::prose::AbsorbedMarkup",
             "kinds::common::prose::NameStillReadsOpen",
@@ -647,6 +648,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::Refused",
             "kinds::common::design_reference::Reference",
             "kinds::common::keep_prior::Revision",
+            "kinds::common::held_elsewhere::Written",
             "kinds::common::pin::Declared",
             "kinds::common::pin::WatchedAt",
             "kinds::requirement::handoff::Handoff",
@@ -927,10 +929,11 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::finder::Exports",
             "hub::finder::Finder",
             "hub::finder::Held",
-            // And the three an open design answers for the others of its hub, which `tools` answers for the ones it puts
+            // And the four an open design answers for the others of its hub, which `tools` answers for the ones it puts
             // together.
             "hub::far::AnswersForOthers",
             "hub::place::SaysOfOthers",
+            "hub::twice::HoldsAlike",
             "hub::walk::Walkable",
             // Values: what was named and found, a clock begun at an instant it is given, the answers of several designs as
             // they come in, and what the designs were read to say of one another.
@@ -965,6 +968,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::place::OpenIn",
             "hub::place::Places",
             "hub::place::Says",
+            "hub::twice::HeldElsewhere",
+            "hub::twice::HeldIn",
             "hub::together::Answers",
             "hub::together::Part",
             "hub::walk::Across",
@@ -1055,6 +1060,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "tools::answer::Reply",
             "tools::arguments::Transport",
             "tools::as_read::AsRead",
+            "tools::held_elsewhere::Made",
             "tools::hints::HeldBack",
             "tools::hints::Memory",
             "tools::hints::Offer",

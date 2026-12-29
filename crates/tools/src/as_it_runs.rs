@@ -574,6 +574,24 @@ impl Kinds for AsItRuns {
         verification::add(batch, args, nulled, reads)
     }
 
+    fn written(
+        view: &dyn Reader,
+        record_type: &str,
+        id: &str,
+    ) -> Result<Option<common::held_elsewhere::Written>, GraphError> {
+        common::held_elsewhere::written(view, record_type, id)
+    }
+
+    fn held_alike(
+        view: &dyn Reader,
+        search: &dyn ReadsAlike,
+        design: &str,
+        from: &str,
+        written: &[common::held_elsewhere::Written],
+    ) -> Result<Vec<common::held_elsewhere::HeldAlike>, String> {
+        common::held_elsewhere::held_alike(view, search, design, from, written)
+    }
+
     fn mark_drift_resolved(batch: &mut dyn Writer, event_id: &str) -> Result<bool, Refused> {
         verification::reconciled::mark_drift_resolved(batch, event_id)
     }

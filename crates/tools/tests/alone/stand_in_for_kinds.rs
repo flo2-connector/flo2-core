@@ -671,6 +671,27 @@ impl Kinds for StandsIn {
         Ok(says("add_verification"))
     }
 
+    fn written(
+        _view: &dyn Reader,
+        record_type: &str,
+        id: &str,
+    ) -> Result<Option<common::held_elsewhere::Written>, GraphError> {
+        stored("written", &format!("{record_type} {id}"))?;
+        Ok(the_answer("written").unwrap_or_default())
+    }
+
+    fn held_alike(
+        _view: &dyn Reader,
+        _search: &dyn ReadsAlike,
+        design: &str,
+        from: &str,
+        written: &[common::held_elsewhere::Written],
+    ) -> Result<Vec<common::held_elsewhere::HeldAlike>, String> {
+        let ids: Vec<&str> = written.iter().map(|w| w.id.as_str()).collect();
+        told("held_alike", &format!("{design} {from} {ids:?}")).map_err(str::to_string)?;
+        Ok(the_answer("held_alike").unwrap_or_default())
+    }
+
     fn mark_drift_resolved(_batch: &mut dyn Writer, event_id: &str) -> Result<bool, Refused> {
         refusable("mark_drift_resolved", &format!("{event_id:?}"))?;
         Ok(true)

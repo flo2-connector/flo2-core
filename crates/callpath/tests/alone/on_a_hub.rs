@@ -89,8 +89,9 @@ fn a_write_stays_on_the_hub_unless_an_id_or_the_call_names_a_member() {
     assert_eq!(mill.says("req:there").as_deref(), Some("yes"));
     assert_eq!(hub.says("req:there"), None);
     let log_of_it = taken(&log);
-    let last = &log_of_it[log_of_it.len() - 2..];
-    assert_eq!(last, ["followed mill", "let go mill"]);
+    let last = &log_of_it[log_of_it.len() - 3..];
+    let asked = "what others than mill hold, from H";
+    assert_eq!(last, ["followed mill", "let go mill", asked]);
 
     // The words of a member's refusal are marked too, whether its handler refused or a stage before it.
     let (answer, _) = write(json!({"id": "mill:req:there", "text": "no"}));
@@ -461,4 +462,53 @@ fn a_picture_is_read_when_the_handler_asks_and_not_before() {
     assert_eq!(read, ["a picture of mill"]);
     let (_, read) = pictures(json!({"member": "mill"}));
     assert!(read.is_empty(), "{read:?}");
+}
+
+/// What a write made is looked for in the hub's other designs once the one it wrote to is let go, and the reply names it by
+/// the ids the rest of the reply has. A write that made nothing new, a check only and a refusal have nobody asked, and
+/// neither does a write where no other design is reached.
+#[test]
+fn what_a_write_made_is_looked_for_in_the_other_designs_once_its_own_is_let_go() {
+    let log = Log::default();
+    let program = Stands::new(&log).program();
+    let hub = hub(&log);
+    let write = |sent: Value, finds: Finds| {
+        let (answer, _) = call(&program, &hub, ("write", sent), &hosted(), &finds.facts());
+        (answer, taken(&log))
+    };
+    let looked = |log: &[String]| log.iter().any(|what| what.starts_with("what others"));
+
+    let new = json!({"id": "mill:req:new", "text": "yes"});
+    let (answer, asked) = write(new, on_a_hub(&log));
+    let field = &data(answer)["held_elsewhere"];
+    assert_eq!(field["records"][0]["written"], "mill:req:new", "{field}");
+    assert_eq!(field["records"][0]["other_design"], "dam");
+    assert_eq!(field["records"][0]["other_id"], "req:same");
+    let last = &asked[asked.len() - 3..];
+    assert_eq!(
+        last,
+        [
+            "followed mill",
+            "let go mill",
+            "what others than mill hold, from H"
+        ]
+    );
+
+    let (answer, asked) = write(json!({"id": "req:of-the-hub", "text": "yes"}), on_a_hub(&log));
+    let field = &data(answer)["held_elsewhere"];
+    assert_eq!(field["records"][0]["written"], "req:of-the-hub");
+    assert_eq!(asked.last().unwrap(), "what others than H hold, from H");
+
+    // The same record again is no new one.
+    let (answer, asked) = write(json!({"id": "req:of-the-hub", "text": "still"}), on_a_hub(&log));
+    assert_eq!(data(answer).get("held_elsewhere"), None);
+    assert!(!looked(&asked));
+    let check = json!({"id": "req:another", "text": "yes", "check_only": true});
+    assert!(!looked(&write(check, on_a_hub(&log)).1));
+    assert!(!looked(&write(json!({"id": "req:another", "text": "no"}), on_a_hub(&log)).1));
+    let alone = Finds {
+        here: "H",
+        ..Finds::default()
+    };
+    assert!(!looked(&write(json!({"id": "req:alone", "text": "yes"}), alone).1));
 }

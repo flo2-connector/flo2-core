@@ -358,6 +358,7 @@ each find it by the tool's name. Each name has one path.
 | What a write's reply says of a function no module delivers ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `with_no_module`"): the one function `callpath`'s stage 12 asks after the field `left_unanswered`, handed a view of the commit and what the write changed, which answers the field or nothing; and the name of the field. Built on 2026-12-18 with step 7 of the increment "a change leaves something owed" | `tools::with_no_module::after_a_write`, `tools::with_no_module::FIELD` |
 | What a write turned refuted ([interface 10](10-the-tools-as-a-client-sees-them.md), section 8, `now_refuted`; added 2026-12-25): the one function `callpath`'s stage 6 hands the answer of every write to, with the batch it wrote in, which puts the field on it when there is any. A reading that fails is the answer in its place, and the batch is let go | `tools::now_refuted::said` |
 | What a write says it read, and what its reply says it wrote ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the argument `as_read`"; added 2026-12-28): the argument's name and what the call sent under it, empty when it sent nothing; the function `callpath` asks in the write's batch before the handler runs, which answers a refusal's words or nothing; and the name of the reply field with the function that answers it, asked of the batch before the commit | `tools::as_read::ARGUMENT`, `tools::as_read::AsRead`, `tools::as_read::AsRead::of`, `tools::as_read::AsRead::is_empty`, `tools::as_read::refused`, `tools::as_read::FIELD`, `tools::as_read::written` |
+| What another design of the hub holds already ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `held_elsewhere`"; added 2026-12-28): the field's name; how many records are looked for; what a write made, from its list of changes; what is looked for of it, read in the design written to; and the field, worded from what `hub` found | `tools::held_elsewhere::FIELD`, `tools::held_elsewhere::LOOKED_FOR`, `tools::held_elsewhere::Made`, `tools::held_elsewhere::Made::by`, `tools::held_elsewhere::written`, `tools::held_elsewhere::field` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
 | `kinds`' keeping of what an import replaces, as an import is handed it (added 2026-12-23) | `tools::on_exchange::keeping_earlier` |
 | The fixed part of the text a new connection is given, which `callpath` puts the lines that vary in front of (since build 6, step 3; [interface 16](16-the-skill-texts.md), section 2) | `tools::opening::fixed_text` |
@@ -393,6 +394,7 @@ callpath::below::Below::check_writer(&self, view: &<Self::Design as Opened>::Vie
 callpath::below::Below::credit(&self, batch: &mut <Self::Design as Opened>::Batch) -> Result<(), GraphError>
 callpath::below::Below::far_ends<'a>(&self, finder: &'a dyn Finder<Self::Design>, named: NamedElsewhere) -> Self::Far<'a>
 callpath::below::Below::fixed_text(&self) -> &'static str
+callpath::below::Below::held_elsewhere(&self, finder: &dyn Finder<Self::Design>, here: &str, of: &str, written: &[Written], until: &Until) -> HeldElsewhere
 callpath::below::Below::increment(&self, view: &<Self::Design as Opened>::View, tool: &str, wrote: &Wrote, said: &Said, held: &tools::increment::Held) -> (Option<Map<String, Value>>, tools::increment::Held)
 callpath::below::Below::known(&self, far: &Self::Far<'_>, id: &str) -> Option<Beside>
 callpath::below::Below::left_unanswered(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> (Option<Value>, u64)
@@ -412,6 +414,7 @@ callpath::below::Below::set_out(&self, design: &Self::Design, view: &<Self::Desi
 callpath::below::Below::walks<'a>(&self, finder: &'a dyn Finder<Self::Design>, clock: Clock, stop: StopSignal) -> Option<Self::Walks<'a>>
 callpath::below::Below::with_no_module(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> Option<Value>
 callpath::below::Below::written(&self, batch: &<Self::Design as Opened>::Batch) -> Result<Option<Value>, GraphError>
+callpath::below::Below::written_once(&self, view: &<Self::Design as Opened>::View, made: &Made) -> Vec<Written>
 callpath::key_spaces() -> Vec<KeySpace>
 callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Result<Self, String>
 callpath::listing::Listing::result(&self) -> ListToolsResult
@@ -554,9 +557,11 @@ tools::below::Kinds::draw_edges(batch: &mut dyn Writer, items: &[typed_links::dr
 tools::below::Kinds::first_type_holding(reader: &dyn Reader, id: &str) -> Result<Option<String>, GraphError>
 tools::below::Kinds::genesis(batch: &mut dyn Writer, args: project_start::Genesis) -> Result<project_start::Started, Refused>
 tools::below::Kinds::governed_by(batch: &mut dyn Writer, args: typed_links::govern::GovernedBy) -> Result<typed_links::govern::Governed, Refused>
+tools::below::Kinds::held_alike(view: &dyn Reader, search: &dyn ReadsAlike, design: &str, from: &str, written: &[common::held_elsewhere::Written]) -> Result<Vec<common::held_elsewhere::HeldAlike>, String>
 tools::below::Kinds::includes_all(batch: &mut dyn Writer, args: epoch::includes_all::IncludesAll) -> Result<epoch::includes_all::Manifest, Refused>
 tools::below::Kinds::interfaces_not_here(reader: &dyn Reader, pin: &common::pin::Pin) -> Result<Vec<String>, GraphError>
 tools::below::Kinds::is_an_agent(reader: &dyn Reader, id: &str) -> Result<bool, GraphError>
+tools::below::Kinds::written(view: &dyn Reader, record_type: &str, id: &str) -> Result<Option<common::held_elsewhere::Written>, GraphError>
 tools::below::Kinds::keep_before_an_import(keeping: &mut Self::Keeping, batch: &mut dyn Writer, prior: &Record, now: &Properties) -> Result<common::keep_prior::Kept, GraphError>
 tools::below::Kinds::kept_references(reader: &dyn Reader) -> Result<Vec<(String, String, String)>, GraphError>
 tools::below::Kinds::link_artifact(batch: &mut dyn Writer, args: artifact::register::LinkArtifact, target_type: &str) -> Result<artifact::register::Linked, Refused>
@@ -616,6 +621,9 @@ tools::increment::Held::said(&self) -> Option<&str>
 tools::increment::Said::of(sent: Option<&Value>) -> Self
 tools::increment::after_a_write<B: Below>(view: &dyn Reader, tool: &str, wrote: &Wrote, said: &Said, held: &Held) -> (Option<Map<String, Value>>, Held)
 tools::key_spaces() -> Vec<KeySpace>
+tools::held_elsewhere::Made::by(wrote: &Wrote) -> Self
+tools::held_elsewhere::field(found: &HeldElsewhere, made: &Made, mark: &dyn Fn(&str) -> String) -> Option<Value>
+tools::held_elsewhere::written<B: Below>(view: &dyn Reader, made: &Made) -> Vec<Written>
 tools::left_unanswered::after_a_write<B: Below>(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64)
 tools::link_tools::link_tools() -> &'static [LinkTool]
 tools::links::node_edges<B: Below>(view: &B::View, reasoning: &B::Reasoning<'_>, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>

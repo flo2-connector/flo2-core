@@ -440,6 +440,22 @@ pub trait Kinds {
         reads: &dyn Fn(&dyn Reader, &str) -> Result<String, Refused>,
     ) -> Result<verification::Added, Refused>;
 
+    /// A record this design now holds, when another design may hold it too.
+    fn written(
+        view: &dyn Reader,
+        record_type: &str,
+        id: &str,
+    ) -> Result<Option<common::held_elsewhere::Written>, GraphError>;
+
+    /// The records of the design `design` that say the same as one of `written`, which the design `from` holds.
+    fn held_alike(
+        view: &dyn Reader,
+        search: &dyn ReadsAlike,
+        design: &str,
+        from: &str,
+        written: &[common::held_elsewhere::Written],
+    ) -> Result<Vec<common::held_elsewhere::HeldAlike>, String>;
+
     /// Mark a drift event as resolved; whether it is there.
     fn mark_drift_resolved(batch: &mut dyn Writer, event_id: &str) -> Result<bool, Refused>;
 

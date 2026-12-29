@@ -28,6 +28,7 @@ use tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS;
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::as_read::AsRead;
+use tools::held_elsewhere::Made;
 use tools::increment::{Said, Wrote};
 use tools::list::{Access, Entry};
 use tools::served::{Files, Given, Handler, Opened, Session, Tool};
@@ -195,7 +196,7 @@ impl<B: Below> Program<B> {
         }
     }
 
-    fn keeps(&self, stage: StepFour) -> bool {
+    pub(crate) fn keeps(&self, stage: StepFour) -> bool {
         !self.left_out.contains(&stage)
     }
 
@@ -432,8 +433,24 @@ impl<B: Below> Program<B> {
         facts: &CallFacts<B::Design>,
         trace: &mut Trace,
     ) -> Answered {
+        let mut made = Made::default();
+        self.run_on_telling(design, tool, ready, facts, trace, &mut made)
+    }
+
+    /// `run_on`, telling in `made` what a write made that the hub's other designs may hold already: those are asked where
+    /// the call is aimed, once this design is let go.
+    pub(crate) fn run_on_telling(
+        &self,
+        design: &B::Design,
+        tool: &Tool<B::Design>,
+        ready: Checked,
+        facts: &CallFacts<B::Design>,
+        trace: &mut Trace,
+        made: &mut Made,
+    ) -> Answered {
         if !self.keeps(StepFour::Hints) {
-            return self.run_stages(design, tool, ready, facts, None, trace).0;
+            let ran = self.run_stages(design, tool, ready, facts, None, trace, made);
+            return ran.0;
         }
         let key = Caller::of(design.identity().id, facts, ready.refused_before);
         let name = tool.entry.name.as_str();
@@ -442,7 +459,7 @@ impl<B: Below> Program<B> {
             .then(|| ready.args.get("name").and_then(Value::as_str))
             .flatten()
             .map(str::to_string);
-        let (answer, offered) = self.run_stages(design, tool, ready, facts, Some(&key), trace);
+        let (answer, offered) = self.run_stages(design, tool, ready, facts, Some(&key), trace, made);
         self.offered.record(
             key,
             name,
@@ -455,6 +472,7 @@ impl<B: Below> Program<B> {
 
     /// Stages 4 to 12 on the open design: the answer, and the names of the hints it offered. `key` is the caller,
     /// when stage 9 is kept.
+    #[allow(clippy::too_many_arguments)]
     fn run_stages(
         &self,
         design: &B::Design,
@@ -463,6 +481,7 @@ impl<B: Below> Program<B> {
         facts: &CallFacts<B::Design>,
         key: Option<&Caller>,
         trace: &mut Trace,
+        made: &mut Made,
     ) -> (Result<CallToolResult, ErrorData>, Vec<String>) {
         let Checked {
             entry: _,
@@ -537,6 +556,7 @@ impl<B: Below> Program<B> {
             Err(answer) => return (answer, Vec::new()),
         };
         trace.records_written += records_in(&wrote);
+        *made = Made::by(&wrote);
         // The hints the reply offers, read off it as the handler built it, before any stage changes it (stage 9).
         let offers = match (&answer, key) {
             (Answer::Reply(Reply::Data(reply)), Some(_)) => {

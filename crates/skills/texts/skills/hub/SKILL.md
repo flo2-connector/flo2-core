@@ -144,6 +144,11 @@ format, which belongs to reflow2, so I'm recording it in reflow2."*
   addresses, one search per design. When another design already holds the subject, settled or
   brainstormed, open it and cite it by its node id in what you write, rather than a second copy.
   Saying it is not there? Say which designs you searched.
+- **A write may still tell you another design holds it already**, in `held_elsewhere` on its reply. The
+  write was made. Before the next one, open each record it names (`get_node` on its `other_id`, with
+  `member`) and compare. Where both say one thing, tell the person which design it is about; on their
+  yes keep it there, and have the other refer to it and not say it again (`review_relations` with
+  `other_design` and `other_id`). Where they differ, say so in one line and go on.
 - **Run the skill the fact calls for** (brainstorm, capture-intent, root-cause, jot) against the
   design you chose. This skill decides where; that one decides how.
 - **Where to record is not where to look.** Above all for a root cause: a failure that shows in one

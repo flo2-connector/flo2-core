@@ -14,10 +14,13 @@ use hub::far::{NamedElsewhere, Until};
 use hub::finder::{Exports, Finder, Held, NotFound};
 use hub::picture::Picture;
 use hub::place::{OpenAcross, Places};
+use hub::twice::HeldElsewhere;
 use hub::walk::Carried;
+use kinds::common::held_elsewhere::Written;
 use serde_json::{Map, Value};
 use tools::answer::Answer;
 use tools::as_read::AsRead;
+use tools::held_elsewhere::Made;
 use tools::increment::{Said, Wrote};
 use tools::served::{Opened, Tool};
 
@@ -81,6 +84,9 @@ pub trait Below: Debug + Send + Sync + 'static {
     /// The functions a write left with no module delivering them.
     fn with_no_module(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote)
     -> Option<Value>;
+
+    /// What a write made that another design may hold already, read in the design that now holds it.
+    fn written_once(&self, view: &<Self::Design as Opened>::View, made: &Made) -> Vec<Written>;
 
     /// The walk a call makes of `design`, before it is carried on; `None` when there is none to carry.
     fn set_out(
@@ -162,6 +168,17 @@ pub trait Below: Debug + Send + Sync + 'static {
         here: &str,
         until: &Until,
     ) -> Result<Picture, String>;
+
+    /// What the hub's other designs hold already of what a write made in the design `of`; `here` is the design the call
+    /// came to.
+    fn held_elsewhere(
+        &self,
+        finder: &dyn Finder<Self::Design>,
+        here: &str,
+        of: &str,
+        written: &[Written],
+        until: &Until,
+    ) -> HeldElsewhere;
 
     /// The refusal of a write whose links name records of a pinned design that its export does not hold.
     fn links_to_nothing(

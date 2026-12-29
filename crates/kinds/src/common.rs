@@ -14,6 +14,7 @@ pub mod definitions;
 pub mod design_reference;
 pub mod drawn;
 pub mod fields;
+pub mod held_elsewhere;
 pub mod keep_prior;
 pub mod near_match;
 pub mod owners_word;
