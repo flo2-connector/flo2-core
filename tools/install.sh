@@ -24,6 +24,7 @@
 #   FLO2_CORE_VERSION   the release's tag (default: the latest release)
 #   FLO2_CORE_BIN_DIR   where the program goes (default: ~/.local/bin)
 #   FLO2_CORE_REPO      owner/repository on GitHub (default: flo2-connector/flo2-core)
+#   FLO2_CORE_STALL     how long a download may stall before it is asked for again, in seconds (default: 30)
 #
 # A program it replaces is kept beside it as flo2-core.<that program's version>, the last one only, as reflow2's
 # installer keeps its own. A session already running keeps the program it started with. Designs are never touched.
@@ -33,6 +34,9 @@ set -eu
 REPO="${FLO2_CORE_REPO:-flo2-connector/flo2-core}"
 BIN_DIR="${FLO2_CORE_BIN_DIR:-$HOME/.local/bin}"
 VERSION="${FLO2_CORE_VERSION:-latest}"
+# How long a download may stall, in seconds, and how often a file is asked for.
+STALL="${FLO2_CORE_STALL:-30}"
+TRIES=3
 FROM=""
 
 say() { printf '%s\n' "$*"; }
@@ -53,7 +57,7 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     -h | --help)
-      sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) fail "unknown argument: $1 (see --help)" ;;
@@ -97,7 +101,25 @@ fetch() {
     url="https://github.com/$REPO/releases/download/$VERSION/$1"
   fi
   command -v curl > /dev/null 2>&1 || fail "curl is not installed, so $url cannot be fetched"
-  curl -fsSL -o "$work/$1" "$url" || fail "could not fetch $url; nothing was installed"
+  # A connection not made in 20 seconds, or a transfer under 1,000 bytes a second for $STALL seconds, is given up and
+  # asked for again, twice, each time in words. Until 2026-12-29 a transfer that stalled was waited for without end,
+  # with nothing said (F-005). Only what may pass is asked again, by curl's exit code: the name not found (6), no
+  # connection (7), a transfer cut short (18), out of time (28), a broken connection or an empty answer (35, 52, 56,
+  # 92). A file that is not there is not.
+  try=1
+  while :; do
+    code=0
+    curl -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time "$STALL" -o "$work/$1" "$url" || code=$?
+    case "$code" in
+      0) return 0 ;;
+      6 | 7 | 18 | 28 | 35 | 52 | 56 | 92) ;;
+      *) fail "could not fetch $url; nothing was installed" ;;
+    esac
+    [ "$try" -lt "$TRIES" ] || fail "could not fetch $url in $TRIES tries; nothing was installed. Run this again later"
+    try=$((try + 1))
+    say "flo2-core: the download of $1 stopped; trying again ($try of $TRIES)"
+    sleep 1
+  done
 }
 
 checked_and_unpacked() {
