@@ -229,6 +229,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `ask_question` and `answer_question`: withdraw the old question, with no tool named; draw `answers` with `draw_edges`. | `withdraw_question` is not here. | "`ask_question` asked again under" |
 | `ask_question` names `open_questions` and `loop_status` as reflow2 does. No difference is left. | It held only until the two were served. | "`ask_question`'s `loop` says `open_questions`" |
 | `genesis` says to draw its links with `draw_edges` and to record a standard with `create_node`. | The tools reflow2 names are not here. | "`genesis`'s checklist says to" |
+| `genesis` says not to guess at the parts, and to record those that are known already. | reflow2 says to record none yet, also to a person who knows them. | "`genesis`'s checklist says not to create" |
 | `genesis` ends with `detect_gaps` as reflow2 does. No difference is left. | It held only until the tool was served. | "`genesis`'s checklist ends by" |
 | A function with no part and no file: one `draw_edges` item `allocate` clears both findings. | The link is drawn as an item of `draw_edges` here, as are all those named below. | "A capability with both" |
 | A list of findings cut to size does not name `design_regions`. | Not here. | "A finding list cut" |

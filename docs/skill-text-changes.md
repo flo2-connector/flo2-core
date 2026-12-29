@@ -5242,3 +5242,21 @@ since ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section
 +
 + ## Phase 3 · Recover — intent, as questions, never as invention
 ```
+
+## 24. The parts a person knows already are recorded at once, on 2026-12-29
+
+The owner's word of 2026-12-29. genesis told every chat to record no parts yet, and a guide for one kind of thing may say to
+record them first: chats that had read both had to choose. What genesis warns against is a structure guessed at. One change; the
+checklist the `genesis` tool answers with says the same ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md),
+section 8).
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 104** · the parts that are known, in step 2
+
+```diff
+-    - **Do NOT create Components (P2) yet.** Leaving structure unspecified is deliberate: the
++    - **Do NOT guess at Components (P2).** Where the person already knows the parts, or a guide for this
++      kind of thing says to record them first, record those now, with `add_component`. Otherwise leave
++      structure unspecified. That is deliberate: the
+```

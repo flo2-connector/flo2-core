@@ -321,6 +321,11 @@
           "ours": "with contains; draw both links with draw_edges). Do NOT"
         },
         {
+          "why": "Parts the person already knows are recorded at once (the owner's word of 2026-12-29).",
+          "theirs": "Do NOT create Components yet — let DETECT surface",
+          "ours": "Do NOT guess at Components: record those the person already knows, or a guide for this kind of thing says to record first; for the rest, let DETECT surface"
+        },
+        {
           "why": "`add_environment_rule` is not kept.",
           "theirs": "add_environment_rule with rule_type",
           "ours": "create_node with type `EnvironmentRule` with rule_type"
