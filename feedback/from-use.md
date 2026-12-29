@@ -64,3 +64,15 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
 - **Worked around by:** this file and its branch
 - **In the design:** `fact:field-f-004-the-instructions-ask-for-friction-reports-and-name-nowhere-to-send-them-2026-12-29` (2026-12-29)
 - **Fixed by:** not yet
+
+## F-005 — The installer waits without end when a download stalls
+- **Date / version:** 2026-12-29, `tools/install.sh` of v0.1.0, claude-opus-5-6
+- **Kind:** fault
+- **Tool:** `install.sh` with `FLO2_CORE_VERSION=v0.1.0`, Linux x86-64
+- **Happened:** it printed "fetching flo2-core-linux-x86_64.tar.gz" and then nothing for over five minutes, with no byte
+  received. Seen once: a part of the same file came in about a second meanwhile, and a second run installed at once. Its
+  `curl` is given no limit on connecting or on a stalled transfer
+- **Expected:** it gives up on a stalled download, tries again, and says so
+- **Worked around by:** stopping that `curl` and running the installer again
+- **In the design:** `fact:field-f-005-the-installer-waits-without-end-when-a-download-stalls-2026-12-29` (2026-12-29)
+- **Fixed by:** not yet
