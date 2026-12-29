@@ -1,0 +1,32 @@
+name: Something got in the way
+description: A tool failed without saying what would work, answered wrongly, or could not hold what a design contains
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Anyone can read this. Leave out what your design says, its ids, and the names of people, places and machines.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The tool, the kind of arguments it was given, and what it answered in its own words.
+    validations:
+      required: true
+  - type: textarea
+    id: what-was-expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `flo2-core --version` says.
+    validations:
+      required: true
+  - type: input
+    id: how-it-is-reached
+    attributes:
+      label: How you reach it
+      description: From the shell with `--call`, over MCP, or through a server, and the operating system.

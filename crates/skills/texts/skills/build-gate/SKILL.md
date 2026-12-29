@@ -127,7 +127,8 @@ not run (no export, no flo2-core program) — also loud, never a silent pass.
   report it rather than re-exporting, because re-exporting bakes the invented values into the
   record permanently and nothing afterwards can tell them from values somebody chose. If it names
   *dropped* nodes or edges, a schema no longer accepts something your design holds — also ours,
-  and worth reporting with the ids it named. Only if it names something you genuinely changed is
+  and worth reporting, with their kinds and how many. `get_instructions`, "If flo2-core gets in your
+  way, say so", says where a report goes. Only if it names something you genuinely changed is
   a re-export the answer. `--no-verify` is not a fix in any of these cases; it is the laundering
   this gate exists to catch, and here it also discards the only warning that your backup would
   not restore.
