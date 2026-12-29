@@ -194,9 +194,9 @@ dependencies = [
 
 [[package]]
 name = "callpath"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
- "graph 0.1.0",
+ "graph 0.1.1",
  "hub",
  "kinds",
  "rmcp",
@@ -250,11 +250,11 @@ dependencies = [
 
 [[package]]
 name = "checks"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
- "graph 0.1.0",
+ "graph 0.1.1",
  "kinds",
- "schema 0.1.0",
+ "schema 0.1.1",
  "serde",
  "serde_json",
  "views",
@@ -497,10 +497,10 @@ dependencies = [
 
 [[package]]
 name = "exchange"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
- "graph 0.1.0",
- "schema 0.1.0",
+ "graph 0.1.1",
+ "schema 0.1.1",
  "serde",
  "serde_json",
  "sha2",
@@ -673,22 +673,22 @@ checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 [[package]]
 name = "graph"
 version = "0.1.0"
+source = "git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af#5562226f6f78025f2d34d9d3869f99bc2b35b0af"
 dependencies = [
- "graph 0.1.0 (git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af)",
+ "rmp-serde",
  "schema 0.1.0",
+ "serde",
+ "serde_json",
+ "sha2",
  "store",
 ]
 
 [[package]]
 name = "graph"
-version = "0.1.0"
-source = "git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af#5562226f6f78025f2d34d9d3869f99bc2b35b0af"
+version = "0.1.1"
 dependencies = [
- "rmp-serde",
- "schema 0.1.0 (git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af)",
- "serde",
- "serde_json",
- "sha2",
+ "graph 0.1.0",
+ "schema 0.1.1",
  "store",
 ]
 
@@ -709,7 +709,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "host"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytes",
  "callpath",
@@ -784,11 +784,11 @@ checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
 
 [[package]]
 name = "hub"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "checks",
  "exchange",
- "graph 0.1.0",
+ "graph 0.1.1",
  "kinds",
  "serde",
  "serde_json",
@@ -952,10 +952,10 @@ dependencies = [
 
 [[package]]
 name = "kinds"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
- "graph 0.1.0",
- "schema 0.1.0",
+ "graph 0.1.1",
+ "schema 0.1.1",
  "search",
  "serde",
  "serde_json",
@@ -1318,9 +1318,9 @@ dependencies = [
 
 [[package]]
 name = "reconcile"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
- "graph 0.1.0",
+ "graph 0.1.1",
  "serde",
  "serde_json",
 ]
@@ -1478,21 +1478,21 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 [[package]]
 name = "schema"
 version = "0.1.0"
+source = "git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af#5562226f6f78025f2d34d9d3869f99bc2b35b0af"
 dependencies = [
- "rmp-serde",
- "schema 0.1.0 (git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af)",
  "serde",
- "serde_json",
+ "serde_yaml_ng",
  "sha2",
 ]
 
 [[package]]
 name = "schema"
-version = "0.1.0"
-source = "git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af#5562226f6f78025f2d34d9d3869f99bc2b35b0af"
+version = "0.1.1"
 dependencies = [
+ "rmp-serde",
+ "schema 0.1.0",
  "serde",
- "serde_yaml_ng",
+ "serde_json",
  "sha2",
 ]
 
@@ -1526,7 +1526,7 @@ name = "search"
 version = "0.1.0"
 source = "git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af#5562226f6f78025f2d34d9d3869f99bc2b35b0af"
 dependencies = [
- "graph 0.1.0 (git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af)",
+ "graph 0.1.0",
  "serde",
  "serde_json",
  "tantivy",
@@ -1669,7 +1669,7 @@ dependencies = [
 
 [[package]]
 name = "skills"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
 ]
@@ -2026,15 +2026,15 @@ dependencies = [
 
 [[package]]
 name = "tools"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "checks",
  "exchange",
- "graph 0.1.0",
+ "graph 0.1.1",
  "hub",
  "kinds",
  "reconcile",
- "schema 0.1.0",
+ "schema 0.1.1",
  "search",
  "serde",
  "serde_json",
@@ -2181,7 +2181,7 @@ name = "views"
 version = "0.1.0"
 source = "git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af#5562226f6f78025f2d34d9d3869f99bc2b35b0af"
 dependencies = [
- "graph 0.1.0 (git+https://github.com/flo2-connector/modules?rev=5562226f6f78025f2d34d9d3869f99bc2b35b0af)",
+ "graph 0.1.0",
 ]
 
 [[package]]
