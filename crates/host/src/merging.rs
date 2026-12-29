@@ -25,7 +25,7 @@ pub fn run<B: Below>(below: &B, merging: Merging<'_>) -> Ending {
     let mut lines = Vec::new();
     let joined = join(below, merging, &mut lines);
     for line in &lines {
-        eprintln!("{}: {line}", "flo2-core");
+        eprintln!("flo2-core: {line}");
     }
     match joined {
         Ok(ending) => ending,
@@ -84,7 +84,7 @@ fn how_to_finish(path: &str, conflicts: &[(String, String)], decided: &[String])
     }
     let quoted = |text: &str| format!("'{}'", text.replace('\'', r"'\''"));
     let stage = |n: u8| quoted(&format!(":{n}:{path}"));
-    let answers: String = decided
+    let decisions: String = decided
         .iter()
         .map(|d| format!(" --decide {}", quoted(d)))
         .chain(
@@ -96,7 +96,7 @@ fn how_to_finish(path: &str, conflicts: &[(String, String)], decided: &[String])
     said.push_str(&format!(
         "\nTo finish, from the top of the repository, with each `ours` below changed to `theirs` or `base` where that is \
          right:\n\n  d=$(mktemp -d)\n  git show {} > $d/base || : > $d/base\n  git show {} > $d/ours\n  git show {} > $d/theirs\n  \
-         flo2-core --merge-driver $d/base $d/ours $d/theirs{answers} \\\n    && cp $d/ours {path} && git add {path}\n",
+         flo2-core --merge-driver $d/base $d/ours $d/theirs{decisions} \\\n    && cp $d/ours {path} && git add {path}\n",
         stage(1),
         stage(2),
         stage(3),

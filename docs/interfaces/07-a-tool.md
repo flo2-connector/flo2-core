@@ -418,6 +418,7 @@ callpath::below::Below::walks<'a>(&self, finder: &'a dyn Finder<Self::Design>, c
 callpath::below::Below::with_no_module(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> Option<Value>
 callpath::below::Below::written(&self, batch: &<Self::Design as Opened>::Batch) -> Result<Option<Value>, GraphError>
 callpath::below::Below::written_once(&self, view: &<Self::Design as Opened>::View, made: &Made) -> Vec<Written>
+callpath::join(base: &str, ours: &str, theirs: &str, decided: &[(String, String)]) -> Result<Joined, String>
 callpath::key_spaces() -> Vec<KeySpace>
 callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Result<Self, String>
 callpath::listing::Listing::result(&self) -> ListToolsResult

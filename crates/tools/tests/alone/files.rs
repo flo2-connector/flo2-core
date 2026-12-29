@@ -8,7 +8,7 @@ use graph::StopSignal;
 use graph::stand_in::StandInReader;
 use serde_json::{Value, json};
 use tools::answer::Answer;
-use tools::exported::{Export, ExportFiles};
+use tools::exported::{Export, ExportFiles, join};
 use tools::served::Files;
 
 use crate::stand_ins::{
@@ -325,4 +325,47 @@ fn an_export_of_another_design_is_put_into_one_of_its_own() {
     );
     // Laid out in a folder, the same design says the same.
     assert_eq!(files.together().unwrap().says(), says);
+}
+
+/// Two export files joined by their texts: a file new on both sides, what is asked and answered, and what is refused.
+#[test]
+fn two_export_files_are_joined_by_their_texts() {
+    let file = |says: &str| {
+        json!({"graph_id": "abcdabcdabcdabcd", "nodes": [
+            {"node_type": "Requirement", "node_id": "req:a", "properties": {"name": says}}]})
+        .to_string()
+    };
+    let (ours, theirs) = (file("ours"), file("theirs"));
+    let asked = join("", &ours, &theirs, &[]).unwrap();
+    assert_eq!((asked.text, asked.conflicts.len()), (None, 1));
+    let id = asked.conflicts[0].0.clone();
+    let answered = |side: &str| join("", &ours, &theirs, &[(id.clone(), side.to_string())]);
+    assert!(
+        answered("theirs")
+            .unwrap()
+            .text
+            .unwrap()
+            .contains("\"theirs\"")
+    );
+    assert!(
+        answered("mine")
+            .unwrap_err()
+            .contains("base, ours or theirs")
+    );
+    let twice = [(id.clone(), "ours".to_string()), (id, "theirs".to_string())];
+    assert!(
+        join("", &ours, &theirs, &twice)
+            .unwrap_err()
+            .contains("twice")
+    );
+    assert!(
+        join("", &ours, "<<<<<<<", &[])
+            .unwrap_err()
+            .starts_with("theirs is not")
+    );
+
+    let spoilt = ours.replacen('{', "{\"content_hash\": \"sha256:0\",", 1);
+    let said = join(&ours, &spoilt, &ours, &[]).unwrap();
+    assert!(said.text.is_some());
+    assert!(said.notes[0].starts_with("ours does not match its own content_hash"));
 }
