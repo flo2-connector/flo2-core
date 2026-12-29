@@ -19,7 +19,7 @@ views = { git = "https://github.com/flo2-connector/modules", rev = "5562226f6f78
 search = { git = "https://github.com/flo2-connector/modules", rev = "5562226f6f78025f2d34d9d3869f99bc2b35b0af" }
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.99"
 license = "Apache-2.0"
