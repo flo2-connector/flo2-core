@@ -44,6 +44,17 @@ pub trait Kinds {
     fn mark_confirmed(batch: &mut dyn Writer, artifact_id: &str, at: &str)
     -> Result<bool, Refused>;
 
+    /// The sources this design says it describes, each with the version, in order of id.
+    fn described_sources(
+        reader: &dyn Reader,
+    ) -> Result<Vec<common::described_source::DescribedSource>, GraphError>;
+
+    /// Say that the design describes a source at a version from now on.
+    fn describe_source(
+        batch: &mut dyn Writer,
+        source: &common::described_source::DescribedSource,
+    ) -> Result<(), Refused>;
+
     /// Write a drift event and what it is about; whether it is new.
     fn record_drift_event(
         batch: &mut dyn Writer,
@@ -439,6 +450,22 @@ pub trait Kinds {
         nulled: &[String],
         reads: &dyn Fn(&dyn Reader, &str) -> Result<String, Refused>,
     ) -> Result<verification::Added, Refused>;
+
+    /// A record this design now holds, when another design may hold it too.
+    fn written(
+        view: &dyn Reader,
+        record_type: &str,
+        id: &str,
+    ) -> Result<Option<common::held_elsewhere::Written>, GraphError>;
+
+    /// The records of the design `design` that say the same as one of `written`, which the design `from` holds.
+    fn held_alike(
+        view: &dyn Reader,
+        search: &dyn ReadsAlike,
+        design: &str,
+        from: &str,
+        written: &[common::held_elsewhere::Written],
+    ) -> Result<Vec<common::held_elsewhere::HeldAlike>, String>;
 
     /// Mark a drift event as resolved; whether it is there.
     fn mark_drift_resolved(batch: &mut dyn Writer, event_id: &str) -> Result<bool, Refused>;

@@ -407,6 +407,16 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                             "no_part_is_it": true,
                         }));
                     }
+                    // Or that a record that may belong lower belongs here.
+                    let mut named = item.affected_ids.iter();
+                    if let Some(record) = named.find(|d| checks::belongs_here_id(d) == item.gap_id)
+                    {
+                        answers.push(json!({
+                            "decision_id": id,
+                            "node_id": record,
+                            "belongs_here": true,
+                        }));
+                    }
                 }
                 Err(e) => return failed(e),
             },

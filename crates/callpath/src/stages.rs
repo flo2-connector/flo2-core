@@ -28,6 +28,7 @@ use tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS;
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::as_read::AsRead;
+use tools::held_elsewhere::Made;
 use tools::increment::{Said, Wrote};
 use tools::list::{Access, Entry};
 use tools::served::{Files, Given, Handler, Opened, Session, Tool};
@@ -195,7 +196,7 @@ impl<B: Below> Program<B> {
         }
     }
 
-    fn keeps(&self, stage: StepFour) -> bool {
+    pub(crate) fn keeps(&self, stage: StepFour) -> bool {
         !self.left_out.contains(&stage)
     }
 
@@ -432,8 +433,24 @@ impl<B: Below> Program<B> {
         facts: &CallFacts<B::Design>,
         trace: &mut Trace,
     ) -> Answered {
+        let mut made = Made::default();
+        self.run_on_telling(design, tool, ready, facts, trace, &mut made)
+    }
+
+    /// `run_on`, telling in `made` what a write made that the hub's other designs may hold already: those are asked where
+    /// the call is aimed, once this design is let go.
+    pub(crate) fn run_on_telling(
+        &self,
+        design: &B::Design,
+        tool: &Tool<B::Design>,
+        ready: Checked,
+        facts: &CallFacts<B::Design>,
+        trace: &mut Trace,
+        made: &mut Made,
+    ) -> Answered {
         if !self.keeps(StepFour::Hints) {
-            return self.run_stages(design, tool, ready, facts, None, trace).0;
+            let ran = self.run_stages(design, tool, ready, facts, None, trace, made);
+            return ran.0;
         }
         let key = Caller::of(design.identity().id, facts, ready.refused_before);
         let name = tool.entry.name.as_str();
@@ -442,7 +459,8 @@ impl<B: Below> Program<B> {
             .then(|| ready.args.get("name").and_then(Value::as_str))
             .flatten()
             .map(str::to_string);
-        let (answer, offered) = self.run_stages(design, tool, ready, facts, Some(&key), trace);
+        let (answer, offered) =
+            self.run_stages(design, tool, ready, facts, Some(&key), trace, made);
         self.offered.record(
             key,
             name,
@@ -455,6 +473,7 @@ impl<B: Below> Program<B> {
 
     /// Stages 4 to 12 on the open design: the answer, and the names of the hints it offered. `key` is the caller,
     /// when stage 9 is kept.
+    #[allow(clippy::too_many_arguments)]
     fn run_stages(
         &self,
         design: &B::Design,
@@ -463,6 +482,7 @@ impl<B: Below> Program<B> {
         facts: &CallFacts<B::Design>,
         key: Option<&Caller>,
         trace: &mut Trace,
+        made: &mut Made,
     ) -> (Result<CallToolResult, ErrorData>, Vec<String>) {
         let Checked {
             entry: _,
@@ -537,6 +557,7 @@ impl<B: Below> Program<B> {
             Err(answer) => return (answer, Vec::new()),
         };
         trace.records_written += records_in(&wrote);
+        *made = Made::by(&wrote);
         // The hints the reply offers, read off it as the handler built it, before any stage changes it (stage 9).
         let offers = match (&answer, key) {
             (Answer::Reply(Reply::Data(reply)), Some(_)) => {
@@ -950,7 +971,8 @@ impl<B: Below> Program<B> {
     /// `working_on` and what the session holds for this design, it answers the field `increment` and what the session
     /// holds from now on; handed a view and what the write changed, it answers the field `left_unanswered`, read
     /// within an allowance of stored items of its own, which the trace counts apart; and handed the same, the field
-    /// `with_no_module`, read within the bound on what a call reads outside its handler (2026-12-18). No write fails
+    /// `with_no_module`, read within the bound on what a call reads outside its handler (2026-12-18), and after it
+    /// `may_belong_lower`, within the same bound (2026-12-28). No write fails
     /// here: a reading that fails is said in its field.
     fn the_increment(
         &self,
@@ -995,6 +1017,14 @@ impl<B: Below> Program<B> {
         };
         if let Some(with_no_module) = with_no_module {
             reply.insert(tools::with_no_module::FIELD.into(), with_no_module);
+        }
+        // What the write made that may belong to one design below, within the same bound.
+        let lower = {
+            let view = on.view();
+            self.below.may_belong_lower(&view, wrote)
+        };
+        if let Some(lower) = lower {
+            reply.insert(tools::may_belong_lower::FIELD.into(), lower);
         }
         Answer::Reply(Reply::Data(reply))
     }

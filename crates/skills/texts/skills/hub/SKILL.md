@@ -67,6 +67,19 @@ design uses it, and why. The person confirms or corrects the list, and only that
   id (`external_dependency` under the entry's own id, with `graph_id`), and it is asked about as any other.
 - **An entry that is no design**, a library or a repository somebody else owns, is owed nothing.
 
+**Where one design below may be what a thing is about, the replies say so.** `loop_status` lists such
+requirements in `stands_to_others`, as `may_belong_lower`, and a write that makes a requirement, a
+decision or a finding says it at once. It goes by a name or by who delivers it, so read each first and
+put to the person only those you would move, all in one message, with why. A yes is sent down as below;
+a no is kept, so it is not asked again. A decision or a finding just written that is wholly the part's
+is written there and taken out here. Older decisions and findings stay where they are.
+
+**The two signs do not find them all.** The first time you work in a design that has parts, and again
+once many requirements were added, read through its requirements (`scan_nodes`) and ask of each whether
+it belongs wholly to one part. Put those that do in the same message, naming the part and why; one that
+spans several parts stays. Where the person says one you found so stays, keep that as a decision with
+their reason, and link the requirement to it (`governed_by`), so nobody asks again.
+
 **When a requirement or decision of the whole belongs to a part, send it down; never copy it.** Ask
 the person, then make both writes, the part's first: `receive_from_design` in the part, then
 `send_to_design` here. A requirement wholly one part's is `moved`: it leaves the hub, which keeps a
@@ -87,6 +100,12 @@ the part receives is `proposed` until its owner accepts it; `loop_status` there 
    recorded: each member shows `reviewed_revision` (the source revision the hub last reviewed it
    at, its pin's `version`) beside `record_state` (whether its design record moved). "Nothing
    moved" is worth saying too.
+   **Before you rely on a design of something others change**, ask how far behind it is:
+   `reconcile_artifacts` on that design with `source` and the `version` it is at now, alone. Where it
+   is behind, list what changed since the version it names (`git diff --name-only`, or the sheets
+   reissued) and call again with that list in `changed`. The reply names the records behind those files
+   and the files no record knows. Say how far behind it is before you quote it, and bring up to date
+   what your work rests on.
    **What is open in all of them** is one call, `loop_status` through the hub's address: `open_now` has a
    row for each design, with the increment it is on and what is left of it, what is broken, which fix
    nobody confirmed, whom it waits for, and what has not moved for weeks. Lead with it when the person
@@ -144,6 +163,11 @@ format, which belongs to reflow2, so I'm recording it in reflow2."*
   addresses, one search per design. When another design already holds the subject, settled or
   brainstormed, open it and cite it by its node id in what you write, rather than a second copy.
   Saying it is not there? Say which designs you searched.
+- **A write may still tell you another design holds it already**, in `held_elsewhere` on its reply. The
+  write was made. Before the next one, open each record it names (`get_node` on its `other_id`, with
+  `member`) and compare. Where both say one thing, tell the person which design it is about; on their
+  yes keep it there, and have the other refer to it and not say it again (`review_relations` with
+  `other_design` and `other_id`). Where they differ, say so in one line and go on.
 - **Run the skill the fact calls for** (brainstorm, capture-intent, root-cause, jot) against the
   design you chose. This skill decides where; that one decides how.
 - **Where to record is not where to look.** Above all for a root cause: a failure that shows in one

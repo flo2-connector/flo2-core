@@ -249,6 +249,8 @@ Section 9 says which the owner has settled so far.
 | `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
 | No tool takes an argument that says what the caller is working on, and a write's reply says what was written and nothing about the increment it was for. The open increments are listed by `loop_status` and `graph_report`, when they are asked | every tool that writes also takes `working_on`, optional, and every write's reply also holds `increment`: which open increment is current, whether the design worked it out or the session said it, and whether the write touched it. After three writes in a row that touched no open increment, the reply asks once, in one sentence, whether to go back, add the work, start another increment or set this one aside. No write is refused for it, nothing is stored in the design, and on a design with no open increment the field is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 3; built with that step) | the owner's accepted requirement that the person can name the increment being worked on, and that each write's reply says whether it touched that increment (rule 8) |
 | `create_node` alone can be told the hash of what the caller read (`expected_content_hash`), and no read gives it. Any other write replaces what it finds, and its reply does not say when that was last changed | `create_node` takes it as reflow2 does. Every tool that writes also takes `as_read`, the marks `get_node` and `scan_nodes` give, and is refused with nothing written when a record it names has changed since; every write's reply holds `records_written`, the records it wrote, each with its mark and when it had last changed before. Set out whole in section 11 (2026-12-28) | the owner's word of 2026-12-28: several sessions work one plan, and none overwrites another's work unseen |
+| A write's reply says nothing of the hub's other designs, so a need written in two of them is found by whoever happens to read both | when a write makes a requirement, a decision or a function that another design of the hub already holds, the reply names the design and the record in `held_elsewhere`. The write is never refused. Set out whole in section 11 (2026-12-28) | the owner's word of 2026-12-27: in a hub a thing is written once, in the design it is about |
+| A write's reply never says that what was written belongs to a design below, and no report asks it of what stands | a new requirement, decision or finding that names one design below this one, and no other, is asked about in `may_belong_lower`; `loop_status` asks about such requirements, and those one part with its own design delivers whole, in `stands_to_others`, until a person says they stay or they go. It owes nothing and moves nothing. Set out whole in section 11 (2026-12-28) | the owner's accepted requirement of 2026-12-27, and their choice that new decisions and findings are asked about where they are written |
 | Writes keep at most 64 versions of one record by themselves: after that a write is made, and its reply is the only place what it replaced appears | every version is kept, however many (2026-12-28). A write looks through the newest 64 for what it replaces, so what it reads does not grow. `snapshot_before_change` keeps the limit of 64 in one epoch | a plan several sessions keep reaches 64 in two days |
 | `add_change_event`'s reply says what was recorded: the event, what it changed, the findings it answers and the checksums it accepted. Nothing in it says which increment the change belongs to | its reply's `increment` (the row above) also holds `change_touches`: every open increment the recorded change touches, each with its id and its name, the list empty when it touches none; and then `change_in_none`, the one line "This change is in no open increment." The change is recorded as sent whatever it touches: it is never a refusal, nothing is stored for it, and `loop_status` does not count it. On a design with no open increment neither is there. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 4) | the owner's accepted requirement that when a change is recorded, the reply names each open increment the change touches, and says so in one line when it touches none (rule 8) |
 | `set_capability_status`, `add_capability` and the generic writes mark a function built (`realized` or `verified`) whether or not a requirement is behind it, and the reply says what was written. A function nothing asked for shows only when `detect_gaps` is run, as the finding `unmotivated_capability` | the write is made as reflow2 makes it, and is never refused. On a design with an open increment, the reply's `increment` (two rows above) also holds `built_with_no_requirement` when the write left a function built with no requirement behind it: the function, by its id, its name and its status, and one line saying what to do. It is said by whichever write did it: one that made the function built, one that took the last requirement out from behind a built one, and one that took back what had set a built one aside. `detect_gaps` lists the function as before, in reflow2's words. Nothing is stored for it, and on a design with no open increment it is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11. Designed 2026-12-17 and built with the step: increment "increments have teeth", step 8 | the owner's settled choice of 2026-12-16 that a function marked built with no requirement behind it is named in the reply to the write, in one line, and that the write is never refused (rule 8) |
@@ -266,6 +268,7 @@ Section 9 says which the owner has settled so far.
 | `loop_status` says nothing of which designs name this one, nor of a design of a hub that none names | it holds `stands_to_others` where another design names this one, where a design of the hub has no place, or where one that is a part of this one is not said to be any part here, and `clean` is then false for the last two: an addition, set out whole in section 11 (2026-12-27; on a person's own machine, and which part it is, 2026-12-28) | the same requirement |
 | `loop_status` says what the loop owes, and not in one place what is open in a design: the increment being worked on is `what_next`'s, a defect a finding's, a question `open_questions`' | it holds `open_now`, what is open in the design, or on a hub itself in each of its designs, where anything is; `clean` and `next` are as they were: an addition, set out whole in section 11 (2026-12-28) | the owner's word that a hub used to run something says what is open now (2026-12-28) |
 | `graph_report` answers whoever calls it, in JSON or in Markdown, about one design. Nothing shows a design, or a hub's, to somebody who does not run the program | `page` writes one page file that opens in any browser: the design and those it pins, how they stand to one another, their parts, and what is decided, required and ruled in each where the person asked for it: an addition, set out whole in section 11 (2026-12-28) | the owner's words of 2026-12-27 and 2026-12-28: people who do not run flo2-core read a hub from one page, and flo2-core writes it |
+| `reconcile_artifacts` compares the registered files one by one, and nothing says which version of its source a design describes, or which files of a list no record knows | `source` keeps the version the design describes and, handed what changed since, answers which records those files stand behind and which files no record knows: an addition, set out whole in section 11 (2026-12-28) | the owner's choice of 2026-12-27: a design of something others change says how far behind its source it is, and the list of what changed is handed in |
 | `loop_status`' `served_by` gives `reflow2_version`, the program file's date (`binary_mtime_unix`) and whether the file was replaced, by the kernel's mark on `/proc/self/exe` or, failing that, by its size and date against those read at start; when it was replaced or that cannot be told, `stale_note` and a line first in `next` say so and to refresh with `--stop-shared` | `served_by` gives `flo2_core_version` and `stale`: whether the program file was replaced, by the kernel's mark alone, `null` where that cannot be read; the note and the line say to restart the server (built 2026-12-13, build 5 step 8; the owner's choice of that day). Through the holder, `stale` is also true when the program a session started is another than the holder's, by its size or its time of change (built 2026-12-18, build 6 step 7; [detailed design 13](../detailed-design/13-host.md), R7) | the file's date and fingerprint are reads outside the design that the kernel's mark makes unneeded on Linux (choice C4); flo2-core has no shared server to stop |
 | `loop_status`' `session.seat` is the server's own handle for the session, always present | the seat the host sent with the call, empty when none was | flo2-core names no seat of its own (interface 9) |
 | `loop_status`' time is 20 seconds unless the call or the server's `REFLOW2_LOOP_STATUS_BUDGET_MS` sets another (`time_budget.set_by`: `argument`, `server` or `default`) | the call's `time_budget_ms` or 20 seconds: `set_by` is `argument` or `default` (built 2026-12-13, build 5 step 8) | a server-wide setting read from the environment is not carried; no other report reads one |
@@ -855,6 +858,7 @@ over its input and output, and the one comparison script that starts the program
 | `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `delivery_standing`, `stands_to_others`, `open_now` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of |
 | `graph_report` | `page` | `accepted_unscheduled`, `delivery_standing`, `page` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`); and, asked with `page`, one page file for a person who does not run flo2-core is written, and the reply is what is on it, in `page` alone | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole; `page` on 2026-12-28, increment "a hub on one machine is read whole, linked and seen", step 3 |
+| `reconcile_artifacts` | `source` | `source` | which version of its source the design describes is said and kept; and, handed what changed since, the reply says which records those files stand behind and which files no record knows. The source is opened by nobody here. Asked so, the reply holds `source` alone | 2026-12-28, increment "a thing is written once in the design it is about", part 4 |
 | `export_graph` | `words_and_answer_stamps` | `unanswered_left_out` | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's (`words_and_answer_stamps`); and an export that does not carry the two times says how many items, behind how many sources, stand unanswered that the file cannot say (`unanswered_left_out`) | 2026-12-17, increment "a change leaves something owed", step 1; `unanswered_left_out` on 2026-12-18, step 4 |
 | `snapshot_before_change` | `rationale` | `absorbed_markup` | why the change is made, kept on the change event as `add_change_event` keeps it; nothing is written when it is left out (`rationale`). When the call's `name` swallowed it, as tool-call markup, the reply says so in reflow2's words (`absorbed_markup`) | 2026-12-23, the four faults copied from reflow2 |
 | `import_graph` | none | `prior_state_preserved` | which records the import replaced something of, how many, and the snapshots that hold what each held; absent when it replaced nothing | 2026-12-23, the four faults copied from reflow2 |
@@ -889,6 +893,8 @@ argument too.
 | none | `left_unanswered` | a write that changed the words of a requirement, an accepted decision or an interface says which files and checks behind it have not answered since: for each such source the count, whether the reading went as far as it could (`or_more`), the first five by id, and the ids that answer them in words through `acknowledge_gaps`. Read within an allowance of 96 stored items for the whole write, beside the bound of 48 on what a call reads outside its handler and apart from it. Absent when the write left nothing unanswered; `not_read` alone, with the reason, for an import and a write of more than 10,000 changes, and when the reading failed. A link drawn behind a source whose words the write did not change is not in it: `unanswered_in_design` reads that, served by step 4 | 2026-12-17, increment "a change leaves something owed", step 3 |
 | none | `with_no_module` | a write that made a function, or took the last module from one, and left no module delivering it says so: how many, the first five by id, and one sentence that asks whether a new module should deliver each or which existing one does, with the calls that answer it. It is read as the gap check `unallocated_capabilities` reads, with that check's own functions, on a design that holds a component or a flow, within the bound on what a call reads outside its handler. The field is absent when the write left no such function | 2026-12-18, increment "a change leaves something owed", step 7 |
 | `as_read` | `records_written` | a write says what it read of the records it rests on, and is refused when one has changed since; every write's reply names the records it wrote, each with its mark now and when it had last changed before | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 1 |
+| none | `held_elsewhere` | a write that made a requirement, a decision or a function another design of the hub already holds names that design and the record there, and says how to refer to it instead of keeping a second copy; designs that were not asked are named with why. Read after the write, one design at a time, on a clock of its own of 3 seconds. Absent when nothing was found and every design was asked | 2026-12-28, increment "a thing is written once in the design it is about", part 2 |
+| none | `may_belong_lower` | a write that made a requirement, a decision or a finding whose name names one design below this one, and nothing in it another, says so and what to do if the person agrees: a sign and not a proof. Absent otherwise, and in a design that has no part with a design of its own | 2026-12-28, increment "a thing is written once in the design it is about", part 3 |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -1244,6 +1250,71 @@ Added with the argument above. It is absent when the write made or changed no re
 
 The next write can send the mark given here, with nothing read again. `last_changed_before` is how a session that sent no
 mark can see that somebody else had been there. The versions a write keeps by itself are not named.
+
+### Every write: the reply field `held_elsewhere`
+
+Built on 2026-12-28, with part 2 of the increment "a thing is written once in the design it is about". In a hub a thing is
+written once, in the design it is about, and the others refer to it. When a write makes a requirement, a decision or a
+function that another design of the hub already holds, the write goes through and its reply names the design and the record.
+Nothing is refused and nothing is written in any other design.
+
+**When it is there.** On the reply of a tool that writes, when the write made such a record and another design holds one that
+reads like it, or a design that should have been asked was not. A record is looked for when it is new, says at least twelve
+words in its name and main text, is not dropped or superseded, and is no statement in a line of reasoning and no
+acknowledgement. One already linked to the other design's record is left out: whoever wrote it knows. A revision, a write that
+made none of the three, a check only, a refusal, an import and a write of more than 10,000 changes hold no field, and neither
+does a write in a design no other can be reached from.
+
+**Which designs are asked** and how long it may take is [interface 8](08-find-a-design-by-its-id.md)'s (section 3, "What another design
+holds already"); how close two
+records must read is `kinds`' (`kinds::common::held_elsewhere::CLOSE`), and two with one name of at least five words are named
+however they read.
+
+| Member | What it holds |
+|---|---|
+| `count` | how many records of other designs read like one this write made |
+| `records` | the first 6 of them, the closest first: the record written (`written`), the other design (`other_design`) and what it is called (`called`), the record there (`other_id`, `node_type`, `name`, `status`) |
+| `note` | what to do, word for word below |
+| `not_asked` | present only when a design was not asked: how many (`count`) and the first 5, each with why (`designs`) |
+| `written_not_looked_for` | present only when the write made more than 20 such records: how many were not looked for |
+
+`note` when a record was found:
+
+```text
+The write was made as sent. Another design of this hub already holds a record that reads like it. Open each with get_node, its `other_id` with `member` set to its `other_design`, and compare. Where both say one thing, tell the person which design it is about, keep it there, and have the other refer to it, not say it again: review_relations with `other_design` and `other_id`. Where they differ, nothing is owed.
+```
+
+and when none was, and a design was not asked:
+
+```text
+The write was made as sent. The designs in `not_asked` were not asked whether they hold it already, so nothing found here is not nothing there. search_design with `member` asks one.
+```
+
+### Every write: the reply field `may_belong_lower`
+
+Built on 2026-12-28, with part 3 of the increment "a thing is written once in the design it is about", for the owner's accepted
+requirement that what belongs wholly to one design below is put to a person as a candidate to move down, and their choice that
+a new decision or finding is asked about where it is written, the old ones staying. It holds at every tier: in any design that
+names others as its parts.
+
+**When it is there.** On the reply of a tool that writes, when the write made a requirement, a decision or a finding whose name
+names one design that is a part of this one, and neither its name nor its main text names another. A design is named by what its
+pin calls it, up to the first comma, bracket or colon, as whole words, in any case. Not asked about: an acknowledgement, a statement
+in a line of reasoning, and what is linked to a record of that design. The write is never refused, and `clean` is not touched.
+
+| Member | What it holds |
+|---|---|
+| `count` | how many such records the write made, of the first 20 |
+| `records` | the first 5: `node_id`, `node_type`, the design it names (`design`) and what its pin calls it (`called`) |
+| `note` | what to do, word for word below |
+| `not_read` | alone, when the reading failed: the failure, and that the write was made as sent |
+
+```text
+The write was made as sent. Each of these names one design below this one and no other, which is a sign and not a proof. Read it: where it is wholly about that design, say so to the person and ask to have it there and not here. On a yes, a requirement goes with receive_from_design there, then send_to_design here, kind `moved`; a decision or a finding made just now is written there, then delete_node takes it out here. Where it spans more than that design, it stays.
+```
+
+A requirement is asked about again in `loop_status`, in `stands_to_others`, until it goes or a person says it stays. A decision
+or a finding is asked about here, once.
 
 ### Every write: the reply field `increment`
 
@@ -4075,7 +4146,8 @@ member the caller may read; at any other design's address, each design the calle
 other design is opened: the designs read are the one the call came to and each it pins, by the pins its export holds.
 
 **When it is there.** On `loop_status`' reply when another design names this one, when a design of the hub has no place,
-when one was not read, or when a design that is a part of this one is not said to be any part here. Otherwise it is absent.
+when one was not read, when a design that is a part of this one is not said to be any part here, or when a requirement may
+belong to a design below. Otherwise it is absent.
 
 | Member | What it holds |
 |---|---|
@@ -4085,10 +4157,11 @@ when one was not read, or when a design that is a part of this one is not said t
 | `may_not_read`, `may_not_read_count` | beside `not_placed`: the hub's members the caller may not read |
 | `not_read`, `not_read_count` | each design that was not read, with why: on a person's own machine, one whose pin names no export among them |
 | `not_tied`, `not_tied_count` | the designs this one says are a part of it, where this design has parts, none of them holds the pin, and no person said that none is it: each with `design`, `name`, `dependency` (the pin), and `answer_under`, the id that answer is given under. Read from this design's own records, so it is there wherever the call came from |
+| `may_belong_lower`, `may_belong_lower_count` | the requirements of this design that may belong wholly to one design below (2026-12-28): each with `node_id`, `name`, the design it may belong to (`design`, `called`), `why`, the sign it goes by, and `answer_under`, the id the answer "it stays here" is given under. The sign is that its name names that design and nothing in it another, or that every function that satisfies it is allocated to the part that holds that design's pin or to parts inside it. Not asked about: what is withdrawn or dropped, a statement in a line of reasoning, and what is linked to a record of that design |
 | `reads_clean`, `clean_note` | false, and why, when a design has no place, when one was not read and it could matter, or when one waits in `not_tied` |
 | `how` | what to do with the rows that are there |
 
-A list shows its first ten, and the two that are put to a person, `not_placed` and `not_tied`, their first hundred; the
+A list shows its first ten, and those that are put to a person, `not_placed`, `not_tied` and `may_belong_lower`, their first hundred; the
 count beside it is the whole.
 
 - **`clean` is false** while a member has no place, and while a design waits in `not_tied`. It is false too, through a hub, when
@@ -4104,6 +4177,9 @@ count beside it is the whole.
   row's `answer_under`, and is an accepted decision there with the person's words. The id is `gap:` and 16 digits made from
   the design's id, so it holds while the design is in the hub, and no finding has it. The reply's `recorded_answers` holds
   `decision_id`, `design` and `belongs_to_nothing`.
+- **`may_belong_lower` owes nothing**: it is a question on a sign, so `clean` and `reads_clean` stay as they are. It has a line in
+  `next`, the last, "MAY BELONG LOWER:", with how many there are. **"It stays here" is an answer**, given in this design with
+  `acknowledge_gaps` under the row's `answer_under`; its row in `recorded_answers` holds `decision_id`, `node_id` and `belongs_here`.
 - **"No part is it" is an answer** too, given in this design with `acknowledge_gaps` under the row's `answer_under`. Its row in
   `recorded_answers` holds `decision_id`, `design` and `no_part_is_it`. In a design with no parts it is not asked.
 - **At a design's own address no place is owed**: which hub it is in is not known there. It is told who names it.
@@ -4126,7 +4202,7 @@ A design that is a part of this one is not said to be any part here, so the desi
 ```
 
 ```text
-Put the designs in `not_placed` to the person together, in one message: for each, say what you propose it is a part of, naming the designs of the hub it could belong to, or which design uses it, or that it belongs to nothing. Never infer it: record only what the person confirms. Record the answer in the design it is a part of, or that uses it: `external_dependency` there with the design's id as `graph_id` and `relation` `part_of` or `uses`, under the id of the pin that design already has of it, if any. If the person says it belongs to nothing, record that once in the hub's own design (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`.
+Put the designs in `not_placed` to the person together, in one message: for each, say what you propose it is a part of, naming the designs of the hub it could belong to, or which design uses it, or that it belongs to nothing. Never infer it: record only what the person confirms. Record the answer in the design it is a part of, or that uses it: `external_dependency` there with the design's id as `graph_id` and `relation` `part_of` or `uses`, under the id of the pin that design already has of it, if any. If the person says it belongs to nothing, record that once in the hub's own design (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, the person as `approver`, and their words as `reason`.
 ```
 
 ```text
@@ -4138,7 +4214,13 @@ The designs in `not_read` were not read on this call, so what they say of the ot
 ```
 
 ```text
-Each design in `not_tied` is a part of this one, and no part here is said to be that design. Put them to the person together: for each, propose the part it is, or that none is. A likeness of names is a reason to propose and never an answer. Where a part is it, record that with `create_edges`: one `CONTAINS` link from the part to the row's `dependency`. If the person says no part is it, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`.
+Each design in `not_tied` is a part of this one, and no part here is said to be that design. Put them to the person together: for each, propose the part it is, or that none is. A likeness of names is a reason to propose and never an answer. Where a part is it, record that with `create_edges`: one `CONTAINS` link from the part to the row's `dependency`. If the person says no part is it, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, the person as `approver`, and their words as `reason`.
+```
+
+and beside `may_belong_lower`:
+
+```text
+Each requirement in `may_belong_lower` may belong wholly to the design its row names: `why` is a sign and not a proof. Read each, and put them to the person together, each with what you propose: that it goes there, or that it stays. On a yes, receive_from_design there, then send_to_design here, kind `moved`, so that it stands once; a function here that satisfies it goes there first, or the move is refused. Where it stays, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the requirement's id in `affected_ids`, the person as `approver`, and their words as `reason`: it is not asked again.
 ```
 
 **A worked example.** The hub "The mill" holds two members, "The dam" and "The farm". The mill pins the dam as a part of it;
@@ -4149,7 +4231,7 @@ dam. On the hub `loop_status` holds:
 {
   "answer_in": "0123456789abcdef",
   "clean_note": "A design of this hub has no place yet, so the design does not read clean: `clean` is false.",
-  "how": "Put the designs in `not_placed` to the person together, in one message: for each, say what you propose it is a part of, naming the designs of the hub it could belong to, or which design uses it, or that it belongs to nothing. Never infer it: record only what the person confirms. Record the answer in the design it is a part of, or that uses it: `external_dependency` there with the design's id as `graph_id` and `relation` `part_of` or `uses`, under the id of the pin that design already has of it, if any. If the person says it belongs to nothing, record that once in the hub's own design (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`. Each design in `not_tied` is a part of this one, and no part here is said to be that design. Put them to the person together: for each, propose the part it is, or that none is. A likeness of names is a reason to propose and never an answer. Where a part is it, record that with `create_edges`: one `CONTAINS` link from the part to the row's `dependency`. If the person says no part is it, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, and the person's words as `reason`.",
+  "how": "Put the designs in `not_placed` to the person together, in one message: for each, say what you propose it is a part of, naming the designs of the hub it could belong to, or which design uses it, or that it belongs to nothing. Never infer it: record only what the person confirms. Record the answer in the design it is a part of, or that uses it: `external_dependency` there with the design's id as `graph_id` and `relation` `part_of` or `uses`, under the id of the pin that design already has of it, if any. If the person says it belongs to nothing, record that once in the hub's own design (`answer_in`): `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, the person as `approver`, and their words as `reason`. Each design in `not_tied` is a part of this one, and no part here is said to be that design. Put them to the person together: for each, propose the part it is, or that none is. A likeness of names is a reason to propose and never an answer. Where a part is it, record that with `create_edges`: one `CONTAINS` link from the part to the row's `dependency`. If the person says no part is it, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the design's id in `affected_ids`, the person as `approver`, and their words as `reason`.",
   "named_by": [
     {
       "design": "1111111111111111",
@@ -4516,6 +4598,110 @@ The same argument, on the tool that records a run of a check that is there:
   "type": ["string", "null"]
 }
 ```
+
+### `reconcile_artifacts`: the argument `source`
+
+Added on 2026-12-28, as the fourth part of the increment "a thing is written once in the design it is about", on the owner's
+choice of 2026-12-27: a design keeps the version of its source it describes, the caller hands over the list of what changed
+since, and flo2-core opens no repository. It serves a set of drawings or a supplier's document as well as a repository. Its
+published description, word for word:
+
+```json
+"source": {
+  "additionalProperties": false,
+  "default": null,
+  "description": "WHICH VERSION OF ITS SOURCE THIS DESIGN DESCRIBES, and what changed in the source since. The source is what the design was read from or is built into and that moves on without it: a repository, a set of drawings, a supplier's document. Nothing here opens it: you say what version it is at now and what changed. The reply says which version the design describes; with `changed`, which records those files stand behind, and which files no record knows. Use it before you rely on the design of something others change. Pass it alone. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "properties": {
+    "version": {
+      "description": "The version the source is at now, whole, as the source names it: a commit, an issue of a drawing set, the date of a document.",
+      "type": "string"
+    },
+    "name": {
+      "default": null,
+      "description": "What the source is called. Needed the first time, and where the design describes several.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "changed": {
+      "default": null,
+      "description": "Each file that changed from the version the design describes to this one, by the path or name the design registers it under: added, altered, taken away, and both names of one renamed. An empty list says nothing changed.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "describes": {
+      "default": false,
+      "description": "True once the design agrees with `version`: from now on it says it describes that one.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "type": [
+    "object",
+    "null"
+  ]
+}
+```
+
+**What is kept.** One Resource for each source, of the `resource_type` `described-source`, with the source's `name` and, as its
+`version`, the version described; the design's project contains it. No type and no property is new, so reflow2 0.105.0 reads such
+a design as it reads any. It is no pin: `external_dependency` says which version of another design this one *depends on*.
+
+**What the reply holds**, in `source` alone:
+
+| Member | What it holds |
+|---|---|
+| `name`, `now` | the source, and the version the call said it is at |
+| `describes` | the version the design describes, after this call; null when nothing says |
+| `is_behind` | whether the two differ; null when nothing says which version is described |
+| `described_before` | on the call that moved it: the version it described until then |
+| `stands_behind`, `stands_behind_count` | with `changed`: each file the design knows, with the registered files that cover it (`artifacts`: at its own location, or else at the nearest folder above it) and what those stand behind (`records`: the far ends of their REALIZES, SPECIFIES, DOCUMENTS and IMPLEMENTS links) |
+| `unknown`, `unknown_count` | with `changed`: the files no registered file covers. One a decision has withdrawn covers nothing |
+| `propagation_seeds` | with `changed`: every record of `stands_behind`, for `propagate_from` |
+| `next` | what to do, one of the four sentences below |
+
+**Its rules.**
+
+1. *It is sent alone*, but for `budget_chars`: it is another question than the comparison of checksums, and does not count as
+   a run of that one.
+2. *Two versions are the same when their texts are.* A shortened commit is another text than the whole one.
+3. *A design says it describes a version only when told so* (`describes`), and moves from one to another only on a call that
+   says what changed between them, if only that nothing did: a version left behind unsaid is how a design comes to claim what
+   it does not hold. What it said before is kept, as every revise keeps it.
+4. *A design of several sources* is asked about one at a time, by `name`.
+5. *A version is said for the design it is of.* Through a hub, `member` aims the call at one of its designs.
+
+Word for word, `next` when nothing says which version is described; when the design is behind and the call did not say what
+changed; when it did; and when the design describes this version:
+
+```text
+Nothing says which version of this source the design describes, so how far behind it is cannot be said. Once the design agrees with a version, make this call with that `version`, `name` and `describes` true.
+```
+
+```text
+The design is behind this source. List what changed in it from the version the design describes to this one, and make this call again with that list in `changed`: each file added, altered or taken away, and of one that was renamed both names.
+```
+
+```text
+The design is behind this source. For each row of `stands_behind`, read the file and what its `records` say, and revise what no longer holds; read each file in `unknown`, and adopt from it what the design should know. Then make this call again with `changed` and `describes` true.
+```
+
+```text
+The design describes this version of the source.
+```
+
+**How it is held.** A row of `ADDED` in `crates/tools/src/list.rs`, a row of `fields` in `crates/tools/tests/shared/added.json` and
+the row of `reconcile_artifacts` in the table "The additions". What stands behind a file by `crates/reconcile/src/changed/tests.rs`,
+what is kept by the unit tests of `kinds`' `common/described_source.rs`, the refusals and the sentences by
+`crates/tools/tests/alone/the_asks.rs`, and all of it on a hub of three designs by `crates/host/tests/a_thing_is_written_once.rs`.
 
 ### `add_change_event`: the argument `finishes`
 

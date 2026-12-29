@@ -19,7 +19,9 @@ use hub::far::AnswersForOthers;
 use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
 use hub::pins::Pins;
 use hub::place::{Says, SaysOfOthers};
+use hub::twice::HoldsAlike;
 use hub::walk::{Reached, Walkable};
+use kinds::common::held_elsewhere::{HeldAlike, Written};
 use kinds::common::pin::Pin;
 
 /// What happened, in order: each stand-in writes what it was asked.
@@ -231,6 +233,9 @@ pub struct Open {
     pub goes_by_its_id: bool,
     /// What is open in it.
     pub open: OpenNow,
+    /// What it holds that says the same as a record written in another design: the record written, the one held, and how
+    /// close they are.
+    pub alike: Vec<(&'static str, &'static str, f32)>,
     /// What reading it fails with, whatever is asked.
     pub fails: Option<&'static str>,
     /// Whether it reads to its end without asking if it was stopped, as a short reading may.
@@ -359,6 +364,33 @@ impl SaysOfOthers for Open {
             about: Some(format!("about the {}", self.id)),
             ..Drawn::default()
         })
+    }
+}
+
+impl HoldsAlike for Open {
+    fn held_alike(
+        &self,
+        view: &StandInReader,
+        from: &str,
+        written: &[Written],
+    ) -> Result<Vec<HeldAlike>, String> {
+        let ids: Vec<&str> = written.iter().map(|w| w.id.as_str()).collect();
+        note(
+            &self.log,
+            format!("{} is asked for {} of {from}", self.id, ids.join(", ")),
+        );
+        self.read(view).map_err(|e| e.to_string())?;
+        let held = self.alike.iter().filter(|(new, ..)| ids.contains(new));
+        Ok(held
+            .map(|(new, id, close)| HeldAlike {
+                written: new.to_string(),
+                node_id: id.to_string(),
+                node_type: "Requirement".into(),
+                name: format!("the {id}"),
+                status: None,
+                close: *close,
+            })
+            .collect())
     }
 }
 

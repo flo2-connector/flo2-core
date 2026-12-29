@@ -19,6 +19,7 @@ pub(crate) const TYPES: Types<'static> = Types {
     verifies: "VERIFIES",
     implements: "IMPLEMENTS",
     depends_on: "DEPENDS_ON",
+    behind: &["REALIZES", "SPECIFIES", "DOCUMENTS", "IMPLEMENTS"],
 };
 
 /// What the n-th read answers instead of its records.

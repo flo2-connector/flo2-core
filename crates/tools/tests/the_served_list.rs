@@ -98,6 +98,12 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
         "one page file that shows a hub to somebody who does not run the program (2026-12-28, increment \"a hub on one \
          machine is read whole, linked and seen\", step 3)",
     ),
+    (
+        "reconcile_artifacts",
+        "source",
+        "which version of its source a design describes, and what changed since (2026-12-28, increment \"a thing is written \
+         once in the design it is about\", part 4)",
+    ),
 ];
 
 /// Arguments flo2-core adds to every tool that writes, and to no tool that reads: the argument, why.

@@ -68,6 +68,23 @@ impl Kinds for StandsIn {
         Ok(true)
     }
 
+    fn described_sources(
+        _reader: &dyn Reader,
+    ) -> Result<Vec<common::described_source::DescribedSource>, GraphError> {
+        stored("described_sources", "")?;
+        Ok(the_answer("described_sources").unwrap_or_default())
+    }
+
+    fn describe_source(
+        _batch: &mut dyn Writer,
+        source: &common::described_source::DescribedSource,
+    ) -> Result<(), Refused> {
+        refusable(
+            "describe_source",
+            &format!("{} {:?} at {}", source.id, source.name, source.version),
+        )
+    }
+
     fn record_drift_event(
         _batch: &mut dyn Writer,
         event: &artifact::drift::DriftEvent<'_>,
@@ -669,6 +686,27 @@ impl Kinds for StandsIn {
             &format!("{args:?} nulled={nulled:?} reads={read}"),
         )?;
         Ok(says("add_verification"))
+    }
+
+    fn written(
+        _view: &dyn Reader,
+        record_type: &str,
+        id: &str,
+    ) -> Result<Option<common::held_elsewhere::Written>, GraphError> {
+        stored("written", &format!("{record_type} {id}"))?;
+        Ok(the_answer("written").unwrap_or_default())
+    }
+
+    fn held_alike(
+        _view: &dyn Reader,
+        _search: &dyn ReadsAlike,
+        design: &str,
+        from: &str,
+        written: &[common::held_elsewhere::Written],
+    ) -> Result<Vec<common::held_elsewhere::HeldAlike>, String> {
+        let ids: Vec<&str> = written.iter().map(|w| w.id.as_str()).collect();
+        told("held_alike", &format!("{design} {from} {ids:?}")).map_err(str::to_string)?;
+        Ok(the_answer("held_alike").unwrap_or_default())
     }
 
     fn mark_drift_resolved(_batch: &mut dyn Writer, event_id: &str) -> Result<bool, Refused> {

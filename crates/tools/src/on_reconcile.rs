@@ -36,6 +36,8 @@ use reconcile::{
 };
 use views::ViewsError;
 
+mod source;
+
 /// The names of the types a comparison reads, from `schema`'s table: `reconcile` may use `graph` alone, so it is
 /// handed them (detailed design 14, choice E13).
 fn types() -> Types<'static> {
@@ -47,6 +49,12 @@ fn types() -> Types<'static> {
         verifies: names::link::VERIFIES,
         implements: names::link::IMPLEMENTS,
         depends_on: names::link::DEPENDS_ON,
+        behind: &[
+            names::link::REALIZES,
+            names::link::SPECIFIES,
+            names::link::DOCUMENTS,
+            names::link::IMPLEMENTS,
+        ],
     }
 }
 
@@ -156,6 +164,9 @@ pub(crate) fn reconcile_artifacts<B: Below>(
     given: &GivenOf<'_, B>,
     batch: &mut B::Batch,
 ) -> Answer {
+    if let Some(asked) = given.args.get(source::SOURCE).filter(|a| !a.is_null()) {
+        return source::source::<B>(given, asked, batch);
+    }
     let args: ReconcileArtifacts = match decode("reconcile_artifacts", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

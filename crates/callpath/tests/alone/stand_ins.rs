@@ -18,13 +18,16 @@ use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
 use hub::picture::{Picture, Read, Shown};
 use hub::pins::Pins;
 use hub::place::{OpenAcross, Places};
+use hub::twice::{HeldElsewhere, HeldIn};
 use hub::walk::{Carried, Reached};
+use kinds::common::held_elsewhere::{HeldAlike, Written};
 use rmcp::ErrorData;
 use rmcp::model::CallToolResult;
 use serde_json::{Map, Value, json};
 use tools::answer::Answer;
 use tools::answer::budget::chars_of;
 use tools::as_read::AsRead;
+use tools::held_elsewhere::Made;
 use tools::hints::HeldBack;
 use tools::increment::{Said, Wrote};
 use tools::list::Entry;
@@ -671,8 +674,21 @@ impl Below for Stands {
         (Some(json!("left")), 7)
     }
 
+    fn may_belong_lower(&self, _view: &StandInReader, _wrote: &Wrote) -> Option<Value> {
+        Some(json!("may go lower"))
+    }
+
     fn with_no_module(&self, _view: &StandInReader, _wrote: &Wrote) -> Option<Value> {
         Some(json!("homeless"))
+    }
+
+    fn written_once(&self, _view: &StandInReader, made: &Made) -> Vec<Written> {
+        let of = |(record_type, id): &(String, String)| Written {
+            id: id.clone(),
+            record_type: record_type.clone(),
+            ..Written::default()
+        };
+        made.0.iter().map(of).collect()
     }
 
     fn set_out(
@@ -803,6 +819,37 @@ impl Below for Stands {
         finder.members()?;
         note(&self.log, "open across");
         Some(OpenAcross::default())
+    }
+
+    fn held_elsewhere(
+        &self,
+        _finder: &dyn Finder<Open>,
+        here: &str,
+        of: &str,
+        written: &[Written],
+        until: &Until,
+    ) -> HeldElsewhere {
+        assert!(until.by.is_some(), "the reading has a clock");
+        note(
+            &self.log,
+            format!("what others than {of} hold, from {here}"),
+        );
+        let held = written.iter().map(|w| HeldIn {
+            design: "dam".into(),
+            called: "the dam".into(),
+            alike: HeldAlike {
+                written: w.id.clone(),
+                node_id: "req:same".into(),
+                node_type: "Requirement".into(),
+                name: "The same".into(),
+                status: None,
+                close: 0.9,
+            },
+        });
+        HeldElsewhere {
+            held: held.collect(),
+            not_read: Vec::new(),
+        }
     }
 
     fn links_to_nothing(

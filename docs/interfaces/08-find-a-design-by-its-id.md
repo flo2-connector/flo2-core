@@ -138,6 +138,7 @@ declaration and a link therefore ask what the file holds; a read and a search as
 | Put these replies together | each design's reply, or why it has none, or that it was not reached in time; and, of a search over the designs one pins, those it did not search, with why | one reply, and the sentence of text beside it |
 | Read what a design's reasoning rests on elsewhere | the finder, the clock if the call has one, and the stop signal; the design, which the finder gave or the call came to | what to put beside the view or batch the call reads through; nothing, where its reasoning rests on no other design |
 | How the designs a call may read stand to one another | the finder; the id of the design the call came to; when to stop | what each of them says of the others; which a person said belong to nothing; each not read, with why; or nothing, where no other design is reached |
+| What another design holds already | the finder; the design the call came to and the one written to; what was written; when to stop | each record another design holds that says the same, the closest first; each design not asked, with why |
 | Carry a change's spread on | the finder, the clock and the stop signal of the call; the walk of the design the call runs on, made before (`propagate_from`'s alone) | what the walk came to in the hub's other designs |
 
 | Aim | When | What `callpath` then does |
@@ -268,6 +269,21 @@ pinned design is read from its export.
 - **A design that could not be read** is there with why. The one the page is of has to be read: when it cannot be, there is no
   picture. The clock is a call's own (rule 5); a design not read by its end is named so, and a call that was stopped has none.
 - **It is read only when the handler asks**, after it has looked at what the call says. Nothing is kept past the call.
+
+### What another design holds already (added 2026-12-28)
+
+After a write that made a requirement, a decision or a function, the hub's other designs are asked whether they hold a record
+that says the same ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field
+`held_elsewhere`"). `callpath` asks, once the write is done and the design it was made in is let go.
+
+- **On a call to a hub**: the hub and each member the caller may read, but the one written to.
+- **On a call straight to a design behind a trusted gateway**: the designs it names as a part or as used, those that name it so,
+  and what those name besides. A design nobody ties to it is not asked, though the caller may read it.
+- **On a person's own machine**: each design it pins, read from its export. A pin that gives no way to its design is passed over;
+  `upstream_status` says that of it.
+- **One design is held at a time**, and all of them within 3 seconds from the end of the write (`TWICE_TIME`). A design not read
+  in that time, or that failed, is named with why. An open given up on goes on, so the next call finds it open.
+- **Nothing is written** in any design, and the write stands whatever is found.
 
 ### A change's spread carried on
 
@@ -722,6 +738,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | How the designs a call may read stand to one another (section 3): the reading and how long it may take; what is asked of an open design, which `tools` answers; what each design says, and the reading of it; a design that names another; and what is made of them | `hub::place::places`, `hub::place::PLACES_TIME`, `hub::place::SaysOfOthers`, `hub::place::Says`, `hub::place::says`, `hub::place::Names`, `hub::place::Places`, `hub::place::Places::named_by`, `hub::place::Places::is_a_part_elsewhere`, `hub::place::Places::not_placed`, `hub::place::Places::is_partial` |
 | What is open in a hub's designs (section 3): the reading and how long it may take; what was read, with a design's own; and what is kept of a design as it is closed | `hub::place::open_across`, `hub::place::OPEN_TIME`, `hub::place::OpenAcross`, `hub::place::OpenIn`, `hub::place::says_as_it_closes` |
 | What a page is drawn from (section 3; 2026-12-28): the reading; each design with the row it stands in; what was read of one, or why it was not; and what a pin says | `hub::picture::picture`, `hub::picture::Picture`, `hub::picture::Shown`, `hub::picture::Read`, `hub::picture::Pinned` |
+| What another design holds already (section 3; 2026-12-28): the reading and how long it may take; what is asked of an open design, which `tools` answers; and what the others answered | `hub::twice::held_elsewhere`, `hub::twice::TWICE_TIME`, `hub::twice::HoldsAlike`, `hub::twice::HeldElsewhere`, `hub::twice::HeldIn` |
 | What a pin leaves unsaid of how its design stands to this one (section 5), for `loop_status`' `members_unlinked` | `hub::pins::unlinked` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
@@ -819,6 +836,8 @@ hub::together::Its::new(member: &'a str, view: &'a dyn Reader, passed: &'a BTree
 hub::together::held_to(note: &str, size: usize, asked: usize) -> String
 hub::together::ran_on(member: &str) -> String
 hub::together::read_from_its_export(design: &str, path: &str) -> String
+hub::twice::HoldsAlike::held_alike(&self, view: &Self::View, from: &str, written: &[Written]) -> Result<Vec<HeldAlike>, String>
+hub::twice::held_elsewhere<D: HoldsAlike>(finder: &dyn Finder<D>, here: &str, of: &str, written: &[Written], until: &Until) -> HeldElsewhere
 hub::walk::Carried::starting(from: Reached) -> Self
 hub::walk::Walkable::kept_references(&self, view: &Self::View) -> Result<Vec<Reference>, GraphError>
 hub::walk::Walkable::walk(&self, view: &Self::View, seeds: &[String], max_depth: usize) -> Result<Reached, ChecksError>

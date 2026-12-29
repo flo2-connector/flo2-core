@@ -271,6 +271,21 @@ As interface 17, section 8.
   words), `reconcile_verification` three ways (by check, as a complete run and by test file; 1,731 checks) and
   `coverage_report` two ways (a sweep, and the sweep dated with an exclusion): every reply equal to reflow2's.
 
+### The files that changed since the version a design describes (2026-12-28)
+
+`src/changed.rs` answers a fourth question, for flo2-core's own argument `source` of `reconcile_artifacts` ([interface
+17](../interfaces/17-the-design-compared-with-what-the-outside-reports.md), section 3): which records stand behind each file
+that changed, and which files no registered file covers.
+
+- **It takes a list and opens nothing**, the owner's choice of 2026-12-27. So it serves whatever names its parts: a repository,
+  a set of drawings, a supplier's document.
+- **A path is covered as it is in a sweep** (`paths.rs`' `claims`), and the nearest registered file answers.
+- **It reads every registered file once**, and the links of those that cover a file named. The four link types are handed in with
+  the other names (`Types::behind`).
+- **It records nothing.** The version is `kinds`' to keep ([detailed design 6](06-kinds.md), `common/described_source.rs`).
+
+Tests: `src/changed/tests.rs`, on a stand-in of two lists.
+
 ## 9. Changes this asks of interface documents
 
 Made with this document, on the owner's decisions of 2026-12-14:

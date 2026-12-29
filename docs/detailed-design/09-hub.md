@@ -58,6 +58,7 @@ One crate, `hub`.
 | `pins.rs` | `external_dependency` and `upstream_status`: the baseline, the findings; and the pinned designs a search did not look in. The pin record itself is written and read by `kinds` (its `common/pin.rs`) | `depends.rs`, `upstream.rs`, `crosslink.rs` |
 | `flowdown.rs` | `receive_from_design` and `send_to_design`, through the functions of `kinds` it is handed (choice H1): which unit writes a hand-off | `flowdown.rs`, `crosslink.rs` |
 | `picture.rs` | what a page of a design and those it pins is drawn from: which are read, what was read of each or why not, and the row each stands in (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
+| `twice.rs` | what the hub's other designs hold already of what a write made: which are asked, on what clock, and what they answered; what that asks of an open design, as a trait `tools` answers (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `walk.rs` | carrying `propagate_from`'s spread into the hub's designs a change reaches (choice H2): which are entered, from where, and in what order; what a walk asks of an open design, as a trait `tools` answers | `service/far.rs` `walk_on`; reflow2-core `far.rs` `references_into` |
 | `place.rs` | how the designs a call may read stand to one another, as their pins say it: who names a design, and which member of a hub none names; what that asks of an open design, as a trait `tools` answers (added 2026-12-27) | none: reflow2 0.105.0 has none of it |
 
@@ -311,6 +312,18 @@ interface 10's (section 11).
   when it could not look. The two read the same pins through the same trait, so what one says of a pin the other does.
 - **The rows are worked out here**, as the longest way down from the first design, so that a drawing needs no rule of its own and
   two drawings of one page cannot differ.
+
+### What another design holds already
+
+Built on 2026-12-28, in `twice.rs`, for the reply field `held_elsewhere` of a write. The rules are interface 8's (section 3) and
+what a client sees interface 10's (section 11).
+
+- **Asked after the write, never in it.** The write's batch is held while nothing else is read, so a slow design can hold up no
+  other writer, and a finding can refuse nothing. The design written to is let go before another is opened (choice H3).
+- **The asking is handed what was written, not the design.** `kinds` reads the new records in their own design into plain data
+  (`Written`), and asks another design's text index with that. So no function reads two designs, and a test needs two small ones.
+- **Whom to ask is read from the pins.** Through a hub it is the members; for a design called straight, `places` says who names it.
+  Asking every design a caller may read would compare designs that have nothing to do with one another.
 
 ### A premise another design holds
 

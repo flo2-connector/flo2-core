@@ -5128,3 +5128,117 @@ itself, and the person says what goes on it ([interface 10](interfaces/10-the-to
 +
 + ## 3. Where a fact goes — the lowest design that owns all of it
 ```
+
+## 20. What another design of the hub holds already, on 2026-12-28
+
+The owner's words of 2026-12-27: in a hub a thing is written once, in the design it is about. A write's reply names what another
+design holds already ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply
+field `held_elsewhere`"), and this says what to do with it. One change, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 127** · what to do when a write's reply says it
+
+```diff
+-   Saying it is not there? Say which designs you searched.
++   Saying it is not there? Say which designs you searched.
++ - **A write may still tell you another design holds it already**, in `held_elsewhere` on its reply. The
++   write was made. Before the next one, open each record it names (`get_node` on its `other_id`, with
++   `member`) and compare. Where both say one thing, tell the person which design it is about; on their
++   yes keep it there, and have the other refer to it and not say it again (`review_relations` with
++   `other_design` and `other_id`). Where they differ, say so in one line and go on.
+```
+
+## 21. A new design in a hub first reads what the others ask of it, on 2026-12-28
+
+The owner's words of 2026-12-27, from reflow2's accepted requirement: before a new design of a hub is started from its brief, the
+other designs are searched for what the new one must meet, what conflicts with it and what it receives, and the owner is asked
+about each. One change, open to the owner's objection.
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 99** · the search, at the end of step 1
+
+```diff
+- 2. **Seed the brief into P0/P1 — and stop there.** Extract the user's brief in context:
++    **In a hub, read what its other designs ask of this one before you seed.** From the brief, take what
++    the new design makes, takes in, gives out and stands on, and search the hub for each: `search_design`
++    on the hub's address, or on the hub with `tracked_designs` on a person's own machine. Keep the
++    requirements that are accepted and the interfaces that cross to this design; start with the design it
++    is a part of and those that use it. Put them to the person in one list, each with the design it is
++    from and what you propose, one of four:
++    - **this design must meet it**: `receive_from_design` here, then `send_to_design` there, as **hub** says;
++    - **it conflicts with the brief**: the person settles it before either is written as decided. Until
++      then the new requirement says so, with `review_relations`: `CONTRADICTS`, `other_design`, `other_id`;
++    - **this design rests on it** and does not have to meet it: the same call with `DEPENDS_ON`;
++    - **it has nothing to do with this design**: nothing is written.
++
++    Never copy one in as if the brief had said it. Found nothing? Say which designs you searched.
++
++ 2. **Seed the brief into P0/P1 — and stop there.** Extract the user's brief in context:
+```
+
+## 22. What may belong to a design below, on 2026-12-28
+
+The owner's accepted requirement of 2026-12-27: what belongs wholly to one design below is put to a person as a candidate to move
+down, and a new decision or finding is asked about where it is written. The replies name them ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `may_belong_lower`), and this says what to do with them. One
+change, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 51** · what the replies name, and that each is read before the person is asked
+
+```diff
+- **When a requirement or decision of the whole belongs to a part, send it down; never copy it.** Ask
++ **Where one design below may be what a thing is about, the replies say so.** `loop_status` lists such
++ requirements in `stands_to_others`, as `may_belong_lower`, and a write that makes a requirement, a
++ decision or a finding says it at once. It goes by a name or by who delivers it, so read each first and
++ put to the person only those you would move, all in one message, with why. A yes is sent down as below;
++ a no is kept, so it is not asked again. A decision or a finding just written that is wholly the part's
++ is written there and taken out here. Older decisions and findings stay where they are.
++
++ **The two signs do not find them all.** The first time you work in a design that has parts, and again
++ once many requirements were added, read through its requirements (`scan_nodes`) and ask of each whether
++ it belongs wholly to one part. Put those that do in the same message, naming the part and why; one that
++ spans several parts stays. Where the person says one you found so stays, keep that as a decision with
++ their reason, and link the requirement to it (`governed_by`), so nobody asks again.
++
++ **When a requirement or decision of the whole belongs to a part, send it down; never copy it.** Ask
+```
+
+## 23. How far behind its source a design is, on 2026-12-28
+
+The owner's choice of 2026-12-27: a design keeps the version of its source it describes, and the agent hands over what changed
+since ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`reconcile_artifacts`: the argument
+`source`"). Two changes, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 71** · asked before a design of something others change is relied on
+
+```diff
+-    moved" is worth saying too.
++    moved" is worth saying too.
++    **Before you rely on a design of something others change**, ask how far behind it is:
++    `reconcile_artifacts` on that design with `source` and the `version` it is at now, alone. Where it
++    is behind, list what changed since the version it names (`git diff --name-only`, or the sheets
++    reissued) and call again with that list in `changed`. The reply names the records behind those files
++    and the files no record knows. Say how far behind it is before you quote it, and bring up to date
++    what your work rests on.
+```
+
+### adopt (`texts/skills/adopt/SKILL.md`)
+
+**Line 196** · said once the system is read
+
+```diff
+-
+- ## Phase 3 · Recover — intent, as questions, never as invention
++ - **Say which version you read**, where the system goes on changing without this design:
++   `reconcile_artifacts` with `source`: its `name`, the `version` you read (the whole commit, the issue
++   of the drawings) and `describes` true, alone, after the import. From then on anybody can ask how far
++   behind the design is.
++
++ ## Phase 3 · Recover — intent, as questions, never as invention
+```

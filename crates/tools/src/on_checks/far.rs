@@ -1,5 +1,6 @@
 //! What an open design is asked for another that rests on it, and which references it rests on itself: `checks`' readings,
-//! asked with the results kept for the design (interface 8, section 3). And what it says of the designs it pins.
+//! asked with the results kept for the design (interface 8, section 3). And what it says of the designs it pins, and what
+//! it holds already of what was written in another.
 
 use std::sync::Arc;
 
@@ -10,6 +11,8 @@ use checks::{ChecksError, Until};
 use graph::{Beside, GraphError, Reader, StopSignal};
 use hub::far::AnswersForOthers;
 use hub::place::SaysOfOthers;
+use hub::twice::HoldsAlike;
+use kinds::common::held_elsewhere::{HeldAlike, Written};
 use kinds::common::pin::Pin;
 use views::Results as _;
 
@@ -71,5 +74,16 @@ impl<B: Below> SaysOfOthers for Assembled<B> {
 
     fn drawn(&self, view: &Self::View) -> Result<Drawn, ChecksError> {
         B::drawn(view, &*self.views().kept_of(view))
+    }
+}
+
+impl<B: Below> HoldsAlike for Assembled<B> {
+    fn held_alike(
+        &self,
+        view: &Self::View,
+        from: &str,
+        written: &[Written],
+    ) -> Result<Vec<HeldAlike>, String> {
+        B::held_alike(view, self.search(), &self.id(), from, written)
     }
 }

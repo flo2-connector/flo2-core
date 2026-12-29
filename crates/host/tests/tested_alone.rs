@@ -177,7 +177,9 @@ const ALONE: &[Alone] = &[
             "src/common/bulk.rs",
             "src/common/credit.rs",
             "src/common/definitions.rs",
+            "src/common/described_source.rs",
             "src/common/fields.rs",
+            "src/common/held_elsewhere.rs",
             "src/common/keep_prior.rs",
             "src/common/owners_word.rs",
             "src/common/pin.rs",
@@ -241,6 +243,7 @@ const ALONE: &[Alone] = &[
             "tests/what_is_withdrawn_no_longer_counts.rs",
             "tests/what_is_withdrawn_of_every_type_is_in_no_report.rs",
             "tests/what_nobody_wants_is_in_no_report.rs",
+            "tests/what_may_belong_to_a_design_below.rs",
             "src/communities.rs",
             "src/defects/duplicate.rs",
             "src/defects/mod.rs",
@@ -319,6 +322,7 @@ const ALONE: &[Alone] = &[
         tests: &[
             "src/lib.rs",
             "src/stand_in.rs",
+            "src/changed/tests.rs",
             "src/files/tests.rs",
             "src/paths/tests.rs",
             "src/run/tests.rs",
@@ -347,6 +351,7 @@ const ALONE: &[Alone] = &[
             "tests/alone/replies.rs",
             "tests/alone/rests_on.rs",
             "tests/alone/stand_ins.rs",
+            "tests/alone/twice.rs",
             "tests/alone/walks.rs",
             "src/aim.rs",
             "src/clock.rs",
@@ -354,7 +359,7 @@ const ALONE: &[Alone] = &[
             "src/finder.rs",
             "src/together.rs",
         ],
-        // What `places` asks of an open design, which `tools` answers: the tests of `places` run on a stand-in's answers,
+        // What `places` and `twice` ask of an open design, which `tools` answers: the tests of both run on a stand-in's answers,
         // and `crates/host/tests/over_http.rs` holds the real ones.
         not_asked: &[
             "hub::place::SaysOfOthers::accepted",
@@ -362,6 +367,7 @@ const ALONE: &[Alone] = &[
             "hub::place::SaysOfOthers::drawn",
             "hub::place::SaysOfOthers::open_now",
             "hub::place::SaysOfOthers::pins_of",
+            "hub::twice::HoldsAlike::held_alike",
         ],
     },
     // On `graph`'s stand-in design, tools of its own tests over it, a finder of theirs, and a stand-in for the trait that
@@ -607,6 +613,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "search::ReadsAlike",
             // Values: the table `kinds` writes out for `search`, a record handed in to be scored, and what is said of a
             // rebuild.
+            "search::Alike",
             "search::BatchRecord",
             "search::Definitions",
             "search::Rebuilt",
@@ -624,6 +631,7 @@ const PLAIN: &[(&str, &[&str])] = &[
         &[
             // Values: parts of what a write of a kind answers, which `tools` puts in its reply and a test writes out itself.
             "kinds::artifact::checksums::Accepted",
+            "kinds::common::held_elsewhere::HeldAlike",
             "kinds::common::near_match::NearMatch",
             "kinds::common::prose::AbsorbedMarkup",
             "kinds::common::prose::NameStillReadsOpen",
@@ -638,6 +646,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::artifact::ComponentBuild",
             "kinds::artifact::Evidence",
             "kinds::common::definitions::ThreadItem",
+            "kinds::common::described_source::DescribedSource",
             "kinds::common::definitions::ThreadRow",
             "kinds::common::definitions::ThreadSource",
             "kinds::common::pin::Pin",
@@ -647,6 +656,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::Refused",
             "kinds::common::design_reference::Reference",
             "kinds::common::keep_prior::Revision",
+            "kinds::common::held_elsewhere::Written",
             "kinds::common::pin::Declared",
             "kinds::common::pin::WatchedAt",
             "kinds::requirement::handoff::Handoff",
@@ -772,6 +782,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::root_cause::refused",
             "kinds::typed_links::says_nothing_of_coverage",
             "kinds::artifact::is_built_status",
+            "kinds::common::held_elsewhere::said_once",
+            "kinds::common::described_source::described_source_id",
             "kinds::common::design_reference::reference_id",
             "kinds::common::keep_prior::content_digits",
             "kinds::common::keep_prior::keeps_earlier_content",
@@ -836,6 +848,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::reports::functions::BuiltWithNoRequirement",
             "checks::reports::functions::WithNoModule",
             "checks::reports::graph_report::GraphReport",
+            "checks::reports::lives_lower::LivesLower",
+            "checks::reports::lives_lower::Sign",
             "checks::reports::not_tied::NotTied",
             "checks::reports::increment::Current",
             "checks::reports::increment::NextInCurrent",
@@ -883,6 +897,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             // parking is a text put together once from constants.
             // The ids a person's answers about a design of a hub are given under are hashes of that design's id.
             "checks::belongs_to_nothing_id",
+            "checks::belongs_here_id",
             "checks::no_part_is_it_id",
             "checks::cut_to_size",
             "checks::far::beside_another_design",
@@ -927,10 +942,11 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::finder::Exports",
             "hub::finder::Finder",
             "hub::finder::Held",
-            // And the three an open design answers for the others of its hub, which `tools` answers for the ones it puts
+            // And the four an open design answers for the others of its hub, which `tools` answers for the ones it puts
             // together.
             "hub::far::AnswersForOthers",
             "hub::place::SaysOfOthers",
+            "hub::twice::HoldsAlike",
             "hub::walk::Walkable",
             // Values: what was named and found, a clock begun at an instant it is given, the answers of several designs as
             // they come in, and what the designs were read to say of one another.
@@ -965,6 +981,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "hub::place::OpenIn",
             "hub::place::Places",
             "hub::place::Says",
+            "hub::twice::HeldElsewhere",
+            "hub::twice::HeldIn",
             "hub::together::Answers",
             "hub::together::Part",
             "hub::walk::Across",
@@ -995,6 +1013,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "reconcile::WhatTheKindsSay",
             // Values: what a caller saw and asked, the names of the types compared, what a comparison comes to with what is
             // to be recorded, and why it did not answer.
+            "reconcile::ChangedCompared",
+            "reconcile::StandsBehind",
             "reconcile::DependsOn",
             "reconcile::EventToWrite",
             "reconcile::Failed",
@@ -1055,6 +1075,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "tools::answer::Reply",
             "tools::arguments::Transport",
             "tools::as_read::AsRead",
+            "tools::held_elsewhere::Made",
             "tools::hints::HeldBack",
             "tools::hints::Memory",
             "tools::hints::Offer",
@@ -1081,6 +1102,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "tools::arguments::refusal",
             "tools::hints::ids",
             "tools::hints::offers",
+            "tools::held_elsewhere::field",
             "tools::hints::put_block",
             "tools::on_checks::propagate::size_held",
         ],

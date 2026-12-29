@@ -21,8 +21,8 @@ use kinds::Refused;
 use kinds::common::pin::Pin;
 use kinds::requirement::handoff::{ReceiveFromDesign, Received, SendToDesign, Sent};
 use reconcile::{
-    Failed, FilesAsked, FilesCompared, ObservedFile, ObservedOutcome, ObservedPath,
-    ObservedTestFile, PathsCompared, RunAsked, RunCompared, Types, WhatTheKindsSay,
+    ChangedCompared, Failed, FilesAsked, FilesCompared, ObservedFile, ObservedOutcome,
+    ObservedPath, ObservedTestFile, PathsCompared, RunAsked, RunCompared, Types, WhatTheKindsSay,
 };
 use search::{IndexPlace, ReadsAlike, SearchError, SearchResult};
 use store::StoreStats;
@@ -237,6 +237,14 @@ pub trait Below: Checks + Kinds + Debug + Sized + 'static {
         observed: &[ObservedFile],
         asked: &FilesAsked,
     ) -> Result<FilesCompared, Failed>;
+
+    /// Say what stands behind the files that changed since the version of its source the design describes.
+    fn compare_changed(
+        batch: &Self::Batch,
+        says: &dyn WhatTheKindsSay,
+        types: &Types<'_>,
+        changed: &[String],
+    ) -> Result<ChangedCompared, Failed>;
 
     /// Compare what a run found with the checks a batch holds.
     fn compare_run(

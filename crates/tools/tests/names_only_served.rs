@@ -74,6 +74,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("consumes", 1), ("documents", 1), ("provides", 1)],
     ),
     (
+        "tools/src/may_belong_lower.rs",
+        "the word: \"a function here that satisfies it\", and \"everything that satisfies it\"",
+        &[("satisfies", 2)],
+    ),
+    (
         "checks/src/defects/unresolved_setup.rs",
         "the word: \"a realized capability whose check passes satisfies it\"",
         &[("satisfies", 1)],
@@ -761,6 +766,11 @@ const COMMANDS_OF_SKILLS_NOT_SERVED: &[(&str, &str)] = &[
 /// Where a word reads as the name of a skill not served and is none: the place, why, then each name and how many
 /// times it is found there.
 const NOT_A_SKILL: &[(&str, &str, Counted)] = &[
+    (
+        "the code tools/src/may_belong_lower.rs",
+        "the field `why` of a row of `may_belong_lower`, which its note says is a sign",
+        &[("why", 1)],
+    ),
     (
         "the code tools/src/on_checks/reasoning_report/said_once.rs",
         "the field `why` of a premise's row, which the note on `premise_whys` tells of",

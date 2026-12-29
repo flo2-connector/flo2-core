@@ -113,6 +113,20 @@ there are dependency edges, whoever calls them.
    checklist. If it reports `already_initialized: true`, the graph is already set up — skip to
    step 4 (detect_gaps).
 
+   **In a hub, read what its other designs ask of this one before you seed.** From the brief, take what
+   the new design makes, takes in, gives out and stands on, and search the hub for each: `search_design`
+   on the hub's address, or on the hub with `tracked_designs` on a person's own machine. Keep the
+   requirements that are accepted and the interfaces that cross to this design; start with the design it
+   is a part of and those that use it. Put them to the person in one list, each with the design it is
+   from and what you propose, one of four:
+   - **this design must meet it**: `receive_from_design` here, then `send_to_design` there, as **hub** says;
+   - **it conflicts with the brief**: the person settles it before either is written as decided. Until
+     then the new requirement says so, with `review_relations`: `CONTRADICTS`, `other_design`, `other_id`;
+   - **this design rests on it** and does not have to meet it: the same call with `DEPENDS_ON`;
+   - **it has nothing to do with this design**: nothing is written.
+
+   Never copy one in as if the brief had said it. Found nothing? Say which designs you searched.
+
 2. **Seed the brief into P0/P1 — and stop there.** Extract the user's brief in context:
    - `add_requirement` for each thing that must be true (P0).
    - `add_capability` for each thing the system does (P1); link it with a `draw_edges` `satisfies` item to the
