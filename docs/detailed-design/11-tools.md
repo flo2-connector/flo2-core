@@ -359,6 +359,11 @@ named once, and the test that no served text names a tool that is not served rea
 string. It keeps nothing between calls and writes nothing: what lasts between calls is the session's, kept by
 `callpath`.
 
+Since 2026-12-29 it names an increment that was only worked out where the write touched it or where `checks` says that
+the design leaves no other to be the one (`increment_told_by_the_design`, asked only then), and otherwise says why it
+names none (interface 10, section 11, "When it is named"). The count still runs against the increment worked out, so
+the one ask comes when it did.
+
 The function's own tests hand it a reader that fails, to hold that the reply then says so and the session is
 left as it was; for that reader `tools` asks `graph` for its stand-ins in its tests only (the `stand-in` part of
 `graph`, as `checks` and `search` ask for it), which is no new module in any "may use" list.
@@ -1175,9 +1180,9 @@ The reply keeps reflow2's fields.
 - **What is said otherwise.** `searched` counts the tools listed (70 since step 5, 72 since build 7, step 6, the 74
   since build 8, step 2, the 76 since 2026-12-25; reflow2 says 200). A relation's typed tools are the served ones,
   as `describe_schema`'s `drawn_by` names them: reflow2 names `constrains` for `CONSTRAINS`, which flo2-core runs
-  only as an item of `draw_edges`. The reply's `describe` names the shell door under this program's name and leaves
-  out reflow2's `--describe`, not carried (section 7 of detailed design 13; `tests/shared/said_otherwise.json`, list
-  `find_tools`).
+  only as an item of `draw_edges`. The reply's `describe` names `describe_schema` with `tool`, which every caller
+  has, and neither of reflow2's two commands for a shell: until 2026-12-29 it named `--call`, and a chat that asked was
+  sent to a shell it has not (`tests/shared/said_otherwise.json`, list `find_tools`).
 - **The named differences of L5, measured** (`crates/tools/tests/find_tools.rs`, against reflow2 0.105.0's answers
   to the 297 questions its own tests of `find_tools` ask, captured into `tests/captured/find_tools.json`). The tool
   reflow2 put first among the tools listed is first here for 267; the 30 others are listed in the test, each with

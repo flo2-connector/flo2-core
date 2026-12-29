@@ -232,6 +232,7 @@ const ALONE: &[Alone] = &[
             "tests/what_is_drawn.rs",
             "tests/what_is_open_now.rs",
             "tests/accepted_and_scheduled_for_nothing.rs",
+            "tests/one_reply_never_says_two_things.rs",
             "tests/runs_on_stand_ins.rs",
             "tests/shared/one_thread.rs",
             "tests/the_current_increment.rs",

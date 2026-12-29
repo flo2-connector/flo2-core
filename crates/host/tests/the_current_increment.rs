@@ -924,11 +924,19 @@ fn on_a_design_with_an_open_increment_every_writes_reply_is_the_reply_before_and
         with_no_module_by(&ran),
         the_writes_that_left_a_function_with_no_module()
     );
+    let mut named = 0;
     for (tool, said) in &ran.fields {
         // No call of the script touches the open increment's one step, so the increment worked out is the same on
-        // every reply; an import's changes are not read.
-        assert_eq!(said["epoch_id"], "epoch:open", "{tool}: {said}");
-        assert_eq!(said["by"], "worked_out", "{tool}");
+        // every reply; an import's changes are not read. Once a call of the script has given another increment a step,
+        // nothing says which of the two it is, and the reply names none and says so.
+        if said.get("none_because").is_some() {
+            assert_eq!(said.get("epoch_id"), None, "{tool}: {said}");
+            assert_eq!(said.get("by"), None, "{tool}: {said}");
+        } else {
+            assert_eq!(said["epoch_id"], "epoch:open", "{tool}: {said}");
+            assert_eq!(said["by"], "worked_out", "{tool}");
+            named += 1;
+        }
         let touched = if *tool == "import_graph" {
             Value::Null
         } else {
@@ -951,6 +959,11 @@ fn on_a_design_with_an_open_increment_every_writes_reply_is_the_reply_before_and
             assert_eq!(members, (None, None), "{tool}: {said}");
         }
     }
+    assert!(
+        named > 0 && named < ran.fields.len(),
+        "both are met: {named} of {}",
+        ran.fields.len()
+    );
     assert_eq!(
         ran.fields
             .iter()

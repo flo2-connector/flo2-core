@@ -330,7 +330,9 @@ Section 9 says which the owner has settled so far.
 | A write's reply says nothing of the files and checks behind a requirement, a decision or an interface whose words it changed | a write that changed the words of a requirement, an accepted decision or an interface holds `left_unanswered` when something behind it on the direct thread has not answered since: for each such source how many, the first five and the ids that answer them in words, read within an allowance of its own of 96 stored items; or `not_read` alone, with the reason, when what it left could not be read (an import, a write of more than 10,000 changes, a reading that failed). Every other write's reply, a read's and a refusal are as they were: an addition on every write, set out whole in section 11 (2026-12-17, with step 3 of the increment "a change leaves something owed") | the owner's choice of 2026-12-17 for the increment's step 3, an allowance of its own beside the bound on what a call reads outside its handler (section 11) |
 | `detect_gaps`, `loop_status` and `export_graph` say nothing of what stands unanswered behind a source whose words changed: reflow2 keeps no time to tell it by | `detect_gaps` and `loop_status` each hold `unanswered` when something stands unanswered: how many sources and items, and the first five sources with the ids that answer them in words; on `loop_status` `clean` is then false. `export_graph` without the two times holds `unanswered_left_out`, the count its file cannot say. When nothing stands unanswered none is there, and the reply is reflow2's byte for byte: additions, set out whole in section 11 (2026-12-18, with step 4 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 4 (section 9) |
 | `loop_status` says nothing of when the files were last compared with the design or the test results last fed back: reflow2 keeps no mark of either run | `loop_status` holds `carriers_overdue` when `reconcile_artifacts` or `reconcile_verification` has not run for more than 10 change records: for each of the two, how many change records were made since it last ran on this design, or every change record the design holds when it never ran here, and whether it is overdue; and `clean` is then false. Each of the two marks a complete, recording run (`record_events` and `exhaustive` both true) in the design's `meta`, an empty one included; a look or a partial sweep does not. When neither is overdue none is there, and the reply is reflow2's byte for byte: an addition, set out whole in section 11 (2026-12-18, with step 6 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 6 (section 9) |
-| `find_tools` weighs a question's words over the descriptions of about 200 tools and counts them in `searched`; a relation's typed tools may be ones flo2-core does not serve on their own (`constrains`); `describe` points to `reflow2-mcp --describe` | the words are weighed over the tools listed (70 from build 6, the 74 since build 8, step 2, the 76 since 2026-12-25), and `searched` counts them. So for 30 of the 297 questions (29 until the 75th was listed, 31 until the 76th) reflow2's own tests ask, the tool first here is not the one reflow2 put first among the tools listed, each named with both tools in `crates/tools/tests/find_tools.rs`; and a plain tool search carries relations more often, 126 of the 185 questions reflow2's corpus asks for each tool, where reflow2 carried them for 75. A relation's typed tools are the served ones; `describe` names `flo2-core --call` and no `--describe` (built 2026-12-18, build 6 step 5) | [detailed design 11](../detailed-design/11-tools.md), choice L5: no description of a tool that is not kept is kept, and `--describe` is not carried |
+| `find_tools` weighs a question's words over the descriptions of about 200 tools and counts them in `searched`; a relation's typed tools may be ones flo2-core does not serve on their own (`constrains`); `describe` points to `reflow2-mcp --describe` | the words are weighed over the tools listed (70 from build 6, the 74 since build 8, step 2, the 76 since 2026-12-25), and `searched` counts them. So for 30 of the 297 questions (29 until the 75th was listed, 31 until the 76th) reflow2's own tests ask, the tool first here is not the one reflow2 put first among the tools listed, each named with both tools in `crates/tools/tests/find_tools.rs`; and a plain tool search carries relations more often, 126 of the 185 questions reflow2's corpus asks for each tool, where reflow2 carried them for 75. A relation's typed tools are the served ones; `describe` names `describe_schema` with `tool` and no command for a shell, since a caller may have none, as a chat has none (2026-12-29) (built 2026-12-18, build 6 step 5) | [detailed design 11](../detailed-design/11-tools.md), choice L5: no description of a tool that is not kept is kept, and `--describe` is not carried |
+| `loop_status`' `loop_closure` counts a computed check's kept result as a run that was compared and never as one that failed, and says of a design's runs that "none has ever reported a failure" beside checks that read failing | a computed check that reads `failing`, or whose kept record's link says `fail`, is a failure that came back: `failures_fed_back` counts it and `state` is `a_failure_came_back`. A check somebody marked `failing`, with no run on record, is still a claim and no run; where no run failed and such a check stands, `summary` says that none of those runs reported a failure and how many checks read failing by what somebody recorded. With no failing check the sentence is reflow2's word for word (2026-12-29) | found in use: one reply said both things; the owner's word of 2026-12-29 to mend it |
+| `agent_instructions_unregistered` is raised once a design registers five files of any type | it is raised once five of its files are of type `code`, `test` or `config`: only such files say that there is a repository agents work in. A ring with its models, a building with its drawings and a story with its chapters are not asked. The words are reflow2's (2026-12-29) | found in use on a ring's design; flo2-core is a tool for designing anything; the owner's word of 2026-12-29 to mend it |
 | `mint_seat` says a minted seat's claim reads `unknown` in `claim_report`, and to release it with `release_claim` | `claim_report` is not named: the claim is said to read `unknown`. `claim_region` and `release_claim` are named once each is served, in build 7, in reflow2's words then (built 2026-12-18, build 6 step 5); both are named since 2026-12-21, build 7 step 6, and the reply offers `claim_region` as its next call, as reflow2's does | `claim_report` is not kept, and a reply names no tool before it is served (rule 7) |
 | `claim_region`'s refusal of a Contributor that is not there says to call `add_contributor` first | it says to record the Contributor first, then claim again (built 2026-12-21, build 7 step 6, `crates/tools/tests/reflow2_claims.rs`) | `add_contributor` is not kept (rule 7) |
 | A reply that shows who wrote something, where no agent was named for the act, shows the person and leaves the agent out: an author link's role with no `authored_via`, `reviewed_via` or `approved_via`, a question's answer with no `answered_via`. Only the rows of decisions marked for an approver, in `what_next`'s `marked` and `loop_status`' `assigned_decisions`, say it, as `acted_through_note`: "no agent known" | the same, and one member more beside reflow2's fields, `who_acted`: for each of reflow2's agent fields left empty, its name, with "unknown agent". It is beside a link's `properties` where a reply shows an author link, beside a record's `properties` where a reply gives a question whole, and beside the answer's fields where a reply shows them one by one, in twelve tools; it is absent where every agent was named and where the writer is itself an agent. The two rows of marked decisions are reflow2's, which already say it there. Nothing stored changes and no write is refused for naming no agent: an addition, set out whole in section 11 (built 2026-12-21, build 7 step 7) | the template item the owner chose on 2026-12-17, "who acted is always said", its first stage: a blank is never read as a person, and reflow2's own fields keep reflow2's words until acceptance (rule 8) |
@@ -1337,7 +1339,7 @@ touches, or about 75 more in all when the change touches none.
 
 | In `increment` | What it holds |
 |---|---|
-| `epoch_id` | the current increment's id |
+| `epoch_id` | the current increment's id, where one is named ("When it is named", below) |
 | `name` | its name, cut to 76 characters as `loop_status` cuts it where it lists the open increments; `name_cut`, true, is beside it only when it was cut |
 | `by` | `worked_out` when the design worked it out; `session` when the session said it with `working_on` |
 | `touched` | true when this write touched the current increment; false when it did not, or when it changed nothing; null on `import_graph` and on a write of more than 10,000 changes, whose changes are not read (below) |
@@ -1350,7 +1352,7 @@ touches, or about 75 more in all when the change touches none.
 | `not_taken` | present only when this call sent a `working_on` that was not taken: one sentence saying why |
 | `no_longer` | present only on the one reply after the increment the session said stopped being open: one sentence saying so. When the session's own call is what closed it or marked it arrived, that reply is this call's own |
 | `built_with_no_requirement` | Present only when this write left a function built with no requirement behind it, on a design with an open increment: those functions, and one line saying what to do ("Every write: what `increment` says of a function built with no requirement", at the end of this section). Added 2026-12-17, with the eighth step of the increment |
-| `none_because` | present only when no increment is current: one sentence saying why. `epoch_id`, `name` and `by` are then absent, and `touched` is false |
+| `none_because` | present only when no increment is named: one sentence saying why, either that none is current or, since 2026-12-29, that several are open and nothing says which one the session is on. `epoch_id`, `name` and `by` are then absent, and `touched` is false, or null where it reads null in any case |
 | `not_read` | present only when the reading failed after the write was made: one sentence with the failure. The field then holds nothing else but `touched`, which is null; the write stands, and the count is left as it was |
 
 **The current increment.** It is worked out after the write's commit, from the design as it then stands. That is
@@ -1364,6 +1366,20 @@ the design as the write left it, unless another session's write was committed in
    increment that is not delivered and was not withdrawn.
 3. **No increment**, when no open one has unfinished work: the field holds `none_because`, and nothing is counted
    or asked.
+
+**When it is named** (2026-12-29). An increment that was only worked out is the first in a line, which says what to do
+next. It does not say what this session is doing: on a design with several open increments the first is often an old
+one that nobody is on, and named on every write it teaches the reader to skip the field. So `epoch_id`, `name` and `by`
+are there when one of these holds, and `none_because` is there otherwise:
+
+- the session said the increment;
+- this write touched it;
+- the design leaves no other to be the one: every other open increment holds no unfinished work, or a chain of
+  PRECEDES leads to it from this one and none leads back. `sequence` and the order of making do not count here, since
+  they are numbers given as increments are planned and say nothing of who is on which.
+
+`what_next` goes on naming the first in the line, since what to do next is what it is asked. The count of writes outside
+the increments runs as it did, and the one ask then asks which increment the session is on.
 
 **The line** is the one the design draws with PRECEDES (the owner's word, 2026-12-16: an increment made last
 week may come before one made a month ago, so the order of making does not say which comes first):
@@ -1503,7 +1519,10 @@ on the same design has its own, and it ends with the connection (interface 9).
 
 ```text
 The last three writes touched no open increment: should the work go back to '{epoch}' (arrival_delta lists what it still owes), be added to it (plan_epoch with `steps`), start another increment (plan_epoch), or should '{epoch}' be set aside (close_increment)?
+The last three writes touched no open increment, and nothing says which of the {n} open ones this session is on (loop_status lists them): should the session say it (`working_on`), should this work be added to one of them (plan_epoch with `steps`), or should it start another increment (plan_epoch)?
 ```
+
+The second is said where no increment is named, with `{n}` the number that are open.
 
 `{epoch}` is the current increment's id. Each of the four answers names the served tool that does it, and a test
 holds that the sentence names no tool that is not served (rule 7). An answer needs no call of its own to stop the
@@ -1526,12 +1545,14 @@ In `no_longer`, for an increment that is gone, for one that was withdrawn, and f
 '{id}', which this session said it was working on, reads `{status}` now, so the current increment is worked out again.
 ```
 
-In `none_because`, on a design whose open increments hold no unfinished work, and on one with no open increment
-(said only beside `not_taken` or `no_longer`, since the field is otherwise absent there):
+In `none_because`, on a design whose open increments hold no unfinished work; on one with no open increment
+(said only beside `not_taken` or `no_longer`, since the field is otherwise absent there); and where several are open and
+nothing says which one the session is on:
 
 ```text
 No increment is current, because none of the {n} open increment(s) holds unfinished work: give one its steps (plan_epoch with `steps`), or say which one this session is on (`working_on`).
 No increment is current, because this design holds no open increment: plan one with plan_epoch.
+No increment is named, because {n} are open and nothing says which one this session is on: say it with `working_on`.
 ```
 
 In `not_read`:
@@ -1632,7 +1653,8 @@ back to none.
 
 A second session on the same design, after those eight writes. Its first call plans a second increment with no
 steps; its second says the session is working on that one; its third names an increment the design does not
-hold; its fourth clears what the session said.
+hold; its fourth clears what the session said and gives the second
+increment a step, so two now hold unfinished work and none is named.
 
 ```json
 [
@@ -1661,8 +1683,8 @@ hold; its fourth clears what the session said.
     "tool": "plan_epoch",
     "arguments": {"id": "epoch:second", "steps": [{"item_id": "req:an-answer-comes-within-a-second"}],
                   "working_on": ""},
-    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
-                  "touched": false, "also_touched": ["epoch:second"]}
+    "increment": {"touched": false, "also_touched": ["epoch:second"],
+                  "none_because": "No increment is named, because 2 are open and nothing says which one this session is on: say it with `working_on`."}
   }
 ]
 ```

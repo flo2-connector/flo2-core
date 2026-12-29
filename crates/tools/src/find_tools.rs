@@ -27,8 +27,8 @@
 //!
 //! **Said otherwise**: `searched` counts the tools listed. A tool reflow2 serves and flo2-core does not keep is not
 //! named, so a relation's typed tools are those served, as `describe_schema`'s `drawn_by` names them. The reply's
-//! `describe` names the shell door under this program's name and leaves out reflow2's `--describe`, which flo2-core
-//! does not carry (detailed design 13, section 7).
+//! `describe` names the one way every caller has, `describe_schema` with `tool`. It names no command for a shell:
+//! the program cannot know that its caller has one, and a chat has none (2026-12-29).
 
 use crate::below::Below;
 use std::collections::{BTreeMap, BTreeSet};
@@ -73,12 +73,11 @@ const WHAT_JOINS: &str = "To ask what may join an X to a Y (which relation links
      call `describe_schema` with `from` and `to` set to the two node types: it lists every relation the schema \
      allows between them, best first, and the call that draws each.";
 
-/// How to read a found tool's whole input schema (reflow2's `ROUTE_FROM_FIND_TOOLS`, said otherwise: the shell door
-/// is this program's, and reflow2's `--describe`, which is not carried, is left out).
+/// How to read a found tool's whole input schema (reflow2's `ROUTE_FROM_FIND_TOOLS`, said otherwise: its two commands
+/// for a shell are left out, since a caller may have none).
 const DESCRIBE: &str = "To read a tool's whole input schema — nested shapes, allowed values, required fields — and \
-     the lessons this design holds for it, call `describe_schema` with `tool` (through the shell door: `flo2-core \
-     --call describe_schema --args '{\"tool\":\"<name>\"}'`). It is the tools/list entry a session on this design is \
-     given, briefly by default; ask for `full` to have it unaltered.";
+     the lessons this design holds for it, call `describe_schema` with `tool`. It is the tools/list entry a \
+     session on this design is given, briefly by default; ask for `full` to have it unaltered.";
 
 /// One listed tool, as the index weighs it and as a reply shows it.
 #[derive(Debug)]

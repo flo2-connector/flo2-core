@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::Value;
 use serde_json::json;
 
-use super::kept_record::{ByLocation, computed_with_a_kept_record};
+use super::kept_record::{ByLocation, KeptRun, kept_run};
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, text};
 use crate::gaps::stands::Stands;
@@ -85,7 +85,7 @@ pub(crate) fn verification_recency(
             .far_ends(&v.id, names::link::IMPLEMENTS)?
             .stand
             .is_empty()
-            || computed_with_a_kept_record(view, views, &v.id, &v.properties, &mut by_location)?;
+            || kept_run(view, views, &v.id, &v.properties, &mut by_location)? != KeptRun::None;
         out.push(VerificationRecency {
             name: text(&v.properties, "name").unwrap_or(&v.id).to_string(),
             status: text(&v.properties, "status")

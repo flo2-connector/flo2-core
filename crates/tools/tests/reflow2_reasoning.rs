@@ -170,7 +170,8 @@ const COMPARED: [(&str, usize); 7] = [
 
 /// The replies that differ from reflow2's, by design, tool and what it was asked of, under why. Each must differ. What the
 /// evaluator itself says otherwise is listed part by part in `checks`' own tests (`reasoning/tests/reflow2s_*.rs`).
-const DIFFER: [(&str, &[&str]); 4] = [
+const DIFFER: [(&str, &[&str]); 5] = [
+    (BY_ITS_OWN_RESULT, &["computed_checks | loop_status -"]),
     (
         BY_DELIVERY,
         &[
@@ -274,6 +275,9 @@ const BY_BOTH: &str = "both of these: with every link saying it covers the whole
 
 const BY_64_STEPS: &str = "a claim more than 64 steps above its ground always reads unknown, whatever was asked first (the \
      owner's word of 2026-12-24)";
+
+const BY_ITS_OWN_RESULT: &str = "a computed check whose kept result says it failed is a failure that came back (the \
+     owner's word of 2026-12-29)";
 
 /// The one reply of [`BY_DELIVERY`] that says how many requirements are covered in part: with every link saying it covers the
 /// whole, none is.

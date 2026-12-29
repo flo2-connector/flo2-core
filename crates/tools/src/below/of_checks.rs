@@ -184,6 +184,10 @@ pub trait Checks {
         held: Option<&str>,
     ) -> Result<reports::increment::Current, ChecksError>;
 
+    /// Whether the design itself tells that the increment worked out is the one being worked on.
+    fn increment_told_by_the_design(view: &dyn Reader, epoch_id: &str)
+    -> Result<bool, ChecksError>;
+
     /// What is next in the current increment on the design as `view` holds it, or nothing where no increment is open.
     fn next_in_current(
         view: &dyn Reader,

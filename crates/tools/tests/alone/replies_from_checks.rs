@@ -684,7 +684,14 @@ fn a_write_says_which_increment_it_touched() {
     let not_taken = field.unwrap()["not_taken"].as_str().unwrap().to_string();
     assert!(not_taken.contains("arrived"), "{not_taken}");
     assert_eq!(after.said(), None);
-    assert_eq!(asked(), ["current_increment Some(\"epoch:b\") None"]);
+    assert_eq!(
+        asked(),
+        [
+            "current_increment Some(\"epoch:b\") None",
+            "increment_told_by_the_design epoch:a"
+        ],
+        "asked only of an increment that was worked out and not touched"
+    );
 
     for ask in [
         "current_increment",

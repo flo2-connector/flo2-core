@@ -1035,6 +1035,13 @@ impl Checks for AsItRuns {
         reports::increment::current(view, sent, held)
     }
 
+    fn increment_told_by_the_design(
+        view: &dyn Reader,
+        epoch_id: &str,
+    ) -> Result<bool, ChecksError> {
+        reports::increment::told_by_the_design(view, epoch_id)
+    }
+
     fn next_in_current(
         view: &dyn Reader,
         kept: &dyn Kept,

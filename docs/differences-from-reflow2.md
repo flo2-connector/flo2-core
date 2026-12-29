@@ -198,6 +198,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `what_next` never ranks a decision that another has withdrawn. | Every other report already leaves them out. | "`what_next` reads every decision" |
 | `graph_report` answers what it could work out and names each check that did not run. reflow2 fails the whole call. | A shorter list must never read as a quieter design. | "`graph_report` fails the whole" |
 | `detect_gaps` does the same. | The same. | "`detect_gaps` fails the whole" |
+| `detect_gaps` asks where the agent's instructions live once five files of code, tests or configuration are registered. reflow2 asks after five files of any kind, a ring's or a story's too. | A tool for designing anything. The owner's word of 2026-12-29. | "`agent_instructions_unregistered` is raised" |
 | `graph_report`'s measure of how parts are grouped is the same on every call. reflow2's moves in its last digit. | The parts are added in one fixed order. | "`graph_report`'s `allocation.modularity` differs in" |
 | The note that new words read like records already there names every one of them. reflow2 leaves out some once its index holds old copies of records. | The owner's word of 2026-12-23. | "The note that new" |
 | A link that does not say how much of a requirement it covers is not read as all of it, in any report: the requirement reads as not said, is asked about once, and is counted apart. A write that draws such a link says so and is not refused, and `add_capability` takes `coverage`. | The owner's word of 2026-12-23. Where every link says how much it covers, nothing differs. | "A SATISFIES link that" |
@@ -291,6 +292,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 |---|---|---|
 | `loop_status` does not measure files on disk, nor say whether a saved copy is current, nor read other designs' files. `upstream_status` does the last. | Its checks read the design and nothing else. | "`loop_status` adds blocks that" |
 | `loop_status` names flo2-core's version and says to restart the server when the program was replaced. | There is no shared server to stop. | "`loop_status`' `served_by` gives `reflow2_version`" |
+| `loop_status` reads a failing check whose own result is kept as a failure that came back, and never says that no run failed without saying how many checks read failing. reflow2 does neither. | The owner's word of 2026-12-29: one reply does not say both. | "`loop_status`' `loop_closure` counts a" |
 | `loop_status` gives the seat the host sent, or none. reflow2 makes one up. | flo2-core names no seat of its own there. | "`loop_status`' `session.seat` is the" |
 | The time `loop_status` may take is set by the call only, not by a setting of the server. | No other report reads such a setting. | "`loop_status`' time is 20" |
 | Its lines on what to do next name only tools that are here. | As in the group above. | "`loop_status`' lines in `next`" |
