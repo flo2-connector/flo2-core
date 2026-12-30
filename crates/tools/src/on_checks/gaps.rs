@@ -46,6 +46,7 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::{Answer, Reply};
 use crate::delivery_standing;
+use crate::one_box;
 use crate::served::GivenOf;
 use crate::unanswered::{self, Report};
 
@@ -185,6 +186,10 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
             checks::Until::none(),
         )
     };
+    // The parts given many functions with no parts inside them, put on the same way: a question for a person too.
+    let one_box = |region: Option<&BTreeSet<String>>| {
+        one_box::on_a_report::<B>(view, &*given.views.kept_of(view), region)
+    };
     match scope {
         None => {
             let list = cut_to_size(open, budget, NARROW_WITH_SCOPE);
@@ -205,8 +210,12 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
                 with_not_computed(lift_parks_route(v), not_computed),
                 &because,
             );
+            let one_box = match one_box(None) {
+                Ok(one_box) => one_box,
+                Err(e) => return failed(e),
+            };
             match standing(None) {
-                Ok(standing) => with_fields(answer, field, standing),
+                Ok(standing) => with_fields(answer, field, standing, one_box),
                 Err(e) => failed(e),
             }
         }
@@ -223,12 +232,17 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
                 Ok(standing) => standing,
                 Err(e) => return failed(e),
             };
+            let one_box = match one_box(Some(&region)) {
+                Ok(one_box) => one_box,
+                Err(e) => return failed(e),
+            };
             let scoped = in_scope(open, &seed, depth, &region, budget);
             match serde_json::to_value(&scoped) {
                 Ok(v) => with_fields(
                     Answer::data(with_not_computed(lift_parks_route(v), not_computed)),
                     field,
                     standing,
+                    one_box,
                 ),
                 Err(e) => failed(e),
             }
@@ -236,14 +250,20 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
     }
 }
 
-/// `detect_gaps`' answer with the fields `unanswered` and `delivery_standing` put on, each when there is one.
-fn with_fields(answer: Answer, unanswered: Option<Value>, standing: Option<Value>) -> Answer {
+/// `detect_gaps`' answer with the fields `unanswered`, `delivery_standing` and `one_box` put on, each when there is one.
+fn with_fields(
+    answer: Answer,
+    unanswered: Option<Value>,
+    standing: Option<Value>,
+    one_box: Option<Value>,
+) -> Answer {
     let Answer::Reply(Reply::Data(mut reply)) = answer else {
         return answer;
     };
     for (name, field) in [
         (unanswered::FIELD, unanswered),
         (delivery_standing::FIELD, standing),
+        (one_box::FIELD, one_box),
     ] {
         if let Some(field) = field {
             reply.insert(name.into(), field);
@@ -415,6 +435,17 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                             "decision_id": id,
                             "node_id": record,
                             "belongs_here": true,
+                        }));
+                    }
+                    // Or that a part given many functions is right as one box.
+                    let mut named = item.affected_ids.iter();
+                    if let Some(part) =
+                        named.find(|d| checks::one_box_is_right_id(d) == item.gap_id)
+                    {
+                        answers.push(json!({
+                            "decision_id": id,
+                            "component_id": part,
+                            "one_box_is_right": true,
                         }));
                     }
                 }

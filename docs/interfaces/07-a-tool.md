@@ -506,6 +506,7 @@ tools::below::Checks::holds_a_record(view: &dyn Reader, seed: &str) -> Result<bo
 tools::below::Checks::invalidated_verifications(view: &dyn Reader, ids: &[&str]) -> Result<Vec<reports::loop_status::InvalidatedCheck>, ChecksError>
 tools::below::Checks::lives_lower(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
 tools::below::Checks::loop_status_for(view: &dyn Reader, kept: &dyn Kept, contributor: Option<&str>, until: checks::Until) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError>
+tools::below::Checks::many_functions(view: &dyn Reader, views: &dyn Kept) -> Result<reports::many_functions::OneBox, ChecksError>
 tools::below::Checks::not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError>
 tools::below::Checks::open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::loop_status::OpenIncrements, ChecksError>
 tools::below::Checks::open_now(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, until: checks::Until) -> Result<reports::open_now::OpenNow, ChecksError>

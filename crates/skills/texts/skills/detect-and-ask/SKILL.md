@@ -72,6 +72,12 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    `whether_built` lists the functions marked `planned` that show nothing of their own while the part
    they belong to is built and checked: ask once for each, "is it built?", and write the answer as its
    `ask` says.
+
+   **Read `one_box` beside it too.** It names each part that is given many functions and has no parts
+   inside it. Ask the person whether one box is what they want, or whether to define new parts and the
+   interfaces between them, and propose a split along what the functions do. It is a question and never
+   a defect: one box can be right. Do not draw the split before they agree, and write "one box is
+   right" as its `how` says, with their reason: it is not asked again.
    `checks_that_show_less` needs no answer: say what was not shown whenever you say that its
    requirements are delivered.
 

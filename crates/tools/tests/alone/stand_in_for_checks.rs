@@ -174,6 +174,14 @@ impl Checks for StandsIn {
         Ok(the_answer("lives_lower").unwrap_or_default())
     }
 
+    fn many_functions(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+    ) -> Result<reports::many_functions::OneBox, ChecksError> {
+        stored("many_functions", "")?;
+        Ok(the_answer("many_functions").unwrap_or_default())
+    }
+
     fn written_lower(
         _view: &dyn Reader,
         _changes: &[Change],
