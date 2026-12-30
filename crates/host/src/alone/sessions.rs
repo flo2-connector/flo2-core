@@ -90,7 +90,7 @@ async fn a_session_lists_calls_and_cancels_on_the_one_design() {
     assert_eq!(said["instructions"], "for reading only: false");
     client.ask(1, "tools/list", json!({})).await;
     let listed = client.hear().await;
-    assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 7);
     let early = client.call("read", json!({"key": "a"})).await;
     assert_eq!(early["isError"], true, "there is no design yet: {early}");
     let wrote = client
@@ -127,7 +127,7 @@ async fn a_session_with_no_design_serves_the_list_and_refuses_what_needs_one() {
     assert_eq!(said["instructions"], "for reading only: true");
     client.ask(1, "tools/list", json!({})).await;
     let listed = client.hear().await;
-    assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 7);
     let refused = client.call("read", json!({"key": "a"})).await;
     assert_eq!(refused["content"][0]["text"], why);
     let unknown = client.call("nothing", json!({})).await;

@@ -428,7 +428,7 @@ const ALONE: &[Alone] = &[
         not_asked: &[],
     },
     // On a stand-in for the trait that holds what the program asks of the modules below: a store that is a folder with one
-    // file, a design that is what the file holds, and a call path with six tools. `src/as_it_runs.rs` answers that trait with
+    // file, a design that is what the file holds, and a call path with seven tools. `src/as_it_runs.rs` answers that trait with
     // the real ones. The tests beside each file that need the real store, and the ones in `tests/`, run the same ways on it.
     Alone {
         module: "host",
@@ -436,6 +436,7 @@ const ALONE: &[Alone] = &[
         through_a_join: &[],
         joining_file: Some("src/as_it_runs.rs"),
         tests: &[
+            "src/alone/beside_an_agent.rs",
             "src/alone/copies.rs",
             "src/alone/door.rs",
             "src/alone/exports.rs",
@@ -1047,6 +1048,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "skills::Served",
             "skills::Skill",
             "skills::alias_hint",
+            "skills::commands",
             "skills::find",
             "skills::pointer_section",
             "skills::sections",
@@ -1061,6 +1063,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "callpath::Stage",
             // And what came of two exports joined: a text, and what is asked.
             "callpath::Joined",
+            // And a skill as a set-up lists it: words.
+            "callpath::SkillOffer",
             "callpath::reply::refused_before_running",
             "callpath::session::Allows",
             "callpath::session::CallFacts",

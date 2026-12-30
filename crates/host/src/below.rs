@@ -11,7 +11,7 @@ use std::fmt::Debug;
 use std::path::Path;
 
 use callpath::session::{CallFacts, Connection, Counts, Stop};
-use callpath::{Joined, Stage};
+use callpath::{Joined, SkillOffer, Stage};
 use hub::finder::Exported;
 use hub::pins::Pins;
 use hub::place::Says;
@@ -121,6 +121,9 @@ pub trait Below: Debug + Clone + Send + Sync + 'static {
         design: &Self::Design,
         stop: &Stop,
     ) -> Result<(), String>;
+
+    /// The served skills, as a set-up of an agent lists them.
+    fn skills(&self) -> Vec<SkillOffer>;
 
     /// The answer to a new connection.
     fn opening(&self, connection: &Connection) -> InitializeResult;

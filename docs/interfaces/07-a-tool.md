@@ -327,6 +327,7 @@ for `host` to open a design with.
 | A refusal made before the handler ran, what a refusal of an unknown tool says the name was near (added 2026-12-23), and what it says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::Program::not_served`, `callpath::Program::where_to_look` |
 | `tools`' own, handed on for `host`: an open design put together with its rules and consumers, the key spaces a store is opened with, and whether a design is under a schema version the program knows, asked before its store is opened for writing | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces`, `callpath::look_first` |
 | `tools`' own, handed on for `host`: the document of an export file, for a design read from one on a person's own machine ([interface 8](08-find-a-design-by-its-id.md), section 3; added 2026-12-22, build 8, step 12), and the files of one that is a folder; and two export files joined (added 2026-12-29) | `callpath::Export`, `callpath::ExportFiles`, `callpath::Joined`, `callpath::join` |
+| `tools`' own, handed on for `host`: the served skills as a set-up of an agent lists them, without their texts ([detailed design 13](../detailed-design/13-host.md), "Setting a repository up"; added 2026-12-30) | `callpath::skill_offers`, `callpath::SkillOffer` |
 
 ### The names of `tools`
 
@@ -348,6 +349,7 @@ each find it by the tool's name. Each name has one path.
 | The document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12; `callpath` hands it on to `host`, which opens the file) | `tools::exported::Export`, `tools::exported::Export::read`, `tools::exported::Export::says`, `tools::exported::Export::put_into` |
 | The files of an export that is a folder, one for each record and link, taken in one at a time and made into that document (added the same day) | `tools::exported::ExportFiles`, `tools::exported::ExportFiles::name`, `tools::exported::ExportFiles::add`, `tools::exported::ExportFiles::together` |
 | Two export files joined by their texts, for git ([interface 11](11-the-import-and-export-file.md), section 6a; added 2026-12-29; `callpath` hands it on to `host`, which reads and writes the files) | `tools::exported::join`, `tools::exported::Joined` |
+| The served skills as a set-up of an agent lists them: each name, when to use it, what it does, and its commands under another name (added 2026-12-30; `callpath` hands it on to `host`, which writes a short file for each) | `tools::skill_offers::skill_offers`, `tools::skill_offers::SkillOffer` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
 | What a name nothing serves was near, for the refusal of it (added 2026-12-23) | `tools::unknown_tool::refused` |
 | For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
@@ -427,6 +429,7 @@ callpath::listing::Listing::tools(&self) -> &[Tool]
 callpath::look_first(place: &Place) -> Result<(), String>
 callpath::put_together(place: &Place, store: Store, new: Option<(String, String)>) -> Result<Assembled, String>
 callpath::reply::refused_before_running(words: String) -> CallToolResult
+callpath::skill_offers() -> Vec<SkillOffer>
 tools::answer::Answer::commits(&self) -> bool
 tools::answer::Answer::data(value: Value) -> Self
 tools::answer::budget::chars_of(v: &Value) -> usize
@@ -671,6 +674,7 @@ tools::served::every_tool<B: Below>() -> Vec<Tool<Assembled<B>>>
 tools::served::named<'a, D: Opened>(tools: &'a [Tool<D>], name: &str) -> Option<&'a Tool<D>>
 tools::served_tool(name: &str) -> Option<&'static Tool>
 tools::served_tools() -> &'static [Tool]
+tools::skill_offers::skill_offers() -> Vec<SkillOffer>
 tools::unknown_tool::refused(name: &str) -> String
 tools::with_no_module::after_a_write<B: Below>(view: &dyn Reader, wrote: &Wrote) -> Option<Value>
 tools::writers::names(text: &str, tool: &str) -> bool

@@ -41,6 +41,7 @@ mod open_now;
 pub mod opening;
 pub mod record;
 pub mod served;
+pub mod skill_offers;
 mod stands_to_others;
 mod steps;
 mod unanswered;
