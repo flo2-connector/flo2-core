@@ -118,9 +118,10 @@ fn run<B: Below>(
 
 /// A repository set up for an agent, or what the agent is told by its hook.
 fn beside_an_agent<B: Below>(command: &command::Command, below: &B) -> ExitCode {
-    if command.hook.is_some() {
+    if let Some(hook) = &command.hook {
+        let agent = setting_up::Agent::of(hook);
         let event = std::io::read_to_string(std::io::stdin()).unwrap_or_default();
-        println!("{}", hook::answer(below, &command.place().0, &event));
+        println!("{}", hook::answer(below, agent, &command.place().0, &event));
         return ExitCode::SUCCESS;
     }
     let asked = if command.take_out.is_some() {
@@ -128,7 +129,10 @@ fn beside_an_agent<B: Below>(command: &command::Command, below: &B) -> ExitCode 
     } else {
         setting_up::Asked::SetUp
     };
-    let done = match setting_up::run(below, std::path::Path::new("."), asked, command.preview) {
+    let way = command.set_up.as_ref().or(command.take_out.as_ref());
+    let agent = setting_up::Agent::of(way.map_or("", String::as_str));
+    let top = std::path::Path::new(".");
+    let done = match setting_up::run(below, agent, top, asked, command.preview) {
         Ok(done) => done,
         Err(why) => return failed(&why),
     };
@@ -151,7 +155,7 @@ fn beside_an_agent<B: Below>(command: &command::Command, below: &B) -> ExitCode 
         }
     }
     if asked == setting_up::Asked::SetUp {
-        println!("\n{}", setting_up::what_is_yours());
+        println!("\n{}", setting_up::what_is_yours(agent));
     }
     ExitCode::SUCCESS
 }

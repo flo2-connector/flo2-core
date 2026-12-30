@@ -1,8 +1,9 @@
-//! `--hook vscode`: what VS Code's agent is told when a session starts and when it is about to stop (detailed design 13,
-//! "Setting a repository up"). VS Code runs it by the file `--set-up` writes, with what happened as JSON on the input.
+//! `--hook AGENT`: what an agent is told when a session starts and when it is about to stop (detailed design 13, "Setting
+//! a repository up"). The agent runs it by the file `--set-up` writes, with what happened as JSON on the input.
 //!
 //! VS Code has two runtimes, and each reads its answer in another place: the older one under `hookSpecificOutput`, the one
-//! that takes its place at the top. So an answer is given in both. Nothing here writes, and nothing here stops an agent's
+//! that takes its place at the top. So an answer is given in both. Claude Code reads a start's below and a stop's at the top,
+//! and may refuse what it does not know, so it is given that alone. Nothing here writes, and nothing here stops an agent's
 //! work: whatever goes wrong is said, and the hook ends well.
 
 use std::path::{Path, PathBuf};
@@ -11,6 +12,7 @@ use serde_json::{Map, Value, json};
 
 use crate::below::Below;
 use crate::local::Making;
+use crate::setting_up::Agent;
 use crate::shell::{self, Design};
 
 /// How long `loop_status` may take, in milliseconds: well within the hook's own limit.
@@ -19,8 +21,8 @@ const TIME: u64 = 10_000;
 /// How many of the things owed are handed over at the start.
 const OWED: usize = 8;
 
-/// The answer to `event`, VS Code's JSON, for the design at `place`, which is read from the folder the event names.
-pub fn answer<B: Below>(below: &B, place: &Path, event: &str) -> Value {
+/// The answer to `event`, the JSON of `agent`, for the design at `place`, which is read from the folder the event names.
+pub fn answer<B: Below>(below: &B, agent: Agent, place: &Path, event: &str) -> Value {
     let event: Value = serde_json::from_str(event).unwrap_or_default();
     let named = |one: &str, other: &str| {
         let field = event.get(one).or_else(|| event.get(other));
@@ -30,15 +32,23 @@ pub fn answer<B: Below>(below: &B, place: &Path, event: &str) -> Value {
     let status = || loop_status(below, &folder.join(place));
     match named("hook_event_name", "hookEventName").as_deref() {
         Some("SessionStart" | "sessionStart") => {
-            let told = at_start(status());
-            json!({
-                "additionalContext": told,
-                "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": told},
-            })
+            let told = at_start(agent, status());
+            let below = json!({"hookEventName": "SessionStart", "additionalContext": told});
+            match agent {
+                Agent::VsCode => json!({"additionalContext": told, "hookSpecificOutput": below}),
+                Agent::ClaudeCode => json!({"hookSpecificOutput": below}),
+            }
         }
         // An agent that was held once is let go, whatever it did.
         Some("Stop" | "agentStop") if event["stop_hook_active"] != true => {
-            match status().ok().as_ref().and_then(before_the_end) {
+            let held = status().ok();
+            match held
+                .as_ref()
+                .and_then(|status| before_the_end(agent, status))
+            {
+                Some(reason) if agent == Agent::ClaudeCode => {
+                    json!({"decision": "block", "reason": reason})
+                }
                 Some(reason) => json!({
                     "decision": "block",
                     "reason": reason,
@@ -70,10 +80,18 @@ fn loop_status<B: Below>(below: &B, place: &Path) -> Result<Option<Value>, Strin
 }
 
 /// What a session starts with.
-fn at_start(status: Result<Option<Value>, String>) -> String {
-    let mut told = "This project keeps its design with flo2-core, reached through the terminal: \
-                    .github/instructions/flo2-core.instructions.md says how."
-        .to_string();
+fn at_start(agent: Agent, status: Result<Option<Value>, String>) -> String {
+    let mut told = match agent {
+        Agent::VsCode => {
+            "This project keeps its design with flo2-core, reached through the terminal: \
+             .github/instructions/flo2-core.instructions.md says how."
+        }
+        Agent::ClaudeCode => {
+            "This project keeps its design with flo2-core, the server of that name: call its tool `get_instructions` before \
+             the first work on the design, and `search_design` before you change what the design speaks of."
+        }
+    }
+    .to_string();
     let status = match status {
         Ok(Some(status)) => status,
         Ok(None) => {
@@ -121,16 +139,22 @@ fn at_start(status: Result<Option<Value>, String>) -> String {
 }
 
 /// What an agent is told that would stop with the exported file behind its design.
-fn before_the_end(status: &Option<Value>) -> Option<String> {
+fn before_the_end(agent: Agent, status: &Option<Value>) -> Option<String> {
     let file = &status.as_ref()?["exported_file"];
     let path = file["path"].as_str()?;
     match file["standing"].as_str()? {
         "behind" => {
             let args = json!({"path": path, "overwrite": true}).to_string();
+            let mend = match agent {
+                Agent::VsCode => format!(
+                    "run: flo2-core --call export_graph --args '{}'",
+                    args.replace('\'', r"'\''")
+                ),
+                Agent::ClaudeCode => format!("call `export_graph` with {args}"),
+            };
             Some(format!(
                 "The design has changed since {path} was written, so whoever reads the file does not see it. Look at what \
-                 `loop_status` says is owed, then run: flo2-core --call export_graph --args '{}'",
-                args.replace('\'', r"'\''")
+                 `loop_status` says is owed, then {mend}"
             ))
         }
         "changed_and_behind" => Some(format!("{path}: {}", file["says"].as_str()?)),

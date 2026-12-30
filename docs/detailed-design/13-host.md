@@ -62,7 +62,7 @@ One crate, `host`, which builds the one program, `flo2-core`.
 | `exports.rs` | on a person's own machine, the designs a design pins, read from their export files: the finder of a call there, and what is kept of the files it read (added 2026-12-22, build 8, step 12) | `service/tracked.rs` `read`; `upstream.rs` `observe_one` |
 | `export_files.rs` | what is at the path of such an export, one file or a folder of one file for each record and link: a look at it, by which a change is noticed, and the reading of it (added 2026-12-22, build 8, step 12) | `saved_design.rs` `read_items`, `walk` |
 | `merging.rs` | git's merge driver for an export: the three files read, the result written over ours, and what a person has to choose, with the commands that finish it (added 2026-12-29) | `main.rs` `--merge-driver`, `--merge-apply` |
-| `setting_up.rs` | the files an agent with no MCP needs, written into a repository, refreshed and taken out (added 2026-12-30) | `reflow2_init.py`, the harness `vscode-cli` |
+| `setting_up.rs` | the files an agent needs, Claude Code or VS Code's with no MCP, written into a repository, refreshed and taken out (added 2026-12-30) | `reflow2_init.py` |
 | `hook.rs` | what that agent is told by its hook, at the start of a session and before its end (added 2026-12-30) | `reflow2 hook vscode` |
 | `making.rs` | a new store made: the id minted, the identity file written (R1, R2) | `identity.rs` (library), the minting and the file |
 | `folder.rs` | a design found in the folder by its identity file (R1) | `registry.rs` `discover` |
@@ -1149,7 +1149,7 @@ for a test. A release build has no such seam.
   reflow2's own way to finish a conflict is a second flag, `--merge-apply`, whose printed command empties the file it is
   about to read; here the same flag finishes it, on files taken from git's index.
 
-### Setting a repository up for an agent with no MCP
+### Setting a repository up for an agent
 
 Added on 2026-12-30 (`setting_up.rs`, `hook.rs`), on the owner's word to keep reflow2's three ways of setting up. In VS Code
 an organisation may block MCP. The agent then reaches the design with `--call`, and has to be told so.
@@ -1176,8 +1176,25 @@ an organisation may block MCP. The agent then reaches the design with `--call`, 
   the design changed after its exported file was written, with the command that writes it. It opens the design for reading, makes
   none, and never fails an agent's session: what goes wrong is said at the start and holds nobody at the end.
 
+**For Claude Code** (added on 2026-12-30, on the owner's word), `flo2-core --set-up claude-code` does the same for an agent that
+has MCP. What differs:
+
+- **What it writes.** `.claude/skills/<name>/SKILL.md` for each skill and each slash command; the hooks in
+  `.claude/settings.json`; and the server, `flo2-core` with no arguments, in `.mcp.json`. There is no instructions file: the
+  server gives its instructions as it connects.
+- **The person alone starts each command.** The agent is told of the skills as it connects, so a second list would only take
+  room from its work.
+- **The two JSON files are often there already.** One that is there is never written again, since writing it would put
+  every line of it in another order. One that holds flo2-core's lines among its own is as it should be; for one that does not,
+  the lines to add are printed. So a later release that changes these lines says them, and a person changes them.
+- **`flo2-core --hook claude-code`** says what the other hook says, with tools in place of commands, and answers in the one
+  place Claude Code reads. The line in the settings ends quietly where flo2-core is not installed.
+- **Not in the plugin** (R9), whose commands would be named `/flo2-core:where`.
+
 | In reflow2 | Here | Why |
 |---|---|---|
+| `reflow2 init` writes Claude Code's hooks into `.claude/settings.local.json`, for one person | into `.claude/settings.json`, for the team, and never into a file that is there | the line names no path of one computer, and what is somebody's is left alone |
+| that hook counts edits made without the design, and changes whose spread was not looked at | neither | detailed design 7, choice C4 |
 | `reflow2 init . --harness vscode-cli`, `reflow2 update`, `reflow2 init --remove`, `--check` | `--set-up vscode-terminal`, the same again, `--take-out`, `--preview` | flo2-core is one program, with flags and no verbs (R8) |
 | `reflow2 read` and `reflow2 write`, so that a rule lets reads through | one rule for `flo2-core`; `--read-only` before `--call` for who wants the other | the owner's word |
 | a prompt file for each slash command | a skill the person alone starts | prompt files are going |
