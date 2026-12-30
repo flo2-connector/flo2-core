@@ -13,10 +13,14 @@
 //!
 //! It confirms what is already built and changes no answer.
 
+#[path = "shared/no_plans.rs"]
+mod no_plans;
+
 use checks::reports::loop_status::loop_status_for;
 use checks::{Check, Finding, FindingName, Until, run_checks};
 use graph::stand_in::StandInReader;
 use graph::{Properties, props};
+use no_plans::NoPlans;
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
 
@@ -195,7 +199,7 @@ fn a_function_not_verified_and_one_not_validated_are_each_named_by_their_own_gap
 fn a_function_claimed_built_with_no_passing_check_is_counted() {
     let design = the_design();
     let kept = kept_whole(&design);
-    let status = loop_status_for(&design, &kept, None, Until::none()).unwrap();
+    let status = loop_status_for(&design, &kept, None, Until::none(), &NoPlans).unwrap();
     assert_eq!(
         status.unproven_capabilities, 2,
         "cap:unchecked and cap:failing claim built with no passing check; a planned function claims nothing"
@@ -211,7 +215,7 @@ fn a_function_claimed_built_with_no_passing_check_is_counted() {
         );
     let design = check(design, "ver:part", "verification", "passing", "cmp:part");
     let kept = kept_whole(&design);
-    let status = loop_status_for(&design, &kept, None, Until::none()).unwrap();
+    let status = loop_status_for(&design, &kept, None, Until::none(), &NoPlans).unwrap();
     assert_eq!(
         status.unproven_capabilities, 1,
         "only cap:failing is left unproven"

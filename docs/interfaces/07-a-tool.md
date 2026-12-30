@@ -412,8 +412,8 @@ callpath::below::Below::open_across(&self, finder: &dyn Finder<Self::Design>, un
 callpath::below::Below::picture(&self, finder: &dyn Finder<Self::Design>, here: &str, standing: bool, until: &Until) -> Result<Picture, String>
 callpath::below::Below::places(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Option<Places>
 callpath::below::Below::read_for_one_held(&self, far: &mut Self::Far<'_>, id: &str, held: Box<dyn Held<Self::Design>>, until: &Until) -> Result<Box<dyn Held<Self::Design>>, NotFound>
-callpath::below::Below::read_since(&self, batch: &<Self::Design as Opened>::Batch, sent: &AsRead) -> Result<Option<String>, GraphError>
 callpath::below::Below::read_for_the_one_here(&self, far: &mut Self::Far<'_>, id: &str, design: &Self::Design, until: &Until) -> Result<Option<Beside>, NotFound>
+callpath::below::Below::read_since(&self, batch: &<Self::Design as Opened>::Batch, sent: &AsRead) -> Result<Option<String>, GraphError>
 callpath::below::Below::served(&self) -> &'static [Tool<Self::Design>]
 callpath::below::Below::set_out(&self, design: &Self::Design, view: &<Self::Design as Opened>::View, argument: Argument<'_, '_>) -> Result<Option<Carried>, String>
 callpath::below::Below::walks<'a>(&self, finder: &'a dyn Finder<Self::Design>, clock: Clock, stop: StopSignal) -> Option<Self::Walks<'a>>
@@ -489,31 +489,29 @@ tools::below::Below::view(design: &Self::Design) -> Self::View
 tools::below::Below::wait_confirmed(search: &Self::Search) -> Result<(), SearchError>
 tools::below::Below::with_beside(view: &Self::View, beside: Beside) -> Self::View
 tools::below::Below::with_stop(view: &Self::View, stop: StopSignal) -> Self::View
-tools::below::Checks::accepted_unscheduled(view: &dyn Reader, kept: &dyn Kept, show: usize, until: checks::Until) -> Result<Option<reports::unscheduled::AcceptedUnscheduled>, ChecksError>
+tools::below::Checks::accepted_unscheduled(view: &dyn Reader, kept: &dyn Kept, show: usize, until: checks::Until) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError>
 tools::below::Checks::acknowledgement(view: &dyn Reader, id: &str) -> Result<Option<checks::Acknowledgement>, ChecksError>
-tools::below::Checks::arrival_delta(view: &dyn Reader, kept: &dyn Kept, target_type: &str, target_id: &str) -> Result<reports::arrival::ArrivalDelta, ChecksError>
+tools::below::Checks::arrival_delta(view: &dyn Reader, kept: &dyn Kept, target_type: &str, target_id: &str) -> Result<planning::arrival::ArrivalDelta, ChecksError>
 tools::below::Checks::built_with_no_requirement(view: &dyn Reader, changes: &[Change]) -> Result<Option<reports::functions::BuiltWithNoRequirement>, ChecksError>
 tools::below::Checks::causes_not_looked_for(view: &dyn Reader, kept: &dyn Kept, until: checks::Until) -> Result<Vec<reports::causes_not_looked_for::Owed>, ChecksError>
-tools::below::Checks::nothing_left(view: &dyn Reader, ids: &std::collections::BTreeSet<String>) -> Result<Vec<(String, usize)>, ChecksError>
-tools::below::Checks::open_now(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, until: checks::Until) -> Result<reports::open_now::OpenNow, ChecksError>
-tools::below::Checks::steps_not_named(view: &dyn Reader, event: &str, named: &std::collections::BTreeSet<String>) -> Result<Vec<reports::step::Step>, ChecksError>
-tools::below::Checks::steps_read(view: &dyn Reader, ids: &[String]) -> Result<Vec<reports::step::Step>, ChecksError>
 tools::below::Checks::change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError>
 tools::below::Checks::choices_in_doubt(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::doubt::DoubtReport, ChecksError>
 tools::below::Checks::closure_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::closure::ClosureReport, ChecksError>
-tools::below::Checks::current_increment(view: &dyn Reader, sent: Option<&str>, held: Option<&str>) -> Result<reports::increment::Current, ChecksError>
+tools::below::Checks::current_increment(view: &dyn Reader, sent: Option<&str>, held: Option<&str>) -> Result<planning::increment::Current, ChecksError>
 tools::below::Checks::drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError>
 tools::below::Checks::graph_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::graph_report::GraphReport, ChecksError>
 tools::below::Checks::holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>
 tools::below::Checks::increment_told_by_the_design(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError>
-tools::below::Checks::increments_reached(view: &dyn Reader, kept: &dyn Kept, radius: &reports::propagate::BlastRadius) -> Result<Option<reports::propagate::IncrementsReached>, ChecksError>
-tools::below::Checks::increments_touched(view: &dyn Reader, ids: &BTreeSet<String>, events: &BTreeSet<String>, open: &[reports::increment::Open]) -> Result<BTreeSet<String>, ChecksError>
+tools::below::Checks::increments_reached(view: &dyn Reader, kept: &dyn Kept, radius: &reports::propagate::BlastRadius) -> Result<Option<checks::plans::IncrementsReached>, ChecksError>
+tools::below::Checks::increments_touched(view: &dyn Reader, ids: &BTreeSet<String>, events: &BTreeSet<String>, open: &[checks::plans::Open]) -> Result<BTreeSet<String>, ChecksError>
 tools::below::Checks::invalidated_verifications(view: &dyn Reader, ids: &[&str]) -> Result<Vec<reports::loop_status::InvalidatedCheck>, ChecksError>
-tools::below::Checks::loop_status_for(view: &dyn Reader, kept: &dyn Kept, contributor: Option<&str>, until: checks::Until) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError>
-tools::below::Checks::next_in_current(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, show: usize) -> Result<Option<reports::increment::NextInCurrent>, ChecksError>
 tools::below::Checks::lives_lower(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
+tools::below::Checks::loop_status_for(view: &dyn Reader, kept: &dyn Kept, contributor: Option<&str>, until: checks::Until) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError>
+tools::below::Checks::next_in_current(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, show: usize) -> Result<Option<planning::increment::NextInCurrent>, ChecksError>
 tools::below::Checks::not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError>
+tools::below::Checks::nothing_left(view: &dyn Reader, ids: &std::collections::BTreeSet<String>) -> Result<Vec<(String, usize)>, ChecksError>
 tools::below::Checks::open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::loop_status::OpenIncrements, ChecksError>
+tools::below::Checks::open_now(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, until: checks::Until) -> Result<reports::open_now::OpenNow, ChecksError>
 tools::below::Checks::open_questions_for(view: &dyn Reader, kept: &dyn Kept, asked_of: Option<&str>) -> Result<Vec<reports::questions::AskedRecord>, ChecksError>
 tools::below::Checks::propagate_arriving(view: &dyn Reader, kept: &dyn Kept, here: &str, from: &str, interfaces: &[String], max_depth: usize) -> Result<Option<reports::propagate::Arriving>, ChecksError>
 tools::below::Checks::propagate_from(view: &dyn Reader, kept: &dyn Kept, here: &str, seeds: &[String], max_depth: usize) -> Result<reports::propagate::BlastRadius, ChecksError>
@@ -531,6 +529,8 @@ tools::below::Checks::said_of_delivery_of<'a>(view: &dyn Reader, kept: &dyn Kept
 tools::below::Checks::set_acknowledged_apart(view: &dyn Reader, findings: Vec<checks::Finding>) -> Result<checks::SetApart, ChecksError>
 tools::below::Checks::sources_changed(view: &dyn Reader, thread: &[ThreadSource], changes: &ChangeList) -> Result<Vec<(String, String)>, ChecksError>
 tools::below::Checks::stale_edge_evidence(view: &dyn Reader, id: &str) -> Result<reports::propagate::EdgeProseReport, ChecksError>
+tools::below::Checks::steps_not_named(view: &dyn Reader, event: &str, named: &std::collections::BTreeSet<String>) -> Result<Vec<planning::step::Step>, ChecksError>
+tools::below::Checks::steps_read(view: &dyn Reader, ids: &[String]) -> Result<Vec<planning::step::Step>, ChecksError>
 tools::below::Checks::still_planned_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<String>, ChecksError>
 tools::below::Checks::together_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<(String, Vec<String>)>, ChecksError>
 tools::below::Checks::turned_refuted(before: &dyn Reader, after: &dyn Reader, changes: &[Change]) -> Result<Vec<Self::Turned>, ChecksError>
@@ -538,7 +538,7 @@ tools::below::Checks::unanswered_behind(view: &dyn Reader, withdrawn: &views::Wi
 tools::below::Checks::unanswered_in_design(view: &dyn Reader, kept: &dyn Kept, thread: &[ThreadSource], until: checks::Until) -> Result<Arc<Vec<reports::behind::Unanswered>>, ChecksError>
 tools::below::Checks::unclaimed_findings_near(view: &dyn Reader, change_event_ids: &[&str]) -> Result<reports::unclaimed::UnclaimedFindings, ChecksError>
 tools::below::Checks::unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<kinds::epoch::close::Unfinished, ChecksError>
-tools::below::Checks::unscheduled_among(view: &dyn Reader, accepted: &[(String, String)], open: &[reports::increment::Open]) -> Result<Vec<reports::unscheduled::UnscheduledItem>, ChecksError>
+tools::below::Checks::unscheduled_among(view: &dyn Reader, accepted: &[(String, String)], open: &[checks::plans::Open]) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError>
 tools::below::Checks::what_next(view: &dyn Reader, kept: &dyn Kept, limit: usize) -> Result<reports::what_next::WhatNext, ChecksError>
 tools::below::Checks::with_no_module(view: &dyn Reader, changes: &[Change]) -> Result<reports::functions::WithNoModule, ChecksError>
 tools::below::Checks::written_lower(view: &dyn Reader, changes: &[Change]) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
@@ -574,7 +574,6 @@ tools::below::Kinds::held_alike(view: &dyn Reader, search: &dyn ReadsAlike, desi
 tools::below::Kinds::includes_all(batch: &mut dyn Writer, args: epoch::includes_all::IncludesAll) -> Result<epoch::includes_all::Manifest, Refused>
 tools::below::Kinds::interfaces_not_here(reader: &dyn Reader, pin: &common::pin::Pin) -> Result<Vec<String>, GraphError>
 tools::below::Kinds::is_an_agent(reader: &dyn Reader, id: &str) -> Result<bool, GraphError>
-tools::below::Kinds::written(view: &dyn Reader, record_type: &str, id: &str) -> Result<Option<common::held_elsewhere::Written>, GraphError>
 tools::below::Kinds::keep_before_an_import(keeping: &mut Self::Keeping, batch: &mut dyn Writer, prior: &Record, now: &Properties) -> Result<common::keep_prior::Kept, GraphError>
 tools::below::Kinds::kept_references(reader: &dyn Reader) -> Result<Vec<(String, String, String)>, GraphError>
 tools::below::Kinds::link_artifact(batch: &mut dyn Writer, args: artifact::register::LinkArtifact, target_type: &str) -> Result<artifact::register::Linked, Refused>
@@ -614,6 +613,7 @@ tools::below::Kinds::set_verification_status(batch: &mut dyn Writer, args: verif
 tools::below::Kinds::sign_as_approver(batch: &mut dyn Writer, record_type: &str, id: &str, approver: Option<&str>, acted_at: Option<&str>) -> Result<Result<(), String>, GraphError>
 tools::below::Kinds::snapshot_before_change(batch: &mut dyn Writer, args: change_event::SnapshotBeforeChange) -> Result<change_event::Recorded, Refused>
 tools::below::Kinds::stamp_compared(batch: &mut dyn Writer, verification_id: &str, outcome: &str, at: Option<&str>) -> Result<bool, Refused>
+tools::below::Kinds::written(view: &dyn Reader, record_type: &str, id: &str) -> Result<Option<common::held_elsewhere::Written>, GraphError>
 tools::below::ReadsReasoning::of_a_claim(&self, id: &str) -> Result<String, ChecksError>
 tools::below::ReadsReasoning::of_a_link(&self, link: &Link) -> Result<Option<Self::OfALink>, ChecksError>
 tools::below::ReadsReasoning::of_a_record(&self, record: &Record) -> Result<Self::OfARecord, ChecksError>
@@ -625,6 +625,9 @@ tools::exported::ExportFiles::add(&mut self, place: &str, content: &[u8]) -> Res
 tools::exported::ExportFiles::name(&mut self, stamp: &[u8]) -> Result<(), String>
 tools::exported::ExportFiles::together(self) -> Result<Export, String>
 tools::exported::join(base: &str, ours: &str, theirs: &str, decided: &[(String, String)]) -> Result<Joined, String>
+tools::held_elsewhere::Made::by(wrote: &Wrote) -> Self
+tools::held_elsewhere::field(found: &HeldElsewhere, made: &Made, mark: &dyn Fn(&str) -> String) -> Option<Value>
+tools::held_elsewhere::written<B: Below>(view: &dyn Reader, made: &Made) -> Vec<Written>
 tools::hints::Memory::held_back(&self, now: Instant) -> HeldBack
 tools::hints::Memory::pass(&mut self, calls: u64)
 tools::hints::Memory::record(&mut self, tool: &str, skill: Option<&str>, offered: &[String], now: Instant)
@@ -635,9 +638,6 @@ tools::increment::Held::said(&self) -> Option<&str>
 tools::increment::Said::of(sent: Option<&Value>) -> Self
 tools::increment::after_a_write<B: Below>(view: &dyn Reader, tool: &str, wrote: &Wrote, said: &Said, held: &Held) -> (Option<Map<String, Value>>, Held)
 tools::key_spaces() -> Vec<KeySpace>
-tools::held_elsewhere::Made::by(wrote: &Wrote) -> Self
-tools::held_elsewhere::field(found: &HeldElsewhere, made: &Made, mark: &dyn Fn(&str) -> String) -> Option<Value>
-tools::held_elsewhere::written<B: Below>(view: &dyn Reader, made: &Made) -> Vec<Written>
 tools::left_unanswered::after_a_write<B: Below>(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64)
 tools::link_tools::link_tools() -> &'static [LinkTool]
 tools::links::node_edges<B: Below>(view: &B::View, reasoning: &B::Reasoning<'_>, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>

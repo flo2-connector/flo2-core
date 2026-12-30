@@ -8,7 +8,7 @@ use graph::stand_in::StandInReader;
 use graph::{Properties, Reader, Value, props};
 use kinds::common::definitions::withdrawn_definition;
 use kinds::common::{keep_prior, pin, resolve};
-use kinds::typed_links::{reference_target, schedule, spine};
+use kinds::typed_links::{reference_target, spine};
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
 
@@ -169,7 +169,7 @@ fn what_is_read_for_a_rule_is_what_the_module_of_the_rule_reads() {
     let mut numbers = Numbers(20_261_226);
     let definition = withdrawn_definition();
     // How many answers said something, so that no reading is held alike on nothing.
-    let mut said = [0usize; 8];
+    let mut said = [0usize; 7];
     for round in 0..300 {
         let design = &made_up(&mut numbers);
         let pins = alike(
@@ -202,31 +202,24 @@ fn what_is_read_for_a_rule_is_what_the_module_of_the_rule_reads() {
                 |v| reference_target(v, id).unwrap(),
             );
             said[3] += usize::from(elsewhere.is_some());
-            let plan = alike(
-                design,
-                &at("the plan"),
-                |v| super::plan_of(v, id).unwrap(),
-                |v| schedule::live_plan(v, id).unwrap(),
-            );
-            said[4] += plan.len();
             let snapshots = alike(
                 design,
                 &at("the snapshots"),
                 |v| super::snapshots_of(v, id).unwrap(),
                 |v| keep_prior::snapshots_of(v, id).unwrap(),
             );
-            said[5] += usize::from(snapshots.len() > 1);
+            said[4] += usize::from(snapshots.len() > 1);
         }
         // Two that read the kept set too, whose asks are not the design's.
         let kept = StandInKept::over(design).with_withdrawn_by(definition.clone());
         let ladder = super::ladder(design, &kept).unwrap();
         assert_eq!(ladder, spine::ladder(design).unwrap(), "round {round}");
-        said[6] += usize::from(ladder != spine::DEFAULT_RUNGS);
+        said[5] += usize::from(ladder != spine::DEFAULT_RUNGS);
         for id in IDS {
             let build = super::component_build(design, &kept, id).unwrap();
             let theirs = kinds::artifact::component_build(&kept, design, id).unwrap();
             assert_eq!(build, theirs, "round {round}, {id}");
-            said[7] += usize::from(build.has_evidence());
+            said[6] += usize::from(build.has_evidence());
         }
     }
     assert!(said.iter().all(|n| *n > 20), "{said:?}");

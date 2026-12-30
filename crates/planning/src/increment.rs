@@ -1,12 +1,12 @@
 //! Which increment is current, and which open increments a write touched: the two readings `tools` asks after a
-//! write's commit, for the field `increment` that `callpath`'s stage 12 puts on every write's reply (interface 6,
-//! section 3; interface 10, section 11; detailed design 7, "The current increment, and what a write touched").
+//! write's commit, for the field `increment` that `callpath`'s stage 12 puts on every write's reply (interface 18,
+//! section 2; interface 10, section 11; detailed design 15, "The current increment, and what a write touched").
 //!
 //! Neither is a report or a check: they run no check, take no kept results, are never cut to a size and write
 //! nothing. reflow2 0.105.0 has neither.
 //!
 //! A third reading is asked by `what_next`'s handler, a read: what is next in the current increment, for the field
-//! `current_increment` of its reply (2026-12-16, the increment's sixth step; detailed design 7, "What is next in the
+//! `current_increment` of its reply (2026-12-16, the increment's sixth step; detailed design 15, "What is next in the
 //! current increment"). Which increment is current is worked out for it by the function [`current`] is worked out
 //! by, so the two cannot come to name different increments; it then answers what is scheduled for that increment,
 //! with the unfinished items in the order their needs give, which `kinds` answers.
@@ -32,23 +32,21 @@
 //! (2026-12-16). The table is `kinds`' since 2026-12-17 (`kinds::common::definitions::TOUCHING_CHAINS`, `CHAINS`
 //! here). [`touched`] follows the chains forward from records. `views` follows them back from an increment and
 //! keeps the ids it finds, changed in place at each commit, for the reading of which open increments a walk's
-//! radius reaches (`reports/propagate/increments.rs`); it is handed the same table as data. Neither names a link
+//! radius reaches (`reached.rs`); it is handed the same table as data. Neither names a link
 //! type of its own, so a chain cannot come to be in one reading and not in the other.
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
+use checks::plans::Open;
+use checks::{ChecksError, cut_name, name_as_shown};
 use graph::{Reader, Record, Value};
 use kinds::common::definitions::{OPEN_STATUS, TOUCHING_CHAINS};
 use schema::names;
 use views::Kept;
 
-use crate::ChecksError;
-use crate::gaps::common::{out_of, text};
-use crate::gaps::deliveries::Deliveries;
-use crate::gaps::stands::Stands;
-use crate::reads::in_order_of_needs;
-use crate::reports::arrival::{any_unfinished, unfinished_by};
-use crate::reports::loop_status::open_increments::cut_name;
+use crate::arrival::{any_unfinished, unfinished_by};
+use crate::below::Below;
+use crate::reads::{in_order_of_needs, out_of, text};
 
 /// The status an open increment reads: `kinds`' word for it, which `views` is handed too.
 const PLANNED: &str = OPEN_STATUS;
@@ -62,17 +60,6 @@ const UNSTATED: &str = "arrived";
 /// links out of an id; `views` crosses each row back, by the links into one, and keeps what it finds for each open
 /// increment (`kinds` hands it the same table as data, in `chains_definition`).
 const CHAINS: [&[&[&str]]; 4] = TOUCHING_CHAINS;
-
-/// One open increment: its id, and its name as `loop_status` shows it where it lists the open increments.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Open {
-    /// The increment's id.
-    pub epoch_id: String,
-    /// Its name, cut as `loop_status` cuts it; empty when it has none.
-    pub name: String,
-    /// Whether the name was cut.
-    pub name_cut: bool,
-}
 
 /// What an id reads that was said to be the increment worked on and is not an open increment.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,13 +92,13 @@ pub struct Current {
 /// if it said one; `held` is the one the session said before, if it holds one. An id that is an open increment is
 /// taken as said, `sent` before `held`, whatever the increment holds. With neither, the current increment is the
 /// first in the line with unfinished work, each increment read only as far as its first unfinished item.
-pub fn current(
+pub fn current<B: Below>(
     view: &dyn Reader,
     sent: Option<&str>,
     held: Option<&str>,
 ) -> Result<Current, ChecksError> {
-    let (found, ()) = decided(view, sent, held, |id| {
-        Ok(any_unfinished(view, id)?.then_some(()))
+    let (found, ()) = decided::<B, _>(view, sent, held, |id| {
+        Ok(any_unfinished::<B>(view, id)?.then_some(()))
     })?;
     Ok(found)
 }
@@ -122,13 +109,13 @@ pub fn current(
 /// when the increment has some, and the first increment of the line that does is the current one. What it answered
 /// for that increment is handed back beside the answer, so nothing of the increment is read again; it is the
 /// default when the current increment was said, when none is current, and when no increment is open.
-fn decided<W: Default>(
+fn decided<B: Below, W: Default>(
     view: &dyn Reader,
     sent: Option<&str>,
     held: Option<&str>,
     mut unfinished_in: impl FnMut(&str) -> Result<Option<W>, ChecksError>,
 ) -> Result<(Current, W), ChecksError> {
-    let records = open_records(view)?;
+    let records = open_records::<B>(view)?;
     let mut found = Current {
         open: records.iter().map(as_open).collect(),
         ..Current::default()
@@ -139,7 +126,7 @@ fn decided<W: Default>(
         if is_open(sent) {
             said = Some(sent);
         } else {
-            found.sent_not_open = Some(not_open(view, sent)?);
+            found.sent_not_open = Some(not_open::<B>(view, sent)?);
         }
     }
     if let Some(said) = said {
@@ -148,7 +135,7 @@ fn decided<W: Default>(
             found.by_session = true;
             return Ok((found, W::default()));
         }
-        found.held_not_open = Some(not_open(view, said)?);
+        found.held_not_open = Some(not_open::<B>(view, said)?);
     }
     for id in line(view, &records)? {
         if let Some(work) = unfinished_in(&id)? {
@@ -165,15 +152,18 @@ fn decided<W: Default>(
 /// The line puts any two open increments in an order, by `sequence` and then by the order of making where PRECEDES
 /// says nothing, and that order is good enough to say what to do next. It does not say what a session is doing now. So
 /// a reply that would name the first in the line as current asks this first, and names none when the answer is no.
-pub fn told_by_the_design(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError> {
+pub fn told_by_the_design<B: Below>(
+    view: &dyn Reader,
+    epoch_id: &str,
+) -> Result<bool, ChecksError> {
     let after = drawn_after(view, epoch_id)?;
-    for other in open_records(view)? {
+    for other in open_records::<B>(view)? {
         if other.id == epoch_id
             || (after.contains(&other.id) && !drawn_after(view, &other.id)?.contains(epoch_id))
         {
             continue;
         }
-        if any_unfinished(view, &other.id)? {
+        if any_unfinished::<B>(view, &other.id)? {
             return Ok(false);
         }
     }
@@ -240,7 +230,7 @@ pub struct NextInCurrent {
 }
 
 /// What is next in the current increment on the design as `view` holds it, for the field `current_increment` of
-/// `what_next`'s reply (interface 10, section 11; detailed design 7, "What is next in the current increment").
+/// `what_next`'s reply (interface 10, section 11; detailed design 15, "What is next in the current increment").
 /// `held` is the increment the session said it is working on, if it holds one; a read sends none of its own. `show`
 /// is how many unfinished items are named. It answers nothing on a design with no open increment, unless the
 /// session holds an id that is no longer an open increment: then it answers that no increment is current and what
@@ -248,18 +238,18 @@ pub struct NextInCurrent {
 ///
 /// Which increment is current is [`current`]'s answer for the same view and the same held id, worked out by the one
 /// function the two share. Where `current` reads each increment of the line as far as its first unfinished item,
-/// this reads each one's plan whole as [`crate::reports::arrival::unfinished_items`] does and keeps the answer for the one that turns out
+/// this reads each one's plan whole as [`crate::arrival::unfinished_items`] does and keeps the answer for the one that turns out
 /// current, so no item's delivery is read twice. The unfinished items are then put in the order their needs give,
 /// which `kinds` answers, and the name is read of each item shown and of no other.
-pub fn next_in_current(
+pub fn next_in_current<B: Below>(
     view: &dyn Reader,
     kept: &dyn Kept,
     held: Option<&str>,
     show: usize,
 ) -> Result<Option<NextInCurrent>, ChecksError> {
-    let deliveries = Deliveries::of(view, Some(kept));
-    let (current, read) = decided(view, None, held, |id| {
-        let all = unfinished_by(&deliveries, view, id)?;
+    let deliveries = &*B::delivery(view, Some(kept));
+    let (current, read) = decided::<B, _>(view, None, held, |id| {
+        let all = unfinished_by::<B>(deliveries, view, id)?;
         Ok((!all.items.is_empty()).then_some(Some(all)))
     })?;
     if current.open.is_empty() && current.held_not_open.is_none() {
@@ -274,7 +264,7 @@ pub fn next_in_current(
     // An increment taken as the session said it was read by nobody on the way here.
     let all = match read {
         Some(all) => all,
-        None => unfinished_by(&deliveries, view, id)?,
+        None => unfinished_by::<B>(deliveries, view, id)?,
     };
     let types: HashMap<&str, &str> = all
         .items
@@ -310,27 +300,13 @@ pub fn next_in_current(
     }))
 }
 
-/// A record's name as an item is shown: its `name`, or for a question its `question`, the first that is not blank,
-/// cut as `loop_status` cuts an open increment's name; and whether it was cut. None when the record holds neither,
-/// or only blank ones. Said once, for what is next in the current increment, for what is accepted and scheduled
-/// for nothing, and for a function a write left built with no requirement behind it (`reports/functions.rs`).
-pub(crate) fn name_as_shown(record: &Record) -> (Option<String>, bool) {
-    let called = ["name", "question"]
-        .into_iter()
-        .filter_map(|property| text(&record.properties, property))
-        .find(|said| !said.trim().is_empty());
-    let cut = called.and_then(cut_name);
-    let name_cut = cut.is_some();
-    (cut.or_else(|| called.map(str::to_string)), name_cut)
-}
-
 /// The records of the open increments, in order of id: one ask of the index for the DesignEpoch records whose
 /// `status` reads `planned`. "Open" is said here once, for [`current`] and for the reading of which open increments
-/// a walk's radius reaches (`reports/propagate/increments.rs`). It is also asked for what is accepted and
-/// scheduled for nothing (`reports/unscheduled.rs`). One that an accepted decision has withdrawn is not open (the
+/// a walk's radius reaches (`reached.rs`). It is also asked for what is accepted and
+/// scheduled for nothing (`unscheduled.rs`). One that an accepted decision has withdrawn is not open (the
 /// owner's word of 2026-12-23): one ask of the links into each, and the set the design keeps is not built for it.
-pub(crate) fn open_records(view: &dyn Reader) -> Result<Vec<Record>, ChecksError> {
-    let stands = Stands::of(view, None);
+pub(crate) fn open_records<B: Below>(view: &dyn Reader) -> Result<Vec<Record>, ChecksError> {
+    let stands = B::delivery(view, None);
     let mut records: Vec<Record> = Vec::new();
     for epoch in view.records_by_property(
         names::record::DESIGN_EPOCH,
@@ -497,12 +473,12 @@ pub(crate) fn as_open(epoch: &Record) -> Open {
     }
 }
 
-fn not_open(view: &dyn Reader, id: &str) -> Result<NotOpen, ChecksError> {
+fn not_open<B: Below>(view: &dyn Reader, id: &str) -> Result<NotOpen, ChecksError> {
     Ok(match view.record(names::record::DESIGN_EPOCH, id)? {
         None => NotOpen::Gone,
         Some(epoch)
             if text(&epoch.properties, "status") == Some(PLANNED)
-                && Stands::of(view, None).is_withdrawn(id)? =>
+                && B::delivery(view, None).is_withdrawn(id)? =>
         {
             NotOpen::Withdrawn
         }
@@ -620,8 +596,8 @@ mod tests {
     use views::stand_in::StandInKept;
 
     use super::*;
-    use crate::reads::plan_of;
-    use crate::reports::loop_status::open_increments::what_moves;
+    use crate::AsItRuns;
+    use crate::open_increments::what_moves;
 
     /// Whether an increment has unfinished work is `arrival_delta`'s reading and no second one: read one link at
     /// a time and stopped at the first unfinished item, it says what the whole list of unfinished items says.
@@ -664,12 +640,12 @@ mod tests {
             ("epoch:empty", false),
         ] {
             assert_eq!(
-                any_unfinished(&design, epoch).unwrap(),
+                any_unfinished::<AsItRuns>(&design, epoch).unwrap(),
                 unfinished,
                 "{epoch}"
             );
             assert_eq!(
-                !crate::reports::arrival::unfinished_items(&design, epoch)
+                !crate::arrival::unfinished_items::<AsItRuns>(&design, epoch)
                     .unwrap()
                     .items
                     .is_empty(),
@@ -680,7 +656,7 @@ mod tests {
         // Stopped at the first unfinished item: the one link read, its record found and read, whether it was
         // withdrawn, and its schedule.
         let before = design.counter().total();
-        assert!(any_unfinished(&design, "epoch:first").unwrap());
+        assert!(any_unfinished::<AsItRuns>(&design, "epoch:first").unwrap());
         assert_eq!(design.counter().total() - before, 6);
     }
 
@@ -723,11 +699,11 @@ mod tests {
         ] {
             design = design.with_link(link_type, from, to, Properties::new());
         }
-        let open = current(&design, None, None).unwrap().open;
+        let open = current::<AsItRuns>(&design, None, None).unwrap().open;
         assert_eq!(open.len(), 2);
         let mut held = 0;
         for increment in &open {
-            let plan = plan_of(&design, &increment.epoch_id).unwrap();
+            let plan = AsItRuns::plan_of(&design, &increment.epoch_id).unwrap();
             assert!(!plan.is_empty());
             for (item_type, item_id, _) in &plan {
                 for moves in what_moves(&design, item_type, item_id).unwrap() {
@@ -1013,7 +989,11 @@ mod tests {
         for made in 0..240 {
             let (design, clean, ids, missing) = generated(&mut numbers);
             missing_ends += missing;
-            let open: Vec<Open> = open_records(&design).unwrap().iter().map(as_open).collect();
+            let open: Vec<Open> = open_records::<AsItRuns>(&design)
+                .unwrap()
+                .iter()
+                .map(as_open)
+                .collect();
             assert!(open.len() >= 2, "design {made}");
             let alone = |design: &StandInReader, id: &String| {
                 touched(
@@ -1105,8 +1085,11 @@ mod tests {
                             );
                         }
                     }
-                    let open: Vec<Open> =
-                        open_records(&design).unwrap().iter().map(as_open).collect();
+                    let open: Vec<Open> = open_records::<AsItRuns>(&design)
+                        .unwrap()
+                        .iter()
+                        .map(as_open)
+                        .collect();
                     let forward = touched(
                         &design,
                         &BTreeSet::from([ids[0].clone()]),

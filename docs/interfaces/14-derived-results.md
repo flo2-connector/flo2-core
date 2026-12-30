@@ -19,6 +19,7 @@ move](https://github.com/flo2-connector/flo2-core/blob/9e2b5c1bbc82cdf490b8bd336
 | `tools` | registers `views` with a design as it is put together, and hands in the definitions `kinds` wrote |
 | `kinds` | writes the definitions, as data; and reads a result where reflow2 scans a whole type (interface 4, rule 7) |
 | `checks` | reads the kept results of one view, and keeps its own finding sets with the view (interface 6, sections 3 and 8) |
+| `planning` | reads the kept results of one view, the ids chained to an open increment among them (interface 18; added 2026-12-30) |
 | `search` | reads the counts of its newest view, and a hit's linked records (interface 15, rule 4) |
 
 ## The definitions flo2-core hands in

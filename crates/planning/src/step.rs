@@ -9,15 +9,16 @@
 
 use std::collections::BTreeSet;
 
+use checks::delivered::ReadsDelivery;
+use checks::plans::Open;
+use checks::{ChecksError, name_as_shown};
 use graph::{Reader, Record};
 use schema::names;
 
-use crate::ChecksError;
-use crate::gaps::common::{into, out_of, text};
-use crate::gaps::deliveries::Deliveries;
-use crate::reads::type_holding;
-use crate::reports::arrival::item_is_delivered;
-use crate::reports::increment::{Open, as_open, name_as_shown, open_records, scheduled_near};
+use crate::arrival::item_is_delivered;
+use crate::below::Below;
+use crate::increment::{as_open, open_records, scheduled_near};
+use crate::reads::{into, out_of, text, type_holding};
 
 /// The kind of an idea.
 const IDEA: &str = "exploratory";
@@ -67,7 +68,7 @@ fn said<'a>(record: Option<&'a Record>, field: &str, unsaid: &'a str) -> &'a str
 /// What an idea became that is scheduled for `moment`: the requirements and the functions an EVOLVES_INTO link runs to
 /// from it and that are wanted, as type and id.
 fn became(
-    deliveries: &Deliveries<'_>,
+    deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     idea: &str,
     moment: &str,
@@ -95,7 +96,7 @@ fn became(
 
 /// Whether a scheduled decision reads done for `moment`.
 pub(crate) fn decision_is_done(
-    deliveries: &Deliveries<'_>,
+    deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     id: &str,
     moment: &str,
@@ -133,7 +134,7 @@ pub(crate) fn check_passes(view: &dyn Reader, id: &str) -> Result<bool, ChecksEr
 
 /// What the item is missing to read done for `moment`; empty when it does, or when nobody wants it any more.
 fn missing(
-    deliveries: &Deliveries<'_>,
+    deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     (moment, item_type, id): (&str, &str, &str),
 ) -> Result<Vec<Missing>, ChecksError> {
@@ -149,12 +150,10 @@ fn missing(
         names::record::REQUIREMENT => vec![Missing::Satisfied(own())],
         names::record::CAPABILITY => {
             let mut all = Vec::new();
-            if said(record.as_ref(), "delivery", "") != "model"
-                && !deliveries.stands().is_built(id)?
-            {
+            if said(record.as_ref(), "delivery", "") != "model" && !deliveries.is_built(id)? {
                 all.push(Missing::Built(own()));
             }
-            if !deliveries.stands().is_checked_somewhere(id)? {
+            if !deliveries.is_checked_somewhere(id)? {
                 all.push(Missing::Checked(own()));
             }
             all
@@ -186,9 +185,9 @@ fn missing(
 
 /// The steps `ids`, each for every open increment it is scheduled for, with what it is missing: in the order given, and
 /// the increments of one in order of id.
-pub fn steps_read(view: &dyn Reader, ids: &[String]) -> Result<Vec<Step>, ChecksError> {
-    let deliveries = Deliveries::of(view, None);
-    let open = open_records(view)?;
+pub fn steps_read<B: Below>(view: &dyn Reader, ids: &[String]) -> Result<Vec<Step>, ChecksError> {
+    let deliveries = B::delivery(view, None);
+    let open = open_records::<B>(view)?;
     let mut steps = Vec::new();
     for id in ids {
         for epoch in &open {
@@ -196,7 +195,7 @@ pub fn steps_read(view: &dyn Reader, ids: &[String]) -> Result<Vec<Step>, Checks
                 .link(names::link::SCHEDULED_FOR, id, &epoch.id)?
                 .is_some()
             {
-                steps.extend(step(&deliveries, view, id, &epoch.id)?);
+                steps.extend(step(&*deliveries, view, id, &epoch.id)?);
             }
         }
     }
@@ -204,7 +203,7 @@ pub fn steps_read(view: &dyn Reader, ids: &[String]) -> Result<Vec<Step>, Checks
 }
 
 fn step(
-    deliveries: &Deliveries<'_>,
+    deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     id: &str,
     epoch: &str,
@@ -228,25 +227,25 @@ fn step(
 /// The steps of the open increments whose work the change event `event` touches and that do not read done, but for the
 /// ones in `named`: what a recorded change is asked about. A change touches a step when it is drawn CHANGED to the step
 /// or to something that delivers it, by the chains a write touches an increment by.
-pub fn steps_not_named(
+pub fn steps_not_named<B: Below>(
     view: &dyn Reader,
     event: &str,
     named: &BTreeSet<String>,
 ) -> Result<Vec<Step>, ChecksError> {
-    let open: Vec<Open> = open_records(view)?.iter().map(as_open).collect();
+    let open: Vec<Open> = open_records::<B>(view)?.iter().map(as_open).collect();
     let mut changed = BTreeSet::new();
     if !open.is_empty() {
         for link in out_of(view, event, names::link::CHANGED)? {
             changed.insert(link.to);
         }
     }
-    let deliveries = Deliveries::of(view, None);
+    let deliveries = B::delivery(view, None);
     let mut steps = Vec::new();
     for (id, epoch) in scheduled_near(view, &changed, &open)? {
         if named.contains(&id) || is_of_a_named_one(view, &id, named)? {
             continue;
         }
-        steps.extend(step(&deliveries, view, &id, &epoch)?.filter(|s| !s.missing.is_empty()));
+        steps.extend(step(&*deliveries, view, &id, &epoch)?.filter(|s| !s.missing.is_empty()));
     }
     Ok(steps)
 }
@@ -265,17 +264,17 @@ fn is_of_a_named_one(
 
 /// Of the open increments `ids`, those that hold steps and whose every step reads done or is wanted no more, at least one
 /// done: each with how many are done.
-pub fn nothing_left(
+pub fn nothing_left<B: Below>(
     view: &dyn Reader,
     ids: &BTreeSet<String>,
 ) -> Result<Vec<(String, usize)>, ChecksError> {
     let mut all = Vec::new();
     for id in ids {
         // The first unfinished item stops the reading, so an increment still at work costs little.
-        if crate::reports::arrival::any_unfinished(view, id)? {
+        if crate::arrival::any_unfinished::<B>(view, id)? {
             continue;
         }
-        let read = crate::reports::arrival::unfinished_items(view, id)?;
+        let read = crate::arrival::unfinished_items::<B>(view, id)?;
         if read.delivered > 0 {
             all.push((id.clone(), read.delivered));
         }

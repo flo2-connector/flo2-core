@@ -4,7 +4,7 @@
 //! increment the work goes to, the person is asked once when none was named, and a report lists what was accepted
 //! and scheduled for nothing as the net behind the ask.
 //!
-//! Three things are made here, each from `checks`' one reading (`checks::reports::unscheduled`), so that a record a
+//! Three things are made here, each from `planning`'s one reading (`planning::unscheduled`), so that a record a
 //! write asks about is a record the reports list:
 //!
 //! - the member `accepted_unscheduled` of a write's `increment`, which [`crate::increment::after_a_write`] puts in
@@ -18,10 +18,10 @@
 use crate::below::Below;
 use std::collections::BTreeSet;
 
-use checks::reports::increment::Open;
-use checks::reports::unscheduled::UnscheduledItem;
+use checks::plans::Open;
 use checks::{ChecksError, Until};
 use graph::{Change, ChangeList, Reader};
+use planning::unscheduled::UnscheduledItem;
 use schema::names;
 use serde_json::{Map, Value, json};
 use views::Kept;

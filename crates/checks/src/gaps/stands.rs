@@ -53,7 +53,7 @@ pub(crate) fn is_dropped(requirement: &Properties) -> bool {
 
 /// Why a requirement is wanted by nobody. One that is both reads as withdrawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum NotWanted {
+pub enum NotWanted {
     /// An accepted decision has withdrawn it.
     Withdrawn,
     /// Its status reads `dropped`.

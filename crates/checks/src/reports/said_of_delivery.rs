@@ -28,8 +28,8 @@ use crate::gaps::common::{is_parked, priority_bump, text};
 use crate::gaps::deliveries::Deliveries;
 use crate::gaps::delivery::{Gone, SPLIT_DEPTH, ShowsLess, Standing, Waiting, together_id};
 use crate::gaps::planned::{parts_not_counted, still_planned_id, whether_built};
-use crate::reports::increment::name_as_shown;
 use crate::run::Until;
+use crate::shown::name_as_shown;
 
 /// The name the whole design's reading is kept under with its view.
 const KEPT: &str = "checks: what is not said of how much is delivered";

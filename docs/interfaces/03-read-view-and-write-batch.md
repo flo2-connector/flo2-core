@@ -25,6 +25,7 @@ It is built on [reflow2 as found](../reflow2-as-found.md), sections 1, 2, 5 and 
 | Uses | `views`, `search` | read, to build and to answer |
 | Uses | `kinds` | read, and write through a batch |
 | Uses | `checks` | read only, through the read asks of section 3 and nothing else of a view, so it runs on anything that answers them (added 2026-12-16) |
+| Uses | `planning` | read only, through the read asks of section 3 ([interface 18](18-increments.md); added 2026-12-30) |
 | Uses | `reconcile` | read only, through a trait of its own that holds four of the read asks of section 3 (interface 17, section 3; added 2026-12-14) |
 | Uses | `exchange` | read for an export; write through an import batch |
 | Uses | `hub` | read, and write through a batch |

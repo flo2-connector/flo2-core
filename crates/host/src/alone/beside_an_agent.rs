@@ -204,8 +204,17 @@ fn the_program_says_what_it_would_do() {
     let below = StandIn::default();
     let line = ["flo2-core", "--set-up", VSCODE, "--preview"];
     let ends = crate::run(&Command::read_from(line).unwrap(), || Ok(below));
-    // This crate is inside a repository, and not its top.
-    assert_eq!(ends, ExitCode::FAILURE);
+    // In a checkout this crate is inside a repository, and not its top, which is refused. A copy of the source with no
+    // repository above it is as good as a top, and the preview is given.
+    let crate_folder = std::path::Path::new(".").canonicalize().unwrap();
+    let mut above = crate_folder.ancestors().skip(1);
+    let inside = above.any(|folder| folder.join(".git").exists());
+    let expected = if inside {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    };
+    assert_eq!(ends, expected);
 }
 
 #[test]

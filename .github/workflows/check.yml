@@ -22,6 +22,11 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # The test programs are built without debug information (2026-12-30). With it the first build took 80 GB and left
+  # 4 GB of the runner's disk, until one more module's tests filled it. Measured on one commit: 72 GB with it, 49 GB
+  # with line tables only, 11 GB without. A failed test still names its file, its line and its values; what is lost is
+  # the line numbers of a backtrace, which this check never asks for.
+  CARGO_PROFILE_DEV_DEBUG: none
   # Every crate's features on, so each crate's checks run on both store backends. Read by the guard step and
   # used by the lint and test steps, so the three cannot disagree.
   ALL_BACKENDS: --all-features
@@ -84,8 +89,8 @@ jobs:
       # and ended with 1.9 GB of the runner's disk left; the run before it, on the same commit, lost three linker
       # runs to a bus error in the build without RocksDB. So the last step takes the workspace's own programs out
       # before the build is saved, the key was given a new name so that the old saved build is not brought back,
-      # and the disk left is printed at three points, with a warning under 20 GB, so that the size is seen before
-      # it is a failure.
+      # and the disk left is printed. The key was given a new name again on 2026-12-30, when the debug information was
+      # left out, so that the dependencies built with it are not brought back beside the ones built without.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -93,8 +98,8 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: ${{ runner.os }}-cargo-deps-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-          restore-keys: ${{ runner.os }}-cargo-deps-
+          key: ${{ runner.os }}-cargo-deps-no-debug-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-deps-no-debug-
 
       - name: The disk left, once the saved build is brought back
         run: |
@@ -136,10 +141,20 @@ jobs:
       - name: Every test, both store backends
         run: cargo test --workspace $ALL_BACKENDS
 
+      # The fullest point of the job, so this is where the disk left is held to a bound. Until 2026-12-30 only the end
+      # of the job was, after the first build's programs are out: this point stood at 4 to 6 GB from 2026-12-27 on, and
+      # nothing said so. It stops the check, so that the size is met here and not as a failure that looks like
+      # something else.
       - name: The disk left, after the build and tests with both store backends
+        if: always()
         run: |
           df -h / | tail -1
           du -sh target 2>/dev/null || true
+          left=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
+          if [ "$left" -lt 20 ]; then
+            echo "::error::${left} GB of disk left after the first build, and under 20 GB is too near the edge"
+            exit 1
+          fi
 
       # The workspace's test programs just run are taken out before the second build: they have done their work, and
       # the build without RocksDB makes its own. Kept side by side the two took 84 GB on 2026-12-23: one run ended with
@@ -165,9 +180,9 @@ jobs:
           du -sh target 2>/dev/null || true
           left=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
           if [ "$left" -lt 20 ]; then
-            echo "::warning::the check ended with ${left} GB of disk left, and under 20 GB is too near the edge"
+            echo "::error::${left} GB of disk left after the second build, and under 20 GB is too near the edge"
+            exit 1
           fi
-
       - name: The module rule's trial, a use the list does not allow breaks the build
         run: |
           printf '\n// The trial: the hub module may not use the store.\nuse store as _;\n' >> crates/hub/src/lib.rs

@@ -22,6 +22,11 @@ reports, and eight tools to the kept ones, which are now 74. `reconcile` takes `
 and two of the eight; two more go to `checks` and four to `kinds`. Its entry was agreed with him in six pieces the
 same day, and one interface document was written with it (17, section 4). Section 5 lists the points.
 
+On 2026-12-30 the owner added a fifteenth module, `planning`, for everything about increments, and agreed its entry.
+Its code comes out of `checks`, `kinds` and `tools` in three steps, each with every reply unchanged: first the
+readings, then the writes, then the handlers, with the switch that builds flo2-core without it. One interface document
+was written with it (18, section 4). Section 5 lists the point.
+
 It is built on [reflow2 as found](reflow2-as-found.md). Each choice below names the finding it answers.
 
 ## 1. The rules of the structure
@@ -43,7 +48,7 @@ not claimed here.
 
 ## 2. The modules
 
-Fourteen modules. An arrow reads "uses".
+Fifteen modules. An arrow reads "uses".
 
 ```mermaid
 flowchart TB
@@ -52,6 +57,7 @@ flowchart TB
   tools["tools: one handler per tool, and the tool list"]
   skills["skills: the kept skill texts"]
   hub["hub: working across designs"]
+  planning["planning: increments, their steps and their needs"]
   checks["checks: the whole-design reports, one check per unit"]
   reconcile["reconcile: the design compared with what the outside reports"]
   exchange["exchange: import and export"]
@@ -66,12 +72,15 @@ flowchart TB
   host --> hub
   tools --> skills
   tools --> hub
+  tools --> planning
   tools --> checks
   tools --> reconcile
   tools --> exchange
   tools --> kinds
   hub --> checks
   hub --> exchange
+  planning --> checks
+  planning --> kinds
   checks --> kinds
   checks --> views
   kinds --> views
@@ -185,6 +194,16 @@ list is in each entry below.
   (section 5), and `reasoning_report` on 2026-12-24.
 - **How reflow2's code comes over:** one check at a time, each against its own tests. Half of what the starting
   tools reach sits behind four of these tools, so this is where most of the brought-over code lands.
+
+### planning
+
+- **Job:** everything about increments: planning one with its steps and their needs, closing one that will not be
+  finished, and reading what is current, what is next, what is done and what no increment holds.
+- **May use:** `graph`, `schema`, `views`, `kinds`, `checks`.
+- **Used by** `tools` alone, and flo2-core can be built without it.
+- **The rules that keep a plan from being lost stay in `kinds`**, so a flo2-core built without `planning` still keeps
+  them.
+- **Durations, dates and people are not in it.**
 
 ### reconcile
 
@@ -355,6 +374,10 @@ One more was added on 2026-12-14, with the fourteenth module.
 
 17. **The design compared with what the outside reports:** what `reconcile` offers `tools`.
 
+And one on 2026-12-30, with the fifteenth.
+
+18. **Increments:** what `planning` offers `tools`, and what the reports of `checks` ask of it.
+
 These four cover twelve of the sixteen. One of the twelve, `hub` with `views`, was covered only by a line saying
 that no document stated the use; on 2026-12-05, when `hub` was designed in detail, it was found unused and taken off
 `hub`'s list. Four
@@ -364,6 +387,9 @@ both). The last was settled by the owner on 2026-12-04 (section 5).
 
 The fourteenth module adds two allowed uses: `tools` with `reconcile`, which interface 17 covers, and `reconcile`
 with `graph`, which is a line in interface 3 (section 1).
+
+The fifteenth adds six: `tools` with `planning`, and `planning` with `checks`, which interface 18 covers; and `planning`
+with `graph`, `schema`, `views` and `kinds`, each a line in interface 18 (section 1).
 
 ## 5. Decided after the first pass, and not decided here
 
@@ -442,6 +468,7 @@ Settled by the owner on 2026-12-14:
 | Three behaviours of reflow2's two `reconcile_` tools | kept: a test run answers earlier drift events even on a look; both are writing tools even for a look; a check named twice in one call is compared twice, to be decided with reflow2's reply in front of the owner | interface 17, sections 6 and 10 |
 | Whether a seam between two modules becomes a trait | decided seam by seam on the trial of 2026-12-16: `checks` reads `graph` through its read asks and `views` through the kept results of one view; each of the two ships a stand-in for tests; `views` and `search` do their own reading the same way; `kinds` and `tools` stay as they are | interface 3, section 3; interface 14, section 2; interface 17, section 10 |
 | Two more kept skills, sixteen in all (twenty since 2026-12-25, with the four on arguments and proofs) | where-does-it-go, from reflow2's onboarding, also answered as `onboarding`; and build-gate, from reflow2's ci-gate, also answered as `ci-gate`, with a small script that calls flo2-core. Both texts read and agreed by the owner on 2026-12-18 | the `skills` entry; interface 16; [detailed design 10](detailed-design/10-skills.md), S5 and S6; [the skill text changes](skill-text-changes.md), section 6 |
+| A fifteenth module (2026-12-30) | `planning`: everything about increments. It may use `graph`, `schema`, `views`, `kinds` and `checks`, is used by `tools` alone, and flo2-core can be built without it | the `planning` entry; interface 18 |
 
 Not decided here:
 

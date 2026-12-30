@@ -7,11 +7,10 @@ use std::time::Instant;
 
 use checks::ChecksError;
 use checks::far::{FarReading, Reference};
+use checks::plans::IncrementsReached;
 use checks::reports::drawn::Drawn;
 use checks::reports::open_now::OpenNow;
-use checks::reports::propagate::{
-    BlastRadius, Hop, ImpactDirection, ImpactedNode, IncrementsReached,
-};
+use checks::reports::propagate::{BlastRadius, Hop, ImpactDirection, ImpactedNode};
 use exchange::{ExchangeError, Fingerprint};
 use graph::stand_in::StandInReader;
 use graph::{Beside, GraphError, Properties, Reader, StopSignal, Value, props};

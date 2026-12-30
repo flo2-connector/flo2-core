@@ -18,8 +18,8 @@ use crate::below::Below;
 use serde_json::{Map, Value};
 use views::Results;
 
-use checks::reports::increment::NextInCurrent;
 use checks::reports::what_next::DEFAULT_LIMIT;
+use planning::increment::NextInCurrent;
 
 use crate::answer::{Answer, Reply};
 use crate::increment::{named, no_longer, none_because};
@@ -149,7 +149,8 @@ fn needs_in_a_circle(epoch: &str, circle: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use checks::reports::increment::{Current, NextItem, NotOpen, Open, Scheduled};
+    use checks::plans::Open;
+    use planning::increment::{Current, NextItem, NotOpen, Scheduled};
     use serde_json::json;
 
     use super::*;

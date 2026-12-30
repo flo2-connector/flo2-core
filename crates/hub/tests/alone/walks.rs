@@ -5,8 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use checks::reports::increment::Open as OpenIncrement;
-use checks::reports::propagate::IncrementsReached;
+use checks::plans::{IncrementsReached, Open as OpenIncrement};
 use graph::StopSignal;
 use hub::clock::Clock;
 use hub::far::far_ends_of_a_call;

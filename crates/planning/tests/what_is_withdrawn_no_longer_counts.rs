@@ -5,19 +5,22 @@
 //! what is delivered, on stand-ins, and the answers are held to each other. The withdrawn function has its own tests in
 //! `a_part_is_never_read_as_the_whole.rs`.
 
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 #[path = "shared/one_thread.rs"]
 mod one_thread;
 
 use checks::FindingName;
-use checks::reports::arrival::unfinished_items;
 use checks::reports::closure::closure_report;
 use checks::reports::doubt::choices_in_doubt;
 use checks::reports::graph_report::markdown;
-use checks::reports::loop_status::{digest, open_increments};
+use checks::reports::loop_status::digest;
 use graph::props;
 use graph::stand_in::StandInReader;
 use one_thread::*;
 use schema::names::{link, record};
+
+use as_it_runs::{open_increments, unfinished_items};
 
 /// The four kinds of record on one thread, each withdrawn in turn: every report reads the requirement the same way, and
 /// says what was withdrawn where that is why.

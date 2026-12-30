@@ -37,8 +37,9 @@
 use crate::below::Below;
 use std::collections::BTreeSet;
 
-use checks::reports::increment::{Current, NotOpen, Open};
+use checks::plans::Open;
 use graph::{Change, ChangeList, Reader};
+use planning::increment::{Current, NotOpen};
 use schema::names;
 use serde_json::{Map, Value, json};
 

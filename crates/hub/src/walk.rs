@@ -24,7 +24,8 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use checks::ChecksError;
 use checks::far::Reference;
-use checks::reports::propagate::{BlastRadius, IncrementsReached};
+use checks::plans::IncrementsReached;
+use checks::reports::propagate::BlastRadius;
 use graph::{GraphError, StopSignal};
 use serde_json::{Value, json};
 

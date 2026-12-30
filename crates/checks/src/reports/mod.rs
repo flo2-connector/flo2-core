@@ -3,7 +3,6 @@
 //! `unclaimed_findings` and `what_next`, then `loop_status`, then `graph_report`, and last `choices_in_doubt` and
 //! `repair_report`.
 
-pub mod arrival;
 pub mod behind;
 pub mod causes_not_looked_for;
 pub mod closure;
@@ -12,7 +11,6 @@ pub mod drawn;
 pub mod functions;
 pub mod gaps;
 pub mod graph_report;
-pub mod increment;
 pub mod lives_lower;
 pub mod loop_status;
 pub mod not_tied;
@@ -23,7 +21,5 @@ pub mod reasoning;
 pub mod reasoning_report;
 pub mod repair;
 pub mod said_of_delivery;
-pub mod step;
 pub mod unclaimed;
-pub mod unscheduled;
 pub mod what_next;

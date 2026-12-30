@@ -1,5 +1,5 @@
 //! Which open increments a walk's radius reaches, on stand-ins: the reading behind the field `increments_reached`
-//! of `propagate_from`'s reply (interface 6, section 3; interface 10, section 11; detailed design 7, "The open
+//! of `propagate_from`'s reply (interface 18, section 2; interface 10, section 11; detailed design 7, "The open
 //! increments a change's radius reaches").
 //!
 //! The reading is made from the increments' side: for each open increment the ids that touch it are read from the
@@ -14,19 +14,25 @@
 //! open increments whose own record the radius does not hold, and nothing of the radius; and asked again of the
 //! same kept results, the index and nothing else.
 
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 use std::collections::BTreeSet;
 
 use checks::ChecksError;
-use checks::reports::increment::{Open, current, touched};
+use checks::plans::IncrementsReached;
+use checks::plans::Open;
 use checks::reports::propagate::{
-    BlastRadius, DEFAULT_DEPTH, ImpactDirection, ImpactedNode, IncrementsReached,
-    increments_reached, propagate_from,
+    BlastRadius, DEFAULT_DEPTH, ImpactDirection, ImpactedNode, propagate_from,
 };
 use checks::reports::reasoning::OfAChange;
 use graph::stand_in::StandInReader;
 use graph::{Properties, ReadKind, Value, props};
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
+
+use planning::increment::touched;
+
+use as_it_runs::{current, increments_reached};
 
 fn with(design: StandInReader, record_type: &str, id: &str) -> StandInReader {
     design.with_record(record_type, id, props! {"name" => id})

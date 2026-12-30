@@ -29,8 +29,8 @@ from `find_tools`, a handler does no work of its own: it reads its arguments, as
 and shapes what comes back.
 
 It provides interface 7 to `callpath`, and with `callpath` and `host` it provides interface 10. It uses every
-module except `host` and `callpath`: `schema`, `graph`, `views`, `search`, `kinds`, `checks`, `exchange`, `hub`
-and `skills`. It touches `store` only to pass an opened store on to `graph` (detailed design 1).
+module except `host` and `callpath`: `schema`, `graph`, `views`, `search`, `kinds`, `checks`, `planning` (since
+2026-12-30), `reconcile`, `exchange`, `hub` and `skills`. It touches `store` only to pass an opened store on to `graph` (detailed design 1).
 
 ## 2. Its parts
 
@@ -280,6 +280,12 @@ of `exchange`'s `Asks`. Which properties changed since a mark was taken is `kind
 `common/keep_prior.rs`), from the versions kept.
 
 ### An addition on every write
+
+**Since 2026-12-30** the readings about increments are the module `planning`'s ([interface 18](../interfaces/18-increments.md)).
+Where this section and those after it say that `checks` is asked which increment is current, what a write or a walk
+touched, what is next, what a step is missing or what is scheduled for nothing, `planning` is asked, by the same call
+with the same answer. `loop_status` and `graph_report` ask `checks` as before, and are handed `planning::AsItRuns`,
+which answers them what they say of increments.
 
 Designed on 2026-12-16, with the third step of the same increment, and built with that step. That step adds an
 argument every tool that writes takes (`working_on`) and a field every write's reply holds (`increment`):
@@ -774,7 +780,7 @@ are made, on a design with an open increment and a list of changes that was read
    SCHEDULED_FOR, from the record to one of the open increments in hand) is set aside. That is every record a call
    placed with `scheduled_for`.
 3. For the rest, `checks` is asked which are accepted and scheduled for nothing
-   (`checks::reports::unscheduled::unscheduled_among`; [detailed design 7](07-checks.md), "What is accepted and
+   (`planning::unscheduled::unscheduled_among`; [detailed design 15](15-planning.md), "What is accepted and
    scheduled for nothing"), with the open increments the stage already read. `checks` reads each record once, and
    passes over one that does not read `accepted` or is a decision that is not an idea.
 4. When the answer is not empty the member is put in: `count`, the first ten `items`, `not_shown` when above zero,
@@ -788,7 +794,7 @@ was not read (`import_graph`, more than 10,000 changes) the member is not made.
 **The field `accepted_unscheduled` on `loop_status` and `graph_report`** is two rows of `fields` in
 `crates/tools/tests/shared/added.json`, and two rows of the table "The additions". Each handler makes reflow2's
 reply and holds it to its size as before. Then, when reflow2's reading counted an open increment
-(`open_increments.open` above zero), it asks `checks::reports::unscheduled::accepted_unscheduled` and puts the field
+(`open_increments.open` above zero), it asks `planning::unscheduled::accepted_unscheduled` and puts the field
 at the top level, after the reply is held to its size and outside that size, as `propagate_from`'s handler puts
 `increments_reached`. On a design with no open increment the handler asks nothing. `loop_status` hands it what is
 left of the call's time and shows ten; `graph_report` hands it no limit of time, and shows ten, or every one when

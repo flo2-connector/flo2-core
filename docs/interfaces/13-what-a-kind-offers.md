@@ -27,6 +27,7 @@ This document is the other half: what another module asks of a kind by calling i
 | Uses | `tools` | its handlers call a kind's constructor or status move; it has every unit register its rules, once, when it puts a design together |
 | Uses | `callpath` | asks for the writer's credit, once per batch, before the commit |
 | Uses | `checks` | asks what a kind says about one of its records, and writes through a kind's constructor |
+| Uses | `planning` | asks what is on the record of a moment's plan, and uses rules of plain data (the days, the order of needs, which status is an open increment's) ([interface 18](18-increments.md); added 2026-12-30) |
 | Uses | `hub` | makes its own records through a kind's functions, as `checks` does (decided on 2026-12-04; section 2). Since 2026-12-26 the handler in `tools` hands it those functions, and what `kinds` read for it |
 
 ```mermaid

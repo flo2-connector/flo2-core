@@ -3,23 +3,22 @@
 
 use std::sync::Arc;
 
+use checks::plans::{IncrementsReached, Open};
 use checks::reports::behind::{RecordedAnswer, Unanswered, UnansweredItem};
 use checks::reports::causes_not_looked_for::Owed;
 use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoModule};
-use checks::reports::increment::{Current, NextInCurrent, NextItem, NotOpen, Open, Scheduled};
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
 use checks::reports::not_tied::NotTied;
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
-use checks::reports::propagate::{
-    Arriving, BlastRadius, EdgeProseReport, IncrementsReached, StaleEdgeEvidence,
-};
+use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
 use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
-use checks::reports::unscheduled::{AcceptedUnscheduled, UnscheduledItem};
 use checks::{Finding, FindingName, Found, NotComputed, Scope};
 use graph::{Change, ChangeList, CommitNumber};
 use hub::place::{OpenAcross, OpenIn, Places, Says};
 use kinds::common::pin::Pin;
+use planning::increment::{Current, NextInCurrent, NextItem, NotOpen, Scheduled};
+use planning::unscheduled::{AcceptedUnscheduled, UnscheduledItem};
 use serde_json::{Value, json};
 use tools::assemble::Assembled;
 use tools::increment::{Held, Said, Wrote};

@@ -1,7 +1,7 @@
 //! What is accepted and scheduled for nothing: the reading behind the member `accepted_unscheduled` of a write's
 //! `increment`, which `tools` asks after a write's commit, and behind the field `accepted_unscheduled` of
-//! `loop_status`'s and `graph_report`'s replies, which their handlers ask (interface 6, section 3; interface 10,
-//! section 11; detailed design 7, "What is accepted and scheduled for nothing"). It is the seventh step of the
+//! `loop_status`'s and `graph_report`'s replies, which their handlers ask (interface 18, section 2; interface 10,
+//! section 11; detailed design 15, "What is accepted and scheduled for nothing"). It is the seventh step of the
 //! increment "increments have teeth" (2026-12-17): the act of accepting names the increment the work goes to, and
 //! this is the net behind it.
 //!
@@ -15,10 +15,10 @@
 //! What is delivered is not listed, and neither is what an accepted decision has withdrawn or what an accepted
 //! ruling parks. A requirement marked `dropped` carries nothing and answers for no idea, as a withdrawn one does.
 //!
-//! Nothing is worked out here a second time. A requirement's delivery is `Deliveries::standing`, the reading
+//! Nothing is worked out here a second time. A requirement's delivery is `checks`' ([`ReadsDelivery::standing`]), the reading
 //! `arrival_delta` and every increment's count are made from. An idea is done for the moment it is scheduled for
-//! (`reports::step`), so one scheduled for nothing is done for none, and what it became answers for it. What a
-//! requirement was split into is `Deliveries::pieces`;
+//! (`step.rs`), so one scheduled for nothing is done for none, and what it became answers for it. What a
+//! requirement was split into is [`ReadsDelivery::pieces_that_stand`];
 //! what leaves a requirement alone is the three readings the check for requirements nothing satisfies uses; whether
 //! what an idea became has landed is the reading the check for an overtaken idea uses; and a name is shown as an
 //! increment's item is shown.
@@ -30,17 +30,16 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use checks::delivered::{Reads, ReadsDelivery, SPLIT_DEPTH};
+use checks::plans::Open;
+use checks::{ChecksError, Until, is_a_statement, name_as_shown};
 use graph::{Reader, Record, Value};
 use schema::names;
 use views::Kept;
 
-use crate::gaps::common::{into, is_concluded, is_parked, out_of, record_by_id, text};
-use crate::gaps::decision_overtaken_by_promotion::promotion_has_landed;
-use crate::gaps::deliveries::Deliveries;
-use crate::gaps::delivery::{SPLIT_DEPTH, Standing};
-use crate::reports::increment::{Open, name_as_shown, open_records};
-use crate::shared::is_a_statement;
-use crate::{ChecksError, Until};
+use crate::below::Below;
+use crate::increment::open_records;
+use crate::reads::{into, out_of, record_by_id, text};
 
 /// The status of a record the owner's word has accepted.
 const ACCEPTED: &str = "accepted";
@@ -78,17 +77,17 @@ struct Looked<'a> {
     view: &'a dyn Reader,
     /// The reading of delivery, which also says what an accepted decision has withdrawn: from the set the design keeps,
     /// for a report, and from the one record's own links after a write, where the set may not be built.
-    deliveries: Deliveries<'a>,
+    deliveries: Box<dyn ReadsDelivery + 'a>,
     /// Each moment looked at, and whether it is still to come. The open increments are put in before the first
     /// record is looked at, so a link to one of them costs no read.
     moments: HashMap<String, bool>,
 }
 
 impl<'a> Looked<'a> {
-    fn new(view: &'a dyn Reader, kept: Option<&'a dyn Kept>, open: &[String]) -> Self {
+    fn new<B: Below>(view: &'a dyn Reader, kept: Option<&'a dyn Kept>, open: &[String]) -> Self {
         Self {
             view,
-            deliveries: Deliveries::of(view, kept),
+            deliveries: B::delivery(view, kept),
             moments: open.iter().map(|id| (id.clone(), true)).collect(),
         }
     }
@@ -142,7 +141,7 @@ impl<'a> Looked<'a> {
         seen: &mut BTreeSet<String>,
     ) -> Result<(bool, bool), ChecksError> {
         let satisfiers = into(self.view, id, names::link::SATISFIES)?;
-        let children = self.deliveries.pieces(id)?.stand;
+        let children = self.deliveries.pieces_that_stand(id)?;
         let any = !satisfiers.is_empty() || !children.is_empty();
         for link in &satisfiers {
             if self.held(&link.from)? && !self.withdrawn(&link.from)? {
@@ -180,7 +179,7 @@ impl<'a> Looked<'a> {
         if any
             && matches!(
                 self.deliveries.standing(id)?,
-                Standing::Delivered(_) | Standing::NotSaid(_)
+                Reads::Delivered(_) | Reads::NotSaid
             )
         {
             return Ok(false);
@@ -191,8 +190,8 @@ impl<'a> Looked<'a> {
             return Ok(false);
         }
         if is_a_statement(&record.properties)
-            || is_parked(self.view, id)?
-            || is_concluded(self.view, id)?
+            || self.deliveries.is_parked(id)?
+            || self.deliveries.is_concluded(id)?
         {
             return Ok(false);
         }
@@ -211,13 +210,12 @@ impl<'a> Looked<'a> {
             let Some(heir) = record_by_id(self.view, &link.to)? else {
                 continue;
             };
-            let answers = self.held(&heir.id)?
-                || promotion_has_landed(&self.deliveries, &heir.record_type, &heir)?;
+            let answers = self.held(&heir.id)? || self.deliveries.has_landed(&heir)?;
             if answers && self.deliveries.not_wanted(&heir.id)?.is_none() {
                 return Ok(false);
             }
         }
-        if is_parked(self.view, id)? {
+        if self.deliveries.is_parked(id)? {
             return Ok(false);
         }
         Ok(!self.withdrawn(id)?)
@@ -255,7 +253,7 @@ fn item(record: &Record) -> UnscheduledItem {
 /// increments the caller has already read. Each record is read once: one that does not read `accepted`, or is a
 /// decision that is not an idea, is passed over. With no open increment nothing is read and nothing is answered:
 /// a design with no increment is asked nothing.
-pub fn unscheduled_among(
+pub fn unscheduled_among<B: Below>(
     view: &dyn Reader,
     accepted: &[(String, String)],
     open: &[Open],
@@ -264,7 +262,7 @@ pub fn unscheduled_among(
         return Ok(Vec::new());
     }
     let open: Vec<String> = open.iter().map(|o| o.epoch_id.clone()).collect();
-    let mut looked = Looked::new(view, None, &open);
+    let mut looked = Looked::new::<B>(view, None, &open);
     let records: BTreeSet<(&str, &str)> = accepted
         .iter()
         .filter(|(record_type, _)| {
@@ -291,13 +289,13 @@ pub fn unscheduled_among(
 /// `show` in order of id. Nothing, on a design with no open increment, at the cost of the one ask of the index
 /// that finds none. The time is looked at between records, as a run looks at it between checks; when it is used,
 /// the answer says it was not computed and counts nothing.
-pub fn accepted_unscheduled(
+pub fn accepted_unscheduled<B: Below>(
     view: &dyn Reader,
     views: &dyn Kept,
     show: usize,
     until: Until,
 ) -> Result<Option<AcceptedUnscheduled>, ChecksError> {
-    let open: Vec<String> = open_records(view)?.into_iter().map(|r| r.id).collect();
+    let open: Vec<String> = open_records::<B>(view)?.into_iter().map(|r| r.id).collect();
     if open.is_empty() {
         return Ok(None);
     }
@@ -313,7 +311,7 @@ pub fn accepted_unscheduled(
         }
     }
     records.sort_by(|a, b| (&a.id, &a.record_type).cmp(&(&b.id, &b.record_type)));
-    let mut looked = Looked::new(view, Some(views), &open);
+    let mut looked = Looked::new::<B>(view, Some(views), &open);
     let mut found = AcceptedUnscheduled::default();
     for record in &records {
         if until.is_past() {

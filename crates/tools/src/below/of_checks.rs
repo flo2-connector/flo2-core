@@ -77,7 +77,7 @@ pub trait Checks {
         kept: &dyn Kept,
         target_type: &str,
         target_id: &str,
-    ) -> Result<reports::arrival::ArrivalDelta, ChecksError>;
+    ) -> Result<planning::arrival::ArrivalDelta, ChecksError>;
 
     /// What is scheduled for the increment `epoch_id` now and not finished (reflow2's `unfinished_items`).
     fn unfinished_items(
@@ -182,7 +182,7 @@ pub trait Checks {
         view: &dyn Reader,
         sent: Option<&str>,
         held: Option<&str>,
-    ) -> Result<reports::increment::Current, ChecksError>;
+    ) -> Result<planning::increment::Current, ChecksError>;
 
     /// Whether the design itself tells that the increment worked out is the one being worked on.
     fn increment_told_by_the_design(view: &dyn Reader, epoch_id: &str)
@@ -194,14 +194,14 @@ pub trait Checks {
         kept: &dyn Kept,
         held: Option<&str>,
         show: usize,
-    ) -> Result<Option<reports::increment::NextInCurrent>, ChecksError>;
+    ) -> Result<Option<planning::increment::NextInCurrent>, ChecksError>;
 
     /// The open increments among `open` that a write touched, by id.
     fn increments_touched(
         view: &dyn Reader,
         ids: &BTreeSet<String>,
         events: &BTreeSet<String>,
-        open: &[reports::increment::Open],
+        open: &[checks::plans::Open],
     ) -> Result<BTreeSet<String>, ChecksError>;
 
     /// The checks among `ids` that something INVALIDATES, in order of id.
@@ -236,7 +236,7 @@ pub trait Checks {
         view: &dyn Reader,
         kept: &dyn Kept,
         radius: &reports::propagate::BlastRadius,
-    ) -> Result<Option<reports::propagate::IncrementsReached>, ChecksError>;
+    ) -> Result<Option<checks::plans::IncrementsReached>, ChecksError>;
 
     /// A change from the design `from` carried on into this one (reflow2's `propagate_arriving`).
     fn propagate_arriving(
@@ -325,14 +325,14 @@ pub trait Checks {
     fn steps_read(
         view: &dyn Reader,
         ids: &[String],
-    ) -> Result<Vec<reports::step::Step>, ChecksError>;
+    ) -> Result<Vec<planning::step::Step>, ChecksError>;
 
     /// The open steps the change `event` touches, but for the ones in `named`.
     fn steps_not_named(
         view: &dyn Reader,
         event: &str,
         named: &std::collections::BTreeSet<String>,
-    ) -> Result<Vec<reports::step::Step>, ChecksError>;
+    ) -> Result<Vec<planning::step::Step>, ChecksError>;
 
     /// The open increments among `ids` with nothing open left, each with how many of its steps are done.
     fn nothing_left(
@@ -373,14 +373,14 @@ pub trait Checks {
         kept: &dyn Kept,
         show: usize,
         until: checks::Until,
-    ) -> Result<Option<reports::unscheduled::AcceptedUnscheduled>, ChecksError>;
+    ) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError>;
 
     /// Which of the records a write left newly accepted are scheduled for nothing, in order of id.
     fn unscheduled_among(
         view: &dyn Reader,
         accepted: &[(String, String)],
-        open: &[reports::increment::Open],
-    ) -> Result<Vec<reports::unscheduled::UnscheduledItem>, ChecksError>;
+        open: &[checks::plans::Open],
+    ) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError>;
 
     /// Rank the open decisions into the four bands, `limit` of each (reflow2's `what_next`).
     fn what_next(

@@ -17,6 +17,7 @@ views.workspace = true
 search.workspace = true
 kinds = { path = "../kinds" }
 checks = { path = "../checks" }
+planning = { path = "../planning" }
 reconcile = { path = "../reconcile" }
 hub = { path = "../hub" }
 exchange = { path = "../exchange" }
