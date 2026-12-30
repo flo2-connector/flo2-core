@@ -36,8 +36,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use graph::{Expect, GraphError, Properties, Record, Value, Writer};
+use graph::{GraphError, Record, Value, Writer};
 use kinds::Refused;
+use kinds::change_event::ScopeChange;
 use kinds::common::fields::not_found;
 use kinds::epoch::{CLOSED_STATUSES, is_closed_status};
 use kinds::typed_links::schedule::ScheduleFor;
@@ -527,20 +528,7 @@ pub fn close<B: Below>(
     }
 
     // The increment keeps its other properties; a reason or a successor left by an earlier close goes.
-    let mut set = Properties::new();
-    set.insert("status".into(), Value::String(how.to_string()));
-    if let Some(r) = reason {
-        set.insert("close_reason".into(), Value::String(r.to_string()));
-    }
-    if let Some(by) = superseded_by {
-        set.insert("superseded_by".into(), Value::String(by.to_string()));
-    }
-    let unset: Vec<String> = ["close_reason", "superseded_by"]
-        .iter()
-        .filter(|k| !set.contains_key(**k) && epoch.properties.contains_key(**k))
-        .map(|k| (*k).to_string())
-        .collect();
-    batch.change_record(names::record::DESIGN_EPOCH, epoch_id, set, &unset)?;
+    B::set_closed(batch, &epoch, how, reason, superseded_by)?;
     checked(B::approved_by(batch, epoch_id, approver, acted_at))?;
 
     let change_event_id = write_close_record::<B>(
@@ -586,13 +574,6 @@ fn write_close_record<B: Below>(
 ) -> Result<String, Refused> {
     let epoch_id = epoch.id.as_str();
     let slug = epoch_id.strip_prefix("epoch:").unwrap_or(epoch_id);
-    let base = format!("chg:{slug}-closed-as-{how}");
-    let mut id = base.clone();
-    let mut n = 2;
-    while batch.record(names::record::CHANGE_EVENT, &id)?.is_some() {
-        id = format!("{base}-{n}");
-        n += 1;
-    }
     let epoch_name = epoch
         .properties
         .get("name")
@@ -648,18 +629,13 @@ fn write_close_record<B: Below>(
          its own status.",
         acted_at.map(|d| format!(" on {d}")).unwrap_or_default()
     );
-    let mut props = Properties::new();
-    props.insert(
-        "name".into(),
-        Value::String(format!("'{epoch_id}' closed as {how}")),
-    );
-    props.insert("change_type".into(), Value::String("scope_change".into()));
-    props.insert("summary".into(), Value::String(summary));
-    props.insert("rationale".into(), Value::String(rationale));
-    if let Some(at) = acted_at {
-        props.insert("detected_at".into(), Value::String(at.to_string()));
-    }
-    batch.put_record(names::record::CHANGE_EVENT, &id, props, Expect::New)?;
+    let change = ScopeChange {
+        name: &format!("'{epoch_id}' closed as {how}"),
+        summary: &summary,
+        rationale: &rationale,
+        detected_at: acted_at,
+    };
+    let id = B::record_scope_change(batch, &format!("chg:{slug}-closed-as-{how}"), change)?;
     B::changed(batch, &id, names::record::DESIGN_EPOCH, epoch_id)?;
     let mut touched: HashSet<&str> = HashSet::new();
     for o in outcomes {

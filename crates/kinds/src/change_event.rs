@@ -11,7 +11,7 @@
 //! reflow2 replaced the whole link. Another, on the owner's word of 2026-12-23: `snapshot_before_change` takes the
 //! change's reason, `rationale`, as `add_change_event` does; reflow2's cannot be told one.
 
-use graph::{Properties, Record, Value, Writer};
+use graph::{Expect, Properties, Record, Value, Writer};
 use schema::names;
 use serde::Deserialize;
 
@@ -201,6 +201,43 @@ pub fn changed(
         props,
     )?;
     Ok(())
+}
+
+/// A change of scope as it is recorded: what it is called, what changed, why, and the day it was decided.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScopeChange<'a> {
+    pub name: &'a str,
+    pub summary: &'a str,
+    pub rationale: &'a str,
+    pub detected_at: Option<&'a str>,
+}
+
+/// Record a change of scope as a change event of its own, under `id`, or under `id` with the first free number from 2 when
+/// it is taken: a recorded change is history and is never written over. Answers the id it was given.
+pub fn record_scope_change(
+    batch: &mut dyn Writer,
+    id: &str,
+    change: ScopeChange<'_>,
+) -> Result<String, Refused> {
+    let (mut free, mut n) = (id.to_string(), 2);
+    while batch.record(names::record::CHANGE_EVENT, &free)?.is_some() {
+        free = format!("{id}-{n}");
+        n += 1;
+    }
+    let mut props = Properties::new();
+    for (property, value) in [
+        ("name", Some(change.name)),
+        ("change_type", Some("scope_change")),
+        ("summary", Some(change.summary)),
+        ("rationale", Some(change.rationale)),
+        ("detected_at", change.detected_at),
+    ] {
+        if let Some(value) = value {
+            props.insert(property.into(), Value::String(value.to_string()));
+        }
+    }
+    batch.put_record(names::record::CHANGE_EVENT, &free, props, Expect::New)?;
+    Ok(free)
 }
 
 /// Pin a record to an epoch (reflow2's `pin_at_epoch`).
@@ -938,6 +975,38 @@ mod tests {
             &[("name", "One"), ("status", status)],
         );
         d
+    }
+
+    #[test]
+    fn a_change_of_scope_is_recorded_beside_an_earlier_one_and_never_over_it() {
+        let (d, _s) = design();
+        let mut b = batch(&d);
+        let change = |summary| ScopeChange {
+            name: "'epoch:b' closed as dropped",
+            summary,
+            rationale: "The owner's word.",
+            detected_at: Some("2026-12-30"),
+        };
+        for (summary, id) in [
+            ("once", "chg:b"),
+            ("again", "chg:b-2"),
+            ("a third", "chg:b-3"),
+        ] {
+            assert_eq!(
+                record_scope_change(&mut b, "chg:b", change(summary)).unwrap(),
+                id
+            );
+        }
+        let first = b
+            .record(names::record::CHANGE_EVENT, "chg:b")
+            .unwrap()
+            .unwrap();
+        let said = |p: &str| first.properties.get(p).and_then(Value::as_str);
+        assert_eq!(
+            (said("summary"), said("change_type")),
+            (Some("once"), Some("scope_change"))
+        );
+        assert_eq!(said("detected_at"), Some("2026-12-30"));
     }
 
     #[test]

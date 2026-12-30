@@ -144,6 +144,19 @@ fn only_in_tests(attrs: &[Attribute]) -> bool {
     })
 }
 
+/// Whether the item is there only in a build without a part of the program: `#[cfg(not(feature = "…"))]`.
+fn only_without_a_part(attrs: &[Attribute]) -> bool {
+    attrs.iter().any(|a| {
+        a.path().is_ident("cfg")
+            && a.parse_args::<syn::MetaList>().is_ok_and(|not| {
+                not.path.is_ident("not")
+                    && not
+                        .parse_args::<syn::MetaNameValue>()
+                        .is_ok_and(|part| part.path.is_ident("feature"))
+            })
+    })
+}
+
 fn has_attribute(attrs: &[Attribute], name: &str) -> bool {
     attrs.iter().any(|a| a.path().is_ident(name))
 }
@@ -485,6 +498,16 @@ fn walk(items: &[Item], below: &Path, module: &str, public: bool, load: Load, ou
                 let inner = format!("{module}::{}", m.ident);
                 let inner_public = public && is_pub(&m.vis);
                 out.other.insert(inner.clone());
+                // What stands in a module's place in a build without a part of the program is not read: the module of
+                // the same name beside it is, and the callers of the two are the same lines, so the compiler holds the
+                // one to offering what the other does (the check of a build without `planning`).
+                let stands_beside = |other: &Item| matches!(other, Item::Mod(o) if o.ident == m.ident && !has_attribute(&o.attrs, "path"));
+                if has_attribute(&m.attrs, "path")
+                    && only_without_a_part(&m.attrs)
+                    && items.iter().any(stands_beside)
+                {
+                    continue;
+                }
                 if has_attribute(&m.attrs, "path") {
                     out.unread
                         .push(format!("`{inner}` is placed by a `#[path]`"));
@@ -1751,5 +1774,25 @@ fn what_cannot_be_written_as_it_is_called_is_said_and_never_passed_over() {
             "nothing says {name}: {:?}",
             found.unread
         );
+    }
+}
+
+#[test]
+fn a_stand_in_for_a_part_left_out_is_passed_over_only_beside_the_module_it_stands_for() {
+    let real = "#[cfg(feature = \"part\")] pub mod of_it; ";
+    let stands_in = "#[cfg(not(feature = \"part\"))] #[path = \"without.rs\"] pub mod of_it;";
+    let placed = "#[path = \"without.rs\"] pub mod of_it;";
+    for (lib, unread) in [
+        (format!("{real}{stands_in}"), 0),
+        (stands_in.to_string(), 1),
+        (format!("{real}{placed}"), 1),
+    ] {
+        let read = [
+            ("src/lib.rs", lib.as_str()),
+            ("src/of_it.rs", "pub fn one() {}"),
+        ];
+        let load = in_memory(&read);
+        let found = offered("m", Path::new("src"), &load);
+        assert_eq!(found.unread.len(), unread, "{lib}: {:?}", found.unread);
     }
 }
