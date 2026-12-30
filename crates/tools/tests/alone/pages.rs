@@ -4,8 +4,10 @@
 use std::path::PathBuf;
 
 use checks::reports::drawn::{Drawn, Part, Said};
+use checks::reports::open_now::{Item, LastMoved, Listed, Moved, OpenNow};
 use graph::stand_in::StandInReader;
 use hub::picture::{Picture, Pinned, Read, Shown};
+use hub::place::Stands;
 use serde_json::{Value, json};
 use tools::answer::Answer;
 use tools::served::Files;
@@ -59,6 +61,32 @@ fn pin(id: &str, design: Option<&str>) -> Pinned {
     }
 }
 
+/// How the mill stands: a thing broken, and work that moved last long ago and lately.
+fn stands() -> Stands {
+    let moved = |on: &str| Moved {
+        item: Item::default(),
+        on: on.into(),
+    };
+    let broken = Item {
+        id: "tst:secret-crack".into(),
+        name: Some("A crack nobody is to hear of".into()),
+    };
+    Stands {
+        open: OpenNow {
+            broken: Listed {
+                count: 4,
+                first: vec![broken],
+            },
+            waiting: 3,
+            moved: LastMoved::of(vec![moved("2026-12-20"), moved("2026-01-02")]),
+            ..OpenNow::default()
+        },
+        unproven_capabilities: 2,
+        unsurfaced_gaps: Some(5),
+        structural_defects: None,
+    }
+}
+
 /// A mill with a wheel and its axle, whose dam is a design of its own; the dam names a lock nobody read.
 fn mill() -> Picture {
     let part = |id: &str, within: Option<&str>, told_in: &[&str]| Part {
@@ -86,6 +114,7 @@ fn mill() -> Picture {
         row,
         belongs_to_nothing: false,
         read,
+        stands: (design == HERE).then(|| Box::new(stands())),
     };
     let dam = Drawn {
         decided: vec![said("dec:stone", "Of stone.")],
@@ -210,6 +239,37 @@ fn a_page_holds_the_picture_and_only_the_lists_asked_for() {
         json!({"path": "mill.html", "lists": ["rules", "decisions"]}),
     );
     assert!(again.get("shows_more_than_before").is_none(), "{again}");
+}
+
+#[test]
+fn how_each_design_stands_is_on_the_page_in_counts_and_only_where_it_is_asked() {
+    let folder = Folder::new("standing");
+    page(&folder, json!({"path": "p.html"}));
+    let held = content(&folder, "p.html");
+    assert!(held["designs"][0].get("standing").is_none(), "{held}");
+
+    let reply = page(&folder, json!({"path": "p.html", "lists": ["standing"]}));
+    assert_eq!(reply["lists"], json!(["standing"]));
+    assert_eq!(reply["designs"][0]["standing"], true);
+    assert_eq!(reply["designs"][1]["standing"], false);
+    let more = reply["shows_more_than_before"].as_str().unwrap();
+    assert!(more.contains("it lists standing now"), "{more}");
+    let held = content(&folder, "p.html");
+    assert_eq!(held["version"], 1);
+    assert_eq!(
+        held["designs"][0]["standing"],
+        json!({"broken": 4, "cause_not_looked_for": 0, "fix_not_confirmed": 0, "to_close": 0, "waits_for_a_person": 3,
+            "not_moved": 1, "unproven_capabilities": 2, "unsurfaced_gaps": 5, "structural_defects": null})
+    );
+    // Read and not worked out in time is not the same as nothing owed; and one not read says neither.
+    let dam = held["designs"][1].as_object().unwrap();
+    assert_eq!(dam.get("standing"), Some(&Value::Null));
+    assert!(held["designs"][2].get("standing").is_none(), "{held}");
+    // This design was never exported to a file.
+    assert!(held["designs"][0].get("exported_file").is_none(), "{held}");
+    // Counts and no names: nothing held back comes onto the page this way.
+    let text = std::fs::read_to_string(folder.0.join("p.html")).unwrap();
+    assert!(!text.contains("crack"));
 }
 
 #[test]

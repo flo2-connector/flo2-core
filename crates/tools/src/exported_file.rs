@@ -150,6 +150,11 @@ fn standing(here: &str, there: &str, noted: &str) -> (&'static str, &'static str
     }
 }
 
+/// How the file stands to the design, in the field's one word.
+pub(crate) fn standing_of(field: &Value) -> &Value {
+    &field["standing"]
+}
+
 /// Whether the field keeps the design from reading clean.
 pub(crate) fn is_owed(field: Option<&Value>) -> bool {
     field.is_some_and(|f| f.get("reads_clean").is_some())

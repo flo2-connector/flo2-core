@@ -301,7 +301,7 @@ fn draw(
     if !given.args.contains_key("id") {
         return Answer::BadArguments("nothing to draw".into());
     }
-    match picture() {
+    match picture(given.args["id"] == "how it stands") {
         Ok(picture) => Answer::data(json!({"drawn": picture.designs[0].design})),
         Err(why) => Answer::Failure(why),
     }
@@ -799,10 +799,14 @@ impl Below for Stands {
         &self,
         _finder: &dyn Finder<Open>,
         here: &str,
+        standing: bool,
         until: &Until,
     ) -> Result<Picture, String> {
         assert!(until.by.is_some(), "the reading has a clock");
-        note(&self.log, format!("a picture of {here}"));
+        note(
+            &self.log,
+            format!("a picture of {here}, standing {standing}"),
+        );
         Ok(Picture {
             designs: vec![Shown {
                 design: here.into(),
@@ -810,6 +814,7 @@ impl Below for Stands {
                 row: Some(0),
                 belongs_to_nothing: false,
                 read: Read::No("a stand-in".into()),
+                stands: None,
             }],
         })
     }

@@ -6,11 +6,12 @@ use std::sync::Arc;
 
 use checks::far::{FarReading, Reference};
 use checks::reports::drawn::Drawn;
+use checks::reports::loop_status::LoopStatusError;
 use checks::reports::open_now::OpenNow;
 use checks::{ChecksError, Until};
 use graph::{Beside, GraphError, Reader, StopSignal};
 use hub::far::AnswersForOthers;
-use hub::place::SaysOfOthers;
+use hub::place::{SaysOfOthers, Stands};
 use hub::twice::HoldsAlike;
 use kinds::common::held_elsewhere::{HeldAlike, Written};
 use kinds::common::pin::Pin;
@@ -70,6 +71,23 @@ impl<B: Below> SaysOfOthers for Assembled<B> {
 
     fn open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError> {
         B::open_now(view, &*self.views().kept_of(view), None, Until::none())
+    }
+
+    fn stands(&self, view: &Self::View, until: Until) -> Result<Stands, ChecksError> {
+        let kept = self.views().kept_of(view);
+        // What is open first: it is the most asked for, and the rest says itself what it had no time for.
+        let open = B::open_now(view, &*kept, None, until)?;
+        let owed = match B::loop_status_for(view, &*kept, None, until) {
+            Ok(owed) => owed,
+            Err(LoopStatusError::Checks(why)) => return Err(why),
+            Err(LoopStatusError::NoSuchContributor(_)) => return Err(ChecksError::Stopped),
+        };
+        Ok(Stands {
+            open,
+            unproven_capabilities: owed.unproven_capabilities,
+            unsurfaced_gaps: owed.unsurfaced_gaps,
+            structural_defects: owed.structural_defects,
+        })
     }
 
     fn drawn(&self, view: &Self::View) -> Result<Drawn, ChecksError> {

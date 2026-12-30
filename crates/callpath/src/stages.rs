@@ -832,14 +832,15 @@ impl<B: Below> Program<B> {
             })),
             // A page's picture is read when the handler asks for it, and under the clock of a whole call from then.
             Handler::ReadsPictured(handler) => Ok(a_read(on, trace, |view| {
-                handler(given, view, &|| {
+                handler(given, view, &|standing| {
                     let ends = std::time::Instant::now() + hub::finder::CALL_TIME;
                     let until = hub::far::Until {
                         by: Some(ends),
                         stop: on.facts.stop.with_time(ends).signal(),
                     };
                     let here = on.design.identity().id;
-                    self.below.picture(&*on.facts.finder, &here, &until)
+                    self.below
+                        .picture(&*on.facts.finder, &here, standing, &until)
                 })
             })),
             // The tools of `hub` are handed the call's finder beside the view or the batch, and no other tool is

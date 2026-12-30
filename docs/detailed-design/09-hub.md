@@ -310,6 +310,8 @@ interface 10's (section 11).
 - **Not a third reading of `place.rs`.** `places` answers how designs stand whatever reads clean, on five seconds of its own, and
   is asked on every `loop_status`. A page needs what is in them too, waits as long as a call may, and says no design has a place
   when it could not look. The two read the same pins through the same trait, so what one says of a pin the other does.
+- **How each design stands is read in the same pass** (2026-12-29), where it is asked for, since a design is held once and an export
+  is read once. A page without some of its designs is worse than one without some of its counts, so the counts have half the time.
 - **The rows are worked out here**, as the longest way down from the first design, so that a drawing needs no rule of its own and
   two drawings of one page cannot differ.
 

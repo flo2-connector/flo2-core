@@ -733,7 +733,13 @@ pub fn call_by(open: &Assembled<StandsIn>, tool: &str, args: Value, way: &Way) -
         Handler::ReadsCarried(run) => run(&given, &seen(), None),
         Handler::ReadsPlaced(run) => run(&given, &seen(), way.places.as_ref()),
         Handler::ReadsPictured(run) => {
-            let picture = || way.picture.clone().ok_or("no picture is read here".into());
+            let picture = |standing: bool| {
+                let mut picture = way.picture.clone().ok_or("no picture is read here")?;
+                if !standing {
+                    picture.designs.iter_mut().for_each(|d| d.stands = None);
+                }
+                Ok(picture)
+            };
             run(&given, &seen(), &picture)
         }
         Handler::ReadsAcross(run) => run(&given, &seen(), &Others),

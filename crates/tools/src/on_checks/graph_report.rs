@@ -64,7 +64,7 @@ pub(crate) fn graph_report<B: Below>(
     picture: AsksForAPicture<'_>,
 ) -> Answer {
     if let Some(asked) = given.args.get(page::PAGE).filter(|asked| !asked.is_null()) {
-        return page::page(given, asked, picture);
+        return page::page(given, view, asked, picture);
     }
     let include_verifications = flag(given, "include_verifications");
     let include_open_increments = flag(given, "include_open_increments");

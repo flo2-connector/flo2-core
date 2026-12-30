@@ -63,7 +63,7 @@ fn each_design_stands_below_every_one_that_names_it() {
         ("dam", &[("river", &["part_of"])]),
         ("farm", &[("mill", &["uses"]), ("H", &["uses"])]),
     ]);
-    let seen = picture(&finds, "H", &in_time()).unwrap();
+    let seen = picture(&finds, "H", false, &in_time()).unwrap();
     // The hub's pin of the farm does not say what it is to the hub, and nobody else names it.
     assert_eq!(
         rows(&seen),
@@ -99,7 +99,7 @@ fn a_circle_of_designs_comes_to_an_end_and_what_only_a_circle_names_has_a_row() 
         ("x", &[("y", &["uses"])]),
         ("y", &[("x", &["uses"])]),
     ]);
-    let seen = picture(&finds, "H", &in_time()).unwrap();
+    let seen = picture(&finds, "H", false, &in_time()).unwrap();
     assert_eq!(
         rows(&seen),
         [
@@ -115,12 +115,12 @@ fn a_circle_of_designs_comes_to_an_end_and_what_only_a_circle_names_has_a_row() 
 #[test]
 fn a_design_with_no_pins_is_a_picture_of_one_under_the_name_it_gives_itself() {
     let mut finds = finds(&[("H", &[])]);
-    let seen = picture(&finds, "H", &in_time()).unwrap();
+    let seen = picture(&finds, "H", false, &in_time()).unwrap();
     assert_eq!(rows(&seen), [("H", Some(0))]);
     assert_eq!(seen.designs[0].name, "the H");
     let own = Arc::get_mut(finds.designs.get_mut("H").unwrap()).unwrap();
     own.names_itself = Some("The river");
-    let seen = picture(&finds, "H", &in_time()).unwrap();
+    let seen = picture(&finds, "H", false, &in_time()).unwrap();
     assert_eq!(seen.designs[0].name, "The river");
 }
 
@@ -148,7 +148,7 @@ fn one_that_is_not_read_is_named_with_why_and_one_that_belongs_to_nothing_is_sai
     finds
         .not_found
         .insert("mill".into(), NotFound::NotNow("it is moving".into()));
-    let seen = picture(&finds, "H", &in_time()).unwrap();
+    let seen = picture(&finds, "H", false, &in_time()).unwrap();
     // What its pin says of it stands, though it was not read; and it has a place, whatever was once accepted.
     assert_eq!(unread(&seen, "mill"), Some("it is moving"));
     assert_eq!(seen.designs[1].row, Some(1));
@@ -166,7 +166,7 @@ fn one_that_is_not_read_is_named_with_why_and_one_that_belongs_to_nothing_is_sai
 
     // The design it is of has to be read.
     change(&mut finds, "H", &|hub| hub.fails = Some("the disk is gone"));
-    let why = picture(&finds, "H", &in_time()).unwrap_err();
+    let why = picture(&finds, "H", false, &in_time()).unwrap_err();
     assert!(why.contains("the disk is gone"), "{why}");
 }
 
@@ -177,10 +177,46 @@ fn a_time_that_ended_leaves_what_was_not_read_named_and_a_stopped_call_has_no_pi
         by: Some(Instant::now()),
         stop: StopSignal::new(),
     };
-    let seen = picture(&finds, "H", &spent).unwrap();
+    let seen = picture(&finds, "H", false, &spent).unwrap();
     assert!(unread(&seen, "mill").unwrap().contains("not read in time"));
 
     let stopped = in_time();
     stopped.stop.raise();
-    assert!(picture(&finds, "H", &stopped).is_err());
+    assert!(picture(&finds, "H", false, &stopped).is_err());
+}
+
+#[test]
+fn how_each_design_stands_is_read_where_it_is_asked_and_never_costs_the_page_a_design() {
+    let finds = finds(&[
+        ("H", &[("mill", &["part_of"]), ("dam", &["uses"])]),
+        ("mill", &[("dam", &["uses"])]),
+        ("dam", &[]),
+    ]);
+    let says = |log: &crate::stand_ins::Log| {
+        let said = taken(log).into_iter();
+        said.filter(|what| what.ends_with("says how it stands"))
+            .count()
+    };
+    let unproven = |seen: &Picture| {
+        let designs = seen.designs.iter();
+        designs
+            .map(|d| d.stands.as_ref().map(|s| s.unproven_capabilities))
+            .collect::<Vec<_>>()
+    };
+    let seen = picture(&finds, "H", false, &in_time()).unwrap();
+    assert_eq!(unproven(&seen), [None, None, None]);
+    assert_eq!(says(&finds.log), 0);
+
+    let seen = picture(&finds, "H", true, &in_time()).unwrap();
+    assert_eq!(unproven(&seen), [Some(2), Some(1), Some(0)]);
+    assert_eq!(says(&finds.log), 3);
+
+    // The time for it is over and the designs are drawn all the same.
+    let spent = Until {
+        by: Some(Instant::now()),
+        stop: StopSignal::new(),
+    };
+    let seen = picture(&finds, "H", true, &spent).unwrap();
+    assert_eq!(unproven(&seen)[0], None);
+    assert!(matches!(seen.designs[0].read, Read::Yes(..)));
 }

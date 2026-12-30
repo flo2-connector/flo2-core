@@ -407,7 +407,7 @@ callpath::below::Below::may_belong_lower(&self, view: &<Self::Design as Opened>:
 callpath::below::Below::not_served(&self, name: &str) -> String
 callpath::below::Below::now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer
 callpath::below::Below::open_across(&self, finder: &dyn Finder<Self::Design>, until: &Until) -> Option<OpenAcross>
-callpath::below::Below::picture(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Result<Picture, String>
+callpath::below::Below::picture(&self, finder: &dyn Finder<Self::Design>, here: &str, standing: bool, until: &Until) -> Result<Picture, String>
 callpath::below::Below::places(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Option<Places>
 callpath::below::Below::read_for_one_held(&self, far: &mut Self::Far<'_>, id: &str, held: Box<dyn Held<Self::Design>>, until: &Until) -> Result<Box<dyn Held<Self::Design>>, NotFound>
 callpath::below::Below::read_since(&self, batch: &<Self::Design as Opened>::Batch, sent: &AsRead) -> Result<Option<String>, GraphError>

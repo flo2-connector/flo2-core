@@ -148,6 +148,8 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--edge);
     if (users.length) said.push("Used by " + names(users));
     if (d.not_read) return said;
     if (d.parts.length) said.push(count(d.parts.length, "part", "parts"));
+    if (d.standing && d.standing.broken) said.push(count(d.standing.broken, "thing is broken", "things are broken"));
+    if (d.standing && d.standing.waits_for_a_person) said.push(count(d.standing.waits_for_a_person, "thing waits for a person", "things wait for a person"));
     return said;
   }
 
@@ -306,9 +308,40 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--edge);
     main.append.apply(main, inside(d));
   }
 
+  // How a design stood when the page was made: the counts that are not nought, in words.
+  var COUNTS = [
+    ["broken", "thing is broken", "things are broken"],
+    ["fix_not_confirmed", "fault may be mended, and nobody has confirmed it", "faults may be mended, and nobody has confirmed it"],
+    ["cause_not_looked_for", "fault has a cause nobody has looked for", "faults have a cause nobody has looked for"],
+    ["waits_for_a_person", "question or decision waits for a person", "questions and decisions wait for a person"],
+    ["to_close", "increment has every step done and waits to be closed", "increments have every step done and wait to be closed"],
+    ["not_moved", "piece of open work has not moved for four weeks", "pieces of open work have not moved for four weeks"],
+    ["unproven_capabilities", "function is said to be built, with no passing check", "functions are said to be built, with no passing check"],
+    ["unsurfaced_gaps", "gap has not been put to anybody", "gaps have not been put to anybody"],
+    ["structural_defects", "fault is in how the design is put together", "faults are in how the design is put together"]
+  ];
+  var FILES = {
+    behind: "Its exported file is behind the design.",
+    changed: "Its exported file holds changes the design does not.",
+    changed_and_behind: "Its exported file and the design each hold changes the other does not.",
+    missing: "Its exported file is not where it was written.",
+    unreadable: "Its exported file does not read as an export."
+  };
+  function standing(d) {
+    var s = d.standing, said = [];
+    if (s) {
+      said = COUNTS.filter(function (c) { return s[c[0]]; }).map(function (c) { return count(s[c[0]], c[1], c[2]) + "."; });
+      if (s.unsurfaced_gaps === null) said.push("Whether it has gaps was not worked out in time.");
+      if (s.structural_defects === null) said.push("Whether it is put together soundly was not worked out in time.");
+      if (!said.length) said.push("Nothing is open or owed.");
+    } else said.push("How it stands was not worked out in time.");
+    if (FILES[d.exported_file]) said.push(FILES[d.exported_file]);
+    return [el("h2", "", "How it stands"), el("ul", "plain standing", said.map(function (one) { return el("li", "", one); }))];
+  }
+
   // The parts of a design and its lists, with a field that narrows both.
   function inside(d) {
-    var all = [], rows = [];
+    var all = d.standing === undefined ? [] : standing(d), rows = [];
     if (d.parts.length) {
       all.push(el("h2", "", "Its parts"));
       all.push(el("div", "parts", tree(d, null, rows)));
@@ -361,7 +394,7 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--edge);
   }
 
   function made() {
-    var on = data.lists.length ? "the designs, their parts, and " + listed(data.lists).join("") : "the designs and their parts";
+    var on = data.lists.length ? "the designs, their parts, and " + listed(data.lists.map(function (l) { return l === "standing" ? "how each stands" : l; })).join("") : "the designs and their parts";
     var words = "Made on " + data.made_on + " by " + data.made_by + ". It shows " + on + " as they stood that day, and does not follow what changed since.";
     if (data.left_out) words += " Whoever made it left out " + count(data.left_out, "thing", "things") + ".";
     document.getElementById("made").textContent = words;

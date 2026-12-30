@@ -63,8 +63,25 @@ pub trait SaysOfOthers: AnswersForOthers {
     /// What is open in it now.
     fn open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError>;
 
+    /// How it stands, in counts: what is open in it and what it owes. What is not worked out by `until` is none there, and
+    /// it is `Stopped` where what is open was not.
+    fn stands(&self, view: &Self::View, until: checks::Until) -> Result<Stands, ChecksError>;
+
     /// What is drawn of it on a page ([`crate::picture`]).
     fn drawn(&self, view: &Self::View) -> Result<Drawn, ChecksError>;
+}
+
+/// How one design stands, for a page: what is open in it, and what `loop_status` counts as owed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Stands {
+    /// What is open in it.
+    pub open: OpenNow,
+    /// The functions said to be built that no passing check stands behind.
+    pub unproven_capabilities: usize,
+    /// The gaps no question was asked about; none when they were not worked out.
+    pub unsurfaced_gaps: Option<usize>,
+    /// The faults of its structure; none when they were not worked out.
+    pub structural_defects: Option<usize>,
 }
 
 /// What one design says of the others.

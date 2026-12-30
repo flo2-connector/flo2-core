@@ -4449,12 +4449,13 @@ file; it opens in any browser and fetches nothing. Its published description, wo
     },
     "lists": {
       "default": [],
-      "description": "What is listed of each design, in its own words: `decisions` in force, `requirements` a person accepted, `rules` and constraints. Left out, none: the picture and the parts alone.",
+      "description": "What is listed of each design, in its own words: `decisions` in force, `requirements` a person accepted, `rules` and constraints; and `standing`, how each design stands: counts of what is open and owed in it, with no names. Left out, none: the picture and the parts alone.",
       "items": {
         "enum": [
           "decisions",
           "requirements",
-          "rules"
+          "rules",
+          "standing"
         ],
         "type": "string"
       },
@@ -4507,6 +4508,11 @@ holds the pin of a design of its own (a `CONTAINS` link), the way into that desi
    replaced, and any other file there is refused and left as it is.
 6. *What a design was not read for is said in the reply and not on the page*, since it can name a place on the machine.
 7. *It is as old as the day it was made*, which it says. The same call makes it again.
+8. *How a design stands is said in counts* (added 2026-12-29, on the owner's word), where `lists` asks for `standing`: the counts
+   `loop_status` gives of the same design, from the same checks. They name no record, so nothing held back comes onto the page
+   that way; what was left out is still counted. A design whose counts were not worked out in time is on the page all the same,
+   and says so. How the exported file stands is said of the design the page is of and of no other: an export does not say which
+   store it came from.
 
 **The reply** holds `page` and nothing else of `graph_report`'s:
 
@@ -4549,10 +4555,13 @@ way that a reader of it would get wrong, and a field may be added without that.
 | `designs[].about` | what it is about, or null |
 | `designs[].parts[]` | `id`, `name`, `purpose`; `within`, the id of the part it is in, or null; and `told_in`, the ids of the designs that are its own |
 | `designs[].names[]` | each pin: `name`; `design`, the id of the design it names, or null for what is no design; `part_of` and `uses`, what it says that design is to this one |
+| `designs[].standing` | only where it was asked for, and only of a design that was read: null when it was not worked out in time, else the counts `broken`, `cause_not_looked_for`, `fix_not_confirmed`, `to_close`, `waits_for_a_person` and `not_moved`, as `loop_status` counts them in `open_now`, and `unproven_capabilities`, `unsurfaced_gaps` and `structural_defects`, as its fields of those names; each of the last two is null when it was not worked out |
+| `designs[].exported_file` | only where `standing` was asked for, on the first of `designs`, and where it was exported to a file: the `standing` of `loop_status`' field `exported_file`, one of `current`, `behind`, `changed`, `changed_and_behind`, `missing`, `unreadable` |
 | `designs[].decisions[]`, `.requirements[]`, `.rules[]` | each only where it was asked for: `id`, `name`, `words`, and `accepted_on`, the day, or null |
 
 **What it costs.** Each design is read once more, one held at a time, within the time of a call; on a person's own machine a
-pinned design is read from its export. None of it is read on any other call of `graph_report`.
+pinned design is read from its export. None of it is read on any other call of `graph_report`. Where `standing` is asked for, each
+design's checks run too, for the first half of that time at most, so that the counts never cost the page a design.
 
 **How it is held.** The argument and the field are rows of `crates/tools/tests/shared/added.json`. What is drawn of one design by
 `crates/checks/tests/what_is_drawn.rs`; which designs are read and where each stands by `crates/hub/tests/alone/picture.rs`;

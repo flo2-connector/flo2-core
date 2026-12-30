@@ -18,11 +18,14 @@ use std::path::Path;
 
 use checks::reports::drawn::{Drawn, Said};
 use hub::picture::{Picture, Read, Shown};
+use hub::place::Stands;
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::below::Below;
+use crate::exported_file;
 use crate::on_exchange::{on_disk, path_not_served};
+use crate::open_now::{STILL_FOR, days_before};
 use crate::served::{AsksForAPicture, Files, GivenOf};
 
 /// The argument, and the field of the reply.
@@ -52,14 +55,38 @@ const NAMED_AT_MOST: usize = 10;
 struct Asked {
     path: String,
     #[serde(default)]
-    lists: Vec<List>,
+    lists: Vec<Asks>,
     #[serde(default)]
     leave_out: Vec<String>,
 }
 
-/// A list a page may hold of each design.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
+/// What `lists` may ask for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
+enum Asks {
+    Decisions,
+    Requirements,
+    Rules,
+    /// How each design stands: counts, and no list of records.
+    Standing,
+}
+
+impl Asks {
+    fn list(self) -> Option<List> {
+        match self {
+            Asks::Decisions => Some(List::Decisions),
+            Asks::Requirements => Some(List::Requirements),
+            Asks::Rules => Some(List::Rules),
+            Asks::Standing => None,
+        }
+    }
+}
+
+/// The name of `lists` that asks how each design stands, and the field that says it.
+const STANDING: &str = "standing";
+
+/// A list a page may hold of each design.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum List {
     Decisions,
     Requirements,
@@ -97,6 +124,7 @@ impl List {
 /// `graph_report` with `page`, whose value is `asked`.
 pub(crate) fn page<B: Below>(
     given: &GivenOf<'_, B>,
+    view: &B::View,
     asked: &Value,
     picture: AsksForAPicture<'_>,
 ) -> Answer {
@@ -137,11 +165,12 @@ pub(crate) fn page<B: Below>(
         Ok(before) => before,
         Err(refusal) => return Answer::BadArguments(refusal),
     };
-    let mut picture = match picture() {
+    let standing = asked.lists.contains(&Asks::Standing);
+    let mut picture = match picture(standing) {
         Ok(picture) => picture,
         Err(why) => return Answer::Failure(why),
     };
-    let lists: BTreeSet<List> = asked.lists.into_iter().collect();
+    let lists: BTreeSet<List> = asked.lists.iter().filter_map(|asks| asks.list()).collect();
     let left_out = match leave_out(&mut picture, &asked.leave_out) {
         Ok(left_out) => left_out,
         Err(refusal) => return Answer::BadArguments(refusal),
@@ -154,7 +183,33 @@ pub(crate) fn page<B: Below>(
         }
     }
     let named_still = named_still(&picture, &left_out);
-    let names: Vec<&str> = lists.iter().map(|list| list.name()).collect();
+    let mut names: Vec<&str> = lists.iter().map(|list| list.name()).collect();
+    let mut designs: Vec<Value> = picture
+        .designs
+        .iter()
+        .map(|shown| shown_as(shown, &lists))
+        .collect();
+    if standing {
+        names.push(STANDING);
+        let still_since = days_before(&given.today, STILL_FOR);
+        for (design, shown) in designs.iter_mut().zip(&picture.designs) {
+            if matches!(shown.read, Read::Yes(..)) {
+                let stands = shown.stands.as_deref();
+                design[STANDING] = json!(stands.map(|stands| stands_as(stands, &still_since)));
+            }
+        }
+        // The file of the design the call runs on alone: an export does not say which store it came from. Where the file is
+        // names a place on this machine, and is not said.
+        match exported_file::on_the_loop(given, view) {
+            Ok(Some(file)) => {
+                if let Some(own) = designs.first_mut() {
+                    own[exported_file::FIELD] = exported_file::standing_of(&file).clone();
+                }
+            }
+            Ok(None) => {}
+            Err(why) => return Answer::Failure(why.to_string()),
+        }
+    }
     let data = json!({
         "version": 1,
         "made_on": given.today,
@@ -162,7 +217,7 @@ pub(crate) fn page<B: Below>(
         "of": given.design.id,
         "lists": names,
         "left_out": left_out.len(),
-        "designs": picture.designs.iter().map(|shown| shown_as(shown, &lists)).collect::<Vec<_>>(),
+        "designs": designs,
     });
     let title = picture.designs.first().map_or("", |shown| &shown.name);
     let text = written(title, &data);
@@ -175,7 +230,7 @@ pub(crate) fn page<B: Below>(
     reply.insert("replaced_a_page".into(), json!(before.is_some()));
     reply.insert("made_on".into(), json!(given.today));
     reply.insert("lists".into(), json!(names));
-    reply.insert("designs".into(), on_it(&picture, &lists));
+    reply.insert("designs".into(), on_it(&picture, &lists, standing));
     let not_read = picture
         .designs
         .iter()
@@ -431,7 +486,7 @@ fn named_still(picture: &Picture, left_out: &[Left]) -> Vec<Value> {
 }
 
 /// How much of each design is on the page.
-fn on_it(picture: &Picture, lists: &BTreeSet<List>) -> Value {
+fn on_it(picture: &Picture, lists: &BTreeSet<List>, standing: bool) -> Value {
     let read = picture.designs.iter().filter_map(|shown| {
         let Read::Yes(drawn, _) = &shown.read else {
             return None;
@@ -441,9 +496,29 @@ fn on_it(picture: &Picture, lists: &BTreeSet<List>) -> Value {
         for list in lists {
             row[list.name()] = json!(list.of(drawn).len());
         }
+        if standing {
+            row[STANDING] = json!(shown.stands.is_some());
+        }
         Some(row)
     });
     read.collect()
+}
+
+/// How one design stands, in counts and with the names `loop_status` gives them. What has not moved is what nothing touched
+/// since `still_since`.
+fn stands_as(stands: &Stands, still_since: &str) -> Value {
+    let open = &stands.open;
+    json!({
+        "broken": open.broken.count,
+        "cause_not_looked_for": open.cause_not_looked_for.count,
+        "fix_not_confirmed": open.fix_not_confirmed.count,
+        "to_close": open.to_close.count,
+        "waits_for_a_person": open.waiting,
+        "not_moved": open.moved.before(still_since).0,
+        "unproven_capabilities": stands.unproven_capabilities,
+        "unsurfaced_gaps": stands.unsurfaced_gaps,
+        "structural_defects": stands.structural_defects,
+    })
 }
 
 /// One design in the page's data (interface 10 says the shape).

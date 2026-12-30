@@ -84,7 +84,7 @@ pub(crate) fn on_the_loop<B: Below>(
 }
 
 /// The day `days` before `today`, or a day before every other when `today` is none.
-fn days_before(today: &str, days: i64) -> String {
+pub(crate) fn days_before(today: &str, days: i64) -> String {
     schema::dates::parse_day(today)
         .map(|day| schema::dates::civil_from_days(day - days))
         .unwrap_or_default()

@@ -459,7 +459,10 @@ fn a_picture_is_read_when_the_handler_asks_and_not_before() {
     };
     let (answer, read) = pictures(json!({"member": "mill", "id": "it"}));
     assert_eq!(data(answer)["drawn"], "mill");
-    assert_eq!(read, ["a picture of mill"]);
+    assert_eq!(read, ["a picture of mill, standing false"]);
+    // How each design stands is read when the handler asks for that too.
+    let (_, read) = pictures(json!({"member": "mill", "id": "how it stands"}));
+    assert_eq!(read, ["a picture of mill, standing true"]);
     let (_, read) = pictures(json!({"member": "mill"}));
     assert!(read.is_empty(), "{read:?}");
 }

@@ -17,7 +17,7 @@ use kinds::common::pin::Pin;
 
 use crate::far::Until;
 use crate::finder::Finder;
-use crate::place::{NOT_IN_TIME, PART_OF, SaysOfOthers, USES, in_words};
+use crate::place::{NOT_IN_TIME, PART_OF, SaysOfOthers, Stands, USES, in_words};
 
 /// A design's pin of another, or of something that is no design.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -57,6 +57,8 @@ pub struct Shown {
     pub belongs_to_nothing: bool,
     /// What was read of it.
     pub read: Read,
+    /// How it stands; none where that was not asked, or not worked out in time.
+    pub stands: Option<Box<Stands>>,
 }
 
 /// What a page is drawn from.
@@ -66,18 +68,21 @@ pub struct Picture {
     pub designs: Vec<Shown>,
 }
 
-/// What is drawn of the design `here` and of each design it pins, and how they stand to one another. `Err` says why `here`
-/// itself could not be read.
+/// What is drawn of the design `here` and of each design it pins, and how they stand to one another; with `standing`,
+/// how each stands too. `Err` says why `here` itself could not be read.
 pub fn picture<D: SaysOfOthers>(
     finder: &dyn Finder<D>,
     here: &str,
+    standing: bool,
     until: &Until,
 ) -> Result<Picture, String> {
+    let standing = standing.then(|| half_way(until));
     let (own, nothing) = {
         let held = finder.find(here, until.by).map_err(|why| in_words(&why))?;
         let design = held.design();
         let view = design.view(until.stop.clone(), None);
-        let read = one(design, &view, here).map_err(|why| not_read(until, &why))?;
+        let read =
+            one(design, &view, here, standing, until).map_err(|why| not_read(until, &why))?;
         let mut nothing = BTreeSet::new();
         for id in read.pins.iter().filter_map(|pin| pin.design.as_ref()) {
             let accepted = design.accepted(&view, &belongs_to_nothing_id(id));
@@ -94,7 +99,7 @@ pub fn picture<D: SaysOfOthers>(
         if !known.insert(id.clone()) {
             continue;
         }
-        let read = read_one(finder, &id, until);
+        let read = read_one(finder, &id, standing, until);
         // A call that was stopped has no picture; one whose time ended has what was read.
         if until.stop.is_raised() && !until.stop.time_stopped_it() {
             return Err(ChecksError::Stopped.to_string());
@@ -131,11 +136,23 @@ pub fn picture<D: SaysOfOthers>(
 const NOT_PINNED: &str =
     "the design this page was made from does not pin it, so it was not looked for";
 
+/// When how the designs stand is worked out no longer: half of the time there is, since what is drawn of each comes first
+/// and a page without the rest of the designs would be no page.
+fn half_way(until: &Until) -> checks::Until {
+    let now = Instant::now();
+    checks::Until(
+        until
+            .by
+            .map(|by| now + by.saturating_duration_since(now) / 2),
+    )
+}
+
 /// What was read of one design.
 struct One {
     name: String,
     drawn: Drawn,
     pins: Vec<Pinned>,
+    stands: Option<Box<Stands>>,
 }
 
 impl One {
@@ -149,22 +166,43 @@ impl One {
             row: None,
             belongs_to_nothing: false,
             read: Read::Yes(Box::new(self.drawn), self.pins),
+            stands: self.stands,
         }
     }
 }
 
-fn one<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<One, ChecksError> {
+fn one<D: SaysOfOthers>(
+    design: &D,
+    view: &D::View,
+    id: &str,
+    standing: Option<checks::Until>,
+    until: &Until,
+) -> Result<One, ChecksError> {
     let pins = design.pins_of(view)?;
+    let drawn = design.drawn(view)?;
+    let stands = match standing.map(|by| design.stands(view, by)) {
+        None => None,
+        Some(Ok(stands)) => Some(Box::new(stands)),
+        // The time for it ran out, and what is drawn of the design was read.
+        Some(Err(ChecksError::Stopped))
+            if !until.stop.is_raised() || until.stop.time_stopped_it() =>
+        {
+            None
+        }
+        Some(Err(why)) => return Err(why),
+    };
     Ok(One {
         name: design.called(),
-        drawn: design.drawn(view)?,
+        drawn,
         pins: pins.iter().filter_map(|pin| pinned(pin, id)).collect(),
+        stands,
     })
 }
 
 fn read_one<D: SaysOfOthers>(
     finder: &dyn Finder<D>,
     id: &str,
+    standing: Option<checks::Until>,
     until: &Until,
 ) -> Result<One, String> {
     // The finder of a person's own machine waits for no clock, so the clock is asked here.
@@ -174,7 +212,7 @@ fn read_one<D: SaysOfOthers>(
     let held = finder.find(id, until.by).map_err(|why| in_words(&why))?;
     let design = held.design();
     let view = design.view(until.stop.clone(), None);
-    one(design, &view, id).map_err(|why| not_read(until, &why))
+    one(design, &view, id, standing, until).map_err(|why| not_read(until, &why))
 }
 
 fn not_read(until: &Until, why: &ChecksError) -> String {
@@ -191,6 +229,7 @@ fn unread(design: String, name: String, why: String) -> Shown {
         row: None,
         belongs_to_nothing: false,
         read: Read::No(why),
+        stands: None,
     }
 }
 
