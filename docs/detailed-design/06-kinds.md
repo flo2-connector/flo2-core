@@ -246,6 +246,13 @@ rule to let its deletes go (reflow2's `delete_schedule_edge_on_the_record`). Unt
 the plan on the record and was taken at its word; now the unit that owns the rule looks. Every other rule on the link's
 delete still runs.
 
+**`epoch::set_closed` and `change_event::record_scope_change`** are the two other writes of a close, offered to `planning`
+since 2026-12-30: the first sets an epoch closed and takes away the reason or the successor an earlier close left; the second
+records the change under an id of its own, numbered when that is taken, since a recorded change is never written over. When
+the close moved out of this module it took both writes with it, and wrote past the units that own the two types. A check
+holds now that neither `planning` nor the handlers over it write a record straight through the batch
+(`crates/host/tests/through_the_kinds.rs`).
+
 ### A status move (`set_requirement_status`, `set_decision_status`, and the like)
 
 Read the record (absent is refused); check the status; where the move settles intent and names no approver,

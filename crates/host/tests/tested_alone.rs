@@ -695,6 +695,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::change_event::AddChangeEvent",
             "kinds::change_event::ChangeAdded",
             "kinds::change_event::Recorded",
+            "kinds::change_event::ScopeChange",
             "kinds::change_event::SnapshotBeforeChange",
             "kinds::claims::Claim",
             "kinds::claims::ClaimRegion",

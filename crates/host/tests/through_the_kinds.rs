@@ -112,16 +112,22 @@ fn each_tool_the_module_list_gives_kinds_reaches_its_record_through_a_unit_of_ki
     let tools = kinds_tools(&read(&root.join("docs/modules.md")));
     assert_eq!(tools.len(), 38, "the kinds entry names 38 tools: {tools:?}");
     let served_rs = read(&root.join("crates/tools/src/served.rs"));
-    let mut not_yet_served = Vec::new();
+    // The two on an increment are served by the handlers over `planning`, whose writes are `kinds`' too (2026-12-30).
+    let on_planning_rs = read(&root.join("crates/tools/src/on_planning.rs"));
+    let (mut not_yet_served, mut through_planning) = (Vec::new(), Vec::new());
     for tool in &tools {
         match handler_path(&served_rs, tool) {
             Some(path) => assert!(
                 path.starts_with("crate::on_kinds::"),
                 "`{tool}`'s handler is {path}, outside the handlers of kinds' tools"
             ),
+            None if handler_path(&on_planning_rs, tool).is_some() => {
+                through_planning.push(tool.as_str())
+            }
             None => not_yet_served.push(tool.as_str()),
         }
     }
+    assert_eq!(through_planning, ["plan_epoch", "close_increment"]);
     // Of the three for claims and seats, `mint_seat` is served since build 6 step 5, and `claim_region` and
     // `release_claim` since build 7 step 6. The three for a part and an interface, added on 2026-12-14, are served
     // since build 5 step 16, and `close_increment`, added the same day, since the first step after build 5.
@@ -129,6 +135,17 @@ fn each_tool_the_module_list_gives_kinds_reaches_its_record_through_a_unit_of_ki
         not_yet_served.is_empty(),
         "the kinds tools not served yet: {not_yet_served:?}"
     );
+
+    for dir in ["crates/tools/src/on_planning", "crates/planning/src"] {
+        let files = sources(&root.join(dir));
+        assert!(!files.is_empty());
+        let found = writes_through_the_batch(&files);
+        assert!(
+            found.is_empty(),
+            "an increment is written past `kinds`:\n{}",
+            found.join("\n")
+        );
+    }
 
     let on_kinds = sources(&root.join("crates/tools/src/on_kinds"));
     assert!(!on_kinds.is_empty());

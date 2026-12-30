@@ -9,6 +9,7 @@ use graph::{
     ById, Expect, GraphError, Properties, Reader, Record, Value, Writer, WriterFacts, props,
 };
 use kinds::Refused;
+use kinds::change_event::ScopeChange;
 use kinds::epoch::{AddEpoch, Asks, Written};
 use kinds::typed_links::link_tools::{DependsOn, Linked};
 use kinds::typed_links::schedule::{Plan, ScheduleFor, modality_of_claim};
@@ -220,6 +221,33 @@ impl Below for Told {
             batch.delete_link(link::SCHEDULED_FOR, item, moment)?;
         }
         Ok(())
+    }
+
+    fn set_closed(
+        batch: &mut dyn Writer,
+        epoch: &Record,
+        status: &str,
+        reason: Option<&str>,
+        superseded_by: Option<&str>,
+    ) -> Result<(), Refused> {
+        let mut p = props! {"status" => status.to_string()};
+        for (k, v) in [("close_reason", reason), ("superseded_by", superseded_by)] {
+            if let Some(v) = v {
+                p.insert(k.into(), graph::Value::String(v.to_string()));
+            }
+        }
+        batch.change_record(record::DESIGN_EPOCH, &epoch.id, p, &[])?;
+        Ok(())
+    }
+
+    fn record_scope_change(
+        batch: &mut dyn Writer,
+        id: &str,
+        change: ScopeChange<'_>,
+    ) -> Result<String, Refused> {
+        let p = props! {"name" => change.name.to_string(), "summary" => change.summary.to_string(), "change_type" => "scope_change"};
+        batch.put_record(record::CHANGE_EVENT, id, p, Expect::New)?;
+        Ok(id.to_string())
     }
 
     fn changed(
