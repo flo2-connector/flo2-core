@@ -290,6 +290,7 @@ fn every_reading() -> Vec<Asking> {
             &[
                 "propagate_from 0123456789abcdef [\"req:a\", \"cap:b\"] 2",
                 "increments_reached",
+                "works_within []",
             ],
         ),
         (
@@ -299,6 +300,7 @@ fn every_reading() -> Vec<Asking> {
                 "change_seeds chg:a",
                 "propagate_from 0123456789abcdef [\"chg:a\"] 2",
                 "increments_reached",
+                "works_within []",
             ],
         ),
         (

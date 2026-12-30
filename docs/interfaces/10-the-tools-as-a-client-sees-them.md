@@ -307,6 +307,7 @@ Section 9 says which the owner has settled so far.
 | A change's spread carried into a hub's other designs has no time limit when the call was aimed at one design; in a read of every design it has that read's | it has the 25 seconds of a read of every design, counted from when the call arrived, whichever design the call was aimed at. A design not reached by then is named in `not_reached`, with `entered_at` when it is known where the change goes on in it, beside `time_budget`, the names a read of every design uses; they are there only then. The call's own design is answered whole (built 2026-12-22, build 8, step 4) | [detailed design 9](../detailed-design/09-hub.md), choices H2 and H3 |
 | A design that cannot be opened while a change's spread is carried on is asked for again each time the walk comes from another design | it is asked for once in a walk, and its row, with why, stands for each design the walk came from, as in reflow2 (built 2026-12-22, build 8, step 4) | the same choices. A host with no place is not asked over and over within one call |
 | `propagate_from`'s reply says what a change reaches as records: the counts by distance, the records one link out, the risk and boundary crossings, the interfaces reached, the designs the change goes on into and what is to be redone. Nothing in it says which increments the change reaches: an increment shows only as one record among the others, when the walk reached its own record and the reply lists that row | its reply also holds `increments_reached`: every open increment the radius reaches, each with its id and its name, and how many records of the radius the field was made from. It is made from the whole walk, whatever the reply shows of it, and it is outside the size the reply is held to. It is there, with an empty list, when the radius reaches none, and absent on a design with no open increment, where the reply is reflow2's byte for byte. Nothing is stored for it, and nothing reflow2 answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, built with step 5 of the increment "increments have teeth") | the owner's accepted requirement that the blast radius of a change names the open increments it reaches (rule 8) |
+| `propagate_from` says what a change reaches, and nothing of what whoever makes it has to keep to | its reply holds `works_within` where the change starts from a function, a part, or what carries one out: the part each function is given to, what that part may use, and the specs of its interfaces. An addition, set out whole in section 11 (2026-12-30) | the owner's requirement, accepted on 2026-12-25: before work on a function the agent is handed its part and that part's interfaces |
 | `what_next` ranks the open decisions in four bands and says nothing of an increment. What is scheduled shows only as two more points in the score of a decision that governs a scheduled record | its reply also holds `current_increment`: the current increment, by its id and its name; how many items are scheduled for it and how many of them are delivered; and the ones not yet delivered, in the order their needs give, the first `limit` of them. The current increment is the one the session said, while it is open, and otherwise the first in the line that has unfinished work: the one reading a write's `increment` is made from. The field is the first member of the reply as the program writes it. With open increments and none current it says so in one sentence; a session whose increment is no longer open is told so in `no_longer`, the sentence a write says; on a design with no open increment it is absent, and the reply is reflow2's byte for byte, unless the session holds such an increment. The four bands, their order and every other field are reflow2's, and nothing is stored for it: an addition, set out whole in section 11 (2026-12-16, with step 6 of the increment "increments have teeth") | the owner's accepted requirement that `what_next` ranks first what is scheduled for the increment being worked on, so asking what is next answers inside the plan (rule 8) |
 | `set_requirement_status`, `add_requirement`, `set_decision_status` and `add_decision` accept a record and say nothing of an increment. A record is scheduled by a call of its own, and a reply never says that an accepted record is scheduled for nothing | each takes one optional argument more, `scheduled_for`: the id of an open increment, for which the record the call leaves at `accepted` is scheduled in the same call. A call that names an increment and cannot be scheduled there is refused with nothing written. On a design with an open increment, the reply of a write that leaves a requirement or an idea newly accepted and scheduled for nothing says so once, in one member of the field every write holds (`increment`), names the open increments and asks which it goes to and names the call that places it; that is said for `create_node` and `create_nodes` too. A call that sends no `scheduled_for` writes what reflow2 writes, on a design with no open increment its reply is reflow2's, and nothing is stored: an addition, set out whole in section 11 (2026-12-17, with step 7 of the increment "increments have teeth") | the owner's accepted requirement that the act of accepting names the increment the work goes to, that the person is asked once when none is given, and that nothing is guessed or placed by itself (rule 8) |
 | `loop_status` lists the open increments and what is scheduled for each. `graph_report` does too. Neither says what is accepted and scheduled for none | on a design with an open increment each reply also holds `accepted_unscheduled`: how many requirements and ideas are accepted and scheduled for nothing, and the first ten of them; `graph_report` with `include_open_increments` lists every one. It is not counted against `clean` and adds no line to `next`. On a design with no open increment it is absent, and the reply is reflow2's byte for byte: an addition, set out whole in section 11 (2026-12-17, with step 7 of the increment "increments have teeth") | the owner's accepted requirement that a report lists everything accepted and scheduled for nothing, as the net behind the ask (rule 8) |
@@ -860,7 +861,7 @@ over its input and output, and the one comparison script that starts the program
 | Tool | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|---|
 | `plan_epoch` | `steps` | `plan` | the increment's steps are given as records of the design, each is scheduled for the increment in the same call, the needs between them are drawn, and the reply says what the increment holds and its longest chain of needs | 2026-12-16, increment "increments have teeth", step 2 |
-| `propagate_from` | none | `increments_reached` | the reply names every open increment the change's radius reaches, each with its id and its name, and says how many records of the radius the field was made from: the whole walk, whatever the reply shows of it | 2026-12-16, increment "increments have teeth", step 5 |
+| `propagate_from` | none | `increments_reached`, `works_within` | the reply names every open increment the change's radius reaches, each with its id and its name, and says how many records of the radius the field was made from: the whole walk, whatever the reply shows of it; and the part each function the change starts from is given to, what that part may use, and the specs of its interfaces (`works_within`) | 2026-12-16, increment "increments have teeth", step 5; `works_within` on 2026-12-30, increment "a design stays modular", step 2 |
 | `what_next` | none | `current_increment` | the reply names the current increment, says how many items are scheduled for it and how many of them are delivered, and lists the ones not yet delivered in the order their needs give, the first `limit` of them. With open increments and none current it says so in one sentence, and a session whose increment is no longer open is told so | 2026-12-16, increment "increments have teeth", step 6 |
 | `set_requirement_status` | `scheduled_for` | none | a requirement the call leaves at `accepted` is scheduled for the open increment named, in the same call; a call that names an increment and cannot be scheduled there is refused with nothing written | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
@@ -2001,6 +2002,54 @@ and counted in no size.
 On the design as `plan_epoch`'s example found it, before any increment was planned (three capabilities and a
 requirement, and no epoch), the first call is answered as reflow2 answers it, and the reply holds no
 `increments_reached`.
+
+### `propagate_from`: the reply field `works_within`
+
+Designed and built on 2026-12-30, on the owner's accepted requirement that before work on a function the agent is handed its part
+and that part's interfaces. `propagate_from` is the call an agent makes before a change, so the field stands on its reply and no
+tool is added.
+
+**When it is there.** When the change starts from a function; from a part; or from a thing that carries out either, by what it
+REALIZES: a drawing, a CAD part, a wiring plan, a chapter or a file of code. A recorded change alone starts from what it CHANGED.
+Otherwise it is absent and the reply is as it was. It is made of what the change starts from and never of what the walk reaches.
+A change that arrives from another design (`arriving_from`), and the walks under `across_designs`, hold none: nothing is built
+there by this call.
+
+| In `works_within` | What it holds |
+|---|---|
+| `function_count`, `functions` | how many functions the change starts from that are given to a part, and the first five by id, each with `node_id`, `name` and `given_to`, the ids of its parts. Absent when there is none |
+| `no_part_count`, `given_to_no_part` | the same of those given to no part. Absent when there is none, and in a design that has no parts yet |
+| `part_count`, `parts` | how many parts there are, and the first five by id: each with `node_id`, `name`, `may_use` (the parts it is said to depend on), `provides` and `uses` (its interfaces) |
+| each interface | `node_id`, `name`, and `stored`: its description, its spec and the fields of its contract, leaving out what reads `unspecified`. One the part uses names the parts that provide it in `provided_by` |
+| `how` | what to do with it, below |
+
+In `how`, word for word, each sentence only where it applies:
+
+```text
+Keep the work inside `parts`, and reach another part only through the interfaces listed. When the work needs a part that is not in `may_use`, or an interface that is not here or does not fit, stop and ask the person: the design changes first, then what is built. Read an interface marked `spec_left_out` with `get_node` before building to it.
+```
+
+```text
+The functions in `given_to_no_part` belong to no part yet: ask the person which part each is given to, and write it with `draw_edges` and `allocate`, before the work starts.
+```
+
+```text
+The interfaces marked `nothing_said` hold no word of what crosses them: ask, and write it with `add_interface`, before building to them.
+```
+
+- **It judges nothing.** The walk is answered as asked, nothing is refused, and nothing is counted against `clean`. Stopping a
+  build at a boundary stays an idea of its own.
+- **What an accepted decision has withdrawn is left out**, a part, a function or an interface alike.
+- **Its size.** It is put on after the reply was held to its size and is outside it, as `increments_reached` is, and takes at most a
+  quarter of `budget_chars`. Over that, what is stored of the interfaces is left out, the last first, and each such row says
+  `spec_left_out`; every interface shown keeps its id and name.
+
+**What it costs.** The links of what the change starts from, of each function's parts and of each part's interfaces are read, and
+nothing is read through: it does not grow with the design.
+
+**How it is held.** A row of `fields` in `crates/tools/tests/shared/added.json` and the tool's row in the table "The additions".
+What it holds by `crates/checks/tests/what_a_change_works_within.rs`, on a greenhouse of drawings and castings; its shape, its
+sentences and its size by `crates/tools/tests/alone/replies_from_checks.rs`.
 
 ### `what_next`: the reply field `current_increment`
 

@@ -182,6 +182,15 @@ impl Checks for StandsIn {
         Ok(the_answer("many_functions").unwrap_or_default())
     }
 
+    fn works_within(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+        seeds: &[String],
+    ) -> Result<reports::works_within::WorksWithin, ChecksError> {
+        stored("works_within", &format!("{seeds:?}"))?;
+        Ok(the_answer("works_within").unwrap_or_default())
+    }
+
     fn written_lower(
         _view: &dyn Reader,
         _changes: &[Change],

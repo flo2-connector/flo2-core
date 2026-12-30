@@ -437,10 +437,11 @@ fn the_reply_less_the_field_is_the_reply_of_the_same_design_with_no_open_increme
         );
         assert_eq!(
             without_added(TOOL, with.clone()),
-            without,
+            without_added(TOOL, without.clone()),
             "{call}: the reply less the field (left) and the reply of the design with no open increment (right)"
         );
-        // The field is the one thing `without_added` takes off this tool's reply.
+        // The field is the one thing the open increments put on this tool's reply: its other added field, what the change is
+        // to keep within, stands on both or on neither.
         assert_eq!(
             with.as_object().unwrap().len(),
             without.as_object().unwrap().len() + 1
@@ -463,7 +464,7 @@ fn the_reply_less_the_field_is_the_reply_of_the_same_design_with_no_open_increme
             .filter(|(tool, _, _)| tool == TOOL)
             .map(|(_, field, _)| field.as_str())
             .collect::<Vec<_>>(),
-        [FIELD]
+        [FIELD, "works_within"]
     );
 }
 

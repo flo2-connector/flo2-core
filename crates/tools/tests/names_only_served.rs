@@ -548,6 +548,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("allocate", 1), ("contains", 1)],
     ),
     (
+        "tools/src/works_within.rs",
+        "`allocate` is a `draw_edges` item, for a function given to no part: an item to send, not a tool to call; and \
+         `provides` is a member of the reply: the interfaces a part provides",
+        &[("allocate", 1), ("provides", 1)],
+    ),
+    (
         "tools/src/with_no_module.rs",
         "each of the two sentences a write's reply holds for a function no module delivers names `allocate` as a \
          `draw_edges` item: an item to send, not a tool to call",

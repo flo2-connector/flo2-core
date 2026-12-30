@@ -17,6 +17,10 @@
 //! that ends in a walk puts it on last, once the reply has been held to its size, so it is made from the whole walk
 //! and counted in no size. On a design with no open increment it is absent and the reply is reflow2's. The walk of each
 //! other design under `across_designs` holds the same field, on the same terms.
+//!
+//! Another is `works_within`: the part each function the change starts from is given to, what that part may use and its
+//! interfaces, so that who makes the change keeps to them (interface 10, section 11). It is put on after the reply was held
+//! to its size too, with a size of its own, and a change that enters from another design holds none.
 
 use crate::below::Below;
 use graph::CommitView;
@@ -34,6 +38,7 @@ use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_rows_first, 
 use crate::answer::{Answer, Reply};
 use crate::assemble::Assembled;
 use crate::served::GivenOf;
+use crate::works_within;
 
 /// The short pointer each record no snapshot covers carries, to the one note said for them all.
 const SILENT_POINTER: &str = "No prior snapshot: see stale_edge_evidence_silent_on.";
@@ -111,12 +116,13 @@ fn with_increments(out: Value, walked: &Reached, across: Option<&Across>) -> Ans
 }
 
 /// How many characters of a reply its size is held to: all but [`INCREMENTS_REACHED`], here and in each other design's
-/// radius, which is outside the size a reply is held to. For `callpath`, which holds a reply through a hub to its size
+/// radius, and [`works_within::FIELD`], which are outside the size a reply is held to. For `callpath`, which holds a reply through a hub to its size
 /// again with what the hub adds.
 pub fn size_held(reply: &Value) -> usize {
     let mut reply = reply.clone();
     if let Some(top) = reply.as_object_mut() {
         top.remove(INCREMENTS_REACHED);
+        top.remove(works_within::FIELD);
         let rows = top.get_mut(ACROSS_DESIGNS).and_then(Value::as_array_mut);
         for row in rows.into_iter().flatten() {
             if let Some(radius) = row.get_mut("radius").and_then(Value::as_object_mut) {
@@ -374,6 +380,15 @@ fn answer<B: Below>(
     let mut out = bound_radius(out, budget);
     if let (Some(change), Some(obj)) = (the_change, out.as_object_mut()) {
         obj.insert("seeded_by_change".into(), json!(change));
+    }
+    let within = works_within::of_a_change::<B>(
+        view,
+        &*given.views.kept_of(view),
+        &from.radius.seeds,
+        budget.unwrap_or(DEFAULT_REPLY_BUDGET_CHARS),
+    )?;
+    if let (Some(field), Some(obj)) = (within, out.as_object_mut()) {
+        obj.insert(works_within::FIELD.into(), field);
     }
     Ok(with_increments(out, from, across))
 }

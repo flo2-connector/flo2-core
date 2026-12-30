@@ -14,8 +14,9 @@ use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
 use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
+use checks::reports::works_within::{Called, FunctionAt, InterfaceOf, PartAt, WorksWithin};
 use checks::{Finding, FindingName, Found, NotComputed, Scope};
-use graph::{Change, ChangeList, CommitNumber};
+use graph::{Change, ChangeList, CommitNumber, props};
 use hub::place::{OpenAcross, OpenIn, Places, Says};
 use kinds::common::pin::Pin;
 use planning::increment::{Current, NextInCurrent, NextItem, NotOpen, Scheduled};
@@ -1252,6 +1253,90 @@ fn a_part_with_a_design_of_its_own_is_asked_about_and_the_answer_that_none_is_it
         reply["recorded_answers"],
         json!([{"decision_id": "dec:ack", "design": ANOTHER, "no_part_is_it": true}])
     );
+}
+
+/// Before a change the reply hands on the function's part, what it may use and its interfaces; it is outside the size the
+/// reply is held to, and what is stored of an interface is left out, the last first, where the field would grow too large.
+#[test]
+fn a_walk_hands_on_what_the_change_is_to_keep_within() {
+    let open = holding(small());
+    let called = |id: &str, name: &str| Called {
+        id: id.into(),
+        name: name.into(),
+    };
+    let interface = |id: &str, spec: Option<&str>, by: Vec<Called>| InterfaceOf {
+        interface: called(id, id),
+        provided_by: by,
+        stored: spec.map_or_else(Default::default, |s| props! {"spec" => s}),
+    };
+    let long = "x".repeat(400);
+    let roof = PartAt {
+        part: called("cmp:roof", "The roof"),
+        may_use: vec![called("cmp:frame", "The frame")],
+        provides: vec![interface("ifc:hinge", Some("Two pins."), vec![])],
+        uses: vec![
+            interface("ifc:outlet", None, vec![called("cmp:gutter", "The gutter")]),
+            interface("ifc:seat", Some(&long), vec![]),
+        ],
+    };
+    let function = |id: &str, parts: &[&str]| FunctionAt {
+        function: called(id, "It does one thing"),
+        parts: ids(parts),
+    };
+    answers(
+        "works_within",
+        WorksWithin {
+            functions: vec![
+                function("cap:rain", &["cmp:roof"]),
+                function("cap:heat", &[]),
+            ],
+            parts: vec![roof],
+        },
+    );
+    let walk = |args: Value| data(call(&open, "propagate_from", args));
+    let reply = walk(json!({"seed_ids": ["cap:rain"]}));
+    let field = &reply["works_within"];
+    assert_eq!(
+        field["functions"],
+        json!([{"node_id": "cap:rain", "name": "It does one thing", "given_to": ["cmp:roof"]}])
+    );
+    assert_eq!(
+        field["given_to_no_part"][0]["node_id"], "cap:heat",
+        "{field}"
+    );
+    let part = &field["parts"][0];
+    assert_eq!(
+        part["may_use"],
+        json!([{"node_id": "cmp:frame", "name": "The frame"}])
+    );
+    assert_eq!(part["provides"][0]["stored"], json!({"spec": "Two pins."}));
+    assert_eq!(part["uses"][0]["nothing_said"], true, "{field}");
+    assert_eq!(part["uses"][0]["provided_by"][0]["node_id"], "cmp:gutter");
+    assert_eq!(part["uses"][1]["stored"]["spec"], long.as_str());
+    let how = field["how"].as_str().unwrap();
+    for said in [
+        "Keep the work inside",
+        "belong to no part yet",
+        "hold no word",
+    ] {
+        assert!(how.contains(said), "{how}");
+    }
+
+    // Held to its share, the last interface's words go first; each keeps its id.
+    let small = Way {
+        budget: Some(6000),
+        ..Way::default()
+    };
+    let args = json!({"seed_ids": ["cap:rain"]});
+    let reply = data(call_by(&open, "propagate_from", args, &small));
+    let part = &reply["works_within"]["parts"][0];
+    assert_eq!(part["uses"][1]["spec_left_out"], true, "{reply}");
+    assert_eq!(part["uses"][1]["node_id"], "ifc:seat");
+
+    // A change that starts from nothing that belongs to a part holds none, and neither does one that arrives.
+    answers("works_within", WorksWithin::default());
+    let reply = walk(json!({"seed_ids": ["req:a"]}));
+    assert!(reply.get("works_within").is_none(), "{reply}");
 }
 
 /// A part given many functions is put to the person by both replies, breaks nothing, and the answer is said back.

@@ -496,6 +496,15 @@ more when that is over half of all that are given to a part ([interface
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/one_part_with_many_functions.rs`.
 
+### What a change is to keep within
+
+Built on 2026-12-30, for the owner's accepted requirement that before work on a function the agent is handed its part and that
+part's interfaces. `reports/works_within.rs` answers, for the records a change starts from, with the functions among them or that
+they REALIZE, the parts those are given to, what each part DEPENDS_ON, and the interfaces it PROVIDES and CONSUMES with what is
+stored of each ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `works_within`). It reads the
+links of those records alone and judges nothing. Like the others it is no check and writes nothing, and reflow2 0.105.0 has none
+of it. Its tests: `crates/checks/tests/what_a_change_works_within.rs`.
+
 ### What is shown of a design to somebody who does not run it
 
 Built on 2026-12-28. `reports/drawn.rs` answers with what a page shows of one design ([interface

@@ -7,10 +7,9 @@
 //! among others, and changes carried on from other designs. Here each export is imported and each call answered;
 //! the replies must be the same, field for field, but for what is named below.
 //!
-//! flo2-core adds one field to this tool's reply, `increments_reached`, on a design that holds an open increment
-//! (interface 10, section 11). None of the five designs holds one, so no reply here holds the field and each is
-//! compared whole, which the test holds by count; each is passed through `without_added` all the same, so that the
-//! comparison stands when a design with an open increment is captured.
+//! flo2-core adds two fields to this tool's reply (interface 10, section 11): `increments_reached`, on a design that holds
+//! an open increment, which none of the five does; and `works_within`, where the change starts from a function, a part or
+//! what carries one out. Each reply is passed through `without_added`, and the test holds by count how many held one.
 
 use std::time::Duration;
 
@@ -203,7 +202,7 @@ fn each_walk_answers_as_reflow2_answered_it() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert_eq!(compared, 59);
-    // No design here holds an open increment, so none of the 54 replies holds the field flo2-core adds: each is,
-    // field for field, the reply reflow2 gave.
-    assert_eq!((answered, held_an_added_field), (54, 0));
+    // Those that start from a function or a part of a design that has parts hold what the change is to keep within; with that
+    // taken off, each of the 54 is, field for field, the reply reflow2 gave.
+    assert_eq!((answered, held_an_added_field), (54, 25));
 }
