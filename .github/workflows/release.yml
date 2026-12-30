@@ -12,8 +12,8 @@
 # A push to main that leaves the version as it was ends after the first job.
 #
 # The container image (docker/Dockerfile) is built from each Linux archive on that archive's own machine, started and
-# tried there, before anything is published. It is pushed to no registry: publishing an image is the owner's decision,
-# and is not taken.
+# tried there, before anything is published. The two are then published as one, ghcr.io/flo2-connector/flo2-core (the owner's
+# word of 2026-12-30), by docker/publish.sh, which a pull request tries on a registry of its own.
 #
 # A pull request that changes this file, Cargo.toml, or one of the scripts and recipes it runs, builds the four and keeps
 # them as the run's artifacts only, never as a release: so a change, and a release, is seen to build before it is merged.
@@ -208,8 +208,8 @@ jobs:
 
   # The container image, from the very program each Linux archive holds, on the machine that archive is for, so the ARM
   # image starts on ARM with nothing emulated. docker/smoke.sh starts it as flo2.io starts its engine and has it
-  # serve; an image that builds and does not start stops the release (`publish` needs this job). Nothing logs in to a
-  # registry and nothing is pushed: the image is gone with the machine.
+  # serve; an image that builds and does not start stops the release (`publish` needs this job). What was tried is kept
+  # as the run's artifact, so the image published is that very one. Nothing here logs in to a registry.
   image:
     name: image (${{ matrix.machine }})
     needs: [version, build]
@@ -248,6 +248,50 @@ jobs:
       - name: The image starts and serves as flo2.io starts it
         run: docker/smoke.sh "flo2-core:$VERSION" --version "$VERSION"
 
+      - name: The image, kept as it was tried
+        run: docker save "flo2-core:$VERSION" | gzip > "image-$MACHINE.tar.gz"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.machine }}
+          path: image-${{ matrix.machine }}.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # The two images put into one, as `publish` does it, in a registry that lives only as long as this job. So the step that
+  # publishes has been seen to work on the pull request, where nothing may be pushed.
+  image-tried:
+    name: image (both, in a registry of its own)
+    needs: [version, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      registry:
+        image: registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+        ports: ["127.0.0.1:5000:5000"]
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: images
+          merge-multiple: true
+
+      - name: Pushed as a release pushes it, then fetched by its digest and started
+        shell: bash # with pipefail, so a push that fails stops here
+        run: |
+          image=$(docker/publish.sh --to localhost:5000/flo2-core --version "$VERSION" --latest images/image-*.tar.gz | tail -n1)
+          docker image ls --quiet localhost:5000/flo2-core | sort -u | xargs docker image rm --force > /dev/null
+          said=$(docker run --rm --entrypoint flo2-core "$image" --version)
+          echo "$image says $said"
+          [ "$said" = "flo2-core $VERSION" ]
+
   # The sums of all four, written once every build has passed. Run on a pull request too, so the step a release
   # takes is the step a pull request has seen work.
   checksums:
@@ -275,7 +319,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Only on a push, and the only job that may write: it makes the GitHub release, and on main its tag with it, at the
+  # Only on a push, and the only job that may write: it pushes the container image, then makes the GitHub release, and
+  # on main its tag with it, at the
   # commit that was built. (A tag made with a workflow's own token starts no workflow, so this one goes to the end.) Above
   # GitHub's list of the merged pull requests stand the release pull request's notes. The release is
   # made as a draft with its five files, checked to hold all five, and only then published, so that the latest
@@ -283,13 +328,26 @@ jobs:
   # tag with a hyphen, such as v0.2.0-rc.1, is published as a pre-release, which the install script's "latest" does
   # not fetch.
   publish:
-    needs: [version, checksums, image]
+    needs: [version, checksums, image-tried]
     if: github.event_name == 'push' && needs.version.outputs.go == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: images
+          merge-multiple: true
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-*
@@ -308,6 +366,43 @@ jobs:
           sha256sum --check --strict checksums.txt
           [ "$(wc -l < checksums.txt)" -eq 4 ]
 
+      # Asked before the image is pushed, so a version that is out is never given another image.
+      - name: This version is not out yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            echo "::error::$REPO already has a release for $TAG; its files are not replaced. Delete it to publish again."
+            exit 1
+          fi
+          # Of a tag that is there already, the release is that tag's: it has to be at the commit built here.
+          if tagged=$(gh api "repos/$REPO/commits/$TAG" --jq .sha 2> /dev/null) && [ "$tagged" != "$SHA" ]; then
+            echo "::error::the tag $TAG is at $tagged, and this built $SHA; nothing is published"
+            exit 1
+          fi
+
+      # Before the release, so that its notes name the image by its digest. A pre-release is not `latest`.
+      - name: The container image, for both machines under one name
+        id: image
+        env:
+          TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        shell: bash # with pipefail, so a push that fails stops the release
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          case "$VERSION" in *-*) latest="" ;; *) latest="--latest" ;; esac
+          # shellcheck disable=SC2086
+          pushed=$(docker/publish.sh --to "$IMAGE" --version "$VERSION" $latest images/image-*.tar.gz | tail -n1)
+          docker logout ghcr.io
+          echo "pushed=$pushed" >> "$GITHUB_OUTPUT"
+          # A new package is private until its owner opens it, once, on its page at GitHub: no workflow can.
+          if ! docker buildx imagetools inspect "$pushed" > /dev/null 2>&1; then
+            echo "::warning::$IMAGE cannot be fetched without signing in. Make the package public in its settings at GitHub."
+          fi
+
       - name: The release, made as a draft, checked, then published
         env:
           GH_TOKEN: ${{ github.token }}
@@ -315,20 +410,12 @@ jobs:
           TAG: v${{ needs.version.outputs.version }}
           SHA: ${{ github.sha }}
           VERSION: ${{ needs.version.outputs.version }}
+          PUSHED: ${{ steps.image.outputs.pushed }}
         run: |
-          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
-            echo "::error::$REPO already has a release for $TAG; its files are not replaced. Delete it to publish again."
-            exit 1
-          fi
           case "$TAG" in
             *-*) kind="--prerelease" ;;
             *) kind="--latest" ;;
           esac
-          # Of a tag that is there already, the release is that tag's: it has to be at the commit built here.
-          if tagged=$(gh api "repos/$REPO/commits/$TAG" --jq .sha 2> /dev/null) && [ "$tagged" != "$SHA" ]; then
-            echo "::error::the tag $TAG is at $tagged, and this built $SHA; nothing is published"
-            exit 1
-          fi
           {
             cat notes/release-notes.md
             if [ -s notes/release-notes.md ]; then echo; fi
@@ -341,6 +428,12 @@ jobs:
             echo '```'
             echo
             echo "The script installs a program only when its sum is the one checksums.txt names."
+            echo
+            echo "As a container, for amd64 and arm64: \`$IMAGE:$VERSION\`, which is"
+            echo
+            echo '```'
+            echo "$PUSHED"
+            echo '```'
             echo
             gh api "repos/$REPO/releases/generate-notes" -f tag_name="$TAG" -f target_commitish="$SHA" --jq .body
           } > "$RUNNER_TEMP/notes.md"
