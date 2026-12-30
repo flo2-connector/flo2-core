@@ -56,6 +56,13 @@ would have found them.
 
 - **Do not create Requirements or Capabilities.** Promotion is step 5 and needs the user's word.
 - **Do not start building or researching** the idea unless asked. The point is the thinking.
+- **Do not work a number out in your head.** When an option turns on one (will it carry the load,
+  does it fit, what would it cost, how many does it take), compute it when the question comes up, in a
+  calculator helper if one is connected (flo2-calc is one), with where each input came from. That is
+  answering, not researching. When the result goes into an idea's record, keep the calculation too:
+  its kept record, drawn `documents` to the idea with `draw_edges`. A result with no record cannot be
+  checked, or worked out again when an input changes. With no calculator, write the arithmetic out
+  beside the idea.
 - **Do not run detect-and-ask over brainstormed nodes.** It would ask the user to firm up exactly
   what they deliberately left soft, which teaches them that thinking out loud has a cost.
 - **Do not argue an idea down.** If there is a real counter-argument, record it *beside* the idea —

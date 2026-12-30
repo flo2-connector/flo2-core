@@ -5337,3 +5337,24 @@ holds every text that calls something worth reporting to that. Four changes in t
 +   and worth reporting, with their kinds and how many. `get_instructions`, "If flo2-core gets in your
 +   way, say so", says where a report goes. Only if it names something you genuinely changed is
 ```
+
+## 27. A number is worked out, and its calculation kept, while an idea is still an idea, on 2026-12-30
+
+The owner's word of 2026-12-30, after an evening on a design of a glider: they had to tell the chat to calculate and to
+record it. The guide asked for a calculation's record only when something is decided, so an idea was compared on numbers
+nothing kept (flo2's design, `req:a-chat-is-told-to-keep-a-calculation-whose-result-it-saves`). One change.
+
+### brainstorm (`texts/skills/brainstorm/SKILL.md`)
+
+**Line 58** · a number, when the question comes up
+
+```diff
+  - **Do not start building or researching** the idea unless asked. The point is the thinking.
++ - **Do not work a number out in your head.** When an option turns on one (will it carry the load,
++   does it fit, what would it cost, how many does it take), compute it when the question comes up, in a
++   calculator helper if one is connected (flo2-calc is one), with where each input came from. That is
++   answering, not researching. When the result goes into an idea's record, keep the calculation too:
++   its kept record, drawn `documents` to the idea with `draw_edges`. A result with no record cannot be
++   checked, or worked out again when an input changes. With no calculator, write the arithmetic out
++   beside the idea.
+```
