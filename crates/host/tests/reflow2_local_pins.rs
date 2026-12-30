@@ -261,9 +261,16 @@ const HELD_ELSEWHERE: [&str; 7] = [
     "loop_status",
 ];
 
-/// The runs whose one pin is declared again and again: the scores of its design's own hits move with the records each
-/// revise replaced in each program's index, so there the hits are compared without them (as in `reflow2_pins.rs`).
-const REVISED: [&str; 2] = ["each state of a file", "each state of a folder"];
+/// The runs that write a record again and search after it. A record's document that was replaced counts in the scores
+/// until the index merges the part that holds it, and when it does hangs on how many commits the index made, which is
+/// a matter of time. So there the hits are compared without their scores (as in `reflow2_pins.rs`), in the order each
+/// design's own hits came in. In "aimed and searched" one record is written again: of 49 runs, one had made the ninth
+/// commit by its searches and merged, and scored that design's hits by what was left (measured on 2026-12-30).
+const REVISED: [&str; 3] = [
+    "aimed and searched",
+    "each state of a file",
+    "each state of a folder",
+];
 
 /// An answer as it is compared: without what neither program is held to, the stamp of an export, which says by what it
 /// was written, the size of a skill's text, and what flo2-core says of an index built for the search; and with several
