@@ -501,9 +501,15 @@ fn ended_within(mut command: Command, within: Duration) -> Output {
 /// The program started over its input and output on a design's named place, as flo2.io's gateway starts it to make a
 /// design (`minter.ts`) and to fill in a copy of one (`copies.ts`): the place in reflow2's hosted layout and no other
 /// flag, with the settings the gateway's own process holds. The holder it starts keeps its socket in `run` and stays
-/// 1 second after.
+/// 1 second after. What it and that holder say goes to a file in `run` (`said_in`), for the holder outlives the test's
+/// reading of a pipe.
 #[cfg(feature = "rocksdb")]
 fn started_as_the_gateway_does(store: &Path, run: &Path) -> Child {
+    let said = std::fs::File::options()
+        .create(true)
+        .append(true)
+        .open(run.join("said"))
+        .unwrap();
     Command::new(env!("CARGO_BIN_EXE_flo2-core"))
         .arg("--graph-path")
         .arg(store)
@@ -512,9 +518,15 @@ fn started_as_the_gateway_does(store: &Path, run: &Path) -> Child {
         .env("FLO2_CORE_HOLDER_IDLE", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(said)
         .spawn()
         .expect("the program starts")
+}
+
+/// What the programs started with the runtime folder `run` have said so far.
+#[cfg(feature = "rocksdb")]
+fn said_in(run: &Path) -> String {
+    std::fs::read_to_string(run.join("said")).unwrap_or_default()
 }
 
 /// The id the identity file beside `store` names, which is how flo2.io learns a design's id and finds its folder.
@@ -541,7 +553,11 @@ fn make(root: &Path, dir: &str, run: &Path) -> String {
         writeln!(input, "{OPENING}").unwrap();
     }
     let ended = child.wait_with_output().unwrap();
-    assert!(ended.status.success(), "the program ends with 0: {ended:?}");
+    assert!(
+        ended.status.success(),
+        "the program ends with 0: {ended:?}; it said: {}",
+        said_in(run)
+    );
     let said = String::from_utf8_lossy(&ended.stdout);
     assert!(said.contains(r#""id":1"#), "{said}");
     let id = id_beside(&store);
@@ -1168,6 +1184,127 @@ fn the_probes_answer_first_as_reflow2_answers_them_whatever_host_is_named() {
     );
     drop(hosted);
     std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// Interface 12, section 5: an answer given before the request's body is read reaches the one who sent it, whatever is
+/// still on its way, and says that the connection closes, so nothing more is sent on it. Every layer that answers so
+/// is asked, with a body far larger than what the system holds on its way. A client that sends its whole request
+/// before it reads the answer, as most do, met a reset instead of the answer, and sent its next request on a
+/// connection already closed.
+#[test]
+fn an_answer_given_before_the_body_is_read_arrives_and_says_the_connection_closes() {
+    let root = folder("early");
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--http-max-request-bytes", "64KiB"],
+        &[],
+    );
+    let port = hosted.port();
+    let here = format!("Host: 127.0.0.1:{port}\r\n");
+    let big = "x".repeat(8 << 20);
+    let stated = format!("Content-Length: {}\r\n\r\n{big}", big.len());
+    let grown = format!(
+        "Transfer-Encoding: chunked\r\n\r\n{:x}\r\n{big}\r\n0\r\n\r\n",
+        big.len()
+    );
+    for (what, status, says, request) in [
+        (
+            "a host not listed",
+            403,
+            "rebound.example",
+            format!("POST /g/a/ HTTP/1.1\r\nHost: rebound.example\r\n{stated}"),
+        ),
+        (
+            "no host",
+            400,
+            "no Host header",
+            format!("POST /g/a/ HTTP/1.1\r\n{stated}"),
+        ),
+        (
+            "a length stated over the limit",
+            413,
+            "Request too large",
+            format!("POST /g/a/ HTTP/1.1\r\n{here}{stated}"),
+        ),
+        (
+            "a body that grows past the limit",
+            413,
+            "Request too large",
+            format!("POST /g/a/ HTTP/1.1\r\n{here}{grown}"),
+        ),
+        (
+            "a body on a method whose body is not read",
+            404,
+            "",
+            format!("DELETE /nowhere HTTP/1.1\r\n{here}{stated}"),
+        ),
+        (
+            "a head larger than the program reads",
+            431,
+            "",
+            format!("GET /healthz HTTP/1.1\r\n{here}X-Large: {big}\r\n\r\n"),
+        ),
+        (
+            "a probe with a body",
+            200,
+            "",
+            format!("GET /healthz HTTP/1.1\r\n{here}{stated}"),
+        ),
+    ] {
+        // Several times, since what was lost was lost most times and not always.
+        for _ in 0..5 {
+            let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            for set in [TcpStream::set_read_timeout, TcpStream::set_write_timeout] {
+                set(&stream, Some(Duration::from_secs(60))).unwrap();
+            }
+            stream
+                .write_all(request.as_bytes())
+                .unwrap_or_else(|e| panic!("{what}: the whole request is taken: {e}"));
+            let mut got = Vec::new();
+            stream
+                .read_to_end(&mut got)
+                .unwrap_or_else(|e| panic!("{what}: the answer is read to its end: {e}"));
+            let got = String::from_utf8_lossy(&got);
+            let (head, body) = got.split_once("\r\n\r\n").unwrap();
+            assert!(
+                head.starts_with(&format!("HTTP/1.1 {status} ")),
+                "{what}: {got}"
+            );
+            assert!(body.contains(says), "{what}: {got}");
+            assert!(
+                head.to_ascii_lowercase().contains("\r\nconnection: close"),
+                "{what} says that the connection closes: {got}"
+            );
+        }
+    }
+    // A client that asks before it sends a body is told no, and is not told to go on.
+    let asked = send_as_written(
+        port,
+        &format!(
+            "POST /g/a/ HTTP/1.1\r\n{here}Expect: 100-continue\r\nContent-Length: {}\r\n\r\n",
+            big.len()
+        ),
+    );
+    assert_eq!(asked.status, 413, "{asked:#?}");
+    // A request read whole keeps its connection when it is refused: a second one on it is answered too.
+    let small = format!("POST /nowhere HTTP/1.1\r\n{here}Content-Length: 2\r\n");
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(60)))
+        .unwrap();
+    stream
+        .write_all(format!("{small}\r\n{{}}{small}Connection: close\r\n\r\n{{}}").as_bytes())
+        .unwrap();
+    let mut both = String::new();
+    stream.read_to_string(&mut both).unwrap();
+    assert_eq!(both.matches("HTTP/1.1 404 ").count(), 2, "{both}");
+    assert_eq!(
+        both.to_ascii_lowercase()
+            .matches("connection: close")
+            .count(),
+        1,
+        "only the second, which asked for it: {both}"
+    );
 }
 
 /// Interface 12, section 10: a request over the size limit is answered 413 and reaches no design; and the host gate,
@@ -3596,7 +3733,11 @@ fn a_copy_made_as_flo2_io_makes_one_is_a_design_of_its_own_with_the_same_records
         Some(json!({"reflow2/writes_for": "who:bo"})),
     );
     drop(input);
-    assert!(child.wait().unwrap().success(), "the session ends with 0");
+    assert!(
+        child.wait().unwrap().success(),
+        "the session ends with 0; it said: {}",
+        said_in(&run_dir)
+    );
     std::fs::remove_file(&written).unwrap();
 
     // The copy keeps the id it was made with, and each id is named by one folder.

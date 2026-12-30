@@ -27,6 +27,9 @@
 //!    carried in the request's extensions, where rmcp hands each message the HTTP request it came in, so a call
 //!    keeps it until `callpath` has handed back its reply (choice R4).
 //!
+//! **An answer given before the request's body was read** says that the connection closes, and its connection is closed
+//! as `read_the_rest` closes one, so that the answer reaches a client that is still sending.
+//!
 //! Then rmcp answers, with `callpath` behind it. Since step 4, each call's facts are read from its metadata as
 //! interface 12 says, with the caller the trusted gateway names (`session.rs`, `facts_hosted`), and its finder is
 //! narrowed to the designs the gateway listed on it; nothing of either is kept after the call. A call's time,
@@ -52,7 +55,7 @@
 use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -60,7 +63,7 @@ use bytes::{BufMut as _, Bytes, BytesMut};
 use callpath::Stage;
 use callpath::session::{Connection, Counts, Increments};
 use futures_core::Stream;
-use http::{HeaderMap, Method, Request, Response, StatusCode, Uri};
+use http::{HeaderMap, HeaderValue, Method, Request, Response, StatusCode, Uri};
 use http_body_util::{BodyExt as _, Full, combinators::BoxBody};
 use rmcp::ErrorData;
 use rmcp::model::{
@@ -73,6 +76,7 @@ use rmcp::transport::streamable_http_server::session::{ServerSseMessage, Session
 use rmcp::transport::streamable_http_server::{
     RestoreOutcome, SessionManager, StreamableHttpServerConfig, StreamableHttpService,
 };
+use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::backup::{Asked, Backup};
@@ -135,6 +139,32 @@ pub async fn bind(http: &str) -> Result<tokio::net::TcpListener, String> {
 /// (docs/checks.md, section 5). A connection that cannot be told is served all the same.
 fn sent_at_once(stream: &tokio::net::TcpStream) {
     let _ = stream.set_nodelay(true);
+}
+
+/// Carried by an answer given while some of its request's body was still unread, for the task of its connection.
+#[derive(Debug, Clone, Copy)]
+struct BodyLeft;
+
+/// How long the rest of a request already answered is read and dropped, in all and with nothing arriving: nginx's
+/// two times for the same (`lingering_time`, `lingering_timeout`).
+const REST_FOR: Duration = Duration::from_secs(30);
+const REST_SILENT_FOR: Duration = Duration::from_secs(5);
+
+/// End a connection whose last request was answered before its body was read: this side closed, so a client that
+/// reads to the end has its answer whole, and then what the client still sends read and dropped until it closes too,
+/// sends nothing for `silent`, or `most` has passed. Closed with bytes unread, a connection is reset by the system,
+/// and a client that sends its request whole before it reads met the reset and lost the answer: 149 of 160 requests
+/// of 2 and 8 MiB sent by Node's fetch, and none of 160 with the rest read (detailed design 13, section 3).
+async fn read_the_rest<S>(mut stream: S, most: Duration, silent: Duration)
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let _ = stream.shutdown().await;
+    let mut dropped = vec![0; 64 * 1024];
+    let _ = tokio::time::timeout(most, async {
+        while let Ok(Ok(1..)) = tokio::time::timeout(silent, stream.read(&mut dropped)).await {}
+    })
+    .await;
 }
 
 /// Say what is under the folder, listen, say where, and answer every request until the first stop signal; then
@@ -202,12 +232,17 @@ pub async fn serve<B: Below>(hosted: Hosted<'_>, below: B) -> Result<(), String>
                     accepted.map_err(|e| format!("failed to accept an HTTP connection: {e}"))?;
                 sent_at_once(&stream);
                 let (door, counted) = (door.clone(), work.clone());
+                let body_left = Arc::new(AtomicBool::new(false));
+                let left = body_left.clone();
                 let service = hyper::service::service_fn(move |request: Request<hyper::body::Incoming>| {
-                    let (door, work) = (door.clone(), counted.clone());
+                    let (door, work, left) = (door.clone(), counted.clone(), left.clone());
                     async move {
                         // Every request but a GET is work a stop waits for, until its answer has been sent.
                         let held = (request.method() != Method::GET).then(|| work.request());
                         let answer = door.answer(request).await;
+                        if answer.extensions().get::<BodyLeft>().is_some() {
+                            left.store(true, Ordering::Relaxed);
+                        }
                         Ok::<_, Infallible>(match held {
                             Some(held) => crate::stopping::counted_until_sent(answer, held),
                             None => answer,
@@ -218,21 +253,26 @@ pub async fn serve<B: Below>(hosted: Hosted<'_>, below: B) -> Result<(), String>
                 let mut stop_asked = stop_asked.clone();
                 // One task for each connection, so a slow client holds up no other, as in reflow2.
                 tokio::spawn(async move {
-                    let _open = open;
-                    let connection = hyper::server::conn::http1::Builder::new()
+                    let mut connection = hyper::server::conn::http1::Builder::new()
                         .serve_connection(hyper_util::rt::TokioIo::new(stream), service);
-                    tokio::pin!(connection);
                     // The watch's borrow is let go inside, so it is never held across a wait of this task.
                     let asked = async move {
                         let _ = stop_asked.wait_for(|asked| *asked).await;
                     };
-                    tokio::select! {
-                        _ = connection.as_mut() => {}
+                    let ended = tokio::select! {
+                        ended = &mut connection => ended,
                         () = asked => {
                             // The exchange in progress is finished, then the connection closes.
-                            connection.as_mut().graceful_shutdown();
-                            let _ = connection.as_mut().await;
+                            std::pin::Pin::new(&mut connection).graceful_shutdown();
+                            (&mut connection).await
                         }
+                    };
+                    // Its last exchange is done, so a stop waits no longer for it.
+                    drop(open);
+                    // A head hyper cannot read it answers itself, and ends with the error.
+                    if ended.is_err() || body_left.load(Ordering::Relaxed) {
+                        let stream = connection.into_parts().io.into_inner();
+                        read_the_rest(stream, REST_FOR, REST_SILENT_FOR).await;
                     }
                 });
             }
@@ -1048,7 +1088,27 @@ impl<B: Below> Door<B> {
         ended
     }
 
+    /// The answer to `request`. Given while some of the request's body is unread, it says that the connection closes
+    /// (RFC 9112, section 9.6): what is left of the body stands before any next request on it. A client not told so
+    /// sent its next request on it and met a closed connection.
     pub(crate) async fn answer<R>(&self, request: Request<R>) -> Answer
+    where
+        R: hyper::body::Body + Send + 'static,
+        R::Error: std::fmt::Display,
+    {
+        let mut nothing_left = request.body().is_end_stream();
+        let mut answer = self.through_the_layers(request, &mut nothing_left).await;
+        if !nothing_left {
+            answer
+                .headers_mut()
+                .insert(http::header::CONNECTION, HeaderValue::from_static("close"));
+            answer.extensions_mut().insert(BodyLeft);
+        }
+        answer
+    }
+
+    /// `request` passed through the layers in order; `nothing_left` is made true once its body has been read whole.
+    async fn through_the_layers<R>(&self, request: Request<R>, nothing_left: &mut bool) -> Answer
     where
         R: hyper::body::Body + Send + 'static,
         R::Error: std::fmt::Display,
@@ -1068,7 +1128,10 @@ impl<B: Below> Door<B> {
         let (parts, body) = request.into_parts();
         let body = if parts.method == Method::POST {
             match read_whole(&parts.headers, body, self.max_request_bytes).await {
-                Ok(body) => body,
+                Ok(body) => {
+                    *nothing_left = true;
+                    body
+                }
                 Err(refusal) => return *refusal,
             }
         } else {
@@ -1693,6 +1756,37 @@ mod tests {
             read_text(*failed).await,
             "Failed to read request body: the connection was reset"
         );
+    }
+
+    /// The rest of an answered request is read until its sender closes, and for no longer than told when the sender
+    /// goes on or falls silent. Checked for having waited at least its time, not for how fast the machine is.
+    #[tokio::test]
+    async fn the_rest_of_an_answered_request_is_read_until_its_sender_closes_or_the_time_is_up() {
+        let (long, short) = (Duration::from_secs(600), Duration::from_millis(50));
+        // Far more than the pipe holds: sent whole only when it is read, and the end comes first.
+        let (mut client, server) = tokio::io::duplex(1024);
+        let rest = tokio::spawn(read_the_rest(server, long, long));
+        assert_eq!(
+            client.read(&mut [0; 1]).await.unwrap(),
+            0,
+            "the end is seen"
+        );
+        client.write_all(&[b'x'; 200 * 1024]).await.unwrap();
+        drop(client);
+        rest.await.unwrap();
+        // A client that sends nothing and does not close.
+        let (_silent, server) = tokio::io::duplex(1024);
+        let began = std::time::Instant::now();
+        read_the_rest(server, long, short).await;
+        assert!(began.elapsed() >= short);
+        // One that never stops sending.
+        let (mut client, server) = tokio::io::duplex(1024);
+        let sends =
+            tokio::spawn(async move { while client.write_all(&[b'x'; 512]).await.is_ok() {} });
+        let began = std::time::Instant::now();
+        read_the_rest(server, short, long).await;
+        assert!(began.elapsed() >= short);
+        sends.await.unwrap();
     }
 
     // ---- a connection ----
