@@ -357,6 +357,19 @@ impl Offered {
 /// to the acceptance pass (`the_acceptance_pass.rs`), which sets every hint beside reflow2's.
 fn every_captured_call(program: &Program) -> Offered {
     let mut offered = Offered::default();
+    // One call writes a file to a relative path. With no working folder that is this program's own, the crate's folder in
+    // the repository, where a file left behind went into a commit (#208).
+    let here = || -> BTreeSet<_> {
+        let entries = std::fs::read_dir(".").unwrap();
+        entries.map(|e| e.unwrap().file_name()).collect()
+    };
+    let before = here();
+    let folder = std::env::temp_dir().join(format!("flo2-core-served-list-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let connection = Connection {
+        working_folder: Some(folder.clone()),
+        ..connection()
+    };
     let designs = captures::all().into_iter();
     let designs = designs.filter(|d| d.capture != "reflow2s_own_tests");
     for (n, captured) in designs.enumerate() {
@@ -364,7 +377,7 @@ fn every_captured_call(program: &Program) -> Offered {
         let (facts, counts) = (nobody(), Counts::default());
         let sent = |tool: &str, args: &Value| {
             let args = args.as_object().cloned();
-            program.run_call(&design, tool, args, &connection(), &facts, &counts)
+            program.run_call(&design, tool, args, &connection, &facts, &counts)
         };
         if let Some(document) = &captured.export {
             let imported =
@@ -390,6 +403,10 @@ fn every_captured_call(program: &Program) -> Offered {
             }
         }
     }
+    let written = folder.join("out.json").exists();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert!(written, "the call that writes a file wrote it there");
+    assert_eq!(here(), before, "a call left a file in the crate's folder");
     offered
 }
 
