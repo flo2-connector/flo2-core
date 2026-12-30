@@ -36,6 +36,23 @@ starts the same program, with no arguments, over standard input and output.
 is there already, "bring this project under design control". The design is kept in `.flo2/graph` there, and is made at the
 first thing written. Add `.flo2/` to `.gitignore`.
 
+**Slash commands and reminders in Claude Code**, for everyone who works in a repository. At its top:
+
+```sh
+flo2-core --set-up claude-code --preview
+flo2-core --set-up claude-code
+```
+
+The first line only says what would be done. The second writes, for you to commit:
+
+- a slash command for each of flo2-core's skills, such as `/genesis`, `/where`, `/gaps` and `/req`;
+- hooks, which tell the agent at the start of a session what the design is owed, and before it stops that the exported file is
+  behind, if it is;
+- `.mcp.json`, which connects flo2-core for everyone here. Claude Code asks each person once whether they agree.
+
+If you have a `.claude/settings.json` or a `.mcp.json` already, it is left as it is, and the lines to add are printed. Run the
+second line again after an update. To take it out: `flo2-core --take-out claude-code`.
+
 **Share it** in a git repository, if others work on it: see [below](#sharing-a-design-in-a-git-repository).
 
 **Update** by running the install line again and starting a new session. The program it replaces is kept beside it, as
