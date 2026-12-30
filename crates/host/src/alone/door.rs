@@ -188,7 +188,7 @@ async fn a_session_calls_its_design_and_is_handed_what_the_gateway_sent_with_eac
     let on_a_hub = opened.ask(&hub, "tools/list", json!({}), meta).await;
     assert_eq!(on_a_hub["tools"][0]["name"], "on_a_hub");
     let plain = opened.ask(&hub, "tools/list", json!({}), none).await;
-    assert_eq!(plain["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(plain["tools"].as_array().unwrap().len(), 7);
 }
 
 #[tokio::test(flavor = "multi_thread")]

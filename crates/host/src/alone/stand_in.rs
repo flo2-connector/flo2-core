@@ -1,5 +1,5 @@
 //! The modules below `host`, made up: a store that is a folder with one file in it, a design that is what the file holds,
-//! and a call path with six tools. It counts and names what it is asked, fails an ask when a test tells it to, and
+//! and a call path with seven tools. It counts and names what it is asked, fails an ask when a test tells it to, and
 //! refuses to open a store twice, as the real one does.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use callpath::reply::refused_before_running;
 use callpath::session::{CallFacts, Connection, Counts, Stop};
-use callpath::{Joined, Stage};
+use callpath::{Joined, SkillOffer, Stage};
 use hub::finder::Exported;
 use hub::pins::{Pinned, Pins, ReadAt};
 use hub::place::Says;
@@ -28,13 +28,14 @@ use crate::below::{Below, Design};
 const FILE: &str = "held.json";
 
 /// The tools, and whether each writes. `import_graph` is the one name `host` itself knows, for `--import`.
-const TOOLS: [(&str, bool); 6] = [
+const TOOLS: [(&str, bool); 7] = [
     ("read", false),
     ("write", true),
     ("import_graph", true),
     ("wait", false),
     ("find", false),
     ("who", false),
+    ("loop_status", false),
 ];
 
 /// What a design holds.
@@ -67,6 +68,17 @@ struct Shared {
     /// The calls of `wait` that have begun.
     waiting: AtomicUsize,
     memory: AtomicUsize,
+    /// The skills served, when not the one it starts with.
+    skills: Mutex<Option<Vec<SkillOffer>>>,
+}
+
+fn the_skill(summary: &'static str) -> SkillOffer {
+    SkillOffer {
+        name: "gate",
+        description: "Use when: a gate \"sticks\".",
+        summary,
+        commands: vec!["req"],
+    }
 }
 
 /// The modules below, made up. A copy is the same ones.
@@ -87,6 +99,16 @@ impl StandIn {
     /// Make every later open take this long.
     pub fn opening_takes(&self, long: Duration) {
         *self.0.opening_takes.lock().unwrap() = long;
+    }
+
+    /// Serve the one skill with this summary.
+    pub fn says_of_its_skill(&self, summary: &'static str) {
+        *self.0.skills.lock().unwrap() = Some(vec![the_skill(summary)]);
+    }
+
+    /// Serve no skill.
+    pub fn serves_no_skill(&self) {
+        *self.0.skills.lock().unwrap() = Some(Vec::new());
     }
 
     /// How many asks of this name there were.
@@ -427,6 +449,12 @@ impl Below for StandIn {
         Ok(())
     }
 
+    /// One skill, with one command, whose summary a test may set.
+    fn skills(&self) -> Vec<SkillOffer> {
+        let set = self.0.skills.lock().unwrap().clone();
+        set.unwrap_or_else(|| vec![the_skill("Frees a gate.")])
+    }
+
     fn opening(&self, connection: &Connection) -> InitializeResult {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_instructions(format!("for reading only: {}", connection.allows.read_only))
@@ -508,6 +536,12 @@ impl Below for StandIn {
                     Some(text) => json!({"id": design.id(), "text": text}),
                     None => return Ok(not("there is no such record")),
                 }
+            }
+            // What a test put there for it.
+            "loop_status" => {
+                let held = design.held.lock().unwrap();
+                let status = held.records.get("loop_status").map(String::as_str);
+                serde_json::from_str(status.unwrap_or("{}")).unwrap()
             }
             "write" => {
                 if said("text").is_empty() {

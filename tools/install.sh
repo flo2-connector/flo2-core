@@ -202,5 +202,7 @@ case ":$PATH:" in
     ;;
 esac
 say ""
-say "The plugin starts it as 'flo2-core', in the folder your agent works in. The design there is ./.flo2/graph,"
-say "made at the first write. To install again or update, run this script again."
+say "Your agent starts it as 'flo2-core', in the folder it works in. The design there is ./.flo2/graph, made at the"
+say "first write. To connect Claude Code, for every project: claude mcp add --scope user flo2-core -- flo2-core"
+say "Every way to set it up: https://github.com/flo2-connector/flo2-core/blob/main/docs/setting-up.md"
+say "To install again or update, run this script again."

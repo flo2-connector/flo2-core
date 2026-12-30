@@ -2,6 +2,7 @@
 //! `callpath`, `hub` or `store` runs here (`crates/host/tests/tested_alone.rs` holds these files to it); the tests
 //! beside each file of the module, and the ones in `tests/`, run the same ways on the real ones.
 
+mod beside_an_agent;
 mod copies;
 mod door;
 mod exports;

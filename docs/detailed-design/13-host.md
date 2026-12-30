@@ -62,6 +62,8 @@ One crate, `host`, which builds the one program, `flo2-core`.
 | `exports.rs` | on a person's own machine, the designs a design pins, read from their export files: the finder of a call there, and what is kept of the files it read (added 2026-12-22, build 8, step 12) | `service/tracked.rs` `read`; `upstream.rs` `observe_one` |
 | `export_files.rs` | what is at the path of such an export, one file or a folder of one file for each record and link: a look at it, by which a change is noticed, and the reading of it (added 2026-12-22, build 8, step 12) | `saved_design.rs` `read_items`, `walk` |
 | `merging.rs` | git's merge driver for an export: the three files read, the result written over ours, and what a person has to choose, with the commands that finish it (added 2026-12-29) | `main.rs` `--merge-driver`, `--merge-apply` |
+| `setting_up.rs` | the files an agent with no MCP needs, written into a repository, refreshed and taken out (added 2026-12-30) | `reflow2_init.py`, the harness `vscode-cli` |
+| `hook.rs` | what that agent is told by its hook, at the start of a session and before its end (added 2026-12-30) | `reflow2 hook vscode` |
 | `making.rs` | a new store made: the id minted, the identity file written (R1, R2) | `identity.rs` (library), the minting and the file |
 | `folder.rs` | a design found in the folder by its identity file (R1) | `registry.rs` `discover` |
 | `designs.rs` | hosted, the designs open at once: one open per design, the limit, the least recently used closed, the idle sweep, the holds (R4, R5) | `registry_http.rs`, the router and its slots |
@@ -1146,6 +1148,41 @@ for a test. A release build has no such seam.
   design, and so runs beside a session. 0 when the result is in OURS, 1 when a person has to choose or a file cannot be read.
   reflow2's own way to finish a conflict is a second flag, `--merge-apply`, whose printed command empties the file it is
   about to read; here the same flag finishes it, on files taken from git's index.
+
+### Setting a repository up for an agent with no MCP
+
+Added on 2026-12-30 (`setting_up.rs`, `hook.rs`), on the owner's word to keep reflow2's three ways of setting up. In VS Code
+an organisation may block MCP. The agent then reaches the design with `--call`, and has to be told so.
+
+- **`flo2-core --set-up vscode-terminal`**, at the top of a repository, writes under `.github/`, for the team to commit: an
+  instructions file; one hook file; a stub for each served skill, with the description an agent matches on and the command that
+  reads the text; and one for each slash command that is another name of a skill, or one tool. It adds `.flo2/` to
+  `.gitignore`. Run again after an update, it refreshes them, and removes the stub of a skill served no longer.
+  `--preview` says all of it and writes nothing. `--take-out vscode-terminal` removes the files and leaves `.gitignore`.
+- **Whose a file is.** Each Markdown file carries a line with a fingerprint of the rest of it. Where that fits, whatever the
+  line ends, the file is flo2-core's; edited, or without the line, it is somebody's, is left alone, and is named. The
+  hook file is JSON and has no room for one, so it is flo2-core's while it is what flo2-core writes. So a release that writes
+  another hook file has to know this one too.
+- **What it only says.** The approval rule in a person's own settings, the merge driver in a clone, and the install are
+  the person's; no file in a repository may set them. The rule covers every call: the owner does not want to be asked about each
+  change (2026-12-29).
+- **VS Code's own rules**, from its documentation as read on 2026-12-30. A skill is a slash command too, and prompt files run
+  only in its older runtime, which is to go by February 2027; so no prompt file is written. A skill's name is its folder's,
+  and a description over 1,024 characters leaves the skill out, so a longer one is cut at the end of a sentence. The two
+  runtimes give an event named with a capital the same fields, read `timeoutSec` alike, and read a hook's answer in different
+  places.
+- **`flo2-core --hook vscode`** answers in both places. `SessionStart`: what `loop_status` says is owed, eight things at most,
+  and how the exported file stands, or how to get a design where there is none. `Stop`: the agent is held once, and only when
+  the design changed after its exported file was written, with the command that writes it. It opens the design for reading, makes
+  none, and never fails an agent's session: what goes wrong is said at the start and holds nobody at the end.
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| `reflow2 init . --harness vscode-cli`, `reflow2 update`, `reflow2 init --remove`, `--check` | `--set-up vscode-terminal`, the same again, `--take-out`, `--preview` | flo2-core is one program, with flags and no verbs (R8) |
+| `reflow2 read` and `reflow2 write`, so that a rule lets reads through | one rule for `flo2-core`; `--read-only` before `--call` for who wants the other | the owner's word |
+| a prompt file for each slash command | a skill the person alone starts | prompt files are going |
+| the hook at the end writes the export, and asks for the loop when it was not looked at | the agent is told to write it, and to look | nothing is exported by itself (F-002) |
+| the setup records where the export is kept, in `.reflow2.toml` | nothing: the last file exported to is the one followed | interface 10, `exported_file` |
 
 ### The plugin files (R9)
 

@@ -109,7 +109,7 @@ pub struct Design<'a> {
 /// Another process may have the store for a moment, most often another call from the shell. So this asks again until it
 /// is free, for as long as the holder waits for the same, and knocks for a holder each time, since one may have started
 /// meanwhile. Nothing of the call has run by then, so asking again repeats nothing.
-fn one_call<B: Below>(
+pub fn one_call<B: Below>(
     below: &B,
     design: Design<'_>,
     tool: &str,

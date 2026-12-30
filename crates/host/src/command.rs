@@ -74,6 +74,25 @@ pub struct Command {
     #[arg(long, value_name = "ID=base|ours|theirs", requires = "merge_driver")]
     pub decide: Vec<String>,
 
+    /// Set this repository up for an agent that has no MCP: `vscode-terminal`, VS Code's, which reaches the design with
+    /// `--call`. Run it at the top of the repository. It writes an instructions file, hooks and a short file for each
+    /// skill under .github, for the team to commit; run again after an update, it refreshes them. A file somebody edited
+    /// is left alone.
+    #[arg(long = "set-up", value_name = "WAY", value_parser = [crate::setting_up::VSCODE])]
+    pub set_up: Option<String>,
+
+    /// Remove from this repository what `--set-up` wrote, but for the files somebody edited.
+    #[arg(long = "take-out", value_name = "WAY", value_parser = [crate::setting_up::VSCODE])]
+    pub take_out: Option<String>,
+
+    /// With `--set-up` or `--take-out`: say what would be done to each file, and write nothing.
+    #[arg(long)]
+    pub preview: bool,
+
+    /// Answer an agent's hook, whose event is on the input. The file `--set-up` writes runs it; a person never needs to.
+    #[arg(long, hide = true, value_name = "AGENT", value_parser = ["vscode"])]
+    pub hook: Option<String>,
+
     /// Hold the design at `--graph-path` for every session of this account on this machine. The program starts
     /// it itself; a person never needs to.
     #[arg(long, hide = true, requires = "graph_path")]
@@ -179,6 +198,10 @@ pub enum Way {
     Import,
     /// Two exports joined for git.
     MergeDriver,
+    /// A repository set up for an agent, or that taken out.
+    SetUp,
+    /// The answer to an agent's hook.
+    Hook,
     /// Every design in one folder over HTTP.
     Hosted,
 }
@@ -192,6 +215,8 @@ impl Way {
             Way::Call => "--call",
             Way::Import => "--import",
             Way::MergeDriver => "--merge-driver",
+            Way::SetUp => "a set-up",
+            Way::Hook => "--hook",
             Way::Hosted => "--registry-root",
         }
     }
@@ -204,6 +229,8 @@ impl Way {
             Way::Call => &["graph_path", "read_only", "args"],
             Way::Import => &["graph_path", "accept_newer"],
             Way::MergeDriver => &["decide"],
+            Way::SetUp => &["set_up", "take_out", "preview"],
+            Way::Hook => &["graph_path"],
             Way::Hosted => &[
                 "registry_root",
                 "http",
@@ -226,7 +253,8 @@ impl Way {
     /// The flag that names the way itself.
     fn own(self) -> Option<&'static str> {
         match self {
-            Way::OwnMachine | Way::Hosted => None,
+            Way::OwnMachine | Way::Hosted | Way::SetUp => None,
+            Way::Hook => Some("hook"),
             Way::Hold => Some("hold"),
             Way::Call => Some("call"),
             Way::Import => Some("import"),
@@ -280,6 +308,10 @@ impl Command {
     pub fn way(&self) -> Way {
         if self.hold {
             Way::Hold
+        } else if self.set_up.is_some() || self.take_out.is_some() {
+            Way::SetUp
+        } else if self.hook.is_some() {
+            Way::Hook
         } else if !self.merge_driver.is_empty() {
             Way::MergeDriver
         } else if self.import.is_some() {
@@ -308,6 +340,11 @@ impl Command {
                 "--call and --import are each a mode of their own, and one run does one thing: pass one of \
                  them. Nothing was opened and nothing was written."
                     .to_string(),
+            );
+        }
+        if self.set_up.is_some() && self.take_out.is_some() {
+            return Some(
+                "--set-up writes the files and --take-out removes them: pass one of them. Nothing was written.".to_string(),
             );
         }
         let way = self.way();
@@ -392,6 +429,9 @@ fn why_not(id: &str, way: Way) -> &'static str {
     match (id, way) {
         ("read_only", Way::Import) => {
             "--import writes the design, and --read-only refuses every write; the two ask for opposite things."
+        }
+        ("preview", _) => {
+            "it says what --set-up or --take-out would do, and neither was asked for."
         }
         ("graph_path", Way::Hosted) => {
             "--registry-root serves every design under its folder, each found by the identity file beside its \
