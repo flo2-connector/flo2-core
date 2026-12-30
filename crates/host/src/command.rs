@@ -74,15 +74,15 @@ pub struct Command {
     #[arg(long, value_name = "ID=base|ours|theirs", requires = "merge_driver")]
     pub decide: Vec<String>,
 
-    /// Set this repository up for an agent that has no MCP: `vscode-terminal`, VS Code's, which reaches the design with
-    /// `--call`. Run it at the top of the repository. It writes an instructions file, hooks and a short file for each
-    /// skill under .github, for the team to commit; run again after an update, it refreshes them. A file somebody edited
-    /// is left alone.
-    #[arg(long = "set-up", value_name = "WAY", value_parser = [crate::setting_up::VSCODE])]
+    /// Set this repository up for an agent: `claude-code`, or `vscode-terminal`, VS Code's where MCP is blocked, which
+    /// reaches the design with `--call`. Run it at the top of the repository. It writes slash commands, hooks and how the
+    /// design is reached, for the team to commit; run again after an update, it refreshes them. A file somebody edited is
+    /// left alone.
+    #[arg(long = "set-up", value_name = "WAY", value_parser = crate::setting_up::WAYS)]
     pub set_up: Option<String>,
 
     /// Remove from this repository what `--set-up` wrote, but for the files somebody edited.
-    #[arg(long = "take-out", value_name = "WAY", value_parser = [crate::setting_up::VSCODE])]
+    #[arg(long = "take-out", value_name = "WAY", value_parser = crate::setting_up::WAYS)]
     pub take_out: Option<String>,
 
     /// With `--set-up` or `--take-out`: say what would be done to each file, and write nothing.
@@ -90,7 +90,7 @@ pub struct Command {
     pub preview: bool,
 
     /// Answer an agent's hook, whose event is on the input. The file `--set-up` writes runs it; a person never needs to.
-    #[arg(long, hide = true, value_name = "AGENT", value_parser = ["vscode"])]
+    #[arg(long, hide = true, value_name = "AGENT", value_parser = ["vscode", crate::setting_up::CLAUDE])]
     pub hook: Option<String>,
 
     /// Hold the design at `--graph-path` for every session of this account on this machine. The program starts
