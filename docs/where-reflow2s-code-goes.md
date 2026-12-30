@@ -328,7 +328,7 @@ not be caught by it, so others may exist.
 | `claims.rs` | 112 of 214 |  | read | `kinds` 61% | Claims on a part of the design (claims and seats unit). |
 | `alternatives.rs` | 78 of 266 | `checks` | read | `kinds` 74% | The options weighed under a decision (decision unit). |
 | `genesis.rs` | 76 of 76 |  | measured | `kinds` 100% | Starting a project (project start unit). |
-| `close_increment.rs` | 17 of 483 |  | read | shared 100% | Closing an increment (epoch and release unit). 17 lines are reached. |
+| `close_increment.rs` | 17 of 483 |  | read | shared 100% | Closing an increment (`planning`; the epoch and release unit of `kinds` until 2026-12-30). 17 lines are reached. |
 
 **Server**
 

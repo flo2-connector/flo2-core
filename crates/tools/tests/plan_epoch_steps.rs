@@ -6,7 +6,7 @@
 //! reflow2 did answer are replayed in `reflow2_replies.rs`. What is held here is flo2-core's own: the worked example
 //! of the interface, read out of the document so that the two cannot come to differ; each refusal's words, with
 //! nothing written after it; and that a call with no steps, a null or an empty list is the call reflow2 answers.
-//! The unit's own tests (`kinds::epoch::plan`) hold each check and the chain.
+//! The unit's own tests (`planning::plan`) hold each check and the chain.
 
 use std::path::PathBuf;
 use std::time::Duration;

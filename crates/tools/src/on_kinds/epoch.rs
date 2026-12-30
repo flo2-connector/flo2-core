@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use super::{decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::GivenOf;
-use kinds::epoch::close::CloseIncrement;
 use kinds::epoch::includes_all::IncludesAll;
-use kinds::epoch::plan::Step;
 use kinds::epoch::{AddEpoch, AddRelease, Written};
+use planning::close::CloseIncrement;
+use planning::plan::Step;
 
 fn written<B: Below>(given: &GivenOf<'_, B>, w: Written) -> Answer {
     let mut reply = crate::record::shape(given.design, &w.record);

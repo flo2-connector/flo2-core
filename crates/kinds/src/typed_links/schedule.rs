@@ -19,11 +19,10 @@
 //! `create_edge` meets it as a tool of the plan does. An import does not: a design's own history holds claims on
 //! moments withdrawn since, and comes back whole.
 //!
-//! One caller un-schedules past the plan's rule: a close (`crate::epoch::close`), which has put the moment's whole plan on
-//! the record itself before its first item leaves, and takes its items off through
-//! [`unschedule_on_the_record`] (reflow2's `delete_schedule_edge_on_the_record`). The rule asks that the latest
-//! snapshot hold the plan as it stands, so a close that moves three items would pass it for the first and be
-//! refused for the second, the plan having moved since its snapshot.
+//! Several items leave one moment through [`take_off_a_recorded_plan`], which is how a close takes its items off
+//! (reflow2's `delete_schedule_edge_on_the_record`). The rule asks that the latest snapshot hold the plan as it stands, so
+//! three items taken off one by one would pass it for the first and be refused for the second, the plan having moved since
+//! its snapshot. So the function asks once, before the first leaves, that the whole plan is on the record.
 
 use schema::names;
 use std::cell::RefCell;
@@ -120,10 +119,7 @@ pub fn snapshot_plan(snapshot: &Record) -> Result<Plan, String> {
 
 /// Whether the plan for `target_id` is on the record: it has none, or its latest snapshot holds it as it stands
 /// (reflow2's `schedule_is_recorded`).
-pub(crate) fn plan_is_recorded<R: Reader + ?Sized>(
-    reader: &R,
-    target_id: &str,
-) -> Result<bool, Refused> {
+pub fn plan_is_recorded<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<bool, Refused> {
     let live = live_plan(reader, target_id)?;
     if live.is_empty() {
         return Ok(true);
@@ -161,45 +157,61 @@ fn guard_plan_loss(batch: &dyn Writer, target_id: &str, what: &str) -> Result<()
 }
 
 thread_local! {
-    /// The moment a close is taking an item off, for as long as that one delete runs: the close has put the moment's
-    /// plan on the record, so [`check_unscheduling`] lets the item go. A registered rule is handed the batch, the
-    /// link and the writer's facts and nothing of its caller, and the rule and this delete run one inside the other
+    /// The moment [`take_off_a_recorded_plan`] is taking items off, for as long as its deletes run: it has seen the
+    /// moment's whole plan on the record, so [`check_unscheduling`] lets them go. A registered rule is handed the batch,
+    /// the link and the writer's facts and nothing of its caller, and the rule and these deletes run one inside the other
     /// on one thread, so the unit tells its own rule here. Nothing else sets it.
-    static CLOSING: RefCell<Option<String>> = const { RefCell::new(None) };
+    static LEAVING: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-/// Clears [`CLOSING`] when the delete it was set for is over, however it ended.
+/// Clears [`LEAVING`] when the deletes it was set for are over, however they ended.
 struct Vouched;
 
 impl Drop for Vouched {
     fn drop(&mut self) {
-        CLOSING.with(|c| c.borrow_mut().take());
+        LEAVING.with(|c| c.borrow_mut().take());
     }
 }
 
-/// Take one SCHEDULED_FOR off the moment `target_id` without asking whether its plan is on the record, for a
-/// caller that has just put the whole plan there itself (reflow2's `delete_schedule_edge_on_the_record`): a close,
-/// which checks every answer first, files the plan's snapshot or finds it filed, and only then lets its items go.
-/// Every other rule on the link's delete still runs. Answers whether the link was there.
-pub(crate) fn unschedule_on_the_record(
+/// Take `items` off the moment `target_id`, whose whole plan must be on the record: one of its snapshots holds it as it
+/// stands, whichever epoch that one is filed in. While none does it is refused in the plan's rule's words and nothing is
+/// taken off. Every other rule on a link's delete still runs. An item that is not scheduled for the moment is passed over.
+pub fn take_off_a_recorded_plan(
     batch: &mut dyn Writer,
-    item_id: &str,
     target_id: &str,
-) -> Result<bool, GraphError> {
-    CLOSING.with(|c| *c.borrow_mut() = Some(target_id.to_string()));
+    items: &[&str],
+) -> Result<(), Refused> {
+    let live = live_plan(&*batch, target_id)?;
+    let mut recorded = live.is_empty();
+    // The newest first: a close has just found or filed the one that holds it.
+    for snapshot in snapshots_of(&*batch, target_id)?.iter().rev() {
+        if recorded {
+            break;
+        }
+        recorded = snapshot_plan(snapshot).map_err(Refused::Failure)? == live;
+    }
+    if !recorded {
+        let named: Vec<String> = items.iter().map(|item| format!("'{item}'")).collect();
+        let what = format!("un-scheduling {} from it", named.join(", "));
+        return Err(Refused::Refusal(plan_lost(target_id, &what)));
+    }
+    LEAVING.with(|c| *c.borrow_mut() = Some(target_id.to_string()));
     let _vouched = Vouched;
-    batch.delete_link(names::link::SCHEDULED_FOR, item_id, target_id)
+    for item in items {
+        batch.delete_link(names::link::SCHEDULED_FOR, item, target_id)?;
+    }
+    Ok(())
 }
 
 /// Before a SCHEDULED_FOR is deleted on its own (reflow2's core `delete_edge`): un-scheduling an item from a moment
-/// whose plan is not on the record is refused. A close's own delete is let through
-/// ([`unschedule_on_the_record`]).
+/// whose plan is not on the record is refused. The deletes of [`take_off_a_recorded_plan`],
+/// which has asked that of the whole plan, are let through.
 pub(crate) fn check_unscheduling(
     batch: &dyn Writer,
     link: &Link,
     _: &WriterFacts,
 ) -> Result<(), GraphError> {
-    if CLOSING.with(|c| c.borrow().as_deref() == Some(link.to.as_str())) {
+    if LEAVING.with(|c| c.borrow().as_deref() == Some(link.to.as_str())) {
         return Ok(());
     }
     guard_plan_loss(
@@ -248,7 +260,7 @@ pub(crate) fn planned_types() -> Vec<String> {
 }
 
 /// The accepted decisions that have withdrawn the moment `id`, as a refusal names them; none while it stands.
-pub(crate) fn moment_withdrawn_by<R: Reader + ?Sized>(
+pub fn moment_withdrawn_by<R: Reader + ?Sized>(
     reader: &R,
     id: &str,
 ) -> Result<Option<String>, GraphError> {
@@ -988,5 +1000,85 @@ mod tests {
              'ep:d6', and 2 more (loop_status lists them)."
         );
         b.discard();
+    }
+
+    /// Several items leave a moment whose whole plan is on the record, past the rule that would refuse the second; while it
+    /// is not there, or no longer as it stands, none leaves; and the rule holds again afterwards.
+    #[test]
+    fn items_leave_a_moment_together_only_while_its_whole_plan_is_on_the_record() {
+        let d = crate::testing::empty();
+        crate::register_rules(&d).unwrap();
+        for id in ["req:a", "req:b", "req:c", "req:d"] {
+            put(&d, "Requirement", id, &[("name", id), ("statement", id)]);
+        }
+        for id in ["ep:past", "ep:next"] {
+            let said = [("name", id), ("epoch_type", "milestone")];
+            put(&d, "DesignEpoch", id, &said);
+        }
+        let mut b = batch(&d);
+        let on = |b: &graph::stand_in::StandInBatch| -> Vec<String> {
+            let plan = live_plan(b, "ep:next").unwrap();
+            plan.into_iter().map(|(_, id, _)| id).collect()
+        };
+        for id in ["req:a", "req:b", "req:c"] {
+            schedule_for(&mut b, scheduled(id, "ep:next", None)).unwrap();
+        }
+        let leaving = ["req:a", "req:b"];
+        let refused = |b: &mut graph::stand_in::StandInBatch| {
+            let words = refusal(take_off_a_recorded_plan(b, "ep:next", &leaving));
+            assert!(
+                words.contains(
+                    "the plan for 'ep:next' is not on the record, so un-scheduling 'req:a', 'req:b' from it would \
+                     destroy it silently"
+                ),
+                "{words}"
+            );
+        };
+        refused(&mut b);
+        let next = b.record("DesignEpoch", "ep:next").unwrap().unwrap();
+        snapshot_state(
+            &mut b,
+            "ep:past",
+            "DesignEpoch",
+            "ep:next",
+            &next.properties,
+        )
+        .unwrap();
+        schedule_for(&mut b, scheduled("req:d", "ep:next", None)).unwrap();
+        refused(&mut b);
+        assert_eq!(on(&b), ["req:a", "req:b", "req:c", "req:d"]);
+        assert!(!plan_is_recorded(&b, "ep:next").unwrap());
+        snapshot_state(
+            &mut b,
+            "ep:past",
+            "DesignEpoch",
+            "ep:next",
+            &next.properties,
+        )
+        .unwrap();
+        assert!(plan_is_recorded(&b, "ep:next").unwrap());
+        take_off_a_recorded_plan(&mut b, "ep:next", &leaving).unwrap();
+        assert_eq!(on(&b), ["req:c", "req:d"]);
+        let guarded = b.delete_link("SCHEDULED_FOR", "req:c", "ep:next");
+        let words = guarded.unwrap_err().to_string();
+        assert!(words.contains("is not on the record"), "{words}");
+    }
+
+    /// A moment that stands is withdrawn by nobody; one that does not is said with every decision that withdrew it.
+    #[test]
+    fn what_has_withdrawn_a_moment_is_named_as_a_refusal_names_it() {
+        let (d, _search) = design();
+        let said = [("name", "Next"), ("epoch_type", "milestone")];
+        put(&d, "DesignEpoch", "ep:next", &said);
+        assert_eq!(moment_withdrawn_by(&batch(&d), "ep:next").unwrap(), None);
+        for by in ["dec:one", "dec:two"] {
+            crate::testing::withdraw(&d, by, "DesignEpoch", "ep:next");
+        }
+        assert_eq!(
+            moment_withdrawn_by(&batch(&d), "ep:next")
+                .unwrap()
+                .as_deref(),
+            Some("'dec:one', 'dec:two'")
+        );
     }
 }

@@ -91,7 +91,7 @@ struct SnapshotLink {
 /// `snapshot_state`): its properties as JSON with sorted names, and its links as they stand now, bookkeeping left
 /// out. The first snapshot of a record in an epoch is `snap:{epoch}:{id}`, later ones `:r2`, `:r3`; one the same as
 /// the last is not taken again. Answers the snapshot's id.
-pub(crate) fn snapshot_state(
+pub fn snapshot_state(
     batch: &mut dyn Writer,
     epoch: &str,
     record_type: &str,

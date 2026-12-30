@@ -28,13 +28,13 @@ use std::collections::BTreeSet;
 use checks::ChecksError;
 use checks::delivered::{NotWanted, Reads, ReadsDelivery};
 use graph::Reader;
-use kinds::epoch::close::Unfinished;
 use kinds::epoch::is_closed_status;
 use kinds::typed_links::schedule::{Plan, snapshot_plan};
 use serde::Serialize;
 use views::Kept;
 
 use crate::below::Below;
+use crate::close::Unfinished;
 use crate::reads::{out_of, text, type_holding};
 use crate::step::{check_passes, decision_is_done, is_set_down};
 

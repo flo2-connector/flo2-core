@@ -583,12 +583,12 @@ fn an_increment_is_answered_as_it_was_written() {
     }
     answers(
         "plan_epoch",
-        kinds::epoch::plan::Planned {
+        planning::plan::Planned {
             written: kinds::epoch::Written {
                 record: record("DesignEpoch", "epoch:a"),
                 unset: vec!["name".into()],
             },
-            plan: kinds::epoch::plan::IncrementPlan::default(),
+            plan: planning::plan::IncrementPlan::default(),
         },
     );
     let reply = data(call(&open, "plan_epoch", json!({"id": "epoch:a"})));
@@ -599,7 +599,7 @@ fn an_increment_is_answered_as_it_was_written() {
 
     answers(
         "close_increment",
-        kinds::epoch::close::Closed {
+        planning::close::Closed {
             epoch_id: "epoch:a".into(),
             status: "deferred",
             change_event_id: "chg:closing".into(),

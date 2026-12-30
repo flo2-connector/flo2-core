@@ -1,11 +1,17 @@
 //! A stand-in for what this module asks of the modules below: how a planned thing stands is what its record says under
-//! `reads`, and nothing is worked out from links, so these tests hold what is made of an answer and not the answer.
+//! `reads`, and nothing is worked out from links, so these tests hold what is made of an answer and not the answer. A
+//! write asked of `kinds` writes its one record or link plainly, with no check of its own.
 
 use checks::ChecksError;
 use checks::delivered::{NotWanted, Reads, ReadsDelivery};
-use graph::stand_in::StandInReader;
-use graph::{ById, GraphError, Properties, Reader, Record, Value, props};
-use kinds::typed_links::schedule::{Plan, modality_of_claim};
+use graph::stand_in::{StandInBatch, StandInDesign, StandInReader};
+use graph::{
+    ById, Expect, GraphError, Properties, Reader, Record, Value, Writer, WriterFacts, props,
+};
+use kinds::Refused;
+use kinds::epoch::{AddEpoch, Asks, Written};
+use kinds::typed_links::link_tools::{DependsOn, Linked};
+use kinds::typed_links::schedule::{Plan, ScheduleFor, modality_of_claim};
 use planning::Below;
 use schema::names::{link, record};
 use views::Kept;
@@ -121,6 +127,144 @@ impl Below for Told {
         }
         Ok(found)
     }
+
+    /// On the record once a snapshot of it is filed.
+    fn plan_is_recorded(view: &dyn Reader, moment: &str) -> Result<bool, Refused> {
+        Ok(!Self::snapshots_of(view, moment)?.is_empty())
+    }
+
+    fn withdrawn_by(view: &dyn Reader, moment: &str) -> Result<Option<String>, GraphError> {
+        Ok(match view.record_by_id(moment)? {
+            ById::One(r) if marked(&r) == "withdrawn" => Some("'dec:the-owner'".into()),
+            _ => None,
+        })
+    }
+
+    fn plan_the_epoch(
+        batch: &mut dyn Writer,
+        args: AddEpoch,
+        _: &[String],
+        ask: &mut Asks<'_>,
+    ) -> Result<Written, Refused> {
+        let had = batch.record(record::DESIGN_EPOCH, &args.id)?;
+        let status = had
+            .as_ref()
+            .and_then(|r| r.properties.get("status")?.as_str());
+        ask(&*batch, status.unwrap_or("planned"))?;
+        if had.is_none() {
+            let p = props! {"name" => args.id.clone(), "epoch_type" => "milestone", "status" => "planned"};
+            batch.put_record(record::DESIGN_EPOCH, &args.id, p, Expect::New)?;
+        }
+        let record = batch.record(record::DESIGN_EPOCH, &args.id)?.unwrap();
+        Ok(Written {
+            record,
+            unset: Vec::new(),
+        })
+    }
+
+    fn schedule(batch: &mut dyn Writer, a: ScheduleFor) -> Result<Linked, Refused> {
+        let p = props! {"modality" => a.modality.unwrap_or_default()};
+        let from = a.item_type.unwrap_or_default();
+        linked(
+            batch,
+            link::SCHEDULED_FOR,
+            (&from, &a.item_id),
+            &a.target_id,
+            p,
+        )
+    }
+
+    fn need(batch: &mut dyn Writer, a: DependsOn) -> Result<Linked, Refused> {
+        let from = a.from_type.unwrap_or_default();
+        let to = a.to_type.unwrap_or_default();
+        let (t, p) = (link::DEPENDS_ON, Properties::new());
+        batch.put_link(t, &from, &a.from_id, &to, &a.to_id, p)?;
+        answer(&*batch, t, &a.from_id, &a.to_id)
+    }
+
+    fn may_approve(
+        _: &dyn Writer,
+        who: &str,
+        tool: &str,
+    ) -> Result<Result<(), String>, GraphError> {
+        Ok(match who {
+            "who:owner" => Ok(()),
+            _ => Err(format!("`{tool}`: '{who}' may not")),
+        })
+    }
+
+    fn approved_by(
+        batch: &mut dyn Writer,
+        epoch_id: &str,
+        who: &str,
+        _: Option<&str>,
+    ) -> Result<Result<(), String>, GraphError> {
+        let (t, epoch) = (link::AUTHORED_BY, record::DESIGN_EPOCH);
+        let p = props! {"role" => "approver"};
+        batch.put_link(t, epoch, epoch_id, record::CONTRIBUTOR, who, p)?;
+        Ok(Ok(()))
+    }
+
+    fn snapshot(batch: &mut dyn Writer, at: &str, epoch: &Record) -> Result<String, GraphError> {
+        let id = format!("snap:{at}:{}", epoch.id);
+        let p = props! {"target_type" => epoch.record_type.clone(), "target_id" => epoch.id.clone(), "state" => "{}"};
+        batch.put_record(record::SNAPSHOT, &id, p, Expect::New)?;
+        let (t, to) = (link::HAS_SNAPSHOT, record::SNAPSHOT);
+        batch.put_link(t, &epoch.record_type, &epoch.id, to, &id, Properties::new())?;
+        Ok(id)
+    }
+
+    fn take_off(batch: &mut dyn Writer, moment: &str, items: &[&str]) -> Result<(), Refused> {
+        assert!(Self::plan_is_recorded(&*batch, moment)?);
+        for item in items {
+            batch.delete_link(link::SCHEDULED_FOR, item, moment)?;
+        }
+        Ok(())
+    }
+
+    fn changed(
+        batch: &mut dyn Writer,
+        event: &str,
+        record_type: &str,
+        id: &str,
+    ) -> Result<(), Refused> {
+        let p = props! {"action" => "modified"};
+        let from = record::CHANGE_EVENT;
+        Ok(batch
+            .put_link(link::CHANGED, from, event, record_type, id, p)
+            .map(|_| ())?)
+    }
+
+    fn pin(batch: &mut dyn Writer, event: &str, at: &str) -> Result<(), Refused> {
+        let p = Properties::new();
+        linked(batch, link::AT_EPOCH, (record::CHANGE_EVENT, event), at, p).map(|_| ())
+    }
+}
+
+/// A link drawn to a moment, and what the write of it answers.
+fn linked(
+    batch: &mut dyn Writer,
+    t: &str,
+    (from_type, from): (&str, &str),
+    moment: &str,
+    p: Properties,
+) -> Result<Linked, Refused> {
+    batch.put_link(t, from_type, from, record::DESIGN_EPOCH, moment, p)?;
+    answer(&*batch, t, from, moment)
+}
+
+/// A link as it now stands, which is what drawing one answers.
+fn answer(view: &dyn Writer, t: &str, from: &str, to: &str) -> Result<Linked, Refused> {
+    Ok(Linked::Link(view.link(t, from, to)?.unwrap()))
+}
+
+/// A design over what `d` holds, and a batch on it.
+pub fn written(d: StandInReader) -> (StandInDesign, StandInBatch) {
+    let settings = graph::settings(schema::the_schema());
+    let d = StandInDesign::new("0123456789abcdef", d.with_settings(settings));
+    let wait = std::time::Duration::from_secs(1);
+    let b = d.batch(wait, WriterFacts::nobody("test")).unwrap();
+    (d, b)
 }
 
 pub fn kept(d: &StandInReader) -> StandInKept<'_> {

@@ -19,9 +19,7 @@ use crate::common::fields::{
     refuse_nulled_required, required_text, required_to_create, revise_or_create, unset_nulled,
 };
 
-pub mod close;
 pub mod includes_all;
-pub mod plan;
 
 /// The kinds of epoch, in reflow2's order (`EpochType`).
 pub(crate) const EPOCH_TYPES: &[&str] = &[
@@ -32,9 +30,9 @@ pub(crate) const EPOCH_TYPES: &[&str] = &[
     "release_cut",
 ];
 
-/// The statuses that close an increment without it arriving, which only `close_increment` writes ([`close`];
-/// reflow2's `is_closed_status`).
-pub(crate) const CLOSED_STATUSES: &[&str] = &["deferred", "dropped", "superseded"];
+/// The statuses that close an increment without it arriving, which only `close_increment` writes
+/// (reflow2's `is_closed_status`).
+pub const CLOSED_STATUSES: &[&str] = &["deferred", "dropped", "superseded"];
 
 /// Whether `status` closes an increment without it arriving.
 pub fn is_closed_status(status: &str) -> bool {
@@ -137,7 +135,7 @@ fn refuse_without_a_sequence(batch: &dyn Writer, args: &AddEpoch) -> Result<(), 
 /// is reopened before it can arrive. Answers whether the move reopens a closed increment, which clears its close.
 /// Where reflow2's words say to reopen with `set_epoch_status`, which flo2-core does not keep, they say `add_epoch`
 /// (interface 10, rule 7). Where they say only `close_increment` closes an increment without it arriving, they are
-/// reflow2's own again: `close_increment` is served ([`close`]).
+/// reflow2's own again: `close_increment` is served (`planning`'s).
 pub(crate) fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, Refused> {
     if is_closed_status(to) {
         return Err(validation(
@@ -199,9 +197,27 @@ pub fn add(
     write(batch, checked, nulled)
 }
 
+/// What [`plan_asking`] asks between its checks and its write: handed the batch as it stands, with nothing of the call in
+/// it, and the status the epoch will read once the call is written.
+pub type Asks<'a> = dyn FnMut(&dyn Writer, &str) -> Result<(), Refused> + 'a;
+
+/// [`add`] as `plan_epoch` makes it, for a caller with checks of its own on the same call: `ask` is asked once every check
+/// here has passed and before anything is written, so the epoch's own refusals come first and a refusal of `ask`'s leaves
+/// nothing behind.
+pub fn plan_asking(
+    batch: &mut dyn Writer,
+    args: AddEpoch,
+    nulled: &[String],
+    ask: &mut Asks<'_>,
+) -> Result<Written, Refused> {
+    let checked = check(&*batch, args, nulled, true)?;
+    ask(&*batch, &checked.leaves)?;
+    write(batch, checked, nulled)
+}
+
 /// What [`check`] worked out of a call that passed, for [`write`].
 #[derive(Debug)]
-pub(crate) struct Checked {
+struct Checked {
     id: String,
     tool: &'static str,
     /// The fields the call writes.
@@ -210,12 +226,11 @@ pub(crate) struct Checked {
     clear: Vec<String>,
     /// The status the epoch reads once the call is written: the one written, else the one stored, else the
     /// schema's default for a new epoch.
-    pub(crate) leaves: String,
+    leaves: String,
 }
 
-/// Every check [`add`] makes before it writes, in reflow2's order and words. Nothing is written. Apart from `add`
-/// only [`plan::plan`] calls it, which checks an increment's steps between the two halves.
-pub(crate) fn check(
+/// Every check [`add`] makes before it writes, in reflow2's order and words. Nothing is written.
+fn check(
     batch: &dyn Writer,
     args: AddEpoch,
     nulled: &[String],
@@ -336,11 +351,7 @@ pub(crate) fn check(
 
 /// Write what [`check`] passed: the epoch's fields, a reopening's clearing of its close, and the fields a null
 /// unsets.
-pub(crate) fn write(
-    batch: &mut dyn Writer,
-    checked: Checked,
-    nulled: &[String],
-) -> Result<Written, Refused> {
+fn write(batch: &mut dyn Writer, checked: Checked, nulled: &[String]) -> Result<Written, Refused> {
     let Checked {
         id,
         tool,
@@ -587,5 +598,34 @@ mod tests {
             w.record.properties["status"],
             Value::String("planned".into())
         );
+    }
+
+    /// What a caller asks of its own is asked after the epoch's checks and before its write, with the status the epoch will
+    /// read, and its refusal leaves nothing behind.
+    #[test]
+    fn a_callers_own_checks_run_between_the_epochs_checks_and_its_write() {
+        let (d, _s) = design();
+        let mut b = batch(&d);
+        let mut asked: Vec<String> = Vec::new();
+        let mut ask = |batch: &dyn Writer, leaves: &str| -> Result<(), Refused> {
+            assert!(
+                batch
+                    .record(names::record::DESIGN_EPOCH, "epoch:a")?
+                    .is_none()
+            );
+            asked.push(leaves.to_string());
+            match asked.len() {
+                1 => Err(Refused::Refusal("not yet".into())),
+                _ => Ok(()),
+            }
+        };
+        // The epoch's own refusal comes first, and nothing is asked.
+        let unplaced = plan_asking(&mut b, epoch("epoch:a", None), &[], &mut ask);
+        assert!(refusal(unplaced).starts_with("`sequence` is required"));
+        let held_back = plan_asking(&mut b, epoch("epoch:a", Some(10)), &[], &mut ask);
+        assert_eq!(refusal(held_back), "not yet");
+        plan_asking(&mut b, epoch("epoch:a", Some(10)), &[], &mut ask).unwrap();
+        assert_eq!(asked, ["planned", "planned"]);
+        assert_eq!(status(&b, "epoch:a").as_deref(), Some("planned"));
     }
 }

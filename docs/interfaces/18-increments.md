@@ -8,6 +8,7 @@ what it answers, and what it asks of the modules below it.
 **Built:** `planning` holds code, since build 8 of 8.
 
 The asks of section 2 were `checks`' until that day and are listed as they stood in [interface 6 (a check)](06-a-check.md);
+and the two writes were `kinds`', as they stood in [interface 13](13-what-a-kind-offers.md);
 none of them answers otherwise than it did. [Detailed design 15](../detailed-design/15-planning.md) says how each is
 carried out.
 
@@ -15,13 +16,13 @@ carried out.
 
 | Side | Module | What it does at this boundary |
 |---|---|---|
-| Provides | `planning` | the readings of a design's increments, their steps and the order those are done in |
-| Uses | `tools` | its handlers ask for a reading, and hand `checks`' reports the one who answers them about increments |
+| Provides | `planning` | the readings of a design's increments, their steps and the order those are done in; planning an increment with its steps, and closing one that will not be finished |
+| Uses | `tools` | its handlers ask for a reading or a write, and hand `checks`' reports the one who answers them about increments |
 | Asks through a trait | `checks` | three of its reports ask what the open increments are (`ReadsPlans`, interface 6, section 3) |
 
 `planning` itself uses `graph` (the read asks of a view, [interface 3](03-read-view-and-write-batch.md)), `schema` (the names
 of the types, [interface 2](02-schema.md)), `views` (the kept results, [interface 14](14-derived-results.md)), `kinds` (rules
-of plain data and what is on the record of a plan, [interface 13](13-what-a-kind-offers.md)) and `checks` (whether a planned
+of plain data, what is on the record of a plan, and the write of every record and link, [interface 13](13-what-a-kind-offers.md)) and `checks` (whether a planned
 thing is delivered, and the shapes its reports show). No other module uses it, and `kinds` keeps the rules that hold a
 plan from being lost, so a flo2-core built without `planning` keeps them.
 
@@ -32,7 +33,9 @@ plan from being lost, so a flo2-core built without `planning` keeps them.
 | Ask | Given | Answer |
 |---|---|---|
 | What was planned for a moment, against what was delivered | a read view and its kept results; the moment, an increment or a release, by type and id | reflow2's `arrival_delta`: the plan first recorded for the moment, or what is scheduled now when none was, with what became of each item; what was scheduled later; every recorded state of the plan; and which required items are missing |
-| Which items scheduled for an increment are unfinished | the design as the writing call finds it, read through its batch; the increment's id | each item `arrival_delta` would read outstanding, as its type, its id and its claim's modality, with how many scheduled items are delivered and how many were withdrawn (a question by its status, and since 2026-12-23 any item by an accepted decision), which are requirements marked `dropped` (2026-12-23), and which of them would be delivered if what satisfies them were all of it (2026-12-23). Asked by `close_increment`'s handler, which hands the answer to `kinds` ([interface 13](13-what-a-kind-offers.md), section 2); it writes nothing (added 2026-12-16, the first step after build 5) |
+| Which items scheduled for an increment are unfinished | the design as the writing call finds it, read through its batch; the increment's id | each item `arrival_delta` would read outstanding, as its type, its id and its claim's modality, with how many scheduled items are delivered and how many were withdrawn (a question by its status, and since 2026-12-23 any item by an accepted decision), which are requirements marked `dropped` (2026-12-23), and which of them would be delivered if what satisfies them were all of it (2026-12-23). Asked by `close_increment`'s handler, which hands the answer to the close (the next row); it writes nothing (added 2026-12-16, the first step after build 5) |
+| Close an increment that will not be finished | a write batch; the tool's arguments; the items scheduled for the increment that are unfinished, with how many are delivered and withdrawn and which are marked `dropped`, which the handler asked by the row above | what the close wrote: the increment's new status, the change event, the snapshot if one was filed, the counts, and each item's fate; or a refusal in reflow2's words, every problem with the answers named at once (added 2026-12-16, the first step after build 5) |
+| Plan an increment with its steps | a write batch; the epoch's arguments, as for "make a record of this kind"; the steps the call gave, each a record's id, its type and modality if given, and the ids it needs first, which the handler took out of the call's arguments | the epoch as written, and the increment's plan: what this call scheduled and the needs it drew, each marked when it was already there, how many items the increment holds, and its longest chain of needs; or a refusal: the epoch's own in reflow2's words, the steps' in flo2-core's, every problem with the steps named at once and nothing written (added 2026-12-16, the increment "increments have teeth", step 2; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11) |
 | Which increment is current | a read view of the design as a write left it; the id this call sent as the increment worked on, if it sent one; the one the session said before, if it holds one | the open increments in the line (PRECEDES first, then `sequence`, then the order `loop_status` lists them in; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "The line"), and which of them is current: the one the session said, when it still reads `planned`; otherwise the first in the line with an item the row above would read unfinished, found by reading each increment in the line only as far as its first unfinished item; or none. An id that is an open increment is taken as said, the one sent before the one held. With it, for the id sent and for the id held, what one that is not open reads: no such increment, or its status. Asked by `tools` for `callpath`'s stage 12 ([interface 7](07-a-tool.md), section 3); it is no report, takes no kept results and writes nothing. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" |
 | Which open increments a write touched | the same view; the ids the write's list of changes names: each record entry's id and both ends of each link entry (interface 5); which of those ids are change events, told from the same list with no read: the id of each ChangeEvent record entry created or changed, and the `from` end of each CHANGED link entry created or changed (added 2026-12-16, with the fourth step of the increment "increments have teeth"); the open increments from the row above | the open increments touched, by id: those whose own record is among the ids, or for which one of the ids is scheduled, or realizes or verifies a scheduled item, or satisfies a scheduled requirement, or realizes or verifies a capability that satisfies one ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "What a write touches"). A change event reaches what it changed: the CHANGED links out of each change event are asked once, before the rest, and each record one ends at is read as one of the ids, so a change event sent again with none of what it changed is read as the change it is. It reads the links out of each id and follows them toward the increments, never the increments' whole plans, and no further once every open increment is touched. Asked and built with the row above |
 | Which open increments a walk's radius reaches | a read view; the kept results of that view (added 2026-12-17); the answer of `propagate_from`'s walk, whole, of which the ids alone are read: its seeds, those of them no record holds, and every record it reached | nothing, on a design with no open increment. Otherwise the open increments the radius reaches, each with its id and its name as the reading of the current increment gives them, in order of id; and how many records the radius holds (each seed that a record holds and each record reached, each once). The radius reaches an increment when one of its records touches it, by the reading of the row above and no second one. It is read from the increments' side (designed 2026-12-16, built 2026-12-17): an increment whose own record is in the radius is found with no read, and for each other open increment the ids that touch it, by the one table of chains the row above is driven from, are set against the radius. Those ids are asked of the kept results, which the ask is given beside the view since later on 2026-12-17: `views` reads an increment's plan whole the first time it is asked about and keeps its ids current at each commit ([interface 14](14-derived-results.md), section 2, "The ids chained to a record"), so a call after the first reads the index and no plan. As built that morning the reading kept nothing, and read the plans its walk did not reach on every call. No change event is followed: the walk does not cross CHANGED, so what a change event in the radius changed is not in the radius. Nothing is asked of the radius's records and no number of them is too many; a test holds that this names what the reading of the row above names over the whole radius. As the step first built it on 2026-12-16 the records at the walk's last depth were read instead, 10,000 of them at most, and past that the answer said how many were not read; that reading is replaced, on the owner's word of that day that a limit a design states is addressed. Asked by `propagate_from`'s handler after the walk, for the field `increments_reached` of its reply ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11); it is no report, asks the kept results for those ids and for nothing else, and writes nothing. The walk's own function and what it answers are unchanged. Built on 2026-12-16, with the fifth step of the increment "increments have teeth"; its names are in sections 7 and 8 ([detailed design 15](../detailed-design/15-planning.md), "The open increments a change's radius reaches") |
@@ -50,17 +53,22 @@ plan from being lost, so a flo2-core built without `planning` keeps them.
 
 ### Asked by `planning` of the modules below it
 
-One trait, `Below`, with three asks. The program's answer is `AsItRuns`; a test answers it itself.
+One trait, `Below`. The program's answer is `AsItRuns`; a test answers it itself.
 
 | Ask | Given | Answered by |
 |---|---|---|
 | The reading of delivery over a view | the view, and the kept results where the caller has them | `checks`, as its trait `ReadsDelivery` |
 | What is scheduled for a moment now | the view, the moment | `kinds`: the reader a delete of a schedule is held to |
 | The snapshots that keep a record's earlier content | the view, the record | `kinds`, oldest first |
+| Whether a moment's plan is on the record, and the decisions that have withdrawn a moment | the view, the moment | `kinds` |
+| Plan or revise the epoch, with this module's checks asked between its checks and its write | a batch, the epoch's arguments, the ask | `kinds` |
+| Schedule an item; draw what one needs first; sign as the approver, and whether they may; file a snapshot; say what a change event changed and pin it | a batch, and what each names | `kinds`, each by the body its own tool runs |
+| Take items off a moment | a batch, the moment, the items | `kinds`, which looks first that the whole plan is on the record |
 
 ## 3. Rules that hold
 
-1. **It reads through the view it is handed and writes nothing.** The writes about increments are still `kinds`'.
+1. **A reading writes nothing, and a write goes through `kinds`.** Every check of a write runs before the first record or link
+   is written, one refusal names every problem, and no link is put or taken off past a rule `kinds` keeps.
 2. **It works out no delivery.** Whether a thing is delivered is `checks`' one reading, asked and never repeated.
 3. **What is current is worked out once**, by one function every reading shares, so two replies do not name different
    increments.
@@ -76,6 +84,7 @@ One trait, `Below`, with three asks. The program's answer is `AsItRuns`; a test 
 | Stopped | the call was stopped while a read ran, or its time was used in the reading of what stands now | nothing; no part of an answer is given |
 | Storage failed | any read | the store's message, unchanged |
 | The plan a snapshot holds cannot be read | `arrival_delta` | why, as reflow2 words it |
+| A write is refused | planning an increment, or closing one | every problem at once, in the words a client reads; nothing is written |
 
 ## 5. Different from reflow2 0.105.0
 
@@ -101,6 +110,8 @@ to the module.
 | What `checks`' reports ask (section 2) | `planning::open_increments::open_increments`, `planning::now::increments_now` |
 | For the field `increments_reached` of `propagate_from`'s reply ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11), asked by its handler after the walk: which open increments the walk's radius reaches, with how many records the radius holds (section 3) | `planning::reached::increments_reached` |
 | For `arrival_delta`, and its reading of one increment's unfinished items for `close_increment` | `planning::arrival::arrival_delta`, `planning::arrival::unfinished_items`, `planning::arrival::ArrivalDelta`, `planning::arrival::ScheduledItem`, `planning::arrival::ScheduleOutcome`, `planning::arrival::PlanRevision`, `planning::arrival::BaselineSource` |
+| `plan_epoch` with an increment's steps: a step as the call gives it, what the call wrote, and the increment's plan as the reply says it | `planning::plan::plan`, `planning::plan::Step`, `planning::plan::Planned`, `planning::plan::IncrementPlan`, `planning::plan::ScheduledStep`, `planning::plan::NeedDrawn` |
+| `close_increment`: an increment closed as deferred, dropped or superseded, each unfinished item's answer, what is read as unfinished, and what the close wrote | `planning::close::close`, `planning::close::CloseIncrement`, `planning::close::LeftoverAnswer`, `planning::close::Unfinished`, `planning::close::Closed`, `planning::close::LeftoverOutcome` |
 | For the field `increment` of a write's reply ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11), asked by `tools` after a write's commit: which increment is current, with the open increments it was worked out from and what an id reads that is not an open increment; whether the design itself tells that it is the one worked on; and which open increments a write touched (section 3) | `planning::increment::current`, `planning::increment::told_by_the_design`, `planning::increment::touched`, `planning::increment::Current`, `planning::increment::NotOpen` |
 | For the field `current_increment` of `what_next`'s reply ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11), asked by `what_next`'s handler beside the bands: what is next in the current increment; what it answers, with what is scheduled for the current increment and one unfinished item as it is named (section 3) | `planning::increment::next_in_current`, `planning::increment::NextInCurrent`, `planning::increment::Scheduled`, `planning::increment::NextItem` |
 | For the member `accepted_unscheduled` of a write's `increment` and the field `accepted_unscheduled` of `loop_status`'s and `graph_report`'s replies ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11; 2026-12-17, with step 7 of the increment "increments have teeth"): which of the records a write left newly accepted are scheduled for nothing, asked by `tools` after a write's commit; every accepted requirement and idea of the design that is scheduled for nothing, asked by the two handlers, which answers nothing on a design with no open increment; and what they answer ([detailed design 15](../detailed-design/15-planning.md), "What is accepted and scheduled for nothing") | `planning::unscheduled::unscheduled_among`, `planning::unscheduled::accepted_unscheduled`, `planning::unscheduled::AcceptedUnscheduled`, `planning::unscheduled::UnscheduledItem` |
@@ -113,17 +124,30 @@ given, in order, and what it answers. A test reads this section and fails when i
 (`crates/host/tests/public_names.rs`).
 
 ```text
+planning::Below::approved_by(batch: &mut dyn Writer, epoch_id: &str, who: &str, acted_at: Option<&str>) -> Result<Result<(), String>, GraphError>
+planning::Below::changed(batch: &mut dyn Writer, event: &str, record_type: &str, id: &str) -> Result<(), Refused>
 planning::Below::delivery<'a>(view: &'a dyn Reader, kept: Option<&'a dyn Kept>) -> Box<dyn ReadsDelivery + 'a>
+planning::Below::may_approve(batch: &dyn Writer, who: &str, tool: &str) -> Result<Result<(), String>, GraphError>
+planning::Below::need(batch: &mut dyn Writer, args: DependsOn) -> Result<Linked, Refused>
+planning::Below::pin(batch: &mut dyn Writer, event: &str, at: &str) -> Result<(), Refused>
+planning::Below::plan_is_recorded(view: &dyn Reader, moment: &str) -> Result<bool, Refused>
 planning::Below::plan_of(view: &dyn Reader, moment: &str) -> Result<Plan, GraphError>
+planning::Below::plan_the_epoch(batch: &mut dyn Writer, args: AddEpoch, nulled: &[String], ask: &mut Asks<'_>) -> Result<Written, Refused>
+planning::Below::schedule(batch: &mut dyn Writer, args: ScheduleFor) -> Result<Linked, Refused>
+planning::Below::snapshot(batch: &mut dyn Writer, at: &str, epoch: &Record) -> Result<String, GraphError>
 planning::Below::snapshots_of(view: &dyn Reader, id: &str) -> Result<Vec<Record>, GraphError>
+planning::Below::take_off(batch: &mut dyn Writer, moment: &str, items: &[&str]) -> Result<(), Refused>
+planning::Below::withdrawn_by(view: &dyn Reader, moment: &str) -> Result<Option<String>, GraphError>
 planning::arrival::arrival_delta<B: Below>(view: &dyn Reader, kept: &dyn Kept, target_type: &str, target_id: &str) -> Result<ArrivalDelta, ChecksError>
 planning::arrival::unfinished_items<B: Below>(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished, ChecksError>
+planning::close::close<B: Below>(batch: &mut dyn Writer, args: CloseIncrement, unfinished: &Unfinished) -> Result<Closed, Refused>
 planning::increment::current<B: Below>(view: &dyn Reader, sent: Option<&str>, held: Option<&str>) -> Result<Current, ChecksError>
 planning::increment::next_in_current<B: Below>(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, show: usize) -> Result<Option<NextInCurrent>, ChecksError>
 planning::increment::told_by_the_design<B: Below>(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError>
 planning::increment::touched(view: &dyn Reader, ids: &BTreeSet<String>, events: &BTreeSet<String>, open: &[Open]) -> Result<BTreeSet<String>, ChecksError>
 planning::now::increments_now<B: Below>(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, until: Until) -> Result<IncrementsNow, ChecksError>
 planning::open_increments::open_increments<B: Below>(view: &dyn Reader, kept: &dyn Kept) -> Result<OpenIncrements, ChecksError>
+planning::plan::plan<B: Below>(batch: &mut dyn Writer, args: AddEpoch, nulled: &[String], steps: Vec<Step>) -> Result<Planned, Refused>
 planning::reached::increments_reached<B: Below>(view: &dyn Reader, kept: &dyn Kept, radius: &BlastRadius) -> Result<Option<IncrementsReached>, ChecksError>
 planning::step::nothing_left<B: Below>(view: &dyn Reader, ids: &BTreeSet<String>) -> Result<Vec<(String, usize)>, ChecksError>
 planning::step::steps_not_named<B: Below>(view: &dyn Reader, event: &str, named: &BTreeSet<String>) -> Result<Vec<Step>, ChecksError>
