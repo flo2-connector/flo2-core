@@ -279,6 +279,16 @@ and words, `flo2-core` where reflow2 names itself:
   limit, the flag and the setting. A body that cannot be read is answered as rmcp answers it, 500 with what failed.
   rmcp reads the body of a `POST` only, so another method's body is not read. rmcp's own limit is set to the same
   number, and a 413 of its own, which the door's check comes first to, would be given reflow2's words.
+- **An answer given before the body is read** (added 2026-12-30): a 403 or 400 for the host, a 413, or any answer to
+  a request with a body the door does not read; hyper's own answer to a head it cannot read ends the same way. It
+  says `Connection: close`, since what is left of the body stands before any next request on that connection. Then
+  the program closes its own side, and reads and drops what still comes until the client closes, sends nothing for 5
+  seconds, or 30 seconds have passed, nginx's two times for the same. Before this, neither was done. The next
+  request on such a connection failed each time (40 of 40 with 64 KiB or more unread), and Node's `fetch`, sending 2
+  and 8 MiB to be refused 413, met a broken connection in place of the answer in 149 of 160 tries. Through a relay
+  that added the header alone it still lost 149 of 160; through one that also read the rest it lost none of 160
+  (measured on 2026-12-30, Node 18 and 22). As built, the same client met its answer in 160 of 160. A request read
+  whole keeps its connection, refused or not. A stop does not wait for the rest of a request already answered.
 - **The address.** As step 2 built it, with the id rule: an id of 1 to 128 letters, digits, `-` or `_` is looked
   for by its identity file; any other is not, and is answered 404 in the words reflow2 gives an id it does not hold,
   with the count of what is found and not served from the folder's last reading. A design that holds a place in the
@@ -1583,6 +1593,10 @@ Not carried, each a way of running or a flag that the three ways do not need:
     length over the limit 413 with none of its body sent, an over-size request to no design 413 too, and an id
     outside the rule and one not held 404, and the design is opened only by the request that passes every layer
     (`a_host_not_listed_no_host_an_over_size_request_and_a_bad_id_are_refused_before_any_design_is_opened`);
+  - an answer given before the body is read arrives whole with 8 MiB still to come, and says the connection closes,
+    for a host not listed, no host, a length stated over the limit, a body that grows past it, a method whose body is
+    not read and a probe; a client that asks before it sends is refused and not told to go on; a request read whole
+    keeps its connection (`an_answer_given_before_the_body_is_read_arrives_and_says_the_connection_closes`);
   - with one call at once and a slow call running, a request for another design waits 5 seconds, is answered 503
     with a wait of 5 seconds, opens nothing, and is answered when sent again once the slow reply has arrived
     (`past_the_calls_at_once_a_request_waits_5_seconds_then_is_told_to_wait_and_is_answered_when_sent_again`);
