@@ -4525,7 +4525,7 @@ For the functions counted in `not_readable` it is not known: something carries e
 ```
 
 - **It is a question and never a defect**: `clean` and `next` stay, and no finding is made of it.
-- **What was not read is never said to be fine.** Of four real designs read on 2026-12-30, one had files tied to parts for 10 of
+- **What was not read is never said to be fine.** Of three real designs read on 2026-12-30, one had files tied to parts for 10 of
   its functions and for 102 none, so an absent field would have read as no drift.
 - **A reading that is stopped says so**, in `not_computed`, and it is outside `budget_chars`, as `one_box` is.
 
