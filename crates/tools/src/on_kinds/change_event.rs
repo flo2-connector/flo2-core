@@ -80,24 +80,8 @@ pub(crate) fn add_change_event<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
         reply.insert("answers".into(), json!(answers));
     }
     // What the change says of the steps of the open increments, read in the batch as the change leaves it.
-    let of_the_steps = (|| {
-        let named = finishes.iter().flatten().cloned().collect();
-        let answered = finishes
-            .as_ref()
-            .map(|ids| crate::steps::finishes::<B>(&*batch, ids))
-            .transpose()?;
-        let asked = crate::steps::not_named::<B>(&*batch, &id, &named)?;
-        Ok::<_, checks::ChecksError>((answered, asked))
-    })();
-    match of_the_steps {
-        Ok((answered, asked)) => {
-            if let Some(steps) = answered {
-                reply.insert(crate::steps::FINISHES.into(), steps);
-            }
-            if let Some(steps) = asked {
-                reply.insert(crate::steps::NOT_NAMED.into(), steps);
-            }
-        }
+    match crate::on_planning::of_a_change::<B>(&*batch, &id, finishes.as_deref()) {
+        Ok(fields) => reply.extend(fields.into_iter().map(|(field, said)| (field.into(), said))),
         Err(failure) => return Answer::Failure(failure.to_string()),
     }
     if added.touched_files > 0 {

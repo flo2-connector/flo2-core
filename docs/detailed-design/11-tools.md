@@ -46,8 +46,8 @@ handler file uses one module below it.
 | `answer.rs` | what a handler returns (section 3); the envelope reflow2 puts data in (a list as a count and its items, one value under one name); the one sentence of text; the reply-size helpers that handlers and `callpath`'s stage 10 share | `service.rs` `ok_json`, `envelope`, `json_result`; `reply_budget.rs` |
 | `hints.rs` | each hint as one entry: its cue id, the call it names, the bound a read is given, its sentence; reflow2's measured ranks (choice L3) | `cues.rs` |
 | `on_graph.rs` | the 10 handlers whose work is `graph`'s | `tools/query.rs`, `capture.rs`, `skills_tools.rs` |
-| `on_kinds/` | the 38 handlers whose work is `kinds`' (33 until 2026-12-14), one file per unit of `kinds` (13, and two more with a part and an interface) | `tools/capture.rs`, `built.rs`, `assure.rs`, `ask.rs`, `temporal_tools.rs`, `operate_tools.rs`, `claims_tools.rs`, `exchange.rs` |
-| `on_checks.rs` | the 14 handlers of `checks` (since 2026-12-14: `reconcile_artifacts` left, `choices_in_doubt` and `repair_report` joined; `reasoning_report` since 2026-12-25, in `on_checks/reasoning_report.rs`, with its page and what a page says once in two files beside it) | `tools/coherence.rs`, `ask.rs`, `assure.rs`, `built.rs` |
+| `on_kinds/` | the 36 handlers whose work is `kinds`' (33 until 2026-12-14, 38 until 2026-12-30, when two went to `on_planning/`), one file per unit of `kinds` (13, and two more with a part and an interface) | `tools/capture.rs`, `built.rs`, `assure.rs`, `ask.rs`, `temporal_tools.rs`, `operate_tools.rs`, `claims_tools.rs`, `exchange.rs` |
+| `on_checks.rs` | the 13 handlers of `checks` (14 until 2026-12-30, when `arrival_delta` went to `on_planning/`; since 2026-12-14: `reconcile_artifacts` left, `choices_in_doubt` and `repair_report` joined; `reasoning_report` since 2026-12-25, in `on_checks/reasoning_report.rs`, with its page and what a page says once in two files beside it) | `tools/coherence.rs`, `ask.rs`, `assure.rs`, `built.rs` |
 | `on_reconcile.rs` | the 3 handlers of `reconcile` (added 2026-12-14, [detailed design 14](14-reconcile.md)): each makes "what the kinds say", asks for the comparison, and has `kinds` write what is to be recorded; since 2026-12-18 the two that write mark each run they answer, for the loop's reading (`carriers.rs`) | `tools/built.rs`, `assure.rs` |
 | `on_reconcile/source.rs` | `reconcile_artifacts`' argument `source` (added 2026-12-28): what it refuses, the version `kinds` keeps, `reconcile`'s answer for the files that changed, and the sentence that says what to do | none: reflow2 0.105.0 has none of it |
 | `on_hub.rs` | the 4 handlers of `hub` | `tools/built.rs`, `capture.rs` |
@@ -61,25 +61,26 @@ handler file uses one module below it.
 | `below.rs` | the trait `Below`: what the tools ask of the modules below, in one place (added 2026-12-27; section 3, "What the tools ask of the modules below") | none: reflow2's tools call its core themselves |
 | `below/of_kinds.rs` | the trait `Kinds`, which `Below` includes: what the tools ask of `kinds` (added 2026-12-27, the same section) | none |
 | `below/of_checks.rs` | the traits `Checks`, which `Below` includes, and `ReadsReasoning`: what the tools ask of `checks` (added 2026-12-27, the same section) | none |
+| `below/of_planning.rs` | the trait `Plans`, which `Below` includes: what the tools ask of `planning` (added 2026-12-30, the same section) | none |
 | `as_it_runs.rs` | `AsItRuns`, which answers `Below` with the real modules, the list of tools over it, and what `callpath` hands `host` to open a design with (added 2026-12-27) | none |
-| `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
+| `increment.rs` | the argument `working_on`, the field `increment`, and what both sides of it hold: what a call said, what a write changed, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. `callpath`'s stage 12 asks its one function, which `on_planning` answers | nothing: reflow2 0.105.0 has none of it |
+| `on_planning.rs`, `on_planning/` | everything the tools say and do about increments, over `planning` (gathered 2026-12-30; "What a build without `planning` says", below): the three handlers `plan_epoch`, `close_increment` (`epoch.rs`) and `arrival_delta` (`arrival.rs`); what a write's reply says of the increment (`after_a_write.rs`), of the steps a change finishes (`steps.rs`), of what is accepted and scheduled for nothing (`unscheduled.rs`) and of a function built with no requirement (`functions.rs`); and what is next in the current increment (`next.rs`) | the three handlers: `tools/temporal_tools.rs`, `operate_tools.rs`; the rest: none |
+| `without_planning.rs` | what stands in the place of `on_planning.rs` in a build without `planning`: the same names, each answering that no increment is read (added 2026-12-30) | none |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
 | `now_refuted.rs` | what a write turned refuted, said on its answer: the one function `callpath`'s stage 6 hands the answer of every write to, before the commit (since 2026-12-25) | `service.rs` `with_now_refuted`, `bulk_result_refuting` |
 | `with_no_module.rs` | a function no module delivers: the one function `callpath`'s stage 12 asks for the field `with_no_module`, the field's shape and its sentence, with the one in its place where a module was withdrawn (added 2026-12-18, with step 7 of the increment "a change leaves something owed"; the second sentence 2026-12-24) | none: flo2-core's own |
 | `held_elsewhere.rs` | what another design of the hub holds already of what a write made: what is looked for, and the field `held_elsewhere` with its two sentences, each once, worded from what `hub::twice` found. `callpath` asks for it once the design written to is let go (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `may_belong_lower.rs` | what may belong to one design below: the field a write's reply holds, which `callpath`'s stage 12 asks for after `with_no_module`, and the rows and words of the same name in `stands_to_others`, made of `checks`' `lives_lower` (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `carriers.rs` | whether a carrier back from the build is overdue: the names the two that write mark their runs under, the limit of 10 change records (`CHANGES_BEFORE_OVERDUE`), the field `carriers_overdue` of `loop_status`, its shape and its two sentences, each once. Built on 2026-12-18 with step 6 of the increment "a change leaves something owed" | none: reflow2 0.105.0 keeps no mark of a run |
-| `steps.rs` | the steps of an increment a change finishes: the fields `finishes` and `steps_not_named` of `add_change_event`'s reply and the member `nothing_left` of a write's `increment`, their shapes and every sentence in them, each once, made of what `checks` read (added 2026-12-28; [detailed design 7](07-checks.md), "When a step of an increment reads done") | none: reflow2 0.105.0 has none of it |
 | `causes_not_looked_for.rs` | a cause nobody has looked for: the field `causes_not_looked_for` of `loop_status`, its shape and its sentences, each once, made of what `checks` read (added 2026-12-28; [detailed design 6](06-kinds.md), "Whether the cause of a defect was looked for") | none: reflow2 0.105.0 has none of it |
 | `exported_file.rs` | how the file a design was last exported to stands to it: the note `export_graph` and `import_graph` leave beside the store, the field `exported_file` of `loop_status`, its shape and its sentences, each once (added 2026-12-29, reported from use as F-002) | none: reflow2 0.105.0 keeps the file current when started with a setting for it, and reports what the file lacks |
 | `stands_to_others.rs` | how a design stands to the others: the field `stands_to_others` of `loop_status`, its shape, its sentences and its lines of `next`, each once, made of what `hub::place` read (added 2026-12-27) and of `checks`' `not_tied` (2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `open_now.rs` | what is open now: the field `open_now` of `loop_status`, its rows, its sentences and how it is held to its size, each once, made of what `checks` read of one design or `hub::place` of a hub's (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `on_checks/page.rs`, `on_checks/page.html` | the page `graph_report` writes: what of a picture goes on it, the file, and the reply; and the template, which holds the drawing and fetches nothing (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
-| `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `who_acted.rs` | who acted, said where a reply shows who wrote something: the member `who_acted` put beside a link's or a record's `properties`, or beside a question's answer field by field, read by `kinds::common::who_acted` (added 2026-12-21, with build 7, step 7) | none: reflow2 0.105.0 says nothing where the agent of an act is blank, but in the rows of marked decisions |
 
-Ten, thirty-eight, fourteen, three, four, two, four and one: the 76. Until 2026-12-14 they were ten, thirty-three,
+Ten, thirty-six, thirteen, three of `planning`, three, four, two, four and one: the 76. Until 2026-12-14 they were ten, thirty-three,
 twelve, four, two, four and one: the 66.
 
 ```mermaid
@@ -97,6 +98,7 @@ flowchart TB
   gr["graph: views and batches"]
   kd["kinds"]
   ck["checks"]
+  pl["planning"]
   ex["exchange"]
   hb["hub"]
   se["search"]
@@ -112,6 +114,7 @@ flowchart TB
   handlers --> gr
   handlers --> kd
   handlers --> ck
+  handlers --> pl
   handlers --> ex
   handlers --> hb
   handlers --> se
@@ -279,6 +282,37 @@ calls: `refused`, asked of the write's batch before the handler runs, and `writt
 of `exchange`'s `Asks`. Which properties changed since a mark was taken is `kinds`' to say (`changed_since`,
 `common/keep_prior.rs`), from the versions kept.
 
+### What a build without `planning` says
+
+Designed and built on 2026-12-30 (the increment "planning is one module", its first step; the owner's agreement of that
+day). `tools` has a switch of its own, the cargo feature `planning`, on by default and handed on by `callpath` and
+`host`. A flo2-core built without it holds no line of the module.
+
+**One file stands for the other.** Everything the tools say and do about increments is under `on_planning.rs`, and the other
+handlers ask it for eight things: its tools; which tools of the list are left out; the words said in place of the
+increments; the field on a write; the fields on a recorded change; what is accepted and scheduled for nothing; what is
+next; and which increments a change reaches. In a build without `planning` the module of that name is the file
+`without_planning.rs`, which offers the same eight. So no other handler has a branch for the switch, but for the two
+reports that put the words in, and a build with `planning` holds nothing of the other file.
+
+The trait `Plans`, what the tools ask of `planning`, is empty there in the same way (`below/without_planning.rs`).
+
+**What a client sees of it:**
+
+- 73 tools are listed. `plan_epoch`, `close_increment` and `arrival_delta` are not, `find_tools` does not find them, and a
+  call of one is refused with the reason: this flo2-core is built without planning.
+- `loop_status` and `graph_report` say in `open_increments`, and `what_next` in `current_increment`, that no increment is read.
+  A count of 0 would read as a design with nothing open.
+- A write that sends `working_on`, and a change that sends `finishes`, are carried out and told that this was not read. A write
+  that sends neither has no field.
+- A design with a plan is opened, read and written as any other. The rule that a plan is not lost is `kinds`', so a delete
+  that would lose one is refused here too, and `add_epoch` still marks an increment arrived.
+- The texts a client is served (a tool's description, a skill) name the three tools as they do in every build.
+
+**Its tests.** `crates/host/tests/without_planning.rs`, on the program's own stages, on a design with no plan and on one with a
+plan, a greenhouse; it is compiled only without the switch, so the check on GitHub runs it by a step of its own. With the
+switch on, every test of the replies passes as it did.
+
 ### An addition on every write
 
 **Since 2026-12-30** the readings about increments are the module `planning`'s ([interface 18](../interfaces/18-increments.md)).
@@ -355,7 +389,8 @@ And a test of `host` holds what the field may not do: for each tool that writes,
 path is the reply made with stage 12 left out and the one field more, so the stage changes nothing a handler
 answered ([detailed design 12](12-callpath.md), section 8).
 
-**What the field says is worked out by one function of `tools`**, in `increment.rs`, which `callpath` asks after a
+**What the field says is worked out by one function of `tools`**, asked in `increment.rs` and made in
+`on_planning/after_a_write.rs`, which `callpath` asks after a
 write's commit (interface 7, section 3). `callpath` may not use `checks`, where the readings of the open increments
 and of delivery are, so it asks `tools`, as it asks `tools` to check a call's arguments and to put a design
 together. The function is handed a read view, the name of the tool called (since 2026-12-16, step 4, below), what
@@ -391,7 +426,7 @@ the open increments it already holds. Three things were needed for it:
 - **The function is handed the tool's name**, one more argument, since the members are on one tool's reply and
   the list of changes does not say which tool made it: `snapshot_before_change`, `set_artifact_checksums` and a
   generic write commit a change event too. `callpath` passes the name of the tool it ran and still does not
-  look inside. The tool's name is written once in `increment.rs`.
+  look inside. The tool's name is written once in `on_planning/after_a_write.rs`.
 - **The function tells `checks` which ids are change events**, from the list of changes with no read: the id
   of each ChangeEvent record entry created or changed, and the `from` end of each CHANGED link entry created or
   changed. `checks` then reads each event with the records it is drawn CHANGED to
@@ -416,7 +451,7 @@ one member more, `built_with_no_requirement`: the functions, and one line. It is
 change's two members, and interface 10 names it under the field's own row. No handler changes and no handler knows
 of it: whichever tool wrote, the member is made from the commit's list of changes.
 
-- **A unit of its own, `functions.rs`**, beside `increment.rs` and private to the crate. It holds the member's name,
+- **A unit of its own, `on_planning/functions.rs`**, beside `after_a_write.rs` and private to the crate. It holds the member's name,
   how many functions it shows (ten), the line, named once, and one function: handed the read view and the write's
   list of changes, it hands the list's entries to `checks` ([detailed design 7](07-checks.md), "A function built
   with no requirement behind it") and makes the member from what it is answered, or nothing. `tools` reads no record
@@ -426,7 +461,7 @@ of it: whichever tool wrote, the member is made from the commit's list of change
   tests sit in it: the line is the sentence interface 10 gives, one line of at most 350 characters; every tool the
   line names is served, and `satisfies` is an item of `draw_edges` that takes `from_id` and `to_id`; and the member
   holds its count, the first ten functions and the line.
-- **`increment.rs` asks it at one place**, in the reading after a write, after the members of a recorded change and
+- **`after_a_write.rs` asks it at one place**, in the reading after a write, after the members of a recorded change and
   what the write touched: when the design holds an open increment, the write changed something and its list was
   read. A member that is answered is put in the field under its name. A failure there is a failure of the reading,
   and the field says so in `not_read`, the member and the sentence it holds for every other read of the stage that
@@ -766,7 +801,7 @@ in the same batch, and answers the unit's reply untouched. A refusal from that a
 shows in the field `increment`, where `touched` or `also_touched` names the increment. The same function hands the
 refusal on (`place`), so the four handlers each add two lines.
 
-**The member `accepted_unscheduled` of `increment`** is put in by `increment.rs`, in `after_a_write`, the function
+**The member `accepted_unscheduled` of `increment`** is put in by `on_planning/after_a_write.rs`, the function
 stage 12 asks, and made in `unscheduled.rs`, the one file that holds the shape of an item and every sentence of this
 step. Its arguments and its answer are as they were, so `callpath` changes nothing
 ([detailed design 12](12-callpath.md) says what the stage reads now). It needs no row of either list beside the
@@ -1625,7 +1660,7 @@ design and the interface specification between them can be stated with typed too
 pointed to them are reflow2's again: the findings on parts built and still planned, on parts coupled with no
 contract and on a published contract that says too little, and a move's note on the levels.
 
-On 2026-12-16 `close_increment` was served (`on_kinds/epoch.rs`), the 66th tool served and the first after build 5
+On 2026-12-16 `close_increment` was served (`on_kinds/epoch.rs`; in `on_planning/epoch.rs` since 2026-12-30), the 66th tool served and the first after build 5
 ([detailed design 6](06-kinds.md), section 3, "Closing an increment that will not be finished"). It is a writing
 tool. Its handler decodes the arguments, asks `checks` which items scheduled for the increment are unfinished
 (`reports::arrival::unfinished_items`, the reading `arrival_delta` makes, asked of the batch), hands that and the
@@ -1637,7 +1672,7 @@ still owed in an arrived increment is moved with a `draw_edges` item `schedule_f
 there is recorded as a Contributor. With it served, the two sentences of `add_epoch`'s and `plan_epoch`'s
 `status` edited while it was not kept are reflow2's again, and so are the three refusals of a closing status.
 
-Also on 2026-12-16 `plan_epoch` was given an increment's steps (`on_kinds/epoch.rs`; the increment "increments
+Also on 2026-12-16 `plan_epoch` was given an increment's steps (`on_planning/epoch.rs` since 2026-12-30; the increment "increments
 have teeth", step 2; [detailed design 6](06-kinds.md), section 3, "Planning an increment with its steps"). It is
 the first addition to a reflow2 tool, so the way an addition is held was designed with it (section 3, "What
 flo2-core adds to a reflow2 tool"): the argument `steps` is the first row of `list::ADDED`, and the reply field

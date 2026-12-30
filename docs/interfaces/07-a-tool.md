@@ -345,7 +345,7 @@ each find it by the tool's name. Each name has one path.
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
 | A tool's entry as reflow2 0.105.0 served it, and in a hub's form with `member` (since build 6, step 6), whether it reads or writes, whether it stays on a hub's own design (since build 8, step 3), the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the program's own name in them (since 2026-12-23), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Entry::as_served_on_a_hub`, `tools::list::Entry::stays_on_the_hub`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::OWN_NAME`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
 | An open design put together with its rules and consumers, the key spaces its store is opened with, whether it is under a schema version the program knows, and taking it apart to close (section 3; `callpath` hands the first four on to `host`). `tools::assemble::put_together` makes one over whatever answers for the modules below, and `tools::put_together` the one the program runs on (since 2026-12-27); and the pins it keeps of other designs, which `callpath` and `host` hand to `hub` ([interface 8](08-find-a-design-by-its-id.md), section 8) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::put_together`, `tools::key_spaces`, `tools::look_first`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::pins`, `tools::assemble::Assembled::take_apart` |
-| What the tools ask of the modules below, as one trait, with what an import is asked; and the real modules' answer to it, which the program runs on (added 2026-12-27, so that `tools` is tested on a stand-in; [detailed design 11](../detailed-design/11-tools.md), section 3) | `tools::below::Below`, `tools::below::Kinds` (what they ask of `kinds`, which `Below` includes), `tools::below::Checks` (what they ask of `checks`, which it includes too), `tools::below::ReadsReasoning` (what reads a line of reasoning for them), `tools::below::ToImport`, `tools::AsItRuns` |
+| What the tools ask of the modules below, as one trait, with what an import is asked; and the real modules' answer to it, which the program runs on (added 2026-12-27, so that `tools` is tested on a stand-in; [detailed design 11](../detailed-design/11-tools.md), section 3) | `tools::below::Below`, `tools::below::Kinds` (what they ask of `kinds`, which `Below` includes), `tools::below::Checks` (what they ask of `checks`, which it includes too), `tools::below::Plans` (what they ask of `planning`, which it includes too; empty in a build without that module), `tools::below::ReadsReasoning` (what reads a line of reasoning for them), `tools::below::ToImport`, `tools::AsItRuns` |
 | The document of an export file: read from its text, what a watch or a link needs of it, and imported into a new design in memory (added 2026-12-22, build 8, step 12; `callpath` hands it on to `host`, which opens the file) | `tools::exported::Export`, `tools::exported::Export::read`, `tools::exported::Export::says`, `tools::exported::Export::put_into` |
 | The files of an export that is a folder, one for each record and link, taken in one at a time and made into that document (added the same day) | `tools::exported::ExportFiles`, `tools::exported::ExportFiles::name`, `tools::exported::ExportFiles::add`, `tools::exported::ExportFiles::together` |
 | Two export files joined by their texts, for git ([interface 11](11-the-import-and-export-file.md), section 6a; added 2026-12-29; `callpath` hands it on to `host`, which reads and writes the files) | `tools::exported::join`, `tools::exported::Joined` |
@@ -489,27 +489,19 @@ tools::below::Below::view(design: &Self::Design) -> Self::View
 tools::below::Below::wait_confirmed(search: &Self::Search) -> Result<(), SearchError>
 tools::below::Below::with_beside(view: &Self::View, beside: Beside) -> Self::View
 tools::below::Below::with_stop(view: &Self::View, stop: StopSignal) -> Self::View
-tools::below::Checks::accepted_unscheduled(view: &dyn Reader, kept: &dyn Kept, show: usize, until: checks::Until) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError>
 tools::below::Checks::acknowledgement(view: &dyn Reader, id: &str) -> Result<Option<checks::Acknowledgement>, ChecksError>
-tools::below::Checks::arrival_delta(view: &dyn Reader, kept: &dyn Kept, target_type: &str, target_id: &str) -> Result<planning::arrival::ArrivalDelta, ChecksError>
 tools::below::Checks::built_with_no_requirement(view: &dyn Reader, changes: &[Change]) -> Result<Option<reports::functions::BuiltWithNoRequirement>, ChecksError>
 tools::below::Checks::causes_not_looked_for(view: &dyn Reader, kept: &dyn Kept, until: checks::Until) -> Result<Vec<reports::causes_not_looked_for::Owed>, ChecksError>
 tools::below::Checks::change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError>
 tools::below::Checks::choices_in_doubt(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::doubt::DoubtReport, ChecksError>
 tools::below::Checks::closure_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::closure::ClosureReport, ChecksError>
-tools::below::Checks::current_increment(view: &dyn Reader, sent: Option<&str>, held: Option<&str>) -> Result<planning::increment::Current, ChecksError>
 tools::below::Checks::drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError>
 tools::below::Checks::graph_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::graph_report::GraphReport, ChecksError>
 tools::below::Checks::holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>
-tools::below::Checks::increment_told_by_the_design(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError>
-tools::below::Checks::increments_reached(view: &dyn Reader, kept: &dyn Kept, radius: &reports::propagate::BlastRadius) -> Result<Option<checks::plans::IncrementsReached>, ChecksError>
-tools::below::Checks::increments_touched(view: &dyn Reader, ids: &BTreeSet<String>, events: &BTreeSet<String>, open: &[checks::plans::Open]) -> Result<BTreeSet<String>, ChecksError>
 tools::below::Checks::invalidated_verifications(view: &dyn Reader, ids: &[&str]) -> Result<Vec<reports::loop_status::InvalidatedCheck>, ChecksError>
 tools::below::Checks::lives_lower(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
 tools::below::Checks::loop_status_for(view: &dyn Reader, kept: &dyn Kept, contributor: Option<&str>, until: checks::Until) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError>
-tools::below::Checks::next_in_current(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, show: usize) -> Result<Option<planning::increment::NextInCurrent>, ChecksError>
 tools::below::Checks::not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError>
-tools::below::Checks::nothing_left(view: &dyn Reader, ids: &std::collections::BTreeSet<String>) -> Result<Vec<(String, usize)>, ChecksError>
 tools::below::Checks::open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::loop_status::OpenIncrements, ChecksError>
 tools::below::Checks::open_now(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, until: checks::Until) -> Result<reports::open_now::OpenNow, ChecksError>
 tools::below::Checks::open_questions_for(view: &dyn Reader, kept: &dyn Kept, asked_of: Option<&str>) -> Result<Vec<reports::questions::AskedRecord>, ChecksError>
@@ -529,16 +521,12 @@ tools::below::Checks::said_of_delivery_of<'a>(view: &dyn Reader, kept: &dyn Kept
 tools::below::Checks::set_acknowledged_apart(view: &dyn Reader, findings: Vec<checks::Finding>) -> Result<checks::SetApart, ChecksError>
 tools::below::Checks::sources_changed(view: &dyn Reader, thread: &[ThreadSource], changes: &ChangeList) -> Result<Vec<(String, String)>, ChecksError>
 tools::below::Checks::stale_edge_evidence(view: &dyn Reader, id: &str) -> Result<reports::propagate::EdgeProseReport, ChecksError>
-tools::below::Checks::steps_not_named(view: &dyn Reader, event: &str, named: &std::collections::BTreeSet<String>) -> Result<Vec<planning::step::Step>, ChecksError>
-tools::below::Checks::steps_read(view: &dyn Reader, ids: &[String]) -> Result<Vec<planning::step::Step>, ChecksError>
 tools::below::Checks::still_planned_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<String>, ChecksError>
 tools::below::Checks::together_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<(String, Vec<String>)>, ChecksError>
 tools::below::Checks::turned_refuted(before: &dyn Reader, after: &dyn Reader, changes: &[Change]) -> Result<Vec<Self::Turned>, ChecksError>
 tools::below::Checks::unanswered_behind(view: &dyn Reader, withdrawn: &views::Withdrawn, thread: &[ThreadSource], source_type: &str, source: &str, allowance: &mut reports::behind::Allowance) -> Result<Option<reports::behind::Unanswered>, ChecksError>
 tools::below::Checks::unanswered_in_design(view: &dyn Reader, kept: &dyn Kept, thread: &[ThreadSource], until: checks::Until) -> Result<Arc<Vec<reports::behind::Unanswered>>, ChecksError>
 tools::below::Checks::unclaimed_findings_near(view: &dyn Reader, change_event_ids: &[&str]) -> Result<reports::unclaimed::UnclaimedFindings, ChecksError>
-tools::below::Checks::unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<planning::close::Unfinished, ChecksError>
-tools::below::Checks::unscheduled_among(view: &dyn Reader, accepted: &[(String, String)], open: &[checks::plans::Open]) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError>
 tools::below::Checks::what_next(view: &dyn Reader, kept: &dyn Kept, limit: usize) -> Result<reports::what_next::WhatNext, ChecksError>
 tools::below::Checks::with_no_module(view: &dyn Reader, changes: &[Change]) -> Result<reports::functions::WithNoModule, ChecksError>
 tools::below::Checks::written_lower(view: &dyn Reader, changes: &[Change]) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
@@ -562,7 +550,6 @@ tools::below::Kinds::built_reading(views: &dyn Results, view: &dyn CommitView, c
 tools::below::Kinds::changed_since(reader: &dyn Reader, now: &Record, mark: &str) -> Result<Option<Vec<String>>, GraphError>
 tools::below::Kinds::claim_age(reader: &dyn Reader, record: &Record, today: &str) -> Result<ClaimAge, GraphError>
 tools::below::Kinds::claim_region(batch: &mut dyn Writer, claim: &claims::ClaimRegion<'_>, liveness: &dyn Fn(&str) -> claims::Liveness) -> Result<claims::Claim, Refused>
-tools::below::Kinds::close_increment(batch: &mut dyn Writer, args: planning::close::CloseIncrement, unfinished: &planning::close::Unfinished) -> Result<planning::close::Closed, Refused>
 tools::below::Kinds::describe_source(batch: &mut dyn Writer, source: &common::described_source::DescribedSource) -> Result<(), Refused>
 tools::below::Kinds::described_sources(reader: &dyn Reader) -> Result<Vec<common::described_source::DescribedSource>, GraphError>
 tools::below::Kinds::discontinued(views: &dyn Results, view: &dyn CommitView, id: &str) -> Result<bool, ViewsError>
@@ -583,7 +570,6 @@ tools::below::Kinds::on_link(reader: &dyn Reader, link: &Link) -> Result<Option<
 tools::below::Kinds::on_record(reader: &dyn Reader, record: &Record) -> Result<Option<common::who_acted::WhoActed>, GraphError>
 tools::below::Kinds::owner_can_settle(batch: &dyn Writer) -> Result<bool, GraphError>
 tools::below::Kinds::pins(reader: &dyn Reader) -> Result<Vec<common::pin::Pin>, GraphError>
-tools::below::Kinds::plan_epoch(batch: &mut dyn Writer, args: epoch::AddEpoch, nulled: &[String], steps: Vec<planning::plan::Step>) -> Result<planning::plan::Planned, Refused>
 tools::below::Kinds::preserve_prior(batch: &mut dyn Writer, prior: &Record, now: &Properties) -> Result<(), GraphError>
 tools::below::Kinds::realizes(batch: &mut dyn Writer, artifact_id: &str, target_type: &str, target_id: &str, completeness: Option<&str>, conformance: Option<&str>) -> Result<Properties, GraphError>
 tools::below::Kinds::received(reader: &dyn Reader) -> Result<Vec<requirement::handoff::Received>, GraphError>
@@ -614,6 +600,20 @@ tools::below::Kinds::sign_as_approver(batch: &mut dyn Writer, record_type: &str,
 tools::below::Kinds::snapshot_before_change(batch: &mut dyn Writer, args: change_event::SnapshotBeforeChange) -> Result<change_event::Recorded, Refused>
 tools::below::Kinds::stamp_compared(batch: &mut dyn Writer, verification_id: &str, outcome: &str, at: Option<&str>) -> Result<bool, Refused>
 tools::below::Kinds::written(view: &dyn Reader, record_type: &str, id: &str) -> Result<Option<common::held_elsewhere::Written>, GraphError>
+tools::below::Plans::accepted_unscheduled(view: &dyn Reader, kept: &dyn Kept, show: usize, until: checks::Until) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError>
+tools::below::Plans::arrival_delta(view: &dyn Reader, kept: &dyn Kept, target_type: &str, target_id: &str) -> Result<planning::arrival::ArrivalDelta, ChecksError>
+tools::below::Plans::close_increment(batch: &mut dyn Writer, args: planning::close::CloseIncrement, unfinished: &planning::close::Unfinished) -> Result<planning::close::Closed, Refused>
+tools::below::Plans::current_increment(view: &dyn Reader, sent: Option<&str>, held: Option<&str>) -> Result<planning::increment::Current, ChecksError>
+tools::below::Plans::increment_told_by_the_design(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError>
+tools::below::Plans::increments_reached(view: &dyn Reader, kept: &dyn Kept, radius: &reports::propagate::BlastRadius) -> Result<Option<checks::plans::IncrementsReached>, ChecksError>
+tools::below::Plans::increments_touched(view: &dyn Reader, ids: &BTreeSet<String>, events: &BTreeSet<String>, open: &[checks::plans::Open]) -> Result<BTreeSet<String>, ChecksError>
+tools::below::Plans::next_in_current(view: &dyn Reader, kept: &dyn Kept, held: Option<&str>, show: usize) -> Result<Option<planning::increment::NextInCurrent>, ChecksError>
+tools::below::Plans::nothing_left(view: &dyn Reader, ids: &BTreeSet<String>) -> Result<Vec<(String, usize)>, ChecksError>
+tools::below::Plans::plan_epoch(batch: &mut dyn Writer, args: epoch::AddEpoch, nulled: &[String], steps: Vec<planning::plan::Step>) -> Result<planning::plan::Planned, Refused>
+tools::below::Plans::steps_not_named(view: &dyn Reader, event: &str, named: &BTreeSet<String>) -> Result<Vec<planning::step::Step>, ChecksError>
+tools::below::Plans::steps_read(view: &dyn Reader, ids: &[String]) -> Result<Vec<planning::step::Step>, ChecksError>
+tools::below::Plans::unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<planning::close::Unfinished, ChecksError>
+tools::below::Plans::unscheduled_among(view: &dyn Reader, accepted: &[(String, String)], open: &[checks::plans::Open]) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError>
 tools::below::ReadsReasoning::of_a_claim(&self, id: &str) -> Result<String, ChecksError>
 tools::below::ReadsReasoning::of_a_link(&self, link: &Link) -> Result<Option<Self::OfALink>, ChecksError>
 tools::below::ReadsReasoning::of_a_record(&self, record: &Record) -> Result<Self::OfARecord, ChecksError>

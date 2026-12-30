@@ -89,14 +89,18 @@ Three reports of `checks` say something of increments, and `checks` may not use 
 trait, `ReadsPlans`, and `tools` hands each of the three reports `AsItRuns`. A test of `checks` hands them a stand-in with
 no increment in it.
 
+`tools` can be built without this module (the cargo feature `planning`, on by default; built on 2026-12-30). Its handlers
+of increments stand together in one folder for that, and one file stands in their place without it, which answers
+`ReadsPlans` with none and says so in the replies ([detailed design 11](11-tools.md), section 3, "What a build without
+`planning` says").
+
 ### The current increment, and what a write touched
 
 Designed on 2026-12-16, with the third step of the increment "increments have teeth", and built with that step.
 Two readings, asked by `tools` for `callpath`'s stage 12 after a write's commit
 ([interface 6](../interfaces/06-a-check.md), section 3; [detailed design 12](12-callpath.md), "Stage 12"). Neither
 is a report or a check: they run no check, take no kept results and no shared results, are never cut to a size,
-and write nothing. They live in `reports/`, in a file of their own beside `arrival.rs` and `loop_status/`, whose
-readings they share. reflow2 0.105.0 has neither.
+and write nothing. They live in `increment.rs`. reflow2 0.105.0 has neither.
 
 **Which increment is current.** The open increments are the DesignEpoch records whose `status` reads `planned`,
 asked of the index, since `status` is an indexed property; `loop_status` finds them by passing over every

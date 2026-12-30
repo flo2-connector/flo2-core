@@ -30,9 +30,15 @@ use views::{Neighbour, Results, ViewsError};
 
 mod of_checks;
 mod of_kinds;
+#[cfg(feature = "planning")]
+mod of_planning;
+#[cfg(not(feature = "planning"))]
+#[path = "below/without_planning.rs"]
+mod of_planning;
 
 pub use of_checks::{Checks, ReadsReasoning};
 pub use of_kinds::Kinds;
+pub use of_planning::Plans;
 
 /// What an import is asked: the document, how it is to be read, and who asks.
 #[derive(Debug)]
@@ -50,7 +56,7 @@ pub struct ToImport<'a> {
 }
 
 /// What the tools ask of the modules below them.
-pub trait Below: Checks + Kinds + Debug + Sized + 'static {
+pub trait Below: Checks + Kinds + Plans + Debug + Sized + 'static {
     /// An open store.
     type Store: Debug;
     /// An open design (`graph`).

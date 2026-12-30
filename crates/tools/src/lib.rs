@@ -19,7 +19,6 @@ mod delivery_standing;
 pub mod exported;
 mod exported_file;
 mod find_tools;
-mod functions;
 pub mod held_elsewhere;
 pub mod hints;
 pub mod increment;
@@ -35,6 +34,11 @@ pub mod on_graph;
 pub mod on_hub;
 pub mod on_kinds;
 pub mod on_links;
+#[cfg(feature = "planning")]
+mod on_planning;
+#[cfg(not(feature = "planning"))]
+#[path = "without_planning.rs"]
+mod on_planning;
 pub mod on_reconcile;
 pub mod on_the_rest;
 mod open_now;
@@ -43,10 +47,8 @@ pub mod record;
 pub mod served;
 pub mod skill_offers;
 mod stands_to_others;
-mod steps;
 mod unanswered;
 pub mod unknown_tool;
-mod unscheduled;
 mod who_acted;
 pub mod with_no_module;
 pub mod writers;

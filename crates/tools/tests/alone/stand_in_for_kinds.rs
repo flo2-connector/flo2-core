@@ -455,37 +455,12 @@ impl Kinds for StandsIn {
         Ok(says("add_release"))
     }
 
-    fn close_increment(
-        _batch: &mut dyn Writer,
-        args: planning::close::CloseIncrement,
-        unfinished: &planning::close::Unfinished,
-    ) -> Result<planning::close::Closed, Refused> {
-        refusable(
-            "close_increment",
-            &format!("{args:?} unfinished={unfinished:?}"),
-        )?;
-        Ok(says("close_increment"))
-    }
-
     fn includes_all(
         _batch: &mut dyn Writer,
         args: epoch::includes_all::IncludesAll,
     ) -> Result<epoch::includes_all::Manifest, Refused> {
         refusable("includes_all", &format!("{args:?}"))?;
         Ok(says("includes_all"))
-    }
-
-    fn plan_epoch(
-        _batch: &mut dyn Writer,
-        args: epoch::AddEpoch,
-        nulled: &[String],
-        steps: Vec<planning::plan::Step>,
-    ) -> Result<planning::plan::Planned, Refused> {
-        refusable(
-            "plan_epoch",
-            &format!("{args:?} nulled={nulled:?} steps={steps:?}"),
-        )?;
-        Ok(says("plan_epoch"))
     }
 
     fn record_finding(

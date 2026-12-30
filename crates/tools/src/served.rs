@@ -288,7 +288,7 @@ impl<D: Opened> Tool<D> {
 
 /// Every served tool, in the order reflow2 listed them, each over the modules below that `B` answers for.
 pub fn every_tool<B: Below>() -> Vec<Tool<Assembled<B>>> {
-    let handlers: [(&str, Handler<Assembled<B>>); 76] = [
+    let handlers: [(&str, Handler<Assembled<B>>); 73] = [
         (
             "add_capability",
             Handler::Writes(crate::on_kinds::capability::add_capability::<B>),
@@ -312,10 +312,6 @@ pub fn every_tool<B: Below>() -> Vec<Tool<Assembled<B>>> {
         (
             "add_release",
             Handler::Writes(crate::on_kinds::epoch::add_release::<B>),
-        ),
-        (
-            "plan_epoch",
-            Handler::Writes(crate::on_kinds::epoch::plan_epoch::<B>),
         ),
         (
             "release_includes_all",
@@ -431,10 +427,6 @@ pub fn every_tool<B: Below>() -> Vec<Tool<Assembled<B>>> {
             Handler::Reads(crate::on_checks::closure::closure_report::<B>),
         ),
         (
-            "arrival_delta",
-            Handler::Reads(crate::on_checks::arrival::arrival_delta::<B>),
-        ),
-        (
             "snapshot_before_change",
             Handler::Writes(crate::on_kinds::change_event::snapshot_before_change::<B>),
         ),
@@ -493,10 +485,6 @@ pub fn every_tool<B: Below>() -> Vec<Tool<Assembled<B>>> {
         (
             "set_interface_spec",
             Handler::Writes(crate::on_kinds::interface::set_interface_spec::<B>),
-        ),
-        (
-            "close_increment",
-            Handler::Writes(crate::on_kinds::epoch::close_increment::<B>),
         ),
         (
             "get_skill",
@@ -593,6 +581,7 @@ pub fn every_tool<B: Below>() -> Vec<Tool<Assembled<B>>> {
     ];
     let mut tools: Vec<Tool<Assembled<B>>> = handlers
         .into_iter()
+        .chain(crate::on_planning::tools::<B>())
         .map(|(name, handler)| Tool {
             entry: captured_entry(name).expect("a served tool is one of the 76"),
             handler,

@@ -19,12 +19,12 @@ use crate::stand_ins::{StandsIn, the_answer, told};
 pub const STOPPED: &str = "stopped";
 
 /// The answer a test wrote out for this ask, which it must have.
-fn says<T: Clone + 'static>(ask: &'static str) -> T {
+pub fn says<T: Clone + 'static>(ask: &'static str) -> T {
     the_answer(ask).unwrap_or_else(|| panic!("the test says what {ask} answers"))
 }
 
 /// Note an ask. It fails in the words the test gave, which are those of a call that was stopped or of a store that failed.
-fn stored(ask: &'static str, of: &str) -> Result<(), ChecksError> {
+pub fn stored(ask: &'static str, of: &str) -> Result<(), ChecksError> {
     told(ask, of).map_err(|words| match words {
         STOPPED => ChecksError::Stopped,
         words => ChecksError::Storage(words.into()),
@@ -91,24 +91,6 @@ impl Checks for StandsIn {
     ) -> Result<Arc<Vec<far::Reference>>, ChecksError> {
         stored("reasoning_references", "")?;
         Ok(the_answer("reasoning_references").unwrap_or_default())
-    }
-
-    fn arrival_delta(
-        _view: &dyn Reader,
-        _kept: &dyn Kept,
-        target_type: &str,
-        target_id: &str,
-    ) -> Result<planning::arrival::ArrivalDelta, ChecksError> {
-        stored("arrival_delta", &format!("{target_type} {target_id}"))?;
-        Ok(says("arrival_delta"))
-    }
-
-    fn unfinished_items(
-        _view: &dyn Reader,
-        epoch_id: &str,
-    ) -> Result<planning::close::Unfinished, ChecksError> {
-        stored("unfinished_items", epoch_id)?;
-        Ok(the_answer("unfinished_items").unwrap_or_default())
     }
 
     fn recorded_answer(
@@ -222,43 +204,6 @@ impl Checks for StandsIn {
         Ok(the_answer("graph_report").unwrap_or_default())
     }
 
-    fn current_increment(
-        _view: &dyn Reader,
-        sent: Option<&str>,
-        held: Option<&str>,
-    ) -> Result<planning::increment::Current, ChecksError> {
-        stored("current_increment", &format!("{sent:?} {held:?}"))?;
-        Ok(the_answer("current_increment").unwrap_or_default())
-    }
-
-    fn increment_told_by_the_design(
-        _view: &dyn Reader,
-        epoch_id: &str,
-    ) -> Result<bool, ChecksError> {
-        stored("increment_told_by_the_design", epoch_id)?;
-        Ok(the_answer("increment_told_by_the_design").unwrap_or_default())
-    }
-
-    fn next_in_current(
-        _view: &dyn Reader,
-        _kept: &dyn Kept,
-        held: Option<&str>,
-        show: usize,
-    ) -> Result<Option<planning::increment::NextInCurrent>, ChecksError> {
-        stored("next_in_current", &format!("{held:?} {show}"))?;
-        Ok(the_answer("next_in_current"))
-    }
-
-    fn increments_touched(
-        _view: &dyn Reader,
-        _ids: &BTreeSet<String>,
-        _events: &BTreeSet<String>,
-        _open: &[checks::plans::Open],
-    ) -> Result<BTreeSet<String>, ChecksError> {
-        stored("increments_touched", "")?;
-        Ok(the_answer("increments_touched").unwrap_or_default())
-    }
-
     fn invalidated_verifications(
         _view: &dyn Reader,
         ids: &[&str],
@@ -293,15 +238,6 @@ impl Checks for StandsIn {
     fn change_seeds(_view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError> {
         stored("change_seeds", change)?;
         Ok(the_answer("change_seeds"))
-    }
-
-    fn increments_reached(
-        _view: &dyn Reader,
-        _kept: &dyn Kept,
-        _radius: &reports::propagate::BlastRadius,
-    ) -> Result<Option<checks::plans::IncrementsReached>, ChecksError> {
-        stored("increments_reached", "")?;
-        Ok(the_answer("increments_reached"))
     }
 
     fn propagate_arriving(
@@ -419,34 +355,6 @@ impl Checks for StandsIn {
         Ok(the_answer("still_planned_answer"))
     }
 
-    fn steps_read(
-        _: &dyn Reader,
-        ids: &[String],
-    ) -> Result<Vec<planning::step::Step>, ChecksError> {
-        stored("steps_read", &ids.join(" "))?;
-        Ok(the_answer("steps_read").unwrap_or_default())
-    }
-
-    fn steps_not_named(
-        _: &dyn Reader,
-        event: &str,
-        _: &std::collections::BTreeSet<String>,
-    ) -> Result<Vec<planning::step::Step>, ChecksError> {
-        stored("steps_not_named", event)?;
-        Ok(the_answer("steps_not_named").unwrap_or_default())
-    }
-
-    fn nothing_left(
-        _: &dyn Reader,
-        ids: &std::collections::BTreeSet<String>,
-    ) -> Result<Vec<(String, usize)>, ChecksError> {
-        stored(
-            "nothing_left",
-            &ids.iter().cloned().collect::<Vec<_>>().join(" "),
-        )?;
-        Ok(the_answer("nothing_left").unwrap_or_default())
-    }
-
     fn causes_not_looked_for(
         _view: &dyn Reader,
         _kept: &dyn Kept,
@@ -482,25 +390,6 @@ impl Checks for StandsIn {
     ) -> Result<reports::unclaimed::UnclaimedFindings, ChecksError> {
         stored("unclaimed_findings_near", &format!("{change_event_ids:?}"))?;
         Ok(says("unclaimed_findings_near"))
-    }
-
-    fn accepted_unscheduled(
-        _view: &dyn Reader,
-        _kept: &dyn Kept,
-        show: usize,
-        _until: checks::Until,
-    ) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError> {
-        stored("accepted_unscheduled", &format!("{show}"))?;
-        Ok(the_answer("accepted_unscheduled"))
-    }
-
-    fn unscheduled_among(
-        _view: &dyn Reader,
-        accepted: &[(String, String)],
-        _open: &[checks::plans::Open],
-    ) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError> {
-        stored("unscheduled_among", &format!("{accepted:?}"))?;
-        Ok(the_answer("unscheduled_among").unwrap_or_default())
     }
 
     fn what_next(

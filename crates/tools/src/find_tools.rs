@@ -145,6 +145,7 @@ fn made() -> Index {
     let added_on_every_write: Vec<&str> = ADDED_ON_EVERY_WRITE.iter().map(|(a, _)| *a).collect();
     let tools: Vec<Listed> = crate::list::captured()
         .iter()
+        .filter(|entry| writers::is_served(&entry.name))
         .map(|entry| {
             let description = entry
                 .description

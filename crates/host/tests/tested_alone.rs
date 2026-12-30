@@ -419,6 +419,7 @@ const ALONE: &[Alone] = &[
             "tests/alone/replies_from_kinds.rs",
             "tests/alone/stand_in_for_checks.rs",
             "tests/alone/stand_in_for_kinds.rs",
+            "tests/alone/stand_in_for_planning.rs",
             "tests/alone/stand_ins.rs",
             "tests/alone/the_asks.rs",
             "tests/alone/what_is_offered.rs",

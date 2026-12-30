@@ -32,8 +32,13 @@ use search::{IndexPlace, ReadsAlike, Search, SearchError, SearchResult};
 use store::{KeySpace, Place, Store, StoreStats};
 use views::{Kept, Neighbour, Results, Views, ViewsError};
 
+#[cfg(feature = "planning")]
+use planning::AsItRuns as PlansAsTheyAre;
+
 use crate::assemble::Assembled;
 use crate::below::{Below, Checks, Kinds, ReadsReasoning, ToImport};
+#[cfg(not(feature = "planning"))]
+use crate::on_planning::NoPlans as PlansAsTheyAre;
 use crate::served::Tool;
 
 /// The real modules below.
@@ -407,28 +412,11 @@ impl Kinds for AsItRuns {
         epoch::add_release(batch, args, nulled)
     }
 
-    fn close_increment(
-        batch: &mut dyn Writer,
-        args: planning::close::CloseIncrement,
-        unfinished: &planning::close::Unfinished,
-    ) -> Result<planning::close::Closed, Refused> {
-        planning::close::close::<planning::AsItRuns>(batch, args, unfinished)
-    }
-
     fn includes_all(
         batch: &mut dyn Writer,
         args: epoch::includes_all::IncludesAll,
     ) -> Result<epoch::includes_all::Manifest, Refused> {
         epoch::includes_all::includes_all(batch, args)
-    }
-
-    fn plan_epoch(
-        batch: &mut dyn Writer,
-        args: epoch::AddEpoch,
-        nulled: &[String],
-        steps: Vec<planning::plan::Step>,
-    ) -> Result<planning::plan::Planned, Refused> {
-        planning::plan::plan::<planning::AsItRuns>(batch, args, nulled, steps)
     }
 
     fn record_finding(
@@ -906,22 +894,6 @@ impl Checks for AsItRuns {
         far::references(view, kept, every_reference)
     }
 
-    fn arrival_delta(
-        view: &dyn Reader,
-        kept: &dyn Kept,
-        target_type: &str,
-        target_id: &str,
-    ) -> Result<planning::arrival::ArrivalDelta, ChecksError> {
-        planning::arrival::arrival_delta::<planning::AsItRuns>(view, kept, target_type, target_id)
-    }
-
-    fn unfinished_items(
-        view: &dyn Reader,
-        epoch_id: &str,
-    ) -> Result<planning::close::Unfinished, ChecksError> {
-        planning::arrival::unfinished_items::<planning::AsItRuns>(view, epoch_id)
-    }
-
     fn acknowledgement(
         view: &dyn Reader,
         id: &str,
@@ -1024,40 +996,7 @@ impl Checks for AsItRuns {
         view: &dyn Reader,
         kept: &dyn Kept,
     ) -> Result<reports::graph_report::GraphReport, ChecksError> {
-        reports::graph_report::graph_report(view, kept, &planning::AsItRuns)
-    }
-
-    fn current_increment(
-        view: &dyn Reader,
-        sent: Option<&str>,
-        held: Option<&str>,
-    ) -> Result<planning::increment::Current, ChecksError> {
-        planning::increment::current::<planning::AsItRuns>(view, sent, held)
-    }
-
-    fn increment_told_by_the_design(
-        view: &dyn Reader,
-        epoch_id: &str,
-    ) -> Result<bool, ChecksError> {
-        planning::increment::told_by_the_design::<planning::AsItRuns>(view, epoch_id)
-    }
-
-    fn next_in_current(
-        view: &dyn Reader,
-        kept: &dyn Kept,
-        held: Option<&str>,
-        show: usize,
-    ) -> Result<Option<planning::increment::NextInCurrent>, ChecksError> {
-        planning::increment::next_in_current::<planning::AsItRuns>(view, kept, held, show)
-    }
-
-    fn increments_touched(
-        view: &dyn Reader,
-        ids: &BTreeSet<String>,
-        events: &BTreeSet<String>,
-        open: &[checks::plans::Open],
-    ) -> Result<BTreeSet<String>, ChecksError> {
-        planning::increment::touched(view, ids, events, open)
+        reports::graph_report::graph_report(view, kept, &PlansAsTheyAre)
     }
 
     fn invalidated_verifications(
@@ -1073,14 +1012,14 @@ impl Checks for AsItRuns {
         contributor: Option<&str>,
         until: checks::Until,
     ) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError> {
-        reports::loop_status::loop_status_for(view, kept, contributor, until, &planning::AsItRuns)
+        reports::loop_status::loop_status_for(view, kept, contributor, until, &PlansAsTheyAre)
     }
 
     fn open_increments(
         view: &dyn Reader,
         kept: &dyn Kept,
     ) -> Result<reports::loop_status::OpenIncrements, ChecksError> {
-        planning::open_increments::open_increments::<planning::AsItRuns>(view, kept)
+        checks::plans::ReadsPlans::open_increments(&PlansAsTheyAre, view, kept)
     }
 
     fn reader_lens(view: &dyn Reader) -> Result<reports::loop_status::ReaderLens, ChecksError> {
@@ -1089,14 +1028,6 @@ impl Checks for AsItRuns {
 
     fn change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError> {
         reports::propagate::change_seeds(view, change)
-    }
-
-    fn increments_reached(
-        view: &dyn Reader,
-        kept: &dyn Kept,
-        radius: &reports::propagate::BlastRadius,
-    ) -> Result<Option<checks::plans::IncrementsReached>, ChecksError> {
-        planning::reached::increments_reached::<planning::AsItRuns>(view, kept, radius)
     }
 
     fn propagate_arriving(
@@ -1190,28 +1121,6 @@ impl Checks for AsItRuns {
         reports::said_of_delivery::still_planned_answer(view, gap_id, affected)
     }
 
-    fn steps_read(
-        view: &dyn Reader,
-        ids: &[String],
-    ) -> Result<Vec<planning::step::Step>, ChecksError> {
-        planning::step::steps_read::<planning::AsItRuns>(view, ids)
-    }
-
-    fn steps_not_named(
-        view: &dyn Reader,
-        event: &str,
-        named: &std::collections::BTreeSet<String>,
-    ) -> Result<Vec<planning::step::Step>, ChecksError> {
-        planning::step::steps_not_named::<planning::AsItRuns>(view, event, named)
-    }
-
-    fn nothing_left(
-        view: &dyn Reader,
-        ids: &std::collections::BTreeSet<String>,
-    ) -> Result<Vec<(String, usize)>, ChecksError> {
-        planning::step::nothing_left::<planning::AsItRuns>(view, ids)
-    }
-
     fn causes_not_looked_for(
         view: &dyn Reader,
         kept: &dyn Kept,
@@ -1230,7 +1139,7 @@ impl Checks for AsItRuns {
         held: Option<&str>,
         until: checks::Until,
     ) -> Result<reports::open_now::OpenNow, ChecksError> {
-        reports::open_now::open_now(view, kept, held, until, &planning::AsItRuns)
+        reports::open_now::open_now(view, kept, held, until, &PlansAsTheyAre)
     }
 
     fn drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError> {
@@ -1242,23 +1151,6 @@ impl Checks for AsItRuns {
         change_event_ids: &[&str],
     ) -> Result<reports::unclaimed::UnclaimedFindings, ChecksError> {
         reports::unclaimed::unclaimed_findings_near(view, change_event_ids)
-    }
-
-    fn accepted_unscheduled(
-        view: &dyn Reader,
-        kept: &dyn Kept,
-        show: usize,
-        until: checks::Until,
-    ) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError> {
-        planning::unscheduled::accepted_unscheduled::<planning::AsItRuns>(view, kept, show, until)
-    }
-
-    fn unscheduled_among(
-        view: &dyn Reader,
-        accepted: &[(String, String)],
-        open: &[checks::plans::Open],
-    ) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError> {
-        planning::unscheduled::unscheduled_among::<planning::AsItRuns>(view, accepted, open)
     }
 
     fn what_next(
@@ -1306,5 +1198,121 @@ impl ReadsReasoning for Readings<'_> {
 
     fn of_a_link(&self, link: &Link) -> Result<Option<Self::OfALink>, ChecksError> {
         Readings::of_a_link(self, link)
+    }
+}
+
+#[cfg(feature = "planning")]
+impl crate::below::Plans for AsItRuns {
+    fn arrival_delta(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        target_type: &str,
+        target_id: &str,
+    ) -> Result<planning::arrival::ArrivalDelta, ChecksError> {
+        planning::arrival::arrival_delta::<planning::AsItRuns>(view, kept, target_type, target_id)
+    }
+
+    fn unfinished_items(
+        view: &dyn Reader,
+        epoch_id: &str,
+    ) -> Result<planning::close::Unfinished, ChecksError> {
+        planning::arrival::unfinished_items::<planning::AsItRuns>(view, epoch_id)
+    }
+
+    fn current_increment(
+        view: &dyn Reader,
+        sent: Option<&str>,
+        held: Option<&str>,
+    ) -> Result<planning::increment::Current, ChecksError> {
+        planning::increment::current::<planning::AsItRuns>(view, sent, held)
+    }
+
+    fn increment_told_by_the_design(
+        view: &dyn Reader,
+        epoch_id: &str,
+    ) -> Result<bool, ChecksError> {
+        planning::increment::told_by_the_design::<planning::AsItRuns>(view, epoch_id)
+    }
+
+    fn next_in_current(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        held: Option<&str>,
+        show: usize,
+    ) -> Result<Option<planning::increment::NextInCurrent>, ChecksError> {
+        planning::increment::next_in_current::<planning::AsItRuns>(view, kept, held, show)
+    }
+
+    fn increments_touched(
+        view: &dyn Reader,
+        ids: &BTreeSet<String>,
+        events: &BTreeSet<String>,
+        open: &[checks::plans::Open],
+    ) -> Result<BTreeSet<String>, ChecksError> {
+        planning::increment::touched(view, ids, events, open)
+    }
+
+    fn increments_reached(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        radius: &reports::propagate::BlastRadius,
+    ) -> Result<Option<checks::plans::IncrementsReached>, ChecksError> {
+        planning::reached::increments_reached::<planning::AsItRuns>(view, kept, radius)
+    }
+
+    fn steps_read(
+        view: &dyn Reader,
+        ids: &[String],
+    ) -> Result<Vec<planning::step::Step>, ChecksError> {
+        planning::step::steps_read::<planning::AsItRuns>(view, ids)
+    }
+
+    fn steps_not_named(
+        view: &dyn Reader,
+        event: &str,
+        named: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<planning::step::Step>, ChecksError> {
+        planning::step::steps_not_named::<planning::AsItRuns>(view, event, named)
+    }
+
+    fn nothing_left(
+        view: &dyn Reader,
+        ids: &std::collections::BTreeSet<String>,
+    ) -> Result<Vec<(String, usize)>, ChecksError> {
+        planning::step::nothing_left::<planning::AsItRuns>(view, ids)
+    }
+
+    fn accepted_unscheduled(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        show: usize,
+        until: checks::Until,
+    ) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError> {
+        planning::unscheduled::accepted_unscheduled::<planning::AsItRuns>(view, kept, show, until)
+    }
+
+    fn unscheduled_among(
+        view: &dyn Reader,
+        accepted: &[(String, String)],
+        open: &[checks::plans::Open],
+    ) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError> {
+        planning::unscheduled::unscheduled_among::<planning::AsItRuns>(view, accepted, open)
+    }
+
+    fn close_increment(
+        batch: &mut dyn Writer,
+        args: planning::close::CloseIncrement,
+        unfinished: &planning::close::Unfinished,
+    ) -> Result<planning::close::Closed, Refused> {
+        planning::close::close::<planning::AsItRuns>(batch, args, unfinished)
+    }
+
+    fn plan_epoch(
+        batch: &mut dyn Writer,
+        args: epoch::AddEpoch,
+        nulled: &[String],
+        steps: Vec<planning::plan::Step>,
+    ) -> Result<planning::plan::Planned, Refused> {
+        planning::plan::plan::<planning::AsItRuns>(batch, args, nulled, steps)
     }
 }

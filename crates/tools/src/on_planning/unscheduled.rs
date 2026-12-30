@@ -7,7 +7,7 @@
 //! Three things are made here, each from `planning`'s one reading (`planning::unscheduled`), so that a record a
 //! write asks about is a record the reports list:
 //!
-//! - the member `accepted_unscheduled` of a write's `increment`, which [`crate::increment::after_a_write`] puts in
+//! - the member `accepted_unscheduled` of a write's `increment`, which [`super::after_a_write`] puts in
 //!   when the write left a requirement or an idea newly accepted and scheduled for nothing;
 //! - the field `accepted_unscheduled` of `loop_status`'s reply;
 //! - the same field of `graph_report`'s reply.

@@ -84,6 +84,11 @@ fn types_named(name: &str) -> Vec<(&'static str, Vec<&'static str>)> {
 
 /// What to say of a tool name nothing serves: that it is not served, and what it was near.
 pub fn refused(name: &str) -> String {
+    if crate::on_planning::LEFT_OUT.contains(&name) {
+        return format!(
+            "no tool named `{name}` is served here: this flo2-core is built without planning, which has it."
+        );
+    }
     let near = crate::on_the_rest::nearest_served(name);
     let nearest = if near.is_empty() {
         String::new()
