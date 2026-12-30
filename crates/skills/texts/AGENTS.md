@@ -302,6 +302,10 @@ loads it and it takes precedence over the served one of the same name.
    edits are detectable; re-run `detect_gaps` and check that the capability you linked is no
    longer in an `unrealized_capability` gap's `affected_ids` — the *total* gap count will rise
    after the first link, because that detector switches on once the build phase starts.
+   **Before you start on a function**, or change anything that carries one out (a drawing, a CAD
+   part, a chapter, code), call `propagate_from` with its id. The reply's `works_within` hands you
+   the part the function is given to, the parts that part `may_use`, and the specs of its
+   interfaces: keep to them without being reminded, and do as its `how` says when they do not fit.
    When you return to a project or suspect files changed outside the loop, hash them and call
    `reconcile_artifacts` — its `propagation_seeds` walk the change back up to the Capability and
    Requirement behind it. (See the **link-artifacts** skill.)

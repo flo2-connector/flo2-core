@@ -81,13 +81,15 @@ fn a_walk_through_a_hub_sets_out_from_what_the_call_names() {
     }
 }
 
-/// The size a reply is held to leaves out the increments reached, here and in each other design's radius, and nothing else.
+/// The size a reply is held to leaves out the increments reached, here and in each other design's radius, and what the change
+/// is to keep within, and nothing else.
 #[test]
 fn the_increments_reached_are_outside_a_replys_size() {
     let bare =
         json!({"seeds": ["req:a"], "across_designs": [{"design": "far", "radius": {"seeds": []}}]});
     let mut with = bare.clone();
     with["increments_reached"] = json!({"count": 1});
+    with["works_within"] = json!({"how": "Keep the work inside."});
     with["across_designs"][0]["radius"]["increments_reached"] = json!({"count": 2});
     assert_eq!(size_held(&with), chars_of(&bare));
     assert_eq!(size_held(&bare), chars_of(&bare));

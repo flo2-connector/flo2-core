@@ -152,6 +152,13 @@ pub trait Checks {
         views: &dyn Kept,
     ) -> Result<reports::many_functions::OneBox, ChecksError>;
 
+    /// What a change that starts from these records is to keep within: their functions' parts, and what those may use.
+    fn works_within(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        seeds: &[String],
+    ) -> Result<reports::works_within::WorksWithin, ChecksError>;
+
     /// Whether `seed` names a record of this design, under any type.
     fn holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>;
 

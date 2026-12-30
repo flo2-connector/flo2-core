@@ -50,7 +50,8 @@ fn without_reasoning() -> (Value, Value) {
 /// stored items for `closure_report`, 286 for `graph_report` and 536 for `loop_status`, on both sides of the table. And `loop_status` asks once for the findings
 /// whose cause nobody has looked for, 1 more. What is open now, since the same day, is 395 more of `loop_status`, on both
 /// sides too: the steps of the current increment, and when each open one last moved. Since 2026-12-30 `detect_gaps` and
-/// `loop_status` read which functions each part is given, to ask of one box given many: 354 more of each, on both sides.
+/// `loop_status` read which functions each part is given, to ask of one box given many: 354 more of each, on both sides. And a walk
+/// reads what each record it starts from REALIZES, to hand on the part the change belongs to: 3 more of each, on both sides.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
@@ -64,7 +65,7 @@ const READS: &[(&str, usize, u64, u64)] = &[
     ("get_node with its links", 984, 8_646, 9_954),
     ("graph_report", 1, 7_701, 7_702),
     ("loop_status", 1, 30_292, 30_302),
-    ("propagate_from", 155, 18_338, 19_748),
+    ("propagate_from", 155, 18_803, 20_213),
     ("review_relations", 1, 5, 6),
     ("scan_nodes", 3, 1_047, 762),
 ];

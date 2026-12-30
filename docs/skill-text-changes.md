@@ -5421,3 +5421,33 @@ section 11, "`detect_gaps` and `loop_status`: the reply field `one_box`"). One c
 +    a defect: one box can be right. Do not draw the split before they agree, and write "one box is
 +    right" as its `how` says, with their reason: it is not asked again.
 ```
+
+## 31. The part and its interfaces are handed over before the work, on 2026-12-30
+
+The owner's word of 2026-12-25: before an agent works on a function it is handed the part the function is given to, what that part
+may use, and the specs of its interfaces, so that the person need not remind it ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`propagate_from`: the reply field `works_within`"). Two
+changes.
+
+### AGENTS.md (`texts/AGENTS.md`)
+
+**Line 304** · before building
+
+```diff
+     after the first link, because that detector switches on once the build phase starts.
++    **Before you start on a function**, or change anything that carries one out (a drawing, a CAD
++    part, a chapter, code), call `propagate_from` with its id. The reply's `works_within` hands you
++    the part the function is given to, the parts that part `may_use`, and the specs of its
++    interfaces: keep to them without being reminded, and do as its `how` says when they do not fit.
+```
+
+### revise-design (`texts/skills/revise-design/SKILL.md`)
+
+**Line 28** · what else the reply holds
+
+```diff
+     reached; no field means the design has no open increment.
++    Where the change starts from a function, a part, or what carries one out, it holds
++    `works_within`: the part the work belongs to, what that part may use, and its interfaces with
++    their specs. Whoever makes the change keeps to those; do as its `how` says when they do not fit.
+```
