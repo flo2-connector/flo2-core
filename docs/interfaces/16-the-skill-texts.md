@@ -253,6 +253,7 @@ same pull request.
 | The names of the skills, in the order they are listed (section 2) | `skills::NAMES` |
 | One skill's text, by its name, slash command or other name, as it reads where the program runs (section 2) | `skills::find`, `skills::Skill`, `skills::Skill::served_body`, `skills::Served` |
 | The sentence for a slash command that is no skill, for the refusal (sections 2 and 4) | `skills::alias_hint` |
+| The slash commands that mean a skill under another name, each with that skill's own name (added 2026-12-30, for a set-up's list of the skills) | `skills::commands` |
 | The opening instructions, whole and by section, and the pointer beside them (section 2) | `skills::INSTRUCTIONS`, `skills::sections`, `skills::Section`, `skills::POINTER`, `skills::pointer_section` |
 
 ## 10. How each function is called
@@ -265,6 +266,7 @@ line here in the same pull request.
 ```text
 skills::Skill::served_body(&self, served: Served) -> Cow<'static, str>
 skills::alias_hint(name: &str) -> Option<String>
+skills::commands() -> Vec<(&'static str, &'static str)>
 skills::find(name: &str) -> Option<&'static Skill>
 skills::pointer_section() -> Section
 skills::sections() -> Vec<Section>

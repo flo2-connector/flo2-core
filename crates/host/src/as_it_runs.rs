@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use callpath::session::{CallFacts, Connection, Counts, Stop};
-use callpath::{Export, ExportFiles, Joined, OpenDesign, Program, Ready, Stage};
+use callpath::{Export, ExportFiles, Joined, OpenDesign, Program, Ready, SkillOffer, Stage};
 use hub::far::AnswersForOthers as _;
 use hub::finder::Exported;
 use hub::pins::Pins;
@@ -144,6 +144,10 @@ impl Below for AsItRuns {
 
     fn put_into(&self, export: &Export, design: &OpenDesign, stop: &Stop) -> Result<(), String> {
         export.put_into(design, stop.signal())
+    }
+
+    fn skills(&self) -> Vec<SkillOffer> {
+        callpath::skill_offers()
     }
 
     fn opening(&self, connection: &Connection) -> InitializeResult {

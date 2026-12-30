@@ -16,9 +16,26 @@ use tools::on_checks::{findings, names_raised};
 use tools::on_exchange::settling;
 use tools::on_links::invalid_pair_detail;
 use tools::served::Opened;
+use tools::skill_offers::skill_offers;
 
 use crate::asks_of_checks::small;
 use crate::stand_ins::{StandsIn, answers, asked, fails, holding, no_longer_fails};
+
+/// Every served skill is offered once, with its commands under another name, and none that is a tool alone.
+#[test]
+fn the_skills_are_offered_with_their_commands() {
+    let offers = skill_offers();
+    assert_eq!(offers.len(), skills::NAMES.len());
+    let commands = |name: &str| {
+        let offer = offers.iter().find(|o| o.name == name).unwrap();
+        assert!(!offer.description.is_empty() && !offer.summary.is_empty());
+        offer.commands.clone()
+    };
+    assert_eq!(commands("jot"), ["note", "log-issue"]);
+    assert_eq!(commands("where-am-i"), ["where"]);
+    assert!(commands("genesis").is_empty());
+    assert!(offers.iter().all(|o| !o.commands.contains(&"debt")));
+}
 
 /// The walk a call through a hub sets out on is this design's own, from what the call names; a call that is carried nowhere
 /// sets out on none; and a reading that fails is said in its words.

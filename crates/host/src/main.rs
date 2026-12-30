@@ -19,12 +19,14 @@ mod exports;
 mod files;
 mod folder;
 mod holder;
+mod hook;
 mod local;
 mod making;
 mod merging;
 mod probes;
 mod roots;
 mod session;
+mod setting_up;
 mod shell;
 mod stopping;
 mod threads;
@@ -57,6 +59,12 @@ fn run<B: Below>(
             decided: &command.decide,
         };
         return ExitCode::from(merging::run(&below, merging).code());
+    }
+    if matches!(command.way(), command::Way::SetUp | command::Way::Hook) {
+        return match below() {
+            Ok(below) => beside_an_agent(command, &below),
+            Err(why) => failed(&format!("the tool list could not be made: {why}")),
+        };
     }
     if command.way() == command::Way::Hosted {
         return hosted(command, below);
@@ -106,6 +114,46 @@ fn run<B: Below>(
     };
     // The input is read on a thread of its own that a closed session leaves waiting: it is not waited for.
     ended_with(runtime, ended)
+}
+
+/// A repository set up for an agent, or what the agent is told by its hook.
+fn beside_an_agent<B: Below>(command: &command::Command, below: &B) -> ExitCode {
+    if command.hook.is_some() {
+        let event = std::io::read_to_string(std::io::stdin()).unwrap_or_default();
+        println!("{}", hook::answer(below, &command.place().0, &event));
+        return ExitCode::SUCCESS;
+    }
+    let asked = if command.take_out.is_some() {
+        setting_up::Asked::TakeOut
+    } else {
+        setting_up::Asked::SetUp
+    };
+    let done = match setting_up::run(below, std::path::Path::new("."), asked, command.preview) {
+        Ok(done) => done,
+        Err(why) => return failed(&why),
+    };
+    if command.preview {
+        println!("Nothing was written. This is what would be done:");
+    }
+    for line in &done.lines {
+        println!("  {line}");
+    }
+    if done.lines.is_empty() {
+        println!("  nothing to do");
+    }
+    if done.same > 0 {
+        println!("{} file(s) are as they should be.", done.same);
+    }
+    if !done.left.is_empty() {
+        println!("Left alone, for they are somebody's:");
+        for line in &done.left {
+            println!("  {line}");
+        }
+    }
+    if asked == setting_up::Asked::SetUp {
+        println!("\n{}", setting_up::what_is_yours());
+    }
+    ExitCode::SUCCESS
 }
 
 /// Hosted: the memory every store shares is set before anything can open one, then the program listens until it is

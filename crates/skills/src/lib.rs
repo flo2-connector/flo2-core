@@ -132,6 +132,14 @@ pub fn alias_hint(name: &str) -> Option<String> {
         })
 }
 
+/// The slash commands that mean a skill under another name, each with that skill's own name.
+pub fn commands() -> Vec<(&'static str, &'static str)> {
+    OTHER_NAMES
+        .iter()
+        .filter_map(|(command, target)| target.ok().map(|skill| (*command, skill)))
+        .collect()
+}
+
 /// The opening instructions, whole (`texts/AGENTS.md`).
 pub const INSTRUCTIONS: &str = include_str!("../texts/AGENTS.md");
 
@@ -235,6 +243,17 @@ mod tests {
                 "work-a-proof-hole"
             ]
         );
+    }
+
+    /// Each command finds the skill it is listed with, and one that is no skill is not listed.
+    #[test]
+    fn the_commands_are_the_other_names_that_mean_a_skill() {
+        let listed = commands();
+        assert!(listed.contains(&("req", "capture-intent")) && listed.len() == 7);
+        for (command, skill) in listed {
+            assert_eq!(find(command).map(|s| s.name), Some(skill));
+            assert!(!NAMES.contains(&command));
+        }
     }
 
     #[test]
