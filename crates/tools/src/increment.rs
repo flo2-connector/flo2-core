@@ -83,12 +83,13 @@ impl Held {
 /// build without `planning` says only that a `working_on` sent was not read.
 pub fn after_a_write<B: Below>(
     view: &dyn Reader,
+    before: Option<&dyn Reader>,
     tool: &str,
     wrote: &Wrote,
     said: &Said,
     held: &Held,
 ) -> (Option<Map<String, Value>>, Held) {
-    crate::on_planning::after_a_write::<B>(view, tool, wrote, said, held)
+    crate::on_planning::after_a_write::<B>(view, before, tool, wrote, said, held)
 }
 
 /// One open increment as a recorded change's list names it: its id and its name, cut as the field's own `name` is.

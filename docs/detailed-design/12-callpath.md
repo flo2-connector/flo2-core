@@ -338,6 +338,11 @@ field.
 the session's memory, and the putting of the field on the reply. The words of the field are `tools`', as the
 words of a hint are. No "may use" list changes, and `kinds` has no part in it.
 
+Since 2026-12-30 the stage hands on one view more: the design as the write found it, taken when the write's batch is
+opened, before the handler runs. Nobody else writes while a batch is open, so it is what the write began from. Taking a
+view copies nothing, and it is read only when the write moved planned work (interface 10, section 11, "Every write: what
+`increment` says of work that is moved sooner"). A call that wrote nothing hands none.
+
 **What each stage hands it.**
 
 | From | What |

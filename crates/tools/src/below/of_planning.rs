@@ -79,6 +79,13 @@ pub trait Plans {
         ids: &BTreeSet<String>,
     ) -> Result<Vec<(String, usize)>, ChecksError>;
 
+    /// What a write moved sooner, and what that asks for; `before` is the design as the write found it.
+    fn moved_sooner(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        list: &graph::ChangeList,
+    ) -> Result<Option<planning::sooner::Sooner>, ChecksError>;
+
     /// Every accepted requirement and idea of the design that is scheduled for nothing.
     fn accepted_unscheduled(
         view: &dyn Reader,

@@ -256,7 +256,7 @@ impl<'a> Session<'a> {
                 let wrote = Wrote::Changes(batch.commit().unwrap().changes);
                 let view = self.open.design().view();
                 let (field, held) =
-                    after_a_write::<tools::AsItRuns>(&view, tool, &wrote, &said, &self.held);
+                    after_a_write::<tools::AsItRuns>(&view, None, tool, &wrote, &said, &self.held);
                 self.held = held;
                 Answered::Reply {
                     reply: Value::Object(reply),

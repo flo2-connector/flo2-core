@@ -65,13 +65,13 @@ fn said<'a>(record: Option<&'a Record>, field: &str, unsaid: &'a str) -> &'a str
         .unwrap_or(unsaid)
 }
 
-/// What an idea became that is scheduled for `moment`: the requirements and the functions an EVOLVES_INTO link runs to
-/// from it and that are wanted, as type and id.
+/// What an idea became that is scheduled for `moment`, or for any when none is named: the requirements and the functions
+/// an EVOLVES_INTO link runs to from it and that are wanted, as type and id.
 fn became(
     deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     idea: &str,
-    moment: &str,
+    moment: Option<&str>,
 ) -> Result<Vec<(String, String)>, ChecksError> {
     let mut found = Vec::new();
     for link in out_of(view, idea, names::link::EVOLVES_INTO)? {
@@ -83,11 +83,13 @@ fn became(
         }) else {
             continue;
         };
-        if view
-            .link(names::link::SCHEDULED_FOR, &link.to, moment)?
-            .is_some()
-            && deliveries.item_not_wanted(&t, &link.to)?.is_none()
-        {
+        let is_due = match moment {
+            Some(moment) => view
+                .link(names::link::SCHEDULED_FOR, &link.to, moment)?
+                .is_some(),
+            None => true,
+        };
+        if is_due && deliveries.item_not_wanted(&t, &link.to)?.is_none() {
             found.push((t, link.to));
         }
     }
@@ -101,6 +103,25 @@ pub(crate) fn decision_is_done(
     id: &str,
     moment: &str,
 ) -> Result<bool, ChecksError> {
+    is_done(deliveries, view, id, Some(moment))
+}
+
+/// Whether a decision something needs reads done, whatever moment it is scheduled for: it is accepted and, where it is
+/// an idea, everything it became is delivered.
+pub(crate) fn idea_is_done(
+    deliveries: &dyn ReadsDelivery,
+    view: &dyn Reader,
+    id: &str,
+) -> Result<bool, ChecksError> {
+    is_done(deliveries, view, id, None)
+}
+
+fn is_done(
+    deliveries: &dyn ReadsDelivery,
+    view: &dyn Reader,
+    id: &str,
+    moment: Option<&str>,
+) -> Result<bool, ChecksError> {
     let decision = view.record(names::record::DECISION, id)?;
     if said(decision.as_ref(), "status", "proposed") != ACCEPTED {
         return Ok(false);
@@ -110,7 +131,7 @@ pub(crate) fn decision_is_done(
     }
     let all = became(deliveries, view, id, moment)?;
     for (t, item) in &all {
-        if !item_is_delivered(deliveries, view, (moment, t, item))? {
+        if !item_is_delivered(deliveries, view, (moment.unwrap_or_default(), t, item))? {
             return Ok(false);
         }
     }
@@ -170,7 +191,7 @@ fn missing(
             vec![Missing::Settled(own(), reads.to_string())]
         }
         _ => {
-            let all = became(deliveries, view, id, moment)?;
+            let all = became(deliveries, view, id, Some(moment))?;
             let mut of_each = Vec::new();
             for (t, item) in &all {
                 of_each.extend(missing(deliveries, view, (moment, t, item))?);

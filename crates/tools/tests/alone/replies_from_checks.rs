@@ -575,7 +575,8 @@ fn a_write_says_which_increment_it_touched() {
     let view = small();
     let write = wrote(vec![accepted("req:a")]);
     let said = |tool: &str, write: &Wrote, sent: &Said, held: &Held| {
-        let (field, held) = increment::after_a_write::<StandsIn>(&view, tool, write, sent, held);
+        let (field, held) =
+            increment::after_a_write::<StandsIn>(&view, None, tool, write, sent, held);
         (field.map(Value::Object), held)
     };
     let nothing = Said::Nothing;

@@ -41,6 +41,7 @@ pub(crate) fn tools<B: Below>() -> Vec<(&'static str, Handler<Assembled<B>>)> {
 /// Only a call that said which increment it works on is told that it was not read.
 pub(crate) fn after_a_write<B: Below>(
     _view: &dyn Reader,
+    _before: Option<&dyn Reader>,
     _tool: &str,
     _wrote: &Wrote,
     said: &Said,

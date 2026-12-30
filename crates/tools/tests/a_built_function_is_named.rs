@@ -150,7 +150,7 @@ impl<'a> Session<'a> {
                 let wrote = Wrote::Changes(batch.commit().unwrap().changes);
                 let view = self.open.design().view();
                 let (field, held) =
-                    after_a_write::<tools::AsItRuns>(&view, tool, &wrote, &said, &self.held);
+                    after_a_write::<tools::AsItRuns>(&view, None, tool, &wrote, &said, &self.held);
                 self.held = held;
                 Ok(field.map(Value::Object))
             }
@@ -813,6 +813,7 @@ fn a_write_whose_changes_are_not_read_says_nothing() {
     for wrote in [Wrote::Nothing, Wrote::NotRead] {
         let (field, _) = after_a_write::<tools::AsItRuns>(
             &view,
+            None,
             "import_graph",
             &wrote,
             &Said::Nothing,
@@ -853,6 +854,7 @@ fn a_reading_that_fails_is_said_in_not_read_and_refuses_nothing() {
     let whole = design();
     let (field, _) = after_a_write::<tools::AsItRuns>(
         &whole,
+        None,
         "set_capability_status",
         &wrote,
         &Said::Nothing,
@@ -868,6 +870,7 @@ fn a_reading_that_fails_is_said_in_not_read_and_refuses_nothing() {
     );
     let (field, _) = after_a_write::<tools::AsItRuns>(
         &failing,
+        None,
         "set_capability_status",
         &wrote,
         &Said::Nothing,

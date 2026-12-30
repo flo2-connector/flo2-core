@@ -76,7 +76,7 @@ fn a_write_is_checked_credited_and_committed_once_and_its_reply_says_what_it_lef
     assert_eq!(reply["properties"].get("text"), None);
     assert_eq!(
         reply["increment"],
-        json!({"after": "write", "changed": 1, "said": "Id(\"epoch:next\")"})
+        json!({"after": "write", "found": true, "changed": 1, "said": "Id(\"epoch:next\")"})
     );
     assert_eq!(reply["left_unanswered"], "left");
     assert_eq!(reply["with_no_module"], "homeless");

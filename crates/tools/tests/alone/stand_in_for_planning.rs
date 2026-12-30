@@ -104,6 +104,15 @@ impl Plans for StandsIn {
         Ok(the_answer("nothing_left").unwrap_or_default())
     }
 
+    fn moved_sooner(
+        _before: &dyn Reader,
+        _after: &dyn Reader,
+        list: &graph::ChangeList,
+    ) -> Result<Option<planning::sooner::Sooner>, ChecksError> {
+        stored("moved_sooner", &list.entries.len().to_string())?;
+        Ok(the_answer("moved_sooner"))
+    }
+
     fn accepted_unscheduled(
         _view: &dyn Reader,
         _kept: &dyn Kept,

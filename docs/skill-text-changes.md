@@ -5358,3 +5358,26 @@ nothing kept (flo2's design, `req:a-chat-is-told-to-keep-a-calculation-whose-res
 +   checked, or worked out again when an input changes. With no calculator, write the arithmetic out
 +   beside the idea.
 ```
+
+## 28. An order that is changed is answered, and the person is told what it asks for, on 2026-12-30
+
+The owner's word of 2026-12-28: the reply to a change of order says what the work that comes sooner needs first and what is
+pushed back, and the guide for planning tells the agent to put it to the person
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: what `increment` says of work
+that is moved sooner"). One change.
+
+### plan-increments (`texts/skills/plan-increments/SKILL.md`)
+
+**Line 117** · what to do with the answer
+
+```diff
+     is not taken, and the write's `increment` says why in `not_taken`.
++
++    When the order is changed so that work comes sooner, the write's `increment` holds `sooner`. Put it
++    to the person in plain words before you go on: what has to be finished first and in what order
++    (`needs_first`), what can start today (`can_start_now`), and which increments now come later
++    (`pushed_back`). An item `planned_later` stands after the work that needs it: ask whether it moves
++    up too. When needs are missing (`no_needs_recorded`), say for how many of the steps, ask what each
++    waits on, and draw it (`draw_edges` with `depends_on`, which also joins steps of two increments).
++    The change of order is made either way; it is theirs.
+```

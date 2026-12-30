@@ -115,6 +115,14 @@ whether an arrival means anything.
    The session keeps it for its later writes, and `what_next` then leads with that increment as
    the one being worked on; an empty `working_on` clears it. An id that names no open increment
    is not taken, and the write's `increment` says why in `not_taken`.
+
+   When the order is changed so that work comes sooner, the write's `increment` holds `sooner`. Put it
+   to the person in plain words before you go on: what has to be finished first and in what order
+   (`needs_first`), what can start today (`can_start_now`), and which increments now come later
+   (`pushed_back`). An item `planned_later` stands after the work that needs it: ask whether it moves
+   up too. When needs are missing (`no_needs_recorded`), say for how many of the steps, ask what each
+   waits on, and draw it (`draw_edges` with `depends_on`, which also joins steps of two increments).
+   The change of order is made either way; it is theirs.
 4. **Say what is NOT in it.** An increment defined only by what it contains cannot be argued with.
    The theme should make the exclusions obvious.
 

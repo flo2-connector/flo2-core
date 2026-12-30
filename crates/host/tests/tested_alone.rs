@@ -298,7 +298,11 @@ const ALONE: &[Alone] = &[
         joins: &[],
         through_a_join: &[],
         joining_file: Some("src/as_it_runs.rs"),
-        tests: &["tests/alone/main.rs", "tests/alone/stand_in.rs"],
+        tests: &[
+            "tests/alone/main.rs",
+            "tests/alone/moved_sooner.rs",
+            "tests/alone/stand_in.rs",
+        ],
         not_asked: &[],
     },
     // On the stand-in design, whose batch for an import it writes through. `import_asking` opens a real batch, asks what it
@@ -948,6 +952,9 @@ const PLAIN: &[(&str, &[&str])] = &[
             "planning::plan::IncrementPlan",
             "planning::plan::Planned",
             "planning::plan::Step",
+            "planning::sooner::Named",
+            "planning::sooner::NeededFirst",
+            "planning::sooner::Sooner",
             "planning::step::Missing",
             "planning::step::Step",
             "planning::unscheduled::AcceptedUnscheduled",

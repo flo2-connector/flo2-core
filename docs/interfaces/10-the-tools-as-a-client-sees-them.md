@@ -208,6 +208,7 @@ Section 9 says which the owner has settled so far.
 | Some texts about a line of reasoning, and some refusals of `add_inference`, which writes a step of one in one call, hold a run of spaces where a line of reflow2's source was broken, and some call the program reflow2 | each run of spaces is one space (so a premise's reason that only such a run makes longer than 100 characters stands in its row of `reasoning_report`, and not among `premise_whys`), and the program is called flo2-core. reflow2's words and ours stand side by side in one table, `crates/checks/src/reasoning/words.rs` (2026-12-24, with the evaluator). Until 2026-12-25, while `reasoning_report` and `add_inference` were not served, a text that names either pointed to `get_node` or to `create_node` with links; every such text says reflow2's words again | a run of spaces is a slip of the source, and the name is this program's |
 | `record_finding` takes a round of a proof search (`fact_type` `search_round`) and writes how each claim on the path reads when it ends | refused, saying the proof-search map is not carried (detailed design 6, choice K7) | a round recorded without its reading would be wrong if the map is added later |
 | `add_change_event` says what a change changed and not which step of an increment it finished, and nothing asks whether an increment with every step done is to be closed | the change names the steps it finishes in `finishes`, and the reply says of each whether it reads done and what is missing; a change that touches an open step it does not name is asked about it (`steps_not_named`); and the write that leaves an open increment with nothing open asks once whether the owner closes it (`nothing_left` of `increment`): additions, set out whole in section 11 (built 2026-12-28) | the owner's word of 2026-12-28: a finished step reads as done with nobody typing it |
+| A write that puts planned work before other planned work says what it wrote, and not what that work needs first or what now comes later | the reply says it, in `sooner` of the field `increment`: every unfinished thing the work needs, in an order it can be done in, whichever increment of the design it is in; what can start now; the longest chain; the increments pushed back; and for how much of it no need is recorded. It is an addition, set out whole in section 11 (built 2026-12-30). No write is refused for it | the owner's word of 2026-12-28: an order can be changed at any time, and what that asks for is said when it is changed |
 | A check or a decision scheduled for a moment never reads delivered, so an increment that holds one is never done | a check does when it passes, a decision when it is accepted, and an idea when what it became for the same moment is delivered; a decision turned down or replaced is discontinued (built 2026-12-28; section 11, "`add_change_event`: the argument `finishes`"). In `arrival_delta`, the open increments of `loop_status` and `graph_report`, `close_increment` and `what_next` alike | the owner's word of 2026-12-17: what is scheduled counts when it is done, whatever its type |
 | A finding of a defect may be recorded with nothing said of its cause, and its cause with nothing said of how it was found: the steps are asked for in words | `record_finding`, and `create_node` and `create_nodes` of a finding, are refused for a `fact_type` of `defect` until `root_cause` says that the cause was not looked for, or that it was, with three candidates at least, each with the measurement that could have ruled it out and what came back; `caused_by` is refused beside the first, and so is a change with `repair` `corrected_cause` that answers such a finding. A defect recorded before is revised as it was, and an import keeps what a file says. `loop_status` holds `causes_not_looked_for` while one is owed (section 11) | the owner's word of 2026-12-28: words that ask for the steps were read and did not hold; an answer that must be given cannot be forgotten |
 | `record_finding` with a cause that is not there says "The finding WAS written", and nothing was | the refusal says nothing was written, neither the finding nor its CAUSES link (detailed design 6, choice K8) | a refusal that misstates what was written misleads the caller about the design |
@@ -1351,6 +1352,7 @@ touches, or about 75 more in all when the change touches none.
 | `accepted_unscheduled` | present only when this write left a requirement or an idea newly accepted and scheduled for nothing, on a design with an open increment: those records, the open increments, and one ask ("Every write: what `increment` says of an accepted record", below) |
 | `ask` | present only on the one reply that asks: the sentence below |
 | `nothing_left` | present only when this write left an open increment it touched with every step done, once in a session for each such increment: its `epoch_id` and `name`, how many steps are done (`steps_done`), and an `ask` whether the owner closes it. The increment is not closed by it. Added 2026-12-28 |
+| `sooner` | present only when this write put planned work before work it stood after: what that work needs first, what of it can start now, and which increments are pushed back ("Every write: what `increment` says of work that is moved sooner", below). Added 2026-12-30 |
 | `not_taken` | present only when this call sent a `working_on` that was not taken: one sentence saying why |
 | `no_longer` | present only on the one reply after the increment the session said stopped being open: one sentence saying so. When the session's own call is what closed it or marked it arrived, that reply is this call's own |
 | `built_with_no_requirement` | Present only when this write left a function built with no requirement behind it, on a design with an open increment: those functions, and one line saying what to do ("Every write: what `increment` says of a function built with no requirement", at the end of this section). Added 2026-12-17, with the eighth step of the increment |
@@ -2664,6 +2666,63 @@ Accepted, and scheduled for nothing. Ask the person once which open increment ea
 - **Its size.** About 540 characters, the ask among them, and about 60 more with an id and a name for each record
   and each open increment it names, ten of each at most. It is outside the size `budget_chars` holds a reply to, as
   the field is.
+
+### Every write: what `increment` says of work that is moved sooner
+
+Designed and built on 2026-12-30. The owner's requirement: when the order of planned work is changed so that something
+comes sooner, the reply says what it needs first and what is pushed back, and the change is carried out either way. It is
+one member more of the field every write's reply holds, `sooner`, made by the stage that makes the field.
+
+**When it is there.** The line of the open increments ("The line", above) is read as it was when the write began and as
+the write left it. The member is there when a step that is not finished comes sooner by it:
+
+- **an item** was scheduled for an open increment that stands before the first one it was scheduled for; or it was
+  scheduled for none, and an increment with unfinished work stands after the one it was put in;
+- **a whole increment** with unfinished work stands before one with unfinished work that it stood after, or was made
+  open before one. Its `sequence`, a PRECEDES link, its reopening, or the closing of another can do that.
+
+So whichever tool changed the order is answered the same, and nothing is said of a plan that is made in its order, of an
+item put in a later increment, of one that is finished, or of an item that comes sooner only because its whole increment
+does, which is said once for the increment. A write that schedules nothing and places no increment reads nothing for it.
+`import_graph` and a write of more than 10,000 changes, whose changes are not listed, hold no such member.
+
+| In `sooner` | What it holds |
+|---|---|
+| `items` | the items that come sooner by themselves, in order of id, each with `item_id`, `name` and `epoch_id`, the increment it comes in now. Present only when there is one |
+| `increments` | the increments that come sooner whole, in the line, each with `epoch_id`, `name` and how many of its steps are not finished (`unfinished`). Present only when there is one |
+| `needs_first` | every unfinished thing they need, each after all that it needs itself: `item_id`, `name`, and `epoch_id`, the first open increment it is scheduled for, or null when it is scheduled for none. `planned_later`, true, is there when that increment comes after the one that needs it, so the order cannot be carried out as it stands. Empty when nothing is needed first |
+| `note` | present only beside an empty `needs_first`: one of the two sentences below |
+| `can_start_now` | the ids, among what was moved and what it needs, that wait on nothing unfinished |
+| `longest_chain` | the longest chain of needs among them, by id, from one that can start now to the last. Left out when nothing waits on anything, or when the needs run in a circle |
+| `circle` | present only when the needs run in a circle: one such circle, by id, each needing the next and the last the first |
+| `pushed_back` | the open increments with unfinished work that stood before what was moved and stand after it now, in the line, each with `epoch_id` and `name`. Empty when an item moved between two increments with none between them that waits |
+| `steps` | how many things were read: what was moved and all it needs |
+| `no_needs_recorded` | for how many of those no need is recorded. The answer is as true as the needs that were drawn, and this says how far that is |
+
+In `note`, word for word, when no need is recorded for anything that was moved:
+
+```text
+No need is recorded for what was moved, so nothing here says what has to be finished before it: draw its needs (draw_edges with `depends_on`) and this answer has something to go by.
+```
+
+and when what it needs is finished:
+
+```text
+Everything that what was moved is recorded to need is finished.
+```
+
+- **What a need is.** A DEPENDS_ON link from the item, or from a function that satisfies it, to a requirement, a
+  function, a check, a decision or a question. One to a part or a material is no work to finish and is not counted. A
+  need that is finished, or wanted no more, is not named and not followed.
+- **All of it is named.** No bound cuts `needs_first`: a list that left something out would say that the work can be done
+  sooner than it can. The first 20 of a list have their names, cut to 76 characters as an increment's is, with `name_cut`
+  beside a cut one; the rest are given by id.
+- **It counts steps, and never time.** No duration, date or person is in it.
+- **It informs.** No write is refused for it and nothing is moved by it: an item `planned_later` stays where it is until
+  the person says otherwise.
+- **It stays in one design.** A need drawn to a record of another design of a hub is not followed.
+- **Nothing is stored for it.** What it reads grows with what the moved work needs and with the open increments, and not
+  with the design. With one increment open there is no order to change, and nothing is read for it.
 
 ### `loop_status`: the reply field `accepted_unscheduled`
 

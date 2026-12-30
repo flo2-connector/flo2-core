@@ -826,6 +826,13 @@ Nothing of the session is read or changed for it: `Held` is as it was, and the c
 increments goes on as before. A failure of the reading is the stage's failure, said in `not_read`. On a list that
 was not read (`import_graph`, more than 10,000 changes) the member is not made.
 
+**The member `sooner` of `increment`** (built 2026-12-30; interface 10, section 11, "Every write: what `increment` says of
+work that is moved sooner") is put in by the same function and made in `on_planning/sooner.rs`, which holds its shape and
+its two sentences. For it the function is handed one thing more, the design as the write found it (`before`): an order is
+moved only against the order there was. `planning` compares the two and answers (`planning::sooner::sooner`). A caller
+that has no such view hands none, and the member is not made. A failure of the reading is the stage's failure, said in
+`not_read`. Its tests are `crates/host/tests/work_is_moved_sooner.rs`, through the program's own stages.
+
 **The field `accepted_unscheduled` on `loop_status` and `graph_report`** is two rows of `fields` in
 `crates/tools/tests/shared/added.json`, and two rows of the table "The additions". Each handler makes reflow2's
 reply and holds it to its size as before. Then, when reflow2's reading counted an open increment
