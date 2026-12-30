@@ -481,6 +481,21 @@ that the first of them points at ([interface 10](../interfaces/10-the-tools-as-a
 Like the others it is no check and writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/what_may_belong_to_a_design_below.rs`.
 
+### A part that is given many functions
+
+Built on 2026-12-30, for the owner's accepted requirement that the agent asks about one black box that is given many functions.
+`reports/many_functions.rs` answers with the parts that hold no parts of their own and are given ten functions or more, or six or
+more when that is over half of all that are given to a part ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `one_box`).
+
+- **The numbers were counted, not guessed.** In four designs, ten names between two and eight parts each, and leaves the long
+  tail alone. All four are of programs. The two numbers are two constants, `MANY` and `MANY_OF_A_FEW`.
+- **It is no check**, so no finding is made of it and reflow2's list of findings stays as it is: one box can be right.
+- **A part told in a design of its own is not asked about**: it holds the pin of a design that is a part of this one.
+
+Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
+`crates/checks/tests/one_part_with_many_functions.rs`.
+
 ### What is shown of a design to somebody who does not run it
 
 Built on 2026-12-28. `reports/drawn.rs` answers with what a page shows of one design ([interface

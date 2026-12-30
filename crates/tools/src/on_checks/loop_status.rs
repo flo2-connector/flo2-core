@@ -403,6 +403,12 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::delivery_standing::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // The parts given many functions with no parts inside them (interface 10, section 11): flo2-core's own field. It is a
+    // question for a person and breaks nothing, so `clean` and `next` stay.
+    match crate::one_box::on_a_report::<B>(view, &*given.views.kept_of(view), None) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::one_box::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     // How the design stands to the others (interface 10, section 11): flo2-core's own field, worked out before the
     // handler ran, with which part a design that is a part of this one is. One that waits for a person's answer makes
     // `clean` false; and where one was not read, whether any waits is not known, which is not clean either.

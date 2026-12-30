@@ -980,6 +980,13 @@ impl Checks for AsItRuns {
         reports::lives_lower::written_lower(view, changes)
     }
 
+    fn many_functions(
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<reports::many_functions::OneBox, ChecksError> {
+        reports::many_functions::many_functions(view, views)
+    }
+
     fn holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError> {
         reports::gaps::holds(view, seed)
     }

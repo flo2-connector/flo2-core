@@ -146,6 +146,12 @@ pub trait Checks {
         changes: &[Change],
     ) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>;
 
+    /// The parts of this design that are given many functions and hold no parts of their own.
+    fn many_functions(
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<reports::many_functions::OneBox, ChecksError>;
+
     /// Whether `seed` names a record of this design, under any type.
     fn holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>;
 

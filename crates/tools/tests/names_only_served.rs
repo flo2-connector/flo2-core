@@ -543,6 +543,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("satisfies", 1), ("verifies", 1)],
     ),
     (
+        "tools/src/one_box.rs",
+        "`contains` and `allocate` are `draw_edges` items of the split a person agrees to: items to send, not tools to call",
+        &[("allocate", 1), ("contains", 1)],
+    ),
+    (
         "tools/src/with_no_module.rs",
         "each of the two sentences a write's reply holds for a function no module delivers names `allocate` as a \
          `draw_edges` item: an item to send, not a tool to call",

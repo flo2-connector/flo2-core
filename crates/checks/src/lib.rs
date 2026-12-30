@@ -22,7 +22,9 @@ mod shown;
 mod size;
 
 pub use check::{Check, ChecksError, Ran, Reading};
-pub use finding::{Finding, Scope, belongs_here_id, belongs_to_nothing_id, no_part_is_it_id};
+pub use finding::{
+    Finding, Scope, belongs_here_id, belongs_to_nothing_id, no_part_is_it_id, one_box_is_right_id,
+};
 pub use names::FindingName;
 pub use not_computed::NotComputed;
 pub use reasoning::REASONING_SAID_OTHERWISE;

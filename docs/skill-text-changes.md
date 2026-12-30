@@ -5401,3 +5401,23 @@ marked, and one that waits for the owner is marked as waiting ([interface
 +    (`ask_question`, `about` the increment, `asked_of` them): it is listed for them until they answer,
 +    and you may go on. Never mark it arrived only to be let through.
 ```
+
+## 30. A part that is given many functions is asked about, on 2026-12-30
+
+The owner's word of 2026-12-25: the agent asks about one black box that is given many functions, whether it is what the person
+wants or whether to define new black boxes and interfaces ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md),
+section 11, "`detect_gaps` and `loop_status`: the reply field `one_box`"). One change.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 74** · beside what is not said of delivery
+
+```diff
+    `ask` says.
++
++    **Read `one_box` beside it too.** It names each part that is given many functions and has no parts
++    inside it. Ask the person whether one box is what they want, or whether to define new parts and the
++    interfaces between them, and propose a split along what the functions do. It is a question and never
++    a defect: one box can be right. Do not draw the split before they agree, and write "one box is
++    right" as its `how` says, with their reason: it is not asked again.
+```

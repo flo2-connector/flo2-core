@@ -135,6 +135,12 @@ pub fn belongs_here_id(id: &str) -> String {
     format!("gap:{:016x}", fnv1a(&format!("belongs_here|{id}")))
 }
 
+/// The id a person's answer is given under that the part `id`, which is given many functions, is right as one box: made as
+/// the ones above are, and no finding's either.
+pub fn one_box_is_right_id(id: &str) -> String {
+    format!("gap:{:016x}", fnv1a(&format!("one_box_is_right|{id}")))
+}
+
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
 pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)

@@ -8,6 +8,7 @@ use checks::reports::behind::{RecordedAnswer, Unanswered, UnansweredItem};
 use checks::reports::causes_not_looked_for::Owed;
 use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoModule};
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
+use checks::reports::many_functions::{ManyFunctions, OneBox};
 use checks::reports::not_tied::NotTied;
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
@@ -1250,6 +1251,60 @@ fn a_part_with_a_design_of_its_own_is_asked_about_and_the_answer_that_none_is_it
     assert_eq!(
         reply["recorded_answers"],
         json!([{"decision_id": "dec:ack", "design": ANOTHER, "no_part_is_it": true}])
+    );
+}
+
+/// A part given many functions is put to the person by both replies, breaks nothing, and the answer is said back.
+#[test]
+fn a_part_given_many_functions_is_a_question_and_no_defect() {
+    let open = a_clean_loop();
+    let part = |id: &str, functions| ManyFunctions {
+        id: id.into(),
+        name: "The deck".into(),
+        functions,
+    };
+    let mut parts = vec![part("cmp:deck", 12)];
+    let found = |parts: &[ManyFunctions]| OneBox {
+        parts: parts.to_vec(),
+        given: 30,
+    };
+    answers("many_functions", found(&parts));
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], true, "{reply}");
+    let id = checks::one_box_is_right_id("cmp:deck");
+    let field = &reply["one_box"];
+    assert_eq!(
+        field["parts"],
+        json!([{"node_id": "cmp:deck", "name": "The deck", "functions": 12, "answer_under": id}])
+    );
+    assert_eq!(
+        (&field["count"], &field["functions_given_to_parts"]),
+        (&json!(1), &json!(30))
+    );
+    assert!(
+        field["how"]
+            .as_str()
+            .unwrap()
+            .contains("one box is what they want")
+    );
+
+    // The gap list says the same; the first five are listed, and the count is whole.
+    parts.extend((0..6).map(|n| part(&format!("cmp:{n}"), 11)));
+    answers("many_functions", found(&parts));
+    let reply = data(call(&open, "detect_gaps", json!({})));
+    assert_eq!(reply["one_box"]["count"], 7, "{reply}");
+    assert_eq!(reply["one_box"]["parts"].as_array().unwrap().len(), 5);
+    answers("many_functions", OneBox::default());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("one_box").is_none(), "{reply}");
+
+    let open = holding(small());
+    answers("record_acknowledgement", "dec:ack".to_string());
+    let item = json!({"gap_id": id, "affected_ids": ["cmp:deck"], "reason": "It is cast in one."});
+    let reply = data(call(&open, "acknowledge_gaps", json!({"gaps": [item]})));
+    assert_eq!(
+        reply["recorded_answers"],
+        json!([{"decision_id": "dec:ack", "component_id": "cmp:deck", "one_box_is_right": true}])
     );
 }
 
