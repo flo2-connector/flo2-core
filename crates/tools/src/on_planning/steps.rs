@@ -104,7 +104,9 @@ pub(crate) fn nothing_left<B: Below>(
         entry["steps_done"] = json!(steps);
         entry["ask"] = format!(
             "Every step of '{id}' reads done. Ask the owner whether it is shown working and is to be closed: on \
-             their word, add_epoch with this id and `status` `arrived`. If something is still to be done, add it \
+             their word, add_epoch with this id and `status` `arrived`. If that waits for them, put it to them in the \
+             design (ask_question, `about` this id and `asked_of` them), where it is listed until they answer. One of \
+             the two is needed before this session names another increment. If something is still to be done, add it \
              (plan_epoch with `steps`)."
         )
         .into();

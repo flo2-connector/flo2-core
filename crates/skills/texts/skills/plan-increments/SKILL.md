@@ -116,6 +116,12 @@ whether an arrival means anything.
    the one being worked on; an empty `working_on` clears it. An id that names no open increment
    is not taken, and the write's `increment` says why in `not_taken`.
 
+   Mark a finished increment before you name the next: a `working_on` that goes on from one with every
+   step done and no mark is refused. On the person's word that it is shown working, it has arrived
+   (section 4). If it waits for their own try or word, put that question to them in the design
+   (`ask_question`, `about` the increment, `asked_of` them): it is listed for them until they answer,
+   and you may go on. Never mark it arrived only to be let through.
+
    When the order is changed so that work comes sooner, the write's `increment` holds `sooner`. Put it
    to the person in plain words before you go on: what has to be finished first and in what order
    (`needs_first`), what can start today (`can_start_now`), and which increments now come later

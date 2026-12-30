@@ -543,6 +543,10 @@ impl<B: Below> Program<B> {
         let asked = Asked {
             check_only: general.check_only,
             as_read: &general.as_read,
+            going_on: match &general.working_on {
+                said @ Said::Id(_) if self.keeps(StepFour::Increment) => Some(said),
+                _ => None,
+            },
         };
         let of_others = OfOthers {
             carried: carried.as_deref(),
@@ -856,7 +860,12 @@ impl<B: Below> Program<B> {
             // (detailed design 8, choice X1). The call's stop signal goes with it, and `exchange` puts it around that
             // batch and the view it writes over: stopped before its commit, an import or a check writes nothing and
             // ends as "stopped" (interface 9, rule 7).
+            //
+            // An import that says the session goes on to another increment is asked before it runs, for the same reason.
             Handler::Imports(handler) => {
+                if let Some(answer) = self.goes_on(on, &on.view(), None, asked.going_on, trace) {
+                    return Ok(Ran::of_nothing_written(answer));
+                }
                 trace.ran(6);
                 match measured(on.design, trace, || {
                     handler(
@@ -936,6 +945,15 @@ impl<B: Below> Program<B> {
             B::Design::discard(batch);
             return Err(stopped_before_it_wrote(name));
         }
+        // The session goes on from an increment that is finished and not marked: refused, unless this write marks it.
+        if matches!(answer, Answer::Reply(_)) {
+            let kept = (answer.commits() && !check_only).then_some(&batch);
+            if let Some(answer) = self.goes_on(on, &found, kept, asked.going_on, trace) {
+                trace.discards += 1;
+                B::Design::discard(batch);
+                return Ok(Ran::of_nothing_written(answer));
+            }
+        }
         let mut written = None;
         let wrote = if answer.commits() && !check_only {
             match self.below.written(&batch) {
@@ -970,6 +988,33 @@ impl<B: Below> Program<B> {
             written,
             found: Some(found),
         })
+    }
+
+    /// The answer in place of a write that says the session goes on to another increment, when the one it leaves is finished
+    /// and not marked: asked after the handler and before the commit, so a write that marks the one may go on to the other
+    /// (interface 10, section 11, "Every write: the argument `working_on`"). `batch` is the write's own where it is to be
+    /// kept. What it reads is counted with the increment's.
+    fn goes_on(
+        &self,
+        on: On<'_, B::Design>,
+        view: &<B::Design as Opened>::View,
+        batch: Option<&<B::Design as Opened>::Batch>,
+        said: Option<&Said>,
+        trace: &mut Trace,
+    ) -> Option<Answer> {
+        let said = said?;
+        let caller = on.facts.caller();
+        let held = on
+            .facts
+            .increments
+            .held_for(&caller, &on.design.identity().id);
+        let before = on.design.reads();
+        let answer = match batch {
+            Some(batch) => self.below.goes_on(batch, said, &held),
+            None => self.below.goes_on_as_it_is(view, said, &held),
+        };
+        trace.increment_reads += on.design.reads().saturating_sub(before);
+        answer
     }
 
     /// Stage 12: what a write's reply says about the increment, and what the write left unanswered (interface 10,
@@ -1038,12 +1083,14 @@ impl<B: Below> Program<B> {
     }
 }
 
-/// What stages 5 to 7 are asked of a write beside its handler's arguments: whether it only checks, and what it says it
-/// read.
+/// What stages 5 to 7 are asked of a write beside its handler's arguments: whether it only checks, what it says it read, and
+/// the increment it says it goes on to.
 #[derive(Debug, Clone, Copy)]
 struct Asked<'a> {
     check_only: bool,
     as_read: &'a AsRead,
+    /// The increment the call says the session goes on to, when it says one.
+    going_on: Option<&'a Said>,
 }
 
 /// What stages 5 to 7 answer: the handler's answer, what the write changed, and what its reply says of the records it

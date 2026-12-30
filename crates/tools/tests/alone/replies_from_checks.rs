@@ -20,6 +20,7 @@ use kinds::common::pin::Pin;
 use planning::increment::{Current, NextInCurrent, NextItem, NotOpen, Scheduled};
 use planning::unscheduled::{AcceptedUnscheduled, UnscheduledItem};
 use serde_json::{Value, json};
+use tools::answer::Answer;
 use tools::assemble::Assembled;
 use tools::increment::{Held, Said, Wrote};
 use tools::{increment, left_unanswered, with_no_module};
@@ -712,6 +713,67 @@ fn a_write_says_which_increment_it_touched() {
         assert_eq!(after, held, "{ask}: the session is as it was");
         no_longer_fails(ask);
     }
+}
+
+/// A session that goes on from an increment is asked about it, also when it cleared what it said, and the answer in place of
+/// the call says how to mark it. Nothing is read for any other call.
+#[test]
+fn going_on_from_a_finished_increment_is_answered_with_how_to_mark_it() {
+    let view = small();
+    let ground = Open {
+        epoch_id: "epoch:ground".into(),
+        name: "The ground drains".into(),
+        name_cut: false,
+    };
+    let now = Current {
+        open: vec![ground.clone()],
+        current: Some("epoch:ground".into()),
+        by_session: true,
+        ..Current::default()
+    };
+    answers("current_increment", now);
+    let after = |sent: &Said, held: &Held| {
+        increment::after_a_write::<StandsIn>(&view, None, "a_tool", &Wrote::Nothing, sent, held).1
+    };
+    let on = after(&Said::Id("epoch:ground".into()), &Held::default());
+    let cleared = after(&Said::Nothing, &after(&Said::Clear, &on));
+    assert_eq!((on.said(), cleared.said()), (Some("epoch:ground"), None));
+
+    let refused = |sent: &Said, held: &Held| increment::refused::<StandsIn>(&view, sent, held);
+    let to = Said::Id("epoch:trees".into());
+    asked();
+    assert!(refused(&to, &on).is_none(), "it may be left");
+    assert_eq!(asked(), ["left_unmarked epoch:ground epoch:trees"]);
+    assert!(refused(&to, &Held::default()).is_none());
+    assert!(refused(&Said::Nothing, &on).is_none());
+    assert!(refused(&Said::Clear, &on).is_none());
+    assert_eq!(asked(), Vec::<String>::new());
+
+    let left = planning::leaving::Unmarked {
+        increment: ground,
+        steps_done: 3,
+    };
+    answers("left_unmarked", left);
+    for held in [&on, &cleared] {
+        let Some(Answer::Refusal(words)) = refused(&to, held) else {
+            panic!("refused");
+        };
+        for said in [
+            "The ground drains",
+            "'epoch:trees'",
+            "(3)",
+            "`arrived`",
+            "ask_question",
+        ] {
+            assert!(words.contains(said), "{said}: {words}");
+        }
+    }
+    fails("left_unmarked", "the disk is gone");
+    let Some(Answer::Failure(words)) = refused(&to, &on) else {
+        panic!("a failure");
+    };
+    assert!(words.contains("the disk is gone"));
+    no_longer_fails("left_unmarked");
 }
 
 /// A write that is done says what it left unanswered, and the functions it left in no part; what cannot be read after it is

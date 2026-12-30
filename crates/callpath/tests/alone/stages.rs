@@ -136,6 +136,33 @@ fn what_a_write_says_it_read_is_asked_in_its_batch_before_the_handler_runs() {
 }
 
 #[test]
+fn a_write_that_goes_on_too_soon_is_asked_after_the_handler_and_let_go() {
+    let log = Log::default();
+    let (program, design) = (Stands::new(&log).program(), open(&log));
+    let write = |check_only: bool, to: &str| {
+        let sent =
+            json!({"id": "req:new", "text": "yes", "check_only": check_only, "working_on": to});
+        call(
+            &program,
+            &design,
+            ("write", sent),
+            &own_machine(),
+            &nobody(),
+        )
+    };
+    // What a write will leave is asked in its batch, and what a check would leave nowhere, on the design as it is.
+    for (check_only, asked) in [(false, "in its batch"), (true, "as it is")] {
+        let (answer, trace) = write(check_only, "epoch:too-soon");
+        assert_eq!(refused(answer), format!("too soon, {asked}"));
+        assert_eq!((trace.commits, trace.discards), (0, 1));
+        assert_eq!(design.says("req:new"), None);
+    }
+    let (answer, trace) = write(false, "epoch:in-time");
+    assert_eq!(data(answer)["records_written"], 1);
+    assert_eq!((trace.commits, trace.discards), (1, 0));
+}
+
+#[test]
 fn what_is_only_checked_or_refused_or_cancelled_or_not_credited_is_let_go() {
     let log = Log::default();
     let design = open(&log);

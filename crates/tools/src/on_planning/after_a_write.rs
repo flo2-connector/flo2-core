@@ -69,7 +69,8 @@ enum Did {
 }
 
 /// What the reply of a write says about the increment, and what the session holds from now on. `view` is the design
-/// after the write's commit and `before` the design as the write found it, when it is known; `tool` is the name of the tool called; `held` is what the session held before the call.
+/// after the write's commit and `before` the design as the write found it, when it is known; `tool` is the name of the
+/// tool called; `held` is what the session held before the call.
 /// The first answer is the reply's `increment`, or nothing on a design with no open increment and nothing to say of
 /// what was sent. When the reading fails, the write stands: the field says so and the session is left as it was.
 pub(crate) fn after_a_write<B: Below>(
@@ -107,6 +108,11 @@ fn read_after<B: Below>(
     let now = B::current_increment(view, sent, before)?;
     let mut next = held.clone();
     next.said = said_from_now_on(&now, sent, before);
+    match said {
+        Said::Clear => next.cleared = held.said.clone().or(next.cleared),
+        _ if next.said.is_some() => next.cleared = None,
+        _ => {}
+    }
     if now.open.is_empty() && now.sent_not_open.is_none() && now.held_not_open.is_none() {
         // No open increment, and nothing to say of what was sent: the reply is what it was before this stage.
         next.against = None;

@@ -79,6 +79,13 @@ pub trait Plans {
         ids: &BTreeSet<String>,
     ) -> Result<Vec<(String, usize)>, ChecksError>;
 
+    /// The increment `from`, when a session going on to `to` leaves it finished and not marked.
+    fn left_unmarked(
+        view: &dyn Reader,
+        from: &str,
+        to: &str,
+    ) -> Result<Option<planning::leaving::Unmarked>, ChecksError>;
+
     /// What a write moved sooner, and what that asks for; `before` is the design as the write found it.
     fn moved_sooner(
         before: &dyn Reader,

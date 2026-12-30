@@ -833,6 +833,12 @@ moved only against the order there was. `planning` compares the two and answers 
 that has no such view hands none, and the member is not made. A failure of the reading is the stage's failure, said in
 `not_read`. Its tests are `crates/host/tests/work_is_moved_sooner.rs`, through the program's own stages.
 
+**The refusal of a session that goes on from a finished increment** (built 2026-12-30; interface 10, section 11, "Every
+write: the argument `working_on`") is made in `on_planning/leaving.rs`, which holds its words and asks `planning`
+(`planning::leaving::left_unmarked`). `callpath` asks for it through `increment::refused`, before the commit, with what the
+session holds. `Held` keeps one thing more for it: the increment a session said last and then cleared, until it says one
+again. A build without `planning` refuses nothing. A failure of the reading fails the call, and nothing is written.
+
 **The field `accepted_unscheduled` on `loop_status` and `graph_report`** is two rows of `fields` in
 `crates/tools/tests/shared/added.json`, and two rows of the table "The additions". Each handler makes reflow2's
 reply and holds it to its size as before. Then, when reflow2's reading counted an open increment

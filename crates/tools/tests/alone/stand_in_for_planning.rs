@@ -104,6 +104,15 @@ impl Plans for StandsIn {
         Ok(the_answer("nothing_left").unwrap_or_default())
     }
 
+    fn left_unmarked(
+        _: &dyn Reader,
+        from: &str,
+        to: &str,
+    ) -> Result<Option<planning::leaving::Unmarked>, ChecksError> {
+        stored("left_unmarked", &format!("{from} {to}"))?;
+        Ok(the_answer("left_unmarked"))
+    }
+
     fn moved_sooner(
         _before: &dyn Reader,
         _after: &dyn Reader,
