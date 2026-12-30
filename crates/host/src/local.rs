@@ -474,6 +474,12 @@ pub fn call<B: Below>(
             }
             answer
         }
+        // How to work with a design is asked before there is one: it is answered on an empty design in memory, which is
+        // let go with the answer. Of the design itself nothing is said, for there is none.
+        Ok(None) if BEFORE_A_DESIGN.contains(&name) => match in_memory(&own.below) {
+            Ok(empty) => own.below.run(&empty, ready, facts),
+            Err(why) => Err(ErrorData::internal_error(why, None)),
+        },
         Ok(None) => Ok(callpath::reply::refused_before_running(no_design_yet(
             place,
             own.read_only || connection.allows.read_only,
@@ -482,7 +488,25 @@ pub fn call<B: Below>(
     }
 }
 
-/// The answer to a read before the first write (detailed design 13, section 5).
+/// The tools whose answer is the same for every design but for the lessons it holds: how to work with one, a skill, a
+/// tool found by its job, and how a tool is called. The skill that starts a design is read with them.
+const BEFORE_A_DESIGN: [&str; 4] = [
+    "get_instructions",
+    "get_skill",
+    "find_tools",
+    "describe_schema",
+];
+
+/// An empty design in memory, which nothing keeps.
+fn in_memory<B: Below>(below: &B) -> Result<B::Design, String> {
+    let store = below
+        .open(&store::Place::Memory, store::OpenMode::MakeNew)
+        .map_err(|e| e.to_string())?;
+    let new = (String::new(), String::new());
+    below.put_together(&store::Place::Memory, store, Some(new))
+}
+
+/// The answer to any other read before the first write (detailed design 13, section 5).
 fn no_design_yet(place: &Path, read_only: bool) -> String {
     let made_by = if read_only {
         "and this program serves for reading only, so nothing will make one"

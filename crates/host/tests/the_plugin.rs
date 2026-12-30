@@ -503,16 +503,37 @@ mod installed {
             );
         }
 
-        // The tools that need no design, and those that read only its lessons: reflow2 0.105.0 answers none of them
-        // in a folder with no design (measured on 2026-12-18 over stdio with `--only-if-present`, where its surface
-        // for such a folder lists `describe_designs` and `reflow2_start_design` alone and answers "tool not found",
-        // and with `--call`, which refuses a read where there is no design and creates nothing). So none is answered
-        // here either: each is refused, saying there is no design yet and that the first write makes one, and the
-        // project folder stays empty (detailed design 13, choice R2).
+        // How to work with a design is read before there is one, or nobody could read the skill that starts it. Until
+        // 2026-12-30 these were refused, as reflow2 does only where its own `reflow2_start_design` is the way out
+        // (detailed design 13, choice R2). Nothing is made in the project folder.
+        for (tool, args, holds) in [
+            ("get_instructions", json!({}), "The one rule"),
+            ("get_skill", json!({"name": "genesis"}), "name: genesis"),
+            (
+                "find_tools",
+                json!({"query": "add a requirement"}),
+                "add_requirement",
+            ),
+            (
+                "describe_schema",
+                json!({"tool": "add_requirement"}),
+                "statement",
+            ),
+        ] {
+            let read = session.call(tool, args);
+            let said = read["result"]["structuredContent"].to_string();
+            assert!(said.contains(holds), "{tool}: {read}");
+            assert_eq!(
+                entries(&project),
+                0,
+                "{tool} made nothing in the project folder"
+            );
+        }
+
+        // A read of the design itself is refused, saying there is none yet and that the first write makes one.
         for (tool, args) in [
-            ("get_instructions", json!({})),
-            ("get_skill", json!({"name": "genesis"})),
-            ("describe_schema", json!({"tool": "get_node"})),
+            ("loop_status", json!({})),
+            ("search_design", json!({"query": "gate"})),
         ] {
             assert!(names.contains(&tool), "{tool} is listed: {names:?}");
             let read = session.call(tool, args);
