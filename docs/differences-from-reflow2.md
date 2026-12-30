@@ -307,7 +307,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 
 | Here | Why | Row of section 8 |
 |---|---|---|
-| In a folder with no design every tool is listed, a read says there is no design yet, and the first write makes one. reflow2 lists two tools of its own. | No tool is needed to start one. | "In a folder with" |
+| In a folder with no design every tool is listed, a read of the design says there is none yet, how to work with one is answered, and the first write makes one. reflow2 lists two tools of its own. | No tool is needed to start one. | "In a folder with" |
 | Started in its own plugin's folder, the program keeps the design in the client's project folder. | Otherwise every project would share one design. | "Started with no place" |
 | Two sessions share a design through a socket only that account can open, for as long as one is open. reflow2 opens a port on the machine for two hours. | Any account on the machine could write through that port. | "Several sessions on one" |
 | The text index is checked at each search, and a rebuild is reported beside the answer. | reflow2 looks only when it opens. | "The text index is" |
