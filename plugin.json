@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "flo2-core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A design kept beside your project: requirements, decisions, the links between them and the checks that keep them true, read and written by your coding agent. The design is ./.flo2/graph in the folder the agent works in, made at the first write. Needs the flo2-core program on the PATH (tools/install.sh in the repository).",
   "author": {
     "name": "flo2-connector",
