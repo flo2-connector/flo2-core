@@ -322,6 +322,7 @@ pub(crate) fn nearest_served(asked: &str) -> Vec<String> {
     let served: Vec<&str> = crate::list::captured()
         .iter()
         .map(|t| t.name.as_str())
+        .filter(|name| writers::is_served(name))
         .collect();
     nearest(asked, &served)
 }

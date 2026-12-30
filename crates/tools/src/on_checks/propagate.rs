@@ -137,7 +137,7 @@ fn walked<B: Below>(
 ) -> Result<Reached, checks::ChecksError> {
     let kept = views.kept_of(view);
     let radius = B::propagate_from(view, &*kept, here, seeds, max_depth)?;
-    let increments = B::increments_reached(view, &*kept, &radius)?;
+    let increments = crate::on_planning::reached::<B>(view, &*kept, &radius)?;
     Ok(Reached { radius, increments })
 }
 
@@ -327,7 +327,7 @@ fn answer<B: Below>(
             obj.insert("arrived_via".into(), json!(arriving.arrivals));
         }
         let walked = Reached {
-            increments: B::increments_reached(view, &*kept, &arriving.radius)?,
+            increments: crate::on_planning::reached::<B>(view, &*kept, &arriving.radius)?,
             radius: arriving.radius,
         };
         return Ok(with_increments(bound_radius(out, budget), &walked, None));

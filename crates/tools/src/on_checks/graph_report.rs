@@ -9,7 +9,7 @@
 //! shared record moved are not carried, as `loop_status` does not carry them (interface 10, section 8).
 //!
 //! One field of the JSON report is flo2-core's own, `accepted_unscheduled`, as on `loop_status`'s reply (interface
-//! 10, section 11; `crate::unscheduled`): put on after the reply is held to its size, on a design with an open
+//! 10, section 11; `crate::on_planning`): put on after the reply is held to its size, on a design with an open
 //! increment, and every record of it listed when `include_open_increments` asks. The document holds none of it.
 //!
 //! A second is flo2-core's own, `delivery_standing`: the requirements the delivery line does not count because nothing says
@@ -75,7 +75,13 @@ pub(crate) fn graph_report<B: Below>(
                 return Answer::BadArguments(MARKDOWN_ALONE.to_string());
             }
             return match B::graph_report(view, &*given.views.kept_of(view)) {
-                Ok(r) => Answer::Reply(Reply::Prose(markdown(&r))),
+                Ok(r) => {
+                    let mut document = markdown(&r);
+                    if let Some(words) = crate::on_planning::NOT_HERE {
+                        document.push_str(&format!("\n## Open increments\n\n_{words}._\n"));
+                    }
+                    Answer::Reply(Reply::Prose(document))
+                }
                 Err(e) => failed(e),
             };
         }
@@ -115,6 +121,9 @@ pub(crate) fn graph_report<B: Below>(
     } else {
         json!(open.by_id(OPEN_INCREMENTS_LISTED))
     };
+    if let Some(words) = crate::on_planning::NOT_HERE {
+        out["open_increments"] = words.into();
+    }
     out["served_by"] = served_by(&given.session).0;
     let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |b| {
         usize::try_from(b).unwrap_or(usize::MAX)
@@ -124,7 +133,7 @@ pub(crate) fn graph_report<B: Below>(
     // reflow2's reply is held to its size. The argument that lists every open increment lists every record
     // scheduled for none of them. On a design with no open increment nothing is asked and the reply is reflow2's.
     if open.open > 0 {
-        match crate::unscheduled::on_a_report::<B>(
+        match crate::on_planning::on_a_report::<B>(
             view,
             &*given.views.kept_of(view),
             include_open_increments,
@@ -132,7 +141,7 @@ pub(crate) fn graph_report<B: Below>(
         ) {
             Ok(Some(field)) => {
                 if let Some(reply) = reply.as_object_mut() {
-                    reply.insert(crate::unscheduled::FIELD.into(), field);
+                    reply.insert(crate::on_planning::UNSCHEDULED.into(), field);
                 }
             }
             Ok(None) => {}

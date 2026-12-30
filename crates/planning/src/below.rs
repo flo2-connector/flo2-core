@@ -9,6 +9,7 @@
 use checks::delivered::ReadsDelivery;
 use graph::{GraphError, Reader, Record, Writer};
 use kinds::Refused;
+use kinds::change_event::ScopeChange;
 use kinds::epoch::{AddEpoch, Asks, Written};
 use kinds::typed_links::link_tools::{DependsOn, Linked};
 use kinds::typed_links::schedule::{Plan, ScheduleFor};
@@ -68,6 +69,22 @@ pub trait Below {
 
     /// Take `items` off `moment`, whose plan must be on the record.
     fn take_off(batch: &mut dyn Writer, moment: &str, items: &[&str]) -> Result<(), Refused>;
+
+    /// Set the epoch closed as `status`, with why or by what where it is said.
+    fn set_closed(
+        batch: &mut dyn Writer,
+        epoch: &Record,
+        status: &str,
+        reason: Option<&str>,
+        superseded_by: Option<&str>,
+    ) -> Result<(), Refused>;
+
+    /// Record a change of scope under `id`, numbered when that is taken; answers the id it was given.
+    fn record_scope_change(
+        batch: &mut dyn Writer,
+        id: &str,
+        change: ScopeChange<'_>,
+    ) -> Result<String, Refused>;
 
     /// Draw from the change event `event` to a record it modified.
     fn changed(

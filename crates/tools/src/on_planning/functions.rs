@@ -5,7 +5,7 @@
 //! line; the gap that lists it keeps listing it; and the write is never refused.
 //!
 //! One thing is made here: the member `built_with_no_requirement` of a write's `increment`, which
-//! [`crate::increment::after_a_write`] puts in when the write left a function so. Which functions those are is
+//! [`super::after_a_write`] puts in when the write left a function so. Which functions those are is
 //! `checks`' one reading (`checks::reports::functions`), made with the function the gap check
 //! `unmotivated_capabilities` is made with, so a function the line names is one `detect_gaps` lists on every
 //! design that holds a requirement; on one that holds none the check answers nothing and the line is still said

@@ -143,6 +143,7 @@ pub(crate) fn on_a_report<B: Below>(
 }
 
 /// The field for what is scheduled for one moment: the requirements among `ids`, each question and each check whole.
+#[cfg(feature = "planning")]
 pub(crate) fn of_a_schedule<'a, B: Below>(
     view: &dyn Reader,
     kept: &dyn views::Kept,

@@ -8,6 +8,7 @@ use checks::reports::loop_status::OpenIncrements;
 use checks::{ChecksError, Until};
 use graph::{GraphError, Reader, Record, Writer};
 use kinds::Refused;
+use kinds::change_event::ScopeChange;
 use kinds::epoch::{AddEpoch, Asks, Written};
 use kinds::typed_links::link_tools::{DependsOn, Linked};
 use kinds::typed_links::schedule::{Plan, ScheduleFor};
@@ -97,6 +98,24 @@ impl Below for AsItRuns {
 
     fn take_off(batch: &mut dyn Writer, moment: &str, items: &[&str]) -> Result<(), Refused> {
         kinds::typed_links::schedule::take_off_a_recorded_plan(batch, moment, items)
+    }
+
+    fn set_closed(
+        batch: &mut dyn Writer,
+        epoch: &Record,
+        status: &str,
+        reason: Option<&str>,
+        superseded_by: Option<&str>,
+    ) -> Result<(), Refused> {
+        kinds::epoch::set_closed(batch, epoch, status, reason, superseded_by)
+    }
+
+    fn record_scope_change(
+        batch: &mut dyn Writer,
+        id: &str,
+        change: ScopeChange<'_>,
+    ) -> Result<String, Refused> {
+        kinds::change_event::record_scope_change(batch, id, change)
     }
 
     fn changed(

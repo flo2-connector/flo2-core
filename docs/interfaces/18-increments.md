@@ -24,7 +24,9 @@ carried out.
 of the types, [interface 2](02-schema.md)), `views` (the kept results, [interface 14](14-derived-results.md)), `kinds` (rules
 of plain data, what is on the record of a plan, and the write of every record and link, [interface 13](13-what-a-kind-offers.md)) and `checks` (whether a planned
 thing is delivered, and the shapes its reports show). No other module uses it, and `kinds` keeps the rules that hold a
-plan from being lost, so a flo2-core built without `planning` keeps them.
+plan from being lost, so a flo2-core built without `planning` keeps them. Such a build is made by leaving out the cargo
+feature `planning` of `host`: its handlers then say that no increment is read ([detailed design
+11](../detailed-design/11-tools.md), section 3, "What a build without `planning` says").
 
 ## 2. What crosses
 
@@ -133,7 +135,9 @@ planning::Below::pin(batch: &mut dyn Writer, event: &str, at: &str) -> Result<()
 planning::Below::plan_is_recorded(view: &dyn Reader, moment: &str) -> Result<bool, Refused>
 planning::Below::plan_of(view: &dyn Reader, moment: &str) -> Result<Plan, GraphError>
 planning::Below::plan_the_epoch(batch: &mut dyn Writer, args: AddEpoch, nulled: &[String], ask: &mut Asks<'_>) -> Result<Written, Refused>
+planning::Below::record_scope_change(batch: &mut dyn Writer, id: &str, change: ScopeChange<'_>) -> Result<String, Refused>
 planning::Below::schedule(batch: &mut dyn Writer, args: ScheduleFor) -> Result<Linked, Refused>
+planning::Below::set_closed(batch: &mut dyn Writer, epoch: &Record, status: &str, reason: Option<&str>, superseded_by: Option<&str>) -> Result<(), Refused>
 planning::Below::snapshot(batch: &mut dyn Writer, at: &str, epoch: &Record) -> Result<String, GraphError>
 planning::Below::snapshots_of(view: &dyn Reader, id: &str) -> Result<Vec<Record>, GraphError>
 planning::Below::take_off(batch: &mut dyn Writer, moment: &str, items: &[&str]) -> Result<(), Refused>

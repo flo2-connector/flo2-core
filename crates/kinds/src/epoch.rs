@@ -39,6 +39,32 @@ pub fn is_closed_status(status: &str) -> bool {
     CLOSED_STATUSES.contains(&status)
 }
 
+/// Set `epoch`, as it was read, closed as `status`, which is one of [`CLOSED_STATUSES`]. It keeps its other properties; a
+/// reason or a successor an earlier close left on it goes when this one gives none.
+pub fn set_closed(
+    batch: &mut dyn Writer,
+    epoch: &Record,
+    status: &str,
+    reason: Option<&str>,
+    superseded_by: Option<&str>,
+) -> Result<(), Refused> {
+    let mut set = Properties::new();
+    set.insert("status".into(), Value::String(status.to_string()));
+    if let Some(reason) = reason {
+        set.insert("close_reason".into(), Value::String(reason.to_string()));
+    }
+    if let Some(by) = superseded_by {
+        set.insert("superseded_by".into(), Value::String(by.to_string()));
+    }
+    let unset: Vec<String> = ["close_reason", "superseded_by"]
+        .iter()
+        .filter(|k| !set.contains_key(**k) && epoch.properties.contains_key(**k))
+        .map(|k| (*k).to_string())
+        .collect();
+    batch.change_record(names::record::DESIGN_EPOCH, &epoch.id, set, &unset)?;
+    Ok(())
+}
+
 /// reflow2's refusal of a value that is not one of an enum's (`parse_enum`): reached only by a call the argument
 /// check did not see, since the tool list publishes the values.
 pub(crate) fn parse_enum(value: &str, what: &str, legal: &[&str]) -> Result<(), String> {
@@ -483,6 +509,33 @@ mod tests {
         add(&mut b, epoch("epoch:b", Some(20)), &[], true).unwrap();
         assert_eq!(status(&b, "epoch:a").as_deref(), Some("arrived"));
         assert_eq!(status(&b, "epoch:b").as_deref(), Some("planned"));
+    }
+
+    #[test]
+    fn an_epoch_set_closed_says_why_and_forgets_what_an_earlier_close_said() {
+        let (d, _s) = design();
+        let mut b = batch(&d);
+        add(&mut b, epoch("epoch:b", Some(20)), &[], true).unwrap();
+        let read = |b: &StandInBatch| {
+            let held = b.record(names::record::DESIGN_EPOCH, "epoch:b");
+            held.unwrap().unwrap()
+        };
+        let open = read(&b);
+        set_closed(&mut b, &open, "dropped", Some("too dear"), None).unwrap();
+        let dropped = read(&b);
+        assert_eq!(status(&b, "epoch:b").as_deref(), Some("dropped"));
+        let said = |r: &Record, p: &str| {
+            r.properties
+                .get(p)
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        };
+        assert_eq!(said(&dropped, "close_reason").as_deref(), Some("too dear"));
+        set_closed(&mut b, &dropped, "superseded", None, Some("epoch:c")).unwrap();
+        let replaced = read(&b);
+        assert_eq!(said(&replaced, "close_reason"), None);
+        assert_eq!(said(&replaced, "superseded_by").as_deref(), Some("epoch:c"));
+        assert_eq!(said(&replaced, "name").as_deref(), Some("Build one"));
     }
 
     #[test]

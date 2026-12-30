@@ -128,7 +128,7 @@ pub(crate) const NO_TYPED_WRITER: &str =
 
 /// Whether the tool of this name is served.
 pub(crate) fn is_served(tool: &str) -> bool {
-    crate::list::captured_entry(tool).is_some()
+    crate::list::captured_entry(tool).is_some() && !crate::on_planning::LEFT_OUT.contains(&tool)
 }
 
 /// Whether every kept tool `text` names is served. A hint that names one that is not is left out whole until it

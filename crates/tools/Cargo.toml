@@ -17,13 +17,17 @@ views.workspace = true
 search.workspace = true
 kinds = { path = "../kinds" }
 checks = { path = "../checks" }
-planning = { path = "../planning" }
+planning = { path = "../planning", optional = true }
 reconcile = { path = "../reconcile" }
 hub = { path = "../hub" }
 exchange = { path = "../exchange" }
 skills = { path = "../skills" }
 
 [features]
+# Everything about increments (docs/modules.md, "planning"). On by default; without it the three tools of `planning` are
+# not served, and a reply that would speak of increments says that this build reads none (`src/without_planning.rs`).
+default = ["planning"]
+planning = ["dep:planning"]
 # The check of interface 6 that a batch commits while a report runs is made on RocksDB as well as the in-memory
 # store: `cargo test -p tools --features rocksdb`. Off by default, as it is in `views`, `graph` and `store`.
 # `views`' and `search`'s own is passed on, so a build with every feature is the one their repository tests with every

@@ -170,8 +170,15 @@ jobs:
 
       - name: The build without RocksDB, linted and tested
         run: |
-          cargo clippy --workspace --all-targets --no-default-features -- -D warnings
-          cargo test --workspace --no-default-features
+          cargo clippy --workspace --all-targets --no-default-features --features host/planning -- -D warnings
+          cargo test --workspace --no-default-features --features host/planning
+
+      # flo2-core can be built without the module `planning` (docs/modules.md): that it compiles, and what its replies say of
+      # increments then, on a design with no plan and on one that holds one (2026-12-30).
+      - name: The build without planning, linted and tried
+        run: |
+          cargo clippy -p host --no-default-features --test without_planning -- -D warnings
+          cargo test -p host --no-default-features --test without_planning
 
       - name: The disk left, after the build and tests without RocksDB
         if: always()

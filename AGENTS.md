@@ -81,8 +81,8 @@ builds still bring more of what it describes. A test reads those lines against t
 in bold here (`crates/host/tests/status_lines.rs`): that sentence moves when the owner closes a build, and every
 document that still waits on the closed build then fails until it is read again.
 
-Building the program compiles RocksDB, which is slow. `cargo check -p host --no-default-features` checks the code
-without it. A test run without it leaves out every test that needs it, and among those is the comparison with reflow2's
+Building the program compiles RocksDB, which is slow. `cargo check -p host --no-default-features --features planning`
+checks the code without it (`planning` is the other switch: everything about increments, `docs/modules.md`). A test run without it leaves out every test that needs it, and among those is the comparison with reflow2's
 recorded replies: before a pull request that changes an answer, run `cargo test --workspace --all-features` too.
 
 ## The order of work

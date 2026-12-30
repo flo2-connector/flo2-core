@@ -295,26 +295,11 @@ pub trait Kinds {
         nulled: &[String],
     ) -> Result<epoch::Written, Refused>;
 
-    /// Close an increment, with what is unfinished in it.
-    fn close_increment(
-        batch: &mut dyn Writer,
-        args: planning::close::CloseIncrement,
-        unfinished: &planning::close::Unfinished,
-    ) -> Result<planning::close::Closed, Refused>;
-
     /// Put into a release what it holds.
     fn includes_all(
         batch: &mut dyn Writer,
         args: epoch::includes_all::IncludesAll,
     ) -> Result<epoch::includes_all::Manifest, Refused>;
-
-    /// Plan an increment and its steps.
-    fn plan_epoch(
-        batch: &mut dyn Writer,
-        args: epoch::AddEpoch,
-        nulled: &[String],
-        steps: Vec<planning::plan::Step>,
-    ) -> Result<planning::plan::Planned, Refused>;
 
     /// Write a finding.
     fn record_finding(

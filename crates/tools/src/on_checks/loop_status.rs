@@ -13,7 +13,7 @@
 //!
 //! One field of `loop_status`'s reply is flo2-core's own, `accepted_unscheduled`: the requirements and ideas that
 //! are accepted and scheduled for nothing, on a design with an open increment (interface 10, section 11;
-//! `crate::unscheduled`). It is put on after the reply is held to its size, so the reply without it is the reply
+//! `crate::on_planning`). It is put on after the reply is held to its size, so the reply without it is the reply
 //! as it was.
 //!
 //! A second field is flo2-core's own, `unanswered`: what stands unanswered behind the design's sources, and that the
@@ -258,6 +258,9 @@ pub(crate) fn loop_status<B: Below>(
         return Answer::Failure("the report is not an object".into());
     };
     obj.insert("verifications".into(), verifications);
+    if let Some(words) = crate::on_planning::NOT_HERE {
+        obj.insert("open_increments".into(), words.into());
+    }
     let (served, stale_line) = served_by(&given.session);
     let (session, session_line) = session_block(&given.session);
     if let Some(next) = obj.get_mut("next").and_then(Value::as_array_mut) {
@@ -319,7 +322,7 @@ pub(crate) fn loop_status<B: Below>(
     // reflow2's reply is held to its size, and read last, with what is left of the call's time. On a design with
     // no open increment nothing is asked and the reply is reflow2's.
     if status.open_increments.open > 0 {
-        match crate::unscheduled::on_a_report::<B>(
+        match crate::on_planning::on_a_report::<B>(
             view,
             &*given.views.kept_of(view),
             false,
@@ -327,7 +330,7 @@ pub(crate) fn loop_status<B: Below>(
         ) {
             Ok(Some(field)) => {
                 if let Some(reply) = reply.as_object_mut() {
-                    reply.insert(crate::unscheduled::FIELD.into(), field);
+                    reply.insert(crate::on_planning::UNSCHEDULED.into(), field);
                 }
             }
             Ok(None) => {}

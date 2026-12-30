@@ -452,7 +452,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("decomposes", 1), ("satisfies", 2)],
     ),
     (
-        "tools/src/functions.rs",
+        "tools/src/on_planning/functions.rs",
         "the line a write's reply holds for a function built with no requirement names `satisfies` as a \
          `draw_edges` item: an item to send, not a tool to call",
         &[("satisfies", 1)],
@@ -532,7 +532,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
-        "tools/src/steps.rs",
+        "tools/src/on_planning/steps.rs",
         "the word: \"a function that satisfies all of it\"; and `verifies`, an argument of `add_verification`, which is \
          served: what a step that does not read done is missing, with the call that brings it",
         &[("satisfies", 1), ("verifies", 1)],
