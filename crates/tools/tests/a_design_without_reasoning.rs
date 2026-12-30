@@ -52,6 +52,7 @@ fn without_reasoning() -> (Value, Value) {
 /// sides too: the steps of the current increment, and when each open one last moved. Since 2026-12-30 `detect_gaps` and
 /// `loop_status` read which functions each part is given, to ask of one box given many: 354 more of each, on both sides. And a walk
 /// reads what each record it starts from REALIZES, to hand on the part the change belongs to: 3 more of each, on both sides.
+/// And the gap list and the loop read what carries each function out and which parts that sits in: 506 more, on both sides.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
@@ -59,12 +60,12 @@ const READS: &[(&str, usize, u64, u64)] = &[
     ("closure_report", 1, 3_172, 3_173),
     ("create_edge", 1, 1, 2),
     ("create_edges", 1, 3, 4),
-    ("detect_gaps", 1, 1_086, 1_086),
+    ("detect_gaps", 1, 1_592, 1_592),
     ("draw_edges", 1, 4, 5),
     ("get_node", 984, 5_557, 6_897),
     ("get_node with its links", 984, 8_646, 9_954),
     ("graph_report", 1, 7_701, 7_702),
-    ("loop_status", 1, 30_292, 30_302),
+    ("loop_status", 1, 30_798, 30_808),
     ("propagate_from", 155, 18_803, 20_213),
     ("review_relations", 1, 5, 6),
     ("scan_nodes", 3, 1_047, 762),

@@ -141,6 +141,12 @@ pub fn one_box_is_right_id(id: &str) -> String {
     format!("gap:{:016x}", fnv1a(&format!("one_box_is_right|{id}")))
 }
 
+/// The id a person's answer is given under that work of the function `id` is meant to sit in the part `part`, which the
+/// function is not given to. Made of both, so that work in yet another part is asked about for itself.
+pub fn meant_to_be_in_id(id: &str, part: &str) -> String {
+    format!("gap:{:016x}", fnv1a(&format!("meant_to_be_in|{id}|{part}")))
+}
+
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
 pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)

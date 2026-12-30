@@ -535,6 +535,7 @@ tools::below::Checks::unanswered_in_design(view: &dyn Reader, kept: &dyn Kept, t
 tools::below::Checks::unclaimed_findings_near(view: &dyn Reader, change_event_ids: &[&str]) -> Result<reports::unclaimed::UnclaimedFindings, ChecksError>
 tools::below::Checks::what_next(view: &dyn Reader, kept: &dyn Kept, limit: usize) -> Result<reports::what_next::WhatNext, ChecksError>
 tools::below::Checks::with_no_module(view: &dyn Reader, changes: &[Change]) -> Result<reports::functions::WithNoModule, ChecksError>
+tools::below::Checks::work_elsewhere(view: &dyn Reader, views: &dyn Kept) -> Result<reports::work_elsewhere::WorkElsewhere, ChecksError>
 tools::below::Checks::works_within(view: &dyn Reader, views: &dyn Kept, seeds: &[String]) -> Result<reports::works_within::WorksWithin, ChecksError>
 tools::below::Checks::written_lower(view: &dyn Reader, changes: &[Change]) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
 tools::below::Kinds::add_artifact(batch: &mut dyn Writer, args: artifact::register::AddArtifact, nulled: &[String]) -> Result<artifact::register::Added, Refused>

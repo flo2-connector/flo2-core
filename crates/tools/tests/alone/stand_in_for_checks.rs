@@ -191,6 +191,14 @@ impl Checks for StandsIn {
         Ok(the_answer("works_within").unwrap_or_default())
     }
 
+    fn work_elsewhere(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+    ) -> Result<reports::work_elsewhere::WorkElsewhere, ChecksError> {
+        stored("work_elsewhere", "")?;
+        Ok(the_answer("work_elsewhere").unwrap_or_default())
+    }
+
     fn written_lower(
         _view: &dyn Reader,
         _changes: &[Change],

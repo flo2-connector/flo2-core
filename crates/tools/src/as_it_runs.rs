@@ -995,6 +995,13 @@ impl Checks for AsItRuns {
         reports::works_within::works_within(view, views, seeds)
     }
 
+    fn work_elsewhere(
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<reports::work_elsewhere::WorkElsewhere, ChecksError> {
+        reports::work_elsewhere::work_elsewhere(view, views)
+    }
+
     fn holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError> {
         reports::gaps::holds(view, seed)
     }

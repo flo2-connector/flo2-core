@@ -112,6 +112,11 @@
       "why": "Which parts of the design are given many functions and hold no parts of their own: how many, the first five with how many functions each is given and the id the answer that one box is right is given under, how many functions are given to a part at all, and what to do. It is a question for the person: no finding is made of it, and `clean` and `next` stay. Absent when no part is asked about. Added on 2026-12-30 (increment \"a design stays modular\", step 1)."
     },
     {
+      "tool": "detect_gaps",
+      "field": "work_elsewhere",
+      "why": "Which functions are carried out by things that sit in parts other than the one each is given to: how many, how many of them have none of it at home, the first five with where the work sits and the id the answer that it is meant is given under, how many functions could be read and of how many it cannot be told, and what to do. It is a question for the person: no finding is made of it, and `clean` and `next` stay. Absent when there is nothing to ask and nothing that could not be told. Added on 2026-12-30 (increment \"a design stays modular\", step 3)."
+    },
+    {
       "tool": "loop_status",
       "field": "delivery_standing",
       "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, which do not read delivered since what they rested on was withdrawn or marked `dropped`, which read delivered without a withdrawn or a dropped piece, and which passing checks behind delivered ones say what they did not show. The first five of each; it is not counted against `clean` and adds no line to `next`. Absent when every link says `coverage`, none a part of what is built, nothing built was withdrawn, no piece was dropped, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
@@ -120,6 +125,11 @@
       "tool": "loop_status",
       "field": "one_box",
       "why": "Which parts of the design are given many functions and hold no parts of their own: how many, the first five with how many functions each is given and the id the answer that one box is right is given under, how many functions are given to a part at all, and what to do. It is a question for the person: no finding is made of it, and `clean` and `next` stay. Absent when no part is asked about. Added on 2026-12-30 (increment \"a design stays modular\", step 1)."
+    },
+    {
+      "tool": "loop_status",
+      "field": "work_elsewhere",
+      "why": "Which functions are carried out by things that sit in parts other than the one each is given to: how many, how many of them have none of it at home, the first five with where the work sits and the id the answer that it is meant is given under, how many functions could be read and of how many it cannot be told, and what to do. It is a question for the person: no finding is made of it, and `clean` and `next` stay. Absent when there is nothing to ask and nothing that could not be told. Added on 2026-12-30 (increment \"a design stays modular\", step 3)."
     },
     {
       "tool": "graph_report",
