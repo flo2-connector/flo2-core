@@ -16,6 +16,7 @@ use graph::Reader;
 use serde_json::{Map, Value};
 use views::Kept;
 
+use crate::answer::Answer;
 use crate::assemble::Assembled;
 use crate::below::Below;
 use crate::increment::{Held, Said, Wrote};
@@ -56,6 +57,11 @@ pub(crate) fn after_a_write<B: Below>(
         )])
     });
     (field, held.clone())
+}
+
+/// Nothing: no increment is read, so no session is held to one.
+pub(crate) fn refused<B: Below>(_view: &dyn Reader, _said: &Said, _held: &Held) -> Option<Answer> {
+    None
 }
 
 /// A change that named the steps it finishes is told that they were not read.

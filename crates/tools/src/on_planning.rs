@@ -19,12 +19,14 @@ mod after_a_write;
 mod arrival;
 mod epoch;
 mod functions;
+mod leaving;
 mod next;
 mod sooner;
 mod steps;
 mod unscheduled;
 
 pub(crate) use after_a_write::after_a_write;
+pub(crate) use leaving::refused;
 pub(crate) use next::next;
 pub(crate) use unscheduled::{FIELD as UNSCHEDULED, on_a_report};
 

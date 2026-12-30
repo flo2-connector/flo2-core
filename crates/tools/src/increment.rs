@@ -5,6 +5,7 @@
 //! It is not a handler: `callpath` asks [`after_a_write`] after a write's commit. Here are the shapes both hold, and
 //! `on_planning` makes the field, or, in a build without `planning`, says that there is none.
 
+use crate::answer::Answer;
 use crate::below::Below;
 use std::collections::BTreeSet;
 
@@ -64,6 +65,8 @@ pub struct Held {
     pub(crate) asked: bool,
     /// The open increments this session was asked about closing, with nothing open left in them.
     pub(crate) asked_to_close: BTreeSet<String>,
+    /// The increment the session said last and then cleared, so clearing it is no way around marking it.
+    pub(crate) cleared: Option<String>,
 }
 
 impl Held {
@@ -90,6 +93,14 @@ pub fn after_a_write<B: Below>(
     held: &Held,
 ) -> (Option<Map<String, Value>>, Held) {
     crate::on_planning::after_a_write::<B>(view, before, tool, wrote, said, held)
+}
+
+/// The answer in place of a call that says the session goes on to another increment while the one it leaves is finished
+/// and not marked (the owner's word of 2026-12-28); none for every other call. `view` is the design as the call will
+/// leave it, so the call that marks the one may go on to the other. It is the one refusal an increment can bring. A build
+/// without `planning` holds no session to it.
+pub fn refused<B: Below>(view: &dyn Reader, said: &Said, held: &Held) -> Option<Answer> {
+    crate::on_planning::refused::<B>(view, said, held)
 }
 
 /// One open increment as a recorded change's list names it: its id and its name, cut as the field's own `name` is.

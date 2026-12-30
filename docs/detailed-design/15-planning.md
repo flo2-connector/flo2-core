@@ -1037,6 +1037,26 @@ as it stands*, since the order is the owner's and what is missing may be put rig
 Its tests: `crates/planning/tests/alone/moved_sooner.rs`, on the stand-in, and through the program
 `crates/host/tests/work_is_moved_sooner.rs`.
 
+### Going on from an increment that is finished
+
+Built on 2026-12-30 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the
+argument `working_on`"). `leaving.rs` answers one question: a session that said `from` now says `to`; does it leave `from`
+finished and not marked? It asks, and stops at the first that says no: whether both are open; whether every step of `from`
+reads done, by `nothing_left`, which stops at the first unfinished item, so an increment still at work costs little; and
+whether a question about it was put to a person and is not answered.
+
+**The mark "finished, and waiting for the owner" is that question.** The schema lets a question be about any record, says
+who it was put to and whether it was answered, and every list of what waits for a person reads it already. So the mark says
+for whom it waits and what they are asked, goes when they answer, and is in no way read as complete.
+
+Rejected: *a status of the increment for it*, which is a new version of the schema, would have to be told apart from
+`planned` by every reading of an open increment, and says neither whom it waits for nor what for; *a property on the
+increment*, for the last two reasons; *marking it from the last step*, since closing is the owner's; *holding every write
+until it is marked*, since a finding or a fix has to be written down whatever the plan says.
+
+Its tests: `crates/planning/tests/alone/left_unmarked.rs`, on the stand-in, and through the program
+`crates/host/tests/an_increment_is_marked_first.rs`.
+
 ### What is accepted and scheduled for nothing
 
 Built on 2026-12-17, with the seventh step of the increment "increments have teeth". A fifth reading beside the four

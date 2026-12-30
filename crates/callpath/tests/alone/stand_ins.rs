@@ -620,6 +620,12 @@ pub struct Far<'a> {
 /// The walks of one call: carried on into every member the finder gives.
 pub struct Walks<'a>(&'a dyn Finder<Open>);
 
+/// The answer to a call that says it goes on to `epoch:too-soon`, with where that was asked.
+fn too_soon(said: &Said, asked: &str) -> Option<Answer> {
+    matches!(said, Said::Id(to) if to == "epoch:too-soon")
+        .then(|| Answer::Refusal(format!("too soon, {asked}")))
+}
+
 impl Below for Stands {
     type Design = Open;
     type Far<'a> = Far<'a>;
@@ -651,6 +657,24 @@ impl Below for Stands {
     fn now_refuted(&self, _batch: &Batch, answer: Answer) -> Answer {
         note(&self.log, "refuted?");
         answer
+    }
+
+    fn goes_on(
+        &self,
+        _batch: &Batch,
+        said: &Said,
+        _held: &tools::increment::Held,
+    ) -> Option<Answer> {
+        too_soon(said, "in its batch")
+    }
+
+    fn goes_on_as_it_is(
+        &self,
+        _view: &StandInReader,
+        said: &Said,
+        _held: &tools::increment::Held,
+    ) -> Option<Answer> {
+        too_soon(said, "as it is")
     }
 
     fn increment(

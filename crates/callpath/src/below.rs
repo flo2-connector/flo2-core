@@ -64,6 +64,23 @@ pub trait Below: Debug + Send + Sync + 'static {
     /// The answer of a write with what it turned refuted, asked of the batch it wrote in, before the commit.
     fn now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer;
 
+    /// The answer in place of a write whose session goes on from an increment that is finished and not marked, asked of the
+    /// batch the write is made in.
+    fn goes_on(
+        &self,
+        batch: &<Self::Design as Opened>::Batch,
+        said: &Said,
+        held: &tools::increment::Held,
+    ) -> Option<Answer>;
+
+    /// The same of a call that leaves nothing, asked of the design as it stands.
+    fn goes_on_as_it_is(
+        &self,
+        view: &<Self::Design as Opened>::View,
+        said: &Said,
+        held: &tools::increment::Held,
+    ) -> Option<Answer>;
+
     /// What a write's reply says about the increment, and what the session holds from now on. `found` is the design as
     /// the write found it.
     fn increment(

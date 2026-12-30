@@ -1282,6 +1282,14 @@ impl crate::below::Plans for AsItRuns {
         planning::step::nothing_left::<planning::AsItRuns>(view, ids)
     }
 
+    fn left_unmarked(
+        view: &dyn Reader,
+        from: &str,
+        to: &str,
+    ) -> Result<Option<planning::leaving::Unmarked>, ChecksError> {
+        planning::leaving::left_unmarked::<planning::AsItRuns>(view, from, to)
+    }
+
     fn moved_sooner(
         before: &dyn Reader,
         after: &dyn Reader,

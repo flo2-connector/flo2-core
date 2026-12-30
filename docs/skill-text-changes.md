@@ -5381,3 +5381,23 @@ that is moved sooner"). One change.
 +    waits on, and draw it (`draw_edges` with `depends_on`, which also joins steps of two increments).
 +    The change of order is made either way; it is theirs.
 ```
+
+## 29. An increment that is finished is marked before the next one, on 2026-12-30
+
+The owner's word of 2026-12-28: a session does not go on to another increment while the one it leaves is finished and not
+marked, and one that waits for the owner is marked as waiting ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the argument `working_on`"). One change.
+
+### plan-increments (`texts/skills/plan-increments/SKILL.md`)
+
+**Line 118** · before the session goes on
+
+```diff
+     is not taken, and the write's `increment` says why in `not_taken`.
++
++    Mark a finished increment before you name the next: a `working_on` that goes on from one with every
++    step done and no mark is refused. On the person's word that it is shown working, it has arrived
++    (section 4). If it waits for their own try or word, put that question to them in the design
++    (`ask_question`, `about` the increment, `asked_of` them): it is listed for them until they answer,
++    and you may go on. Never mark it arrived only to be let through.
+```

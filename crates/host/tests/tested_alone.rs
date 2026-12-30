@@ -300,6 +300,7 @@ const ALONE: &[Alone] = &[
         joining_file: Some("src/as_it_runs.rs"),
         tests: &[
             "tests/alone/main.rs",
+            "tests/alone/left_unmarked.rs",
             "tests/alone/moved_sooner.rs",
             "tests/alone/stand_in.rs",
         ],
@@ -954,6 +955,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "planning::plan::Step",
             "planning::sooner::Named",
             "planning::sooner::NeededFirst",
+            "planning::leaving::Unmarked",
             "planning::sooner::Sooner",
             "planning::step::Missing",
             "planning::step::Step",

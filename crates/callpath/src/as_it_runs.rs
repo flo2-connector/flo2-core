@@ -76,6 +76,19 @@ impl Below for AsItRuns {
         tools::now_refuted::said::<tools::AsItRuns>(batch, answer)
     }
 
+    fn goes_on(&self, batch: &Batch, said: &Said, held: &tools::increment::Held) -> Option<Answer> {
+        tools::increment::refused::<tools::AsItRuns>(batch, said, held)
+    }
+
+    fn goes_on_as_it_is(
+        &self,
+        view: &View,
+        said: &Said,
+        held: &tools::increment::Held,
+    ) -> Option<Answer> {
+        tools::increment::refused::<tools::AsItRuns>(view, said, held)
+    }
+
     fn increment(
         &self,
         view: &View,

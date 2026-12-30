@@ -456,6 +456,18 @@ impl Increments {
             .and_then(|(_, _, held)| held.said().map(str::to_string))
     }
 
+    /// What is held for `caller` on `design`, as it stands; nothing is changed by the reading.
+    pub(crate) fn held_for(&self, caller: &Seat, design: &str) -> tools::increment::Held {
+        let held = self
+            .held
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        held.iter()
+            .find(|(who, id, _)| who == caller && id == design)
+            .map(|(_, _, held)| held.clone())
+            .unwrap_or_default()
+    }
+
     /// Stage 12, for one caller on one design: `ask` is handed what is held for them and answers the field with what is
     /// held from now on. The connection's lock is held from the reading of the entry to the keeping of the next
     /// one, so two writes of one connection are counted one after the other. `ask` only reads, through a view, so
