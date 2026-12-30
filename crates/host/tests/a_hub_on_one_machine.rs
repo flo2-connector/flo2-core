@@ -315,4 +315,42 @@ fn a_page_shows_a_hub_of_four_with_the_way_from_a_part_into_its_own_design() {
     let again = ask("graph_report", call)["page"].take();
     assert_eq!(again["replaced_a_page"], true, "{again}");
     assert_eq!(again.get("shows_more_than_before"), None, "{again}");
+
+    // How each design stands, of the hub and of those read from their exports; and the hub's own exported file, which a write
+    // leaves behind.
+    let export = folder.0.join("hub.json");
+    ask(
+        "export_graph",
+        json!({"path": export.to_str().unwrap(), "overwrite": true}),
+    );
+    ask(
+        "add_capability",
+        json!({"id": "cap:shuts", "name": "It shuts", "description": "The gate shuts.", "status": "realized"}),
+    );
+    ask(
+        "graph_report",
+        json!({"page": {"path": "hub.html", "lists": ["standing"]}}),
+    );
+    let page = std::fs::read_to_string(folder.0.join("hub.html")).unwrap();
+    let (_, rest) = page
+        .split_once("<script type=\"application/json\" id=\"designs\">")
+        .unwrap();
+    let held: Value = serde_json::from_str(rest.split_once("</script>").unwrap().0).unwrap();
+    let designs = held["designs"].as_array().unwrap();
+    let owed = ask("loop_status", json!({}));
+    let own = &designs[0]["standing"];
+    assert_eq!(own["unproven_capabilities"], 1, "{own}");
+    for count in [
+        "unproven_capabilities",
+        "unsurfaced_gaps",
+        "structural_defects",
+    ] {
+        assert_eq!(own[count], owed[count], "{count}: {own}");
+    }
+    assert_eq!(designs[0]["exported_file"], "behind");
+    for design in &designs[1..] {
+        assert_eq!(design.get("exported_file"), None, "{design}");
+        let read = design.get("not_read").is_none();
+        assert_eq!(design["standing"].is_object(), read, "{design}");
+    }
 }

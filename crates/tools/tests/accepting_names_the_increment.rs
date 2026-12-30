@@ -296,7 +296,7 @@ impl<'a> Session<'a> {
             Handler::Reads(handler) => handler(&given, &view),
             Handler::ReadsPlaced(handler) => handler(&given, &view, None),
             Handler::ReadsPictured(handler) => {
-                handler(&given, &view, &|| Err("no picture is read here".into()))
+                handler(&given, &view, &|_| Err("no picture is read here".into()))
             }
             _ => panic!("`{tool}` reads"),
         };

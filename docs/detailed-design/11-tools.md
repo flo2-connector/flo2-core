@@ -177,8 +177,8 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-28 with the 76 tools: 329,477 bytes in the plain form and 376,397 in a hub's, `member` adding 46,920
-(327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
+2026-12-29 with the 76 tools: 329,582 bytes in the plain form and 376,502 in a hub's, `member` adding 46,920
+(329,477 and 376,397 on 2026-12-28, before `page.lists` took `standing`; 327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
 2026-12-27; 309,873 and 356,793 on 2026-12-25, before `add_component` and `draw_edges` named `contain_component`;
 309,826 and
 356,746 earlier that day, before `release_includes_all` named what it leaves out as withdrawn;
@@ -961,6 +961,8 @@ path first, so a call that will be refused reads no design.
   from anywhere. A unit test holds the template to all three.
 - **The data and the drawing are two things in one file**, so that a program with a better drawing can take the data over and
   there is one page and not two. The rows are in the data; where a line runs is the drawing's own.
+- **How a design stands is `loop_status`' own counts** (2026-12-29), asked for as `standing` in `lists`, and never worked out here a
+  second time. They go on the page with no names, since a name would show what `leave_out` holds back.
 - **How the lines run.** A line drawn straight from one design to another two rows below goes behind the cards between and reads
   as if it ended there. So none crosses a card: a line leaves its design into the space below its row, and one with rows to pass
   goes down beside them. What one design says of several in the same way shares a line. On a phone there is no room for lines,

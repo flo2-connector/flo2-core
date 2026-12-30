@@ -168,11 +168,13 @@ pub trait Below: Debug + Send + Sync + 'static {
     /// What is open in each design of the hub whose finder this is; `None` when the design it came to is no hub.
     fn open_across(&self, finder: &dyn Finder<Self::Design>, until: &Until) -> Option<OpenAcross>;
 
-    /// What a page of the design `here` and those it pins is drawn from; `Err` says why `here` could not be read.
+    /// What a page of the design `here` and those it pins is drawn from; with `standing`, how each
+    /// stands too. `Err` says why `here` could not be read.
     fn picture(
         &self,
         finder: &dyn Finder<Self::Design>,
         here: &str,
+        standing: bool,
         until: &Until,
     ) -> Result<Picture, String>;
 

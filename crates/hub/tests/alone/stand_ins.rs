@@ -18,7 +18,7 @@ use graph::{Beside, GraphError, Properties, Reader, StopSignal, Value, props};
 use hub::far::AnswersForOthers;
 use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
 use hub::pins::Pins;
-use hub::place::{Says, SaysOfOthers};
+use hub::place::{Says, SaysOfOthers, Stands};
 use hub::twice::HoldsAlike;
 use hub::walk::{Reached, Walkable};
 use kinds::common::held_elsewhere::{HeldAlike, Written};
@@ -355,6 +355,19 @@ impl SaysOfOthers for Open {
         note(&self.log, format!("{} says what is open", self.id));
         self.read(view)?;
         Ok(self.open.clone())
+    }
+
+    fn stands(&self, view: &StandInReader, until: checks::Until) -> Result<Stands, ChecksError> {
+        note(&self.log, format!("{} says how it stands", self.id));
+        self.read(view)?;
+        if until.0.is_some_and(|by| std::time::Instant::now() >= by) {
+            return Err(ChecksError::Stopped);
+        }
+        Ok(Stands {
+            open: self.open.clone(),
+            unproven_capabilities: self.pins.len(),
+            ..Stands::default()
+        })
     }
 
     fn drawn(&self, view: &StandInReader) -> Result<Drawn, ChecksError> {

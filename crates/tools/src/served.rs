@@ -219,8 +219,8 @@ pub enum Files {
 /// 8, section 2): each design it gives is a read view, with the call's stop signal around it.
 type OtherDesigns<'a, D> = &'a dyn hub::finder::Finder<<D as Opened>::View>;
 
-/// What a page is drawn from, read when it is asked for; `Err` says why it could not be.
-pub type AsksForAPicture<'a> = &'a dyn Fn() -> Result<hub::picture::Picture, String>;
+/// What a page is drawn from, read when it is asked for, and how each design stands with it when that is `true`; `Err` says why it could not be.
+pub type AsksForAPicture<'a> = &'a dyn Fn(bool) -> Result<hub::picture::Picture, String>;
 
 /// The handler of an import, handed the design, the writer's facts and the call's stop signal.
 type Imports<D> = fn(

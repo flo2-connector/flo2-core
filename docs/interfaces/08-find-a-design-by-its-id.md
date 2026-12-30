@@ -268,6 +268,9 @@ pinned design is read from its export.
   first, and one nobody names has none. Where designs name each other in a circle, the link that closes it moves nothing.
 - **A design that could not be read** is there with why. The one the page is of has to be read: when it cannot be, there is no
   picture. The clock is a call's own (rule 5); a design not read by its end is named so, and a call that was stopped has none.
+- **How each design stands** is read with it where the handler asks for that too (added 2026-12-29): what is open in the design and
+  what `loop_status` counts as owed. It is worked out for the first half of the time there is and no longer. A design it was not
+  worked out for is drawn all the same, and says none.
 - **It is read only when the handler asks**, after it has looked at what the call says. Nothing is kept past the call.
 
 ### What another design holds already (added 2026-12-28)
@@ -737,7 +740,7 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what a write names of other designs; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::NamedElsewhere`, `hub::far::NamedElsewhere::in_arguments`, `hub::far::far_ends_of_a_write`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
 | How the designs a call may read stand to one another (section 3): the reading and how long it may take; what is asked of an open design, which `tools` answers; what each design says, and the reading of it; a design that names another; and what is made of them | `hub::place::places`, `hub::place::PLACES_TIME`, `hub::place::SaysOfOthers`, `hub::place::Says`, `hub::place::says`, `hub::place::Names`, `hub::place::Places`, `hub::place::Places::named_by`, `hub::place::Places::is_a_part_elsewhere`, `hub::place::Places::not_placed`, `hub::place::Places::is_partial` |
 | What is open in a hub's designs (section 3): the reading and how long it may take; what was read, with a design's own; and what is kept of a design as it is closed | `hub::place::open_across`, `hub::place::OPEN_TIME`, `hub::place::OpenAcross`, `hub::place::OpenIn`, `hub::place::says_as_it_closes` |
-| What a page is drawn from (section 3; 2026-12-28): the reading; each design with the row it stands in; what was read of one, or why it was not; and what a pin says | `hub::picture::picture`, `hub::picture::Picture`, `hub::picture::Shown`, `hub::picture::Read`, `hub::picture::Pinned` |
+| What a page is drawn from (section 3; 2026-12-28): the reading; each design with the row it stands in; what was read of one, or why it was not; and what a pin says | `hub::picture::picture`, `hub::picture::Picture`, `hub::picture::Shown`, `hub::picture::Read`, `hub::picture::Pinned`, `hub::place::Stands` |
 | What another design holds already (section 3; 2026-12-28): the reading and how long it may take; what is asked of an open design, which `tools` answers; and what the others answered | `hub::twice::held_elsewhere`, `hub::twice::TWICE_TIME`, `hub::twice::HoldsAlike`, `hub::twice::HeldElsewhere`, `hub::twice::HeldIn` |
 | What a pin leaves unsaid of how its design stands to this one (section 5), for `loop_status`' `members_unlinked` | `hub::pins::unlinked` |
 | A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
@@ -799,7 +802,7 @@ hub::finder::Unread::words(&self, path: &str) -> String
 hub::flowdown::receive_from_design<B>(batch: &mut B, this_design: &str, receive: Receives<B>, args: ReceiveFromDesign) -> Result<Received, Refused>
 hub::flowdown::send_to_design<B>(batch: &mut B, this_design: &str, units: &SentFrom<B>, args: SendToDesign) -> Result<Sent, Refused>
 hub::pins::Pinned::not_searched(&self, state: &'static str, why: String) -> NotSearched
-hub::picture::picture<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, until: &Until) -> Result<Picture, String>
+hub::picture::picture<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, standing: bool, until: &Until) -> Result<Picture, String>
 hub::pins::Pinned::readable(&self, exports: &dyn Exports) -> Result<&str, NotFound>
 hub::pins::Pins::as_members(&self) -> Members
 hub::pins::Pins::named(&self, id: &str) -> Option<&Pinned>
@@ -819,6 +822,7 @@ hub::place::SaysOfOthers::called(&self) -> String
 hub::place::SaysOfOthers::drawn(&self, view: &Self::View) -> Result<Drawn, ChecksError>
 hub::place::SaysOfOthers::open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError>
 hub::place::SaysOfOthers::pins_of(&self, view: &Self::View) -> Result<Vec<Pin>, GraphError>
+hub::place::SaysOfOthers::stands(&self, view: &Self::View, until: checks::Until) -> Result<Stands, ChecksError>
 hub::place::open_across<D: SaysOfOthers>(finder: &dyn Finder<D>, until: &Until) -> Option<OpenAcross>
 hub::place::places<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, until: &Until) -> Option<Places>
 hub::place::says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError>

@@ -185,9 +185,10 @@ impl Below for AsItRuns {
         &self,
         finder: &dyn Finder<OpenDesign>,
         here: &str,
+        standing: bool,
         until: &Until,
     ) -> Result<Picture, String> {
-        hub::picture::picture(finder, here, until)
+        hub::picture::picture(finder, here, standing, until)
     }
 
     fn held_elsewhere(
