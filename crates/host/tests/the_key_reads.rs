@@ -142,7 +142,8 @@ fn rightly(way: &str, but: &[&str]) -> BTreeSet<String> {
 /// What may be the same by chance: a clock.
 const THE_CLOCK: &str = "how long an answer took";
 
-/// What may be the same where many writes were made one by one: the text index then drops what was deleted by itself.
+/// What may be the same: the text index drops what was reworded or deleted by itself, once it has made so many commits,
+/// and how many it makes for the same writes is a matter of time.
 const THE_SCORES: &str = "the scores, and the order they put the hits in";
 
 #[test]
@@ -480,8 +481,8 @@ fn a_design_exported_and_imported_answers_as_it_did_but_for_what_the_file_does_n
         let (status, said, named) = compared(&before, after.to_str().unwrap(), way);
         println!("{way}\n{said}");
         assert_eq!(status, 0, "{said}");
-        // Exactly those: one that is met no longer is taken off the list.
-        let (all, sure) = (rightly(way, &[]), rightly(way, &[THE_CLOCK]));
+        // Exactly those, but for what chance decides: one that is met no longer is taken off the list.
+        let (all, sure) = (rightly(way, &[]), rightly(way, &[THE_CLOCK, THE_SCORES]));
         assert!(
             named.is_superset(&sure) && named.is_subset(&all),
             "met: {named:?}, listed: {all:?}"
