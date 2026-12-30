@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use graph::{Batch, Beside, GraphError, StopSignal, View, WriterFacts};
+use graph::{Batch, Beside, GraphError, Reader, StopSignal, View, WriterFacts};
 use hub::clock::Clock;
 use hub::far::{FarEnds, NamedElsewhere, Until};
 use hub::finder::{Exports, Finder, Held, NotFound};
@@ -79,12 +79,20 @@ impl Below for AsItRuns {
     fn increment(
         &self,
         view: &View,
+        found: Option<&View>,
         tool: &str,
         wrote: &Wrote,
         said: &Said,
         held: &tools::increment::Held,
     ) -> (Option<Map<String, Value>>, tools::increment::Held) {
-        tools::increment::after_a_write::<tools::AsItRuns>(view, tool, wrote, said, held)
+        tools::increment::after_a_write::<tools::AsItRuns>(
+            view,
+            found.map(|v| v as &dyn Reader),
+            tool,
+            wrote,
+            said,
+            held,
+        )
     }
 
     fn left_unanswered(&self, view: &View, wrote: &Wrote) -> (Option<Value>, u64) {

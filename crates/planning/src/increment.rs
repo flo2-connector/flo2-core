@@ -502,7 +502,7 @@ struct Standing {
 }
 
 /// The open increments in the line, by id. With fewer than two there is no line to make and nothing is read.
-fn line(view: &dyn Reader, open: &[Record]) -> Result<Vec<String>, ChecksError> {
+pub(crate) fn line(view: &dyn Reader, open: &[Record]) -> Result<Vec<String>, ChecksError> {
     if open.len() < 2 {
         return Ok(open.iter().map(|e| e.id.clone()).collect());
     }

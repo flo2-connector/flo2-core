@@ -27,6 +27,9 @@
 //! On the reply of a write that left an open increment with every step done, the field also names the increment and asks,
 //! once in a session, whether the owner closes it (`steps.rs`).
 //!
+//! On the reply of a write that put work before work it stood after, the field also says what that work needs first and
+//! which increments are pushed back (`sooner.rs`). The write is carried out either way.
+//!
 //! An increment is named as current when the session said it, when the write touched it, or when the design leaves no
 //! other to be the one. With several open and nothing that says which, the field says so and names none (2026-12-29).
 //!
@@ -66,17 +69,18 @@ enum Did {
 }
 
 /// What the reply of a write says about the increment, and what the session holds from now on. `view` is the design
-/// after the write's commit; `tool` is the name of the tool called; `held` is what the session held before the call.
+/// after the write's commit and `before` the design as the write found it, when it is known; `tool` is the name of the tool called; `held` is what the session held before the call.
 /// The first answer is the reply's `increment`, or nothing on a design with no open increment and nothing to say of
 /// what was sent. When the reading fails, the write stands: the field says so and the session is left as it was.
 pub(crate) fn after_a_write<B: Below>(
     view: &dyn Reader,
+    before: Option<&dyn Reader>,
     tool: &str,
     wrote: &Wrote,
     said: &Said,
     held: &Held,
 ) -> (Option<Map<String, Value>>, Held) {
-    match read_after::<B>(view, tool, wrote, said, held) {
+    match read_after::<B>(view, before, tool, wrote, said, held) {
         Ok(answer) => answer,
         Err(failure) => {
             let mut field = Map::new();
@@ -89,6 +93,7 @@ pub(crate) fn after_a_write<B: Below>(
 
 fn read_after<B: Below>(
     view: &dyn Reader,
+    found: Option<&dyn Reader>,
     tool: &str,
     wrote: &Wrote,
     said: &Said,
@@ -187,6 +192,14 @@ fn read_after<B: Below>(
         {
             field.insert(super::steps::NOTHING_LEFT.into(), done);
         }
+    }
+    // What this write put before work it stood after: what that needs first, and what is pushed back. With one increment
+    // open there is no order to change, and nothing is read for it.
+    if let (Some(found), Wrote::Changes(list), Did::Changed { .. }) = (found, wrote, &read)
+        && now.open.len() > 1
+        && let Some(member) = super::sooner::after_a_write::<B>(found, view, list)?
+    {
+        field.insert(super::sooner::FIELD.into(), member);
     }
     // What this write left newly accepted and scheduled for nothing: the records, the open increments and the one
     // ask (interface 10, section 11, "Every write: what `increment` says of an accepted record"). Only on a list

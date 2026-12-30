@@ -35,6 +35,7 @@ One crate, `planning`.
 | `needs.rs` | what the needs among some items give: their order, the longest chain, a circle |
 | `arrival.rs` | a moment's plan against what was delivered, and what of one increment is unfinished |
 | `step.rs` | what a step is missing to read done, and which open increments have nothing left |
+| `sooner.rs` | what a write moved sooner, what that needs first, and what is pushed back |
 | `open_increments.rs` | every open increment, with how much of it is delivered and when it moved |
 | `now.rs` | the open increments as they stand now, for what is open in a design |
 | `reached.rs` | which open increments a walk's radius reaches |
@@ -1007,6 +1008,34 @@ program `crates/host/tests/a_finished_step_reads_done.rs`.
 Rejected: *a status "finished" on the step*, which would be a second source of truth beside the evidence and a new version
 of the schema; *closing the increment when its last step is done*, since closing is the owner's; *reading it from git*,
 which a design of a wall has not.
+
+### Work that is moved sooner
+
+Built on 2026-12-30, the first thing this module does that was done nowhere before ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: what `increment` says of work that is
+moved sooner"). `sooner.rs` is handed two views, the design as the write found it and as its commit left it, and the
+commit's list of changes.
+
+1. From the list, with no read: the items it shows scheduled, and whether it shows an increment made, its `sequence` or its
+   `status` changed, or a PRECEDES link drawn or taken away. With neither the answer is none.
+2. The line of open increments on each view, by the one function that works the current increment out (`increment::line`).
+   Where the list shows nothing the line is worked out from, the two are one and it is read once.
+3. An increment has come sooner when one with unfinished work that stood before it stands after it; an item, when it has
+   moved to an increment that stood before its first one, or was in none and is now before one with unfinished work. What
+   is not outstanding, by the reading every count of an increment is made from (`arrival::scheduled_item`), is passed over.
+   Which increments have unfinished work is asked only of those that were passed.
+4. From what was moved, along DEPENDS_ON, through every unfinished step to the last. Each step is read once, however
+   many need it. For a requirement the needs of the functions that satisfy it are its own, since the work is theirs.
+5. The order, the longest chain and a circle are `needs.rs`'s, which gives `plan_epoch`'s critical path from the same.
+
+Rejected: *the tools that schedule each saying it of themselves*, since an order is also changed by a `sequence`, by a
+PRECEDES link and by a close; *comparing with what the session last saw*, which would be a second memory of the plan;
+*naming only the longest chain*, which hides the work that is on no chain; *a bound on how many are named*, since a list
+that leaves something out says that the work can be done sooner than it can; *refusing an order that cannot be carried out
+as it stands*, since the order is the owner's and what is missing may be put right in the next call.
+
+Its tests: `crates/planning/tests/alone/moved_sooner.rs`, on the stand-in, and through the program
+`crates/host/tests/work_is_moved_sooner.rs`.
 
 ### What is accepted and scheduled for nothing
 

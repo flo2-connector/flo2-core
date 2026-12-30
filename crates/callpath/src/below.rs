@@ -64,10 +64,12 @@ pub trait Below: Debug + Send + Sync + 'static {
     /// The answer of a write with what it turned refuted, asked of the batch it wrote in, before the commit.
     fn now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer;
 
-    /// What a write's reply says about the increment, and what the session holds from now on.
+    /// What a write's reply says about the increment, and what the session holds from now on. `found` is the design as
+    /// the write found it.
     fn increment(
         &self,
         view: &<Self::Design as Opened>::View,
+        found: Option<&<Self::Design as Opened>::View>,
         tool: &str,
         wrote: &Wrote,
         said: &Said,

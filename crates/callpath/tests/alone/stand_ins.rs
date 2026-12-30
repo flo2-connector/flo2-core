@@ -656,6 +656,7 @@ impl Below for Stands {
     fn increment(
         &self,
         _view: &StandInReader,
+        found: Option<&StandInReader>,
         tool: &str,
         wrote: &Wrote,
         said: &Said,
@@ -666,7 +667,7 @@ impl Below for Stands {
             Wrote::Changes(list) => json!(list.entries.len()),
             Wrote::NotRead => json!("not read"),
         };
-        let field = json!({"after": tool, "changed": changed, "said": format!("{said:?}")});
+        let field = json!({"after": tool, "found": found.is_some(), "changed": changed, "said": format!("{said:?}")});
         (field.as_object().cloned(), held.clone())
     }
 

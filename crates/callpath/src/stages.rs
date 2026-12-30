@@ -553,6 +553,7 @@ impl<B: Below> Program<B> {
             answer,
             wrote,
             written,
+            found,
         } = match ran {
             Ok(answered) => answered,
             Err(answer) => return (answer, Vec::new()),
@@ -581,7 +582,7 @@ impl<B: Below> Program<B> {
         };
         let answer = if writes && self.keeps(StepFour::Increment) {
             let said = &general.working_on;
-            self.the_increment(on, tool, answer, &wrote, said, trace)
+            self.the_increment(on, tool, answer, (found.as_ref(), &wrote), said, trace)
         } else {
             answer
         };
@@ -815,7 +816,7 @@ impl<B: Below> Program<B> {
         of_others: OfOthers<'_>,
         asked: Asked<'_>,
         trace: &mut Trace,
-    ) -> Result<Ran, Answered> {
+    ) -> Result<Ran<<B::Design as Opened>::View>, Answered> {
         let name = tool.entry.name.as_str();
         match tool.handler {
             Handler::Reads(handler) => Ok(a_read(on, trace, |view| handler(given, view))),
@@ -869,6 +870,7 @@ impl<B: Below> Program<B> {
                         answer,
                         wrote: Wrote::NotRead,
                         written: None,
+                        found: None,
                     }),
                     Err(graph::GraphError::Stopped) => Err(stopped_before_it_wrote(name)),
                     Err(e @ graph::GraphError::Busy { .. }) => Err(busy(name, &e)),
@@ -887,7 +889,7 @@ impl<B: Below> Program<B> {
         asked: Asked<'_>,
         trace: &mut Trace,
         handler: impl FnOnce(&mut <B::Design as Opened>::Batch) -> Answer,
-    ) -> Result<Ran, Answered> {
+    ) -> Result<Ran<<B::Design as Opened>::View>, Answered> {
         let check_only = asked.check_only;
         trace.ran(5);
         // The call's stop signal goes around its batch, and the view the batch writes over (interface 9, rule 7).
@@ -900,6 +902,9 @@ impl<B: Below> Program<B> {
             Err(e @ graph::GraphError::Busy { .. }) => return Err(busy(name, &e)),
             Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
         };
+        // The design as this write finds it, read by stage 12 when the write moved work sooner. Nobody else writes while the
+        // batch is open, so this is what the write begins from.
+        let found = on.view();
         // What the call says it read, asked in the batch, so that nobody writes between this and the write.
         if !asked.as_read.is_empty() {
             let refused = match self.below.read_since(&batch, asked.as_read) {
@@ -963,13 +968,14 @@ impl<B: Below> Program<B> {
             answer,
             wrote,
             written,
+            found: Some(found),
         })
     }
 
     /// Stage 12: what a write's reply says about the increment, and what the write left unanswered (interface 10,
     /// section 11). It runs for a write whose handler answered with a reply, after the commit and after the receipt,
     /// so the receipt never sees either field. `tools` is asked, since `callpath` may not use `checks`: handed a view
-    /// taken after the commit, the name of the tool that ran, what the write changed, what the call sent for
+    /// taken after the commit and the one taken before the handler ran, the name of the tool that ran, what the write changed, what the call sent for
     /// `working_on` and what the session holds for this design, it answers the field `increment` and what the session
     /// holds from now on; handed a view and what the write changed, it answers the field `left_unanswered`, read
     /// within an allowance of stored items of its own, which the trace counts apart; and handed the same, the field
@@ -981,7 +987,7 @@ impl<B: Below> Program<B> {
         on: On<'_, B::Design>,
         tool: &Tool<B::Design>,
         answer: Answer,
-        wrote: &Wrote,
+        (found, wrote): (Option<&<B::Design as Opened>::View>, &Wrote),
         said: &Said,
         trace: &mut Trace,
     ) -> Answer {
@@ -996,7 +1002,7 @@ impl<B: Below> Program<B> {
                 .on_design(on.facts.caller(), &on.design.identity().id, |held| {
                     let view = on.view();
                     self.below
-                        .increment(&view, &tool.entry.name, wrote, said, held)
+                        .increment(&view, found, &tool.entry.name, wrote, said, held)
                 });
         trace.increment_reads += on.design.reads().saturating_sub(before);
         if let Some(field) = field {
@@ -1042,19 +1048,22 @@ struct Asked<'a> {
 
 /// What stages 5 to 7 answer: the handler's answer, what the write changed, and what its reply says of the records it
 /// wrote.
-struct Ran {
+struct Ran<V> {
     answer: Answer,
     wrote: Wrote,
     written: Option<Value>,
+    /// The design as a write found it.
+    found: Option<V>,
 }
 
-impl Ran {
+impl<V> Ran<V> {
     /// An answer of a call that wrote nothing.
     fn of_nothing_written(answer: Answer) -> Self {
         Self {
             answer,
             wrote: Wrote::Nothing,
             written: None,
+            found: None,
         }
     }
 }
@@ -1064,7 +1073,7 @@ fn a_read<D: Opened>(
     on: On<'_, D>,
     trace: &mut Trace,
     handler: impl FnOnce(&D::View) -> Answer,
-) -> Ran {
+) -> Ran<D::View> {
     trace.ran(5);
     // The call's stop signal around its view: once raised, the next pull on any of its streams ends as
     // "stopped" (interface 9, rule 7).

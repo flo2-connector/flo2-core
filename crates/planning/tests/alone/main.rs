@@ -2,6 +2,7 @@
 //! to what it makes of that. The designs are of a garden pavilion. The same readings over the real modules below are in
 //! the files beside this folder.
 
+mod moved_sooner;
 mod stand_in;
 
 use std::collections::BTreeSet;

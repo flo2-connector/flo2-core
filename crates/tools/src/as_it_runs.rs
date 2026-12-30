@@ -1282,6 +1282,14 @@ impl crate::below::Plans for AsItRuns {
         planning::step::nothing_left::<planning::AsItRuns>(view, ids)
     }
 
+    fn moved_sooner(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        list: &graph::ChangeList,
+    ) -> Result<Option<planning::sooner::Sooner>, ChecksError> {
+        planning::sooner::sooner::<planning::AsItRuns>(before, after, list)
+    }
+
     fn accepted_unscheduled(
         view: &dyn Reader,
         kept: &dyn Kept,

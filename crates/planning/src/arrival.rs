@@ -341,6 +341,11 @@ fn question_status(view: &dyn Reader, id: &str) -> Result<String, ChecksError> {
         .unwrap_or_else(|| "asked".to_string()))
 }
 
+/// Whether the question was withdrawn by its status.
+pub(crate) fn is_withdrawn_question(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
+    Ok(question_status(view, id)? == "withdrawn")
+}
+
 /// Whether the item is delivered: a requirement by the delivery line; a capability checked, and built or declared
 /// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`). A check that passes and a
 /// decision that is done for the moment it is scheduled for are flo2-core's own ([`super::step`]); reflow2 reads neither
@@ -369,7 +374,7 @@ pub(crate) fn item_is_delivered(
 
 /// One scheduled item's outcome; delivery wins over everything (reflow2's `scheduled_item`) but a withdrawal, and
 /// the `dropped` of a requirement.
-fn scheduled_item(
+pub(crate) fn scheduled_item(
     deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     (target_id, item_type, item_id): (&str, &str, &str),
@@ -380,8 +385,7 @@ fn scheduled_item(
         ScheduleOutcome::Discontinued
     } else if item_is_delivered(deliveries, view, (target_id, item_type, item_id))? {
         ScheduleOutcome::Delivered
-    } else if (item_type == names::record::QUESTION
-        && question_status(view, item_id)? == "withdrawn")
+    } else if (item_type == names::record::QUESTION && is_withdrawn_question(view, item_id)?)
         || (item_type == names::record::DECISION && is_set_down(view, item_id)?)
     {
         ScheduleOutcome::Discontinued
