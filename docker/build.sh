@@ -76,6 +76,7 @@ fi
 
 docker build --build-arg "BASE=$base" \
   --label "org.opencontainers.image.title=flo2-core" \
+  --label "org.opencontainers.image.source=https://github.com/flo2-connector/flo2-core" \
   --label "org.opencontainers.image.version=${said#flo2-core }" \
   --label "org.opencontainers.image.licenses=Apache-2.0" \
   --tag "$image" "$staged"

@@ -1198,7 +1198,7 @@ for a test. A release build has no such seam.
   as reflow2's is, so the program runs on the C library of Ubuntu 22.04, Debian 12 and later. Each build runs the
   program, which must answer `--version` with the tag's version, packs it, and installs the archive with
   `tools/install.sh --from` on the same machine, its sum checked. Once all four pass, `checksums.txt` is written.
-  The last job, the only one that may write to the repository, makes the release as a draft holding the four
+  The last job, the only one that may write to the repository, pushes the container image and makes the release as a draft holding the four
   archives and `checksums.txt`, holds that all five are there, and only then publishes it, so the latest release
   never lacks a file. A tag with a hyphen, such as `v0.2.0-rc.1`, is published as a pre-release, which the script
   does not take as the latest. The files are packed and summed by `tools/pack-release.sh`, where their names are
@@ -1246,8 +1246,13 @@ for a test. A release build has no such seam.
   written, as flo2.io's nightly timing makes one.
 - **In the release** (`.github/workflows/release.yml`), the image is built from the program in each Linux archive
   and tried with `docker/smoke.sh`, on x86-64 and on ARM, each on a machine of its own kind, before anything is
-  published; an image that does not serve stops the release. The image is pushed to no registry: publishing one is
-  the owner's decision, and is not taken.
+  published; an image that does not serve stops the release. Until 0.4.0 it was pushed to no registry.
+- **Published** since the release after 0.4.0, on the owner's word of 2026-12-30: `ghcr.io/flo2-connector/flo2-core`, tagged
+  with the version and, but for a pre-release, `latest`. `docker/publish.sh` makes one name of the two images that were tried,
+  so each computer fetches its own, and reads it back. The release's notes name it by its digest, since a tag can be moved.
+  A version that is out is given no other image. The same script runs on every pull request that builds the release's files, on a
+  registry that lives as long as the job, and what it pushed is fetched and started. GitHub makes a new package private; its
+  owner opens it once, by hand, and the release warns until that is done.
 - **Without a container**, the test
   `the_containers_entry_starts_the_program_with_flo2_ios_settings_and_arguments` (`crates/host/tests/over_http.rs`)
   runs the entry on every check, so a flag it passes and the program does not take fails there first. reflow2
