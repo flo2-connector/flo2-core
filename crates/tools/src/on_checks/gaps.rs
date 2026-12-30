@@ -49,6 +49,7 @@ use crate::delivery_standing;
 use crate::one_box;
 use crate::served::GivenOf;
 use crate::unanswered::{self, Report};
+use crate::work_elsewhere;
 
 /// What `detect_gaps` says when nothing is open.
 const NOTHING_OPEN: &str = "no open gap: every anchored gap has been put to the user or accepted — or the design \
@@ -186,9 +187,20 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
             checks::Until::none(),
         )
     };
-    // The parts given many functions with no parts inside them, put on the same way: a question for a person too.
-    let one_box = |region: Option<&BTreeSet<String>>| {
-        one_box::on_a_report::<B>(view, &*given.views.kept_of(view), region)
+    // The questions about how the design is divided, put on the same way: the parts given many functions with no parts
+    // inside them, and the functions whose work sits in parts other than their own.
+    let of_parts = |region: Option<&BTreeSet<String>>| -> Result<_, checks::ChecksError> {
+        let kept = given.views.kept_of(view);
+        Ok([
+            (
+                one_box::FIELD,
+                one_box::on_a_report::<B>(view, &*kept, region)?,
+            ),
+            (
+                work_elsewhere::FIELD,
+                work_elsewhere::on_a_report::<B>(view, &*kept, region)?,
+            ),
+        ])
     };
     match scope {
         None => {
@@ -210,12 +222,12 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
                 with_not_computed(lift_parks_route(v), not_computed),
                 &because,
             );
-            let one_box = match one_box(None) {
-                Ok(one_box) => one_box,
+            let of_parts = match of_parts(None) {
+                Ok(of_parts) => of_parts,
                 Err(e) => return failed(e),
             };
             match standing(None) {
-                Ok(standing) => with_fields(answer, field, standing, one_box),
+                Ok(standing) => with_fields(answer, field, standing, of_parts),
                 Err(e) => failed(e),
             }
         }
@@ -232,8 +244,8 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
                 Ok(standing) => standing,
                 Err(e) => return failed(e),
             };
-            let one_box = match one_box(Some(&region)) {
-                Ok(one_box) => one_box,
+            let of_parts = match of_parts(Some(&region)) {
+                Ok(of_parts) => of_parts,
                 Err(e) => return failed(e),
             };
             let scoped = in_scope(open, &seed, depth, &region, budget);
@@ -242,7 +254,7 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
                     Answer::data(with_not_computed(lift_parks_route(v), not_computed)),
                     field,
                     standing,
-                    one_box,
+                    of_parts,
                 ),
                 Err(e) => failed(e),
             }
@@ -250,26 +262,38 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
     }
 }
 
-/// `detect_gaps`' answer with the fields `unanswered`, `delivery_standing` and `one_box` put on, each when there is one.
+/// `detect_gaps`' answer with the fields `unanswered` and `delivery_standing` and those about parts put on, each when there
+/// is one.
 fn with_fields(
     answer: Answer,
     unanswered: Option<Value>,
     standing: Option<Value>,
-    one_box: Option<Value>,
+    of_parts: [(&str, Option<Value>); 2],
 ) -> Answer {
     let Answer::Reply(Reply::Data(mut reply)) = answer else {
         return answer;
     };
-    for (name, field) in [
+    let first = [
         (unanswered::FIELD, unanswered),
         (delivery_standing::FIELD, standing),
-        (one_box::FIELD, one_box),
-    ] {
+    ];
+    for (name, field) in first.into_iter().chain(of_parts) {
         if let Some(field) = field {
             reply.insert(name.into(), field);
         }
     }
     Answer::Reply(Reply::Data(reply))
+}
+
+/// The function this answer says is meant to have work in a part it is not given to, and that part, when it is that answer and
+/// names both.
+fn meant_to_be_in<'a>(gap_id: &str, named: &'a [String]) -> Option<(&'a String, &'a String)> {
+    let pairs = named
+        .iter()
+        .flat_map(|function| named.iter().map(move |part| (function, part)));
+    pairs
+        .into_iter()
+        .find(|(function, part)| checks::meant_to_be_in_id(function, part) == gap_id)
 }
 
 /// The text of an optional argument, when given.
@@ -435,6 +459,15 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                             "decision_id": id,
                             "node_id": record,
                             "belongs_here": true,
+                        }));
+                    }
+                    // Or that work of a function is meant to sit in another part than its own.
+                    if let Some((function, part)) = meant_to_be_in(&item.gap_id, &item.affected_ids)
+                    {
+                        answers.push(json!({
+                            "decision_id": id,
+                            "capability_id": function,
+                            "meant_to_be_in": part,
                         }));
                     }
                     // Or that a part given many functions is right as one box.

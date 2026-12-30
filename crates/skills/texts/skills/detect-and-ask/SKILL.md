@@ -78,6 +78,13 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    interfaces between them, and propose a split along what the functions do. It is a question and never
    a defect: one box can be right. Do not draw the split before they agree, and write "one box is
    right" as its `how` says, with their reason: it is not asked again.
+
+   **And read `work_elsewhere`.** It names each function given to one part while what carries it out
+   sits in another. It can be a sign that what is built drifts from the design, and some spread is
+   meant: ask, naming the function, its part and where the work sits, those with none of it at home
+   first. The work moves, the function is given to that part too, or it is meant, which its `how`
+   says how to keep. `not_readable` counts the functions nothing can be said of, because what carries
+   them out is tied to no part: that is not known, and never "no drift".
    `checks_that_show_less` needs no answer: say what was not shown whenever you say that its
    requirements are delivered.
 

@@ -5451,3 +5451,24 @@ changes.
 +    `works_within`: the part the work belongs to, what that part may use, and its interfaces with
 +    their specs. Whoever makes the change keeps to those; do as its `how` says when they do not fit.
 ```
+
+## 32. A function whose work sits in other parts is asked about, on 2026-12-30
+
+The owner's word of 2026-12-25: a function whose work sits in parts other than the one it was given to is found and asked about,
+as a sign that what is built drifts from the design ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section
+11, "`detect_gaps` and `loop_status`: the reply field `work_elsewhere`"). One change.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 80** · after the part given many functions
+
+```diff
+     right" as its `how` says, with their reason: it is not asked again.
++
++    **And read `work_elsewhere`.** It names each function given to one part while what carries it out
++    sits in another. It can be a sign that what is built drifts from the design, and some spread is
++    meant: ask, naming the function, its part and where the work sits, those with none of it at home
++    first. The work moves, the function is given to that part too, or it is meant, which its `how`
++    says how to keep. `not_readable` counts the functions nothing can be said of, because what carries
++    them out is tied to no part: that is not known, and never "no drift".
+```

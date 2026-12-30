@@ -52,6 +52,7 @@ mod unanswered;
 pub mod unknown_tool;
 mod who_acted;
 pub mod with_no_module;
+mod work_elsewhere;
 mod works_within;
 pub mod writers;
 

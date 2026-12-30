@@ -159,6 +159,12 @@ pub trait Checks {
         seeds: &[String],
     ) -> Result<reports::works_within::WorksWithin, ChecksError>;
 
+    /// The functions whose work sits in parts other than the one they are given to.
+    fn work_elsewhere(
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<reports::work_elsewhere::WorkElsewhere, ChecksError>;
+
     /// Whether `seed` names a record of this design, under any type.
     fn holds_a_record(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>;
 

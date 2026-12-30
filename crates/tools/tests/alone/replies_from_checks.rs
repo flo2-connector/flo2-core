@@ -14,6 +14,7 @@ use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
 use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
+use checks::reports::work_elsewhere::{Elsewhere, WorkElsewhere, WorkedElsewhere};
 use checks::reports::works_within::{Called, FunctionAt, InterfaceOf, PartAt, WorksWithin};
 use checks::{Finding, FindingName, Found, NotComputed, Scope};
 use graph::{Change, ChangeList, CommitNumber, props};
@@ -1337,6 +1338,77 @@ fn a_walk_hands_on_what_the_change_is_to_keep_within() {
     answers("works_within", WorksWithin::default());
     let reply = walk(json!({"seed_ids": ["req:a"]}));
     assert!(reply.get("works_within").is_none(), "{reply}");
+}
+
+/// A function whose work sits in other parts is put to the person by both replies, what could not be read is counted, and the
+/// answer that it is meant is said back with the part it was given for.
+#[test]
+fn a_function_whose_work_sits_elsewhere_is_a_question_and_no_defect() {
+    let open = a_clean_loop();
+    let mast = Elsewhere {
+        id: "cmp:mast".into(),
+        name: "The mast".into(),
+        by: ids(&["art:tiller"]),
+    };
+    let steer = WorkedElsewhere {
+        id: "cap:steer".into(),
+        name: "Steers the boat".into(),
+        given_to: ids(&["cmp:rudder"]),
+        some_at_home: false,
+        elsewhere: vec![mast],
+    };
+    let found = WorkElsewhere {
+        functions: vec![steer],
+        read: 4,
+        not_readable: 3,
+    };
+    answers("work_elsewhere", found);
+    let id = checks::meant_to_be_in_id("cap:steer", "cmp:mast");
+    for tool in ["loop_status", "detect_gaps"] {
+        let reply = data(call(&open, tool, json!({})));
+        if tool == "loop_status" {
+            assert_eq!(reply["clean"], true, "{reply}");
+        }
+        let field = &reply["work_elsewhere"];
+        assert_eq!(
+            field["functions"],
+            json!([{"node_id": "cap:steer", "name": "Steers the boat", "given_to": ["cmp:rudder"],
+                "some_at_home": false, "elsewhere": [{"node_id": "cmp:mast", "name": "The mast", "things": 1,
+                    "by": ["art:tiller"], "answer_under": id}]}])
+        );
+        let counts = ["count", "none_at_home", "read", "not_readable"].map(|of| field[of].as_u64());
+        assert_eq!(counts, [Some(1), Some(1), Some(4), Some(3)], "{field}");
+        let how = field["how"].as_str().unwrap();
+        assert!(
+            how.contains("some spread is meant") && how.contains("it is not known"),
+            "{how}"
+        );
+    }
+
+    // With nothing to ask, what could not be read is still said; with that read too, there is no field.
+    let unread = WorkElsewhere {
+        not_readable: 3,
+        ..WorkElsewhere::default()
+    };
+    answers("work_elsewhere", unread);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["work_elsewhere"]["count"], 0, "{reply}");
+    assert!(
+        reply["work_elsewhere"].get("functions").is_none(),
+        "{reply}"
+    );
+    answers("work_elsewhere", WorkElsewhere::default());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("work_elsewhere").is_none(), "{reply}");
+
+    let open = holding(small());
+    answers("record_acknowledgement", "dec:ack".to_string());
+    let item = json!({"gap_id": id, "affected_ids": ["cmp:mast", "cap:steer"], "reason": "It is reached from there."});
+    let reply = data(call(&open, "acknowledge_gaps", json!({"gaps": [item]})));
+    assert_eq!(
+        reply["recorded_answers"],
+        json!([{"decision_id": "dec:ack", "capability_id": "cap:steer", "meant_to_be_in": "cmp:mast"}])
+    );
 }
 
 /// A part given many functions is put to the person by both replies, breaks nothing, and the answer is said back.

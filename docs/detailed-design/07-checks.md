@@ -496,6 +496,22 @@ more when that is over half of all that are given to a part ([interface
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/one_part_with_many_functions.rs`.
 
+### A function whose work sits elsewhere
+
+Built on 2026-12-30, for the owner's accepted requirement that a function whose work sits in parts other than its own is found and
+asked about. `reports/work_elsewhere.rs` holds the parts a function is ALLOCATED_TO beside the parts that what REALIZES it also
+REALIZES ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `work_elsewhere`).
+
+- **A part inside the function's own, or around it, is no other part.** Without that a function given to a whole would be asked
+  about for each piece it is made in.
+- **What cannot be told is counted**: a function carried out by things that are tied to no part. In the real designs read that was
+  most of them, so silence there would have read as no drift.
+- **The answer is of the function and one part**: work that turns up in yet another is asked about for itself, and work that
+  leaves one part asks nothing again of the rest.
+
+Like the others it is no check and writes nothing, and reflow2 0.105.0 has none of it; that reads the pull of the links between
+functions (`misplaced`), which says nothing of what was made. Its tests: `crates/checks/tests/work_in_other_parts.rs`.
+
 ### What a change is to keep within
 
 Built on 2026-12-30, for the owner's accepted requirement that before work on a function the agent is handed its part and that

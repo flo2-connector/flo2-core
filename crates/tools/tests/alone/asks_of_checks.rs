@@ -221,6 +221,7 @@ fn every_reading() -> Vec<Asking> {
                 "causes_not_looked_for",
                 "said_of_delivery",
                 "many_functions",
+                "work_elsewhere",
                 "open_now",
             ],
         ),
@@ -268,6 +269,7 @@ fn every_reading() -> Vec<Asking> {
                 "set_acknowledged_apart []",
                 "unanswered_in_design",
                 "many_functions",
+                "work_elsewhere",
                 "said_of_delivery",
             ],
         ),
@@ -282,6 +284,7 @@ fn every_reading() -> Vec<Asking> {
                 "unanswered_in_design",
                 "said_of_delivery",
                 "many_functions",
+                "work_elsewhere",
             ],
         ),
         (
@@ -380,12 +383,18 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
         "causes_not_looked_for",
         "said_of_delivery",
         "many_functions",
+        "work_elsewhere",
     ] {
         fails(ask, STOPPED);
     }
     for tool in ["loop_status", "detect_gaps"] {
         let reply = data(call(&open, tool, json!({})));
-        for field in ["unanswered", "delivery_standing", "one_box"] {
+        for field in [
+            "unanswered",
+            "delivery_standing",
+            "one_box",
+            "work_elsewhere",
+        ] {
             assert!(
                 reply[field]["not_computed"].is_string(),
                 "{tool} {field}: {reply}"
