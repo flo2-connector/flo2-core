@@ -110,6 +110,10 @@ flo2-core is told, when it is started, the name of the one gateway in front of i
 | 6 | The design must be open, or able to be opened now | 503, with how many seconds to wait (5 in reflow2) |
 | 7 | The call goes to `callpath`, with its session | a reply or a refusal (interface 10) |
 
+An answer given before the request's body was read (layers 1 to 3, and any answer to a body on a method that has none
+read) says `Connection: close`: send nothing more on that connection. The rest of the body is taken and dropped, so
+the answer arrives also at a client that sends its whole request before it reads (added 2026-12-30).
+
 A request that is being answered when the program is told to stop is finished before it stops. reflow2 has one
 more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 
