@@ -5,14 +5,10 @@
 //!
 //! `kinds` reads the same for its own tools. `reads/held_to_kinds.rs` holds the two readings to one answer.
 
-use std::collections::{BTreeMap, BTreeSet};
-
 use graph::{ById, GraphError, Reader, Record, Value};
 use kinds::artifact::{ComponentBuild, Evidence};
 use kinds::common::keep_prior::{keeps_earlier_content, oldest_first};
 use kinds::common::pin::{DESIGN_DEPENDENCY, Pin};
-use kinds::epoch::plan::{NeedsOrder, order_of_needs};
-use kinds::typed_links::schedule::{Plan, modality_of_claim};
 use kinds::typed_links::{may_stand_for_another, spine, stands_for};
 use schema::names;
 use views::{Kept, Withdrawn};
@@ -78,19 +74,6 @@ pub(crate) fn pins(view: &dyn Reader) -> Result<Vec<Pin>, GraphError> {
     Ok(pins)
 }
 
-/// What is scheduled for `moment` now, each with its claim's modality; a link from an id no record holds is passed over.
-pub(crate) fn plan_of(view: &dyn Reader, moment: &str) -> Result<Plan, GraphError> {
-    let mut plan = Plan::new();
-    for claim in view.links_in(moment, Some(names::link::SCHEDULED_FOR))? {
-        let claim = claim?;
-        if let Some(item_type) = type_holding(view, &claim.from)? {
-            let modality = modality_of_claim(&claim);
-            plan.insert((item_type, claim.from, modality));
-        }
-    }
-    Ok(plan)
-}
-
 /// The snapshots that keep the earlier content of `id`, oldest first.
 pub(crate) fn snapshots_of(view: &dyn Reader, id: &str) -> Result<Vec<Record>, GraphError> {
     let mut found = Vec::new();
@@ -114,22 +97,6 @@ pub(crate) fn snapshots_of(view: &dyn Reader, id: &str) -> Result<Vec<Record>, G
         found.push((record, sequence));
     }
     Ok(oldest_first(found))
-}
-
-/// `items` in the order their needs give: one ask for each item's DEPENDS_ON links, and no record.
-pub(crate) fn in_order_of_needs(
-    view: &dyn Reader,
-    items: &BTreeSet<String>,
-) -> Result<NeedsOrder, GraphError> {
-    let mut depends_on = BTreeMap::new();
-    for item in items {
-        let ends = view
-            .links_out(item, Some(names::link::DEPENDS_ON))?
-            .map(|link| link.map(|link| link.to))
-            .collect::<Result<BTreeSet<String>, GraphError>>()?;
-        depends_on.insert(item.clone(), ends);
-    }
-    Ok(order_of_needs(items, depends_on))
 }
 
 /// This design's ladder of levels, bottom first, as its Projects that stand declare it.

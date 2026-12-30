@@ -25,7 +25,8 @@ use schema::names;
 use serde_json::{Map, Value, json};
 use views::Results;
 
-use checks::reports::propagate::{BlastRadius, DEFAULT_DEPTH, IncrementsReached, NO_PRIOR_STATE};
+use checks::plans::IncrementsReached;
+use checks::reports::propagate::{BlastRadius, DEFAULT_DEPTH, NO_PRIOR_STATE};
 
 use hub::walk::{Across, Carried, Reached, Walkable};
 
@@ -500,7 +501,7 @@ fn bound_radius(out: Value, budget: Option<usize>) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use checks::reports::increment::Open;
+    use checks::plans::Open;
 
     use super::*;
 

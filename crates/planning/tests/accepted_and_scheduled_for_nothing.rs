@@ -1,6 +1,6 @@
 //! What is accepted and scheduled for nothing, on stand-ins: the reading behind the member `accepted_unscheduled` of
 //! a write's `increment` and behind the field of that name on `loop_status`'s and `graph_report`'s replies
-//! (interface 6, section 3; interface 10, section 11; detailed design 7, "What is accepted and scheduled for
+//! (interface 18, section 2; interface 10, section 11; detailed design 15, "What is accepted and scheduled for
 //! nothing").
 //!
 //! One design holds a record for each line of the reading's table. It is read two ways here, as the tools read
@@ -9,17 +9,19 @@
 //! is a record the reports list. The stand-in counts each ask, so what the reading costs after a write is held ask
 //! by ask.
 
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 use std::time::Instant;
 
 use checks::Until;
-use checks::reports::increment::Open;
-use checks::reports::unscheduled::{
-    AcceptedUnscheduled, UnscheduledItem, accepted_unscheduled, unscheduled_among,
-};
+use checks::plans::Open;
 use graph::stand_in::StandInReader;
 use graph::{Properties, ReadKind, props};
+use planning::unscheduled::{AcceptedUnscheduled, UnscheduledItem};
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
+
+use as_it_runs::{accepted_unscheduled, unscheduled_among};
 
 const OPEN: &str = "epoch:open";
 

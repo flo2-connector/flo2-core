@@ -1,6 +1,6 @@
 //! Which open increments a walk's radius reaches: the reading `propagate_from`'s handler asks once the walk has
-//! answered, for the field `increments_reached` of its reply (interface 6, section 3; interface 10, section 11;
-//! detailed design 7, "The open increments a change's radius reaches").
+//! answered, for the field `increments_reached` of its reply (interface 18, section 2; interface 10, section 11;
+//! detailed design 15, "The open increments a change's radius reaches").
 //!
 //! It is no report and no check: it runs no check, is never cut to a size and writes nothing. reflow2 0.105.0 has
 //! none of it, and the walk and what it answers are as they were.
@@ -14,26 +14,18 @@
 //! records, so the reading takes the ids of the walk's answer and nothing else: not a record's distance, not the
 //! depth the walk was held to, and not which links the walk crosses. A radius of any size is read whole. A test
 //! holds that this names exactly what the reading of a write names when it is asked of every record of the radius
-//! (`crates/checks/tests/the_increments_a_radius_reaches.rs`).
+//! (`crates/planning/tests/the_increments_a_radius_reaches.rs`).
 
 use std::collections::{BTreeSet, HashSet};
 
+use checks::ChecksError;
+use checks::plans::{IncrementsReached, Open};
+use checks::reports::propagate::BlastRadius;
 use graph::Reader;
 use views::Kept;
 
-use super::radius::BlastRadius;
-use crate::ChecksError;
-use crate::reports::increment::{Open, as_open, open_records};
-
-/// The open increments a walk's radius reaches, with what they were worked out from.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct IncrementsReached {
-    /// The open increments the radius reaches, in order of id.
-    pub reached: Vec<Open>,
-    /// How many records the radius holds: each seed that a record holds and each record the walk reached, each
-    /// once.
-    pub records_in_radius: usize,
-}
+use crate::below::Below;
+use crate::increment::{as_open, open_records};
 
 /// The open increments the radius of `radius` reaches on the design as `view` holds it, or nothing on a design with
 /// no open increment. `radius` is the walk's answer, whole; its ids alone are read. `kept` is the kept results of
@@ -42,12 +34,12 @@ pub struct IncrementsReached {
 /// id of the radius. The kept results read the increment's plan the first time it is asked about and never again
 /// while the increment is open. No change event is followed: the walk does not cross CHANGED, so what an event in
 /// the radius changed is not in the radius.
-pub fn increments_reached(
+pub fn increments_reached<B: Below>(
     view: &dyn Reader,
     kept: &dyn Kept,
     radius: &BlastRadius,
 ) -> Result<Option<IncrementsReached>, ChecksError> {
-    let open: Vec<Open> = open_records(view)?.iter().map(as_open).collect();
+    let open: Vec<Open> = open_records::<B>(view)?.iter().map(as_open).collect();
     if open.is_empty() {
         return Ok(None);
     }

@@ -1,10 +1,9 @@
 //! What the tools ask of `checks`: each reading is asked with what the call says, and one that fails is the failure of the
 //! call in its words, never a reply with a part of the answer in it.
 
-use checks::reports::arrival::{ArrivalDelta, BaselineSource, ScheduleOutcome, ScheduledItem};
+use checks::plans::Open;
 use checks::reports::closure::{ClosurePhase, ClosureReading, ClosureReport, ClosureVerdict};
 use checks::reports::doubt::DoubtReport;
-use checks::reports::increment::Open;
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
 use checks::reports::propagate::{Arriving, BlastRadius};
 use checks::reports::repair::RepairReport;
@@ -12,6 +11,7 @@ use checks::reports::unclaimed::UnclaimedFindings;
 use checks::reports::what_next::WhatNext;
 use graph::props;
 use graph::stand_in::StandInReader;
+use planning::arrival::{ArrivalDelta, BaselineSource, ScheduleOutcome, ScheduledItem};
 use serde_json::{Value, json};
 use tools::answer::{Answer, Reply};
 use tools::assemble::Assembled;

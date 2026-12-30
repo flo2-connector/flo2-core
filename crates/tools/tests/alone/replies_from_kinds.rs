@@ -1421,7 +1421,7 @@ fn a_record_written_whole_is_signed_and_what_it_replaced_is_kept() {
 /// the record.
 #[test]
 fn a_change_says_what_each_step_it_names_is_missing() {
-    use checks::reports::step::{Missing, Step};
+    use planning::step::{Missing, Step};
     let step = |id: &str, missing: Vec<Missing>| Step {
         item_id: id.into(),
         name: Some("A step".into()),

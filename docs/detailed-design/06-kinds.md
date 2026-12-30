@@ -962,7 +962,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | `attribution.rs` (the writer's credit, drawn when the call lets go of the design) | `common/credit.rs`, asked by `callpath` before the commit (interface 4, section 8) |
 | `relate.rs`, `bulk_edges.rs` and the 30 link helpers, with `hierarchy.rs`'s move, `flow.rs`'s step and `temporal.rs`'s schedule and its guard | the typed links unit |
 | `artifact.rs`, `budget.rs`, `balance.rs`, `operate.rs`, `claims.rs`, `genesis.rs`, `alternatives.rs`, `verify.rs`, the `temporal.rs` change-event and epoch parts | their units |
-| `close_increment.rs` (added 2026-12-14, built 2026-12-16) | the epoch and release unit (`epoch/close.rs`); its `unfinished_items`, which reads delivery, is in `checks` (`reports/arrival.rs`) and is asked by the handler |
+| `close_increment.rs` (added 2026-12-14, built 2026-12-16) | the epoch and release unit (`epoch/close.rs`); its `unfinished_items`, which reads delivery, is in `planning` (`arrival.rs`; in `checks` until 2026-12-30) and is asked by the handler |
 | nothing: reflow2's `plan_epoch` takes no steps (added 2026-12-16) | `epoch/plan.rs` is flo2-core's own. It writes through two bodies that are reflow2's, `schedule_for`'s and `depends_on`'s, as the typed links unit carries them |
 | `measure.rs` (a file's checksum from disk) | not carried, to start (K6) |
 | the far design's export, read for a link to another design | not carried (K5) |

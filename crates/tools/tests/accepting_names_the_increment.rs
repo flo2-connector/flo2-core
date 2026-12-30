@@ -1390,6 +1390,7 @@ fn what_is_listed_is_counted_against_nothing() {
         &open.views().of(&view),
         None,
         checks::Until::none(),
+        &planning::AsItRuns,
     )
     .unwrap();
     assert_eq!(

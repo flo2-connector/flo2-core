@@ -25,6 +25,8 @@
 use schema::names;
 use std::collections::BTreeSet;
 
+use checks::ChecksError;
+use checks::delivered::{NotWanted, Reads, ReadsDelivery};
 use graph::Reader;
 use kinds::epoch::close::Unfinished;
 use kinds::epoch::is_closed_status;
@@ -32,14 +34,9 @@ use kinds::typed_links::schedule::{Plan, snapshot_plan};
 use serde::Serialize;
 use views::Kept;
 
-use crate::ChecksError;
-use crate::gaps::common::{out_of, text};
-use crate::gaps::deliveries::Deliveries;
-use crate::gaps::delivery::Standing;
-use crate::gaps::planned::whether_built;
-use crate::gaps::stands::NotWanted;
-use crate::reads::{plan_of, snapshots_of, type_holding};
-use crate::reports::step::{check_passes, decision_is_done, is_set_down};
+use crate::below::Below;
+use crate::reads::{out_of, text, type_holding};
+use crate::step::{check_passes, decision_is_done, is_set_down};
 
 /// What became of one scheduled item (reflow2's `ScheduleOutcome`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -149,13 +146,13 @@ fn failed(why: String) -> ChecksError {
 
 /// The delta for the moment `target_id`, a record of `target_type` the caller found (reflow2's `arrival_delta`,
 /// after its two refusals).
-pub fn arrival_delta(
+pub fn arrival_delta<B: Below>(
     view: &dyn Reader,
     kept: &dyn Kept,
     target_type: &str,
     target_id: &str,
 ) -> Result<ArrivalDelta, ChecksError> {
-    let deliveries = Deliveries::of(view, Some(kept));
+    let deliveries = &*B::delivery(view, Some(kept));
     let mut notes: Vec<String> = Vec::new();
     let status = view
         .record(target_type, target_id)?
@@ -179,7 +176,7 @@ pub fn arrival_delta(
         _ => {}
     }
 
-    let snapshots = snapshots_of(view, target_id)?;
+    let snapshots = B::snapshots_of(view, target_id)?;
     let mut movement = Vec::new();
     let mut first: Option<Plan> = None;
     for snap in &snapshots {
@@ -201,7 +198,7 @@ pub fn arrival_delta(
         }
     }
 
-    let live = plan_of(view, target_id)?;
+    let live = B::plan_of(view, target_id)?;
     let (baseline, baseline_source) = match (first, snapshots.first()) {
         (Some(plan), Some(snap)) => (
             plan,
@@ -224,7 +221,7 @@ pub fn arrival_delta(
     let mut items = Vec::new();
     for (item_type, item_id, modality) in &baseline {
         items.push(scheduled_item(
-            &deliveries,
+            deliveries,
             view,
             (target_id, item_type, item_id),
             modality,
@@ -234,7 +231,7 @@ pub fn arrival_delta(
     for (item_type, item_id, modality) in &live {
         if !baselined.contains(item_id) {
             added_after_baseline.push(scheduled_item(
-                &deliveries,
+                deliveries,
                 view,
                 (target_id, item_type, item_id),
                 modality,
@@ -284,8 +281,8 @@ pub fn arrival_delta(
     for i in &items {
         if i.outcome == ScheduleOutcome::Outstanding
             && i.item_type == names::record::CAPABILITY
-            && deliveries.stands().is_checked_somewhere(&i.item_id)?
-            && !deliveries.stands().is_built(&i.item_id)?
+            && deliveries.is_checked_somewhere(&i.item_id)?
+            && !deliveries.is_built(&i.item_id)?
         {
             checked_but_unbuilt.push(i.item_id.as_str());
         }
@@ -350,18 +347,18 @@ fn question_status(view: &dyn Reader, id: &str) -> Result<String, ChecksError> {
 /// as delivered. It is asked of an item that stands: whoever asks has read first that it was neither withdrawn nor
 /// dropped.
 pub(crate) fn item_is_delivered(
-    deliveries: &Deliveries<'_>,
+    deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     (target_id, item_type, item_id): (&str, &str, &str),
 ) -> Result<bool, ChecksError> {
     Ok(match item_type {
-        names::record::REQUIREMENT => deliveries.is_delivered(item_id)?,
+        names::record::REQUIREMENT => matches!(deliveries.standing(item_id)?, Reads::Delivered(_)),
         names::record::CAPABILITY => {
-            deliveries.stands().is_checked_somewhere(item_id)?
+            deliveries.is_checked_somewhere(item_id)?
                 && (view
                     .record(names::record::CAPABILITY, item_id)?
                     .is_some_and(|c| text(&c.properties, "delivery") == Some("model"))
-                    || deliveries.stands().is_built(item_id)?)
+                    || deliveries.is_built(item_id)?)
         }
         names::record::QUESTION => question_status(view, item_id)? == "answered",
         names::record::VERIFICATION => check_passes(view, item_id)?,
@@ -373,7 +370,7 @@ pub(crate) fn item_is_delivered(
 /// One scheduled item's outcome; delivery wins over everything (reflow2's `scheduled_item`) but a withdrawal, and
 /// the `dropped` of a requirement.
 fn scheduled_item(
-    deliveries: &Deliveries<'_>,
+    deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     (target_id, item_type, item_id): (&str, &str, &str),
     modality: &str,
@@ -400,7 +397,7 @@ fn scheduled_item(
             // An item moved to a moment that was withdrawn is due nowhere (the owner's word of 2026-12-23).
             let mut now_due_at = Vec::new();
             for moment in elsewhere {
-                if !deliveries.stands().is_withdrawn(&moment)? {
+                if !deliveries.is_withdrawn(&moment)? {
                     now_due_at.push(moment);
                 }
             }
@@ -424,18 +421,21 @@ fn scheduled_item(
 /// `arrival_delta` would read outstanding, as its type, its id and its claim's modality, with how many need no
 /// answer because they are delivered, were withdrawn or were dropped. The reading `arrival_delta` and the open
 /// increments make, never a second working-out of delivery.
-pub fn unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished, ChecksError> {
-    unfinished_by(&Deliveries::of(view, None), view, epoch_id)
+pub fn unfinished_items<B: Below>(
+    view: &dyn Reader,
+    epoch_id: &str,
+) -> Result<Unfinished, ChecksError> {
+    unfinished_by::<B>(&*B::delivery(view, None), view, epoch_id)
 }
 
 /// [`unfinished_items`], by a reading of delivery already begun.
-pub(crate) fn unfinished_by(
-    deliveries: &Deliveries<'_>,
+pub(crate) fn unfinished_by<B: Below>(
+    deliveries: &dyn ReadsDelivery,
     view: &dyn Reader,
     epoch_id: &str,
 ) -> Result<Unfinished, ChecksError> {
     let mut unfinished = Unfinished::default();
-    for (item_type, item_id, modality) in &plan_of(view, epoch_id)? {
+    for (item_type, item_id, modality) in &B::plan_of(view, epoch_id)? {
         let item = scheduled_item(deliveries, view, (epoch_id, item_type, item_id), modality)?;
         match item.outcome {
             ScheduleOutcome::Delivered => unfinished.delivered += 1,
@@ -450,14 +450,15 @@ pub(crate) fn unfinished_by(
             }
             _ => {
                 if item_type == names::record::REQUIREMENT
-                    && matches!(deliveries.standing(item_id)?, Standing::NotSaid(_))
+                    && deliveries.standing(item_id)? == Reads::NotSaid
                 {
                     unfinished.not_said.push(item_id.clone());
                 }
                 let ask = match item_type.as_str() {
                     names::record::REQUIREMENT => deliveries.to_ask_whether_built(item_id)?,
-                    names::record::CAPABILITY => whether_built(deliveries.stands(), item_id)?
-                        .map(|_| item_id.clone())
+                    names::record::CAPABILITY => deliveries
+                        .is_asked_whether_built(item_id)?
+                        .then(|| item_id.clone())
                         .into_iter()
                         .collect(),
                     _ => Vec::new(),
@@ -480,8 +481,11 @@ pub(crate) fn unfinished_by(
 /// reading, however much is scheduled for it; one with nothing unfinished is read whole. Asked for each increment
 /// in the line when the current one is worked out after a write, which needs only whether there is one (detailed
 /// design 7, "The current increment, and what a write touched").
-pub(crate) fn any_unfinished(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError> {
-    let deliveries = &Deliveries::of(view, None);
+pub(crate) fn any_unfinished<B: Below>(
+    view: &dyn Reader,
+    epoch_id: &str,
+) -> Result<bool, ChecksError> {
+    let deliveries = &*B::delivery(view, None);
     for link in view.links_in(epoch_id, Some(names::link::SCHEDULED_FOR))? {
         let item = link?.from;
         // A link from an id no record holds is passed over, as the plan passes it over.

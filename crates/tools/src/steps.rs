@@ -2,15 +2,15 @@
 //! nothing open (the owner's word of 2026-12-28; interface 10, section 11, "`add_change_event`: the argument `finishes`").
 //! flo2-core's own.
 //!
-//! What a step is missing is `checks`' one reading (`checks::reports::step`); the words are here, each once. A step is
+//! What a step is missing is `planning`'s one reading (`planning::step`); the words are here, each once. A step is
 //! never marked: naming it says whether its evidence is there.
 
 use std::collections::BTreeSet;
 
 use checks::ChecksError;
-use checks::reports::increment::Open;
-use checks::reports::step::{Missing, Step};
+use checks::plans::Open;
 use graph::Reader;
+use planning::step::{Missing, Step};
 use serde_json::{Map, Value, json};
 
 use crate::below::Below;

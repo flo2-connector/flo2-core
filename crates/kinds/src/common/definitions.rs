@@ -92,7 +92,7 @@ const TOUCHING_RULE: &str = "the ids that touch an open increment";
 /// The version of that rule, which a result kept by it says beside the name. Raise it with any change that changes
 /// what the result holds for some design: a row of [`TOUCHING_CHAINS`] added, taken out or changed, or a change to
 /// how `views` reads the table. A test of `checks` writes the result for one design beside this number, and fails
-/// when the result changes (`crates/checks/src/reports/increment.rs`,
+/// when the result changes (`crates/planning/src/increment.rs`,
 /// `the_kept_ids_of_one_plan_are_held_beside_the_rules_name_and_version`).
 const TOUCHING_VERSION: u32 = 1;
 

@@ -43,8 +43,8 @@ use crate::gaps::unallocated_capabilities::{
     PARTS, PROVIDED_BY, finding_for as unallocated_finding_for, holds_a_part, provided_by_no_part,
 };
 use crate::gaps::unmotivated_capabilities::{finding_for, satisfies_nothing};
-use crate::reports::increment::name_as_shown;
 use crate::run::acknowledgement;
+use crate::shown::name_as_shown;
 
 /// The two values of `status` a built function reads, as the other checks read them.
 const BUILT: [&str; 2] = ["realized", "verified"];

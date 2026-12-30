@@ -1,6 +1,6 @@
 //! The reading behind the field `current_increment` of `what_next`'s reply, on stand-ins: which increment is
 //! current, what is scheduled for it, and the unfinished items in the order their needs give (interface 6, section
-//! 3; interface 10, section 11; detailed design 7, "What is next in the current increment").
+//! 3; interface 10, section 11; detailed design 15, "What is next in the current increment").
 //!
 //! The reading works nothing out a second time: which increment is current is `current`'s answer, and unfinished is
 //! `arrival_delta`'s reading of one scheduled item. So beside its own cases this file holds the two against the
@@ -8,16 +8,18 @@
 //! the unfinished items are the ones `arrival_delta` reads outstanding for it. The stand-in counts each ask, so
 //! what the reading reads is held ask by ask.
 
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 use std::collections::BTreeSet;
 
-use checks::reports::arrival::{ScheduleOutcome, arrival_delta, unfinished_items};
-use checks::reports::increment::{
-    Current, NextInCurrent, NextItem, NotOpen, Scheduled, current, next_in_current,
-};
 use graph::stand_in::StandInReader;
 use graph::{Properties, ReadKind, StampOrigin, Stamps, props};
+use planning::arrival::ScheduleOutcome;
+use planning::increment::{Current, NextInCurrent, NextItem, NotOpen, Scheduled};
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
+
+use as_it_runs::{arrival_delta, current, next_in_current, unfinished_items};
 
 /// How many unfinished items `what_next` names unless asked.
 const USUAL: usize = 4;

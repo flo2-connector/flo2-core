@@ -36,7 +36,7 @@ use schema::names;
 use views::Kept;
 
 /// How deep a split is followed before the answer is no (reflow2's bound of 64).
-pub(crate) const SPLIT_DEPTH: usize = 64;
+pub const SPLIT_DEPTH: usize = 64;
 
 /// How a requirement stands, by what its links say.
 #[derive(Debug, Clone, PartialEq, Eq)]

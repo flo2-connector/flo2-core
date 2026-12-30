@@ -98,7 +98,7 @@ impl Checks for StandsIn {
         _kept: &dyn Kept,
         target_type: &str,
         target_id: &str,
-    ) -> Result<reports::arrival::ArrivalDelta, ChecksError> {
+    ) -> Result<planning::arrival::ArrivalDelta, ChecksError> {
         stored("arrival_delta", &format!("{target_type} {target_id}"))?;
         Ok(says("arrival_delta"))
     }
@@ -226,7 +226,7 @@ impl Checks for StandsIn {
         _view: &dyn Reader,
         sent: Option<&str>,
         held: Option<&str>,
-    ) -> Result<reports::increment::Current, ChecksError> {
+    ) -> Result<planning::increment::Current, ChecksError> {
         stored("current_increment", &format!("{sent:?} {held:?}"))?;
         Ok(the_answer("current_increment").unwrap_or_default())
     }
@@ -244,7 +244,7 @@ impl Checks for StandsIn {
         _kept: &dyn Kept,
         held: Option<&str>,
         show: usize,
-    ) -> Result<Option<reports::increment::NextInCurrent>, ChecksError> {
+    ) -> Result<Option<planning::increment::NextInCurrent>, ChecksError> {
         stored("next_in_current", &format!("{held:?} {show}"))?;
         Ok(the_answer("next_in_current"))
     }
@@ -253,7 +253,7 @@ impl Checks for StandsIn {
         _view: &dyn Reader,
         _ids: &BTreeSet<String>,
         _events: &BTreeSet<String>,
-        _open: &[reports::increment::Open],
+        _open: &[checks::plans::Open],
     ) -> Result<BTreeSet<String>, ChecksError> {
         stored("increments_touched", "")?;
         Ok(the_answer("increments_touched").unwrap_or_default())
@@ -299,7 +299,7 @@ impl Checks for StandsIn {
         _view: &dyn Reader,
         _kept: &dyn Kept,
         _radius: &reports::propagate::BlastRadius,
-    ) -> Result<Option<reports::propagate::IncrementsReached>, ChecksError> {
+    ) -> Result<Option<checks::plans::IncrementsReached>, ChecksError> {
         stored("increments_reached", "")?;
         Ok(the_answer("increments_reached"))
     }
@@ -422,7 +422,7 @@ impl Checks for StandsIn {
     fn steps_read(
         _: &dyn Reader,
         ids: &[String],
-    ) -> Result<Vec<checks::reports::step::Step>, ChecksError> {
+    ) -> Result<Vec<planning::step::Step>, ChecksError> {
         stored("steps_read", &ids.join(" "))?;
         Ok(the_answer("steps_read").unwrap_or_default())
     }
@@ -431,7 +431,7 @@ impl Checks for StandsIn {
         _: &dyn Reader,
         event: &str,
         _: &std::collections::BTreeSet<String>,
-    ) -> Result<Vec<checks::reports::step::Step>, ChecksError> {
+    ) -> Result<Vec<planning::step::Step>, ChecksError> {
         stored("steps_not_named", event)?;
         Ok(the_answer("steps_not_named").unwrap_or_default())
     }
@@ -489,7 +489,7 @@ impl Checks for StandsIn {
         _kept: &dyn Kept,
         show: usize,
         _until: checks::Until,
-    ) -> Result<Option<reports::unscheduled::AcceptedUnscheduled>, ChecksError> {
+    ) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError> {
         stored("accepted_unscheduled", &format!("{show}"))?;
         Ok(the_answer("accepted_unscheduled"))
     }
@@ -497,8 +497,8 @@ impl Checks for StandsIn {
     fn unscheduled_among(
         _view: &dyn Reader,
         accepted: &[(String, String)],
-        _open: &[reports::increment::Open],
-    ) -> Result<Vec<reports::unscheduled::UnscheduledItem>, ChecksError> {
+        _open: &[checks::plans::Open],
+    ) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError> {
         stored("unscheduled_among", &format!("{accepted:?}"))?;
         Ok(the_answer("unscheduled_among").unwrap_or_default())
     }

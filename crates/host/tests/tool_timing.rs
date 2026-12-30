@@ -32,7 +32,7 @@
 //! reaches, read as arrived; then the same with that one open. For its field `increments_reached` the tool asks
 //! for the ids that touch each open increment its walk does not hold the record of, and since 2026-12-17 those ids
 //! are kept: the first ask about an increment reads its plan whole, and each commit after changes the kept ids in
-//! place (detailed design 7, "The open increments a change's radius reaches"; detailed design 4, "The ids chained
+//! place (detailed design 15, "The open increments a change's radius reaches"; detailed design 4, "The ids chained
 //! to a record"). So the run times three things beside the walks: the first ask about a plan, alone, in this
 //! process, on the design the program left; the walks with every plan kept; and a write that schedules many items
 //! at once for an increment, once before any plan is kept and once after, the same write but for the ids its

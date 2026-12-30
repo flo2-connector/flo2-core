@@ -1,12 +1,16 @@
 //! What is open in a design now (`reports/open_now.rs`; interface 10, "`loop_status`: the reply field `open_now`"), on
 //! stand-ins.
 
-use checks::reports::open_now::{Item, OpenNow, open_now};
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
+use checks::reports::open_now::{Item, OpenNow};
 use checks::{ChecksError, Until};
 use graph::props;
 use graph::stand_in::StandInReader;
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
+
+use as_it_runs::open_now;
 
 fn open_of(d: &StandInReader, held: Option<&str>) -> OpenNow {
     let kept =

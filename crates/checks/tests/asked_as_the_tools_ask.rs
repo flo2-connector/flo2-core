@@ -1,6 +1,10 @@
 //! What `tools` asks of `checks` beside a run: a region of the findings, the checks needing attention, the sentence on
 //! the reader's words, a change carried on from another design, and how a line of reasoning reads. Each is asked here of a design held in memory.
 
+#[path = "shared/no_plans.rs"]
+mod no_plans;
+
+use no_plans::NoPlans;
 use std::collections::BTreeMap;
 
 use checks::reports::gaps::{holds, in_scope, region};
@@ -84,7 +88,7 @@ fn the_checks_that_need_attention_are_the_ones_not_passing() {
         props! {"status" => "failing"},
     );
     let kept = kept_of(&design);
-    let status = loop_status_for(&design, &kept, None, Until::none()).unwrap();
+    let status = loop_status_for(&design, &kept, None, Until::none(), &NoPlans).unwrap();
     assert_eq!(attention_ids(&status), ["ver:bad"]);
     assert_eq!(needing_attention(&status.verifications), ["ver:bad"]);
 }

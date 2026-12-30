@@ -6,23 +6,24 @@
 //! on stand-ins, and the answers are held to each other; `what_is_withdrawn_no_longer_counts.rs` asks the same of
 //! what was withdrawn.
 
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 #[path = "shared/one_thread.rs"]
 mod one_thread;
 
 use checks::defects::{self, Category, Defect, run_defects};
-use checks::reports::arrival::unfinished_items;
+use checks::plans::Open;
 use checks::reports::behind::{Allowance, Unanswered, unanswered_behind, unanswered_in_design};
 use checks::reports::closure::closure_report;
 use checks::reports::graph_report::markdown;
-use checks::reports::increment::Open;
-use checks::reports::loop_status::open_increments;
-use checks::reports::unscheduled::{accepted_unscheduled, unscheduled_among};
 use checks::{Finding, FindingName, Until};
 use graph::stand_in::StandInReader;
 use graph::{StampOrigin, Stamps, props};
 use kinds::common::definitions::{DIRECT_THREAD, withdrawn_definition};
 use one_thread::*;
 use schema::names::{link, record};
+
+use as_it_runs::{accepted_unscheduled, open_increments, unfinished_items, unscheduled_among};
 
 /// Every status a requirement may have but `dropped` and `met`, which no split and no report of what waits needs.
 const OTHERS: [&str; 3] = ["proposed", "accepted", "deferred"];

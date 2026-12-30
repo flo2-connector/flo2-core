@@ -4,28 +4,26 @@
 //! flo2-core's own, on the owner's word of 2026-12-27.
 //!
 //! Each part is a reading that stands elsewhere where there is one, so it cannot say otherwise than that one: the current
-//! increment (`increment.rs`), an increment with nothing left (`step.rs`), a cause nobody looked for
+//! increment and an increment with nothing left (the module `planning`, by [`ReadsPlans`]), a cause nobody looked for
 //! (`causes_not_looked_for.rs`), a defect a change may have fixed (`gaps/defect_overtaken_by_change.rs`), an open question
 //! (`questions.rs`) and a decision a person was asked to settle (`loop_status.rs`).
 //!
 //! No clock is read here. What has not moved is kept with the day each last moved, and [`LastMoved::before`] is
 //! asked with a day, so that a reading kept while a design is closed does not grow old.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use graph::{Reader, Record};
-use schema::names;
 use views::Kept;
 
-use crate::gaps::common::{into, text};
+use crate::gaps::common::text;
 use crate::gaps::defect_overtaken_by_change::open_defects;
 use crate::gaps::stands::Stands;
+use crate::plans::ReadsPlans;
 use crate::reports::causes_not_looked_for::causes_not_looked_for;
-use crate::reports::increment::{as_open, name_as_shown, next_in_current, open_records};
 use crate::reports::loop_status::assigned_decisions;
-use crate::reports::loop_status::open_increments::{cut_name, what_moves};
 use crate::reports::questions::open_questions_among;
-use crate::reports::step::nothing_left;
+use crate::shown::{cut_name, name_as_shown};
 use crate::{ChecksError, Until};
 
 /// How many of each part are kept by name; every count is whole.
@@ -142,7 +140,7 @@ impl OpenNow {
 }
 
 /// The day a text that begins with a date says, or none.
-fn day_of(said: &str) -> Option<String> {
+pub fn day_of(said: &str) -> Option<String> {
     let day = said.trim().get(..10)?;
     schema::dates::parse_day(day).map(|_| day.to_string())
 }
@@ -160,18 +158,22 @@ fn day_said(
     Ok(stamps.and_then(|s| s.created).as_deref().and_then(day_of))
 }
 
-fn item(record: &Record) -> Item {
-    Item {
-        id: record.id.clone(),
-        name: name_as_shown(record).0,
+impl Item {
+    /// The record, by what it is called.
+    pub fn of(record: &Record) -> Self {
+        Self {
+            id: record.id.clone(),
+            name: name_as_shown(record).0,
+        }
     }
-}
 
-fn named(id: &str, name: &str) -> Item {
-    let name = cut_name(name).unwrap_or_else(|| name.to_string());
-    Item {
-        id: id.to_string(),
-        name: Some(name).filter(|n| !n.trim().is_empty()),
+    /// The record `id`, called `name`.
+    pub fn called(id: &str, name: &str) -> Self {
+        let name = cut_name(name).unwrap_or_else(|| name.to_string());
+        Self {
+            id: id.to_string(),
+            name: Some(name).filter(|n| !n.trim().is_empty()),
+        }
     }
 }
 
@@ -184,12 +186,13 @@ fn newest_first(mut items: Vec<(Option<String>, Item)>) -> Listed {
     }
 }
 
-/// What is open. `held` is the increment the session said it works on, if it holds one. Stopped when `until` is past, since a part of the answer would read as the whole.
+/// What is open. `plans` reads the increments; `held` is the increment the session said it works on, if it holds one. Stopped when `until` is past, since a part of the answer would read as the whole.
 pub fn open_now(
     view: &dyn Reader,
     kept: &dyn Kept,
     held: Option<&str>,
     until: Until,
+    plans: &dyn ReadsPlans,
 ) -> Result<OpenNow, ChecksError> {
     let in_time = || match until.is_past() {
         true => Err(ChecksError::Stopped),
@@ -199,71 +202,19 @@ pub fn open_now(
     let mut open = OpenNow::default();
 
     // ---- The increments ----
-    let increments = open_records(view)?;
-    if !increments.is_empty()
-        && let Some(next) = next_in_current(view, kept, held, LISTED)?
-        && let (Some(id), Some(plan)) = (next.current.current, next.scheduled)
-    {
-        let found = next.current.open.into_iter().find(|o| o.epoch_id == id);
-        open.at_work = found.map(|epoch| AtWork {
-            increment: named(&epoch.epoch_id, &epoch.name),
-            done: plan.delivered,
-            left: plan.unfinished,
-            next: plan
-                .next
-                .into_iter()
-                .map(|i| Item {
-                    id: i.item_id,
-                    name: i.name,
-                })
-                .collect(),
-        });
-    }
+    let increments = plans.increments_now(view, kept, held, until)?;
+    open.at_work = increments.at_work;
+    open.moved_last = increments.moved_last;
+    open.to_close = increments.to_close;
+    let mut moved = increments.moved;
     in_time()?;
-    let ids: BTreeSet<String> = increments.iter().map(|e| e.id.clone()).collect();
-    let done: BTreeSet<String> = nothing_left(view, &ids)?
-        .into_iter()
-        .map(|(id, _)| id)
-        .collect();
-    open.to_close = Listed {
-        count: done.len(),
-        first: increments
-            .iter()
-            .filter(|e| done.contains(&e.id))
-            .take(LISTED)
-            .map(item)
-            .collect(),
-    };
-    in_time()?;
-    let mut moved: Vec<Moved> = Vec::new();
-    let mut days = BTreeMap::new();
-    for epoch in increments.iter().filter(|e| !done.contains(&e.id)) {
-        in_time()?;
-        // One no change ever named was not begun: that it has not moved says nothing.
-        if let Some(on) = last_moved(view, &epoch.id, &mut days)? {
-            let epoch = as_open(epoch);
-            let item = named(&epoch.epoch_id, &epoch.name);
-            moved.push(Moved { item, on });
-        }
-    }
-    let current = open.at_work.as_ref().map(|w| w.increment.id.as_str());
-    open.moved_last = moved
-        .iter()
-        .max_by(|a, b| a.on.cmp(&b.on).then_with(|| b.item.id.cmp(&a.item.id)))
-        .filter(|last| Some(last.item.id.as_str()) != current)
-        .filter(|last| {
-            // On the same day as the current one, nothing says that another is worked on.
-            let of_current = moved.iter().find(|m| Some(m.item.id.as_str()) == current);
-            of_current.is_none_or(|c| c.on < last.on)
-        })
-        .cloned();
 
     // ---- What is broken ----
     let (mut broken, mut maybe_fixed) = (Vec::new(), Vec::new());
     for defect in open_defects(view, kept)? {
         in_time()?;
         let day = day_said(view, &defect.fact, "valid_from")?;
-        let item = item(&defect.fact);
+        let item = Item::of(&defect.fact);
         if defect.may_be_fixed() {
             maybe_fixed.push((day, item));
             continue;
@@ -285,7 +236,7 @@ pub fn open_now(
         first: owed
             .iter()
             .take(LISTED)
-            .map(|o| named(&o.finding_id, o.name.as_deref().unwrap_or_default()))
+            .map(|o| Item::called(&o.finding_id, o.name.as_deref().unwrap_or_default()))
             .collect(),
     };
     in_time()?;
@@ -295,47 +246,15 @@ pub fn open_now(
     let decisions = assigned_decisions(view, Stands::of(view, Some(kept)), None)?;
     open.waiting = questions.len() + decisions.len();
     let asked = questions.into_iter().map(|q| Waits {
-        item: named(&q.question_id, &q.question),
+        item: Item::called(&q.question_id, &q.question),
         on: q.asked_of,
     });
     let to_settle = decisions.into_iter().map(|d| Waits {
-        item: named(&d.decision_id, &d.name),
+        item: Item::called(&d.decision_id, &d.name),
         on: Some(d.approver_id),
     });
     open.waits_for = asked.chain(to_settle).take(LISTED).collect();
 
     open.moved = LastMoved::of(moved);
     Ok(open)
-}
-
-/// The day of the newest change that named something scheduled for the increment, or something that delivers it: what
-/// `loop_status`' `changes_since_it_moved` counts by. `days` keeps the day of each change read already.
-fn last_moved(
-    view: &dyn Reader,
-    epoch: &str,
-    days: &mut BTreeMap<String, Option<String>>,
-) -> Result<Option<String>, ChecksError> {
-    let mut last: Option<String> = None;
-    for scheduled in into(view, epoch, names::link::SCHEDULED_FOR)? {
-        let Some(item) = crate::gaps::common::record_by_id(view, &scheduled.from)? else {
-            continue;
-        };
-        for watched in what_moves(view, &item.record_type, &item.id)? {
-            for change in into(view, &watched, names::link::CHANGED)? {
-                let day = match days.get(&change.from) {
-                    Some(known) => known.clone(),
-                    None => {
-                        let day = match view.record(names::record::CHANGE_EVENT, &change.from)? {
-                            Some(event) => day_said(view, &event, "detected_at")?,
-                            None => None,
-                        };
-                        days.insert(change.from.clone(), day.clone());
-                        day
-                    }
-                };
-                last = last.max(day);
-            }
-        }
-    }
-    Ok(last)
 }

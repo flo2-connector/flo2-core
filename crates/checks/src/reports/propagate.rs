@@ -8,7 +8,7 @@
 //! spread also reads the notes on links that still use words its records dropped ([`stale_wording`]).
 //!
 //! Which open increments the walk's radius reaches is flo2-core's own, a reading made from the walk's answer and no
-//! part of the walk ([`increments`]).
+//! part of the walk: the module `planning`'s.
 //!
 //! What the change does to the lines of reasoning is the evaluator's to say, asked of the same seeds
 //! ([`crate::reports::reasoning`]): the steps it breaks, objections returning, checks gone stale, rulings lost, reasons to
@@ -19,7 +19,6 @@
 //! `graph.rs` (`published_interfaces`, `node_type_index`, the adjacency's order).
 
 pub(crate) mod direction;
-pub(crate) mod increments;
 pub(crate) mod pins;
 pub(crate) mod radius;
 pub(crate) mod redo;
@@ -27,7 +26,6 @@ pub(crate) mod stale_wording;
 pub(crate) mod walk;
 
 pub use direction::ImpactDirection;
-pub use increments::{IncrementsReached, increments_reached};
 pub use radius::{BlastRadius, Hop, ImpactedNode, Summary};
 pub use redo::{RedoList, RedoRow};
 pub use stale_wording::{EdgeProseReport, NO_PRIOR_STATE, StaleEdgeEvidence, stale_edge_evidence};

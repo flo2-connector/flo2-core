@@ -911,15 +911,15 @@ impl Checks for AsItRuns {
         kept: &dyn Kept,
         target_type: &str,
         target_id: &str,
-    ) -> Result<reports::arrival::ArrivalDelta, ChecksError> {
-        reports::arrival::arrival_delta(view, kept, target_type, target_id)
+    ) -> Result<planning::arrival::ArrivalDelta, ChecksError> {
+        planning::arrival::arrival_delta::<planning::AsItRuns>(view, kept, target_type, target_id)
     }
 
     fn unfinished_items(
         view: &dyn Reader,
         epoch_id: &str,
     ) -> Result<kinds::epoch::close::Unfinished, ChecksError> {
-        reports::arrival::unfinished_items(view, epoch_id)
+        planning::arrival::unfinished_items::<planning::AsItRuns>(view, epoch_id)
     }
 
     fn acknowledgement(
@@ -1024,22 +1024,22 @@ impl Checks for AsItRuns {
         view: &dyn Reader,
         kept: &dyn Kept,
     ) -> Result<reports::graph_report::GraphReport, ChecksError> {
-        reports::graph_report::graph_report(view, kept)
+        reports::graph_report::graph_report(view, kept, &planning::AsItRuns)
     }
 
     fn current_increment(
         view: &dyn Reader,
         sent: Option<&str>,
         held: Option<&str>,
-    ) -> Result<reports::increment::Current, ChecksError> {
-        reports::increment::current(view, sent, held)
+    ) -> Result<planning::increment::Current, ChecksError> {
+        planning::increment::current::<planning::AsItRuns>(view, sent, held)
     }
 
     fn increment_told_by_the_design(
         view: &dyn Reader,
         epoch_id: &str,
     ) -> Result<bool, ChecksError> {
-        reports::increment::told_by_the_design(view, epoch_id)
+        planning::increment::told_by_the_design::<planning::AsItRuns>(view, epoch_id)
     }
 
     fn next_in_current(
@@ -1047,17 +1047,17 @@ impl Checks for AsItRuns {
         kept: &dyn Kept,
         held: Option<&str>,
         show: usize,
-    ) -> Result<Option<reports::increment::NextInCurrent>, ChecksError> {
-        reports::increment::next_in_current(view, kept, held, show)
+    ) -> Result<Option<planning::increment::NextInCurrent>, ChecksError> {
+        planning::increment::next_in_current::<planning::AsItRuns>(view, kept, held, show)
     }
 
     fn increments_touched(
         view: &dyn Reader,
         ids: &BTreeSet<String>,
         events: &BTreeSet<String>,
-        open: &[reports::increment::Open],
+        open: &[checks::plans::Open],
     ) -> Result<BTreeSet<String>, ChecksError> {
-        reports::increment::touched(view, ids, events, open)
+        planning::increment::touched(view, ids, events, open)
     }
 
     fn invalidated_verifications(
@@ -1073,14 +1073,14 @@ impl Checks for AsItRuns {
         contributor: Option<&str>,
         until: checks::Until,
     ) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError> {
-        reports::loop_status::loop_status_for(view, kept, contributor, until)
+        reports::loop_status::loop_status_for(view, kept, contributor, until, &planning::AsItRuns)
     }
 
     fn open_increments(
         view: &dyn Reader,
         kept: &dyn Kept,
     ) -> Result<reports::loop_status::OpenIncrements, ChecksError> {
-        reports::loop_status::open_increments(view, kept)
+        planning::open_increments::open_increments::<planning::AsItRuns>(view, kept)
     }
 
     fn reader_lens(view: &dyn Reader) -> Result<reports::loop_status::ReaderLens, ChecksError> {
@@ -1095,8 +1095,8 @@ impl Checks for AsItRuns {
         view: &dyn Reader,
         kept: &dyn Kept,
         radius: &reports::propagate::BlastRadius,
-    ) -> Result<Option<reports::propagate::IncrementsReached>, ChecksError> {
-        reports::propagate::increments_reached(view, kept, radius)
+    ) -> Result<Option<checks::plans::IncrementsReached>, ChecksError> {
+        planning::reached::increments_reached::<planning::AsItRuns>(view, kept, radius)
     }
 
     fn propagate_arriving(
@@ -1193,23 +1193,23 @@ impl Checks for AsItRuns {
     fn steps_read(
         view: &dyn Reader,
         ids: &[String],
-    ) -> Result<Vec<reports::step::Step>, ChecksError> {
-        reports::step::steps_read(view, ids)
+    ) -> Result<Vec<planning::step::Step>, ChecksError> {
+        planning::step::steps_read::<planning::AsItRuns>(view, ids)
     }
 
     fn steps_not_named(
         view: &dyn Reader,
         event: &str,
         named: &std::collections::BTreeSet<String>,
-    ) -> Result<Vec<reports::step::Step>, ChecksError> {
-        reports::step::steps_not_named(view, event, named)
+    ) -> Result<Vec<planning::step::Step>, ChecksError> {
+        planning::step::steps_not_named::<planning::AsItRuns>(view, event, named)
     }
 
     fn nothing_left(
         view: &dyn Reader,
         ids: &std::collections::BTreeSet<String>,
     ) -> Result<Vec<(String, usize)>, ChecksError> {
-        reports::step::nothing_left(view, ids)
+        planning::step::nothing_left::<planning::AsItRuns>(view, ids)
     }
 
     fn causes_not_looked_for(
@@ -1230,7 +1230,7 @@ impl Checks for AsItRuns {
         held: Option<&str>,
         until: checks::Until,
     ) -> Result<reports::open_now::OpenNow, ChecksError> {
-        reports::open_now::open_now(view, kept, held, until)
+        reports::open_now::open_now(view, kept, held, until, &planning::AsItRuns)
     }
 
     fn drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError> {
@@ -1249,16 +1249,16 @@ impl Checks for AsItRuns {
         kept: &dyn Kept,
         show: usize,
         until: checks::Until,
-    ) -> Result<Option<reports::unscheduled::AcceptedUnscheduled>, ChecksError> {
-        reports::unscheduled::accepted_unscheduled(view, kept, show, until)
+    ) -> Result<Option<planning::unscheduled::AcceptedUnscheduled>, ChecksError> {
+        planning::unscheduled::accepted_unscheduled::<planning::AsItRuns>(view, kept, show, until)
     }
 
     fn unscheduled_among(
         view: &dyn Reader,
         accepted: &[(String, String)],
-        open: &[reports::increment::Open],
-    ) -> Result<Vec<reports::unscheduled::UnscheduledItem>, ChecksError> {
-        reports::unscheduled::unscheduled_among(view, accepted, open)
+        open: &[checks::plans::Open],
+    ) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError> {
+        planning::unscheduled::unscheduled_among::<planning::AsItRuns>(view, accepted, open)
     }
 
     fn what_next(

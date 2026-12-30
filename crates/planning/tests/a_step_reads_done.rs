@@ -1,12 +1,16 @@
-//! When a step of an increment reads done, and what one that does not is missing (detailed design 7, "When a step of an
+//! When a step of an increment reads done, and what one that does not is missing (detailed design 15, "When a step of an
 //! increment reads done"), on stand-ins.
 
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 use std::collections::BTreeSet;
 
-use checks::reports::step::{Missing, nothing_left, steps_not_named, steps_read};
 use graph::stand_in::StandInReader;
 use graph::{Properties, Value, props};
+use planning::step::Missing;
 use schema::names::{link, record};
+
+use as_it_runs::{nothing_left, steps_not_named, steps_read};
 
 const WALL: &str = "epoch:wall";
 

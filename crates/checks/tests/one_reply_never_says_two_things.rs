@@ -1,13 +1,12 @@
 //! Three readings that said what the design does not show (found in use, mended 2026-12-29): that no run ever reported
 //! a failure, beside checks that read failing; that a design which is no program has a repository whose instructions
-//! are missing; and that the first open increment in the line is the one being worked on.
+//! are missing. The third, that the first open increment in the line is the one being worked on, is tested in `planning`.
 //!
 //! None is about code alone: the designs here are a ring, a story and a program, on stand-ins.
 
 #[path = "shared/one_thread.rs"]
 mod one_thread;
 
-use checks::reports::increment::told_by_the_design;
 use checks::reports::loop_status::loop_status_for;
 use checks::{FindingName, Until};
 use graph::stand_in::StandInReader;
@@ -18,7 +17,7 @@ use schema::names::{link, record};
 /// Where the design stands on real results coming back: the state, how many checks a run was compared with, how many
 /// failures came back, and the sentence.
 fn closure(d: &StandInReader) -> (String, usize, usize, String) {
-    let status = loop_status_for(d, &kept(d), None, Until::none()).unwrap();
+    let status = loop_status_for(d, &kept(d), None, Until::none(), &NoPlans).unwrap();
     let read = status.loop_closure.unwrap();
     (
         format!("{:?}", read.state),
@@ -146,60 +145,4 @@ fn a_ring_a_story_and_a_building_are_not_asked_for_a_repositorys_instructions() 
     assert_eq!(raised(&[("code", 4), ("document", 20)]), 0);
     assert_eq!(raised(&[("code", 5)]), 1);
     assert_eq!(raised(&[("code", 2), ("test", 2), ("config", 1)]), 1);
-}
-
-/// This design with one more open increment, holding one unfinished step when `owes`.
-fn open(d: StandInReader, id: &str, sequence: i64, owes: bool) -> StandInReader {
-    let d = named(
-        d,
-        record::DESIGN_EPOCH,
-        id,
-        props! {"status" => "planned", "sequence" => sequence},
-    );
-    if !owes {
-        return d;
-    }
-    let step = format!("cap:of-{id}");
-    with(
-        named(d, record::CAPABILITY, &step, props! {}),
-        link::SCHEDULED_FOR,
-        &step,
-        id,
-    )
-}
-
-/// The design tells which increment is worked on when no other open one owes anything, or when every other that does is
-/// drawn after it. An order made of numbers tells nothing of it.
-#[test]
-fn the_design_tells_the_increment_only_where_no_other_could_be_it() {
-    let told = |d: &StandInReader| told_by_the_design(d, "epoch:a").unwrap();
-    let two = || open(open(new(), "epoch:a", 1, true), "epoch:b", 2, true);
-    let precedes = |d, from: &str, to: &str| with(d, link::PRECEDES, from, to);
-
-    assert!(told(&open(new(), "epoch:a", 1, true)), "the only one");
-    let done = open(open(new(), "epoch:a", 1, true), "epoch:b", 2, false);
-    assert!(told(&done), "the other owes nothing");
-    assert!(!told(&two()), "only a number puts it first");
-    assert!(told(&precedes(two(), "epoch:a", "epoch:b")), "drawn first");
-    assert!(
-        !told(&precedes(two(), "epoch:b", "epoch:a")),
-        "drawn after the other"
-    );
-    let circle = precedes(precedes(two(), "epoch:a", "epoch:b"), "epoch:b", "epoch:a");
-    assert!(!told(&circle), "a circle orders nothing");
-
-    // Through an epoch that has arrived, and with a third that nothing orders.
-    let through = named(
-        two(),
-        record::DESIGN_EPOCH,
-        "epoch:past",
-        props! {"status" => "arrived"},
-    );
-    let through = precedes(
-        precedes(through, "epoch:a", "epoch:past"),
-        "epoch:past",
-        "epoch:b",
-    );
-    assert!(told(&through));
-    assert!(!told(&open(through, "epoch:c", 3, true)));
 }

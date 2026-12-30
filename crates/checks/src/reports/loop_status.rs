@@ -39,7 +39,10 @@ pub(crate) mod recency;
 pub(crate) mod repair;
 
 pub use lens::{ReaderLens, lens_field, lens_line, reader_lens};
-pub use open_increments::{OPEN_INCREMENTS_LISTED, OpenIncrements, open_increments};
+pub use open_increments::{
+    DONE_BUT_NOT_CLOSED, EMPTY, IncrementId, OPEN_INCREMENTS_LISTED, OVERTAKEN, OpenIncrement,
+    OpenIncrements, OpenIncrementsById, READS, SinceMoved,
+};
 pub use recency::{
     InvalidatedCheck, VerificationRecency, digest, invalidated_verifications, needing_attention,
 };
@@ -56,6 +59,7 @@ use crate::gaps::common::{Deferral, into, open_deferrals, out_of, text};
 use crate::gaps::open_breaches::{OpenBreach, open_breaches};
 use crate::gaps::stands::Stands;
 use crate::not_computed::NotComputed;
+use crate::plans::ReadsPlans;
 use crate::reports::questions::open_questions_among;
 use crate::reports::reasoning::{OfTheDesign, Readings};
 use crate::reports::what_next::{AssignedDecision, link_has_role};
@@ -362,6 +366,7 @@ pub fn loop_status_for(
     views: &dyn Kept,
     contributor: Option<&str>,
     until: Until,
+    plans: &dyn ReadsPlans,
 ) -> Result<LoopStatus, LoopStatusError> {
     if let Some(id) = contributor
         && view.record(names::record::CONTRIBUTOR, id)?.is_none()
@@ -444,8 +449,9 @@ pub fn loop_status_for(
     resting_on_stale_numbers.truncate(OWED_LISTED);
     let fixes_answering_nothing = repair::fixes_answering_nothing(view, views)?.len();
     let repairs = RepairLine::of(view, views)?;
-    let open_increments =
-        open_increments::open_increments(view, views)?.listed(OPEN_INCREMENTS_LISTED);
+    let open_increments = plans
+        .open_increments(view, views)?
+        .listed(OPEN_INCREMENTS_LISTED);
     let verifications = recency::verification_recency(view, views)?;
 
     // ---- The five sections, each under the call's time ----

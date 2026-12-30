@@ -30,12 +30,11 @@ use self::coverage::{
 use self::granularity::GranularityObservation;
 use self::maturity::MaturityProfile;
 use self::surprises::SurprisingConnection;
-use super::loop_status::open_increments::{
-    OPEN_INCREMENTS_LISTED, OpenIncrements, open_increments,
-};
+use super::loop_status::open_increments::{OPEN_INCREMENTS_LISTED, OpenIncrements};
 use super::loop_status::recency::{VerificationRecency, verification_recency};
 use crate::gaps::declining_dimensions::{DimensionDrift, dimension_drifts};
 use crate::gaps::stands::Stands;
+use crate::plans::ReadsPlans;
 use crate::run::{Until, run_checks, set_acknowledged_apart};
 use crate::{ChecksError, Finding, NotComputed};
 
@@ -128,7 +127,11 @@ pub struct GraphReport {
 }
 
 /// The report (reflow2's `graph_report`).
-pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, ChecksError> {
+pub fn graph_report(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    plans: &dyn ReadsPlans,
+) -> Result<GraphReport, ChecksError> {
     let mut node_counts = Vec::new();
     let mut design_nodes = 0;
     for t in DESIGN_TYPES {
@@ -222,7 +225,9 @@ pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, 
         confirmation,
         declining,
         declining_truncated,
-        open_increments: open_increments(view, views)?.listed(OPEN_INCREMENTS_LISTED),
+        open_increments: plans
+            .open_increments(view, views)?
+            .listed(OPEN_INCREMENTS_LISTED),
         not_computed,
     })
 }

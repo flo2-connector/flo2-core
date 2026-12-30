@@ -6,16 +6,19 @@
 mod check;
 mod communities;
 pub mod defects;
+pub mod delivered;
 pub mod far;
 mod finding;
 pub mod gaps;
 mod names;
 mod not_computed;
+pub mod plans;
 mod reads;
 mod reasoning;
 pub mod reports;
 mod run;
 mod shared;
+mod shown;
 mod size;
 
 pub use check::{Check, ChecksError, Ran, Reading};
@@ -27,4 +30,5 @@ pub use run::{
     Acknowledgement, Found, SetApart, Until, acknowledgement, run_checks, set_acknowledged_apart,
 };
 pub use shared::{Population, Shared, SharedResult, is_a_statement, takes_part_in_reasoning};
+pub use shown::{cut_name, name_as_shown};
 pub use size::{DEFAULT_REPLY_BUDGET_CHARS, FindingList, NARROW_WITH_SCOPE, cut_to_size};

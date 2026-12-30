@@ -1,17 +1,22 @@
 //! The two readings behind the field `increment` of a write's reply, on stand-ins: which increment is current, and
-//! which open increments a write touched (interface 6, section 3; interface 10, section 11; detailed design 7, "The
+//! which open increments a write touched (interface 18, section 2; interface 10, section 11; detailed design 7, "The
 //! current increment, and what a write touched").
 //!
 //! A stand-in holds the times a record was made as it is given them, which a real design takes from the clock, so
 //! the line is tested here against the order of making: an increment made last week that comes before one made a
 //! month ago. The stand-in also counts each ask, so what a reading reads is held ask by ask.
 
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 use std::collections::BTreeSet;
 
-use checks::reports::increment::{Current, NotOpen, Open, current, touched};
+use checks::plans::Open;
 use graph::stand_in::StandInReader;
 use graph::{Properties, ReadKind, StampOrigin, Stamps, Value, props};
+use planning::increment::{Current, NotOpen, touched};
 use schema::names::{link, record};
+
+use as_it_runs::current;
 
 /// A month ago, last week, and yesterday, as the store records a making.
 const A_MONTH_AGO: &str = "2026-11-16T09:00:00Z";

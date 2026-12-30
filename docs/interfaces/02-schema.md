@@ -22,6 +22,7 @@ It is built on [reflow2 as found](../reflow2-as-found.md), section 2.
 | Uses | `graph` | checks every ordinary write; learns which properties are indexed and which links are paired with a property |
 | Uses | `kinds` | reads a kind's allowed values and property definitions |
 | Uses | `checks` | reads which types exist and how a link is meant to be read |
+| Uses | `planning` | the names of the types and of their properties, and nothing asked of a schema ([interface 18](18-increments.md); added 2026-12-30) |
 | Uses | `exchange` | checks what an import carries, and lists every fault it finds |
 | Uses | `tools` | builds the reply of `describe_schema` |
 

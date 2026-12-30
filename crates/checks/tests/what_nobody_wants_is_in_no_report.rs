@@ -281,7 +281,7 @@ fn a_withdrawn_decision_is_nobodys_to_settle() {
         )
     };
     let hers = |d: &StandInReader| {
-        let of = loop_status_for(d, &kept(d), None, Until::none()).unwrap();
+        let of = loop_status_for(d, &kept(d), None, Until::none(), &NoPlans).unwrap();
         assert_eq!(of.assigned_decisions.len(), of.unsettled_assigned_decisions);
         of.unsettled_assigned_decisions
     };
@@ -825,7 +825,7 @@ fn a_withdrawn_output_is_owed_nothing() {
         )
     };
     let owed = |d: &StandInReader| {
-        let of = loop_status_for(d, &kept(d), None, Until::none()).unwrap();
+        let of = loop_status_for(d, &kept(d), None, Until::none(), &NoPlans).unwrap();
         (of.computations_owed, of.stale_number_dependents)
     };
     each(outputs, "art:out", owed, (2, 1), (1, 0));
@@ -849,7 +849,7 @@ fn a_withdrawn_file_is_no_kept_record() {
         with(d, link::DOCUMENTS, "art:record", "ver:calc")
     };
     let read = |d: &StandInReader| {
-        let of = loop_status_for(d, &kept(d), None, Until::none()).unwrap();
+        let of = loop_status_for(d, &kept(d), None, Until::none(), &NoPlans).unwrap();
         let again = report(d).verifications[0].has_executable_form;
         (again, of.loop_closure.unwrap().compared_to_a_run)
     };

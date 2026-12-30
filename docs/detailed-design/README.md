@@ -27,12 +27,16 @@ Bottom layer first, so that each module is designed against the one under it as 
 | 12 | `callpath` | `tools`, `hub`, `graph`, `kinds` | [9, a session](../interfaces/09-a-session.md) |
 | 13 | `host` | `callpath`, `hub`, `store` | [12, what the gateway sends](../interfaces/12-what-the-gateway-sends.md) |
 | 14 | `reconcile` | `graph` | [17, the design compared with what the outside reports](../interfaces/17-the-design-compared-with-what-the-outside-reports.md) |
+| 15 | `planning` | `graph`, `schema`, `views`, `kinds`, `checks` | [18, increments](../interfaces/18-increments.md) |
 
 Plugin packaging is not a crate and has no detailed design of its own; it is written when `host` is.
 
 The fourteenth, `reconcile`, was added on 2026-12-14, after step 5 was closed, when the owner added the module. It
 is out of the order above only in its number: it is built on `graph` alone, and `tools` uses it. Its document was
 agreed by the owner the same day.
+
+The fifteenth, `planning`, was added on 2026-12-30, by the owner's word. Its document is made of the sections of
+detailed design 7 on increments, which moved with the code, and of what is new.
 
 ## What each document holds
 

@@ -1,21 +1,23 @@
 //! One requirement on its thread, on stand-ins, and every report that says how it reads, each held to the others:
 //! for the tests of what no longer counts, `what_is_withdrawn_no_longer_counts.rs` and
-//! `what_is_dropped_reads_as_withdrawn.rs`; and the small designs the other readings are asked of, for
+//! `what_is_dropped_reads_as_withdrawn.rs` of `planning`, which hold the readings of an increment to these; and the small designs the other readings are asked of, for
 //! `what_nobody_wants_is_in_no_report.rs` and `what_is_withdrawn_of_every_type_is_in_no_report.rs`.
 #![allow(dead_code)]
 
 use checks::defects::{self, Category, run_defects};
-use checks::reports::arrival::{ArrivalDelta, ScheduleOutcome, arrival_delta, unfinished_items};
 use checks::reports::closure::{ClosureLeg, closure_report};
 use checks::reports::graph_report::{GraphReport, graph_report};
-use checks::reports::increment::next_in_current;
-use checks::reports::loop_status::{loop_status_for, open_increments};
+use checks::reports::loop_status::loop_status_for;
 use checks::reports::said_of_delivery::{Withdrawn, in_the_design};
 use checks::{Finding, FindingName, Until, run_checks};
 use graph::stand_in::StandInReader;
 use graph::{Properties, props};
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
+
+#[path = "no_plans.rs"]
+mod no_plans;
+pub use no_plans::NoPlans;
 
 pub const REQ: &str = "req:whole";
 
@@ -118,101 +120,14 @@ pub fn kept(d: &StandInReader) -> StandInKept<'_> {
         .with_network(kinds::common::definitions::network_definition())
 }
 
-pub fn arrival(d: &StandInReader) -> ArrivalDelta {
-    arrival_delta(d, &kept(d), record::DESIGN_EPOCH, "epoch:one").unwrap()
-}
-
 pub fn report(d: &StandInReader) -> GraphReport {
-    graph_report(d, &kept(d)).unwrap()
+    graph_report(d, &kept(d), &NoPlans).unwrap()
 }
 
 pub fn findings(d: &StandInReader, name: FindingName) -> Vec<Finding> {
     let run = run_checks(d, &kept(d), checks::gaps::ALL, Until::none(), "detect_gaps").unwrap();
     let found = run.findings.into_iter();
     found.filter(|f| f.gap_source == name).collect()
-}
-
-/// How one scheduled item reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Reads {
-    Delivered,
-    Outstanding,
-    Withdrawn,
-    Dropped,
-}
-pub use Reads::{Delivered, Outstanding};
-
-/// How the one item scheduled for the increment reads, held to every reading of the increment: `arrival_delta`, the
-/// open increments, what a close must answer for, and what is next.
-pub fn item(d: &StandInReader, at: &str) -> Reads {
-    let delta = arrival(d);
-    assert_eq!(delta.items.len(), 1, "{at}: the item does not vanish");
-    let one = &delta.items[0];
-    let how = match (&one.outcome, one.withdrawn, one.dropped) {
-        (ScheduleOutcome::Delivered, false, false) => Delivered,
-        (ScheduleOutcome::Outstanding, false, false) => Outstanding,
-        (ScheduleOutcome::Discontinued, true, false) => Reads::Withdrawn,
-        (ScheduleOutcome::Discontinued, false, true) => Reads::Dropped,
-        other => panic!("{at}: {other:?}"),
-    };
-    let n = |reads: Reads| usize::from(how == reads);
-    assert_eq!(delta.missed_obligations.len(), n(Outstanding), "{at}");
-    let gone = n(Reads::Withdrawn) + n(Reads::Dropped);
-    assert_eq!(delta.required_count, 1 - gone, "{at}");
-    assert_eq!(delta.ready_to_cut, how == Delivered, "{at}");
-    for (words, reads) in [
-        ("withdrawn by an accepted decision", Reads::Withdrawn),
-        ("marked `dropped`", Reads::Dropped),
-    ] {
-        let mut notes = delta.notes.iter();
-        let said = notes.any(|note| note.contains(words) && note.contains(&one.item_id));
-        assert_eq!(said, how == reads, "{at}: {:?}", delta.notes);
-    }
-
-    let open = open_increments(d, &kept(d)).unwrap();
-    let row = &open.increments[0];
-    assert_eq!(
-        (row.scheduled, row.delivered, row.withdrawn, row.dropped),
-        (1, n(Delivered), n(Reads::Withdrawn), n(Reads::Dropped)),
-        "{at}: the open increment"
-    );
-    let signal = match how {
-        Delivered => &["done_but_not_closed"][..],
-        Outstanding => &[],
-        Reads::Withdrawn | Reads::Dropped => &["empty"],
-    };
-    assert_eq!(row.signals, signal, "{at}: the open increment");
-
-    let counted = (
-        n(Delivered),
-        n(Reads::Withdrawn),
-        n(Reads::Dropped),
-        n(Outstanding),
-    );
-    let close = unfinished_items(d, "epoch:one").unwrap();
-    assert_eq!(
-        (
-            close.delivered,
-            close.withdrawn,
-            close.dropped.len(),
-            close.items.len()
-        ),
-        counted,
-        "{at}: a close"
-    );
-    let next = next_in_current(d, &kept(d), Some("epoch:one"), 5).unwrap();
-    let next = next.unwrap().scheduled.unwrap();
-    assert_eq!(
-        (
-            next.delivered,
-            next.withdrawn,
-            next.dropped,
-            next.unfinished
-        ),
-        counted,
-        "{at}: what is next"
-    );
-    how
 }
 
 /// How the requirements read over the design, delivered of how many, held to the two reports that count them.
@@ -227,7 +142,7 @@ pub fn counted(d: &StandInReader, at: &str) -> (usize, usize) {
 
 /// The requirements the design's word is asked for, since they read delivered.
 pub fn awaited(d: &StandInReader) -> Vec<String> {
-    let of = loop_status_for(d, &kept(d), Some("who:ann"), Until::none()).unwrap();
+    let of = loop_status_for(d, &kept(d), Some("who:ann"), Until::none(), &NoPlans).unwrap();
     let rows = of.awaiting_word.into_iter();
     rows.map(|row| row.node_id).collect()
 }

@@ -1,16 +1,17 @@
-//! A part is never read as the whole, on stand-ins (the owner's word of 2026-12-23; interface 6, section 3; interface
+//! A part is never read as the whole, on stand-ins (the owner's word of 2026-12-23; interface 18, section 2; interface
 //! 10, section 8; detailed design 7, "What a link covers"): what a SATISFIES link says of how much it covers, what
 //! several functions are together, what a split leaves unsaid, and what a check did not show, each read by every report
 //! that says what is delivered. The reports are asked of one design and must agree on every row of the table.
 
-use checks::reports::arrival::{ScheduleOutcome, arrival_delta, unfinished_items};
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 use checks::reports::closure::{ClosureHole, closure_report};
-use checks::reports::graph_report::{graph_report, markdown};
-use checks::reports::loop_status::open_increments;
+use checks::reports::graph_report::markdown;
 use checks::reports::said_of_delivery::{in_the_design, of_these, together_answer};
 use checks::{FindingName, Until, run_checks};
 use graph::stand_in::StandInReader;
 use graph::{Reader, props};
+use planning::arrival::ScheduleOutcome;
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
 
@@ -25,6 +26,8 @@ enum Reads {
     Not,
 }
 use Reads::{Delivered, InPart, Not, NotSaid};
+
+use as_it_runs::{arrival_delta, graph_report, open_increments, unfinished_items};
 
 /// A function and how it stands: its name, what its link says, whether it is built and checked.
 type Function = (&'static str, Option<&'static str>, bool);

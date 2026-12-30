@@ -2,19 +2,22 @@
 //! 10, sections 8 and 11; detailed design 7, "A function marked planned"), on stand-ins: which functions are counted and
 //! which are asked about, that every report reads one as the others do, and what each answer makes of it.
 
+#[path = "shared/as_it_runs.rs"]
+mod as_it_runs;
 use std::collections::BTreeSet;
 
-use checks::reports::arrival::{ScheduleOutcome, arrival_delta, unfinished_items};
 use checks::reports::closure::closure_report;
-use checks::reports::graph_report::graph_report;
-use checks::reports::loop_status::open_increments;
 use checks::reports::said_of_delivery::{Planned, in_the_design, of_these, still_planned_answer};
-use checks::reports::unscheduled::accepted_unscheduled;
 use checks::{FindingName, Until, run_checks};
 use graph::props;
 use graph::stand_in::StandInReader;
+use planning::arrival::ScheduleOutcome;
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
+
+use as_it_runs::{
+    accepted_unscheduled, arrival_delta, graph_report, open_increments, unfinished_items,
+};
 
 const REQ: &str = "req:warm";
 const CAP: &str = "cap:heat";

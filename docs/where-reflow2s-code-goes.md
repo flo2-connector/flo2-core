@@ -19,6 +19,9 @@ table below is as measured for the thirteen modules and the 66 tools; it is not 
 `coverage.rs`, which no kept tool reached before; `measure.rs` is not carried, to start
 ([detailed design 14](detailed-design/14-reconcile.md), section 7).
 
+**Changed on 2026-12-30.** The owner added a fifteenth, `planning`. What the table gives to `checks` and to `kinds` of
+reflow2's work on increments goes to it instead ([detailed design 15](detailed-design/15-planning.md), section 7).
+
 ## 1. How it was made, and how far to trust it
 
 Every file that a kept tool reaches (168 files: 101 in the library,

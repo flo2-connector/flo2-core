@@ -271,7 +271,7 @@ fn plan_empty(open: &Assembled, id: &str, sequence: i64) {
 
 /// The increment the design works out, with nothing said: the first in the line that has unfinished work.
 fn worked_out(open: &Assembled) -> Value {
-    checks::reports::increment::current(&open.design().view(), None, None)
+    planning::increment::current::<planning::AsItRuns>(&open.design().view(), None, None)
         .unwrap()
         .current
         .into()

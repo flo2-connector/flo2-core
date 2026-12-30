@@ -1,5 +1,5 @@
 //! `arrival_delta`'s handler (reflow2 0.105.0 `crates/reflow2-mcp/src/tools/temporal_tools.rs`, `arrival_delta`):
-//! the delta of [`checks::reports::arrival`] for one moment, after reflow2's two refusals, in its words: the id
+//! the delta of [`planning::arrival`] for one moment, after reflow2's two refusals, in its words: the id
 //! names nothing, or names a record that is not a DesignEpoch or a Release. The reply is not held to a size, as
 //! reflow2's is not.
 //!
