@@ -63,6 +63,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("documents", 1)],
     ),
     (
+        "tools/src/on_planning/sooner.rs",
+        "`depends_on` named as a `draw_edges` item where no need is recorded: an item to send, not a tool to call",
+        &[("depends_on", 1)],
+    ),
+    (
         "tools/src/on_checks/reasoning_report/page.rs",
         "the word: a size \"below the least this read answers\"",
         &[("answers", 1)],
