@@ -537,7 +537,7 @@ tools::below::Checks::turned_refuted(before: &dyn Reader, after: &dyn Reader, ch
 tools::below::Checks::unanswered_behind(view: &dyn Reader, withdrawn: &views::Withdrawn, thread: &[ThreadSource], source_type: &str, source: &str, allowance: &mut reports::behind::Allowance) -> Result<Option<reports::behind::Unanswered>, ChecksError>
 tools::below::Checks::unanswered_in_design(view: &dyn Reader, kept: &dyn Kept, thread: &[ThreadSource], until: checks::Until) -> Result<Arc<Vec<reports::behind::Unanswered>>, ChecksError>
 tools::below::Checks::unclaimed_findings_near(view: &dyn Reader, change_event_ids: &[&str]) -> Result<reports::unclaimed::UnclaimedFindings, ChecksError>
-tools::below::Checks::unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<kinds::epoch::close::Unfinished, ChecksError>
+tools::below::Checks::unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<planning::close::Unfinished, ChecksError>
 tools::below::Checks::unscheduled_among(view: &dyn Reader, accepted: &[(String, String)], open: &[checks::plans::Open]) -> Result<Vec<planning::unscheduled::UnscheduledItem>, ChecksError>
 tools::below::Checks::what_next(view: &dyn Reader, kept: &dyn Kept, limit: usize) -> Result<reports::what_next::WhatNext, ChecksError>
 tools::below::Checks::with_no_module(view: &dyn Reader, changes: &[Change]) -> Result<reports::functions::WithNoModule, ChecksError>
@@ -562,7 +562,7 @@ tools::below::Kinds::built_reading(views: &dyn Results, view: &dyn CommitView, c
 tools::below::Kinds::changed_since(reader: &dyn Reader, now: &Record, mark: &str) -> Result<Option<Vec<String>>, GraphError>
 tools::below::Kinds::claim_age(reader: &dyn Reader, record: &Record, today: &str) -> Result<ClaimAge, GraphError>
 tools::below::Kinds::claim_region(batch: &mut dyn Writer, claim: &claims::ClaimRegion<'_>, liveness: &dyn Fn(&str) -> claims::Liveness) -> Result<claims::Claim, Refused>
-tools::below::Kinds::close_increment(batch: &mut dyn Writer, args: epoch::close::CloseIncrement, unfinished: &epoch::close::Unfinished) -> Result<epoch::close::Closed, Refused>
+tools::below::Kinds::close_increment(batch: &mut dyn Writer, args: planning::close::CloseIncrement, unfinished: &planning::close::Unfinished) -> Result<planning::close::Closed, Refused>
 tools::below::Kinds::describe_source(batch: &mut dyn Writer, source: &common::described_source::DescribedSource) -> Result<(), Refused>
 tools::below::Kinds::described_sources(reader: &dyn Reader) -> Result<Vec<common::described_source::DescribedSource>, GraphError>
 tools::below::Kinds::discontinued(views: &dyn Results, view: &dyn CommitView, id: &str) -> Result<bool, ViewsError>
@@ -583,7 +583,7 @@ tools::below::Kinds::on_link(reader: &dyn Reader, link: &Link) -> Result<Option<
 tools::below::Kinds::on_record(reader: &dyn Reader, record: &Record) -> Result<Option<common::who_acted::WhoActed>, GraphError>
 tools::below::Kinds::owner_can_settle(batch: &dyn Writer) -> Result<bool, GraphError>
 tools::below::Kinds::pins(reader: &dyn Reader) -> Result<Vec<common::pin::Pin>, GraphError>
-tools::below::Kinds::plan_epoch(batch: &mut dyn Writer, args: epoch::AddEpoch, nulled: &[String], steps: Vec<epoch::plan::Step>) -> Result<epoch::plan::Planned, Refused>
+tools::below::Kinds::plan_epoch(batch: &mut dyn Writer, args: epoch::AddEpoch, nulled: &[String], steps: Vec<planning::plan::Step>) -> Result<planning::plan::Planned, Refused>
 tools::below::Kinds::preserve_prior(batch: &mut dyn Writer, prior: &Record, now: &Properties) -> Result<(), GraphError>
 tools::below::Kinds::realizes(batch: &mut dyn Writer, artifact_id: &str, target_type: &str, target_id: &str, completeness: Option<&str>, conformance: Option<&str>) -> Result<Properties, GraphError>
 tools::below::Kinds::received(reader: &dyn Reader) -> Result<Vec<requirement::handoff::Received>, GraphError>

@@ -225,12 +225,9 @@ fn status_setter(record_type: &str) -> Option<&'static str> {
 /// The nulls that unset nothing, each refused in reflow2's words (the refusals of reflow2's `unset_nulled`): a
 /// null on a property the schema keeps ADDITIVE, and a null on `status`. Only the record type's own properties are
 /// read: a null on anything else means the argument was left out. The design is not read, so a call that makes
-/// every check before its first write asks this first (`crate::epoch::plan`); [`unset_nulled`] asks it where
+/// every check before its first write asks this first (`planning`'s, of an increment's steps); [`unset_nulled`] asks it where
 /// reflow2 does, after the record is written.
-pub(crate) fn refuse_what_a_null_cannot_unset(
-    record_type: &str,
-    nulled: &[String],
-) -> Result<(), String> {
+pub fn refuse_what_a_null_cannot_unset(record_type: &str, nulled: &[String]) -> Result<(), String> {
     let Some(def) = schema::the_schema().record_type(record_type) else {
         return Ok(());
     };
@@ -419,6 +416,23 @@ mod tests {
         assert_eq!(
             list_of_names("fixes", &["n=1".into(), " ".into()]),
             Err("`fixes` holds an empty name; give each entry, or leave `fixes` out".into())
+        );
+    }
+
+    /// Asked of the arguments alone: a null that would unset a status is refused, and one that unsets a property, or that
+    /// names no property of the type, is not.
+    #[test]
+    fn a_null_that_cannot_unset_is_refused_before_anything_is_read() {
+        let nulled = |names: &[&str]| -> Vec<String> {
+            names.iter().map(|name| (*name).to_string()).collect()
+        };
+        let epoch = names::record::DESIGN_EPOCH;
+        let ask = |names: &[&str]| refuse_what_a_null_cannot_unset(epoch, &nulled(names));
+        assert_eq!(ask(&["description", "steps"]), Ok(()));
+        let words = ask(&["description", "status"]).unwrap_err();
+        assert!(
+            words.starts_with("`status` on DesignEpoch cannot be unset"),
+            "{words}"
         );
     }
 }

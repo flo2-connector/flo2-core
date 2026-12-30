@@ -5,8 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use checks::ChecksError;
 use graph::{ById, GraphError, Link, Properties, Reader, Record, Value};
-use kinds::epoch::plan::{NeedsOrder, order_of_needs};
 use schema::names;
+
+use crate::needs::{NeedsOrder, order_of_needs};
 
 /// A text property, when it is text.
 pub(crate) fn text<'a>(properties: &'a Properties, key: &str) -> Option<&'a str> {

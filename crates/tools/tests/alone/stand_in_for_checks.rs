@@ -106,7 +106,7 @@ impl Checks for StandsIn {
     fn unfinished_items(
         _view: &dyn Reader,
         epoch_id: &str,
-    ) -> Result<kinds::epoch::close::Unfinished, ChecksError> {
+    ) -> Result<planning::close::Unfinished, ChecksError> {
         stored("unfinished_items", epoch_id)?;
         Ok(the_answer("unfinished_items").unwrap_or_default())
     }

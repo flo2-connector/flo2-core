@@ -83,7 +83,7 @@ pub trait Checks {
     fn unfinished_items(
         view: &dyn Reader,
         epoch_id: &str,
-    ) -> Result<kinds::epoch::close::Unfinished, ChecksError>;
+    ) -> Result<planning::close::Unfinished, ChecksError>;
 
     /// The accepted acknowledgement of the finding `id`, if one stands and no accepted decision has withdrawn it.
     fn acknowledgement(

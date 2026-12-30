@@ -343,13 +343,13 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
-        "kinds/src/epoch/close.rs",
+        "planning/src/close.rs",
         "the word, in the close's record: \"as req:... provides\"; and `schedule_for` named as a `draw_edges` item, \
          which moves an item still owed in an increment that arrived: an item to send, not a tool to call",
         &[("provides", 1), ("schedule_for", 1)],
     ),
     (
-        "kinds/src/epoch/plan.rs",
+        "planning/src/plan.rs",
         "`schedule_for` named as a `draw_edges` item, in the two refusals of steps that say what does the work \
          instead (an item still owed in an increment that arrived, a claim whose modality is to change): an item to \
          send, not a tool to call",
@@ -406,7 +406,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("satisfies", 2)],
     ),
     (
-        "kinds/src/epoch/close.rs",
+        "planning/src/close.rs",
         "the word, and `satisfies` as a `draw_edges` item, where a close is refused for an item whose link does not say \
          how much of it is covered",
         &[("satisfies", 2)],

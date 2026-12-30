@@ -298,9 +298,9 @@ pub trait Kinds {
     /// Close an increment, with what is unfinished in it.
     fn close_increment(
         batch: &mut dyn Writer,
-        args: epoch::close::CloseIncrement,
-        unfinished: &epoch::close::Unfinished,
-    ) -> Result<epoch::close::Closed, Refused>;
+        args: planning::close::CloseIncrement,
+        unfinished: &planning::close::Unfinished,
+    ) -> Result<planning::close::Closed, Refused>;
 
     /// Put into a release what it holds.
     fn includes_all(
@@ -313,8 +313,8 @@ pub trait Kinds {
         batch: &mut dyn Writer,
         args: epoch::AddEpoch,
         nulled: &[String],
-        steps: Vec<epoch::plan::Step>,
-    ) -> Result<epoch::plan::Planned, Refused>;
+        steps: Vec<planning::plan::Step>,
+    ) -> Result<planning::plan::Planned, Refused>;
 
     /// Write a finding.
     fn record_finding(

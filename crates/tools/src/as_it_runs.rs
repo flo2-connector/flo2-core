@@ -409,10 +409,10 @@ impl Kinds for AsItRuns {
 
     fn close_increment(
         batch: &mut dyn Writer,
-        args: epoch::close::CloseIncrement,
-        unfinished: &epoch::close::Unfinished,
-    ) -> Result<epoch::close::Closed, Refused> {
-        epoch::close::close(batch, args, unfinished)
+        args: planning::close::CloseIncrement,
+        unfinished: &planning::close::Unfinished,
+    ) -> Result<planning::close::Closed, Refused> {
+        planning::close::close::<planning::AsItRuns>(batch, args, unfinished)
     }
 
     fn includes_all(
@@ -426,9 +426,9 @@ impl Kinds for AsItRuns {
         batch: &mut dyn Writer,
         args: epoch::AddEpoch,
         nulled: &[String],
-        steps: Vec<epoch::plan::Step>,
-    ) -> Result<epoch::plan::Planned, Refused> {
-        epoch::plan::plan(batch, args, nulled, steps)
+        steps: Vec<planning::plan::Step>,
+    ) -> Result<planning::plan::Planned, Refused> {
+        planning::plan::plan::<planning::AsItRuns>(batch, args, nulled, steps)
     }
 
     fn record_finding(
@@ -918,7 +918,7 @@ impl Checks for AsItRuns {
     fn unfinished_items(
         view: &dyn Reader,
         epoch_id: &str,
-    ) -> Result<kinds::epoch::close::Unfinished, ChecksError> {
+    ) -> Result<planning::close::Unfinished, ChecksError> {
         planning::arrival::unfinished_items::<planning::AsItRuns>(view, epoch_id)
     }
 

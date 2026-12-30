@@ -457,9 +457,9 @@ impl Kinds for StandsIn {
 
     fn close_increment(
         _batch: &mut dyn Writer,
-        args: epoch::close::CloseIncrement,
-        unfinished: &epoch::close::Unfinished,
-    ) -> Result<epoch::close::Closed, Refused> {
+        args: planning::close::CloseIncrement,
+        unfinished: &planning::close::Unfinished,
+    ) -> Result<planning::close::Closed, Refused> {
         refusable(
             "close_increment",
             &format!("{args:?} unfinished={unfinished:?}"),
@@ -479,8 +479,8 @@ impl Kinds for StandsIn {
         _batch: &mut dyn Writer,
         args: epoch::AddEpoch,
         nulled: &[String],
-        steps: Vec<epoch::plan::Step>,
-    ) -> Result<epoch::plan::Planned, Refused> {
+        steps: Vec<planning::plan::Step>,
+    ) -> Result<planning::plan::Planned, Refused> {
         refusable(
             "plan_epoch",
             &format!("{args:?} nulled={nulled:?} steps={steps:?}"),

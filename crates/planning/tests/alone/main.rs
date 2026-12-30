@@ -10,11 +10,15 @@ use checks::reports::loop_status::SinceMoved;
 use checks::reports::propagate::BlastRadius;
 use checks::{ChecksError, Until};
 use graph::stand_in::StandInReader;
-use graph::{ReadKind, props};
+use graph::{ReadKind, Reader as _, props};
+use kinds::Refused;
+use kinds::epoch::AddEpoch;
 use planning::arrival::{BaselineSource, ScheduleOutcome, arrival_delta, unfinished_items};
+use planning::close::{CloseIncrement, LeftoverAnswer, close};
 use planning::increment::{NotOpen, current, next_in_current, told_by_the_design, touched};
 use planning::now::increments_now;
 use planning::open_increments::open_increments;
+use planning::plan::{Step, plan};
 use planning::reached::increments_reached;
 use planning::step::{Missing, nothing_left, steps_not_named, steps_read};
 use planning::unscheduled::{accepted_unscheduled, unscheduled_among};
@@ -237,4 +241,77 @@ fn a_design_that_cannot_be_read_gives_no_part_of_an_answer() {
     let said = current::<Told>(&d, None, None).unwrap_err();
     assert!(matches!(&said, ChecksError::Storage(why) if why.contains("the disk is gone")));
     assert!(increments_now::<Told>(&d, &kept(&d), None, Until::none()).is_err());
+}
+
+/// A step given with what it needs is scheduled and its need drawn, and the longest chain is said; a step no record holds
+/// leaves nothing written, the increment itself included.
+#[test]
+fn an_increment_is_planned_with_its_steps() {
+    let (_d, mut b) = written(pavilion());
+    let step = |id: &str, needs: &[&str]| Step {
+        item_id: id.into(),
+        needs: needs.iter().map(|n| (*n).to_string()).collect(),
+        ..Step::default()
+    };
+    let garden = |id: &str| AddEpoch {
+        id: id.into(),
+        ..AddEpoch::default()
+    };
+    let steps = vec![step("req:level", &[]), step("req:drains", &["req:level"])];
+    let done = plan::<Told>(&mut b, garden("epoch:the-garden"), &[], steps).unwrap();
+    assert_eq!(done.written.record.id, "epoch:the-garden");
+    assert_eq!(done.plan.critical_path, ["req:level", "req:drains"]);
+    assert_eq!((done.plan.items, done.plan.scheduled.len()), (2, 2));
+    let drawn = b.link(link::DEPENDS_ON, "req:drains", "req:level");
+    assert!(drawn.unwrap().is_some());
+
+    let steps = vec![step("req:nowhere", &[])];
+    let refused = plan::<Told>(&mut b, garden("epoch:the-pond"), &[], steps);
+    assert!(matches!(refused, Err(Refused::Refusal(words)) if words.contains("'req:nowhere'")));
+    let pond = b.record(record::DESIGN_EPOCH, "epoch:the-pond");
+    assert!(pond.unwrap().is_none());
+}
+
+/// The roof is put off: one step waits with it and one moves to the floor, its plan filed first; and nobody but the owner
+/// may say so.
+#[test]
+fn an_increment_is_closed_with_an_answer_for_each_step() {
+    let d = put(pavilion(), record::CONTRIBUTOR, "who:owner", props! {});
+    let past = props! {"status" => "arrived", "sequence" => 0_i64};
+    let d = put(d, record::DESIGN_EPOCH, "epoch:the-ground", past);
+    let (_d, mut b) = written(d);
+    let answer = |id: &str, fate: &str, to: Option<&str>| LeftoverAnswer {
+        item_id: id.into(),
+        fate: fate.into(),
+        to: to.map(str::to_string),
+        reason: None,
+    };
+    let off = |who: &str| CloseIncrement {
+        epoch_id: ROOF.into(),
+        how: "deferred".into(),
+        approver: Some(who.into()),
+        recorded_in: Some("epoch:the-ground".into()),
+        leftovers: vec![
+            answer("req:a-tiled", "stays", None),
+            answer("req:z-framed", "moves", Some(FLOOR)),
+        ],
+        ..CloseIncrement::default()
+    };
+    let left = unfinished_items::<Told>(&b, ROOF).unwrap();
+    let refused = close::<Told>(&mut b, off("who:guest"), &left);
+    assert!(matches!(refused, Err(Refused::Refusal(words)) if words.contains("may not")));
+    let done = close::<Told>(&mut b, off("who:owner"), &left).unwrap();
+    assert_eq!(done.status, "deferred");
+    let filed = format!("snap:epoch:the-ground:{ROOF}");
+    assert_eq!(done.snapshot_id, Some(filed));
+    for (item, moment, there) in [
+        ("req:a-tiled", ROOF, true),
+        ("req:z-framed", ROOF, false),
+        ("req:z-framed", FLOOR, true),
+    ] {
+        let on = b.link(link::SCHEDULED_FOR, item, moment).unwrap();
+        assert_eq!(on.is_some(), there, "{item} {moment}");
+    }
+    let told = |to: &str| b.link(link::CHANGED, &done.change_event_id, to).unwrap();
+    assert!(told("req:z-framed").is_some() && told("req:a-tiled").is_none());
 }

@@ -26,7 +26,7 @@ pub fn arrival_delta(
 pub fn unfinished_items(
     view: &dyn Reader,
     epoch_id: &str,
-) -> Result<kinds::epoch::close::Unfinished, ChecksError> {
+) -> Result<planning::close::Unfinished, ChecksError> {
     planning::arrival::unfinished_items::<AsItRuns>(view, epoch_id)
 }
 

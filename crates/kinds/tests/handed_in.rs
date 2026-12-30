@@ -1,13 +1,10 @@
 //! The rules of `kinds` that a module above asks of what it has read itself: each is handed values and reads nothing, so
 //! no design stands behind these tests, not even a stand-in's.
 
-use std::collections::{BTreeMap, BTreeSet};
-
 use graph::{Link, Properties, Record, Value, props};
 use kinds::artifact::{BuildState, ComponentBuild};
 use kinds::common::keep_prior::{keeps_earlier_content, oldest_first};
 use kinds::common::pin::Pin;
-use kinds::epoch::plan::order_of_needs;
 use kinds::typed_links::schedule::modality_of_claim;
 use kinds::typed_links::spine::{DEFAULT_RUNGS, ladder_of};
 use kinds::typed_links::{DESIGN_NODE_REFERENCE, may_stand_for_another, stands_for};
@@ -18,10 +15,6 @@ fn record(record_type: &str, id: &str, properties: Properties) -> Record {
         id: id.to_string(),
         properties,
     }
-}
-
-fn ids(of: &[&str]) -> Vec<String> {
-    of.iter().map(|id| (*id).to_string()).collect()
 }
 
 /// A capability, a file and a check each count by their own status, once, in order of id.
@@ -137,21 +130,4 @@ fn the_ladder_is_the_first_a_project_declares() {
     assert_eq!(ladder_of(declared), ["part", "whole"]);
     assert_eq!(ladder_of(vec![project("proj:a", None)]), DEFAULT_RUNGS);
     assert_eq!(ladder_of(Vec::new()), DEFAULT_RUNGS);
-}
-
-/// A need of an item outside the set, a need that ends outside it, and one that ends where it begins count for nothing.
-#[test]
-fn needs_that_leave_the_set_are_passed_over() {
-    let items: BTreeSet<String> = ids(&["a", "b", "c"]).into_iter().collect();
-    let depends_on: BTreeMap<String, BTreeSet<String>> = [
-        ("a", vec!["b", "elsewhere"]),
-        ("b", vec!["b"]),
-        ("elsewhere", vec!["c"]),
-    ]
-    .into_iter()
-    .map(|(item, ends)| (item.to_string(), ids(&ends).into_iter().collect()))
-    .collect();
-    let found = order_of_needs(&items, depends_on);
-    assert_eq!(found.order, ["b", "a", "c"]);
-    assert!(found.circle.is_empty());
 }
