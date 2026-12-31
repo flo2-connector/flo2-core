@@ -80,9 +80,11 @@ pub struct KeptOfOthers {
 #[serde(deny_unknown_fields)]
 pub struct ExternalDependency {
     pub id: String,
-    pub name: String,
-    pub source: String,
-    pub version: String,
+    /// This, `source` and `version` may be left out of a declaration made again, which keeps them; reflow2 asks for all
+    /// three each time.
+    pub name: Option<String>,
+    pub source: Option<String>,
+    pub version: Option<String>,
     pub components: Option<Vec<String>>,
     pub features: Option<Vec<String>>,
     pub declared_in: Option<String>,
@@ -359,6 +361,25 @@ pub fn external_dependency<D: Reader, B>(
         ));
     }
     let before = pins.into_iter().find(|p| p.id == args.id);
+    if before.is_none() {
+        let missing: Vec<&str> = [
+            ("`name`", &args.name),
+            ("`source`", &args.source),
+            ("`version`", &args.version),
+        ]
+        .into_iter()
+        .filter_map(|(field, given)| given.is_none().then_some(field))
+        .collect();
+        if !missing.is_empty() {
+            return Err(Refused::Refusal(format!(
+                "external_dependency: '{}' is no pin here yet, and a new one needs {}, not given. A pin already here is \
+                 declared again with its `id` alone, and keeps what is left out; `upstream_status` lists the pins. \
+                 Nothing was written.",
+                args.id,
+                missing.join(", ")
+            )));
+        }
+    }
     let kept = before.clone().unwrap_or_default();
     let names_a_place =
         stated(&args.design_export).is_some() || stated(&args.design_address).is_some();
@@ -367,9 +388,9 @@ pub fn external_dependency<D: Reader, B>(
     };
     let mut pin = Pin {
         id: args.id,
-        name: args.name,
-        source: args.source,
-        version: args.version,
+        name: args.name.unwrap_or(kept.name),
+        source: args.source.unwrap_or(kept.source),
+        version: args.version.unwrap_or(kept.version),
         components: args.components.unwrap_or(kept.components),
         features: args.features.unwrap_or(kept.features),
         declared_in: args.declared_in,

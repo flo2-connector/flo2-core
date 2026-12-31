@@ -238,6 +238,12 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     ),
     (
         "external_dependency",
+        "A declaration without a version is refused.",
+        "A new one needs `name`, `source` and `version`. ONE ALREADY HERE NEEDS ONLY ITS `id`: that takes the \
+         baseline of the design it watches again, after its export changed, and nothing else writes a baseline.",
+    ),
+    (
+        "external_dependency",
         "as a mirrored Interface (`mirror_surface`) so",
         "as a mirrored Interface so",
     ),
@@ -1039,6 +1045,14 @@ pub const ADDED_ON_EVERY_WRITE: &[(&str, &str)] = &[
     ),
 ];
 
+/// Arguments reflow2 requires and flo2-core does not, each `(tool, argument)`. The handler says when one is needed after
+/// all. `external_dependency` (2026-12-31; field F-006): a pin already here is declared again by its `id` alone.
+const NOT_REQUIRED: &[(&str, &str)] = &[
+    ("external_dependency", "name"),
+    ("external_dependency", "source"),
+    ("external_dependency", "version"),
+];
+
 /// Every description in an entry's arguments, each to be edited in place.
 pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {
     for (key, value) in map.iter_mut() {
@@ -1057,13 +1071,21 @@ pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec
     }
 }
 
-/// An entry with `NOT_TAKEN` left out, `EDITS` and then `OWN_NAME` made, `ADDED` put in and, on a tool that writes,
+/// An entry with `NOT_TAKEN` left out, `NOT_REQUIRED` no longer required, `EDITS` and then `OWN_NAME` made, `ADDED` put in and, on a tool that writes,
 /// `ADDED_ON_EVERY_WRITE` put in, in that order.
 fn edited(mut entry: Entry) -> Entry {
     for (_, argument) in NOT_TAKEN.iter().filter(|(t, _)| *t == entry.name) {
         if let Some(Value::Object(properties)) = entry.input_schema.get_mut("properties") {
             properties.remove(*argument);
         }
+    }
+    if let Some(Value::Array(required)) = entry.input_schema.get_mut("required") {
+        let tool = entry.name.as_str();
+        required.retain(|r| {
+            !NOT_REQUIRED
+                .iter()
+                .any(|(t, argument)| *t == tool && r.as_str() == Some(argument))
+        });
     }
     let edits: Vec<&(&str, &str, &str)> = EDITS
         .iter()
@@ -1343,6 +1365,13 @@ mod tests {
             let around = |e: &Entry, defs: bool| -> Map<String, Value> {
                 let mut schema = e.input_schema.clone();
                 schema.remove("properties");
+                if let Some(Value::Array(required)) = schema.get_mut("required") {
+                    required.retain(|r| {
+                        !NOT_REQUIRED
+                            .iter()
+                            .any(|(t, a)| *t == tool && r.as_str() == Some(a))
+                    });
+                }
                 if !defs {
                     schema.remove("$defs");
                 }
@@ -1544,7 +1573,9 @@ mod tests {
                     assert_eq!(shown, None, "{}: a tool that reads", after.name);
                 }
                 let required = |e: &Entry| e.input_schema.get("required").cloned();
-                assert_eq!(required(after), required(before), "{}", after.name);
+                if !NOT_REQUIRED.iter().any(|(t, _)| *t == after.name) {
+                    assert_eq!(required(after), required(before), "{}", after.name);
+                }
                 assert!(
                     !required(after)
                         .as_ref()

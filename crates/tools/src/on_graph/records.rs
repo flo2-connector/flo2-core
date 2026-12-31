@@ -246,6 +246,18 @@ fn defect_not_asked(
     kinds::root_cause::refused(record_type, prior.map(|p| &p.properties), &after)
 }
 
+/// Why a pin's fingerprint may not be written this way: only a declaration takes one (`kinds`' `common/pin.rs`).
+fn fingerprint_by_hand(
+    record_type: &str,
+    id: &str,
+    prior: Option<&Record>,
+    set: &Properties,
+    unset: &[String],
+) -> Option<String> {
+    let after = overlaid(prior, set, unset);
+    kinds::common::pin::fingerprint_by_hand(record_type, id, prior.map(|p| &p.properties), &after)
+}
+
 /// Where a finding as it would stand says what a cause is and not whether it was looked for: a question beside the answer
 /// (interface 10, section 11, `cause_stated`), asked by the same rule `record_finding` asks it by.
 fn cause_said(
@@ -334,6 +346,9 @@ pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
         return Answer::Refusal(words);
     }
     if let Some(words) = defect_not_asked(record_type, prior.as_ref(), &set, &unset) {
+        return Answer::Refusal(words);
+    }
+    if let Some(words) = fingerprint_by_hand(record_type, id, prior.as_ref(), &set, &unset) {
         return Answer::Refusal(words);
     }
     let said = cause_said(record_type, prior.as_ref(), &set, &unset).map(|words| (id, words));
@@ -432,7 +447,7 @@ fn every_items_word<'a, B: Below>(
 ) -> Result<Result<Vec<cause_stated::Said<'a>>, String>, GraphError> {
     let mut refusals = Vec::new();
     let mut said = Vec::new();
-    let (mut nobody_there, mut unasked) = (false, false);
+    let (mut nobody_there, mut refused_outright) = (false, false);
     for (i, item) in items.iter().enumerate() {
         if let Err(words) = B::approver_must_exist(batch, item.approver.as_deref(), "create_nodes")?
         {
@@ -455,7 +470,17 @@ fn every_items_word<'a, B: Below>(
         if let Some(words) =
             defect_not_asked(&item.record_type, prior.as_ref(), &item.set, &item.unset)
         {
-            unasked = true;
+            refused_outright = true;
+            refusals.push(format!("nodes[{i}]: {words}"));
+        }
+        if let Some(words) = fingerprint_by_hand(
+            &item.record_type,
+            &item.id,
+            prior.as_ref(),
+            &item.set,
+            &item.unset,
+        ) {
+            refused_outright = true;
             refusals.push(format!("nodes[{i}]: {words}"));
         }
         if let Some(words) = cause_said(&item.record_type, prior.as_ref(), &item.set, &item.unset) {
@@ -465,7 +490,7 @@ fn every_items_word<'a, B: Below>(
     if refusals.is_empty() {
         return Ok(Ok(said));
     }
-    let heading = if nobody_there || unasked {
+    let heading = if nobody_there || refused_outright {
         "were refused"
     } else {
         "would settle intent with nobody's name on them"

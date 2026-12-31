@@ -59,6 +59,39 @@ fn by_file(id: &str, design: &str, path: &str, seen: Option<&str>) -> Pin {
 
 // ---- external_dependency --------------------------------------------------------------------------------------------
 
+#[test]
+fn a_pin_already_here_is_declared_again_by_its_id_alone_and_a_new_one_is_not() {
+    let by_id = |id: &str| serde_json::from_value::<ExternalDependency>(json!({"id": id})).unwrap();
+    let held = Pin {
+        source: "where it comes from".into(),
+        ..watched("dep:b", B, Some("one"))
+    };
+    let others = Finds::with([(B, at("two", &[]))]);
+    let (answer, written) = declared(std::slice::from_ref(&held), &others, by_id("dep:b"));
+    assert!(answer.unwrap().address_baseline.unwrap().taken);
+    let taken_again = Pin {
+        design_address_hash: some("hash of two"),
+        ..held.clone()
+    };
+    assert_eq!(written, [taken_again]);
+    // What is not here yet has nothing to keep: refused by name, with nothing looked for and nothing written.
+    let others = Finds::with([(B, at("two", &[]))]);
+    let half = ExternalDependency {
+        name: some("C"),
+        ..by_id("dep:c")
+    };
+    let (answer, written) = declared(&[held], &others, half);
+    let Err(Refused::Refusal(words)) = answer else {
+        panic!("{answer:?}")
+    };
+    assert!(words.contains("'dep:c' is no pin here yet"), "{words}");
+    assert!(
+        words.contains("needs `source`, `version`, not given"),
+        "{words}"
+    );
+    assert!(written.is_empty() && taken(&others.log).is_empty());
+}
+
 /// The pins written, in the place of a batch.
 type Written = Vec<Pin>;
 
@@ -182,7 +215,7 @@ fn a_declaration_that_may_not_be_made_looks_for_no_design_and_writes_nothing() {
         ..asking("dep:b")
     };
     let of_no_version = ExternalDependency {
-        version: " ".into(),
+        version: some(" "),
         graph_id: some(B),
         design_address: some(ADDRESS),
         ..asking("dep:b")

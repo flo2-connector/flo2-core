@@ -168,6 +168,79 @@ fn a_pin_by_a_path_of_the_first_machine_says_how_it_is_written_and_keeps_its_bas
     assert_eq!(of_kind(&report, "unchanged"), 1, "{report}");
 }
 
+/// Reported from use as F-006 (2026-12-31): after each write in a member an agent carried the export's hash into the hub's pin
+/// by hand, for the tool that takes it asked for the pin's whole text again, and nothing said the hash was that tool's.
+/// The id alone takes it again, and a hash written by hand is refused by each writer that could, naming the call.
+#[test]
+fn a_pin_is_refreshed_by_its_id_and_its_hash_is_written_by_no_other_tool() {
+    let folder = Folder::new("a pin is refreshed");
+    let hub = folder.0.join("hub");
+    write_member(&hub, 0);
+    let store = hub.join(".flo2/graph");
+    let ask = |tool: &str, args: Value| one_call(&folder.0, &store, tool, &args);
+    let version = "v1, and all a person wrote of it".repeat(40);
+    ask(
+        "external_dependency",
+        json!({"id": "dep:00", "name": "member 0", "source": "kept beside the hub", "version": version,
+            "graph_id": id(0), "design_export": path(0), "relation": ["part_of"], "note": "Ann looks after it."}),
+    );
+    let stored = || ask("get_node", json!({"node_id": "dep:00"}))["node"]["properties"].clone();
+    let before = stored();
+
+    let record = json!({"node_type": "Requirement", "node_id": "req:shuts", "properties": {"name": "It shuts",
+        "statement": "The valve shuts."}});
+    let document = json!({"graph_id": id(0), "nodes": [record], "edges": []});
+    std::fs::write(hub.join(path(0)), document.to_string()).unwrap();
+    let moved = ask("upstream_status", json!({}));
+    assert_eq!(of_kind(&moved, "moved"), 1, "{moved}");
+
+    // By hand, through each writer that takes any property: refused, with the call that does it, and nothing moves.
+    let mut session = Session::start(&folder.0, &["--graph-path", store.to_str().unwrap()]);
+    let by_hand = json!({"design_export_hash": "sha256:made-up"});
+    let node = json!({"node_type": "Resource", "id": "dep:00", "props": by_hand});
+    let held = before["design_export_hash"].clone();
+    for (tool, args) in [
+        ("create_node", node.clone()),
+        ("create_nodes", json!({"nodes": [node]})),
+        (
+            "replace_text",
+            json!({"node_id": "dep:00", "field": "design_export_hash", "old": held, "new": "sha256:made-up"}),
+        ),
+    ] {
+        let answer = session.call(tool, &args, None);
+        let words = answer["error"]["message"].as_str().unwrap_or_default();
+        assert!(
+            words.contains("`external_dependency` with"),
+            "{tool}: {words}"
+        );
+        assert!(words.contains("dep:00"), "{tool}: {words}");
+    }
+    session.stop();
+    assert_eq!(stored(), before);
+
+    // By its id: the hash is taken again and all else stands as it was written.
+    ask(
+        "external_dependency",
+        json!({"id": "dep:00", "design_export_seen_at": "2026-12-31"}),
+    );
+    let report = ask("upstream_status", json!({}));
+    assert_eq!(of_kind(&report, "unchanged"), 1, "{report}");
+    let mut after = stored();
+    assert_ne!(after["design_export_hash"], before["design_export_hash"]);
+    assert_eq!(after["design_export_seen_at"], "2026-12-31");
+    after["design_export_hash"] = before["design_export_hash"].clone();
+    after
+        .as_object_mut()
+        .unwrap()
+        .remove("design_export_seen_at");
+    assert_eq!(after, before);
+    // The whole record sent back as it was read is no change of the hash.
+    ask(
+        "create_node",
+        json!({"node_type": "Resource", "id": "dep:00", "props": stored()}),
+    );
+}
+
 /// The done test of "how the designs of a hub stand to one another is asked for together, on one machine" (interface 10,
 /// section 11, `stands_to_others`), by the one-shot call alone, on a hub of four members: one whose place nobody said, one
 /// that is the design of a part drawn in the hub, one with no export, and one that is no design.
