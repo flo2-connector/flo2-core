@@ -93,6 +93,10 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    the answer as its `how` says: the link to the quantity or the file it is from, or the person's own
    word for it. It is not a defect, and it is named until it is answered.
 
+   **And read `rests_on_what_ended`.** Each record it names depends on a belief about the world that is
+   true no longer, and the design is not clean while it does. Ask of each whether it still stands, and
+   keep the answer as its `how` says. Never answer it for them.
+
    **And read `not_said_of_requirements` beside it.** It counts the accepted requirements that do not
    say who asked for them, why, how anybody will know they are met, or which need they lead up to, and
    names the first five. Ask about one or two in a round, in plain words (*why is this wanted? how

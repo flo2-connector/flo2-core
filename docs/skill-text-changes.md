@@ -5732,3 +5732,30 @@ Three texts, three changes.
 +      Say who asked for it (`source`) and, where the brief says it, why (`rationale`). What it is all
 +      for is a requirement too, `kind` `business`: the others lead up to it (`decomposes` items).
 ```
+
+## 37. A belief that stops being true names what rested on it, on 2026-12-31
+
+The owner's word of 2026-12-31 on how a belief about the world is kept ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "A belief that stops being true"). Two texts, two changes.
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 58** · where a belief goes
+
+```diff
+  | "this is how we do X here" — operational know-how attached to a part or a place (a flag to pin, a file that must sit beside its store, the backup command that actually works) | **DesignRule** with `category: "runbook"` (the category is free text), then `governed_by` from the Environment or Component it concerns. Until 2026-09-18 this row said "nothing fits cleanly", and a droplet's whole run configuration went into a Decision's prose because of it (flo2, F5) — the vocabulary always fit; the row was wrong. `create_node` with type `EnvironmentRule` is NOT this: it is for what cannot be negotiated (a code, a law), and a flag default can |
++ | "as long as…", "we are counting on…", "assuming the supplier / the rule / the price stays…" — something believed true of the world that nobody here controls | **A belief** → `record_finding` with `fact_type: "belief"`, about the project or the part it concerns, its `source` and `valid_from`, then `draw_edges` with a `depends_on` item from each thing that rests on it. When they say it is true no longer, the same call with `valid_to`: the reply's `rested_on_what_ended` names everything that rested on it. Tell them, and ask of each whether it still stands |
+```
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 96** · before what the requirements do not say
+
+```diff
+     word for it. It is not a defect, and it is named until it is answered.
+
++    **And read `rests_on_what_ended`.** Each record it names depends on a belief about the world that is
++    true no longer, and the design is not clean while it does. Ask of each whether it still stands, and
++    keep the answer as its `how` says. Never answer it for them.
++
+```

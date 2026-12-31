@@ -182,6 +182,24 @@ impl Checks for StandsIn {
         Ok(the_answer("many_functions").unwrap_or_default())
     }
 
+    fn ended_by_the_write(
+        _before: &dyn Reader,
+        _after: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Vec<reports::beliefs::Ended>, ChecksError> {
+        stored("ended_by_the_write", "")?;
+        Ok(the_answer("ended_by_the_write").unwrap_or_default())
+    }
+
+    fn still_rested_on(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+        _until: checks::Until,
+    ) -> Result<Vec<reports::beliefs::Ended>, ChecksError> {
+        stored("still_rested_on", "")?;
+        Ok(the_answer("still_rested_on").unwrap_or_default())
+    }
+
     fn not_said_of_requirements(
         _view: &dyn Reader,
         _views: &dyn Kept,

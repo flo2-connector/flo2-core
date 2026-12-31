@@ -10,6 +10,7 @@ use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoMo
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
 use checks::reports::many_functions::{ManyFunctions, OneBox};
 use checks::reports::not_tied::NotTied;
+use checks::reports::beliefs::{Ended, Rested};
 use checks::reports::not_said_of_requirements::{NotSaid, Unexplained, Unsaid};
 use checks::reports::numbers_with_no_origin::{NoOrigin, NumberAsked};
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
@@ -1465,6 +1466,49 @@ fn a_part_given_many_functions_is_a_question_and_no_defect() {
         reply["recorded_answers"],
         json!([{"decision_id": "dec:ack", "component_id": "cmp:deck", "one_box_is_right": true}])
     );
+}
+
+/// What still rests on a belief that is true no longer is counted whole and named in part, and the design does not read clean.
+#[test]
+fn what_rests_on_a_belief_that_ended_keeps_the_design_from_reading_clean() {
+    let open = a_clean_loop();
+    let rested = |n: usize| Rested {
+        node_id: format!("dec:{n}"),
+        node_type: "Decision".into(),
+        name: "The ferry burns oil".into(),
+        through: None,
+        answer_under: Some(format!("gap:{n}")),
+    };
+    let ended = |n: usize| Ended {
+        belief: format!("fact:{n}"),
+        name: "Oil stays cheap".into(),
+        since: None,
+        rested_on_it: 7,
+        directly: 7,
+        or_more: false,
+        first: (0..7).map(rested).collect(),
+    };
+    answers("still_rested_on", (0..6).map(ended).collect::<Vec<_>>());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], false, "{reply}");
+    let field = &reply["rests_on_what_ended"];
+    assert_eq!(
+        (&field["count"], &field["on_beliefs"]),
+        (&json!(42), &json!(6))
+    );
+    let beliefs = field["beliefs"].as_array().unwrap();
+    assert_eq!(
+        (beliefs.len(), beliefs[0]["first"].as_array().unwrap().len()),
+        (5, 5)
+    );
+    assert_eq!(
+        beliefs[0]["first"][0],
+        json!({"node_id": "dec:0", "node_type": "Decision", "name": "The ferry burns oil", "answer_under": "gap:0"})
+    );
+    answers("still_rested_on", Vec::<Ended>::new());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], true, "{reply}");
+    assert!(reply.get("rests_on_what_ended").is_none(), "{reply}");
 }
 
 /// What the accepted requirements do not say is counted whole and named in part, with the id each answer is given under; it

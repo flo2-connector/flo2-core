@@ -12,6 +12,7 @@ pub mod arguments;
 mod as_it_runs;
 pub mod as_read;
 pub mod assemble;
+mod beliefs;
 pub mod below;
 mod carriers;
 mod cause_stated;

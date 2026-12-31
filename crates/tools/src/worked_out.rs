@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::{Answer, Reply};
 use crate::below::Below;
+use crate::beliefs;
 use crate::numbers_with_no_origin;
 use crate::rests_on::{self, Settles};
 
@@ -72,6 +73,7 @@ fn set_off<B: Below>(
     let followed = B::followed(batch, &asked_for)?;
     let budgets = B::budgets_moved(B::before(batch), batch, &B::changes_so_far(batch)?)?;
     let no_origin = numbers_with_no_origin::of_a_write::<B>(batch)?;
+    let ended = beliefs::of_a_write::<B>(batch)?;
     let mut fields = Vec::new();
     if !followed.is_empty() {
         fields.push((AGAIN, json!(followed)));
@@ -80,5 +82,6 @@ fn set_off<B: Below>(
         fields.push((BUDGETS, json!(budgets)));
     }
     fields.extend(no_origin.map(|field| (numbers_with_no_origin::ON_A_WRITE, field)));
+    fields.extend(ended.map(|field| (beliefs::ON_A_WRITE, field)));
     Ok(fields)
 }

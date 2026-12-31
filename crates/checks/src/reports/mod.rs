@@ -4,6 +4,7 @@
 //! `repair_report`.
 
 pub mod behind;
+pub mod beliefs;
 pub mod budgets;
 pub mod causes_not_looked_for;
 pub mod closure;

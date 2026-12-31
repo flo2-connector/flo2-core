@@ -69,9 +69,10 @@ fn field() -> String {
             "worked_out_again",
             "budgets_moved",
             "origin_not_said",
-            "rests_on_what_was_settled"
+            "rests_on_what_was_settled",
+            "rested_on_what_ended"
         ],
-        "ten fields are on every write's reply"
+        "eleven fields are on every write's reply"
     );
     kept[0].clone()
 }

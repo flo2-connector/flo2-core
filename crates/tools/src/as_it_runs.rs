@@ -995,6 +995,22 @@ impl Checks for AsItRuns {
         reports::many_functions::many_functions(view, views)
     }
 
+    fn ended_by_the_write(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::beliefs::Ended>, ChecksError> {
+        reports::beliefs::ended_by_the_write(before, after, changes)
+    }
+
+    fn still_rested_on(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::beliefs::Ended>, ChecksError> {
+        reports::beliefs::still_rested_on(view, views, until)
+    }
+
     fn not_said_of_requirements(
         view: &dyn Reader,
         views: &dyn Kept,

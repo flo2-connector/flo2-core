@@ -554,6 +554,23 @@ Built on 2026-12-31, for the owner's accepted requirement that a decision that s
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/a_number_with_no_origin.rs`.
 
+### A belief that stops being true
+
+Built on 2026-12-31, for the owner's accepted requirement that a belief about the outside world is kept and what rests on it is
+named. `reports/beliefs.rs` reads what rested on a belief that ended ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11).
+
+- **A belief is a finding of the type `belief`** and no record type of its own: it has a day it began, a source and a day it
+  ended already. Only that type is read, so a defect that closes is not taken for a belief that failed.
+- **The write is asked over the changes it made**, so any tool that ends a belief is answered, and a write that ends none reads
+  nothing for it.
+- **It walks away from the belief by the links that say one thing is there because of another** (DEPENDS_ON, GOVERNED_BY and
+  SATISFIES), the nearest first, each record once, and stops past 500 records with a count that says so.
+- **What stays owed is only what rests on it directly.** What rests on those goes with them, and asking of each would ask one
+  question many times.
+
+It writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/what_rested_on_a_belief.rs`.
+
 ### What the accepted requirements do not say
 
 Built on 2026-12-31, for the owner's accepted requirements that a requirement says why it exists and leads up to a need.

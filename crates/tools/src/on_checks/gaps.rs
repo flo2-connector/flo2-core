@@ -34,6 +34,7 @@ use graph::Writer;
 use std::collections::{BTreeMap, BTreeSet};
 use views::Results;
 
+use checks::reports::beliefs;
 use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, in_scope, parks, parks_route};
 use checks::reports::not_said_of_requirements::{Answered, answered};
 use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed, cut_to_size};
@@ -480,6 +481,16 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                             "decision_id": id,
                             "component_id": part,
                             "one_box_is_right": true,
+                        }));
+                    }
+                    // Or that a record stands without a belief that is true no longer.
+                    if let Some((record, belief)) =
+                        beliefs::answered(&item.gap_id, &item.affected_ids)
+                    {
+                        answers.push(json!({
+                            "decision_id": id,
+                            "node_id": record,
+                            "stands_without": belief,
                         }));
                     }
                     // Or that a requirement needs no more said of it, or that the design has no need of its own to state.

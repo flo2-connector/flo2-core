@@ -368,6 +368,12 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::causes_not_looked_for::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // What still rests on a belief that is true no longer (interface 10, section 11): flo2-core's own field, with what is
+    // left of the call's time. When nothing does the field is absent.
+    match crate::beliefs::on_the_loop::<B>(view, &*given.views.kept_of(view), time.until()) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::beliefs::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     // How the file the design was last exported to stands to it (interface 10, section 11): flo2-core's own field. It is
     // read whole each time, on a person's own machine only, and is absent when the design was never exported to one.
     let file = match crate::exported_file::on_the_loop::<B>(given, view) {
@@ -378,12 +384,13 @@ pub(crate) fn loop_status<B: Below>(
         reply["clean"] = json!(false);
     }
     unanswered::put_on(&mut reply, crate::exported_file::FIELD, file);
-    // Any of the three keeps the design from reading clean (the owner's settled choice, 2026-12-17), a reading the call's
+    // Any of the four keeps the design from reading clean (the owner's settled choice, 2026-12-17), a reading the call's
     // time did not reach included, as reflow2 has it for its own. `next` is left as it is: the field says what is owed.
     if [
         unanswered::FIELD,
         crate::carriers::FIELD,
         crate::causes_not_looked_for::FIELD,
+        crate::beliefs::FIELD,
     ]
     .iter()
     .any(|field| reply.get(field).is_some())

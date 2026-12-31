@@ -68,6 +68,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("documents", 1)],
     ),
     (
+        "tools/src/beliefs.rs",
+        "`depends_on` named as a `draw_edges` item, for the link to what a record rests on now: an item to send, not a tool to call",
+        &[("depends_on", 1)],
+    ),
+    (
         "tools/src/not_said_of_requirements.rs",
         "`decomposes` named as a `draw_edges` item, for the link to the need a requirement serves: an item to send, not a tool to call",
         &[("decomposes", 1)],
