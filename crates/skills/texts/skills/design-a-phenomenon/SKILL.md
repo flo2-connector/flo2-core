@@ -189,6 +189,39 @@ data (the file, the run log) as an Artifact with its checksum and draw a `docume
 - **It separates nothing** (inside the uncertainty of both predictions): record the result, draw
   nothing, and say so in its statement. The experiment is still owed.
 
+**A result nobody can explain bears on nothing until a second taking reproduces it.** A value
+outside what every rival predicts, a signal where none should be: before any step or
+contradiction is drawn from it, it is taken a second time in a way that removes the suspected
+source of error (a second instrument, a second method, the raw data read again). Taking it is the
+person's: put it to them (`ask_question`). The second taking is a result of its own, with its own
+record, and under a test designed before the data it is a new check (design-a-proof, section 4a),
+never a second try at the first. Say in each result's statement what was reproduced and what was
+not. A first result the second does not reproduce, or one that cannot be taken again (a published
+dataset, a single event), is recorded and nothing is drawn from it; whether it counts is the
+owner's question. Write no cause for it as a fact. A cause is one more hypothesis: a supposition
+with its own prediction (section 4). That prediction is written after the result it was made to
+explain and reads post hoc against it, so say so, and name the experiment that would test it.
+When the setup itself is suspected, the cause is found by the root-cause skill's steps.
+
+**What a reviewer computed is kept beside its verdict.** When a person, a fresh agent or a
+program checks a derivation, an analysis or a result by computing, its numbers are a file of
+their own in the design, registered as an Artifact with its checksum (`add_artifact`, then
+`set_artifact_checksums`). The finding that records its verdict (`record_finding`, its `source`
+that Artifact, its `subject_id` what was reviewed) names that file and says what the review did
+not cover. The file is the review's working, never a number's record: a value a prediction rests
+on still goes through section 5. With no file to keep (numbers worked by hand, a chat that holds
+no files), the finding's statement holds the numbers and nothing is registered.
+
+**A derivation of your own that nobody has reviewed is worked in notes first**, as design-a-proof
+says in its section 0: one notes file, one reviewer told to find errors, its corrections worked
+in, then the notes file and one finding kept in the design (its `subject_id` the prediction). Its
+steps are written here once the reviewer finds no error that stands; a derivation that fails
+there is kept as its notes and its finding, never as steps. One taken from a source and only
+written down here is recorded as section 3 says. The prediction does not wait for the notes: it
+and the experiment's Decision are written before any data, as above. Until its steps are written
+the prediction reads with nothing under it, and if the derivation changes its wording once a
+result is in, it reads revised after the result. Both are the true reading: say them.
+
 Anything only the person can settle (which model to hold, whether an idealization holds in their
 setup, whether a result is good enough to count) is a question of your own: `ask_question` with
 `asked_of` the owner and `about` the records it concerns. `answer_question` with `answered_by`
@@ -261,6 +294,7 @@ By typing /design-a-phenomenon the person asked for the following, in their own 
 - Every number through a kept calculator record, exact or bounded, with units and its source; with no calculator, the number with its source and no record claimed.
 - Choose experiments because they tell the rivals apart, and accept them before the data.
 - Record each result against the predictions: supports, goes against (contested), or separates nothing. Never proven; refuted only when I rule so, signed as myself.
+- Have a result nobody can explain taken a second time before anything is drawn from it; keep what a reviewer computed as a file beside its verdict; and work a derivation of your own that nobody has reviewed in notes first, its prediction still written before the data.
 - Say whether each prediction was stated before its result, after it (post hoc), or revised after it, as `prediction_order` reads it.
 - Put anything only I can settle to me as a question of your own.
 - End with reasoning_report on each claim, said in my words — what is supported, what stays conditional, what is contested — then loop_status.

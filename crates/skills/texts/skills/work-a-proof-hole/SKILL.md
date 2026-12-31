@@ -270,6 +270,42 @@ Then the routes you are working:
 - **A route that survives its refuter is worked as design-a-proof records a proof**: each statement
   with its `statement_kind`, each step an `add_inference` with its `rule`, `rule_name` and
   `warrant`.
+- **"As design-a-proof records a proof" begins at its section 0.** The chain of a route you are
+  finding yourself is a result nobody has reviewed, however sure of it you are (an answer already
+  written down elsewhere is cited, step ②). So its argument is worked in one plain notes file and
+  given to one reviewer who has not seen your reasoning, told to find errors, and its corrections
+  are worked in (steps 1 to 3 there). The chain is written here once the reviewer finds no error
+  in it that stands, and only then. A lemma the notes prove on the way is written with its steps
+  as soon as it has passed that review, whether or not the route goes through, and a claim the
+  notes come to need becomes a fork when it is met (step ③). The route is registered before any
+  of this (step ④) and its refuter named (step ⑤) and run; when the argument fails in the notes
+  or under review, the route is a failed route like any other (step ⑦).
+- **Where the notes stand is in the design when the round ends.** A finding on the route
+  (`record_finding`, its `subject_id` the route's `alt:route-<slug>`; in later rounds the same
+  finding, revised) says where the notes file is, what the review covered and did not, and how
+  far the argument got, in words enough to go on from without the file. Once the argument has
+  passed review or failed, register the notes file as an Artifact with its checksum
+  (`add_artifact`, then `set_artifact_checksums`) and name it as that finding's `source`; while
+  the file still changes it is not registered. With no file to keep, the finding's statement
+  holds the notes and nothing is registered. The next round starts from the design alone: the
+  round's record (step ⑩) says in its one line that the route's argument is in notes and names
+  this finding, so the next round finds it. Otherwise that record is written as before, and a
+  round whose only movement was in the notes moved no claim and counts so toward the convergence
+  rule (step ⓪).
+- **What a reviewer computed is kept beside its verdict**: its numbers are a file of their own,
+  registered as an Artifact with its checksum and named in the statement of the finding on the
+  route. That file is the review's working: a computation that is to refute or support anything
+  on the record still goes through its kept record, as above.
+- **A number nobody can explain decides nothing until it has been run a second time.** Most
+  numbers that kill a route are explained: a counterexample that can be checked by hand needs no
+  second run. This is for a number the computation itself may have made: an excess over a bound
+  that should not be there, a value that should be zero and is not. Wherever such a number would
+  call a route dead or surviving (the sieve of step ③, a quick kill, a refuter), run it a second
+  time in a way that removes the suspected source of error (exact arithmetic in place of floating
+  point, a second method). Say in the finding on the route what was seen, what was reproduced and
+  what was not, and write no cause for it unless the root-cause skill's steps were walked. A
+  quick kill that rests on such a number, and whose box runs out before the second run, has not
+  killed: say so in the candidate's `promise`.
 - **Read the result, not that the call finished.** After each step, `reasoning_report` on the hole:
   a step you recorded can still not hold (a premise only `stated`, a generalization blocked, a
   `circular` reading). Say what it reads.
@@ -404,6 +440,7 @@ By typing /work-a-proof-hole the person asked for the following:
 - Test every new candidate against the field's known tight examples before it is ranked.
 - Spend a fifth of each round on quick kills from the bottom of the chart, each time-boxed and recorded as a failed route.
 - For each route, name what would refute it before working it, and work the routes refute-first.
+- Work a route's argument in plain notes with a reviewer told to find errors, and write its chain once no error found stands; keep on the route, in the design, where the notes stand at each round's end and what a reviewer computed; run a number nobody can explain a second time before it decides anything.
 - Record every route that fails as a failed route, with where it fails and why.
 - Record each change of route as a decision that names the source or result that forced it.
 - Never let a step read proven on your own word.

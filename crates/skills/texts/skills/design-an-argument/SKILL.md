@@ -168,6 +168,35 @@ says is read from the source (and registered, section 4), and whether a premise 
 recorded is a `search_design`. Look while the round goes out; only the questions that wait on it
 wait.
 
+**When the argument is given to a reviewer, what it checked is kept beside its verdict.** A
+person or a fresh agent asked to check a line of reasoning is told to find errors, and is given
+the objections that could break it, never your confidence in it. What it read, counted or worked
+out is a file of its own in the design, registered as an Artifact with its checksum
+(`add_artifact`, then `set_artifact_checksums`). The finding that records its verdict
+(`record_finding`, its `source` that Artifact, its `subject_id` the position or the step
+reviewed) names that file and says what the review did not cover; with no file to keep, the
+finding's statement holds what it checked and nothing is registered. A mistake it finds in how
+something was recorded (a source misread, an objection aimed at the wrong record) is checked
+against the source and corrected. What it finds against the reasoning itself is recorded as an
+objection, aimed as section 4 says. Its verdict settles no dispute.
+
+**A figure nobody can explain is looked at a second time before a premise rests on it.** A count
+in a case that does not add up, a total that differs between two places of one source: read it
+again in the source, or have it worked out a second way (design-a-proof or design-a-phenomenon).
+Say in a finding (`record_finding`, its `subject_id` the record that carries the figure) what was
+seen, what was reproduced and what was not, and write no cause for it unless the root-cause
+skill's steps were walked. A figure that only lacks a second source is graded as section 2 grades
+evidence; this is for one that does not make sense.
+
+**A reply or an objection of your own making**, one neither the person nor a source has stated,
+is worked in plain notes first, as design-a-proof says in its section 0: one notes file, one
+reviewer told to find errors, its corrections worked in, then the notes file and one finding kept
+in the design. It is written here once the mistakes found are mended, and what the reviewer still
+has against it goes in with it, as objections. One that does not survive its mistakes is kept as
+its notes and its finding, and is not written. Nothing else here waits for a review: a position
+somebody takes, an objection somebody makes, a principle somebody chooses, and the step that
+applies a chosen principle to a given case (section 3), are recorded as they are given.
+
 ## 6. Read each question back, in the reader's own words
 
 `reasoning_report` on each position reads it back: its computed truth, the steps under it with
@@ -216,5 +245,6 @@ By typing /design-an-argument the person asked for the following, in their own w
 - One step per principle that gives a verdict; a position several principles support names every line.
 - Aim each objection at what it attacks — a position, a premise, or the step itself — and draw each reply against its objection.
 - Keep rival positions as an open dispute: a contradiction each way, or a Decision I keep `contested`. Never one way.
+- When a reviewer checks the argument, keep what it checked as a file beside its verdict; look a second time at a figure nobody can explain before a premise rests on it; and work a reply or an objection of your own making in notes first.
 - Put anything only I can settle to me as a question of your own, and never settle a dispute for me.
 - End with reasoning_report on each position, said in my words — what stands, under which principles, and what stands against it — then loop_status.
