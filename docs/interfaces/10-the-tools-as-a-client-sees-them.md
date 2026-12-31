@@ -208,6 +208,7 @@ Section 9 says which the owner has settled so far.
 | Some texts about a line of reasoning, and some refusals of `add_inference`, which writes a step of one in one call, hold a run of spaces where a line of reflow2's source was broken, and some call the program reflow2 | each run of spaces is one space (so a premise's reason that only such a run makes longer than 100 characters stands in its row of `reasoning_report`, and not among `premise_whys`), and the program is called flo2-core. reflow2's words and ours stand side by side in one table, `crates/checks/src/reasoning/words.rs` (2026-12-24, with the evaluator). Until 2026-12-25, while `reasoning_report` and `add_inference` were not served, a text that names either pointed to `get_node` or to `create_node` with links; every such text says reflow2's words again | a run of spaces is a slip of the source, and the name is this program's |
 | `record_finding` takes a round of a proof search (`fact_type` `search_round`) and writes how each claim on the path reads when it ends | refused, saying the proof-search map is not carried (detailed design 6, choice K7) | a round recorded without its reading would be wrong if the map is added later |
 | A number is worked out somewhere else and typed in, and does not move when what it came from does: a kept output whose input changed is listed as owed a re-run | `add_constraint` takes a `calculation` and `add_decision` takes `calculations`, a formula over named inputs, worked out exactly and with units in the call that saves the number; the calculation is kept, and worked out again in the same write whenever a quantity it took changes, which the reply of that write says (`worked_out`, `worked_out_again`). An addition, set out whole in section 11 (2026-12-31) | the owner's word of 2026-12-30: flo2-core works out a number and keeps its record in the call that saves it |
+| A contribution to a budget (`constrains`, and `add_constraint`'s `constrains`) is a number typed in; a `source` with no `contribution` beside it is left out | a `source` that is the id of a quantity of the design, with no `contribution`, is that quantity's number, told in the budget's unit; and a contribution that is the number of the quantity it names moves with it. The budget then rests on that quantity (DEPENDS_ON). A contribution that says another number is kept as it was said (2026-12-31) | the owner's requirement that a budget is added up across the parts, and that a number follows what it came from |
 | `add_change_event` says what a change changed and not which step of an increment it finished, and nothing asks whether an increment with every step done is to be closed | the change names the steps it finishes in `finishes`, and the reply says of each whether it reads done and what is missing; a change that touches an open step it does not name is asked about it (`steps_not_named`); and the write that leaves an open increment with nothing open asks once whether the owner closes it (`nothing_left` of `increment`): additions, set out whole in section 11 (built 2026-12-28) | the owner's word of 2026-12-28: a finished step reads as done with nobody typing it |
 | A write that puts planned work before other planned work says what it wrote, and not what that work needs first or what now comes later | the reply says it, in `sooner` of the field `increment`: every unfinished thing the work needs, in an order it can be done in, whichever increment of the design it is in; what can start now; the longest chain; the increments pushed back; and for how much of it no need is recorded. It is an addition, set out whole in section 11 (built 2026-12-30). No write is refused for it | the owner's word of 2026-12-28: an order can be changed at any time, and what that asks for is said when it is changed |
 | A session goes from one increment to the next whether or not the one it leaves was marked, so one that is done stays open until somebody notices | the write that says another increment in `working_on` is refused, and nothing written, while every step of the one the session leaves is done and it is neither marked arrived nor waiting for a person's answer; the refusal says how to mark it. An addition, set out whole in section 11, "Every write: the argument `working_on`" (built 2026-12-30). It is the one refusal an increment brings: no other write is refused for it | the owner's word of 2026-12-28: an increment is marked before the next one is started |
@@ -595,10 +596,10 @@ capture-session carry the build back; `left_unanswered` where revise-design and 
 function, module, interface and check, which the owner's choice for step 7 brings back in build 6; and
 `unanswered_left_out` and `words_and_answer_stamps` wherever a text tells how to export a design. Four additions of
 the increment "increments have teeth" have no sentence there either, `steps`, `plan`, `increments_reached` and
-`working_on`, and the same texts name them. The guides that meet a number still
-send it to the helper flo2-calc: they name `calculation`, `calculations`, `worked_out`, `worked_out_again` and `run_again` with the
-last step of the increment "a decision shows what it rests on and what undoing it costs". `added_one_place.rs` holds
-that every added argument and reply field is named in the skill text changes or here.
+`working_on`, and the same texts name them. The guides that meet a number still send it to the helper flo2-calc: they
+name `calculation`, `calculations`, `worked_out`, `worked_out_again`, `run_again`, `each_budget` and `budgets_moved` with the last step of
+the increment "a decision shows what it rests on and what undoing it costs". `added_one_place.rs` holds that every
+added argument and reply field is named in the skill text changes or here.
 
 **Written on 2026-12-18, with step 1 of build 6.** The sentences the paragraph above asks for are written, before
 and after, in [the skill text changes](../skill-text-changes.md): thirteen changes in section 5, each in the skill the
@@ -880,7 +881,7 @@ over its input and output, and the one comparison script that starts the program
 | `import_graph` | none | `prior_state_preserved` | which records the import replaced something of, how many, and the snapshots that hold what each held; absent when it replaced nothing | 2026-12-23, the four faults copied from reflow2 |
 | `acknowledge_gaps` | none | `recorded_answers` | an acknowledgement given under the id of an item that stands unanswered behind a source, or under the source's id for all of them, is one of the two answers a person gives in words; the reply names each such acknowledgement of the call, and holds the field only then | 2026-12-17, increment "a change leaves something owed", step 2 |
 | `detect_gaps` | none | `unanswered`, `delivery_standing`, `one_box`, `work_elsewhere` | the reply says what stands unanswered behind the design's sources, or behind those in scope: how many sources and items, and the first five sources, each with its first five items and the ids that answer them in words; and which requirements have something built and checked behind them and no link that says how much of them it covers, each once with the one question and how each answer is written, which are covered in part, and which passing checks say what they did not show (`delivery_standing`); and which parts are given many functions with no parts inside them (`one_box`); and which functions are carried out in other parts than their own, as a question too (`work_elsewhere`) | 2026-12-18, increment "a change leaves something owed", step 4; 2026-12-23, a part is never read as the whole; `one_box` on 2026-12-30, increment "a design stays modular", step 1, and `work_elsewhere`, step 3 |
-| `closure_report` | none | `delivery_standing` | the same, the first five of each | 2026-12-23, a part is never read as the whole |
+| `closure_report` | none | `delivery_standing`, `each_budget` | the same, the first five of each; and each budget of the design with its total, what is left of its limit, whether the margin asked for is kept, the parts that give no value, no source or another unit, and the decisions that rest on it ("How a budget stands") | 2026-12-23, a part is never read as the whole; 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | `arrival_delta` | none | `delivery_standing` | the same, for the requirements scheduled for the moment, every one | 2026-12-23, a part is never read as the whole |
 | `add_capability` | `coverage` | `coverage_not_said` | how much of the requirement `satisfies` names the capability covers, kept on the link (`coverage`); and, when the link does not say, one line that it does not (`coverage_not_said`) | 2026-12-23, a part is never read as the whole |
 | `draw_edges` | none | `coverage_not_said` | a link the call wrote that satisfies a requirement and does not say how much of it: how many, the first five, and one line | 2026-12-23, a part is never read as the whole |
@@ -915,6 +916,7 @@ argument too.
 | none | `held_elsewhere` | a write that made a requirement, a decision or a function another design of the hub already holds names that design and the record there, and says how to refer to it instead of keeping a second copy; designs that were not asked are named with why. Read after the write, one design at a time, on a clock of its own of 3 seconds. Absent when nothing was found and every design was asked | 2026-12-28, increment "a thing is written once in the design it is about", part 2 |
 | none | `may_belong_lower` | a write that made a requirement, a decision or a finding whose name names one design below this one, and nothing in it another, says so and what to do if the person agrees: a sign and not a proof. Absent otherwise, and in a design that has no part with a design of its own | 2026-12-28, increment "a thing is written once in the design it is about", part 3 |
 | none | `worked_out_again` | a write that changed a quantity has worked out again every kept calculation that took it, in the same write, and says each number before and after and what rests on it. Absent when no number moved, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
+| none | `budgets_moved` | a write that moved a budget says how it stands now and what it was ("How a budget stands"). Absent when it moved none, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -930,7 +932,7 @@ the list `beside_a_writer` in the same file beside the tests, either way.
 | Added member | Tools | What it does | Since |
 |---|---|---|---|
 | `who_acted` | `get_node`, `scan_nodes`, `create_node`, `create_nodes`, `replace_text`, `create_edge`, `create_edges`, `authored_by`, `draw_edges`, `ask_question`, `answer_question`, `open_questions` | where a reply shows an author link or a question's answer and no agent was named for the act, it names each of reflow2's agent fields left empty and says "unknown agent" for it. Absent where every agent was named, where the writer is itself an agent, and where nothing shows a writer | 2026-12-21, build 7, step 7 |
-| `run_again` | `get_node`, `scan_nodes` | on an Artifact that keeps a calculation, and on no other record: whether its text, run again now, gives what it says ("What a kept calculation says when it is read") | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
+| `run_again` | `get_node`, `scan_nodes` | on an Artifact that keeps a calculation, and on no other record: whether its text, run again now, gives what it says, and whether its number is still what the design gives ("What a kept calculation says when it is read") | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | `as_read` | `get_node`, `scan_nodes` | the mark of a record given whole, beside its `properties`, for a write to send back ("Every write: the argument `as_read`") | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 1 |
 
 ### `plan_epoch`: the argument `steps`
@@ -5260,6 +5262,32 @@ again in the same write, with the quantities those give and what took them in tu
 
 The field is absent when no number moved. An import sets nothing off.
 
+### How a budget stands
+
+Added on 2026-12-31. `closure_report` says of each budget whether it closes. The field `each_budget` beside its legs
+gives the numbers, one entry for each quantity with parts that contribute to it. The reply of a write that moved a budget
+holds `budgets_moved`, the same for the budgets it moved, whichever tool wrote.
+
+| Member | Holds |
+|---|---|
+| `budget`, `name`, `unit`, `direction`, `limit` | the quantity whose limit is shared out |
+| `judged_on`, `total` | what is held against the limit, and how it was made: the `sum`, the heaviest `path`, or the worst of `each` |
+| `left` | how much of the limit is left; below zero when it is crossed |
+| `margin`, `margin_is_kept` | the margin the owner asked for, and whether that much is left |
+| `reads` | `within`, `exceeded`, `incomplete` (a part gives nothing that can be added) or `no_limit` |
+| `parts` | how many parts it binds |
+| `parts_with_no_value`, `parts_with_no_source`, `parts_in_another_unit` | the parts to go back to, by id. The last are left out of the total |
+| `no_total_because` | why there is no total, when there is none |
+| `rests_on_it` | the decisions that rest on it: those a link joins with it, and those a kept calculation that used it documents |
+| `was` | on a write's reply: its `total`, `left` and `reads` before. Absent for a budget that is new |
+
+What is missing is left out of an entry. A withdrawn part adds nothing and is not counted.
+
+**A share that follows.** A contribution whose `source` is the id of a quantity of the design takes that quantity's number
+when no `contribution` is given, told in the budget's unit. From then on it moves with the quantity in the same write, and
+so does the budget. A contribution that says a number of its own stays as it was said, whatever its `source` names. When
+the quantity holds no number any more, its parts are named as giving none.
+
 ### What a kept calculation says when it is read
 
 Added on 2026-12-31, for a program that rests a drawing or a model on the number. `get_node`, and `scan_nodes` where it
@@ -5271,10 +5299,11 @@ holds it, so it is also how such a record is told from any other Artifact.
 | `reads` | `holds`: the text run again gives what it says, and the record's `checksum` is the text's own `content_hash`. `differs`: something it says is not what it gives. `cannot_be_run`, `cannot_be_read`: it gives nothing |
 | `gives` | each answer worked out just now: `result`, `value` and `exactly` |
 | `says` | what differs, or why it could not be run |
+| `inputs_moved` | there only when the number is no longer what the design gives: a quantity it took, or one that a calculation it rests on took, has changed or left the design, and the number could not follow. A list, each saying what and why. Whatever `reads` says, such a number is not to be built by |
 
 **Where the text is.** Whole in the record's `signature`, in the form of [interface 19](19-a-calculation.md). `run_again`
-says that the arithmetic is right. That its inputs are still the design's is `loop_status`' to say, which lists a kept
-calculation owed a re-run.
+says that the arithmetic is right, and `inputs_moved` that its inputs are no longer the design's. `loop_status` lists every kept
+calculation that is owed a re-run.
 
 ### `record_finding`: the argument `root_cause`
 

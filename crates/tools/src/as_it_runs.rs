@@ -1104,6 +1104,21 @@ impl Checks for AsItRuns {
         reports::reasoning::turned_refuted(before, after, changes)
     }
 
+    fn budgets(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+    ) -> Result<Vec<reports::budgets::BudgetStands>, ChecksError> {
+        reports::budgets::of_the_design(view, kept)
+    }
+
+    fn budgets_moved(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::budgets::BudgetMoved>, ChecksError> {
+        reports::budgets::moved(before, after, changes)
+    }
+
     fn reasoning_report(
         view: &dyn Reader,
         kept: &dyn Kept,

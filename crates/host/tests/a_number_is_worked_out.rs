@@ -231,6 +231,67 @@ fn a_changed_weight_is_followed_to_the_total_and_the_decision_in_the_same_write(
     assert!(!status.to_string().contains("quantity_changed"), "{status}");
 }
 
+/// What the increment is to show: one weight is changed, and the total, the margin and the decision resting on it are all
+/// named in the reply of that one call.
+#[test]
+fn a_changed_weight_names_the_total_the_margin_and_the_decision_on_it() {
+    let drone = Drone::new();
+    for part in ["cmp:frame", "cmp:battery"] {
+        drone.ok(
+            "add_component",
+            json!({"id": part, "name": part, "description": "A part of the drone."}),
+        );
+    }
+    let new = drone.ok(
+        "add_constraint",
+        json!({"id": "con:mass", "name": "All-up mass", "statement": "It may weigh no more than this.", "limit": 180.0,
+            "unit": "g", "margin": 25.0, "limit_source": "the rules of the race", "constrains": [
+                {"target_id": "cmp:frame", "source": "con:frame"},
+                {"target_id": "cmp:battery", "source": "con:battery"}]}),
+    );
+    let budget = &new["budgets_moved"][0];
+    assert_eq!(
+        (&budget["total"], &budget["left"]),
+        (&json!(152.0), &json!(28.0)),
+        "{new}"
+    );
+    assert_eq!(
+        (&budget["margin_is_kept"], budget.get("was")),
+        (&json!(true), None)
+    );
+    drone.ok(
+        "add_decision",
+        json!({"id": "dec:battery", "name": "The big battery", "decision": "The big battery stays.",
+            "calculations": [{"result": "share", "formula": "battery / mass",
+                "inputs": [{"name": "battery", "from": "con:battery"}, {"name": "mass", "from": "con:mass"}]}]}),
+    );
+    let heavier = drone.ok(
+        "add_constraint",
+        json!({"id": "con:battery", "limit": 0.098}),
+    );
+    let budget = &heavier["budgets_moved"][0];
+    assert_eq!(
+        (&budget["total"], &budget["left"]),
+        (&json!(160.0), &json!(20.0)),
+        "{heavier}"
+    );
+    assert_eq!(
+        (&budget["margin_is_kept"], &budget["reads"]),
+        (&json!(false), &json!("within"))
+    );
+    assert_eq!(
+        budget["was"],
+        json!({"total": 152.0, "left": 28.0, "reads": "within"})
+    );
+    assert_eq!(budget["rests_on_it"], json!(["dec:battery"]));
+    assert_eq!(
+        heavier["worked_out_again"][0]["rests_on_it"],
+        json!(["dec:battery"])
+    );
+    let whole = drone.ok("closure_report", json!({}));
+    assert_eq!(whole["each_budget"][0]["left"], 20.0, "{whole}");
+}
+
 #[test]
 fn a_number_follows_whichever_tool_changes_it() {
     let drone = Drone::new().with_a_total_and_a_decision();

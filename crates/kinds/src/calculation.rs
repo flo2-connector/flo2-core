@@ -11,14 +11,16 @@
 //! - **Following.** A quantity that changes has every calculation that used it worked out again in the same batch, the
 //!   nearest first, with the quantities they give ([`register`]). One that cannot be is left as it was: it then reads as
 //!   owed a re-run, and [`followed`] says why.
+//! - **Shares.** A part's contribution to a budget may be the number of a quantity, named as its `source`. It is told in the
+//!   budget's unit and moves with the quantity, in the same write.
 //! - **Reading.** A kept calculation read whole says whether its text, run again now, gives what it says (`run_again`).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use calc::{Because, Bounds, Calculation, Formula, Input, ShownValue, Source, Worked};
 use graph::{
-    Fields, GraphError, Link, Properties, Reader, Record, Rule, RunsRules, Scope, Value, Writer,
-    WriterFacts, Written,
+    ById, Fields, GraphError, Link, Properties, Reader, Record, Rule, RunsRules, Scope, Value,
+    Writer, WriterFacts, Written,
 };
 use schema::names;
 use serde::{Deserialize, Serialize};
@@ -403,7 +405,7 @@ fn why_not(e: &calc::Refused) -> String {
 }
 
 /// The record a quantity or a calculation was itself worked out from.
-fn comes_from(batch: &dyn Writer, id: &str) -> Result<Vec<String>, GraphError> {
+fn comes_from<R: Reader + ?Sized>(batch: &R, id: &str) -> Result<Vec<String>, GraphError> {
     if let Some(quantity) = batch.record(names::record::CONSTRAINT, id)? {
         return Ok(match text(&quantity.properties, "limit_source") {
             Some(source) if is_kept(batch, source)? => vec![source.to_string()],
@@ -587,16 +589,17 @@ pub(crate) fn register(design: &dyn RunsRules) -> Result<(), GraphError> {
     design.register_rule(Rule::when_read(
         "a kept calculation is run again as it is read",
         Scope::of(names::record::ARTIFACT),
-        |_, artifact| Ok(ran_again(artifact)),
+        ran_again,
     ))
 }
 
 /// What a record read whole says of a kept calculation: whether its text, run again now, gives what it says. A text is
 /// only a text, and whoever writes the record can write another; its own hash shows a slip and no intent. So a reader that
-/// is to rest something on the number is given flo2-core's own word. Nothing on any other Artifact.
-fn ran_again(artifact: &Record) -> Fields {
+/// is to rest something on the number is given flo2-core's own word. It says too when the number is no longer the design's
+/// (`inputs_moved`). Nothing on any other Artifact.
+fn ran_again(reader: &dyn Reader, artifact: &Record) -> Result<Fields, GraphError> {
     let Some(kept) = kept_text(artifact) else {
-        return Fields::new();
+        return Ok(Fields::new());
     };
     let mut says = Vec::new();
     let mut now = None;
@@ -652,7 +655,51 @@ fn ran_again(artifact: &Record) -> Fields {
         let says = says.into_iter().map(Value::String).collect();
         said.insert("says".into(), Value::List(says));
     }
-    vec![("run_again".into(), Value::Map(said))]
+    let moved = inputs_moved(reader, artifact)?;
+    if !moved.is_empty() {
+        let moved = moved.into_iter().map(Value::String).collect();
+        said.insert("inputs_moved".into(), Value::List(moved));
+    }
+    Ok(vec![("run_again".into(), Value::Map(said))])
+}
+
+/// Why a kept calculation's number is no longer what the design gives: a quantity it took has moved since, or one that a
+/// calculation it rests on took, as far back as they go, and the number did not follow. Empty when it is the design's.
+fn inputs_moved(reader: &dyn Reader, artifact: &Record) -> Result<Vec<String>, GraphError> {
+    let mut says = Vec::new();
+    let mut seen = BTreeSet::from([artifact.id.clone()]);
+    let mut queue = VecDeque::from([artifact.id.clone()]);
+    while let Some(id) = queue.pop_front() {
+        if let Some(record) = reader.record(names::record::ARTIFACT, &id)?
+            && let Some(answer) = kept_text(&record).and_then(answer_of)
+        {
+            let why = match again(reader, &record)? {
+                Again::AsItWas => None,
+                Again::Not(why) => Some(why),
+                Again::Worked(now) => now
+                    .results
+                    .first()
+                    .filter(|r| r.exactly() != answer.exactly)
+                    .map(|r| {
+                        format!(
+                            "a quantity it took has changed since: it says {}, and now gives {}",
+                            answer.value, r.value
+                        )
+                    }),
+            };
+            match why {
+                Some(why) if id == artifact.id => says.push(why),
+                Some(why) => says.push(format!("it rests on '{id}': {why}")),
+                None => {}
+            }
+        }
+        for further in comes_from(reader, &id)? {
+            if seen.insert(further.clone()) {
+                queue.push_back(further);
+            }
+        }
+    }
+    Ok(says)
 }
 
 /// Whether a write moved the number a record holds.
@@ -680,6 +727,7 @@ fn follow(
         return Ok(Fields::new());
     };
     if moved(before, record) {
+        shares_follow(batch, before, record)?;
         for id in in_order(&*batch, &record.id)? {
             work_out_again(batch, &id)?;
         }
@@ -735,13 +783,39 @@ enum Again {
     Not(String),
 }
 
+/// The quantities and calculations of the design a kept text says it took. A deleted one takes its link with it, and the
+/// text is then the only place that names it.
+fn taken_from(kept: &str) -> Vec<String> {
+    let kept: serde_json::Value = serde_json::from_str(kept).unwrap_or_default();
+    let nodes = kept["graph"]["nodes"].as_array().into_iter().flatten();
+    nodes
+        .filter_map(|node| node["source"].as_object())
+        .filter(|source| !source.contains_key("design"))
+        .filter_map(|source| {
+            ["design_quantity", "design_node"]
+                .iter()
+                .find_map(|k| source.get(*k)?.as_str())
+        })
+        .map(str::to_string)
+        .collect()
+}
+
 /// Work out the calculation `artifact` on the numbers its inputs hold now. Nothing is written.
 fn again<R: Reader + ?Sized>(reader: &R, artifact: &Record) -> Result<Again, GraphError> {
     let Some(kept) = kept_text(artifact) else {
         return Ok(Again::AsItWas);
     };
     let mut changed: Vec<(String, String, Source)> = Vec::new();
-    for l in inputs_of(reader, &artifact.id)? {
+    let inputs = inputs_of(reader, &artifact.id)?;
+    if let Some(gone) = taken_from(kept)
+        .into_iter()
+        .find(|id| !inputs.iter().any(|l| l.to == *id))
+    {
+        return Ok(Again::Not(format!(
+            "'{gone}', which it took, is no longer linked to it"
+        )));
+    }
+    for l in inputs {
         let Some(name) = text(&l.properties, "input") else {
             continue;
         };
@@ -845,6 +919,160 @@ fn work_out_again(batch: &mut dyn Writer, id: &str) -> Result<(), GraphError> {
         let set = Properties::from_iter([("limit".to_string(), Value::Float(number))]);
         batch.change_record(names::record::CONSTRAINT, &quantity.id, set, &[])?;
         keep_what_it_was(batch, &quantity)?;
+        if let Some(now) = batch.record(names::record::CONSTRAINT, &quantity.id)? {
+            shares_follow(batch, &quantity, &now)?;
+        }
+    }
+    Ok(())
+}
+
+/// The number of a quantity as a part's share of a budget: in the budget's unit when it can be told in it, and as the
+/// quantity holds it when not.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Share {
+    from: String,
+    pub(crate) number: f64,
+    pub(crate) unit: Option<String>,
+}
+
+impl Share {
+    /// Whether a link to a part says this number, and so follows it.
+    pub(crate) fn is_held_by(&self, link: &Properties) -> bool {
+        text(link, "source") == Some(&self.from)
+            && link.get("contribution").and_then(Value::as_f64) == Some(self.number)
+            && text(link, "unit").is_none_or(|unit| self.unit.as_deref() == Some(unit))
+    }
+
+    /// Say that the budget rests on the quantity. It is how the budget is found when the quantity changes.
+    pub(crate) fn is_followed_by(
+        &self,
+        batch: &mut dyn Writer,
+        budget: &str,
+    ) -> Result<(), GraphError> {
+        if batch
+            .link(names::link::DEPENDS_ON, budget, &self.from)?
+            .is_none()
+        {
+            let quantity = names::record::CONSTRAINT;
+            let depends_on = names::link::DEPENDS_ON;
+            batch.put_link(
+                depends_on,
+                quantity,
+                budget,
+                quantity,
+                &self.from,
+                Properties::new(),
+            )?;
+        }
+        Ok(())
+    }
+}
+
+/// What the quantity `from` gives as a share of `budget`; none when there is no such quantity, when it holds no number, or
+/// when the two are one.
+pub(crate) fn shares(
+    batch: &dyn Writer,
+    budget: &str,
+    from: &str,
+) -> Result<Option<Share>, GraphError> {
+    if from == budget {
+        return Ok(None);
+    }
+    let (Some(quantity), Some(budget)) = (
+        batch.record(names::record::CONSTRAINT, from)?,
+        batch.record(names::record::CONSTRAINT, budget)?,
+    ) else {
+        return Ok(None);
+    };
+    Ok(share_of(&quantity, text(&budget.properties, "unit")))
+}
+
+fn share_of(quantity: &Record, budget_unit: Option<&str>) -> Option<Share> {
+    let limit = quantity.properties.get("limit").and_then(Value::as_f64)?;
+    let unit = text(&quantity.properties, "unit");
+    let told = match (unit, budget_unit) {
+        (Some(from), Some(to)) if from != to => told_in(limit, from, to).map(|n| (n, Some(to))),
+        _ => None,
+    };
+    let (number, unit) = told.unwrap_or((limit, unit));
+    Some(Share {
+        from: quantity.id.clone(),
+        number,
+        unit: unit.map(str::to_string),
+    })
+}
+
+/// A number in another unit, worked out by `calc`; none when the units do not go together or it does not know one.
+fn told_in(number: f64, from: &str, to: &str) -> Option<f64> {
+    let value = with_unit(&format!("{number}"), Some(from));
+    let share = Input {
+        name: "share",
+        value: &value,
+        source: None,
+        note: None,
+    };
+    let formula = Formula {
+        text: "share",
+        result: RESULT,
+        unit: Some(to),
+        inputs: &[share],
+    };
+    let worked = Calculation::from_formula(&formula).ok()?;
+    let worked = worked.work_out(&Bounds::default()).ok()?;
+    worked.results.first()?.as_f64()
+}
+
+/// Every share of a budget that is the number of this quantity, moved with it. One that said another number, though it
+/// named the quantity, is left as somebody said it. When the quantity holds a number no more, neither does the share: the
+/// budget then names the part as one that gives no value.
+fn shares_follow(batch: &mut dyn Writer, was: &Record, now: &Record) -> Result<(), GraphError> {
+    if now.record_type != names::record::CONSTRAINT {
+        return Ok(());
+    }
+    let mut budgets = Vec::new();
+    for l in batch.links_in(&now.id, Some(names::link::DEPENDS_ON))? {
+        budgets.push(l?.from);
+    }
+    for id in budgets {
+        let Some(budget) = batch.record(names::record::CONSTRAINT, &id)? else {
+            continue;
+        };
+        let unit = text(&budget.properties, "unit");
+        let Some(before) = share_of(was, unit) else {
+            continue;
+        };
+        let links: Vec<Link> = batch
+            .links_out(&id, Some(names::link::CONSTRAINS))?
+            .collect::<Result<_, _>>()?;
+        for l in links {
+            if !before.is_held_by(&l.properties) {
+                continue;
+            }
+            let mut properties = l.properties;
+            match share_of(now, unit) {
+                Some(share) => {
+                    properties.insert("contribution".into(), Value::Float(share.number));
+                    match share.unit {
+                        Some(unit) => properties.insert("unit".into(), Value::String(unit)),
+                        None => properties.remove("unit"),
+                    };
+                }
+                None => {
+                    properties.remove("contribution");
+                }
+            }
+            let ById::One(part) = batch.record_by_id(&l.to)? else {
+                continue;
+            };
+            batch.put_link(
+                names::link::CONSTRAINS,
+                names::record::CONSTRAINT,
+                &id,
+                &part.record_type,
+                &l.to,
+                properties,
+            )?;
+        }
     }
     Ok(())
 }

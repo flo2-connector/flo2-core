@@ -1,11 +1,12 @@
 //! What a write says of the numbers it had worked out, and of those that followed (interface 10, section 11; detailed
 //! design 11): `worked_out`, on the reply of the call that sent a calculation, and `worked_out_again`, on the reply of any
-//! write that moved a quantity other numbers rest on.
+//! write that moved a quantity other numbers rest on; and `budgets_moved`, on the reply of any write that moved one, each with
+//! its total and what is left of its limit.
 //!
-//! The second is asked in one place, of every write, as [`crate::now_refuted`] is, since a quantity can be changed by more
-//! tools than the one that makes it. flo2-core's own; reflow2 works out no number.
+//! The last two are asked in one place, of every write, as [`crate::now_refuted`] is, since a quantity and a share of a
+//! budget can be changed by more tools than the one that makes them. flo2-core's own; reflow2 works out no number.
 
-use graph::GraphError;
+use checks::ChecksError;
 use kinds::calculation::WorkedOut;
 use serde_json::{Map, Value, json};
 
@@ -18,6 +19,9 @@ const FIELD: &str = "worked_out";
 /// The numbers its writes set off.
 const AGAIN: &str = "worked_out_again";
 
+/// The budgets they moved.
+const BUDGETS: &str = "budgets_moved";
+
 /// Put what the call had worked out on its reply; nothing when it sent no calculation.
 pub(crate) fn put(reply: &mut Map<String, Value>, worked_out: &[WorkedOut]) {
     if !worked_out.is_empty() {
@@ -25,16 +29,16 @@ pub(crate) fn put(reply: &mut Map<String, Value>, worked_out: &[WorkedOut]) {
     }
 }
 
-/// The answer of a write with each calculation it set off, when it set any off. A reading that fails is the answer: what
+/// The answer of a write with each calculation it set off and each budget it moved, when there are any. A reading that fails is the answer: what
 /// the write did is then not known, and nothing of it is kept.
 pub fn said<B: Below>(batch: &B::Batch, answer: Answer) -> Answer {
     let Answer::Reply(Reply::Data(mut reply)) = answer else {
         return answer;
     };
     match set_off::<B>(batch, &reply) {
-        Ok(followed) => {
-            if let Some(followed) = followed {
-                reply.insert(AGAIN.into(), followed);
+        Ok(fields) => {
+            for (name, field) in fields {
+                reply.insert(name.into(), field);
             }
             Answer::Reply(Reply::Data(reply))
         }
@@ -45,7 +49,7 @@ pub fn said<B: Below>(batch: &B::Batch, answer: Answer) -> Answer {
 fn set_off<B: Below>(
     batch: &B::Batch,
     reply: &Map<String, Value>,
-) -> Result<Option<Value>, GraphError> {
+) -> Result<Vec<(&'static str, Value)>, ChecksError> {
     let asked_for: Vec<&str> = reply
         .get(FIELD)
         .and_then(Value::as_array)
@@ -54,5 +58,13 @@ fn set_off<B: Below>(
         .filter_map(|w| w.get("calculation")?.as_str())
         .collect();
     let followed = B::followed(batch, &asked_for)?;
-    Ok((!followed.is_empty()).then(|| json!(followed)))
+    let budgets = B::budgets_moved(B::before(batch), batch, &B::changes_so_far(batch)?)?;
+    let mut fields = Vec::new();
+    if !followed.is_empty() {
+        fields.push((AGAIN, json!(followed)));
+    }
+    if !budgets.is_empty() {
+        fields.push((BUDGETS, json!(budgets)));
+    }
+    Ok(fields)
 }

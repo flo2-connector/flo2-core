@@ -404,3 +404,97 @@ fn a_kept_calculation_read_whole_is_run_again() {
     let plain = b.reading(names::record::ARTIFACT, "art:plain");
     assert!(plain.unwrap().unwrap().fields.is_empty());
 }
+
+/// The arithmetic of a kept calculation may be right and its number no longer the design's: a program that is to build by
+/// it is told so on the record itself, and on each calculation that rests on it.
+#[test]
+fn a_kept_calculation_whose_inputs_moved_without_it_says_so_when_it_is_read() {
+    let (d, s) = drone();
+    let mut b = batch(&d);
+    constraint::add(&mut b, &s, in_the_air(), &[]).unwrap();
+    let twice = json!({"id": "dec:two-packs", "name": "Two packs", "decision": "Two packs are flown.",
+        "calculations": [{"formula": "2 * one", "result": "both", "inputs": [{"name": "one", "from": "con:in-the-air"}]}]});
+    decision::add(&mut b, &s, "design", choice(twice), &[]).unwrap();
+    let read = |b: &dyn Writer, id: &str| -> Json {
+        let fields = b.reading(names::record::ARTIFACT, id).unwrap().unwrap();
+        let field = fields.fields.into_iter().find(|(n, _)| n == "run_again");
+        serde_json::to_value(field.expect("run_again").1).unwrap()
+    };
+    let (air, both) = (
+        "art:calculation:con:in-the-air",
+        "art:calculation:dec:two-packs:both",
+    );
+    // A change that is followed leaves nothing to say.
+    revise(&mut b, &s, json!({"id": "con:draw", "limit": 20.0}));
+    for id in [air, both] {
+        assert!(read(&b, id).get("inputs_moved").is_none());
+    }
+    // One that cannot be is said on the calculation, and on the one that rests on it.
+    revise(&mut b, &s, json!({"id": "con:draw", "limit": 0.0}));
+    let stale = read(&b, air);
+    assert_eq!(stale["reads"], "holds", "{stale}");
+    assert!(stale["inputs_moved"][0].as_str().unwrap().contains("zero"));
+    let above = read(&b, both);
+    let why = above["inputs_moved"][0].as_str().unwrap();
+    assert!(why.contains(air) && why.contains("zero"), "{above}");
+    revise(&mut b, &s, json!({"id": "con:draw", "limit": 26.0}));
+    for id in [air, both] {
+        assert!(read(&b, id).get("inputs_moved").is_none());
+    }
+    // Nor is a number the design's when what it took has left it.
+    b.delete_record(names::record::CONSTRAINT, "con:capacity")
+        .unwrap();
+    let gone = read(&b, air);
+    let why = gone["inputs_moved"][0].as_str().unwrap();
+    assert!(why.contains("con:capacity"), "{gone}");
+}
+
+/// A part's share of a budget that names a quantity takes its number, in the budget's unit, and moves with it, also when
+/// the quantity is itself worked out; one that says another number is left as somebody said it.
+#[test]
+fn a_share_of_a_budget_follows_the_quantity_it_names() {
+    let (d, s) = drone();
+    for part in ["cmp:frame", "cmp:motors", "cmp:battery"] {
+        put(
+            &d,
+            "Component",
+            part,
+            &[("name", part), ("purpose", "a part of it")],
+        );
+    }
+    let mut b = batch(&d);
+    for q in [
+        json!({"id": "con:one-motor", "name": "One motor", "statement": "One motor weighs this.", "limit": 20.0, "unit": "g",
+            "limit_source": "weighed", "direction": "setpoint"}),
+        json!({"id": "con:motors", "name": "The motors", "statement": "The four motors weigh this.", "unit": "g",
+            "direction": "setpoint", "calculation": {"formula": "4 * one", "inputs": [{"name": "one", "from": "con:one-motor"}]}}),
+        json!({"id": "con:mass", "name": "All-up mass", "statement": "It weighs no more than this.", "limit": 0.25,
+            "unit": "kg", "constrains": [
+                {"target_id": "cmp:motors", "source": "con:motors"},
+                {"target_id": "cmp:frame", "source": "con:one-motor", "contribution": 0.03, "unit": "kg"},
+                {"target_id": "cmp:battery", "source": "the data sheet"}]}),
+    ] {
+        constraint::add(&mut b, &s, quantity(q), &[]).unwrap();
+    }
+    let share = |b: &StandInBatch, part: &str| {
+        let l = b.link("CONSTRAINS", "con:mass", part).unwrap().unwrap();
+        let number = l.properties.get("contribution").and_then(Value::as_f64);
+        let unit = text(&l.properties, "unit").map(str::to_string);
+        (number, unit)
+    };
+    let kg = Some("kg".to_string());
+    assert_eq!(share(&b, "cmp:motors"), (Some(0.08), kg.clone()));
+    assert_eq!(share(&b, "cmp:battery"), (None, None));
+    let rests =
+        |b: &StandInBatch, on: &str| b.link("DEPENDS_ON", "con:mass", on).unwrap().is_some();
+    assert!(rests(&b, "con:motors") && !rests(&b, "con:one-motor"));
+
+    revise(&mut b, &s, json!({"id": "con:one-motor", "limit": 25.0}));
+    assert_eq!(share(&b, "cmp:motors"), (Some(0.1), kg.clone()));
+    assert_eq!(share(&b, "cmp:frame"), (Some(0.03), kg));
+
+    // A quantity that holds no number any more leaves its part with none, and the link says where it is to come from.
+    let gone = quantity(json!({"id": "con:motors", "limit_source": "to be weighed"}));
+    constraint::add(&mut b, &s, gone, &["limit".to_string()]).unwrap();
+    assert_eq!(share(&b, "cmp:motors").0, None);
+}

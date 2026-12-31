@@ -33,6 +33,7 @@ pub(crate) struct Contributor {
     pub unit: Option<String>,
     pub basis: Option<String>,
     pub measured_at: Option<String>,
+    pub source: Option<String>,
 }
 
 /// What the two checks read of reflow2's `BudgetReport`.
@@ -80,6 +81,7 @@ pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, Ch
             unit: owned(&l.properties, "unit"),
             basis: owned(&l.properties, "basis"),
             measured_at: owned(&l.properties, "measured_at"),
+            source: owned(&l.properties, "source"),
         });
     }
     contributors.sort_by(|a, b| a.node_id.cmp(&b.node_id));
