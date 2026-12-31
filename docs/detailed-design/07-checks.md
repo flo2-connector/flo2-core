@@ -504,8 +504,8 @@ REALIZES ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), s
 
 - **A part inside the function's own, or around it, is no other part.** Without that a function given to a whole would be asked
   about for each piece it is made in.
-- **What cannot be told is counted**: a function carried out by things that are tied to no part. In the real designs read that was
-  most of them, so silence there would have read as no drift.
+- **What cannot be told is counted**: a function carried out by things that are tied to no part. In three real designs read
+  that was a third, a half and nine tenths of those carried out, so silence there would have read as no drift.
 - **The answer is of the function and one part**: work that turns up in yet another is asked about for itself, and work that
   leaves one part asks nothing again of the rest.
 
