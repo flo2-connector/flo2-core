@@ -187,8 +187,8 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-31 with the 76 tools: 333,961 bytes in the plain form and 380,881 in a hub's, `member` adding 46,920
-(333,192 and 380,112 earlier that day, before `add_decision` took `if_undone`; 329,582 and 376,502 on 2026-12-29, before `add_constraint` took `calculation` and `add_decision` `calculations`; 329,477 and 376,397 on 2026-12-28, before `page.lists` took `standing`; 327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
+2026-12-31 with the 76 tools: 334,095 bytes in the plain form and 381,015 in a hub's, `member` adding 46,920
+(333,961 and 380,881 earlier that day, before `external_dependency` said that a pin already here needs only its `id`; 333,192 and 380,112 earlier that day, before `add_decision` took `if_undone`; 329,582 and 376,502 on 2026-12-29, before `add_constraint` took `calculation` and `add_decision` `calculations`; 329,477 and 376,397 on 2026-12-28, before `page.lists` took `standing`; 327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
 2026-12-27; 309,873 and 356,793 on 2026-12-25, before `add_component` and `draw_edges` named `contain_component`;
 309,826 and
 356,746 earlier that day, before `release_includes_all` named what it leaves out as withdrawn;
@@ -1522,6 +1522,11 @@ On 2026-12-08 the owner settled that a reply never points to a tool that is not 
 `describe_schema` names in `written_by` and `drawn_by` only the served tools, and says `no_typed_writer` only while
 `create_node` is served, as build 2's refusals already did. From build 4 of 8, which serves the writing tools, the
 answers are reflow2's; the difference until then is listed in interface 10, section 8.
+
+**Arguments no longer required** (2026-12-31): `list::NOT_REQUIRED` names what reflow2 requires and flo2-core does not,
+taken out of an entry's `required` as the list is read. It holds three, `name`, `source` and `version` of
+`external_dependency`, since a pin already here is declared again by its `id` alone; the tool itself names what a new pin
+lacks.
 
 On 2026-12-09 the owner extended it to tools flo2-core does not keep, and had every pointer swept in one change
 (interface 10, rule 7 and section 10). In `tools`: a hint is put in a reply only when every kept tool it names is

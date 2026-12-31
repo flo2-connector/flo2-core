@@ -5758,3 +5758,19 @@ steps once it holds in the notes, and only then. No tool, argument or reply chan
 + - When the result is still being searched for, work it in plain notes with a reviewer told to find errors, and write the graph only once it holds there.
   - Put anything only I can settle to me as a question of your own, and never confirm a step for me.
 ```
+
+## 36. A pin is refreshed by its id, on 2026-12-31
+
+Reported from use (F-006): after each write in a member an agent carried the hash of its export into the hub's pin by hand.
+`external_dependency` now takes it again by the pin's `id` alone, and no generic writer changes it
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 8). One change, open to the owner's objection.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 116** · the call that is enough when only the member's record moved
+
+```diff
+-    and the new `version`, which also re-takes the baseline of the member's record.
++    and the new `version`, which also re-takes the baseline of the member's record. When only that
++    record moved, the `id` alone does it: whatever is left out is kept, and no other tool writes a baseline.
+```

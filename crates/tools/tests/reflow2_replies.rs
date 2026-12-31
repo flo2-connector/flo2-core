@@ -21,7 +21,7 @@
 
 use std::time::Duration;
 
-use graph::WriterFacts;
+use graph::{Expect, WriterFacts};
 use serde_json::{Map, Value, json};
 use tools::answer::{Answer as Handled, Reply};
 use tools::arguments::{Transport, check, refusal};
@@ -228,6 +228,19 @@ fn answered_alike(capture: &str, calls: usize) {
         so_far.prompts.insert("<this design>".into(), THIS.into());
         for call in &design.calls {
             for (tool, args) in &call.before {
+                if tool == "import_graph" {
+                    let mut batch = f.batch_through(None);
+                    for pin in args["document"]["nodes"].as_array().unwrap() {
+                        let properties = serde_json::from_value(pin["properties"].clone()).unwrap();
+                        let (kind, id) = (&pin["node_type"], &pin["node_id"]);
+                        let (kind, id) = (kind.as_str().unwrap(), id.as_str().unwrap());
+                        batch
+                            .put_record(kind, id, properties, Expect::Either)
+                            .unwrap();
+                    }
+                    batch.commit().unwrap();
+                    continue;
+                }
                 let answer = f.call(tool, args, None);
                 answer.unwrap_or_else(|words| {
                     panic!("before {}: {tool} was refused: {words}", call.label)

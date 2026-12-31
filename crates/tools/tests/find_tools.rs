@@ -51,12 +51,9 @@ const CAPTURED: &str = include_str!("captured/find_tools.json");
 /// questions on writing a proof left the list and two joined it: "say that this claim holds because those other things
 /// hold", where it is reflow2's first and `release_claim` ours, and "record a test or check and what it found" again. In
 /// one that stayed flo2-core's first moved.
+/// Measured again on 2026-12-31, with `external_dependency` saying what a pin already here needs: 29 of 297; "record an
+/// end-to-end process made of steps" left the list.
 const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
-    (
-        "record an end-to-end process made of steps",
-        "send_to_design",
-        "external_dependency",
-    ),
     (
         "say that this claim holds because those other things hold, and have it checked",
         "add_inference",

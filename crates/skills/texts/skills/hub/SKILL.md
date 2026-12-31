@@ -112,7 +112,8 @@ the part receives is `proposed` until its owner accepts it; `loop_status` there 
    asks where things stand, above all when the designs describe something that is being run.
    **To catch up with a member's source**, flo2-core fetches nothing: the hub's own tooling reads
    what changed in the member, then re-declares the pin, `external_dependency` with the same `id`
-   and the new `version`, which also re-takes the baseline of the member's record.
+   and the new `version`, which also re-takes the baseline of the member's record. When only that
+   record moved, the `id` alone does it: whatever is left out is kept, and no other tool writes a baseline.
 3. **Read a child design only when a request needs it.** Every child you read costs the
    conversation context, and most requests touch one or two designs. A `search_design` in the child
    you suspect beats reading them all. In a local hub, `search_design` with `tracked_designs: true`

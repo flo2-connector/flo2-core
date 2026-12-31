@@ -438,7 +438,7 @@ impl Below for StandsIn {
             record: graph::Record {
                 record_type: "Resource".into(),
                 id: args.id,
-                properties: graph::props! {"name" => args.name.as_str()},
+                properties: graph::props! {"name" => args.name.unwrap_or_default()},
             },
             revision: None,
             address_baseline: Some(a_baseline("an address")),

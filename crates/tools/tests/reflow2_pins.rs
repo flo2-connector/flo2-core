@@ -157,6 +157,9 @@ struct Differences {
     tracked: usize,
     /// A pinned design past reflow2's sixteenth, which is read here.
     past_the_sixteenth: usize,
+    /// A new pin declared without its version: refused in both, here by the tool and there by the argument check, since a
+    /// pin already here may leave it out.
+    a_new_pin_not_whole: usize,
 }
 
 const EXPORT_WORKS_TOO: &str = " For a design still kept beside its repository, `design_export` pointing at its \
@@ -398,7 +401,14 @@ fn the_two_tools_and_a_search_over_pins_answer_as_reflow2_does() {
                 (Err(ours), None, Some(theirs)) => {
                     refusals += 1;
                     let theirs = said_as_here(theirs.as_str().unwrap());
-                    if *ours != theirs {
+                    let by_the_tool = tool == "external_dependency"
+                        && theirs.contains("`version` is required and was not given")
+                        && ours.contains(
+                            "is no pin here yet, and a new one needs `version`, not given",
+                        );
+                    if by_the_tool {
+                        met.borrow_mut().a_new_pin_not_whole += 1;
+                    } else if *ours != theirs {
                         found.push(format!("{place}:\n  ours   {ours:?}\n  theirs {theirs:?}"));
                     }
                     assert!(!got.committed, "{place}: a refusal wrote");
@@ -444,6 +454,7 @@ fn the_two_tools_and_a_search_over_pins_answer_as_reflow2_does() {
             not_kept: 2,
             tracked: 2,
             past_the_sixteenth: 1,
+            a_new_pin_not_whole: 1,
         }
     );
 }

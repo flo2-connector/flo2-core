@@ -329,6 +329,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 |---|---|---|
 | Hosted, `upstream_status` and `external_dependency` read a pinned design held by the same server. reflow2 answers `refused`. | Saying nothing is known would be less than is known. | "**Hosted, a pinned design" |
 | Hosted, a pinned design the caller may not read is `not_observed`, with why. | Nothing is read from a path or fetched there. | "Hosted, a pinned design" |
+| A pin already here is declared again by its `id` alone, and no generic writer changes the hash it keeps. | reflow2 asks for the pin's whole text again and takes any hash, so an agent wrote hashes by hand. | "`external_dependency` requires `name`" |
 | `external_dependency` says when it took no baseline, and why, wherever the design is watched. | A watch with no baseline is said, and not left to be found. | "`external_dependency`'s `address_baseline`, when none" |
 | `upstream_status` does not offer a file as another way to watch a design in that sentence, and names no tool or skill that is not here. | As in the group on what to do next. | "`upstream_status`'s finding `not_watched` ends" |
 | Hosted, a search over pinned designs says it covered this design only, and to search through a hub. | No path a pin names is opened there. | "`search_design` with `tracked_designs`, hosted" |

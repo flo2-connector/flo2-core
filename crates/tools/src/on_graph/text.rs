@@ -147,6 +147,11 @@ pub(crate) fn replace_text<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
              is declared on those tools under _meta[\"reflow2/settles\"]). Nothing was written."
         ));
     }
+    if let Some(words) =
+        kinds::common::pin::fingerprint_by_hand(&record_type, id, Some(&prior.properties), &after)
+    {
+        return Answer::Refusal(words);
+    }
     let mut set = Properties::new();
     set.insert(field.to_string(), GraphValue::String(next.clone()));
     if let Err(e) = batch.change_record(&record_type, id, set, &[]) {

@@ -79,6 +79,29 @@ fn whole(v: &Value, parts: &[Value]) -> Value {
     }
 }
 
+/// A call that set a design up, as flo2-core takes it. reflow2 made a pin with its hash by hand; no generic writer does
+/// that here (interface 10, section 8), so such a pin comes in first, by an import, which brings what a file holds.
+fn set_up(tool: &str, args: &Value) -> Vec<(String, Value)> {
+    let mut args = args.clone();
+    let mut pins = Vec::new();
+    if let Some(nodes) = args.get_mut("nodes").and_then(Value::as_array_mut) {
+        nodes.retain(|n| {
+            let hashed = n["props"].get("design_address_hash").is_some();
+            if hashed {
+                pins.push(json!({"node_type": n["node_type"], "node_id": n["id"], "properties": n["props"]}));
+            }
+            !hashed
+        });
+    }
+    let mut calls = Vec::new();
+    if !pins.is_empty() {
+        let document = json!({"nodes": pins, "edges": []});
+        calls.push(("import_graph".into(), json!({"document": document})));
+    }
+    calls.push((tool.into(), args));
+    calls
+}
+
 fn call(call: &Value, n: usize, tool: &str, before: &Value, others: &Value) -> Call {
     let mut call = call.clone();
     if call.get("tool").is_none() {
@@ -90,7 +113,7 @@ fn call(call: &Value, n: usize, tool: &str, before: &Value, others: &Value) -> C
     let before = before[label.as_str()].as_array().into_iter().flatten();
     Call {
         before: before
-            .map(|b| (b[0].as_str().unwrap().to_string(), b[1].clone()))
+            .flat_map(|b| set_up(b[0].as_str().unwrap(), &b[1]))
             .collect(),
         served_for_others: others.get(n.to_string()).cloned(),
         label,
