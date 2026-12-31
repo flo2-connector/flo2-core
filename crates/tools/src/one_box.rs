@@ -26,9 +26,9 @@ const HOW: &str = "Each part in `parts` is given many functions, and no parts ar
                    one box is what they want, or whether to define new parts and the interfaces between them, so that \
                    concerns are separated and a part can be replaced without the others. Propose a split along what \
                    the functions do, in the person's own words. One box can be right, so this is a question and not a \
-                   defect. On a split: `add_component` for each new part, `draw_edges` with `contains` from the \
-                   part to each and `allocate` for each function that moves, and `add_interface` between them. Where one \
-                   box is right, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the part's id in \
+                   defect. On a split: `add_component` for each new part, and for the part that will hold them with a \
+                   `level` above theirs; `draw_edges` with `contain_component` from it to each, and `allocate` for each function that moves; `delete_edge` for the ALLOCATED_TO it \
+                   leaves behind; and `add_interface` between the new parts. Where one box is right, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the part's id in \
                    `affected_ids`, the person as `approver`, and their words as `reason`: it is not asked again.";
 
 /// What the field says when the reading was stopped.

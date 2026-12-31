@@ -185,6 +185,21 @@
       "tool": "add_change_event",
       "field": "steps_not_named",
       "why": "The open steps the change touches, itself or through what delivers them, that do not read done and that `finishes` did not name: how many, the first ten and one ask. Added on 2026-12-28 (the same step). Absent when there is none, and so on every reply on a design with no open increment."
+    },
+    {
+      "tool": "record_finding",
+      "field": "cause_stated",
+      "why": "That a finding which is no defect says what the cause of something is, in which words, and not whether that cause was looked for, with what to do. The finding is written as sent: it is a question and never a refusal. Absent when none does, when the words stood there before, and when `root_cause` says whether it was looked for. Added on 2026-12-30 (increment \"a design stays modular\", step 4)."
+    },
+    {
+      "tool": "create_node",
+      "field": "cause_stated",
+      "why": "That a finding which is no defect says what the cause of something is, in which words, and not whether that cause was looked for, with what to do. The finding is written as sent: it is a question and never a refusal. Absent when none does, when the words stood there before, and when `root_cause` says whether it was looked for. Added on 2026-12-30 (increment \"a design stays modular\", step 4)."
+    },
+    {
+      "tool": "create_nodes",
+      "field": "cause_stated",
+      "why": "That a finding which is no defect says what the cause of something is, in which words, and not whether that cause was looked for, with what to do. The finding is written as sent: it is a question and never a refusal. Absent when none does, when the words stood there before, and when `root_cause` says whether it was looked for. Added on 2026-12-30 (increment \"a design stays modular\", step 4)."
     }
   ],
   "on_every_write": [

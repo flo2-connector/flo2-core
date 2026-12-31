@@ -256,6 +256,10 @@ Then write the cause down where a later session will meet it:
   is kept, and `loop_status` holds it in `causes_not_looked_for` until somebody walks these steps.
   Never list candidates you did not measure; the record would then say something that was not done.
 
+  **A finding that is no defect and says what a cause is, is asked the same**: it is written, and the
+  reply holds `cause_stated` with your own words. Do as its `how` says. A cause nobody looked for is
+  a guess, and it reads as a fact to everyone after you.
+
   ⭐ **THAT TOOL IS ALSO WHERE THIS SKILL GETS DEMANDED FROM, AND THAT IS DELIBERATE.** Its
   description tells you to fetch this skill before writing a cause, because this skill's
   trigger — the moment you are about to explain something — is the only one in the set defined

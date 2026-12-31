@@ -56,7 +56,7 @@ fn a_part_given_ten_functions_is_asked_about_and_one_given_nine_is_not() {
 }
 
 #[test]
-fn in_a_small_design_six_are_many_when_they_are_more_than_half() {
+fn in_a_small_design_six_are_many_when_they_are_nearly_all() {
     let lamp = |body, shade| {
         part(
             part(StandInReader::new(), "cmp:body", body),
@@ -64,8 +64,15 @@ fn in_a_small_design_six_are_many_when_they_are_more_than_half() {
             shade,
         )
     };
-    assert_eq!(asked(&lamp(6, 5)), [("cmp:body".to_string(), 6)]);
-    assert!(asked(&lamp(6, 6)).is_empty(), "half is not more than half");
+    assert_eq!(asked(&lamp(6, 2)), [("cmp:body".to_string(), 6)]);
+    assert!(
+        asked(&lamp(6, 3)).is_empty(),
+        "two in three are not nearly all"
+    );
+    assert!(
+        asked(&lamp(6, 5)).is_empty(),
+        "eleven split in two are divided"
+    );
     assert!(asked(&lamp(5, 0)).is_empty(), "five are few");
     assert!(asked(&StandInReader::new()).is_empty());
 }
@@ -117,7 +124,8 @@ fn a_function_or_a_part_that_is_withdrawn_does_not_count() {
         asked(&ended(bridge(), "cap:cmp:deck-00")).is_empty(),
         "nine are left"
     );
-    // With the deck gone the piers hold nine of the fourteen functions left, which is more than half.
-    let left = asked(&ended(bridge(), "cmp:deck"));
-    assert_eq!(left, [("cmp:piers".to_string(), 9)]);
+    // With the bearings gone the deck holds ten of the nineteen left, and ten are many whatever the rest is.
+    let left = asked(&ended(bridge(), "cmp:bearings"));
+    assert_eq!(left, [("cmp:deck".to_string(), 10)]);
+    assert!(asked(&ended(bridge(), "cmp:deck")).is_empty());
 }

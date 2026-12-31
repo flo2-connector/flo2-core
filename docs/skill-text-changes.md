@@ -5472,3 +5472,21 @@ as a sign that what is built drifts from the design ([interface 10](interfaces/1
 +    says how to keep. `not_readable` counts the functions nothing can be said of, because what carries
 +    them out is tied to no part: that is not known, and never "no drift".
 ```
+
+## 33. A finding that states a cause is asked whether it was looked for, on 2026-12-30
+
+The owner's yes of 2026-12-30: "was the cause looked for" is asked also of a finding that states a cause and is not recorded as a
+defect ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "The three tools that write a finding: the
+reply field `cause_stated`"). One change.
+
+### root-cause (`texts/skills/root-cause/SKILL.md`)
+
+**Line 257** · after what a finding of a defect passes
+
+```diff
+    Never list candidates you did not measure; the record would then say something that was not done.
++
++   **A finding that is no defect and says what a cause is, is asked the same**: it is written, and the
++   reply holds `cause_stated` with your own words. Do as its `how` says. A cause nobody looked for is
++   a guess, and it reads as a fact to everyone after you.
+```

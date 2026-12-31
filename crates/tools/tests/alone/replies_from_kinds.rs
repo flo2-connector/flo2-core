@@ -883,6 +883,7 @@ fn a_finding_is_answered_with_its_subject_and_its_cause() {
             None => Value::Null,
             Some(_) => json!({"node_id": "dec:a", "node_type": "Decision"}),
         };
+        let cause_is_said = cause.is_none();
         answers(
             "record_finding",
             finding::Recorded {
@@ -891,9 +892,13 @@ fn a_finding_is_answered_with_its_subject_and_its_cause() {
                 caused_by: cause,
                 drawn: drawn(),
                 unset: vec!["name".into()],
+                cause_said: cause_is_said.then(|| "The cause was frost.".into()),
             },
         );
         let reply = data(call(&open, "record_finding", args.clone()));
+        let asked = reply.get("cause_stated").map(|field| &field["findings"]);
+        let row = json!([{"node_id": "fact:a", "stated": "The cause was frost."}]);
+        assert_eq!(asked, cause_is_said.then_some(&row));
         is_the_record(&reply["finding"], "Fact", "fact:a");
         assert_eq!(reply["finding"]["unset"], json!(["name"]));
         assert_eq!(

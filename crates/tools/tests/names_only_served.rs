@@ -544,8 +544,9 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "tools/src/one_box.rs",
-        "`contains` and `allocate` are `draw_edges` items of the split a person agrees to: items to send, not tools to call",
-        &[("allocate", 1), ("contains", 1)],
+        "`contain_component` and `allocate` are `draw_edges` items of the split a person agrees to: items to send, not tools \
+         to call",
+        &[("allocate", 1), ("contain_component", 1)],
     ),
     (
         "tools/src/work_elsewhere.rs",
@@ -555,8 +556,8 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     (
         "tools/src/works_within.rs",
         "`allocate` is a `draw_edges` item, for a function given to no part: an item to send, not a tool to call; and \
-         `provides` is a member of the reply: the interfaces a part provides",
-        &[("allocate", 1), ("provides", 1)],
+         `provides` is a member of the reply, the interfaces a part provides, and in a sentence what a part does",
+        &[("allocate", 1), ("provides", 2)],
     ),
     (
         "tools/src/with_no_module.rs",

@@ -138,3 +138,15 @@ fn the_typed_links_rules_run_on_a_design_they_were_registered_with_and_on_no_oth
     assert!(unscheduled(true).is_err(), "the plan would be lost");
     assert_eq!(unscheduled(false), Ok(true));
 }
+
+/// A finding that says what a cause is is known by its words, before it is written and whichever tool writes it.
+#[test]
+fn a_finding_that_states_a_cause_is_known_by_its_words() {
+    let said = |statement: &str| {
+        let after = props! {"statement" => statement, "fact_type" => "finding"};
+        kinds::root_cause::cause_said("TemporalFact", None, &after)
+    };
+    let stated = said("The deck sags. The cause is a missing brace.");
+    assert_eq!(stated.as_deref(), Some("The cause is a missing brace."));
+    assert_eq!(said("The deck sags, and the cause is not known."), None);
+}

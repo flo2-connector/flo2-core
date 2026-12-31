@@ -25,8 +25,9 @@ use crate::shared::live_records;
 /// How many functions in one undivided part are many.
 pub const MANY: usize = 10;
 
-/// How many are many when the part holds more than half of all the functions that are given to a part: a small design, or
-/// one just begun, where one box holds nearly everything.
+/// How many are many when the part holds three in four, or more, of all the functions that are given to a part: a small
+/// design, or one just begun, where one box holds nearly everything. Not "more than half": of eleven functions split in two
+/// one part holds six, and a split made as it was asked for would be asked about again.
 pub const MANY_OF_A_FEW: usize = 6;
 
 /// A part given many functions, with no parts inside it.
@@ -81,7 +82,7 @@ pub fn many_functions(view: &dyn Reader, views: &dyn Kept) -> Result<OneBox, Che
         }
     }
     let given = given.len();
-    let is_many = |count: usize| count >= MANY || count * 2 > given;
+    let is_many = |count: usize| count >= MANY || count * 4 >= given * 3;
     undivided.retain(|(count, _)| is_many(*count));
     let mut parts = Vec::new();
     for (functions, part) in undivided {

@@ -144,3 +144,48 @@ fn a_cause_nobody_looked_for_is_owed_until_the_steps_are_walked() {
     );
     assert_eq!(status().get(FIELD), None);
 }
+
+/// A finding that is no defect and says what a cause is is written, and asked by all three ways of writing one whether the
+/// cause was looked for; once it says so it is asked no more, and one that says nobody looked is owed like any other.
+#[test]
+fn a_finding_that_states_a_cause_is_asked_by_every_way_it_is_written() {
+    let open = design();
+    let args = |id: &str| {
+        json!({"id": id, "subject_id": "cmp:pump", "statement": "It hums. The cause is a dry bearing.",
+            "fact_type": "finding"})
+    };
+    let mut props = args("fact:b");
+    props.as_object_mut().unwrap().remove("id");
+    let node = |id: &str| json!({"node_type": "TemporalFact", "id": id, "props": props});
+    let mut plain = node("fact:plain");
+    plain["props"]["statement"] = json!("It hums at 50 Hz.");
+    let many = json!({"nodes": [node("fact:c"), plain, node("fact:d")]});
+    for (tool, args, ids) in [
+        ("record_finding", args("fact:a"), vec!["fact:a"]),
+        ("create_node", node("fact:b"), vec!["fact:b"]),
+        ("create_nodes", many, vec!["fact:c", "fact:d"]),
+    ] {
+        let reply = ask(&open, tool, args);
+        let field = &reply["cause_stated"];
+        let rows: Vec<Value> = ids
+            .iter()
+            .map(|id| json!({"node_id": id, "stated": "The cause is a dry bearing."}))
+            .collect();
+        assert_eq!(field["findings"], json!(rows), "{tool}: {reply}");
+        assert_eq!(field["count"], ids.len());
+        assert!(field["how"].as_str().unwrap().contains("`root-cause`"));
+    }
+    // Nothing is owed for what was only asked.
+    assert!(ask(&open, "loop_status", json!({})).get(FIELD).is_none());
+
+    // A revision that leaves the words alone is not asked again; nor is one that says whether the cause was looked for.
+    let named = json!({"id": "fact:a", "subject_id": "cmp:pump", "name": "The pump hums"});
+    let reply = ask(&open, "record_finding", named);
+    assert!(reply.get("cause_stated").is_none(), "{reply}");
+    let mut said = args("fact:e");
+    said["root_cause"] = json!({"looked_for": false});
+    let reply = ask(&open, "record_finding", said);
+    assert!(reply.get("cause_stated").is_none(), "{reply}");
+    let owed = ask(&open, "loop_status", json!({}));
+    assert_eq!(owed[FIELD]["items"][0]["finding_id"], "fact:e", "{owed}");
+}

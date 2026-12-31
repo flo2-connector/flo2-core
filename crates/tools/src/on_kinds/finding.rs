@@ -10,6 +10,7 @@
 //! links drawn and found (`temporal_tools.rs`, `record_finding`).
 
 use crate::below::Below;
+use crate::cause_stated;
 use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
@@ -135,6 +136,12 @@ pub(crate) fn record_finding<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Ba
         recorded.caused_by.as_ref().map_or(Value::Null, id_and_type),
     );
     put_drawn(&mut reply, &recorded.drawn);
+    let said = recorded
+        .cause_said
+        .map(|words| (&*recorded.record.id, words));
+    if let Some(field) = cause_stated::field(said.as_slice()) {
+        reply.insert(cause_stated::FIELD.into(), field);
+    }
     Answer::data(Value::Object(reply))
 }
 

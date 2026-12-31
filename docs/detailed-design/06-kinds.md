@@ -503,8 +503,15 @@ ask for the steps are read and do not hold; an answer that must be given cannot 
 A walk in which every candidate was refuted is taken: that the cause was not found is an answer.
 
 **What is not refused.** A defect recorded before the argument existed is revised as before, and nothing is owed for it:
-nobody was asked. A file brought in keeps what it says. A finding of any other `fact_type` may carry the answer and is never
-asked for it; the program does not guess from its words that it states a cause.
+nobody was asked. A file brought in keeps what it says. A finding of any other `fact_type` may carry the answer and is not
+refused without it.
+
+**What is asked and not refused** (2026-12-30, the owner's yes). A finding of any other `fact_type` whose words say what a cause
+is, and which holds no answer, is written, and the reply asks (`cause_said`; [interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `cause_stated`). The words are few and plain, and a clause
+that also says the cause is not known is left alone. Read over two real designs, the rule asks of 14 of 253 findings that are no
+defect and of 42 of 485, nearly all of them a cause stated under its own heading. A guess from words may be wrong, which is why it
+asks and nothing is held back.
 
 **The side doors.** `create_node` and `create_nodes` can write a finding too. They ask the same function, over the
 properties the record would hold, so there is one rule and no way round it but a file.
@@ -516,7 +523,7 @@ section 3), so no design's format changes.
 **Owed.** `loop_status` lists, in `causes_not_looked_for`, each finding that says so, until its steps are walked, and is not
 clean while there is one. A finding that has ended, or whose subject an accepted decision withdrew, is not listed.
 
-Rejected: *a free text that says the steps were done*, which can be written without them; *asking of every finding that
+Rejected: *a free text that says the steps were done*, which can be written without them; *refusing every finding that
 sounds like a cause*, which guesses from words; *a new tool*, against the owner's word that the tools stop at 76.
 
 ### The steps a change finishes

@@ -796,6 +796,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::who_acted::of_author_link",
             "kinds::decision::landing_hint",
             "kinds::requirement::route_to",
+            "kinds::root_cause::cause_said",
             "kinds::root_cause::refused",
             "kinds::typed_links::says_nothing_of_coverage",
             "kinds::artifact::is_built_status",
