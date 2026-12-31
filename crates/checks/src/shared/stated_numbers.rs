@@ -35,10 +35,19 @@ const UNITS: &[(&str, &[&str])] = &[
     ("lb", &["lbs", "pounds", "pound"]),
     ("oz", &["ounces", "ounce"]),
     ("µm", &["um", "microns", "micron"]),
-    ("mm", &["millimetres", "millimeters", "millimetre", "millimeter"]),
-    ("cm", &["centimetres", "centimeters", "centimetre", "centimeter"]),
+    (
+        "mm",
+        &["millimetres", "millimeters", "millimetre", "millimeter"],
+    ),
+    (
+        "cm",
+        &["centimetres", "centimeters", "centimetre", "centimeter"],
+    ),
     ("m", &["metres", "meters", "metre", "meter"]),
-    ("km", &["kilometres", "kilometers", "kilometre", "kilometer"]),
+    (
+        "km",
+        &["kilometres", "kilometers", "kilometre", "kilometer"],
+    ),
     ("inch", &["inches"]),
     ("ft", &["feet", "foot"]),
     ("yd", &["yards", "yard"]),
@@ -222,7 +231,9 @@ fn unit_of(c: &[char], i: usize, end: usize, digits: &str) -> Option<(&'static s
         let more = c.get(end).is_some_and(|x| x.is_alphabetic());
         return (!more).then_some((*money, end));
     }
-    let apart = c.get(end).is_some_and(|x| matches!(x, ' ' | '\u{a0}' | '-'));
+    let apart = c
+        .get(end)
+        .is_some_and(|x| matches!(x, ' ' | '\u{a0}' | '-'));
     let from = end + usize::from(apart);
     let rest = &c[from.min(c.len())..];
     let mut best: Option<(&'static str, usize)> = None;
@@ -255,10 +266,22 @@ mod tests {
 
     #[test]
     fn a_quantity_is_read_however_it_is_written() {
-        assert_eq!(says("It holds 5,200 mAh and draws 18 A."), ["5200 mAh", "18 A"]);
-        assert_eq!(says("a 12-foot span, 280 sq ft in all"), ["12 ft", "280 ft²"]);
-        assert_eq!(says("wait 1.50 seconds, or 40-second steps"), ["1.50 s", "40 s"]);
-        assert_eq!(says("at -5 °C, 3m/s, (0.25 kg/m^3)"), ["-5 °C", "3 m/s", "0.25 kg/m³"]);
+        assert_eq!(
+            says("It holds 5,200 mAh and draws 18 A."),
+            ["5200 mAh", "18 A"]
+        );
+        assert_eq!(
+            says("a 12-foot span, 280 sq ft in all"),
+            ["12 ft", "280 ft²"]
+        );
+        assert_eq!(
+            says("wait 1.50 seconds, or 40-second steps"),
+            ["1.50 s", "40 s"]
+        );
+        assert_eq!(
+            says("at -5 °C, 3m/s, (0.25 kg/m^3)"),
+            ["-5 °C", "3 m/s", "0.25 kg/m³"]
+        );
         assert_eq!(says("It may cost $1,250 or €70."), ["$1250", "€70"]);
     }
 

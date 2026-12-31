@@ -298,7 +298,7 @@ fn a_changed_weight_names_the_total_the_margin_and_the_decision_on_it() {
 fn a_decisions_number_is_named_until_it_has_an_origin() {
     let drone = Drone::new();
     let decide = |more: Value| {
-        let mut call = json!({"id": "dec:flight", "name": "Short flights", "status": "accepted",
+        let mut call = json!({"id": "dec:flight", "name": "Short flights", "status": "accepted", "approver": "who:tester",
             "decision": "It flies with the 90 g battery for 7 minutes, from a cell bought for $12."});
         call.as_object_mut()
             .unwrap()
@@ -343,7 +343,7 @@ fn a_decisions_number_is_named_until_it_has_an_origin() {
     let answered = drone.ok(
         "acknowledge_gaps",
         json!({"gaps": [{"gap_id": under, "affected_ids": ["dec:flight"],
-            "reason": "I paid it at the counter.", "approver": "who:owner"}]}),
+            "reason": "I paid it at the counter.", "approver": "who:tester"}]}),
     );
     let row = &answered["recorded_answers"][0];
     assert_eq!(

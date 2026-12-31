@@ -11,8 +11,8 @@ use views::stand_in::StandInKept;
 /// A decision about the deck, with the numbers it states.
 fn decided(status: &str, kind: &str) -> Properties {
     props! {"name" => "A deck of oak", "status" => status, "kind" => kind,
-        "decision" => "The deck spans 12 feet on boards of 38 mm, laid on 2026-05-04.",
-        "rationale" => "It carries 3.6 times itself, about 20% more than asked, in 3 parts; the span is 12 ft."}
+    "decision" => "The deck spans 12 feet on boards of 38 mm, laid on 2026-05-04.",
+    "rationale" => "It carries 3.6 times itself, about 20% more than asked, in 3 parts; the span is 12 ft."}
 }
 
 fn bridge() -> StandInReader {
