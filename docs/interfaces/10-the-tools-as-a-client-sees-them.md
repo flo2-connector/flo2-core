@@ -275,6 +275,7 @@ Section 9 says which the owner has settled so far.
 | A design where one part is given nearly every function and holds no parts reads clean: every reading of how a design is divided needs several parts before it can speak | `detect_gaps` and `loop_status` hold `one_box` where a part with no parts inside it is given many functions, as a question for the person: `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-30) | the owner's requirement, accepted on 2026-12-25: the agent asks about one black box that is given many functions |
 | No reply says that what carries a function out sits in another part than the function's own: `graph_report` counts the functions another part pulls harder, from the links between functions | `detect_gaps` and `loop_status` hold `work_elsewhere` where the things that REALIZE a function sit in other parts, or where that cannot be told, as a question for the person: `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-30) | the owner's requirement, accepted on 2026-12-25: a function whose work sits in parts other than its own is found and asked about |
 | A number a decision states is text like any other, and nothing says whether anybody knows where it came from | the reply of a write that touched such a decision names it in `origin_not_said`, and `loop_status` names every one in `numbers_with_no_origin`, until a record joined to the decision gives it or a person said that it needs no origin. It is never refused, and `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-31) | the owner's accepted requirement that a decision that states a number says where the number came from, and the owner's word that it is named and never refused (2026-12-31) |
+| A decision is accepted without a word of what already rests on it: `propagate_from` tells it to whoever asks | the reply of a write that settles one says what rests directly on it, in `rests_on_what_was_settled`; with five or more built things and other decisions the write is refused until the person was asked what undoing it would cost and how far it goes, and the answer, `if_undone` of `add_decision`, is kept with the decision. An addition, set out whole in section 11 (2026-12-31) | two needs accepted from reflow2's design, which never built them (2026-12-27), and the owner's word on where the question begins (2026-12-31) |
 | `loop_status` says what the loop owes, and not in one place what is open in a design: the increment being worked on is `what_next`'s, a defect a finding's, a question `open_questions`' | it holds `open_now`, what is open in the design, or on a hub itself in each of its designs, where anything is; `clean` and `next` are as they were: an addition, set out whole in section 11 (2026-12-28) | the owner's word that a hub used to run something says what is open now (2026-12-28) |
 | `graph_report` answers whoever calls it, in JSON or in Markdown, about one design. Nothing shows a design, or a hub's, to somebody who does not run the program | `page` writes one page file that opens in any browser: the design and those it pins, how they stand to one another, their parts, and what is decided, required and ruled in each where the person asked for it: an addition, set out whole in section 11 (2026-12-28) | the owner's words of 2026-12-27 and 2026-12-28: people who do not run flo2-core read a hub from one page, and flo2-core writes it |
 | `reconcile_artifacts` compares the registered files one by one, and nothing says which version of its source a design describes, or which files of a list no record knows | `source` keeps the version the design describes and, handed what changed since, answers which records those files stand behind and which files no record knows: an addition, set out whole in section 11 (2026-12-28) | the owner's choice of 2026-12-27: a design of something others change says how far behind its source it is, and the list of what changed is handed in |
@@ -599,7 +600,7 @@ function, module, interface and check, which the owner's choice for step 7 bring
 the increment "increments have teeth" have no sentence there either, `steps`, `plan`, `increments_reached` and
 `working_on`, and the same texts name them. The guides that meet a number still send it to the helper flo2-calc: they
 name `calculation`, `calculations`, `worked_out`, `worked_out_again`, `run_again`, `each_budget`, `budgets_moved`,
-`origin_not_said` and `numbers_with_no_origin` with the last step of
+`origin_not_said`, `numbers_with_no_origin`, `rests_on_what_was_settled` and `if_undone` with the last step of
 the increment "a decision shows what it rests on and what undoing it costs". `added_one_place.rs` holds that every
 added argument and reply field is named in the skill text changes or here.
 
@@ -874,7 +875,7 @@ over its input and output, and the one comparison script that starts the program
 | `set_requirement_status` | `scheduled_for` | none | a requirement the call leaves at `accepted` is scheduled for the open increment named, in the same call; a call that names an increment and cannot be scheduled there is refused with nothing written | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
-| `add_decision` | `scheduled_for`, `calculations` | `worked_out` | the same, on the call that makes a decision at `accepted` (`scheduled_for`); and each number the decision rests on is worked out from a formula over named inputs, its calculation kept, and said in the reply (`calculations`, `worked_out`) | 2026-12-17, increment "increments have teeth", step 7, and 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
+| `add_decision` | `scheduled_for`, `calculations`, `if_undone` | `worked_out` | the same, on the call that makes a decision at `accepted` (`scheduled_for`); and each number the decision rests on is worked out from a formula over named inputs, its calculation kept, and said in the reply (`calculations`, `worked_out`); and what the person said of undoing the decision is kept with it (`if_undone`) | 2026-12-17, increment "increments have teeth", step 7, and 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `exported_file`, `delivery_standing`, `stands_to_others`, `open_now`, `one_box`, `work_elsewhere`, `numbers_with_no_origin` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and how the file the design was last exported to stands to it, and `clean` is then false while the file is behind (`exported_file`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`); and which parts are given many functions with no parts inside them, as a question for the person (`one_box`); and which functions are carried out in other parts than their own, as a question too (`work_elsewhere`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of; `exported_file` on 2026-12-29, reported from use; `one_box` on 2026-12-30, increment "a design stays modular", step 1, and `work_elsewhere`, step 3 |
 | `graph_report` | `page` | `accepted_unscheduled`, `delivery_standing`, `page` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`); and, asked with `page`, one page file for a person who does not run flo2-core is written, and the reply is what is on it, in `page` alone | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole; `page` on 2026-12-28, increment "a hub on one machine is read whole, linked and seen", step 3 |
 | `reconcile_artifacts` | `source` | `source` | which version of its source the design describes is said and kept; and, handed what changed since, the reply says which records those files stand behind and which files no record knows. The source is opened by nobody here. Asked so, the reply holds `source` alone | 2026-12-28, increment "a thing is written once in the design it is about", part 4 |
@@ -920,6 +921,7 @@ argument too.
 | none | `worked_out_again` | a write that changed a quantity has worked out again every kept calculation that took it, in the same write, and says each number before and after and what rests on it. Absent when no number moved, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | none | `budgets_moved` | a write that moved a budget says how it stands now and what it was ("How a budget stands"). Absent when it moved none, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | none | `origin_not_said` | a write that touched a decision which states a number with no origin names the number, and says how it is given one ("Where a decision's number came from"). Absent when there is none, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
+| none | `rests_on_what_was_settled` | a write that settles a decision says how many built things and other decisions rest directly on it, and is refused where that is five or more and the decision holds no answer in `if_undone` ("What rests on a decision"). Absent when nothing rests on it, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -5320,6 +5322,81 @@ requirement or a question. Another decision is none, since its number would need
 
 Its tests: `crates/checks/tests/a_number_with_no_origin.rs` on a small bridge, and `crates/host/tests/a_number_is_worked_out.rs`
 over the program's own call path.
+
+### What rests on a decision
+
+Added on 2026-12-31. The reply of a write that settles a decision holds `rests_on_what_was_settled`, one entry for each,
+whichever tool wrote. A write settles a decision when it reads `accepted` after it and did not before, or when an accepted one
+newly replaces (OBSOLETES) another that was accepted.
+
+| Member | Holds |
+|---|---|
+| `decision`, `name` | the decision |
+| `built`, `checked` | how many built things rest directly on it, and how many of those a passing check covers |
+| `decisions` | how many other decisions do |
+| `first` | the first five of them, the decisions first: `node_id`, `node_type`, `name` |
+| `replaces` | the accepted decisions it replaces. What rested on them is counted with it. Absent when it replaces none |
+
+**What rests directly on it** is what it governs (GOVERNED_BY) and what depends on it (DEPENDS_ON), one link away. A file is
+built; a function is as every report reads it; a requirement is when a function that satisfies it is; anything else when a file
+that stands realizes it. What is planned is not counted, nor what was withdrawn, nor what a person said of a finding.
+
+**With five or more the person is asked first.** The write is refused, and nothing of it is kept, unless the decision holds an
+answer. The refusal says what rests on it, and the questions: if this is wrong, what does undoing it cost, and is that cost
+capped; if it is right, how far does it go. The answer goes to `add_decision` for the same id, in `if_undone`, and the refused
+call is then made again. A decision that holds an answer is not asked about again. An import settles nothing: what it brings
+was settled where it came from.
+
+### `add_decision`: the argument `if_undone`
+
+Added on 2026-12-31, with the last. Its published description, word for word:
+
+```json
+"if_undone": {
+  "additionalProperties": false,
+  "default": null,
+  "description": "WHAT THE PERSON SAID OF UNDOING IT, in their own words, kept with the decision. A write that settles a decision five or more built things or other decisions rest directly on is refused until this is asked: if it is wrong, what does undoing it cost, and is that capped; if it is right, how far does it go. Never answered for them. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "properties": {
+    "undoing_costs": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "capped": {
+      "default": null,
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "if_right": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rather_not_say": {
+      "default": false,
+      "description": "They were asked, and would rather not say.",
+      "type": "boolean"
+    }
+  },
+  "type": [
+    "object",
+    "null"
+  ]
+}
+```
+
+It is refused when it says nothing, or when it says that the person would rather not say and says something too. It is kept as
+the decision's property `if_undone`, a JSON text, as `root_cause` is on a finding. The general record writes keep it too, and
+one that cannot be read counts as none.
+
+Their tests: `crates/checks/tests/what_rests_on_a_decision.rs` on a small house, `crates/tools/tests/alone/the_asks.rs` for the
+question, and `crates/host/tests/a_decision_shows_what_rests_on_it.rs` over the program's own call path.
 
 ### What a kept calculation says when it is read
 

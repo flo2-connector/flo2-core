@@ -39,6 +39,7 @@ use graph::{GraphError, Properties, Reader, Reason, Record};
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
 use kinds::common::drawn::Drawn;
 use kinds::common::owners_word::{Unsigned, gate, newly_settles, settles_intent};
+use schema::names::record;
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
@@ -143,7 +144,7 @@ fn split_nulls(props: Option<&Value>) -> Result<(Properties, Vec<String>), Strin
 
 /// The properties sent that the type does not declare, sorted (reflow2's `undeclared_properties`), read from what
 /// the call sent and not from the record, so a caller is not told of what somebody else wrote. None for a type the
-/// schema does not declare: the write refuses it. The answer on a defect's cause is not named, which the write itself
+/// schema does not declare: the write refuses it. The answers on a defect's cause and on undoing a decision are not named, which the write itself
 /// asks for: a caller told so would take it for a slip.
 fn undeclared(record_type: &str, set: &Properties) -> Vec<String> {
     let Some(def) = schema::the_schema().record_type(record_type) else {
@@ -152,8 +153,11 @@ fn undeclared(record_type: &str, set: &Properties) -> Vec<String> {
     set.keys()
         .filter(|k| !def.properties.contains_key(k.as_str()))
         .filter(|k| {
-            record_type != schema::names::record::TEMPORAL_FACT
-                || *k != kinds::root_cause::ROOT_CAUSE
+            !matches!(
+                (record_type, k.as_str()),
+                (record::TEMPORAL_FACT, kinds::root_cause::ROOT_CAUSE)
+                    | (record::DECISION, kinds::undoing::IF_UNDONE)
+            )
         })
         .cloned()
         .collect()

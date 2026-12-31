@@ -258,6 +258,10 @@
     {
       "field": "origin_not_said",
       "why": "The numbers with a unit that a decision the write touched states and no record joined to it gives: how many, in how many decisions, the first five decisions with the id the person's answer about each number is given under, and what to do. The write is made all the same, and `clean` stays. Absent when there is none, and on an import. Added on 2026-12-31 (the same increment, step 4)."
+    },
+    {
+      "field": "rests_on_what_was_settled",
+      "why": "For each decision the write settled, or that newly replaces an accepted one, what rests directly on it: how many built things it governs or that depend on it, how many of those a passing check covers, how many other decisions, the first five of them by id, and the accepted decisions it replaces, whose work is counted in. With five or more and no `if_undone` kept with the decision the write is refused instead, and the refusal says the same. Absent when nothing rests on it, and on an import. Added on 2026-12-31 (the same increment, step 5)."
     }
   ],
   "beside_a_writer": [
@@ -365,6 +369,11 @@
     {
       "tool": "add_decision",
       "argument": "calculations",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "add_decision",
+      "argument": "if_undone",
       "why": "Interface 10, section 11."
     },
     {

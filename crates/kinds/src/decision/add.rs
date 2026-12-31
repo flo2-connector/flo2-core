@@ -39,6 +39,7 @@ use crate::common::prose::{
     AbsorbedMarkup, NameStillReadsOpen, absorbed_markup, name_still_reads_open,
 };
 use crate::typed_links::review::{ReviewLink, across, goes_across, local, relate};
+use crate::undoing::{IF_UNDONE, IfUndone};
 use crate::{Refused, checked};
 
 /// What closing a proof hole does to the claim it serves (reflow2's `search_map::CLOSING_IT`).
@@ -70,6 +71,8 @@ pub struct AddDecision {
     pub documented_by: Option<Vec<DocumentedBy>>,
     /// flo2-core's own: the numbers the decision rests on, worked out and kept with it.
     pub calculations: Option<Vec<ToWorkOut>>,
+    /// flo2-core's own: what the person said of undoing the decision, asked before one that much rests on is settled.
+    pub if_undone: Option<IfUndone>,
 }
 
 /// One author named on a constructor (reflow2's `NamedAuthorReq`).
@@ -297,7 +300,9 @@ pub fn add(
     // These are arguments, not properties: a null for one is none, never an unset.
     let nulled: Vec<String> = nulled
         .iter()
-        .filter(|f| !["authored_by", "documented_by", "calculations"].contains(&f.as_str()))
+        .filter(|f| {
+            !["authored_by", "documented_by", "calculations", "if_undone"].contains(&f.as_str())
+        })
         .cloned()
         .collect();
     let id = args.id.clone();
@@ -381,6 +386,9 @@ pub fn add(
             )));
         }
         set.insert("kind".into(), Value::String(kind.to_string()));
+    }
+    if let Some(answer) = &args.if_undone {
+        set.insert(IF_UNDONE.into(), answer.kept().map_err(Refused::Refusal)?);
     }
     let numbers = the_numbers(
         &*batch,

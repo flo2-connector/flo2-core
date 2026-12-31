@@ -533,6 +533,15 @@ both there too, so a block that is taken is one that reads; `verification/record
   reflow2 asks before).
 
 
+### What undoing a decision would cost (`if_undone`)
+
+Built on 2026-12-31. `undoing.rs` holds what a person said, before a decision that much rests on was settled: `undoing_costs`,
+`capped` and `if_right`, each only where they said it, or `rather_not_say`. `add_decision` takes it as an argument and keeps it
+on the decision as `root_cause` is kept on a finding, a JSON text under a property the schema does not declare. An answer that
+says nothing, or says both that they would rather not and something else, is refused. This module does not say when it is asked
+for: that rests on what is built, which `checks` reads and `tools` asks ([detailed design 7](07-checks.md), "What rests on a
+decision").
+
 ### Whether the cause of a defect was looked for (`root_cause`)
 
 The owner's word of 2026-12-28: recording a defect is refused until it is said whether its cause was looked for. Words that

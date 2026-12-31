@@ -355,6 +355,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("add_change_event", "argument finishes added"),
     ("add_constraint", "argument calculation added"),
     ("add_decision", "argument calculations added"),
+    ("add_decision", "argument if_undone added"),
     ("add_decision", "argument scheduled_for added"),
     ("add_requirement", "argument scheduled_for added"),
     ("add_verification", "argument does_not_show added"),

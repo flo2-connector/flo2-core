@@ -247,6 +247,7 @@ const ALONE: &[Alone] = &[
             "tests/what_may_belong_to_a_design_below.rs",
             "tests/a_number_with_no_origin.rs",
             "tests/how_a_budget_stands.rs",
+            "tests/what_rests_on_a_decision.rs",
             "tests/one_part_with_many_functions.rs",
             "tests/what_a_change_works_within.rs",
             "tests/work_in_other_parts.rs",
@@ -682,6 +683,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::definitions::ThreadSource",
             "kinds::common::pin::Pin",
             "kinds::root_cause::RootCause",
+            "kinds::undoing::IfUndone",
             // What `hub` is handed of other designs, and what it answers with: a call's arguments, a pin or a reference as it
             // was read, what a write did, and a refusal's words.
             "kinds::Refused",
@@ -897,6 +899,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::reports::not_tied::NotTied",
             "checks::reports::numbers_with_no_origin::NoOrigin",
             "checks::reports::numbers_with_no_origin::NumberAsked",
+            "checks::reports::rests_on::Resting",
+            "checks::reports::rests_on::RestsOn",
             "checks::reports::work_elsewhere::Elsewhere",
             "checks::reports::work_elsewhere::WorkElsewhere",
             "checks::reports::work_elsewhere::WorkedElsewhere",

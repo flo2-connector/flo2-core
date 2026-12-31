@@ -24,6 +24,7 @@ pub mod root_cause;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod typed_links;
+pub mod undoing;
 pub mod verification;
 
 /// Register every unit's rules with `graph`, once, while a design is put together and before it is sealed (detailed
