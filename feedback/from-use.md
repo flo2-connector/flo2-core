@@ -91,4 +91,4 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
   without a word
 - **Worked around by:** the long script
 - **In the design:** `fact:root-cause-field-f-006-refreshing-a-member-designs-pin-has-no-small-call-so-the-agent-copies-the-hash-by-hand-in-one-long-command-2026-12-31` (2026-12-31)
-- **Fixed by:** pull request #239, merged to `main` on 2026-12-31 (b14699d); not in a release yet
+- **Fixed by:** pull request #239, merged to `main` on 2026-12-31 (b14699d); released in 0.9.0
