@@ -35,7 +35,8 @@ const NO_NEED: &str = "No requirement here is a need: what somebody wants all of
                        `approver` and their words as `reason`.";
 
 /// What the field says when the reading was stopped.
-const NOT_COMPUTED: &str = "What the accepted requirements leave unsaid was not read: the call was stopped. Ask again.";
+const NOT_COMPUTED: &str =
+    "What the accepted requirements leave unsaid was not read: the call was stopped. Ask again.";
 
 /// The field of `loop_status`, or nothing.
 pub(crate) fn on_the_loop<B: Below>(

@@ -128,14 +128,18 @@ fn a_reason_and_a_source_are_found_where_they_were_kept() {
             .with_link(link::AUTHORED_BY, DRY, "who:ada", roles)
     };
     assert_eq!(of(&by(props! {}), DRY), ["reason", "check"]);
-    let approved = by(props! {"roles" => vec!["approver".to_string()]});
+    let approved = by(props! {"roles" => graph::Value::List(vec!["approver".into()])});
     assert_eq!(
         of(&approved, DRY),
         ["source", "reason", "check"],
         "who agreed to it is not who asked for it"
     );
     let letter = garden()
-        .with_record(record::ARTIFACT, "art:letter", props! {"name" => "A letter"})
+        .with_record(
+            record::ARTIFACT,
+            "art:letter",
+            props! {"name" => "A letter"},
+        )
         .with_link(link::DOCUMENTS, "art:letter", DRY, props! {});
     assert_eq!(of(&letter, DRY), ["reason", "check"]);
 }
@@ -146,12 +150,8 @@ fn a_piece_is_explained_by_the_whole_and_the_whole_checked_by_its_pieces() {
     let split = ["req:roof", "req:floor"]
         .into_iter()
         .fold(garden(), |d, id| {
-            d.with_record(record::REQUIREMENT, id, wanted(id)).with_link(
-                link::DECOMPOSES,
-                id,
-                DRY,
-                props! {},
-            )
+            d.with_record(record::REQUIREMENT, id, wanted(id))
+                .with_link(link::DECOMPOSES, id, DRY, props! {})
         });
     assert_eq!(of(&split, "req:roof"), ["check"]);
     let checked = |d: StandInReader, check: &str, what: &str| {
@@ -173,7 +173,11 @@ fn a_piece_is_explained_by_the_whole_and_the_whole_checked_by_its_pieces() {
 fn a_check_counts_wherever_it_is_made() {
     let kept_dry = || {
         garden()
-            .with_record(record::CAPABILITY, "cap:roof", props! {"name" => "Shed rain"})
+            .with_record(
+                record::CAPABILITY,
+                "cap:roof",
+                props! {"name" => "Shed rain"},
+            )
             .with_record(record::COMPONENT, "cmp:roof", props! {"name" => "The roof"})
             .with_link(link::SATISFIES, "cap:roof", DRY, props! {})
             .with_link(link::ALLOCATED_TO, "cap:roof", "cmp:roof", props! {})
@@ -197,7 +201,11 @@ fn a_check_counts_wherever_it_is_made() {
     );
     // What another design does for it is checked there, and cannot be read here.
     let elsewhere = garden()
-        .with_record(record::RESOURCE, "res:builder", props! {"name" => "The builder's roof"})
+        .with_record(
+            record::RESOURCE,
+            "res:builder",
+            props! {"name" => "The builder's roof"},
+        )
         .with_link(link::SATISFIES, "res:builder", DRY, props! {});
     assert_eq!(of(&elsewhere, DRY), ["source", "reason"]);
 }
@@ -282,7 +290,13 @@ fn the_weightiest_are_named_first() {
     let order: Vec<_> = order.iter().map(|one| one.requirement.as_str()).collect();
     assert_eq!(
         order,
-        ["req:d-critical", "req:c-high", "req:b-high", DRY, "req:a-low"]
+        [
+            "req:d-critical",
+            "req:c-high",
+            "req:b-high",
+            DRY,
+            "req:a-low"
+        ]
     );
 }
 

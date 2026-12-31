@@ -5,19 +5,19 @@ use std::sync::Arc;
 
 use checks::plans::{IncrementsReached, Open};
 use checks::reports::behind::{RecordedAnswer, Unanswered, UnansweredItem};
+use checks::reports::beliefs::{Ended, Rested};
 use checks::reports::causes_not_looked_for::Owed;
 use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoModule};
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
 use checks::reports::many_functions::{ManyFunctions, OneBox};
-use checks::reports::not_tied::NotTied;
-use checks::reports::beliefs::{Ended, Rested};
-use checks::reports::what_checks_show::{Claimed, NoLongerShown, ShownOrClaimed, Unshown};
 use checks::reports::not_said_of_requirements::{NotSaid, Unexplained, Unsaid};
+use checks::reports::not_tied::NotTied;
 use checks::reports::numbers_with_no_origin::{NoOrigin, NumberAsked};
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
 use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
+use checks::reports::what_checks_show::{Claimed, NoLongerShown, ShownOrClaimed, Unshown};
 use checks::reports::work_elsewhere::{Elsewhere, WorkElsewhere, WorkedElsewhere};
 use checks::reports::works_within::{Called, FunctionAt, InterfaceOf, PartAt, WorksWithin};
 use checks::{Finding, FindingName, Found, NotComputed, Scope};
@@ -1501,7 +1501,11 @@ fn what_a_failed_run_took_back_is_said_and_what_is_only_claimed_is_counted() {
         let reply = data(call(&open, tool, json!({})));
         let field = &reply["shown_or_claimed"];
         assert_eq!(
-            (&field["functions_checked"], &field["shown"], &field["claimed"]),
+            (
+                &field["functions_checked"],
+                &field["shown"],
+                &field["claimed"]
+            ),
             (&json!(9), &json!(3), &json!(6))
         );
         assert_eq!(field["first_claimed"].as_array().unwrap().len(), 5);
@@ -1522,7 +1526,7 @@ fn what_a_failed_run_took_back_is_said_and_what_is_only_claimed_is_counted() {
         assert_eq!(row["first"].as_array().unwrap().len(), 5);
         assert_ne!(reply.get("clean"), Some(&json!(true)), "{reply}");
     }
-    let Answer::Reply(Reply::Prose(document)) =
+    let Answer::Reply(tools::answer::Reply::Prose(document)) =
         call(&open, "graph_report", json!({"format": "markdown"}))
     else {
         panic!("a document");

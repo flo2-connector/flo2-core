@@ -184,14 +184,8 @@ impl Hall {
         hall
     }
 
-    fn answer(&self, tool: &str, a: Value) -> Answer {
-        call(
-            &self.program,
-            &self.design,
-            tool,
-            a,
-            &facts(&self.session),
-        )
+    fn answer(&self, tool: &str, a: Value) -> Result<CallToolResult, ErrorData> {
+        call(&self.program, &self.design, tool, a, &facts(&self.session))
     }
 
     fn ok(&self, tool: &str, a: Value) -> Value {
@@ -218,7 +212,8 @@ impl Hall {
         let mut its = gaps
             .into_iter()
             .filter(|g| g["gap_type"] == "status_contradiction");
-        its.next().map(|g| g["evidence"].as_str().unwrap().to_string())
+        its.next()
+            .map(|g| g["evidence"].as_str().unwrap().to_string())
     }
 }
 
@@ -229,7 +224,11 @@ fn a_failed_run_takes_the_claim_back_until_a_run_passes() {
     assert!(before.get("no_longer_shown").is_none(), "{before}");
     let claimed = &before["shown_or_claimed"];
     assert_eq!(
-        (&claimed["functions_checked"], &claimed["shown"], &claimed["claimed"]),
+        (
+            &claimed["functions_checked"],
+            &claimed["shown"],
+            &claimed["claimed"]
+        ),
         (&json!(1), &json!(0), &json!(1)),
         "a check nobody can run again claims, and shows nothing: {before}"
     );
@@ -248,12 +247,13 @@ fn a_failed_run_takes_the_claim_back_until_a_run_passes() {
         assert_eq!(row["first"][0]["node_id"], "cap:wake");
         let evidence = hall.unproven().expect("the claim is asked about");
         assert!(
-            evidence.contains("'ver:drill' says passing and failed when it last ran, on 2026-12-05"),
+            evidence
+                .contains("'ver:drill' says passing and failed when it last ran, on 2026-12-05"),
             "{evidence}"
         );
         let report = hall.ok("graph_report", json!({"budget_chars": 200_000}));
         assert_eq!(report["no_longer_shown"], status["no_longer_shown"]);
-        let document = text(&hall.answer("graph_report", json!({"format": "markdown"})));
+        let document = bytes(&hall.answer("graph_report", json!({"format": "markdown"})));
         assert!(
             document.contains("**The monthly drill** failed when it last ran, on 2026-12-05"),
             "{document}"

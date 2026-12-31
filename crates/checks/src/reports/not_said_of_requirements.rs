@@ -177,8 +177,8 @@ impl Read<'_> {
         let said = |field: &str| text(&r.properties, field).is_some_and(|s| !s.trim().is_empty());
         let derived = text(&r.properties, "lineage") == Some("derived");
         let need = self.needs.contains(&r.id);
-        let from: Vec<Link> = self.out(&r.id)?;
-        let into: Vec<Link> = self.into(&r.id)?;
+        let from: Vec<Link> = self.links_out(&r.id)?;
+        let into: Vec<Link> = self.links_in(&r.id)?;
         let piece = from.iter().any(|l| l.link_type == link::DECOMPOSES);
         let mut decided = false;
         for l in from.iter().filter(|l| l.link_type == link::GOVERNED_BY) {
@@ -230,12 +230,12 @@ impl Read<'_> {
     }
 
     /// The links out of a record to what stands.
-    fn out(&self, id: &str) -> Result<Vec<Link>, ChecksError> {
+    fn links_out(&self, id: &str) -> Result<Vec<Link>, ChecksError> {
         self.standing(self.stands.view().links_out(id, None)?, |l| &l.to)
     }
 
     /// The links into a record from what stands.
-    fn into(&self, id: &str) -> Result<Vec<Link>, ChecksError> {
+    fn links_in(&self, id: &str) -> Result<Vec<Link>, ChecksError> {
         self.standing(self.stands.view().links_in(id, None)?, |l| &l.from)
     }
 
@@ -276,7 +276,7 @@ impl Read<'_> {
             if seen.contains(&l.from) {
                 continue;
             }
-            let its_own = self.into(&l.from)?;
+            let its_own = self.links_in(&l.from)?;
             if !self.is_told_elsewhere(&l.from)?
                 && !self.a_check_is_planned(&l.from, &its_own, seen)?
             {
@@ -302,10 +302,10 @@ impl Read<'_> {
         if let Some(known) = self.checked.get(id) {
             return Ok(*known);
         }
-        let mut checked = self.has_a_check(&self.into(id)?)? || self.is_told_elsewhere(id)?;
+        let mut checked = self.has_a_check(&self.links_in(id)?)? || self.is_told_elsewhere(id)?;
         if !checked {
-            for l in self.out(id)? {
-                if l.link_type == link::ALLOCATED_TO && self.has_a_check(&self.into(&l.to)?)? {
+            for l in self.links_out(id)? {
+                if l.link_type == link::ALLOCATED_TO && self.has_a_check(&self.links_in(&l.to)?)? {
                     checked = true;
                     break;
                 }
@@ -340,5 +340,7 @@ impl Read<'_> {
 /// Whether a link names who the record is from.
 fn is_its_author(l: &Link) -> bool {
     l.link_type == link::AUTHORED_BY
-        && authored_roles(&l.properties).iter().any(|role| role == "author")
+        && authored_roles(&l.properties)
+            .iter()
+            .any(|role| role == "author")
 }

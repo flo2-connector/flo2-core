@@ -174,7 +174,10 @@ pub(crate) fn states_no_need_id() -> String {
 /// The id a person's answer is given under that the record `id` stands without the belief `belief`, which is true no longer. Made
 /// of both, so that what rests on another belief that ended is asked about for itself.
 pub(crate) fn stands_without_it_id(id: &str, belief: &str) -> String {
-    format!("gap:{:016x}", fnv1a(&format!("stands_without_it|{id}|{belief}")))
+    format!(
+        "gap:{:016x}",
+        fnv1a(&format!("stands_without_it|{id}|{belief}"))
+    )
 }
 
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.

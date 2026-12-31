@@ -151,9 +151,7 @@ fn is_a_belief(fact: &Record) -> bool {
 }
 
 fn belief(view: &dyn Reader, id: &str) -> Result<Option<Record>, ChecksError> {
-    Ok(view
-        .record(record::TEMPORAL_FACT, id)?
-        .filter(is_a_belief))
+    Ok(view.record(record::TEMPORAL_FACT, id)?.filter(is_a_belief))
 }
 
 fn has_ended(stands: Stands<'_>, belief: &Record) -> Result<bool, ChecksError> {
@@ -186,7 +184,11 @@ fn touched(after: &dyn Reader, changes: &[Change]) -> Result<BTreeSet<String>, C
                     ids.insert(id.clone());
                 }
                 if record_type == record::DECISION && moved("status") {
-                    ids.extend(out_of(after, id, link::OBSOLETES)?.into_iter().map(|l| l.to));
+                    ids.extend(
+                        out_of(after, id, link::OBSOLETES)?
+                            .into_iter()
+                            .map(|l| l.to),
+                    );
                 }
             }
             Change::LinkCreated { link_type, to, .. }

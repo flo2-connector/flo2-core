@@ -27,7 +27,11 @@ fn bakery(held: Properties) -> StandInReader {
             props! {"name" => "Flour is bought each day", "status" => "accepted"},
         )
         .with_link(link::DEPENDS_ON, "dec:fresh", MILL, props! {})
-        .with_record(record::COMPONENT, "cmp:shelf", props! {"name" => "One small shelf"})
+        .with_record(
+            record::COMPONENT,
+            "cmp:shelf",
+            props! {"name" => "One small shelf"},
+        )
         .with_link(link::GOVERNED_BY, "cmp:shelf", "dec:fresh", props! {})
         .with_record(
             record::REQUIREMENT,
@@ -35,7 +39,11 @@ fn bakery(held: Properties) -> StandInReader {
             props! {"name" => "Rye bread every morning", "status" => "accepted"},
         )
         .with_link(link::DEPENDS_ON, "req:rye", MILL, props! {})
-        .with_record(record::CAPABILITY, "cap:bake", props! {"name" => "Bake rye"})
+        .with_record(
+            record::CAPABILITY,
+            "cap:bake",
+            props! {"name" => "Bake rye"},
+        )
         .with_link(link::SATISFIES, "cap:bake", "req:rye", props! {})
         .with_record(record::COMPONENT, "cmp:oven", props! {"name" => "The oven"})
 }
@@ -76,10 +84,7 @@ fn the_write_that_ends_it_names_everything_that_rested_on_it_and_nothing_else() 
         (one.belief.as_str(), one.since.as_deref()),
         (MILL, Some("2026-12-01"))
     );
-    assert_eq!(
-        (one.rested_on_it, one.directly, one.or_more),
-        (4, 2, false)
-    );
+    assert_eq!((one.rested_on_it, one.directly, one.or_more), (4, 2, false));
     assert_eq!(
         named(one),
         [
@@ -126,7 +131,11 @@ fn a_write_that_ends_no_belief_says_nothing() {
 fn a_belief_ends_whichever_way_it_is_said() {
     let before = bakery(belief(props! {}));
     let closed = bakery(belief(props! {}))
-        .with_record(record::CHANGE_EVENT, "chg:closed", props! {"name" => "The mill closed"})
+        .with_record(
+            record::CHANGE_EVENT,
+            "chg:closed",
+            props! {"name" => "The mill closed"},
+        )
         .with_link(link::INVALIDATES, "chg:closed", MILL, props! {});
     let drawn = |link_type: &str, from: &str| {
         [Change::LinkCreated {
@@ -190,9 +199,8 @@ fn what_still_rests_on_it_is_named_until_it_is_answered() {
 /// A circle ends, and past what is looked at the count says that there may be more.
 #[test]
 fn a_circle_and_a_crowd_are_counted_and_end() {
-    let circle = |held| {
-        bakery(held).with_link(link::DEPENDS_ON, "dec:fresh", "cmp:shelf", props! {})
-    };
+    let circle =
+        |held| bakery(held).with_link(link::DEPENDS_ON, "dec:fresh", "cmp:shelf", props! {});
     let found = ended_by_the_write(
         &circle(belief(props! {})),
         &circle(ended()),
@@ -208,7 +216,11 @@ fn a_circle_and_a_crowd_are_counted_and_end() {
             d = d
                 .with_record(record::COMPONENT, &id, props! {"name" => "A tin"})
                 .with_link(link::DEPENDS_ON, &id, "cmp:shelf", props! {})
-                .with_record(record::COMPONENT, &format!("{id}-lid"), props! {"name" => "A lid"})
+                .with_record(
+                    record::COMPONENT,
+                    &format!("{id}-lid"),
+                    props! {"name" => "A lid"},
+                )
                 .with_link(link::DEPENDS_ON, &format!("{id}-lid"), &id, props! {});
         }
         d

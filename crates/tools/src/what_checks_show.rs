@@ -43,8 +43,14 @@ pub(crate) fn on_a_report<B: Below>(
     until: Until,
 ) -> Result<[(&'static str, Option<Value>); 2], ChecksError> {
     Ok([
-        (FAILED, or_stopped(no_longer_shown::<B>(view, views, until))?),
-        (CLAIMED, or_stopped(shown_or_claimed::<B>(view, views, until))?),
+        (
+            FAILED,
+            or_stopped(no_longer_shown::<B>(view, views, until))?,
+        ),
+        (
+            CLAIMED,
+            or_stopped(shown_or_claimed::<B>(view, views, until))?,
+        ),
     ])
 }
 

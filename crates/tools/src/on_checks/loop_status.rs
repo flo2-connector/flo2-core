@@ -369,11 +369,8 @@ pub(crate) fn loop_status<B: Below>(
         Err(e) => return Answer::Failure(e.to_string()),
     }
     // What a failed run took back, and what is shown and what only claimed (interface 10, section 11): flo2-core's own fields.
-    match crate::what_checks_show::on_a_report::<B>(
-        view,
-        &*given.views.kept_of(view),
-        time.until(),
-    ) {
+    match crate::what_checks_show::on_a_report::<B>(view, &*given.views.kept_of(view), time.until())
+    {
         Ok(fields) => {
             for (name, field) in fields {
                 unanswered::put_on(&mut reply, name, field);

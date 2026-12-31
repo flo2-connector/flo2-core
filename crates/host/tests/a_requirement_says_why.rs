@@ -235,7 +235,9 @@ fn what_an_accepted_requirement_does_not_say_is_counted_until_it_is_said() {
     let under = field["states_no_need"]["answer_under"].clone();
     assert!(under.is_string(), "{field}");
 
-    night(json!({"source": "The village council", "rationale": "The hospital is on the far side."}));
+    night(
+        json!({"source": "The village council", "rationale": "The hospital is on the far side."}),
+    );
     let field = ferry.not_said();
     assert!(field.get("no_reason").is_none(), "{field}");
     assert!(field.get("no_source").is_none(), "{field}");
