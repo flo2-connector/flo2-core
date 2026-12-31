@@ -208,7 +208,7 @@ impl Hall {
     /// Whether the gap that says nothing proves the function is open, and its evidence.
     fn unproven(&self) -> Option<String> {
         let found = self.ok("detect_gaps", json!({"budget_chars": 200_000}));
-        let gaps = found["gaps"].as_array().expect("gaps").clone();
+        let gaps = found["items"].as_array().expect("the findings").clone();
         let mut its = gaps
             .into_iter()
             .filter(|g| g["gap_type"] == "status_contradiction");

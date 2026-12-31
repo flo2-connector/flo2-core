@@ -74,8 +74,9 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "tools/src/not_said_of_requirements.rs",
-        "`decomposes` named as a `draw_edges` item, for the link to the need a requirement serves: an item to send, not a tool to call",
-        &[("decomposes", 1)],
+        "`decomposes` named as a `draw_edges` item, for the link to the need a requirement serves, and `verifies`, the argument of \
+         `add_verification`: an item and an argument to send, not tools to call",
+        &[("decomposes", 1), ("verifies", 1)],
     ),
     (
         "tools/src/numbers_with_no_origin.rs",

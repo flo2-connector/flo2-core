@@ -190,7 +190,7 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-31 with the 76 tools: 333,961 bytes in the plain form and 380,881 in a hub's, `member` adding 46,920
+2026-12-31 with the 76 tools: 334,397 bytes in the plain form and 381,317 in a hub's, `member` adding 46,920
 (333,192 and 380,112 earlier that day, before `add_decision` took `if_undone`; 329,582 and 376,502 on 2026-12-29, before `add_constraint` took `calculation` and `add_decision` `calculations`; 329,477 and 376,397 on 2026-12-28, before `page.lists` took `standing`; 327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
 2026-12-27; 309,873 and 356,793 on 2026-12-25, before `add_component` and `draw_edges` named `contain_component`;
 309,826 and

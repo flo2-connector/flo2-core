@@ -161,6 +161,8 @@ fn measured(open: &Assembled) -> Vec<(String, Asked)> {
 /// every withdrawing link, and one that reads what a link ends at asks whether that is withdrawn. Judged again the same
 /// day, when that came to hold for a record of every type: the check of what is coupled, of levels, of trends, of dead
 /// ends and of single points of failure each ask it of the records they had taken by a link or from the network.
+/// Judged again on 2026-12-31, when a failed run came to take the claim back: the four checks that say no passing check verifies
+/// a record read that record's checks once more, for the day one of them failed, where they have a finding and nowhere else.
 const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("gap: phase_coverage", 1, 1, 60),
     ("gap: unsatisfied_requirements", 2, 1, 667),
@@ -171,8 +173,8 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("gap: unallocated_components", 3, 1, 781),
     ("gap: quality_target_unstated", 2, 1, 151),
     ("gap: unrealized_capabilities", 2, 1, 655),
-    ("gap: unverified_capabilities", 2, 1, 520),
-    ("gap: unverified_enforced_rules", 2, 1, 91),
+    ("gap: unverified_capabilities", 2, 1, 533),
+    ("gap: unverified_enforced_rules", 2, 1, 94),
     ("gap: compliance_gaps", 1, 0, 74),
     ("gap: artifact_standard", 4, 1, 173),
     ("gap: unit_sweep", 3, 0, 214),
@@ -188,7 +190,7 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("gap: unreleased_components", 2, 0, 655),
     ("gap: releases_without_epoch", 2, 0, 68),
     ("gap: releases_without_manifest", 1, 0, 74),
-    ("gap: status_contradictions", 2, 0, 319),
+    ("gap: status_contradictions", 2, 0, 334),
     ("gap: understated_statuses", 3, 0, 1195),
     ("gap: interface_pairing", 2, 1, 194),
     ("gap: undeclared_seams", 2, 0, 582),
@@ -216,7 +218,7 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     // It asks of each function that satisfies a requirement whether a decision withdrew it (2026-12-23), as the check on
     // statuses does for a requirement marked `met`.
     ("gap: internal_only_delivery", 2, 0, 463),
-    ("gap: unverified_published_contracts", 1, 0, 59),
+    ("gap: unverified_published_contracts", 1, 0, 65),
     ("gap: incomplete_published_contracts", 1, 0, 42),
     ("defect: dangling_reference", 60, 4, 0),
     ("defect: refused_by_schema", 127, 71, 0),
@@ -231,7 +233,7 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("defect: circular_dependency", 29, 1, 316),
     ("defect: dead_end", 0, 0, 478),
     // A whole run asks twice more than its checks do: whether a finding set is kept with the view, and to keep its own.
-    ("run: every gap check", 83, 4, 19438),
+    ("run: every gap check", 83, 4, 19481),
     ("run: every defect check", 215, 101, 4640),
 ];
 

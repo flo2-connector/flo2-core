@@ -57,6 +57,10 @@ you. The standing rule is in the server's instructions.
 - `loop_status` → `loop_closure` — **has a real test result ever come back into this design?**
   `never_closed` means checks claim results and no real run has ever been compared against any of
   them, so every pass on record is what somebody typed. Read it before quoting any pass rate.
+- `loop_status` → `shown_or_claimed` — **which functions are shown to work, and which only said to.**
+  A function counts as shown when its check can be run again, and as claimed when nothing here says
+  how: `first_claimed` names some of those. Say "shown to work" of the first and "said to work" of
+  the second, and never the one for the other.
 - `loop_status` → `carriers_overdue` — **whether what the build found has come back lately.**
   There only when `reconcile_artifacts` or `reconcile_verification` has not run, complete and
   recording, for more than `limit` recorded changes: each row says how many were made since

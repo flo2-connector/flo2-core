@@ -5368,6 +5368,18 @@ Added on 2026-12-31. Optional text: why the need exists, in the words of whoever
 the way of something can tell whether it may go. It is kept in the field `rationale` that a Requirement has in reflow2 0.105.0
 too, where no argument reached it, and reads back wherever the record does. A second call for the same id replaces it, and the
 earlier words are kept as those of any other field are; null takes it away. Left out, nothing is written and nothing is refused.
+Its published description, word for word:
+
+```json
+"rationale": {
+  "default": null,
+  "description": "WHY THIS IS WANTED, in the words of whoever wants it: what goes wrong without it, or what it makes possible. Later, when it is in the way of something, this is what says whether it may go. Ask for it, and never make one up: left out, nothing is written and `loop_status` counts it once the requirement is accepted. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": [
+    "string",
+    "null"
+  ]
+}
+```
 
 ### `loop_status`: the reply field `not_said_of_requirements`
 

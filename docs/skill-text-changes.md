@@ -5832,7 +5832,7 @@ The owner's word of 2026-12-31 on how a belief about the world is kept ([interfa
 ## 38. What a failed run takes back is said to the person, on 2026-12-31
 
 The owner's word of 2026-12-31 that every report says when a function is no longer shown to work ([interface
-10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a failed run takes back"). One text, one change.
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a failed run takes back"). Two texts, two changes.
 
 ### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
 
@@ -5845,4 +5845,16 @@ The owner's word of 2026-12-31 that every report says when a function is no long
 +    that what it covers works. Say so in plain words, with the day. Mend the cause and feed back a run
 +    that passes: never mark the check `passing` by hand instead.
 +
+```
+
+### where-am-i (`texts/skills/where-am-i/SKILL.md`)
+
+**Line 59** · after whether a real result ever came back
+
+```diff
+    them, so every pass on record is what somebody typed. Read it before quoting any pass rate.
++ - `loop_status` → `shown_or_claimed` — **which functions are shown to work, and which only said to.**
++   A function counts as shown when its check can be run again, and as claimed when nothing here says
++   how: `first_claimed` names some of those. Say "shown to work" of the first and "said to work" of
++   the second, and never the one for the other.
 ```

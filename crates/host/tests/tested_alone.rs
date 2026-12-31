@@ -833,6 +833,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::common::pin::may_declare",
             "kinds::common::pin::stated",
             "kinds::common::prose::name_leads_with_open",
+            // What one check's record says of its own last run, read from the record alone.
+            "kinds::verification::reconciled::failed_when_it_last_ran",
             "kinds::epoch::CLOSED_STATUSES",
             "kinds::epoch::is_closed_status",
             "kinds::typed_links::may_stand_for_another",
@@ -970,6 +972,9 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::one_box_is_right_id",
             "checks::meant_to_be_in_id",
             "checks::cut_to_size",
+            // What an id a person answers under is about: hashes of the ids named beside it.
+            "checks::reports::beliefs::answered",
+            "checks::reports::not_said_of_requirements::answered",
             // What one record is called in a list, and what one says of itself, read from the record alone.
             "checks::cut_name",
             "checks::is_a_statement",
