@@ -65,9 +65,10 @@ fn field() -> String {
             WITH_NO_MODULE,
             "records_written",
             "held_elsewhere",
-            "may_belong_lower"
+            "may_belong_lower",
+            "worked_out_again"
         ],
-        "six fields are on every write's reply"
+        "seven fields are on every write's reply"
     );
     kept[0].clone()
 }

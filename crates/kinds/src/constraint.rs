@@ -14,6 +14,7 @@ use search::ReadsAlike;
 use serde::Deserialize;
 
 use crate::Refused;
+use crate::calculation::{self, ToWorkOut, WorkedOut};
 use crate::common::drawn::Drawn;
 use crate::common::fields::{
     list_of_names, refuse_nulled_required, required_text, required_to_create, revise_or_create,
@@ -75,6 +76,8 @@ pub struct AddConstraint {
     pub concern: Option<String>,
     pub priority: Option<String>,
     pub constrains: Option<Vec<Target>>,
+    /// flo2-core's own: work the limit out and keep how.
+    pub calculation: Option<ToWorkOut>,
 }
 
 /// What `add_constraint` wrote: the record as stored, read back through the batch, with the reply's named fields.
@@ -93,6 +96,8 @@ pub struct Added {
     pub source_note: Option<String>,
     /// The fields a null unset.
     pub unset: Vec<String>,
+    /// How the limit was worked out, when the call gave a calculation.
+    pub worked_out: Option<WorkedOut>,
     /// Any rebuild of the text index the check's ask made, to be reported beside the answer.
     pub rebuilt: Vec<search::Rebuilt>,
 }
@@ -172,12 +177,92 @@ pub(crate) fn draw_constrains(
     Ok(was_present)
 }
 
+/// The number a call gives a quantity: worked out by the calculation it sends, which is then where the number came from;
+/// or as the call says it. A number worked out before is not written over by hand unless the call says where the new one
+/// came from, since the next change of an input would undo it.
+fn the_number(
+    batch: &dyn Writer,
+    args: &mut AddConstraint,
+    prior: Option<&Record>,
+    nulled: &[String],
+) -> Result<Option<calculation::Ready>, Refused> {
+    let id = args.id.clone();
+    let Some(asked) = args.calculation.take() else {
+        let by_hand = args.limit.is_some()
+            || nulled.iter().any(|f| f == "limit")
+            || args.unit.as_deref().is_some_and(|unit| {
+                prior
+                    .and_then(|p| p.properties.get("unit"))
+                    .and_then(Value::as_str)
+                    != Some(unit)
+            });
+        let says_whence = args.limit_source.is_some() || nulled.iter().any(|f| f == "limit_source");
+        if by_hand
+            && !says_whence
+            && let Some(prior) = prior
+            && let Some(source) = calculation::number_comes_from(batch, prior)?
+        {
+            return Err(Refused::Refusal(format!(
+                "the number of '{id}' is worked out by '{source}' and follows its inputs, so a number or a unit \
+                 written over it would not last: change the input that moved, or send a new `calculation`. When the \
+                 number is no longer worked out, say where it comes from now (`limit_source`). Nothing was written"
+            )));
+        }
+        return Ok(None);
+    };
+    for (field, given) in [
+        ("limit", args.limit.is_some()),
+        ("limit_basis", args.limit_basis.is_some()),
+        ("limit_source", args.limit_source.is_some()),
+    ] {
+        if given {
+            return Err(Refused::Refusal(format!(
+                "`calculation` works out the limit and says where it came from, so leave `{field}` out. Nothing was \
+                 written"
+            )));
+        }
+    }
+    let held = prior
+        .and_then(|p| p.properties.get("unit"))
+        .and_then(Value::as_str);
+    if let (Some(a), Some(b)) = (asked.unit.as_deref(), args.unit.as_deref())
+        && a.trim() != b.trim()
+    {
+        return Err(Refused::Refusal(format!(
+            "`unit` is {b} and the calculation's `unit` is {a}: a quantity holds its number in one unit. Nothing was \
+             written"
+        )));
+    }
+    let unit = args.unit.as_deref().or(held);
+    let own = (calculation::id_for(&id, None), id.as_str());
+    let ready = calculation::work_out(batch, "`calculation`", &asked, own, unit)?;
+    let Some((number, its_unit)) = ready.number() else {
+        return Err(Refused::Refusal(format!(
+            "`calculation`: it gives {}, and a limit is a number. Nothing was written",
+            ready.value()
+        )));
+    };
+    let its_unit = Some(its_unit.to_string()).filter(|u| !u.is_empty());
+    args.limit = Some(number);
+    args.limit_basis = Some("computed".into());
+    args.limit_source = Some(ready.id().to_string());
+    args.unit = asked
+        .unit
+        .or(args.unit.take())
+        .or_else(|| held.map(str::to_string))
+        .or(its_unit);
+    if args.direction.is_none() && !prior.is_some_and(|p| p.properties.contains_key("direction")) {
+        args.direction = Some("setpoint".into());
+    }
+    Ok(Some(ready))
+}
+
 /// Make or revise a constraint through `batch` (reflow2's `add_constraint`). `nulled` names the arguments the call
 /// sent as null; a null `constrains` is not an unset, as in reflow2.
 pub fn add(
     batch: &mut dyn Writer,
     search: &dyn ReadsAlike,
-    args: AddConstraint,
+    mut args: AddConstraint,
     nulled: &[String],
 ) -> Result<Added, Refused> {
     let tool = "add_constraint";
@@ -185,7 +270,7 @@ pub fn add(
     let source_given = args.source.is_some();
     let nulled: Vec<String> = nulled
         .iter()
-        .filter(|f| *f != "constrains")
+        .filter(|f| *f != "constrains" && *f != "calculation")
         .cloned()
         .collect();
     let prior = batch.record(names::record::CONSTRAINT, &id)?;
@@ -206,6 +291,8 @@ pub fn add(
             &missing,
         )));
     }
+
+    let ready = the_number(&*batch, &mut args, prior.as_ref(), &nulled)?;
 
     // Every field, checked before anything is written and in the order reflow2's writes met them: the core
     // constructor's fields, then the optional ones, the flag, the provenance, the lists, the margin and the
@@ -346,6 +433,15 @@ pub fn add(
             drawn.drew(&id, names::link::CONSTRAINS, &t.target_id);
         }
     }
+    let worked_out = match ready {
+        Some(ready) => Some(calculation::keep(
+            batch,
+            ready,
+            (names::record::CONSTRAINT, &id),
+            &mut drawn,
+        )?),
+        None => None,
+    };
     let unset = unset_nulled(batch, names::record::CONSTRAINT, &id, &nulled)?;
     let record = batch
         .record(names::record::CONSTRAINT, &id)?
@@ -370,6 +466,7 @@ pub fn add(
         revision,
         source_note,
         unset,
+        worked_out,
         rebuilt,
     })
 }

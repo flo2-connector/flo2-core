@@ -217,7 +217,7 @@ fn text(props: &Properties, key: &str) -> Option<String> {
 /// Record what a kept output used: a design quantity or another kept output, each with the value or version used
 /// (reflow2's `set_artifact_inputs`). Every input is checked before any link is written; an input link no longer
 /// named is taken away, and each named one is drawn again whole.
-fn set_inputs(
+pub(crate) fn set_inputs(
     batch: &mut dyn Writer,
     artifact_id: &str,
     inputs: Vec<InputArg>,

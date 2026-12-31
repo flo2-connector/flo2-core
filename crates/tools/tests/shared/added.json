@@ -187,6 +187,16 @@
       "why": "The open steps the change touches, itself or through what delivers them, that do not read done and that `finishes` did not name: how many, the first ten and one ask. Added on 2026-12-28 (the same step). Absent when there is none, and so on every reply on a design with no open increment."
     },
     {
+      "tool": "add_constraint",
+      "field": "worked_out",
+      "why": "The numbers the call was asked to work out, each with its calculation's id, what it is called, its value, the exact one where that is rounded, the formula, the working, and the inputs that say nothing of where they came from. Absent when none was asked for. Added on 2026-12-31 (increment \"a decision shows what it rests on and what undoing it costs\", step 1)."
+    },
+    {
+      "tool": "add_decision",
+      "field": "worked_out",
+      "why": "The numbers the call was asked to work out, each with its calculation's id, what it is called, its value, the exact one where that is rounded, the formula, the working, and the inputs that say nothing of where they came from. Absent when none was asked for. Added on 2026-12-31 (increment \"a decision shows what it rests on and what undoing it costs\", step 1)."
+    },
+    {
       "tool": "record_finding",
       "field": "cause_stated",
       "why": "That a finding which is no defect says what the cause of something is, in which words, and not whether that cause was looked for, with what to do. The finding is written as sent: it is a question and never a refusal. Absent when none does, when the words stood there before, and when `root_cause` says whether it was looked for. Added on 2026-12-30 (increment \"a design stays modular\", step 4)."
@@ -226,6 +236,10 @@
     {
       "field": "may_belong_lower",
       "why": "What the write made that may belong wholly to one design below this one: each requirement, decision or finding whose name names one design that is a part of this one, and nothing in it another: how many, the first five with the design and what its pin calls it, and one fixed sentence that says what to do if the person agrees. A sign and not a proof: nothing moves and `clean` is not touched. Added on 2026-12-28 (increment \"a thing is written once in the design it is about\", part 3). It is on the reply of a tool that writes only when the write made such a record in a design that names others as its parts, or, as `not_read` alone with the failure, when the reading failed. Every other write's reply, a read's reply and a refusal never hold it."
+    },
+    {
+      "field": "worked_out_again",
+      "why": "The kept calculations worked out again because a quantity the write changed was one of their inputs: each with what its number was and is, and the quantities and decisions that rest on it; or why it could not be worked out again. Absent when no number moved, and on an import. Added on 2026-12-31 (the same step)."
     }
   ],
   "beside_a_writer": [
@@ -246,6 +260,14 @@
         "open_questions"
       ],
       "why": "Who acted, where the reply shows who wrote something and no agent was named: an object whose keys are the names of reflow2's fields that hold the agent a write went through and are empty (`authored_via`, `reviewed_via`, `approved_via` on an author link; `answered_via` on a question's answer), each with \"unknown agent\". It is beside a link's `properties` where a reply shows an author link (the reply of `create_edge`, `authored_by`, each item of `create_edges` and `draw_edges`, and each row of `get_node`'s links), beside a record's `properties` where a reply gives a question whole (`get_node`, `scan_nodes` in full, `create_node`, `create_nodes`, `replace_text`), and at the top of the reply or the row where the reply shows a question's answer field by field (`ask_question`, `answer_question`, `open_questions`). Absent where every agent was named, where the writer is itself a Contributor of kind `automated_agent`, and where nothing shows a writer; nothing stored changes. Added on 2026-12-21 (build 7, step 7: the template item \"who acted is always said\", the owner's choice of 2026-12-17)."
+    },
+    {
+      "member": "run_again",
+      "tools": [
+        "get_node",
+        "scan_nodes"
+      ],
+      "why": "On an Artifact that keeps a calculation, and on no other record: whether the kept text, run again now, gives what it says (`reads`), what it gives (`gives`), and what differs or why it could not be run (`says`). Added on 2026-12-31 (increment \"a decision shows what it rests on and what undoing it costs\", step 1)."
     },
     {
       "member": "as_read",
@@ -315,6 +337,16 @@
     {
       "tool": "set_verification_status",
       "argument": "does_not_show",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "add_constraint",
+      "argument": "calculation",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "add_decision",
+      "argument": "calculations",
       "why": "Interface 10, section 11."
     },
     {

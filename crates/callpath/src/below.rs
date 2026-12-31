@@ -61,6 +61,9 @@ pub trait Below: Debug + Send + Sync + 'static {
     fn written(&self, batch: &<Self::Design as Opened>::Batch)
     -> Result<Option<Value>, GraphError>;
 
+    /// The answer of a write with the numbers it set off, asked of the batch it wrote in, before the commit.
+    fn worked_out_again(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer;
+
     /// The answer of a write with what it turned refuted, asked of the batch it wrote in, before the commit.
     fn now_refuted(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer;
 

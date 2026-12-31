@@ -60,6 +60,7 @@ pub(crate) fn add_decision<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         rebuilt: &added.rebuilt,
     }
     .put(&mut reply, &given.session.held_back);
+    crate::worked_out::put(&mut reply, &added.worked_out);
     if let Some(block) = added.name_still_reads_open {
         reply.insert("name_still_reads_open".into(), json!(block));
     }

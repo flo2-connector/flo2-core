@@ -207,6 +207,7 @@ Section 9 says which the owner has settled so far.
 | `reasoning_report` takes `map`, which gives a proof search as one page: its target, the holes and their routes, what was tried and what to go back to. The descriptions of that tool, of `add_decision` and of the schema send a reader to it | the argument is not offered, so a call that sends it is refused as any with an argument the tool does not take, and nothing is read. The descriptions leave the page out. All else the tool answers is reflow2's (2026-12-25) | the owner's word of 2026-12-24: the map of a proof search is not carried |
 | Some texts about a line of reasoning, and some refusals of `add_inference`, which writes a step of one in one call, hold a run of spaces where a line of reflow2's source was broken, and some call the program reflow2 | each run of spaces is one space (so a premise's reason that only such a run makes longer than 100 characters stands in its row of `reasoning_report`, and not among `premise_whys`), and the program is called flo2-core. reflow2's words and ours stand side by side in one table, `crates/checks/src/reasoning/words.rs` (2026-12-24, with the evaluator). Until 2026-12-25, while `reasoning_report` and `add_inference` were not served, a text that names either pointed to `get_node` or to `create_node` with links; every such text says reflow2's words again | a run of spaces is a slip of the source, and the name is this program's |
 | `record_finding` takes a round of a proof search (`fact_type` `search_round`) and writes how each claim on the path reads when it ends | refused, saying the proof-search map is not carried (detailed design 6, choice K7) | a round recorded without its reading would be wrong if the map is added later |
+| A number is worked out somewhere else and typed in, and does not move when what it came from does: a kept output whose input changed is listed as owed a re-run | `add_constraint` takes a `calculation` and `add_decision` takes `calculations`, a formula over named inputs, worked out exactly and with units in the call that saves the number; the calculation is kept, and worked out again in the same write whenever a quantity it took changes, which the reply of that write says (`worked_out`, `worked_out_again`). An addition, set out whole in section 11 (2026-12-31) | the owner's word of 2026-12-30: flo2-core works out a number and keeps its record in the call that saves it |
 | `add_change_event` says what a change changed and not which step of an increment it finished, and nothing asks whether an increment with every step done is to be closed | the change names the steps it finishes in `finishes`, and the reply says of each whether it reads done and what is missing; a change that touches an open step it does not name is asked about it (`steps_not_named`); and the write that leaves an open increment with nothing open asks once whether the owner closes it (`nothing_left` of `increment`): additions, set out whole in section 11 (built 2026-12-28) | the owner's word of 2026-12-28: a finished step reads as done with nobody typing it |
 | A write that puts planned work before other planned work says what it wrote, and not what that work needs first or what now comes later | the reply says it, in `sooner` of the field `increment`: every unfinished thing the work needs, in an order it can be done in, whichever increment of the design it is in; what can start now; the longest chain; the increments pushed back; and for how much of it no need is recorded. It is an addition, set out whole in section 11 (built 2026-12-30). No write is refused for it | the owner's word of 2026-12-28: an order can be changed at any time, and what that asks for is said when it is changed |
 | A session goes from one increment to the next whether or not the one it leaves was marked, so one that is done stays open until somebody notices | the write that says another increment in `working_on` is refused, and nothing written, while every step of the one the session leaves is done and it is neither marked arrived nor waiting for a person's answer; the refusal says how to mark it. An addition, set out whole in section 11, "Every write: the argument `working_on`" (built 2026-12-30). It is the one refusal an increment brings: no other write is refused for it | the owner's word of 2026-12-28: an increment is marked before the next one is started |
@@ -594,8 +595,10 @@ capture-session carry the build back; `left_unanswered` where revise-design and 
 function, module, interface and check, which the owner's choice for step 7 brings back in build 6; and
 `unanswered_left_out` and `words_and_answer_stamps` wherever a text tells how to export a design. Four additions of
 the increment "increments have teeth" have no sentence there either, `steps`, `plan`, `increments_reached` and
-`working_on`, and the same texts name them. `added_one_place.rs` holds that every added argument and reply field is
-named in the skill text changes or here.
+`working_on`, and the same texts name them. The guides that meet a number still
+send it to the helper flo2-calc: they name `calculation`, `calculations`, `worked_out`, `worked_out_again` and `run_again` with the
+last step of the increment "a decision shows what it rests on and what undoing it costs". `added_one_place.rs` holds
+that every added argument and reply field is named in the skill text changes or here.
 
 **Written on 2026-12-18, with step 1 of build 6.** The sentences the paragraph above asks for are written, before
 and after, in [the skill text changes](../skill-text-changes.md): thirteen changes in section 5, each in the skill the
@@ -868,7 +871,7 @@ over its input and output, and the one comparison script that starts the program
 | `set_requirement_status` | `scheduled_for` | none | a requirement the call leaves at `accepted` is scheduled for the open increment named, in the same call; a call that names an increment and cannot be scheduled there is refused with nothing written | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
-| `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
+| `add_decision` | `scheduled_for`, `calculations` | `worked_out` | the same, on the call that makes a decision at `accepted` (`scheduled_for`); and each number the decision rests on is worked out from a formula over named inputs, its calculation kept, and said in the reply (`calculations`, `worked_out`) | 2026-12-17, increment "increments have teeth", step 7, and 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `exported_file`, `delivery_standing`, `stands_to_others`, `open_now`, `one_box`, `work_elsewhere` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and how the file the design was last exported to stands to it, and `clean` is then false while the file is behind (`exported_file`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`); and which parts are given many functions with no parts inside them, as a question for the person (`one_box`); and which functions are carried out in other parts than their own, as a question too (`work_elsewhere`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of; `exported_file` on 2026-12-29, reported from use; `one_box` on 2026-12-30, increment "a design stays modular", step 1, and `work_elsewhere`, step 3 |
 | `graph_report` | `page` | `accepted_unscheduled`, `delivery_standing`, `page` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`); and, asked with `page`, one page file for a person who does not run flo2-core is written, and the reply is what is on it, in `page` alone | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole; `page` on 2026-12-28, increment "a hub on one machine is read whole, linked and seen", step 3 |
 | `reconcile_artifacts` | `source` | `source` | which version of its source the design describes is said and kept; and, handed what changed since, the reply says which records those files stand behind and which files no record knows. The source is opened by nobody here. Asked so, the reply holds `source` alone | 2026-12-28, increment "a thing is written once in the design it is about", part 4 |
@@ -886,6 +889,7 @@ over its input and output, and the one comparison script that starts the program
 | `add_verification` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
 | `set_verification_status` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
 | `add_change_event` | `finishes` | `finishes`, `steps_not_named` | the steps of an increment the change finishes; the reply says of each whether it now reads done and, if not, what is missing (`finishes`), and asks about the open steps the change touches and does not name (`steps_not_named`) | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 2 |
+| `add_constraint` | `calculation` | `worked_out` | the limit is worked out from a formula over named inputs, exactly and with units, in the call that saves it, and its calculation is kept; the reply gives the number, the formula and the working | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | `record_finding` | `root_cause` | `cause_stated` | whether the cause of a defect was looked for, and, when it was, each candidate with the measurement that could have ruled it out and what came back; a defect is refused without it; and any other finding that states a cause is asked whether it was looked for | 2026-12-28, a cause is written only with its steps walked, and 2026-12-30 |
 | `create_node` | none | `cause_stated` | a finding it writes that states a cause, and is no defect, is asked whether the cause was looked for | 2026-12-30, the same |
 | `create_nodes` | none | `cause_stated` | a finding it writes that states a cause, and is no defect, is asked whether the cause was looked for | 2026-12-30, the same |
@@ -910,6 +914,7 @@ argument too.
 | `as_read` | `records_written` | a write says what it read of the records it rests on, and is refused when one has changed since; every write's reply names the records it wrote, each with its mark now and when it had last changed before | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 1 |
 | none | `held_elsewhere` | a write that made a requirement, a decision or a function another design of the hub already holds names that design and the record there, and says how to refer to it instead of keeping a second copy; designs that were not asked are named with why. Read after the write, one design at a time, on a clock of its own of 3 seconds. Absent when nothing was found and every design was asked | 2026-12-28, increment "a thing is written once in the design it is about", part 2 |
 | none | `may_belong_lower` | a write that made a requirement, a decision or a finding whose name names one design below this one, and nothing in it another, says so and what to do if the person agrees: a sign and not a proof. Absent otherwise, and in a design that has no part with a design of its own | 2026-12-28, increment "a thing is written once in the design it is about", part 3 |
+| none | `worked_out_again` | a write that changed a quantity has worked out again every kept calculation that took it, in the same write, and says each number before and after and what rests on it. Absent when no number moved, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -925,6 +930,7 @@ the list `beside_a_writer` in the same file beside the tests, either way.
 | Added member | Tools | What it does | Since |
 |---|---|---|---|
 | `who_acted` | `get_node`, `scan_nodes`, `create_node`, `create_nodes`, `replace_text`, `create_edge`, `create_edges`, `authored_by`, `draw_edges`, `ask_question`, `answer_question`, `open_questions` | where a reply shows an author link or a question's answer and no agent was named for the act, it names each of reflow2's agent fields left empty and says "unknown agent" for it. Absent where every agent was named, where the writer is itself an agent, and where nothing shows a writer | 2026-12-21, build 7, step 7 |
+| `run_again` | `get_node`, `scan_nodes` | on an Artifact that keeps a calculation, and on no other record: whether its text, run again now, gives what it says ("What a kept calculation says when it is read") | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | `as_read` | `get_node`, `scan_nodes` | the mark of a record given whole, beside its `properties`, for a write to send back ("Every write: the argument `as_read`") | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 1 |
 
 ### `plan_epoch`: the argument `steps`
@@ -5037,6 +5043,238 @@ going on. What a named idea became is not asked about.
 
 **None of it needs git**, a merge or a commit: the wall that was built and looked at finishes its step as the program that
 was built and tested does.
+
+### `add_constraint`: the argument `calculation`
+
+Added on 2026-12-31, as the first step of the increment "a decision shows what it rests on and what undoing it costs". Its
+published description, word for word:
+
+```json
+"calculation": {
+  "default": null,
+  "description": "WORK THE LIMIT OUT, exactly and with units, in place of `limit`: the calculation is kept as an Artifact, which `limit_source` then names, and the number is worked out again, in the same write, whenever a quantity it takes changes. The reply's `worked_out` gives the number and the working. Refused, with nothing written, when units do not go together. Roots, statistics and lists are flo2-calc's. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "additionalProperties": false,
+  "properties": {
+    "formula": {
+      "description": "Over the names of `inputs`: `capacity / draw`. Also ( ) + - * ^, `min`, `max`, `abs`, `round(x, 2)`, `convert(x, km)`. A number that has a unit or an origin is an input, not part of the formula.",
+      "type": "string"
+    },
+    "result": {
+      "default": null,
+      "description": "What the answer is called.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "unit": {
+      "default": null,
+      "description": "The unit the answer is wanted in.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "inputs": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "What the formula calls it.",
+            "type": "string"
+          },
+          "from": {
+            "default": null,
+            "description": "The id of the quantity (a Constraint with a `limit`) or kept calculation whose number it is; the answer then follows it when it changes. In place of `value`, `unit` and `source`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "default": null,
+            "description": "`5200 mAh`, or a number with `unit` beside it.",
+            "type": [
+              "string",
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "default": null,
+            "description": "Where the value came from: a data sheet, a measurement, who said it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "formula"
+  ],
+  "type": [
+    "object",
+    "null"
+  ]
+}
+```
+
+- **It is in place of `limit`**, and says itself where the number came from, so `limit`, `limit_basis` and `limit_source`
+  are refused beside it. The number goes in the quantity's `unit`, the one sent or the one it has.
+- **The kept calculation** is the Artifact `art:calculation:<the quantity's id>`: its text can be run again by itself, it
+  DEPENDS_ON each quantity it took, and it DOCUMENTS this one ([detailed design 6](../detailed-design/06-kinds.md),
+  section 3, "A number worked out, and kept in step").
+- **Sent again**, it works the number out anew under the same record; what it held is kept.
+- **Refused, with nothing written:** a formula that does not read, a name with no input or an input not used, units that
+  do not go together, an answer that is true or false, a number that would rest on itself, and what `calc` does not work
+  out yet, where the refusal names the helper flo2-calc.
+- **A `limit` or another `unit` sent later without a calculation** is refused while the number is worked out, unless
+  `limit_source` says where it comes from now.
+
+The reply holds `worked_out`, a list of one: `calculation` (the Artifact's id), `result`, `value`, `exact` where the value
+is rounded, `formula`, `working`, and `inputs_without_source` where an input says nothing of where it came from.
+
+### `add_decision`: the argument `calculations`
+
+Added on 2026-12-31, with the last. Its published description, word for word:
+
+```json
+"calculations": {
+  "default": null,
+  "description": "THE NUMBERS THIS DECISION RESTS ON, worked out here, exactly and with units, instead of beforehand: each calculation is kept as an Artifact that DOCUMENTS the decision, and is worked out again whenever a quantity it takes changes. The reply's `worked_out` gives each number and its working. Refused, with nothing written, when units do not go together. Roots, statistics and lists are flo2-calc's. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "items": {
+    "additionalProperties": false,
+    "properties": {
+      "formula": {
+        "description": "Over the names of `inputs`: `capacity / draw`. Also ( ) + - * ^, `min`, `max`, `abs`, `round(x, 2)`, `convert(x, km)`. A number that has a unit or an origin is an input, not part of the formula.",
+        "type": "string"
+      },
+      "result": {
+        "default": null,
+        "description": "What the number is called: `flight_time`. Sent again under this name, it is worked out anew.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "unit": {
+        "default": null,
+        "description": "The unit the answer is wanted in.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "inputs": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "What the formula calls it.",
+              "type": "string"
+            },
+            "from": {
+              "default": null,
+              "description": "The id of the quantity (a Constraint with a `limit`) or kept calculation whose number it is; the answer then follows it when it changes. In place of `value`, `unit` and `source`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "value": {
+              "default": null,
+              "description": "`5200 mAh`, or a number with `unit` beside it.",
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            },
+            "unit": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "default": null,
+              "description": "Where the value came from: a data sheet, a measurement, who said it.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "formula",
+      "result"
+    ],
+    "type": "object"
+  },
+  "type": [
+    "array",
+    "null"
+  ]
+}
+```
+
+Each is kept as `art:calculation:<the decision's id>:<result>`. A call that sends some leaves the others as they are. The
+decision's own words are not changed: the number stands in the calculation that DOCUMENTS it. The reply's `worked_out` is
+as above, one for each, in the order sent.
+
+### Every write: the reply field `worked_out_again`
+
+Added on 2026-12-31. A quantity that changes, whichever tool changes it, has every calculation that took it worked out
+again in the same write, with the quantities those give and what took them in turn. The reply then lists each:
+
+| Member | Holds |
+|---|---|
+| `calculation`, `result` | the kept calculation and what its number is called |
+| `was`, `now` | the number before and after, with its unit |
+| `rests_on_it` | the quantities and decisions that rest on it, by id |
+| `not_worked_out` | in place of `now`: why it could not be. It stands as it was, and `loop_status` lists it as owed a re-run |
+
+The field is absent when no number moved. An import sets nothing off.
+
+### What a kept calculation says when it is read
+
+Added on 2026-12-31, for a program that rests a drawing or a model on the number. `get_node`, and `scan_nodes` where it
+gives records whole, put `run_again` beside the properties of an Artifact that keeps a calculation. No other record
+holds it, so it is also how such a record is told from any other Artifact.
+
+| Member | Holds |
+|---|---|
+| `reads` | `holds`: the text run again gives what it says, and the record's `checksum` is the text's own `content_hash`. `differs`: something it says is not what it gives. `cannot_be_run`, `cannot_be_read`: it gives nothing |
+| `gives` | each answer worked out just now: `result`, `value` and `exactly` |
+| `says` | what differs, or why it could not be run |
+
+**Where the text is.** Whole in the record's `signature`, in the form of [interface 19](19-a-calculation.md). `run_again`
+says that the arithmetic is right. That its inputs are still the design's is `loop_status`' to say, which lists a kept
+calculation owed a re-run.
 
 ### `record_finding`: the argument `root_cause`
 

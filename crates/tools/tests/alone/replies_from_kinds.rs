@@ -113,6 +113,18 @@ fn prose() -> ProseCurrency {
     }
 }
 
+fn worked_out() -> kinds::calculation::WorkedOut {
+    kinds::calculation::WorkedOut {
+        calculation: "art:calculation:con:a".into(),
+        result: "total".into(),
+        value: "3 g".into(),
+        exact: None,
+        formula: vec!["total = a + b = 3 g".into()],
+        working: vec!["1. a = 1 g (given)".into()],
+        inputs_without_source: vec!["a".into()],
+    }
+}
+
 fn markup() -> AbsorbedMarkup {
     AbsorbedMarkup {
         field: "summary",
@@ -240,6 +252,7 @@ fn a_need_and_a_choice_say_what_was_found_beside_them() {
         owner_can_settle: false,
         name_still_reads_open: Some(reads_open()),
         absorbed_markup: Some(markup()),
+        worked_out: vec![worked_out()],
     };
     answers("add_decision", decided.clone());
     let reply = data(call(&open, "add_decision", json!({"id": "dec:a"})));
@@ -250,11 +263,13 @@ fn a_need_and_a_choice_say_what_was_found_beside_them() {
     assert_eq!(reply["approver_not_drawn"], "nobody of that name");
     assert_eq!(reply["name_still_reads_open"]["name"], "OPEN: which");
     assert_eq!(reply["absorbed_markup"]["lost"], json!(["affected"]));
+    assert_eq!(reply["worked_out"], json!([worked_out()]));
     let for_the_owner = reply["loop_hint"].clone();
     let owner = decision::DecisionAdded {
         owner_can_settle: true,
         name_still_reads_open: None,
         absorbed_markup: None,
+        worked_out: vec![],
         ..decided
     };
     answers("add_decision", owner);
@@ -333,6 +348,7 @@ fn what_is_built_says_what_was_found_beside_it() {
             revision: Some(revision()),
             source_note: Some("no source".into()),
             unset: vec!["name".into()],
+            worked_out: Some(worked_out()),
             rebuilt: rebuilt(),
         },
     );
@@ -342,6 +358,7 @@ fn what_is_built_says_what_was_found_beside_it() {
     assert_eq!(reply["judged_distinct"]["note"], "told apart");
     assert_eq!(reply["source_note"], "no source");
     assert_eq!(reply["loop_hint"], constraint::LOOP_HINT);
+    assert_eq!(reply["worked_out"], json!([worked_out()]));
 
     answers(
         "add_interface",
@@ -511,6 +528,7 @@ fn what_is_accepted_goes_to_the_increment_that_is_named() {
             owner_can_settle: true,
             name_still_reads_open: None,
             absorbed_markup: None,
+            worked_out: vec![],
         },
     );
     answers(

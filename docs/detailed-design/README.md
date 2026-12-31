@@ -18,16 +18,17 @@ Bottom layer first, so that each module is designed against the one under it as 
 | 3 | `graph` | `store`, `schema` | [3](../interfaces/03-read-view-and-write-batch.md), [4](../interfaces/04-a-kinds-rules.md), [5](../interfaces/05-list-of-changes.md) |
 | 4 | `views` | `graph` | [14, derived results](../interfaces/14-derived-results.md) |
 | 5 | `search` | `graph`, `views` | [15, text search](../interfaces/15-text-search.md) |
-| 6 | `kinds` | `graph`, `schema`, `views`, `search` | [13, what a kind offers](../interfaces/13-what-a-kind-offers.md) |
+| 6 | `kinds` | `graph`, `schema`, `views`, `search`, `calc` | [13, what a kind offers](../interfaces/13-what-a-kind-offers.md) |
 | 7 | `checks` | `graph`, `schema`, `views`, `kinds` | [6, a check](../interfaces/06-a-check.md) |
 | 8 | `exchange` | `graph`, `schema` | [11, the import and export file](../interfaces/11-the-import-and-export-file.md) |
 | 9 | `hub` | `graph`, `views`, `kinds`, `checks`, `exchange` | [8, find a design by its id](../interfaces/08-find-a-design-by-its-id.md) |
 | 10 | `skills` | nothing | [16, the skill texts](../interfaces/16-the-skill-texts.md) |
-| 11 | `tools` | every module above except `host` and `callpath` | [7, a tool](../interfaces/07-a-tool.md), and with `callpath` and `host` [10](../interfaces/10-the-tools-as-a-client-sees-them.md) |
+| 11 | `tools` | every module above except `host`, `callpath` and `calc` | [7, a tool](../interfaces/07-a-tool.md), and with `callpath` and `host` [10](../interfaces/10-the-tools-as-a-client-sees-them.md) |
 | 12 | `callpath` | `tools`, `hub`, `graph`, `kinds` | [9, a session](../interfaces/09-a-session.md) |
 | 13 | `host` | `callpath`, `hub`, `store` | [12, what the gateway sends](../interfaces/12-what-the-gateway-sends.md) |
 | 14 | `reconcile` | `graph` | [17, the design compared with what the outside reports](../interfaces/17-the-design-compared-with-what-the-outside-reports.md) |
 | 15 | `planning` | `graph`, `schema`, `views`, `kinds`, `checks` | [18, increments](../interfaces/18-increments.md) |
+| 16 | `calc` | nothing | [19, a calculation](../interfaces/19-a-calculation.md) |
 
 Plugin packaging is not a crate and has no detailed design of its own; it is written when `host` is.
 
@@ -37,6 +38,8 @@ agreed by the owner the same day.
 
 The fifteenth, `planning`, was added on 2026-12-30, by the owner's word. Its document is made of the sections of
 detailed design 7 on increments, which moved with the code, and of what is new.
+
+The sixteenth, `calc`, was added on 2026-12-31, by the owner's word. It is a shared module, and `kinds` is built on it.
 
 ## What each document holds
 

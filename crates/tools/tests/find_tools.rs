@@ -353,6 +353,8 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     // `find_tools`, `get_instructions` and `get_skill`.
     ("add_capability", "argument coverage added"),
     ("add_change_event", "argument finishes added"),
+    ("add_constraint", "argument calculation added"),
+    ("add_decision", "argument calculations added"),
     ("add_decision", "argument scheduled_for added"),
     ("add_requirement", "argument scheduled_for added"),
     ("add_verification", "argument does_not_show added"),

@@ -27,6 +27,10 @@ Its code comes out of `checks`, `kinds` and `tools` in three steps, each with ev
 readings, then the writes, then the handlers, with the switch that builds flo2-core without it. One interface document
 was written with it (18, section 4). Section 5 lists the point.
 
+On 2026-12-31 the owner added a sixteenth module, `calc`, the calculator, kept with the shared modules so that other
+programs are built with it too, and agreed its entry and that `kinds` uses it. One interface document came with it (19,
+section 4). Section 5 lists the point.
+
 It is built on [reflow2 as found](reflow2-as-found.md). Each choice below names the finding it answers.
 
 ## 1. The rules of the structure
@@ -48,7 +52,7 @@ not claimed here.
 
 ## 2. The modules
 
-Fifteen modules. An arrow reads "uses".
+Sixteen modules. An arrow reads "uses".
 
 ```mermaid
 flowchart TB
@@ -67,6 +71,7 @@ flowchart TB
   search["search: full-text search"]
   schema["schema: the record types and link types"]
   store["store: keyed storage and batches"]
+  calc["calc: a calculation worked out exactly, with its units"]
 
   host --> callpath --> tools
   host --> hub
@@ -85,6 +90,7 @@ flowchart TB
   checks --> views
   kinds --> views
   kinds --> search
+  kinds --> calc
   exchange --> gr
   reconcile --> gr
   views --> gr
@@ -153,15 +159,28 @@ list is in each entry below.
   own (added 2026-12-15).
 - **Answers:** rule 4.
 
+### calc
+
+- **Job:** works out a calculation exactly, with its units, shows the formula and the working, and gives the text to run
+  it again.
+- **May use:** nothing.
+- **Kept with the shared modules**, as `store`, `views` and `search` are: other programs are built with it too, and it
+  can serve on its own. It names nothing of a design: it takes a formula and its inputs, and keeping what it gives, and
+  linking that to what rests on it, is `kinds`' work.
+- **Draws from:** the everyday part of the helper flo2-calc, held to flo2-calc's own answers. The rest of flo2-calc comes
+  in piece by piece.
+- **Different from reflow2:** reflow2 works out no number.
+
 ### kinds
 
 - **Job:** everything that is particular to one kind of record or link, one unit per kind. A unit holds the kind's
   constructor, its status moves, its guards (for example: intent moves only on the owner's word; the near-match
   check before a new record), and what is worked out when the record is read.
-- **May use:** `graph`, `schema`, `views`, `search`.
+- **May use:** `graph`, `schema`, `views`, `search`, `calc`.
 - **Units, to start:** requirement, capability, decision, constraint and targets, verification, finding, artifact
   and checksums, change event and snapshot, epoch and release, question and answer, typed links and their review,
-  claims and seats, project start; and, added on 2026-12-14, part and interface.
+  claims and seats, project start; and, added on 2026-12-14, part and interface; and, on 2026-12-31, the
+  calculation.
 - **No unit here evaluates a line of reasoning:** `checks` does, since 2026-12-24. What is kept here is the writing
   of one: the guards on a reasoning link, and a step written whole with its premises and its conclusion, in the unit
   "typed links and their review", and the kept-record rule in the verification unit (interface 4, section 9).
@@ -272,7 +291,7 @@ list is in each entry below.
 - **Job:** one handler per tool: the tool's name, its published arguments, and the reply it builds. Handlers are
   short and grouped by the module that does their work (decided on 2026-12-05,
   [detailed design 11](detailed-design/11-tools.md)). It also holds the tool list.
-- **May use:** every module above except `host` and `callpath`.
+- **May use:** every module above except `host`, `callpath` and `calc`.
 - **Also offers:** the one "put a design together" function: take the store `host` has opened (interface 7,
   section 3), make the open design, register each kind's rules, attach the derived results and the text index. It
   is here because `tools` is the one module below `host` that may use all of those.
@@ -378,6 +397,10 @@ And one on 2026-12-30, with the fifteenth.
 
 18. **Increments:** what `planning` offers `tools`, and what the reports of `checks` ask of it.
 
+And one on 2026-12-31, with the sixteenth.
+
+19. **A calculation:** what `calc` offers `kinds`.
+
 These four cover twelve of the sixteen. One of the twelve, `hub` with `views`, was covered only by a line saying
 that no document stated the use; on 2026-12-05, when `hub` was designed in detail, it was found unused and taken off
 `hub`'s list. Four
@@ -469,6 +492,7 @@ Settled by the owner on 2026-12-14:
 | Whether a seam between two modules becomes a trait | decided seam by seam on the trial of 2026-12-16: `checks` reads `graph` through its read asks and `views` through the kept results of one view; each of the two ships a stand-in for tests; `views` and `search` do their own reading the same way; `kinds` and `tools` stay as they are | interface 3, section 3; interface 14, section 2; interface 17, section 10 |
 | Two more kept skills, sixteen in all (twenty since 2026-12-25, with the four on arguments and proofs) | where-does-it-go, from reflow2's onboarding, also answered as `onboarding`; and build-gate, from reflow2's ci-gate, also answered as `ci-gate`, with a small script that calls flo2-core. Both texts read and agreed by the owner on 2026-12-18 | the `skills` entry; interface 16; [detailed design 10](detailed-design/10-skills.md), S5 and S6; [the skill text changes](skill-text-changes.md), section 6 |
 | A fifteenth module (2026-12-30) | `planning`: everything about increments. It may use `graph`, `schema`, `views`, `kinds` and `checks`, is used by `tools` alone, and flo2-core can be built without it | the `planning` entry; interface 18 |
+| A sixteenth module (2026-12-31) | `calc`: the calculator, kept with the shared modules. It uses no other module, and `kinds` uses it | the `calc` entry; interface 19 |
 
 Not decided here:
 

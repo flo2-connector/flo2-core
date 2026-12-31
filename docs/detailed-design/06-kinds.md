@@ -64,6 +64,7 @@ ones, which answer those traits, so no caller changed. The rules a unit register
 | interface (added 2026-12-14, built 2026-12-15) | `add_interface`, `set_interface_spec` | none |
 | decision | `add_decision`, `set_decision_status`, `set_quality_target`; the write of `send_to_design` with `derived`, through `hub` (the same) | the discontinued mark (read, every type) |
 | constraint and targets | `add_constraint` | a budget summed down its parts (read) |
+| calculation (added 2026-12-31) | the `calculation` of `add_constraint` and the `calculations` of `add_decision` | a number follows the quantities it was worked out from (after a Constraint or an Artifact is written) |
 | verification | `add_verification`, `set_verification_status` | the kept-record rule (decided 2026-12-03), built with build 5's checks, its first readers (the owner's word of 2026-12-10) |
 | finding | `record_finding` | none |
 | artifact and checksums | `add_artifact`, `link_artifact`, `set_artifact_checksums`, `realizes` | a component's built reading (read) |
@@ -427,6 +428,52 @@ Differences, each decided:
   (`verifies`, `gate_on`) were never flo2-core's, and are names it does not run.
 - A claim that argues for a link (`argued_by`) is stored and must name a record, and is not read beside the link
   (decided 2026-12-03).
+
+### A number worked out, and kept in step
+
+Added on 2026-12-31 (increment "a decision shows what it rests on and what undoing it costs"). `calculation.rs`, over
+`calc` ([interface 19](../interfaces/19-a-calculation.md)). reflow2 has nothing of the kind.
+
+**Working one out.** Before anything is written, each input is given its value: said in the call, or read from the
+quantity or the kept calculation that `from` names. Then `calc` reads the formula and works it out. Whatever is wrong is a
+refusal that says which argument, and nothing is written. A number that would rest on itself, through however many
+others, is refused: the inputs are walked back to where each came from.
+
+**Keeping it.** One Artifact, `art:calculation:<the record>` for a quantity and `art:calculation:<the record>:<the
+number's name>` for a decision:
+
+| Field or link | Holds |
+|---|---|
+| `signature` | `calc`'s text, whole: what is read back and run again |
+| `checksum` | that text's own hash |
+| `description` | the formula with its numbers, for a reader and for the search |
+| DEPENDS_ON each quantity it used | what it used of each, as `add_artifact`'s `inputs` draws it |
+| DOCUMENTS the quantity or the decision | what rests on it |
+
+A quantity's `limit` is the number, its `limit_basis` is `computed` and its `limit_source` names the Artifact. With no
+`direction` said, a worked-out number is a `setpoint`: it is what the quantity is, and no most or least of it.
+
+This is the form a kept output already had, so the re-run list, the redo list and the closure report read it as they are.
+
+**Following.** The rule runs after a Constraint or an Artifact is written, whichever tool wrote it, and asks first whether
+the number, its unit or the kept text moved. Then it finds every calculation that rests on it, puts them in the order of
+what rests on what, and works each out again once, in the same batch: the kept text, what it used, and the limit of the
+quantity it gives. What each held before is kept as a snapshot. An import sets nothing off: a file says what its design
+held.
+
+One that cannot be worked out again (a divisor that is now zero) is left whole as it was. It then reads as owed a re-run,
+as any kept output does whose input moved, and follows again at the next change that lets it.
+
+`followed` says what a batch set off, by comparing the batch with what stood before it, so the reply of any tool can say
+it.
+
+**Reading.** A kept calculation read whole is run again there and then, and says in `run_again` whether it gives what it
+says (a rule run when an Artifact is read; it reads nothing more of the design). A text in a field can be written by
+anybody, and its hash with it.
+
+**By hand.** `add_constraint` refuses a `limit` or another `unit` for a quantity that is worked out, unless the call says
+in `limit_source` where the number comes from now: the next change of an input would undo it. From then on it stands by
+itself.
 
 ### A check and a finding (`add_verification`, `set_verification_status`, `record_finding`)
 

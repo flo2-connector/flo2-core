@@ -93,6 +93,14 @@ const ALONE: &[Alone] = &[
         not_asked: &[],
     },
     Alone {
+        module: "calc",
+        joins: &[],
+        through_a_join: &[],
+        joining_file: None,
+        tests: &[],
+        not_asked: &[],
+    },
+    Alone {
         module: "skills",
         joins: &[],
         through_a_join: &[],
@@ -171,6 +179,7 @@ const ALONE: &[Alone] = &[
             "src/artifact/checksums.rs",
             "src/artifact/drift.rs",
             "src/artifact/register.rs",
+            "src/calculation/tests.rs",
             "src/capability.rs",
             "src/change_event.rs",
             "src/claims.rs",
@@ -645,6 +654,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "search::Why",
         ],
     ),
+    // It opens nothing and keeps nothing: values, and functions of their arguments alone.
+    ("calc", &["calc"]),
     (
         "kinds",
         &[
@@ -696,6 +707,10 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::artifact::register::LinkArtifact",
             "kinds::artifact::register::Linked",
             "kinds::artifact::register::Realizes",
+            "kinds::calculation::Followed",
+            "kinds::calculation::InputOf",
+            "kinds::calculation::ToWorkOut",
+            "kinds::calculation::WorkedOut",
             "kinds::capability::AddCapability",
             "kinds::capability::Added",
             "kinds::capability::SetCapabilityStatus",

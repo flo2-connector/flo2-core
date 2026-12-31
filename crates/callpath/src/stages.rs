@@ -930,10 +930,12 @@ impl<B: Below> Program<B> {
         trace.ran(6);
         let answer = measured(on.design, trace, || {
             let answer = handler(&mut batch);
-            // What the write turned refuted, asked here of every tool that writes. A check only writes nothing.
+            // The numbers the write set off and what it turned refuted, asked here of every tool that writes. A check only
+            // writes nothing.
             if check_only || !answer.commits() {
                 answer
             } else {
+                let answer = self.below.worked_out_again(&batch, answer);
                 self.below.now_refuted(&batch, answer)
             }
         });

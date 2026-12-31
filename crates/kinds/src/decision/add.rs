@@ -20,6 +20,7 @@ use serde::Deserialize;
 use graph::{GraphError, Properties, Reader, Record, Value, Writer};
 use search::ReadsAlike;
 
+use crate::calculation::{self, Ready, ToWorkOut, WorkedOut};
 use crate::common::drawn::Drawn;
 use crate::common::fields::{
     not_found, refuse_nulled_required, required_text, required_to_create, revise_or_create,
@@ -67,6 +68,8 @@ pub struct AddDecision {
     pub closing_it: Option<String>,
     pub authored_by: Option<Vec<NamedAuthor>>,
     pub documented_by: Option<Vec<DocumentedBy>>,
+    /// flo2-core's own: the numbers the decision rests on, worked out and kept with it.
+    pub calculations: Option<Vec<ToWorkOut>>,
 }
 
 /// One author named on a constructor (reflow2's `NamedAuthorReq`).
@@ -107,6 +110,8 @@ pub struct DecisionAdded {
     pub owner_can_settle: bool,
     pub name_still_reads_open: Option<NameStillReadsOpen>,
     pub absorbed_markup: Option<AbsorbedMarkup>,
+    /// The numbers the call had worked out, in the order it gave them.
+    pub worked_out: Vec<WorkedOut>,
 }
 
 fn given(v: Option<&str>) -> Option<String> {
@@ -251,6 +256,35 @@ fn documents(batch: &mut dyn Writer, id: &str, d: &DocumentedBy) -> Result<(), R
     Ok(())
 }
 
+/// Work out the numbers the decision rests on, before anything is written. Each is kept under the name it is given, so a
+/// later call under the same name works that one out anew and leaves the others.
+fn the_numbers(batch: &dyn Writer, id: &str, asked: &[ToWorkOut]) -> Result<Vec<Ready>, Refused> {
+    let mut ready: Vec<Ready> = Vec::with_capacity(asked.len());
+    for (i, one) in asked.iter().enumerate() {
+        let what = format!("`calculations[{i}]`");
+        let name = given(one.result.as_deref()).ok_or_else(|| {
+            Refused::Refusal(format!(
+                "{what}: `result` names the number, such as \"flight_time\": the decision may rest on several, and \
+                 each is kept under its name. Nothing was written"
+            ))
+        })?;
+        let kept_as = calculation::id_for(id, Some(&name));
+        if ready.iter().any(|r| r.id() == kept_as) {
+            return Err(Refused::Refusal(format!(
+                "{what}: `{name}` is worked out twice in this call. Nothing was written"
+            )));
+        }
+        ready.push(calculation::work_out(
+            batch,
+            &what,
+            one,
+            (kept_as, id),
+            None,
+        )?);
+    }
+    Ok(ready)
+}
+
 /// Record or revise a decision (reflow2's `add_decision`), in the design whose id is `this_design`.
 pub fn add(
     batch: &mut dyn Writer,
@@ -260,10 +294,10 @@ pub fn add(
     nulled: &[String],
 ) -> Result<DecisionAdded, Refused> {
     let tool = "add_decision";
-    // `authored_by` and `documented_by` are arguments, not properties: a null for either is none, never an unset.
+    // These are arguments, not properties: a null for one is none, never an unset.
     let nulled: Vec<String> = nulled
         .iter()
-        .filter(|f| *f != "authored_by" && *f != "documented_by")
+        .filter(|f| !["authored_by", "documented_by", "calculations"].contains(&f.as_str()))
         .cloned()
         .collect();
     let id = args.id.clone();
@@ -348,6 +382,11 @@ pub fn add(
         }
         set.insert("kind".into(), Value::String(kind.to_string()));
     }
+    let numbers = the_numbers(
+        &*batch,
+        &id,
+        args.calculations.as_deref().unwrap_or_default(),
+    )?;
 
     // The near-match check, for a new decision only, scored as reflow2's index held the decision when it checked:
     // everything above had been written.
@@ -471,6 +510,11 @@ pub fn add(
             drawn.drew(&d.artifact_id, names::link::DOCUMENTS, &id);
         }
     }
+    let mut worked_out = Vec::with_capacity(numbers.len());
+    for ready in numbers {
+        let owner = (names::record::DECISION, id.as_str());
+        worked_out.push(calculation::keep(batch, ready, owner, &mut drawn)?);
+    }
     let kept = keep_the_choice(
         batch,
         names::record::DECISION,
@@ -518,5 +562,6 @@ pub fn add(
         revision,
         unset,
         rebuilt,
+        worked_out,
     })
 }

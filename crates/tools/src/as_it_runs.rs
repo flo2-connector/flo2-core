@@ -21,8 +21,9 @@ use kinds::common::definitions::{ThreadSource, search_definitions, view_definiti
 use kinds::common::pin::{self, Pin};
 use kinds::requirement::handoff::{self, ReceiveFromDesign, Received, SendToDesign, Sent};
 use kinds::{
-    Refused, artifact, capability, change_event, claims, common, component, constraint, decision,
-    epoch, finding, interface, project_start, question, requirement, typed_links, verification,
+    Refused, artifact, calculation, capability, change_event, claims, common, component,
+    constraint, decision, epoch, finding, interface, project_start, question, requirement,
+    typed_links, verification,
 };
 use reconcile::{
     ChangedCompared, Failed, FilesAsked, FilesCompared, ObservedFile, ObservedOutcome,
@@ -354,6 +355,13 @@ impl Kinds for AsItRuns {
         nulled: &[String],
     ) -> Result<constraint::Added, Refused> {
         constraint::add(batch, search, args, nulled)
+    }
+
+    fn followed(
+        batch: &dyn Writer,
+        asked_for: &[&str],
+    ) -> Result<Vec<calculation::Followed>, GraphError> {
+        calculation::followed(batch, asked_for)
     }
 
     fn record_acknowledgement(

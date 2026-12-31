@@ -8,8 +8,9 @@
 use graph::dates::ClaimAge;
 use graph::{CommitView, GraphError, Link, Properties, Reader, Record, Writer};
 use kinds::{
-    Refused, artifact, capability, change_event, claims, common, component, constraint, decision,
-    epoch, finding, interface, project_start, question, requirement, typed_links, verification,
+    Refused, artifact, calculation, capability, change_event, claims, common, component,
+    constraint, decision, epoch, finding, interface, project_start, question, requirement,
+    typed_links, verification,
 };
 use search::ReadsAlike;
 use views::{Results, ViewsError};
@@ -245,6 +246,12 @@ pub trait Kinds {
         args: constraint::AddConstraint,
         nulled: &[String],
     ) -> Result<constraint::Added, Refused>;
+
+    /// The calculations a batch's writes set off, beside those the call asked for.
+    fn followed(
+        batch: &dyn Writer,
+        asked_for: &[&str],
+    ) -> Result<Vec<calculation::Followed>, GraphError>;
 
     /// Write that a finding is acknowledged; the decision's id.
     fn record_acknowledgement(

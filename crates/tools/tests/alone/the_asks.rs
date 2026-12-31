@@ -577,6 +577,44 @@ fn what_a_write_turned_refuted_is_read_from_the_batch_and_what_it_changed() {
     }
 }
 
+/// What a batch's writes set off is asked of `kinds`, but for the calculations the reply gives already; a reading that fails
+/// is the answer, and an answer with no data is left as it is.
+#[test]
+fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
+    let open = holding(two_joined());
+    let write = || {
+        let (wait, facts) = (
+            std::time::Duration::from_secs(1),
+            graph::WriterFacts::nobody("a test"),
+        );
+        open.write(wait, facts, StopSignal::default(), None)
+            .unwrap()
+    };
+    let said = |answer| tools::worked_out::said::<StandsIn>(&write(), answer);
+    let own = json!({"node_id": "con:a", "worked_out": [{"calculation": "art:own"}]});
+    let reply = Answer::data(own.clone());
+    assert_eq!(said(reply.clone()), reply);
+    assert_eq!(asked(), ["batch", r#"followed ["art:own"]"#]);
+    let followed = kinds::calculation::Followed {
+        calculation: "art:next".into(),
+        result: "total".into(),
+        was: "3 g".into(),
+        now: Some("4 g".into()),
+        rests_on_it: vec!["dec:a".into()],
+        not_worked_out: None,
+    };
+    answers("followed", vec![followed.clone()]);
+    let again = data(said(reply.clone()));
+    assert_eq!(again["worked_out"], own["worked_out"]);
+    assert_eq!(again["worked_out_again"], json!([followed]));
+    asked();
+    let refused = Answer::Refusal("no".into());
+    assert_eq!(said(refused.clone()), refused);
+    assert_eq!(asked(), ["batch"], "nothing is read for a refusal");
+    fails("followed", "the disk is gone");
+    assert!(matches!(said(reply), Answer::Failure(words) if words.contains("the disk is gone")));
+}
+
 /// A tool that reads a stream of the design answers a call that was stopped with a failure, not with a part of it. The ones that
 /// run checks name each check that did not run instead (`tests/a_stopped_check_and_a_commit_during_a_report.rs`).
 #[test]

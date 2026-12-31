@@ -72,6 +72,10 @@ impl Below for AsItRuns {
         tools::as_read::written::<tools::AsItRuns>(batch)
     }
 
+    fn worked_out_again(&self, batch: &Batch, answer: Answer) -> Answer {
+        tools::worked_out::said::<tools::AsItRuns>(batch, answer)
+    }
+
     fn now_refuted(&self, batch: &Batch, answer: Answer) -> Answer {
         tools::now_refuted::said::<tools::AsItRuns>(batch, answer)
     }

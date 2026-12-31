@@ -654,6 +654,11 @@ impl Below for Stands {
         Ok((!batch.puts.is_empty()).then(|| json!(batch.puts.len())))
     }
 
+    fn worked_out_again(&self, _batch: &Batch, answer: Answer) -> Answer {
+        note(&self.log, "worked out again?");
+        answer
+    }
+
     fn now_refuted(&self, _batch: &Batch, answer: Answer) -> Answer {
         note(&self.log, "refuted?");
         answer
