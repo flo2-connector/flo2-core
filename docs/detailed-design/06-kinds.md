@@ -467,9 +467,15 @@ as any kept output does whose input moved, and follows again at the next change 
 `followed` says what a batch set off, by comparing the batch with what stood before it, so the reply of any tool can say
 it.
 
+**A share of a budget.** A part's contribution whose `source` is the id of a quantity takes that quantity's number, told
+in the budget's unit by `calc`, when the call gives no number; and it moves with the quantity, by the same rule and in the
+same batch. The budget DEPENDS_ON the quantity, which is how it is found. Only a contribution that holds the quantity's
+number moves: one that says another was said by somebody, and stays.
+
 **Reading.** A kept calculation read whole is run again there and then, and says in `run_again` whether it gives what it
-says (a rule run when an Artifact is read; it reads nothing more of the design). A text in a field can be written by
-anybody, and its hash with it.
+says (a rule run when an Artifact is read). A text in a field can be written by anybody, and its hash with it. It also
+reads what the calculation took, as far back as that goes, and says in `inputs_moved` when the number did not follow: a
+drawing program goes by the record alone, and right arithmetic on an old size is still an old size.
 
 **By hand.** `add_constraint` refuses a `limit` or another `unit` for a quantity that is worked out, unless the call says
 in `limit_source` where the number comes from now: the next change of an input would undo it. From then on it stands by

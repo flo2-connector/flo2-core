@@ -317,6 +317,23 @@ impl Checks for StandsIn {
         Ok(the_answer("turned_refuted").unwrap_or_default())
     }
 
+    fn budgets(
+        _view: &dyn Reader,
+        _kept: &dyn Kept,
+    ) -> Result<Vec<reports::budgets::BudgetStands>, ChecksError> {
+        stored("budgets", "")?;
+        Ok(the_answer("budgets").unwrap_or_default())
+    }
+
+    fn budgets_moved(
+        _before: &dyn Reader,
+        _after: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Vec<reports::budgets::BudgetMoved>, ChecksError> {
+        stored("budgets_moved", "")?;
+        Ok(the_answer("budgets_moved").unwrap_or_default())
+    }
+
     fn reasoning_report(
         _view: &dyn Reader,
         _kept: &dyn Kept,

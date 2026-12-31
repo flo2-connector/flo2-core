@@ -49,6 +49,9 @@ use tools::served::{Files, Given, Handler, Session};
 use tools::served_tool;
 use tools::{assemble::Assembled, key_spaces, put_together};
 
+#[path = "shared/added.rs"]
+#[allow(dead_code)]
+mod added;
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
 mod replay;
@@ -214,6 +217,8 @@ fn closure_report_and_arrival_delta_answer_as_reflow2_does() {
             let mut ours = ours.unwrap_or_else(|w| panic!("{at} refused: {w}"));
             let mut theirs = strings_as_here(c["reply"].clone());
             replay::a_part_is_not_the_whole(tool, &mut ours, &mut theirs);
+            // What flo2-core adds to the reply, `each_budget`: held in `checks`' own tests.
+            let ours = added::without_added(tool, ours);
             assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
             if tool == "closure_report" {
                 closures += 1;

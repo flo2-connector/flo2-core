@@ -246,6 +246,19 @@ pub trait Checks {
         changes: &[Change],
     ) -> Result<Vec<Self::Turned>, ChecksError>;
 
+    /// How each budget of the design stands, in order of id.
+    fn budgets(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+    ) -> Result<Vec<reports::budgets::BudgetStands>, ChecksError>;
+
+    /// The budgets that the changes a batch made moved, in order of id.
+    fn budgets_moved(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::budgets::BudgetMoved>, ChecksError>;
+
     /// The line of reasoning read back.
     fn reasoning_report(
         view: &dyn Reader,

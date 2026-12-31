@@ -577,7 +577,8 @@ fn what_a_write_turned_refuted_is_read_from_the_batch_and_what_it_changed() {
     }
 }
 
-/// What a batch's writes set off is asked of `kinds`, but for the calculations the reply gives already; a reading that fails
+/// What a batch's writes set off is asked of `kinds`, but for the calculations the reply gives already, and the budgets they
+/// moved of `checks`; a reading that fails
 /// is the answer, and an answer with no data is left as it is.
 #[test]
 fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
@@ -594,7 +595,13 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
     let own = json!({"node_id": "con:a", "worked_out": [{"calculation": "art:own"}]});
     let reply = Answer::data(own.clone());
     assert_eq!(said(reply.clone()), reply);
-    assert_eq!(asked(), ["batch", r#"followed ["art:own"]"#]);
+    let asks = [
+        "batch",
+        r#"followed ["art:own"]"#,
+        "changes_so_far",
+        "budgets_moved",
+    ];
+    assert_eq!(asked(), asks);
     let followed = kinds::calculation::Followed {
         calculation: "art:next".into(),
         result: "total".into(),
@@ -607,12 +614,40 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
     let again = data(said(reply.clone()));
     assert_eq!(again["worked_out"], own["worked_out"]);
     assert_eq!(again["worked_out_again"], json!([followed]));
+    assert!(again.get("budgets_moved").is_none());
+    let moved = checks::reports::budgets::BudgetMoved {
+        now: checks::reports::budgets::BudgetStands {
+            budget: "con:mass".into(),
+            name: "All-up mass".into(),
+            unit: Some("g".into()),
+            direction: "maximum".into(),
+            limit: Some(250.0),
+            judged_on: "sum",
+            total: Some(235.0),
+            left: Some(15.0),
+            margin: None,
+            margin_is_kept: None,
+            reads: "within",
+            parts: 3,
+            parts_with_no_value: vec![],
+            parts_with_no_source: vec![],
+            parts_in_another_unit: vec![],
+            no_total_because: None,
+            rests_on_it: vec!["dec:a".into()],
+        },
+        was: None,
+    };
+    answers("budgets_moved", vec![moved]);
+    assert_eq!(data(said(reply.clone()))["budgets_moved"][0]["left"], 15.0);
     asked();
     let refused = Answer::Refusal("no".into());
     assert_eq!(said(refused.clone()), refused);
     assert_eq!(asked(), ["batch"], "nothing is read for a refusal");
-    fails("followed", "the disk is gone");
-    assert!(matches!(said(reply), Answer::Failure(words) if words.contains("the disk is gone")));
+    for ask in ["budgets_moved", "changes_so_far", "followed"] {
+        fails(ask, "the disk is gone");
+        let failed = said(reply.clone());
+        assert!(matches!(failed, Answer::Failure(words) if words.contains("the disk is gone")));
+    }
 }
 
 /// A tool that reads a stream of the design answers a call that was stopped with a failure, not with a part of it. The ones that

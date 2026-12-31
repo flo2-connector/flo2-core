@@ -129,6 +129,10 @@ pub(crate) fn finite(contribution: Option<f64>) -> Result<(), Refused> {
 /// whose type is `target_type` (reflow2's `constrains_by` through `draw_edge_keeping`): a link already there keeps
 /// the properties this call does not give, a unit or source is trimmed and kept only when not empty, and a basis
 /// or source counts only with a contribution, as either describes a number. Answers whether the link was there.
+///
+/// flo2-core's own: a `source` that is the id of a quantity of the design, with no contribution beside it, is that
+/// quantity's number, in the unit of the budget; and a contribution that is a quantity's number follows it from then on
+/// ([`calculation::shares`]).
 pub(crate) fn draw_constrains(
     batch: &mut dyn Writer,
     (source_type, source_id): (&str, &str),
@@ -144,19 +148,28 @@ pub(crate) fn draw_constrains(
             .filter(|s| !s.is_empty())
             .map(|s| Value::String(s.to_string()))
     };
+    let share = match (source_type == names::record::CONSTRAINT, &t.source) {
+        (true, Some(from)) => calculation::shares(batch, source_id, from.trim())?,
+        _ => None,
+    };
+    let taken = share.as_ref().filter(|_| t.contribution.is_none());
+    let contribution = t.contribution.or(taken.map(|s| s.number));
+    let unit = taken
+        .and_then(|s| s.unit.clone().map(Value::String))
+        .or(trimmed(&t.unit));
     let given = [
-        ("contribution", t.contribution.map(Value::Float)),
-        ("unit", trimmed(&t.unit)),
+        ("contribution", contribution.map(Value::Float)),
+        ("unit", unit),
         (
             "basis",
             t.basis
                 .clone()
-                .filter(|_| t.contribution.is_some())
+                .filter(|_| contribution.is_some())
                 .map(Value::String),
         ),
         (
             "source",
-            trimmed(&t.source).filter(|_| t.contribution.is_some()),
+            trimmed(&t.source).filter(|_| contribution.is_some()),
         ),
         ("measured_at", t.measured_at.clone().map(Value::String)),
         ("note", t.note.clone().map(Value::String)),
@@ -166,6 +179,7 @@ pub(crate) fn draw_constrains(
             props.insert(k.to_string(), v);
         }
     }
+    let follows = share.filter(|s| s.is_held_by(&props));
     batch.put_link(
         names::link::CONSTRAINS,
         source_type,
@@ -174,6 +188,9 @@ pub(crate) fn draw_constrains(
         &t.target_id,
         props,
     )?;
+    if let Some(share) = follows {
+        share.is_followed_by(batch, source_id)?;
+    }
     Ok(was_present)
 }
 

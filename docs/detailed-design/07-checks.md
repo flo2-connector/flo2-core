@@ -496,6 +496,24 @@ more when that is three in four of all that are given to a part ([interface
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/one_part_with_many_functions.rs`.
 
+### How each budget stands
+
+Built on 2026-12-31, for the owner's accepted requirement that a budget is added up across the parts with its margin.
+`reports/budgets.rs` puts numbers to what `gaps/budget.rs` works out for the checks, so a budget cannot read two ways:
+the total, what is left of the limit, whether the margin asked for is kept, each part that gives nothing usable, and the
+decisions that rest on it ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "How a budget
+stands").
+
+- **What is a budget.** A quantity with a part that says what it contributes, or one of category `budget`. A limit that
+  binds a part and shares nothing out is none, and a value a thing is held at is none.
+- **What a write moved** is told by reading the budgets it may have touched before the write and after it, and keeping
+  those that read otherwise: a changed quantity, a changed link to a part, a part withdrawn or marked otherwise, and,
+  since a budget may be judged on its heaviest path, a changed dependency of a part.
+- **It is no check.** `open_breaches` and the check on key performance parameters ask about a budget that is crossed.
+
+Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
+`crates/checks/tests/how_a_budget_stands.rs`.
+
 ### A function whose work sits elsewhere
 
 Built on 2026-12-30, for the owner's accepted requirement that a function whose work sits in parts other than its own is found and

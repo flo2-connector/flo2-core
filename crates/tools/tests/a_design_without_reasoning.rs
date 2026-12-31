@@ -53,11 +53,12 @@ fn without_reasoning() -> (Value, Value) {
 /// `loop_status` read which functions each part is given, to ask of one box given many: 354 more of each, on both sides. And a walk
 /// reads what each record it starts from REALIZES, to hand on the part the change belongs to: 3 more of each, on both sides.
 /// And the gap list and the loop read what carries each function out and which parts that sits in: 506 more, on both sides.
+/// Since 2026-12-31 `closure_report` says how each budget stands: 300 more, on both sides.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
     ("add_requirement", 1, 4, 5),
-    ("closure_report", 1, 3_172, 3_173),
+    ("closure_report", 1, 3_472, 3_473),
     ("create_edge", 1, 1, 2),
     ("create_edges", 1, 3, 4),
     ("detect_gaps", 1, 1_592, 1_592),
