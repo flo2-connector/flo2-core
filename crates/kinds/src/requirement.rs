@@ -72,6 +72,8 @@ pub struct AddRequirement {
     pub concern: Option<String>,
     pub kind: Option<String>,
     pub source: Option<String>,
+    /// Why it exists; flo2-core's own argument (interface 10, section 11).
+    pub rationale: Option<String>,
     pub provenance: Option<String>,
     pub claimed_by: Option<String>,
     pub taken_as_given: Option<bool>,
@@ -337,6 +339,7 @@ pub fn add(
         ("concern", args.concern),
         ("kind", args.kind),
         ("source", args.source),
+        ("rationale", args.rationale),
         ("provenance", args.provenance),
         ("statement_kind", args.statement_kind),
         ("claimed_by", args.claimed_by),

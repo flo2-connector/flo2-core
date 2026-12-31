@@ -554,6 +554,23 @@ Built on 2026-12-31, for the owner's accepted requirement that a decision that s
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/a_number_with_no_origin.rs`.
 
+### What the accepted requirements do not say
+
+Built on 2026-12-31, for the owner's accepted requirements that a requirement says why it exists and leads up to a need.
+`reports/not_said_of_requirements.rs` reads, of each accepted requirement, whether its source, its reason, a check and a need are
+said ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11).
+
+- **What stands beside a requirement counts.** On a design of this program's own family 136 requirements were accepted and none
+  held a reason in its own field, which no tool had offered; a decision or an idea gave one for 97 of them. Reading the field
+  alone would have named every requirement of every design, and a count that is always all of them says nothing.
+- **Its links are read once** for the four questions, and whether a function has a check once for all the requirements it serves.
+- **An answer is about one requirement and one of the four**, so that saying "nobody remembers who asked" does not also end the
+  question of how it is checked.
+- **It is no check.** It has no severity and does not keep a design from reading clean.
+
+Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
+`crates/checks/tests/what_requirements_do_not_say.rs`.
+
 ### A function whose work sits elsewhere
 
 Built on 2026-12-30, for the owner's accepted requirement that a function whose work sits in parts other than its own is found and

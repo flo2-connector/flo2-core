@@ -99,6 +99,11 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
          same increment)",
     ),
     (
+        "add_requirement",
+        "rationale",
+        "why the need exists (2026-12-31, increment \"what stops being true is seen\", step 1)",
+    ),
+    (
         "record_finding",
         "root_cause",
         "whether the cause of a defect was looked for (2026-12-28, a cause is written only with its steps walked)",

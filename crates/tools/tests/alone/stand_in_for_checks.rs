@@ -182,6 +182,15 @@ impl Checks for StandsIn {
         Ok(the_answer("many_functions").unwrap_or_default())
     }
 
+    fn not_said_of_requirements(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+        _until: checks::Until,
+    ) -> Result<reports::not_said_of_requirements::NotSaid, ChecksError> {
+        stored("not_said_of_requirements", "")?;
+        Ok(the_answer("not_said_of_requirements").unwrap_or_default())
+    }
+
     fn numbers_with_no_origin(
         _view: &dyn Reader,
         _views: &dyn Kept,

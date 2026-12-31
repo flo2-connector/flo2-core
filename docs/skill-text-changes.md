@@ -5688,3 +5688,47 @@ decision's number came from" and "What rests on a decision"). A helper is named 
 +    Its `each_budget` holds every budget: say its total, what is left and which parts give no value,
 +    those over their limit or inside it without their margin first.
 ```
+
+## 36. A requirement says why it is wanted, on 2026-12-31
+
+The owner's accepted requirements that a requirement says why it exists and which need it leads up to, and their word of
+2026-12-31 that it is asked as a count with a few named ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md),
+section 11, "`add_requirement`: the argument `rationale`" and "`loop_status`: the reply field `not_said_of_requirements`").
+Three texts, three changes.
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 120** · a need that is written down
+
+```diff
+    - **Requirements** — what must be true (a constraint, a must-have). → `add_requirement`
++      Pass who asked for it (`source`) and why (`rationale`), in their words. When they did not say
++      why, ask once: *what goes wrong without it?* Never make a reason up. The answer is often what it
++      is all for: that is a requirement of its own, `kind` `business`, and this one a piece of it (a
++      `decomposes` item of `draw_edges`).
+```
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 96** · after the numbers with no origin
+
+```diff
+    word for it. It is not a defect, and it is named until it is answered.
+
++    **And read `not_said_of_requirements` beside it.** It counts the accepted requirements that do not
++    say who asked for them, why, how anybody will know they are met, or which need they lead up to, and
++    names the first five. Ask about one or two in a round, in plain words (*why is this wanted? how
++    would you know?*), and write the answer as its `how` says. `states_no_need` is one question for the
++    whole design: what is all of this for?
++
+```
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 132** · the first requirements
+
+```diff
+    - `add_requirement` for each thing that must be true (P0).
++      Say who asked for it (`source`) and, where the brief says it, why (`rationale`). What it is all
++      for is a requirement too, `kind` `business`: the others lead up to it (`decomposes` items).
+```

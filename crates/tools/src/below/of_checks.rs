@@ -152,6 +152,13 @@ pub trait Checks {
         views: &dyn Kept,
     ) -> Result<reports::many_functions::OneBox, ChecksError>;
 
+    /// What the accepted requirements do not say.
+    fn not_said_of_requirements(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<reports::not_said_of_requirements::NotSaid, ChecksError>;
+
     /// The decisions that state a number no record joined to them gives, and those numbers.
     fn numbers_with_no_origin(
         view: &dyn Reader,

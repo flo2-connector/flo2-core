@@ -424,6 +424,16 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::numbers_with_no_origin::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // What the accepted requirements do not say (interface 10, section 11): a count with a few named, asked of a person and
+    // never a defect, so `clean` and `next` stay.
+    match crate::not_said_of_requirements::on_the_loop::<B>(
+        view,
+        &*given.views.kept_of(view),
+        time.until(),
+    ) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::not_said_of_requirements::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     // How the design stands to the others (interface 10, section 11): flo2-core's own field, worked out before the
     // handler ran, with which part a design that is a part of this one is. One that waits for a person's answer makes
     // `clean` false; and where one was not read, whether any waits is not known, which is not clean either.

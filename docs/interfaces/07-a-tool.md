@@ -513,6 +513,7 @@ tools::below::Checks::lives_lower(view: &dyn Reader, views: &dyn Kept) -> Result
 tools::below::Checks::loop_status_for(view: &dyn Reader, kept: &dyn Kept, contributor: Option<&str>, until: checks::Until) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError>
 tools::below::Checks::many_functions(view: &dyn Reader, views: &dyn Kept) -> Result<reports::many_functions::OneBox, ChecksError>
 tools::below::Checks::not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError>
+tools::below::Checks::not_said_of_requirements(view: &dyn Reader, views: &dyn Kept, until: checks::Until) -> Result<reports::not_said_of_requirements::NotSaid, ChecksError>
 tools::below::Checks::numbers_with_no_origin(view: &dyn Reader, views: &dyn Kept, until: checks::Until) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError>
 tools::below::Checks::numbers_with_no_origin_of(after: &dyn Reader, changes: &[Change]) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError>
 tools::below::Checks::open_increments(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::loop_status::OpenIncrements, ChecksError>

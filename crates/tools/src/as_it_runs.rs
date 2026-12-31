@@ -995,6 +995,14 @@ impl Checks for AsItRuns {
         reports::many_functions::many_functions(view, views)
     }
 
+    fn not_said_of_requirements(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<reports::not_said_of_requirements::NotSaid, ChecksError> {
+        reports::not_said_of_requirements::not_said_of_requirements(view, views, until)
+    }
+
     fn numbers_with_no_origin(
         view: &dyn Reader,
         views: &dyn Kept,

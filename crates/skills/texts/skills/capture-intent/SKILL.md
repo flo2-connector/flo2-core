@@ -117,6 +117,10 @@ session, stop: where everything must hold no matter what, nothing stands out.
 
 1. Read the user's message and identify:
    - **Requirements** — what must be true (a constraint, a must-have). → `add_requirement`
+     Pass who asked for it (`source`) and why (`rationale`), in their words. When they did not say
+     why, ask once: *what goes wrong without it?* Never make a reason up. The answer is often what it
+     is all for: that is a requirement of its own, `kind` `business`, and this one a piece of it (a
+     `decomposes` item of `draw_edges`).
    - **Capabilities** — what the system does. → `add_capability`. On a design that holds a
      component or a flow, a capability written with no module (`allocated_to`) is named in the
      reply's `with_no_module`, with the question to ask: a new module for it, or which existing

@@ -10,6 +10,7 @@ use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoMo
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
 use checks::reports::many_functions::{ManyFunctions, OneBox};
 use checks::reports::not_tied::NotTied;
+use checks::reports::not_said_of_requirements::{NotSaid, Unexplained, Unsaid};
 use checks::reports::numbers_with_no_origin::{NoOrigin, NumberAsked};
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
@@ -1464,6 +1465,61 @@ fn a_part_given_many_functions_is_a_question_and_no_defect() {
         reply["recorded_answers"],
         json!([{"decision_id": "dec:ack", "component_id": "cmp:deck", "one_box_is_right": true}])
     );
+}
+
+/// What the accepted requirements do not say is counted whole and named in part, with the id each answer is given under; it
+/// breaks nothing.
+#[test]
+fn what_requirements_do_not_say_is_counted_and_breaks_nothing() {
+    let open = a_clean_loop();
+    let one = |n: usize, what: &[Unsaid]| Unexplained {
+        requirement: format!("req:{n}"),
+        name: "The ferry runs at night".into(),
+        not_said: what
+            .iter()
+            .map(|w| (*w, format!("gap:{n}-{}", w.name())))
+            .collect(),
+    };
+    let found = NotSaid {
+        read: 9,
+        requirements: (0..7)
+            .map(|n| match n {
+                0 => one(n, &[Unsaid::Reason, Unsaid::Check]),
+                _ => one(n, &[Unsaid::Check]),
+            })
+            .collect(),
+        states_no_need: None,
+    };
+    answers("not_said_of_requirements", found);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], true, "{reply}");
+    let field = &reply["not_said_of_requirements"];
+    assert_eq!(
+        (&field["of"], &field["no_check"], &field["no_reason"]),
+        (&json!(9), &json!(7), &json!(1))
+    );
+    for absent in ["no_source", "no_need", "states_no_need"] {
+        assert!(field.get(absent).is_none(), "{field}");
+    }
+    assert_eq!(field["first"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        field["first"][0],
+        json!({"requirement": "req:0", "name": "The ferry runs at night",
+            "not_said": {"reason": "gap:0-reason", "check": "gap:0-check"}})
+    );
+
+    let asked_once = NotSaid {
+        read: 1,
+        requirements: Vec::new(),
+        states_no_need: Some("gap:need".into()),
+    };
+    answers("not_said_of_requirements", asked_once);
+    let field = &data(call(&open, "loop_status", json!({})))["not_said_of_requirements"];
+    assert_eq!(field["states_no_need"]["answer_under"], "gap:need");
+    assert!(field.get("first").is_none(), "{field}");
+    answers("not_said_of_requirements", NotSaid::default());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("not_said_of_requirements").is_none(), "{reply}");
 }
 
 /// A number a decision states with no origin is named by `loop_status`, with the id the answer is given under; it breaks
