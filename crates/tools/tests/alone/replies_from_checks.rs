@@ -10,6 +10,7 @@ use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoMo
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
 use checks::reports::many_functions::{ManyFunctions, OneBox};
 use checks::reports::not_tied::NotTied;
+use checks::reports::numbers_with_no_origin::{NoOrigin, NumberAsked};
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
@@ -1462,6 +1463,50 @@ fn a_part_given_many_functions_is_a_question_and_no_defect() {
     assert_eq!(
         reply["recorded_answers"],
         json!([{"decision_id": "dec:ack", "component_id": "cmp:deck", "one_box_is_right": true}])
+    );
+}
+
+/// A number a decision states with no origin is named by `loop_status`, with the id the answer is given under; it breaks
+/// nothing, and an answer to it is said to be one.
+#[test]
+fn a_number_with_no_origin_is_named_and_breaks_nothing() {
+    let open = a_clean_loop();
+    let stated = |decision: &str| NoOrigin {
+        decision: decision.into(),
+        name: "The span stays".into(),
+        numbers: vec![NumberAsked {
+            number: "12 ft".into(),
+            answer_under: "gap:12ft".into(),
+        }],
+    };
+    let found: Vec<_> = (0..7).map(|n| stated(&format!("dec:{n}"))).collect();
+    answers("numbers_with_no_origin", found);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], true, "{reply}");
+    let field = &reply["numbers_with_no_origin"];
+    assert_eq!(
+        (&field["count"], &field["in_decisions"]),
+        (&json!(7), &json!(7))
+    );
+    assert_eq!(field["decisions"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        field["decisions"][0],
+        json!({"decision": "dec:0", "name": "The span stays",
+            "numbers": [{"number": "12 ft", "answer_under": "gap:12ft"}]})
+    );
+    answers("numbers_with_no_origin", Vec::<NoOrigin>::new());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("numbers_with_no_origin").is_none(), "{reply}");
+
+    let open = holding(small());
+    answers("record_acknowledgement", "dec:ack".to_string());
+    let about = ("dec:0".to_string(), "12 ft".to_string());
+    answers("answered_of_a_number", Some(about));
+    let item = json!({"gap_id": "gap:12ft", "affected_ids": ["dec:0"], "reason": "The owner measured it."});
+    let reply = data(call(&open, "acknowledge_gaps", json!({"gaps": [item]})));
+    assert_eq!(
+        reply["recorded_answers"],
+        json!([{"decision_id": "dec:ack", "of_decision": "dec:0", "number": "12 ft", "origin_is_answered": true}])
     );
 }
 

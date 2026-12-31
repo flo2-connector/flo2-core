@@ -995,6 +995,29 @@ impl Checks for AsItRuns {
         reports::many_functions::many_functions(view, views)
     }
 
+    fn numbers_with_no_origin(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError> {
+        reports::numbers_with_no_origin::of_the_design(view, views, until)
+    }
+
+    fn numbers_with_no_origin_of(
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError> {
+        reports::numbers_with_no_origin::of_the_write(after, changes)
+    }
+
+    fn answered_of_a_number(
+        view: &dyn Reader,
+        answer_under: &str,
+        named: &[String],
+    ) -> Result<Option<(String, String)>, ChecksError> {
+        reports::numbers_with_no_origin::answered(view, answer_under, named)
+    }
+
     fn works_within(
         view: &dyn Reader,
         views: &dyn Kept,

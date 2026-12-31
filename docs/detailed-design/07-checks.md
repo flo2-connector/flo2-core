@@ -47,6 +47,7 @@ One crate, `checks`.
 |---|---|---|
 | `finding.rs` | the finding and its fields; its id (FNV-1a of the check's name and the sorted affected ids, or `|aggregate` for the 18 finding names that count a whole population); the order (findings with affected records first, then severity, then id); cutting to size | `detect.rs` types, `gap_id`, `budget_gaps` |
 | `shared.rs` | the shared results of one run (section 3) | `detect.rs` `population`, `breaches_not_closed`; the memo of `graph.rs` |
+| `shared/stated_numbers.rs` | the numbers with a unit a text states (added 2026-12-31) | none: reflow2 0.105.0 has none of it |
 | `gaps/` | one unit for each of the 51 gap checks (choice C1), in reflow2's order; the three on a line of reasoning are in one file, `lines_of_reasoning.rs`; `delivery.rs` and `deliveries.rs` say whether a requirement is delivered | the 51 detecting functions of `detect.rs` and the helpers they call |
 | `defects/` | the defect checks, each a unit (`DefectCheck`) whose finding carries the defect's fields (decided 2026-12-02), their run (`run_defects`) and which are open | `heal.rs`, and `narrowing.rs`'s recheck of stored items |
 | `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` joined in step 15, and `reasoning_report` on 2026-12-25): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
@@ -513,6 +514,24 @@ stands").
 
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/how_a_budget_stands.rs`.
+
+### A decision's number with no origin
+
+Built on 2026-12-31, for the owner's accepted requirement that a decision that states a number says where the number came from.
+`reports/numbers_with_no_origin.rs` names each such number until it has an origin ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Where a decision's number came from").
+
+- **Which numbers a text states** is read by `shared/stated_numbers.rs`, from the words alone. Its units are a list of its own.
+  The calculator knows more of them, and cannot say which words after a number are a unit in a sentence: "in" and "a" are
+  seldom inches and years there.
+- **An origin** is a record joined to the decision that gives the number, to the places the decision states it to. The link is
+  what says that they belong together, so its type is not asked. A record that is joined and says another number is none.
+- **After a write** the decisions it touched are read again, and no other: what a write costs does not grow with the design.
+- **It is no check.** It has no severity and does not keep a design from reading clean: a number nobody has traced is a
+  question for whoever stated it.
+
+Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
+`crates/checks/tests/a_number_with_no_origin.rs`.
 
 ### A function whose work sits elsewhere
 

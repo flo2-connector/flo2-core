@@ -384,6 +384,7 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
         "said_of_delivery",
         "many_functions",
         "work_elsewhere",
+        "numbers_with_no_origin",
     ] {
         fails(ask, STOPPED);
     }
@@ -403,6 +404,8 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
         if tool == "loop_status" {
             assert_eq!(reply["clean"], false, "{reply}");
             let field = &reply["causes_not_looked_for"];
+            assert!(field["not_computed"].is_string(), "{reply}");
+            let field = &reply["numbers_with_no_origin"];
             assert!(field["not_computed"].is_string(), "{reply}");
         }
     }

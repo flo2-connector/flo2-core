@@ -6,6 +6,8 @@
 //! `every_live_requirement_takes_part`, `is_a_statement`, `names_a_line_of_reasoning`) and `inference.rs`
 //! (`takes_part_in_reasoning`, `inferences_concluding`): one-link reads, carried with the checks that ask them.
 
+pub(crate) mod stated_numbers;
+
 use schema::names;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;

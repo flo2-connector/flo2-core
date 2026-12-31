@@ -152,6 +152,26 @@ pub trait Checks {
         views: &dyn Kept,
     ) -> Result<reports::many_functions::OneBox, ChecksError>;
 
+    /// The decisions that state a number no record joined to them gives, and those numbers.
+    fn numbers_with_no_origin(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError>;
+
+    /// The same, of the decisions that the changes a batch made touched.
+    fn numbers_with_no_origin_of(
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError>;
+
+    /// Which number of which decision an answer is about.
+    fn answered_of_a_number(
+        view: &dyn Reader,
+        answer_under: &str,
+        named: &[String],
+    ) -> Result<Option<(String, String)>, ChecksError>;
+
     /// What a change that starts from these records is to keep within: their functions' parts, and what those may use.
     fn works_within(
         view: &dyn Reader,
