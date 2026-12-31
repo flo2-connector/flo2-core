@@ -540,8 +540,8 @@ impl<B: Below> Designs<B> {
     /// For a stop (choice R6; reflow2's `close_all`): open nothing more, take every design out of the table, and
     /// close each once the requests holding it have let it go, by `deadline`. `sessions` is how many sessions the
     /// stop ended at each design's address, said on its line, as reflow2 says them. A design still held at the
-    /// deadline is not closed here: its store is let go as the process ends, with everything committed on disk
-    /// (interface 1), and it is named.
+    /// deadline, or whose close has not ended by then, has its store let go as the process ends, with everything
+    /// committed on disk (interface 1), and it is named with which of the two it was.
     pub async fn close_all(
         &self,
         deadline: tokio::time::Instant,
@@ -575,6 +575,8 @@ impl<B: Below> Designs<B> {
                 Outcome::NotOpen => continue,
                 Outcome::Closed => {}
                 Outcome::StillHeld => all.still_held.push(id.clone()),
+                Outcome::NotFinished => all.not_finished.push(id.clone()),
+                Outcome::Failed => all.failed.push(id.clone()),
             }
             let ended = sessions.get(&id).copied().unwrap_or(0);
             eprintln!(
@@ -582,7 +584,9 @@ impl<B: Below> Designs<B> {
             );
             all.designs += 1;
         }
-        all.still_held.sort();
+        for ids in [&mut all.still_held, &mut all.not_finished, &mut all.failed] {
+            ids.sort();
+        }
         all
     }
 
@@ -603,6 +607,8 @@ impl<B: Below> Designs<B> {
             // Being opened by a request placed before the stop.
             Err(_) => true,
         };
+        // What it says when it did not close, if it was open at all.
+        let mut why = Outcome::StillHeld;
         let closed = if released {
             match tokio::time::timeout_at(
                 deadline,
@@ -615,9 +621,13 @@ impl<B: Below> Designs<B> {
                     eprintln!(
                         "flo2-core: design {id} could not be closed (the server is stopping): {e}"
                     );
+                    why = Outcome::Failed;
                     None
                 }
-                Err(_) => None,
+                Err(_) => {
+                    why = Outcome::NotFinished;
+                    None
+                }
             }
         } else {
             None
@@ -626,7 +636,7 @@ impl<B: Below> Designs<B> {
         let outcome = match closed {
             Some(Closed::WasOpen(_)) => Outcome::Closed,
             Some(Closed::NotOpen) => Outcome::NotOpen,
-            None if was_open => Outcome::StillHeld,
+            None if was_open => why,
             None => Outcome::NotOpen,
         };
         (id, outcome)
@@ -1085,17 +1095,26 @@ enum Outcome {
     Closed,
     /// It was not open: its open had failed, or had not begun.
     NotOpen,
-    /// A request still held it at the deadline, or its close did not end by then.
+    /// A request still held it at the deadline.
     StillHeld,
+    /// No request held it, and its close had begun and did not end by the deadline.
+    NotFinished,
+    /// Its close failed, which was said when it did.
+    Failed,
 }
 
-/// What the stop's close did: the designs closed, and those still held at its deadline (`close_all`).
+/// What the stop's close did: the designs closed, and those whose store was not let go cleanly by its deadline, told
+/// apart by why (`close_all`).
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct AllClosed {
-    /// Designs closed, or let go as the process ends when still held.
+    /// Designs closed, or let go as the process ends.
     pub designs: usize,
-    /// Designs still held at the deadline, by id.
+    /// Designs a request still held at the deadline, by id.
     pub still_held: Vec<String>,
+    /// Designs whose close had begun and had not ended at the deadline, by id: a slow disk, say.
+    pub not_finished: Vec<String>,
+    /// Designs whose close failed, by id.
+    pub failed: Vec<String>,
 }
 
 /// Open the store at `store` and put the design together: the store's own record must name `id`, the id its

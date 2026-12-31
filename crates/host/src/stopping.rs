@@ -289,9 +289,13 @@ pub struct Closed {
     pub sessions: usize,
     /// Designs closed.
     pub designs: usize,
-    /// Designs still held when closing ran out of time: they close as the process ends, with everything committed
-    /// on disk (interface 1), not cleanly.
+    /// Designs a request still held when closing ran out of time: they close as the process ends, with everything
+    /// committed on disk (interface 1), not cleanly.
     pub still_held: Vec<String>,
+    /// Designs no request held, whose close had begun and had not ended when the time ran out. They end the same way.
+    pub not_finished: Vec<String>,
+    /// Designs whose close failed; why was said when it did.
+    pub failed: Vec<String>,
     /// Connections still open when closing ran out of time.
     pub connections_left: usize,
 }
@@ -327,18 +331,36 @@ impl Report {
             parts.push(format!("{} session(s) ended.", self.closed.sessions));
         }
         if self.closed.designs > 0 {
-            parts.push(if self.closed.still_held.is_empty() {
+            let bound = describe(CLOSE_BOUND);
+            // The first in reflow2's words. A close that was slow, or failed, is not put down to a request.
+            let not_clean: Vec<String> = [
+                (
+                    &self.closed.still_held,
+                    format!("still held after {bound}, so closed as the process exits rather than cleanly"),
+                ),
+                (
+                    &self.closed.not_finished,
+                    format!(
+                        "not finished closing after {bound}, though no request held it, so closed as the process \
+                         exits rather than cleanly"
+                    ),
+                ),
+                (&self.closed.failed, "could not be closed".to_string()),
+            ]
+            .into_iter()
+            .filter(|(ids, _)| !ids.is_empty())
+            .map(|(ids, what)| format!("; {what}: {}", ids.join(", ")))
+            .collect();
+            parts.push(if not_clean.is_empty() {
                 format!(
                     "{} design(s) closed, every store released cleanly.",
                     self.closed.designs
                 )
             } else {
                 format!(
-                    "{} design(s) closed; still held after {}, so closed as the process exits rather than cleanly: \
-                     {}.",
+                    "{} design(s) closed{}.",
                     self.closed.designs,
-                    describe(CLOSE_BOUND),
-                    self.closed.still_held.join(", ")
+                    not_clean.concat()
                 )
             });
         }
@@ -434,8 +456,7 @@ mod tests {
         report.closed = Closed {
             sessions: 2,
             designs: 1,
-            still_held: Vec::new(),
-            connections_left: 0,
+            ..Closed::default()
         };
         assert_eq!(
             report.sentence(),
@@ -450,6 +471,7 @@ mod tests {
             designs: 2,
             still_held: vec!["0123456789abcdef".to_string()],
             connections_left: 1,
+            ..Closed::default()
         };
         assert_eq!(
             report.sentence(),
@@ -458,5 +480,20 @@ mod tests {
              after 2s, so closed as the process exits rather than cleanly: 0123456789abcdef. 1 connection(s) were \
              still open and are dropped."
         );
+        // A close that ran out of time, or failed, is not said to be a request's doing.
+        report.closed = Closed {
+            designs: 4,
+            not_finished: vec![
+                "00000000000000aa".to_string(),
+                "00000000000000bb".to_string(),
+            ],
+            failed: vec!["00000000000000cc".to_string()],
+            ..Closed::default()
+        };
+        assert!(report.sentence().ends_with(
+            " 4 design(s) closed; not finished closing after 2s, though no request held it, so closed as the \
+             process exits rather than cleanly: 00000000000000aa, 00000000000000bb; could not be closed: \
+             00000000000000cc."
+        ));
     }
 }
