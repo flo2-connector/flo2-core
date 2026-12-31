@@ -533,12 +533,7 @@ fn budget_closes(
             let judged = r.judged_total.unwrap_or(r.total);
             match (margin, r.limit) {
                 (Some(m), Some(limit)) => {
-                    let inside = if r.direction == "minimum" {
-                        judged >= limit + m
-                    } else {
-                        judged <= limit - m
-                    };
-                    if inside {
+                    if r.keeps(m) == Some(true) {
                         (true, String::new())
                     } else {
                         (

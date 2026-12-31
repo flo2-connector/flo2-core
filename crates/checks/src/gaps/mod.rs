@@ -9,6 +9,7 @@ pub(crate) mod closure_criterion;
 pub(crate) mod common;
 pub(crate) mod compliance_gaps;
 pub(crate) mod criteria_changed_after_data;
+pub(crate) mod decimal;
 pub(crate) mod decision_overtaken_by_promotion;
 pub(crate) mod declining_dimensions;
 pub(crate) mod decomposition_coverage;

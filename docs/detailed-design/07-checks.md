@@ -510,6 +510,11 @@ stands").
 - **What a write moved** is told by reading the budgets it may have touched before the write and after it, and keeping
   those that read otherwise: a changed quantity, a changed link to a part, a part withdrawn or marked otherwise, and,
   since a budget may be judged on its heaviest path, a changed dependency of a part.
+- **It is added up exactly** (`gaps/decimal.rs`, 2026-12-31, on the owner's word). A number is taken as the shortest decimal
+  that reads back as it, which is the one a person wrote, and is added and compared in limbs of nine digits wide enough
+  for every number a record can hold. The total and what is left are rounded only when they are handed out as numbers, and
+  what is compared is the exact one. The sum, the heaviest path, the worst part and the margin all go through it. The
+  calculator module is not used for it: `checks` may not use it, and a sum needs none of the rest.
 - **It is no check.** `open_breaches` and the check on key performance parameters ask about a budget that is crossed.
 
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
@@ -1643,7 +1648,7 @@ each in `gaps/`, after interface pairing and in reflow2's order: `undeclared_sea
 `prohibitions_in_prose`, `internal_only_delivery`, `unverified_published_contracts` and
 `incomplete_published_contracts`, raising 27 more of the names; with them all 48 gap checks of choice C1 are here.
 Three private units carry what several of them read: `gaps/budget.rs`, the verdict of reflow2's `budget_report` and
-`worst_path` that the key performance parameter and open breaches checks read, without the notes the report explains
+`worst_path` (its numbers added exactly by `gaps/decimal.rs`) that the key performance parameter and open breaches checks read, without the notes the report explains
 itself with (the owner's word of 2026-12-13); `gaps/delivery.rs`, whether a requirement is delivered, read through
 its satisfying and decomposing links only, which was choice C1's named difference until 2026-12-24, when it came to
 read the steps too, and is read by decomposition coverage and decisions overtaken by a promotion, the two gap checks
