@@ -25,10 +25,11 @@ const SHOWN: usize = 5;
 const SHARE: usize = 4;
 
 /// What to do with it.
-const HOW: &str = "Keep the work inside `parts`, and reach another part only through the interfaces listed. When the work \
-                   needs a part that is not in `may_use`, or an interface that is not here or does not fit, stop and ask \
-                   the person: the design changes first, then what is built. Read an interface marked `spec_left_out` \
-                   with `get_node` before building to it.";
+const HOW: &str = "Keep the work inside `parts`, and reach another part only through the interfaces listed. When \
+                   the work needs a part that neither is in `may_use` nor provides an interface listed, or an \
+                   interface that is not here or does not fit, stop and ask the person: the design changes first, \
+                   then what is built. Read an interface marked `spec_left_out` with `get_node` before building to \
+                   it.";
 
 /// Said when a function is given to no part.
 const NO_PART: &str = "The functions in `given_to_no_part` belong to no part yet: ask the person which part each is given \

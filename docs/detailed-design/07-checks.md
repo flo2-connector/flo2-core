@@ -485,7 +485,7 @@ Like the others it is no check and writes nothing, and reflow2 0.105.0 has none 
 
 Built on 2026-12-30, for the owner's accepted requirement that the agent asks about one black box that is given many functions.
 `reports/many_functions.rs` answers with the parts that hold no parts of their own and are given ten functions or more, or six or
-more when that is over half of all that are given to a part ([interface
+more when that is three in four of all that are given to a part ([interface
 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, `one_box`).
 
 - **The numbers were counted, not guessed.** In four designs, ten names between two and eight parts each, and leaves the long

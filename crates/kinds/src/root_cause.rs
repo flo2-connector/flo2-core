@@ -149,3 +149,197 @@ pub fn refused(
         format!("A finding of a defect says whether its cause was looked for, and this one does not. {HOW}")
     })
 }
+
+/// The words that make a clause one that says a cause is not known, or that asks for it.
+const NOT_KNOWN: [&str; 16] = [
+    "not",
+    "no",
+    "never",
+    "nobody",
+    "none",
+    "nothing",
+    "unproven",
+    "unknown",
+    "unaddressed",
+    "without",
+    "whether",
+    "before",
+    "until",
+    "if",
+    "cannot",
+    "unclear",
+];
+
+/// How many words after a heading ("root cause: ...") are read for one of [`NOT_KNOWN`].
+const AFTER_A_HEADING: usize = 5;
+
+/// The clause in which a finding that is no defect says what the cause of something is, when it does and its `root_cause`
+/// does not say whether the cause was looked for. A question for whoever writes it and never a refusal: the words are
+/// matched, and a finding may only mention a cause. `before` is what the record held, `after` what it holds: a clause that
+/// stood there already is not asked about again.
+pub fn cause_said(
+    record_type: &str,
+    before: Option<&Properties>,
+    after: &Properties,
+) -> Option<String> {
+    let text = |p: &Properties, field: &str| {
+        let text = p.get(field).and_then(Value::as_str);
+        text.unwrap_or_default().to_string()
+    };
+    if record_type != names::record::TEMPORAL_FACT
+        || after.contains_key(ROOT_CAUSE)
+        || text(after, "fact_type") == DEFECT
+    {
+        return None;
+    }
+    ["name", "statement"].into_iter().find_map(|field| {
+        let stood = before.map(|p| text(p, field)).unwrap_or_default();
+        let stood: Vec<&str> = clauses(&stood);
+        let now = text(after, field);
+        let now = clauses(&now);
+        (0..now.len())
+            .find(|i| !stood.contains(&now[*i]) && says_the_cause(&now, *i))
+            .map(|i| {
+                let next = now.get(i + 1).filter(|_| now[i].ends_with(':'));
+                next.map_or(now[i].to_string(), |next| format!("{} {next}", now[i]))
+            })
+    })
+}
+
+/// A text cut after each `.`, `!`, `?`, `;` or `:` that a space or a mark of emphasis follows, and at each line's end; those marks off.
+fn clauses(text: &str) -> Vec<&str> {
+    let (mut out, mut from) = (Vec::new(), 0);
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        let ends = c == '\n'
+            || matches!(c, '.' | '!' | '?' | ';' | ':')
+                && chars
+                    .peek()
+                    .is_none_or(|(_, next)| next.is_whitespace() || *next == '*');
+        if ends {
+            out.push(&text[from..at + c.len_utf8()]);
+            from = at + c.len_utf8();
+        }
+    }
+    out.push(&text[from..]);
+    out.into_iter()
+        .map(|clause| clause.trim_matches(|c: char| c.is_whitespace() || c == '*'))
+        .filter(|clause| !clause.is_empty())
+        .collect()
+}
+
+/// The words of a clause, in lower case.
+fn words(clause: &str) -> Vec<String> {
+    clause
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+        .collect()
+}
+
+/// Whether the clause at `at` says what a cause is: "the cause is", "root cause was", "caused by", or a heading "root cause:",
+/// with words in brackets before the colon or none; and nothing in it says that the cause is not known.
+fn says_the_cause(clauses: &[&str], at: usize) -> bool {
+    let clause = clauses[at];
+    let mut said = words(clause);
+    let holds = |phrase: &[&str]| said.windows(phrase.len()).any(|run| run == phrase);
+    let heading = clause.strip_suffix(':').is_some_and(|clause| {
+        let label = match clause.strip_suffix(')') {
+            Some(open) => open.rsplit_once('(').map_or(open, |(label, _)| label),
+            None => clause,
+        };
+        words(label).ends_with(&["root".to_string(), "cause".to_string()])
+    });
+    let says = heading
+        || [
+            ["the", "cause", "is"],
+            ["the", "cause", "was"],
+            ["root", "cause", "is"],
+            ["root", "cause", "was"],
+        ]
+        .iter()
+        .any(|phrase| holds(phrase))
+        || holds(&["caused", "by"]);
+    if !says {
+        return false;
+    }
+    if clause.ends_with(':')
+        && let Some(next) = clauses.get(at + 1)
+    {
+        said.extend(words(next).into_iter().take(AFTER_A_HEADING));
+    }
+    !said
+        .iter()
+        .any(|word| NOT_KNOWN.contains(&word.as_str()) || word.ends_with("n't"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn finding(statement: &str) -> Properties {
+        Properties::from_iter([("statement".to_string(), Value::String(statement.into()))])
+    }
+
+    fn said(statement: &str) -> Option<String> {
+        cause_said(names::record::TEMPORAL_FACT, None, &finding(statement))
+    }
+
+    #[test]
+    fn a_finding_that_says_what_the_cause_is_is_asked_in_its_own_words() {
+        for (statement, asked) in [
+            (
+                "The deck sags. The cause is a missing brace.",
+                "The cause is a missing brace.",
+            ),
+            (
+                "ROOT CAUSE (walked, measured): the beam was cut short. It was replaced.",
+                "ROOT CAUSE (walked, measured): the beam was cut short.",
+            ),
+            (
+                "Cracks in the wall caused by frost; nothing else was seen",
+                "Cracks in the wall caused by frost;",
+            ),
+            (
+                "**Root cause:** the seal had dried",
+                "Root cause: the seal had dried",
+            ),
+        ] {
+            assert_eq!(said(statement).as_deref(), Some(asked), "{statement}");
+        }
+    }
+
+    #[test]
+    fn one_that_only_speaks_of_a_cause_is_not_asked() {
+        for statement in [
+            "The deck sags by 12 mm at midspan.",
+            "The cause is not known.",
+            "Nobody has said whether the cause was frost.",
+            "Root cause: not established.",
+            "It wasn't caused by the wind.",
+            "The root-cause steps were walked.",
+            "See fact:the-root-cause-of-the-sag.",
+            "We chose oak because it is at hand.",
+        ] {
+            assert_eq!(said(statement), None, "{statement}");
+        }
+    }
+
+    #[test]
+    fn it_is_asked_once_and_not_of_a_defect_or_of_what_says_it() {
+        let fact = names::record::TEMPORAL_FACT;
+        let before = finding("The cause was frost.");
+        let mut after = finding("The cause was frost. The wall was mended.");
+        assert_eq!(cause_said(fact, Some(&before), &after), None);
+        assert!(cause_said(fact, None, &after).is_some());
+        assert_eq!(cause_said(names::record::DECISION, None, &after), None);
+        after.insert("fact_type".into(), Value::String(DEFECT.into()));
+        assert_eq!(cause_said(fact, None, &after), None);
+        let mut answered = before.clone();
+        answered.insert(
+            ROOT_CAUSE.into(),
+            Value::String("{\"looked_for\":false}".into()),
+        );
+        assert_eq!(cause_said(fact, None, &answered), None);
+    }
+}

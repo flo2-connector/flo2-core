@@ -33,6 +33,7 @@
 //!   the loop hint, which names `detect_gaps`, is given only once it is served (interface 10, rule 7).
 
 use crate::below::Below;
+use crate::cause_stated;
 use graph::Writer;
 use graph::{GraphError, Properties, Reader, Reason, Record};
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
@@ -241,6 +242,18 @@ fn defect_not_asked(
     kinds::root_cause::refused(record_type, prior.map(|p| &p.properties), &after)
 }
 
+/// Where a finding as it would stand says what a cause is and not whether it was looked for: a question beside the answer
+/// (interface 10, section 11, `cause_stated`), asked by the same rule `record_finding` asks it by.
+fn cause_said(
+    record_type: &str,
+    prior: Option<&Record>,
+    set: &Properties,
+    unset: &[String],
+) -> Option<String> {
+    let after = overlaid(prior, set, unset);
+    kinds::root_cause::cause_said(record_type, prior.map(|p| &p.properties), &after)
+}
+
 /// Write `set` onto the record and unset `unset`, as reflow2's `upsert_node` then `remove_properties` do. Answers
 /// the record as it now stands.
 fn write<B: Below>(
@@ -319,6 +332,7 @@ pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
     if let Some(words) = defect_not_asked(record_type, prior.as_ref(), &set, &unset) {
         return Answer::Refusal(words);
     }
+    let said = cause_said(record_type, prior.as_ref(), &set, &unset).map(|words| (id, words));
     if let Some(expected) = text(given, "expected_content_hash")
         && let Err(words) = unchanged(record_type, id, prior.as_ref(), expected)
     {
@@ -366,6 +380,9 @@ pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
         rebuilt: &[],
     }
     .put(&mut reply, &given.session.held_back);
+    if let Some(field) = cause_stated::field(said.as_slice()) {
+        reply.insert(cause_stated::FIELD.into(), field);
+    }
     Answer::data(Value::Object(reply))
 }
 
@@ -404,12 +421,13 @@ fn items<B: Below>(given: &GivenOf<'_, B>) -> Result<Vec<Item>, String> {
 }
 
 /// The owner's word on every item, read against the design as the call found it, every refusal named (reflow2's
-/// pre-check in `create_nodes`).
-fn every_items_word<B: Below>(
+/// pre-check in `create_nodes`). With none refused, the findings that say what a cause is and not whether it was looked for.
+fn every_items_word<'a, B: Below>(
     batch: &dyn Writer,
-    items: &[Item],
-) -> Result<Result<(), String>, GraphError> {
+    items: &'a [Item],
+) -> Result<Result<Vec<cause_stated::Said<'a>>, String>, GraphError> {
     let mut refusals = Vec::new();
+    let mut said = Vec::new();
     let (mut nobody_there, mut unasked) = (false, false);
     for (i, item) in items.iter().enumerate() {
         if let Err(words) = B::approver_must_exist(batch, item.approver.as_deref(), "create_nodes")?
@@ -436,9 +454,12 @@ fn every_items_word<B: Below>(
             unasked = true;
             refusals.push(format!("nodes[{i}]: {words}"));
         }
+        if let Some(words) = cause_said(&item.record_type, prior.as_ref(), &item.set, &item.unset) {
+            said.push((item.id.as_str(), words));
+        }
     }
     if refusals.is_empty() {
-        return Ok(Ok(()));
+        return Ok(Ok(said));
     }
     let heading = if nobody_there || unasked {
         "were refused"
@@ -463,11 +484,11 @@ pub(crate) fn create_nodes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         .get("check_only")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    match every_items_word::<B>(batch, &items) {
-        Ok(Ok(())) => {}
+    let said = match every_items_word::<B>(batch, &items) {
+        Ok(Ok(said)) => said,
         Ok(Err(words)) => return Answer::Refusal(words),
         Err(e) => return Answer::Failure(e.to_string()),
-    }
+    };
     let start = batch.mark();
     let mut written = Vec::with_capacity(items.len());
     let mut failures = Vec::new();
@@ -533,12 +554,16 @@ pub(crate) fn create_nodes<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batc
         }
         replies.push(Value::Object(reply));
     }
-    Answer::data(json!({
+    let mut reply = json!({
         "applied": true,
         "written": replies.len(),
         "items": replies,
         "near_match_check": NO_NEAR_MATCH_CHECK,
-    }))
+    });
+    if let Some(field) = cause_stated::field(&said) {
+        reply[cause_stated::FIELD] = field;
+    }
+    Answer::data(reply)
 }
 
 /// The type `delete_node` deletes when none is passed: the one type holding `id`, and only when it is the type its

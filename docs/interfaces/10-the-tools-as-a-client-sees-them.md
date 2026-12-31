@@ -212,6 +212,7 @@ Section 9 says which the owner has settled so far.
 | A session goes from one increment to the next whether or not the one it leaves was marked, so one that is done stays open until somebody notices | the write that says another increment in `working_on` is refused, and nothing written, while every step of the one the session leaves is done and it is neither marked arrived nor waiting for a person's answer; the refusal says how to mark it. An addition, set out whole in section 11, "Every write: the argument `working_on`" (built 2026-12-30). It is the one refusal an increment brings: no other write is refused for it | the owner's word of 2026-12-28: an increment is marked before the next one is started |
 | A check or a decision scheduled for a moment never reads delivered, so an increment that holds one is never done | a check does when it passes, a decision when it is accepted, and an idea when what it became for the same moment is delivered; a decision turned down or replaced is discontinued (built 2026-12-28; section 11, "`add_change_event`: the argument `finishes`"). In `arrival_delta`, the open increments of `loop_status` and `graph_report`, `close_increment` and `what_next` alike | the owner's word of 2026-12-17: what is scheduled counts when it is done, whatever its type |
 | A finding of a defect may be recorded with nothing said of its cause, and its cause with nothing said of how it was found: the steps are asked for in words | `record_finding`, and `create_node` and `create_nodes` of a finding, are refused for a `fact_type` of `defect` until `root_cause` says that the cause was not looked for, or that it was, with three candidates at least, each with the measurement that could have ruled it out and what came back; `caused_by` is refused beside the first, and so is a change with `repair` `corrected_cause` that answers such a finding. A defect recorded before is revised as it was, and an import keeps what a file says. `loop_status` holds `causes_not_looked_for` while one is owed (section 11) | the owner's word of 2026-12-28: words that ask for the steps were read and did not hold; an answer that must be given cannot be forgotten |
+| A finding that is no defect may say what the cause of something is, and nothing asks how that is known | `record_finding`, and `create_node` and `create_nodes` of a finding, write it as sent and hold `cause_stated` with the words, until `root_cause` says whether the cause was looked for. An addition, set out whole in section 11 (2026-12-30) | the owner's yes of 2026-12-30 to asking these too: in the designs read, findings that state a cause pass unasked when nobody marks them as a defect |
 | `record_finding` with a cause that is not there says "The finding WAS written", and nothing was | the refusal says nothing was written, neither the finding nor its CAUSES link (detailed design 6, choice K8) | a refusal that misstates what was written misleads the caller about the design |
 | A finding's `steps` must name a skill or tool reflow2 serves (36 skills, 200 tools), and the refusal points to `list_skills` | they must name one of the kept skills (twenty since 2026-12-25) or the 76 kept tools, served yet or not, so a lesson filed now is delivered once its skill or tool is served; the refusal names the nearest of those and no tool flo2-core does not keep (the owner's word of 2026-12-10) | skills come in build 6 of 8, and `root-cause` is the step most lessons name |
 | `ask_question` asked again under its id in other words says to withdraw the old one with `withdraw_question`; `answer_question` says to draw `answers` from the record an answer became | the refusal says to withdraw the old one, naming no tool; the words say to draw `answers` with `draw_edges` (built 2026-12-11) | `withdraw_question` is not kept, and `answers` is run here only as a `draw_edges` item (rule 7) |
@@ -885,7 +886,9 @@ over its input and output, and the one comparison script that starts the program
 | `add_verification` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
 | `set_verification_status` | `does_not_show` | `still_does_not_show` | what the check did not show, kept on it and said of every requirement that reads delivered on it (`does_not_show`); and, when a passing run is recorded that says nothing of it, that it still stands (`still_does_not_show`) | 2026-12-23, a part is never read as the whole |
 | `add_change_event` | `finishes` | `finishes`, `steps_not_named` | the steps of an increment the change finishes; the reply says of each whether it now reads done and, if not, what is missing (`finishes`), and asks about the open steps the change touches and does not name (`steps_not_named`) | 2026-12-28, increment "several sessions work one plan without losing each other's work", step 2 |
-| `record_finding` | `root_cause` | none | whether the cause of a defect was looked for, and, when it was, each candidate with the measurement that could have ruled it out and what came back; a defect is refused without it | 2026-12-28, a cause is written only with its steps walked |
+| `record_finding` | `root_cause` | `cause_stated` | whether the cause of a defect was looked for, and, when it was, each candidate with the measurement that could have ruled it out and what came back; a defect is refused without it; and any other finding that states a cause is asked whether it was looked for | 2026-12-28, a cause is written only with its steps walked, and 2026-12-30 |
+| `create_node` | none | `cause_stated` | a finding it writes that states a cause, and is no defect, is asked whether the cause was looked for | 2026-12-30, the same |
+| `create_nodes` | none | `cause_stated` | a finding it writes that states a cause, and is no defect, is asked whether the cause was looked for | 2026-12-30, the same |
 
 ### The additions on every write
 
@@ -2027,7 +2030,7 @@ there by this call.
 In `how`, word for word, each sentence only where it applies:
 
 ```text
-Keep the work inside `parts`, and reach another part only through the interfaces listed. When the work needs a part that is not in `may_use`, or an interface that is not here or does not fit, stop and ask the person: the design changes first, then what is built. Read an interface marked `spec_left_out` with `get_node` before building to it.
+Keep the work inside `parts`, and reach another part only through the interfaces listed. When the work needs a part that neither is in `may_use` nor provides an interface listed, or an interface that is not here or does not fit, stop and ask the person: the design changes first, then what is built. Read an interface marked `spec_left_out` with `get_node` before building to it.
 ```
 
 ```text
@@ -4456,9 +4459,10 @@ box got a clean report. This one names the box, in a design of anything: a build
 parts of its own is given many functions. With `scope`, `detect_gaps` lists only the parts that lie in the scope. Otherwise it
 is absent and the reply is as it was. A refusal never holds it.
 
-- **How many are many.** Ten; or six, when they are more than half of all the functions the design has given to a part. The
-  second is for a small design, or one just begun, where one box holds nearly everything. Both are the agent's proposal, from a
-  count over four designs on 2026-12-30, and open to the owner's objection.
+- **How many are many.** Ten; or six, when they are three in four, or more, of all the functions the design has given to a
+  part. The second is for a small design, or one just begun, where one box holds nearly everything. It was "more than half" at
+  first, and then a design split in two as it was asked for was asked about again (found by trying it, 2026-12-30). Both are the
+  agent's proposal, from a count over four designs, and open to the owner's objection.
 - **What is not asked about.** A part with a part inside it; one that holds the pin of a design that is a part of this one, since
   its inside is told there; one that is withdrawn, deferred, or parked by an accepted ruling; and one a person said is right as
   one box. A function that is withdrawn does not count.
@@ -4473,7 +4477,7 @@ is absent and the reply is as it was. A refusal never holds it.
 In `how`, word for word:
 
 ```text
-Each part in `parts` is given many functions, and no parts are defined inside it. Ask the person whether one box is what they want, or whether to define new parts and the interfaces between them, so that concerns are separated and a part can be replaced without the others. Propose a split along what the functions do, in the person's own words. One box can be right, so this is a question and not a defect. On a split: `add_component` for each new part, `draw_edges` with `contains` from the part to each and `allocate` for each function that moves, and `add_interface` between them. Where one box is right, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the part's id in `affected_ids`, the person as `approver`, and their words as `reason`: it is not asked again.
+Each part in `parts` is given many functions, and no parts are defined inside it. Ask the person whether one box is what they want, or whether to define new parts and the interfaces between them, so that concerns are separated and a part can be replaced without the others. Propose a split along what the functions do, in the person's own words. One box can be right, so this is a question and not a defect. On a split: `add_component` for each new part, and for the part that will hold them with a `level` above theirs; `draw_edges` with `contain_component` from it to each, and `allocate` for each function that moves; `delete_edge` for the ALLOCATED_TO it leaves behind; and `add_interface` between the new parts. Where one box is right, `acknowledge_gaps` with the row's `answer_under` as `gap_id`, the part's id in `affected_ids`, the person as `approver`, and their words as `reason`: it is not asked again.
 ```
 
 - **It is a question and never a defect.** One box can be right: a bracket, a casting, a short script. So `clean` and `next` stay
@@ -4534,7 +4538,8 @@ thing once.
 
 **How it is held.** Two rows of `fields` in `crates/tools/tests/shared/added.json`. Which functions they are by
 `crates/checks/tests/work_in_other_parts.rs`, on a sailing boat; the field, its counts and the answer by
-`crates/tools/tests/alone/replies_from_checks.rs`.
+`crates/tools/tests/alone/replies_from_checks.rs`. That what this field, `one_box` and `works_within` say to do can be done, call
+by call, by `crates/tools/tests/what_is_said_about_parts_can_be_done.rs`.
 
 ### `loop_status`: the reply field `open_now`
 
@@ -5109,6 +5114,30 @@ for. Its published description, word for word:
 
 The answer is kept as the finding's property `root_cause`, a JSON text, which the schema does not declare and both programs
 keep ([interface 11](11-the-import-and-export-file.md), section 3).
+
+### The three tools that write a finding: the reply field `cause_stated`
+
+Built on 2026-12-30, on the owner's yes to asking "was the cause looked for" also of a finding that states a cause and is not
+recorded as a defect. On `record_finding`, `create_node` and `create_nodes`: `count`, how many of the findings the call wrote do
+so; `findings`, the first five, each a `node_id` and `stated`, its own words; and `how`:
+
+```text
+Written as sent. Each finding in `findings` says what the cause of something is, in the words in `stated`, and not whether that cause was looked for. When the steps of the `root-cause` skill were walked, say so on the same id: `record_finding` with `root_cause` {"looked_for": true, "candidates": [...]}, three at least, each with the measurement that could have ruled it out. When nobody has looked, it is a guess: walk the steps now (`get_skill` `root-cause`), or send {"looked_for": false}, which is kept, and owed in `loop_status` until somebody does. When the words only mention a cause, leave them.
+```
+
+- **It asks and never refuses.** Words are matched, and a finding may only mention a cause, so the finding is written as sent and
+  `clean` stays. What is owed is owed once somebody says that nobody has looked, as for any finding.
+- **What counts as stating one.** In the `name` or the `statement`, a clause with "the cause is" or "was", "root cause is" or
+  "was", "caused by", or a heading "root cause:", with or without words in brackets before the colon. Not one that also says it
+  is not known ("not", "no", "never", "whether", "until" and the like, in the clause or the five words after a heading). "Because",
+  "is why" and "led to" are left out, since they mostly give the reason of a choice.
+- **When it is absent.** On a defect, which is refused instead; on a finding that holds `root_cause`; and when the clause stood in
+  the record before the call, so that nobody is asked twice for the same words.
+
+**What it costs.** Nothing is read for it: it is told from the record the call writes and the one it replaces.
+
+**How it is held.** Three rows of `fields` in `crates/tools/tests/shared/added.json`. What counts, by the tests beside the rule
+(`crates/kinds/src/root_cause.rs`); the three tools, by `crates/tools/tests/a_defect_says_whether_its_cause_was_looked_for.rs`.
 
 ### `loop_status`: the reply field `causes_not_looked_for`
 

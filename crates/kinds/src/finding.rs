@@ -83,6 +83,8 @@ pub struct Recorded {
     pub drawn: Drawn,
     /// The fields a null unset.
     pub unset: Vec<String>,
+    /// Where it says what the cause of something is, in words this call wrote, and not whether the cause was looked for.
+    pub cause_said: Option<String>,
 }
 
 /// The refusal of a `search_round` finding (choice K7).
@@ -266,6 +268,8 @@ pub fn record(
         ));
     }
 
+    let cause_said = root_cause::cause_said(names::record::TEMPORAL_FACT, before, &after);
+
     // The subject's link is read before the write: the record's `subject_id` draws it.
     let mut drawn = Drawn::default();
     drawn.classify(&*batch, &subject_id, names::link::HAS_TEMPORAL_FACT, &id)?;
@@ -296,6 +300,7 @@ pub fn record(
         caused_by: cause,
         drawn,
         unset,
+        cause_said,
     })
 }
 
