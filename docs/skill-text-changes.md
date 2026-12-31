@@ -5757,6 +5757,7 @@ steps once it holds in the notes, and only then. No tool, argument or reply chan
 ```diff
 + - When the result is still being searched for, work it in plain notes with a reviewer told to find errors, and write the graph only once it holds there.
   - Put anything only I can settle to me as a question of your own, and never confirm a step for me.
+```
 
 ## 36. A pin is refreshed by its id, on 2026-12-31
 

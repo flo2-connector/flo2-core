@@ -211,7 +211,7 @@ impl Hall {
         let gaps = found["items"].as_array().expect("the findings").clone();
         let mut its = gaps
             .into_iter()
-            .filter(|g| g["gap_type"] == "status_contradiction");
+            .filter(|g| g["gap_source"] == "status_contradiction");
         its.next()
             .map(|g| g["evidence"].as_str().unwrap().to_string())
     }
