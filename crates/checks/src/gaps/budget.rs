@@ -7,11 +7,15 @@
 //! with, only the one `closure_report` says is carried: why a budget with no total to judge has none
 //! (`cannot_be_judged`), in reflow2's words, its `depends_on` named as the `draw_edges` item it is here (interface 10,
 //! rule 7). The others are not carried; no check says them (the owner's word of 2026-12-13).
+//!
+//! The numbers are added and compared exactly, as the decimals they were written as ([`super::decimal`]), where reflow2
+//! adds them in binary and reads 0.1 and 0.2 as over a limit of 0.3 (the owner's word of 2026-12-31).
 
 use schema::names;
 use std::collections::BTreeMap;
 
 use super::common::{into, out_of, text};
+use super::decimal::Exact;
 use super::stands::Stands;
 use crate::check::ChecksError;
 use graph::Value;
@@ -49,6 +53,8 @@ pub(crate) struct Report {
     pub verdict: Verdict,
     pub judged_on: &'static str,
     pub judged_total: Option<f64>,
+    /// How far the judged total is inside the limit, exactly; below zero when it is crossed.
+    left: Option<Exact>,
     /// The worst part, when the budget is judged on each part.
     pub judged_part: Option<String>,
     /// The contributors that state no contribution, by id.
@@ -59,16 +65,36 @@ pub(crate) struct Report {
     pub cannot_be_judged: Option<String>,
 }
 
+impl Report {
+    /// How much of the limit is left, below zero when it is crossed.
+    pub(crate) fn left(&self) -> Option<f64> {
+        self.left.map(Exact::nearest)
+    }
+
+    /// Whether at least `margin` of the limit is left; none when nothing is judged against a limit.
+    pub(crate) fn keeps(&self, margin: f64) -> Option<bool> {
+        Some(self.left? >= Exact::of(margin)?)
+    }
+}
+
 /// A text property of a link or record, owned.
 fn owned(properties: &graph::Properties, key: &str) -> Option<String> {
     text(properties, key).map(str::to_string)
+}
+
+/// A number a link or record states.
+fn number(properties: &graph::Properties, key: &str) -> Option<f64> {
+    properties
+        .get(key)
+        .and_then(Value::as_f64)
+        .filter(|n| n.is_finite())
 }
 
 /// The budget of the Constraint `c` (reflow2's `budget_report`). A contributor that is withdrawn or dropped adds nothing
 /// and is not in it (the owner's word of 2026-12-23).
 pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, ChecksError> {
     let view = stands.view();
-    let limit = c.properties.get("limit").and_then(Value::as_f64);
+    let limit = number(&c.properties, "limit");
     let direction = owned(&c.properties, "direction").unwrap_or_else(|| "maximum".to_string());
     let mut contributors = Vec::new();
     for l in out_of(view, &c.id, names::link::CONSTRAINS)? {
@@ -77,7 +103,7 @@ pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, Ch
         }
         contributors.push(Contributor {
             node_id: l.to.clone(),
-            contribution: l.properties.get("contribution").and_then(Value::as_f64),
+            contribution: number(&l.properties, "contribution"),
             unit: owned(&l.properties, "unit"),
             basis: owned(&l.properties, "basis"),
             measured_at: owned(&l.properties, "measured_at"),
@@ -97,7 +123,10 @@ pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, Ch
         .filter(|p| !unit_mismatched.contains(&p.node_id))
         .cloned()
         .collect();
-    let total: f64 = comparable.iter().filter_map(|p| p.contribution).sum();
+    let total = comparable
+        .iter()
+        .filter_map(|p| p.contribution.and_then(Exact::of))
+        .fold(Exact::ZERO, Exact::plus);
     let unstated: Vec<String> = contributors
         .iter()
         .filter(|p| p.contribution.is_none())
@@ -123,7 +152,7 @@ pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, Ch
         }
     }
     let composition = owned(&c.properties, "composition");
-    let (judged_on, judged_total, cannot_be_judged) = match composition.as_deref() {
+    let (judged_on, judged, cannot_be_judged) = match composition.as_deref() {
         Some("each") => match &worst_part {
             None => (
                 "each",
@@ -135,7 +164,7 @@ pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, Ch
                         .to_string(),
                 ),
             ),
-            Some((_, v)) => ("each", Some(*v), None),
+            Some((_, v)) => ("each", Exact::of(*v), None),
         },
         Some("path") if direction == "minimum" => (
             "path",
@@ -162,21 +191,18 @@ pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, Ch
     };
     let open = !unstated.is_empty() || !unit_mismatched.is_empty();
     let none_stated = !comparable.iter().any(|p| p.contribution.is_some());
-    let verdict = match (limit, judged_total) {
+    let left = match (limit.and_then(Exact::of), judged) {
+        (Some(limit), Some(judged)) if direction == "minimum" => Some(judged.less(limit)),
+        (Some(limit), Some(judged)) => Some(limit.less(judged)),
+        _ => None,
+    };
+    let crossed = left.is_some_and(|left| left < Exact::ZERO);
+    let verdict = match (limit, judged) {
         (None, _) => Verdict::Ungated,
         (Some(_), _) if direction == "setpoint" => Verdict::Ungated,
         (Some(_), None) => Verdict::Incomplete,
-        (Some(l), Some(judged)) if direction == "minimum" && judged_on == "each" => {
-            if judged < l {
-                Verdict::Exceeded
-            } else if open {
-                Verdict::Incomplete
-            } else {
-                Verdict::Within
-            }
-        }
-        (Some(l), Some(judged)) if direction == "minimum" => {
-            if judged >= l {
+        (Some(_), Some(_)) if direction == "minimum" && judged_on != "each" => {
+            if !crossed {
                 Verdict::Within
             } else if open || none_stated {
                 Verdict::Incomplete
@@ -184,8 +210,8 @@ pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, Ch
                 Verdict::Exceeded
             }
         }
-        (Some(l), Some(judged)) => {
-            if judged > l {
+        (Some(_), Some(_)) => {
+            if crossed {
                 Verdict::Exceeded
             } else if open {
                 Verdict::Incomplete
@@ -198,11 +224,12 @@ pub(crate) fn report(stands: Stands<'_>, c: &graph::Record) -> Result<Report, Ch
         limit,
         direction,
         contributors,
-        total,
+        total: total.nearest(),
         basis_coverage,
         verdict,
         judged_on,
-        judged_total,
+        judged_total: judged.map(Exact::nearest),
+        left,
         judged_part: if judged_on == "each" {
             worst_part.map(|(id, _)| id)
         } else {
@@ -222,11 +249,11 @@ fn worst_path(
     stands: Stands<'_>,
     contributors: &[Contributor],
     direction: &str,
-) -> Result<(Vec<String>, f64, String), ChecksError> {
+) -> Result<(Vec<String>, Exact, String), ChecksError> {
     if direction == "minimum" || direction == "setpoint" {
         return Ok((
             Vec::new(),
-            0.0,
+            Exact::ZERO,
             "path analysis applies to maximum budgets; a minimum budget gates the total only, and a setpoint is \
              no budget"
                 .into(),
@@ -235,9 +262,9 @@ fn worst_path(
     let view = stands.view();
     let ids: Vec<&str> = contributors.iter().map(|p| p.node_id.as_str()).collect();
     let member = |id: &str| ids.contains(&id);
-    let value: BTreeMap<&str, f64> = contributors
+    let value: BTreeMap<&str, Exact> = contributors
         .iter()
-        .filter_map(|p| p.contribution.map(|v| (p.node_id.as_str(), v)))
+        .filter_map(|p| Some((p.node_id.as_str(), Exact::of(p.contribution?)?)))
         .collect();
     let mut arcs: Vec<(String, String)> = Vec::new();
     for id in &ids {
@@ -259,7 +286,7 @@ fn worst_path(
     if arcs.is_empty() {
         return Ok((
             Vec::new(),
-            0.0,
+            Exact::ZERO,
             "contributors form no dependency path; the total is the only rollup".into(),
         ));
     }
@@ -298,7 +325,7 @@ fn worst_path(
             .collect();
         return Ok((
             Vec::new(),
-            0.0,
+            Exact::ZERO,
             format!(
                 "contributors {} depend on each other in a cycle — a longest path is undefined there, so no path \
                  claim is made",
@@ -306,10 +333,10 @@ fn worst_path(
             ),
         ));
     }
-    let mut best: BTreeMap<&str, (f64, Vec<String>)> = BTreeMap::new();
+    let mut best: BTreeMap<&str, (Exact, Vec<String>)> = BTreeMap::new();
     for n in &order {
         let Some(v) = value.get(n) else { continue };
-        let mut incoming_best: Option<(f64, Vec<String>)> = None;
+        let mut incoming_best: Option<(Exact, Vec<String>)> = None;
         for (a, b) in &arcs {
             if b == n
                 && let Some((s, p)) = best.get(a.as_str())
@@ -318,14 +345,14 @@ fn worst_path(
                 incoming_best = Some((*s, p.clone()));
             }
         }
-        let (base, mut path) = incoming_best.unwrap_or((0.0, Vec::new()));
+        let (base, mut path) = incoming_best.unwrap_or((Exact::ZERO, Vec::new()));
         path.push((*n).to_string());
-        best.insert(n, (base + v, path));
+        best.insert(n, (base.plus(*v), path));
     }
     let (total, path) = best
         .into_values()
-        .max_by(|(a, pa), (b, pb)| a.total_cmp(b).then(pb.cmp(pa)))
-        .unwrap_or((0.0, Vec::new()));
+        .max_by(|(a, pa), (b, pb)| a.cmp(b).then(pb.cmp(pa)))
+        .unwrap_or((Exact::ZERO, Vec::new()));
     let skipped = ids.iter().filter(|i| !value.contains_key(*i)).count();
     let note = if skipped > 0 {
         format!(

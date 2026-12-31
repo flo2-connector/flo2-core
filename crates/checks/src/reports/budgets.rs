@@ -222,11 +222,7 @@ fn read(stands: Stands<'_>, quantity: &Record) -> Result<Option<BudgetStands>, C
         }
     }
     let total = if shared_out { r.judged_total } else { None };
-    let left = match (r.limit, total) {
-        (Some(limit), Some(total)) if r.direction == "minimum" => Some(total - limit),
-        (Some(limit), Some(total)) => Some(limit - total),
-        _ => None,
-    };
+    let left = total.and_then(|_| r.left());
     let margin = quantity.properties.get("margin").and_then(Value::as_f64);
     Ok(Some(BudgetStands {
         budget: quantity.id.clone(),
@@ -237,7 +233,7 @@ fn read(stands: Stands<'_>, quantity: &Record) -> Result<Option<BudgetStands>, C
         total,
         left,
         margin,
-        margin_is_kept: margin.zip(left).map(|(wanted, left)| left >= wanted),
+        margin_is_kept: left.and(margin).and_then(|wanted| r.keeps(wanted)),
         reads: match r.verdict {
             Verdict::Within => "within",
             Verdict::Exceeded => "exceeded",

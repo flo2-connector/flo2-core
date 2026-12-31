@@ -73,6 +73,49 @@ fn each_part_that_says_nothing_or_nothing_usable_is_named() {
     assert_eq!(ounces.total, Some(140.0), "it is left out of the total");
 }
 
+/// Parts that meet a limit to the last digit meet it, however they are kept: a sum, a chain of steps one after another, a
+/// margin asked for, and a minimum. Added in binary each of these reads as crossed.
+#[test]
+fn a_budget_that_is_exactly_met_is_met() {
+    let of_two = |quantity: Properties, first: f64, second: f64| {
+        StandInReader::new()
+            .with_record(record::CONSTRAINT, "con:cost", quantity)
+            .with_record(record::COMPONENT, "cmp:a", props! {"name" => "A"})
+            .with_record(record::COMPONENT, "cmp:b", props! {"name" => "B"})
+            .with_link(link::DEPENDS_ON, "cmp:b", "cmp:a", props! {})
+            .with_link(
+                link::CONSTRAINS,
+                "con:cost",
+                "cmp:a",
+                share(first, "h", "who:planner"),
+            )
+            .with_link(
+                link::CONSTRAINS,
+                "con:cost",
+                "cmp:b",
+                share(second, "h", "who:planner"),
+            )
+    };
+    for judged_on in ["sum", "path"] {
+        let met =
+            props! {"name" => "Time", "limit" => 0.3, "unit" => "h", "composition" => judged_on};
+        let budget = stand(&of_two(met, 0.1, 0.2)).remove(0);
+        assert_eq!(budget.judged_on, judged_on);
+        assert_eq!((budget.total, budget.left), (Some(0.3), Some(0.0)));
+        assert_eq!(budget.reads, "within");
+    }
+    let with_margin = props! {"name" => "Time", "limit" => 0.5, "unit" => "h", "margin" => 0.2};
+    let budget = stand(&of_two(with_margin, 0.1, 0.2)).remove(0);
+    assert_eq!(
+        (budget.left, budget.margin_is_kept),
+        (Some(0.2), Some(true))
+    );
+    let at_least =
+        props! {"name" => "Rest", "limit" => 0.8, "unit" => "h", "direction" => "minimum"};
+    let budget = stand(&of_two(at_least, 0.7, 0.1)).remove(0);
+    assert_eq!((budget.left, budget.reads), (Some(0.0), "within"));
+}
+
 /// A journey that must leave an hour at least: a minimum has left what is over it. A value a thing is held at, and a limit
 /// no part says anything against, are no budgets.
 #[test]
