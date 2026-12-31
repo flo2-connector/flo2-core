@@ -215,8 +215,10 @@ configurations, a measured table — is a `proposition` taken as given, so it co
 ## 4. A computed fact counts only through its kept record
 
 A calculation (a value, a factorization, a finite check) is a Verification with `computed` and its
-calculator record registered as an Artifact with a checksum (`add_artifact`, then
-`set_artifact_checksums`), named in the check's `location`. Without that record it reads asserted,
+calculator record kept as an Artifact with a checksum, named in the check's `location`. Plain
+arithmetic is worked out in the call that saves it (`calculation` of `add_constraint`, `calculations`
+of `add_decision`), and the reply's `worked_out` names the record it keeps; any other record is
+registered (`add_artifact`, then `set_artifact_checksums`). Without that record it reads asserted,
 not passing, and holds nothing up. A computation at one value fixes that value: list it in `fixes`.
 Evidence for a conjecture beyond its cases (n² + n + 41 prime for n = 0 to 39) is corroboration,
 never a premise.

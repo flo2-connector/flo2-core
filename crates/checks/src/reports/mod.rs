@@ -23,6 +23,7 @@ pub mod questions;
 pub mod reasoning;
 pub mod reasoning_report;
 pub mod repair;
+pub mod rests_on;
 pub mod said_of_delivery;
 pub mod unclaimed;
 pub mod what_next;

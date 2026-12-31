@@ -636,11 +636,13 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 /// version of its source the design describes, and what changed since.
 ///
 /// `add_constraint`'s `calculation` and `add_decision`'s `calculations` (2026-12-31; increment "a decision shows what it
-/// rests on and what undoing it costs"): a number worked out in the call that saves it, its calculation kept.
+/// rests on and what undoing it costs"): a number worked out in the call that saves it, its calculation kept. And
+/// `add_decision`'s `if_undone` (the same increment, step 5): what the person said of undoing it.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     CALCULATION,
     CALCULATIONS,
+    IF_UNDONE,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
     ("add_requirement", "scheduled_for", SCHEDULED_FOR),
     ("set_decision_status", "scheduled_for", SCHEDULED_FOR),
@@ -887,6 +889,22 @@ const CALCULATIONS: (&str, &str, &str) = (
             r#""formula", "result""#
         ),
         r#","type": "object"},"type": ["array", "null"]}"#,
+    ),
+);
+
+/// `add_decision`'s `if_undone`, as a row of [`ADDED`]: what the person said of undoing a decision that much rests on.
+const IF_UNDONE: (&str, &str, &str) = (
+    "add_decision",
+    "if_undone",
+    concat!(
+        r#"{"additionalProperties": false, "default": null, "description": "WHAT THE PERSON SAID OF UNDOING IT, in their own "#,
+        r#"words, kept with the decision. A write that settles a decision five or more built things or other decisions rest "#,
+        r#"directly on is refused until this is asked: if it is wrong, what does undoing it cost, and is that capped; if it "#,
+        r#"is right, how far does it go. Never answered for them. flo2-core's own: reflow2 0.105.0 does not take it.", "#,
+        r#""properties": {"undoing_costs": {"default": null, "type": ["string", "null"]}, "capped": {"default": null, "#,
+        r#""type": ["boolean", "null"]}, "if_right": {"default": null, "type": ["string", "null"]}, "rather_not_say": "#,
+        r#"{"default": false, "description": "They were asked, and would rather not say.", "type": "boolean"}}, "type": "#,
+        r#"["object", "null"]}"#,
     ),
 );
 

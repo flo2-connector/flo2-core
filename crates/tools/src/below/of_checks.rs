@@ -165,6 +165,13 @@ pub trait Checks {
         changes: &[Change],
     ) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError>;
 
+    /// The decisions that the changes a batch made settle, each with what rests directly on it.
+    fn settled(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::rests_on::RestsOn>, ChecksError>;
+
     /// Which number of which decision an answer is about.
     fn answered_of_a_number(
         view: &dyn Reader,

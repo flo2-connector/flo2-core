@@ -93,6 +93,12 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
         "the numbers the decision rests on, worked out and kept (2026-12-31, the same step)",
     ),
     (
+        "add_decision",
+        "if_undone",
+        "what the person said of undoing it, asked before a decision that much rests on is settled (2026-12-31, step 5 of the \
+         same increment)",
+    ),
+    (
         "record_finding",
         "root_cause",
         "whether the cause of a defect was looked for (2026-12-28, a cause is written only with its steps walked)",

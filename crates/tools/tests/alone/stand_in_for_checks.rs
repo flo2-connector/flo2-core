@@ -199,6 +199,15 @@ impl Checks for StandsIn {
         Ok(the_answer("numbers_with_no_origin_of").unwrap_or_default())
     }
 
+    fn settled(
+        _before: &dyn Reader,
+        _after: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Vec<reports::rests_on::RestsOn>, ChecksError> {
+        stored("settled", "")?;
+        Ok(the_answer("settled").unwrap_or_default())
+    }
+
     fn answered_of_a_number(
         _view: &dyn Reader,
         _answer_under: &str,

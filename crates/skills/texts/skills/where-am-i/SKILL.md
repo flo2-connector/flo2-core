@@ -203,6 +203,8 @@ dump. Aim for something they could read in under a minute:
    the owner declared and names the first hole — *"does not close: the mass budget is inside its
    limit but not its declared margin."* If no criterion is stated, say so and ask what done means
    for this project; never pick a threshold for them.
+   Its `each_budget` holds every budget: say its total, what is left and which parts give no value,
+   those over their limit or inside it without their margin first.
 
    ⭐ **THIS IS USUALLY THE QUESTION THEY CAME WITH**, and it is the one a design tool is uniquely
    able to answer. Everything else in this list says what is undecided, unbuilt or unlinked. Say

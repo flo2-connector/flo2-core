@@ -515,6 +515,22 @@ stands").
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/how_a_budget_stands.rs`.
 
+### What rests on a decision
+
+Built on 2026-12-31, for two needs the owner accepted from reflow2's design: before a decision is settled the person sees what
+undoing it would reach, and a hard one is asked about. `reports/rests_on.rs` counts, for each decision a write settles, the
+built things and the decisions directly on it ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11,
+"What rests on a decision").
+
+- **Direct, and only what can be counted.** One link away, by GOVERNED_BY and DEPENDS_ON; `propagate_from` walks the rest. How
+  likely the decision is to be wrong is not guessed.
+- **A replacement counts what it replaces.** On a copy of a design of 325 decisions nine had five or more on them, and all nine
+  were accepted: what is hard to undo is mostly settled already, and is touched again when a new decision takes its place.
+- **Where it is asked.** `tools` refuses the write, in the one place every write passes before its commit, so no tool goes past
+  it. This module says how much is much, five, on the owner's word.
+
+It writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/what_rests_on_a_decision.rs`.
+
 ### A decision's number with no origin
 
 Built on 2026-12-31, for the owner's accepted requirement that a decision that states a number says where the number came from.

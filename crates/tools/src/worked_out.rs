@@ -4,6 +4,9 @@
 //! its total and what is left of its limit. With them, `origin_not_said`: the numbers a decision the write touched states and gives no
 //! origin for ([`crate::numbers_with_no_origin`]).
 //!
+//! And, before any of them, what rests on a decision the write settles ([`crate::rests_on`]): where that is much and nobody was
+//! asked, the write is refused.
+//!
 //! The last three are asked in one place, of every write, as [`crate::now_refuted`] is, since a quantity and a share of a
 //! budget can be changed by more tools than the one that makes them. flo2-core's own; reflow2 works out no number.
 
@@ -14,6 +17,7 @@ use serde_json::{Map, Value, json};
 use crate::answer::{Answer, Reply};
 use crate::below::Below;
 use crate::numbers_with_no_origin;
+use crate::rests_on::{self, Settles};
 
 /// The numbers the call sent a calculation for.
 const FIELD: &str = "worked_out";
@@ -37,11 +41,17 @@ pub fn said<B: Below>(batch: &B::Batch, answer: Answer) -> Answer {
     let Answer::Reply(Reply::Data(mut reply)) = answer else {
         return answer;
     };
+    let settles = match rests_on::of_a_write::<B>(batch) {
+        Ok(Settles::AskFirst(words)) => return Answer::Refusal(words),
+        Ok(Settles::Say(field)) => field,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     match set_off::<B>(batch, &reply) {
         Ok(fields) => {
             for (name, field) in fields {
                 reply.insert(name.into(), field);
             }
+            reply.extend(settles.map(|field| (rests_on::FIELD.to_string(), field)));
             Answer::Reply(Reply::Data(reply))
         }
         Err(e) => Answer::Failure(e.to_string()),

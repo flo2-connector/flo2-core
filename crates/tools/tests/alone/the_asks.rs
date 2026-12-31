@@ -597,6 +597,8 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
     assert_eq!(said(reply.clone()), reply);
     let asks = [
         "batch",
+        "changes_so_far",
+        "settled",
         r#"followed ["art:own"]"#,
         "changes_so_far",
         "budgets_moved",
@@ -658,11 +660,62 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
         "changes_so_far",
         "followed",
         "numbers_with_no_origin_of",
+        "settled",
     ] {
         fails(ask, "the disk is gone");
         let failed = said(reply.clone());
         assert!(matches!(failed, Answer::Failure(words) if words.contains("the disk is gone")));
     }
+}
+
+/// What rests on a decision a write settles is said; where that is much, the write is refused until the decision holds what the
+/// person said of undoing it.
+#[test]
+fn a_decision_much_rests_on_is_asked_about_before_it_is_settled() {
+    use checks::reports::rests_on::{Resting, RestsOn};
+    let said = |held: graph::Properties| {
+        let open = holding(StandInReader::new().with_record("Decision", "dec:a", held));
+        let (wait, facts) = (
+            std::time::Duration::from_secs(1),
+            graph::WriterFacts::nobody("a test"),
+        );
+        let write = open
+            .write(wait, facts, StopSignal::default(), None)
+            .unwrap();
+        tools::worked_out::said::<StandsIn>(&write, Answer::data(json!({"node_id": "dec:a"})))
+    };
+    let on = |built: usize, decisions: usize| RestsOn {
+        decision: "dec:a".into(),
+        name: "A deck of oak".into(),
+        built,
+        checked: 1,
+        decisions,
+        first: vec![Resting {
+            node_id: "cmp:rail".into(),
+            node_type: "Component".into(),
+            name: "The rail".into(),
+        }],
+        replaces: vec![],
+    };
+    let unasked = || props! {"name" => "A deck of oak"};
+    answers("settled", vec![on(3, 1)]);
+    let few = data(said(unasked()));
+    assert_eq!(few["rests_on_what_was_settled"][0]["built"], 3, "{few}");
+    answers("settled", vec![on(3, 2)]);
+    let Answer::Refusal(words) = said(unasked()) else {
+        panic!("with five the person is asked first");
+    };
+    for part in [
+        "3 built thing(s), 1 of them checked, and 2 other decision(s)",
+        "'The rail' (cmp:rail); and more",
+        "if_undone",
+        "Nothing was written",
+    ] {
+        assert!(words.contains(part), "{part}: {words}");
+    }
+    let answered = props! {"name" => "A deck of oak", "if_undone" => "{\"rather_not_say\":true}"};
+    let settled = data(said(answered));
+    assert_eq!(settled["rests_on_what_was_settled"][0]["decisions"], 2);
 }
 
 /// A tool that reads a stream of the design answers a call that was stopped with a failure, not with a part of it. The ones that

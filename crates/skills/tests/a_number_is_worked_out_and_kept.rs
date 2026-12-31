@@ -66,12 +66,53 @@ fn brainstorm_asks_for_the_calculation_when_the_question_comes_up_and_to_keep_it
     for words in [
         "Do not work a number out in your head",
         "when the question comes up",
-        "its kept record, drawn `documents` to the idea",
-        "With no calculator, write the arithmetic out",
+        "work it out in the call that saves it: `add_decision` with `calculations`",
+        "register the record it gives (`add_artifact`) and draw it `documents` to the idea",
+        "With neither, write the arithmetic out",
     ] {
         assert!(
             thinking.contains(words),
             "the section does not say: {words}"
         );
     }
+}
+
+/// The calculator is inside since 2026-12-31: a guide that names a helper says before it that the number is worked out in the
+/// call that saves it, and that the helper is for what flo2-core refuses.
+#[test]
+fn a_helper_is_named_only_for_what_is_refused_in_the_call_that_saves() {
+    // That section says what another program's own records hold, not where to work a number out.
+    let section = |name: &str, body: &str| match name {
+        "design-a-proof" => body
+            .split_once("## 4a. A statistical test")
+            .map(|(before, _)| before.to_string())
+            .expect("design-a-proof has its section on a statistical test"),
+        _ => body.to_string(),
+    };
+    let mut named = 0;
+    for name in skills::NAMES {
+        let body = skills::find(name).expect("a named skill is served").body;
+        let body = on_one_line(&section(name, body));
+        let mut from = 0;
+        while let Some(at) = body[from..].find("calculator helper") {
+            let at = from + at;
+            let start = (0..=at.saturating_sub(700))
+                .rev()
+                .find(|&i| body.is_char_boundary(i))
+                .unwrap_or(0);
+            let before = &body[start..at];
+            assert!(
+                before.contains("in the call that saves") || before.contains("in that same call"),
+                "{name} sends a number to a helper without saying first that it is worked out where it is saved: \
+                 …{before}"
+            );
+            assert!(
+                before.contains("refuses"),
+                "{name} does not say that the helper is for what is refused: …{before}"
+            );
+            named += 1;
+            from = at + 1;
+        }
+    }
+    assert!(named >= 7, "{named} places name a calculator helper");
 }

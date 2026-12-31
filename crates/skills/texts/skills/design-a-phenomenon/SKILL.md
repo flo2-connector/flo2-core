@@ -100,10 +100,13 @@ claims are an open dispute, never a one-way contradiction: see design-an-argumen
 ## 5. Every number through a kept record, exact or bounded
 
 A value a prediction rests on (an attenuation coefficient, a count needed for a noise target, a
-sampling limit, an energy level) is computed in a calculator helper when one is connected
-(flo2-calc is one on flo2.io) and kept as its record:
+sampling limit, an energy level) is worked out in the call that saves it, `add_constraint` with
+`calculation`: a formula over named inputs, its record kept as an Artifact with its checksum. What
+flo2-core refuses there (a root, a logarithm, a statistic, an interval) is computed in a calculator
+helper when one is connected (flo2-calc is one on flo2.io) and kept as its record:
 
-1. Register the record as an Artifact with its checksum (`add_artifact`).
+1. Register the helper's record as an Artifact with its checksum (`add_artifact`). One flo2-core
+   worked out is registered already: the reply's `worked_out` names it.
 2. Record the computation as a check: `add_verification` with `computed`, `status` `passing`,
    `location` naming the record, and `findings` stating the result with its units and its bound
    ("7.7% lower on a 10 mm chord, bounded 7.5% to 7.9%").
@@ -125,7 +128,7 @@ then reads
 `cited_as_evidence`. A web page a chat cannot checksum stays unverified, and what rests on it reads
 conditional on it; tell the person, and pin it once someone saves the page and its checksum.
 
-**With no calculator connected** (a plain flo2-core install), state the number with its source in
+**When flo2-core refuses it and no calculator is connected**, state the number with its source in
 the `findings` of a check that is NOT `computed` (method `analysis`), or as evidence with its
 source, and write the arithmetic out in the warrant. Never mark a check `computed` and never
 register an Artifact for a record that does not exist: a computed check with no record is never a

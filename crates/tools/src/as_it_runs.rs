@@ -1010,6 +1010,14 @@ impl Checks for AsItRuns {
         reports::numbers_with_no_origin::of_the_write(after, changes)
     }
 
+    fn settled(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::rests_on::RestsOn>, ChecksError> {
+        reports::rests_on::settled(before, after, changes)
+    }
+
     fn answered_of_a_number(
         view: &dyn Reader,
         answer_under: &str,

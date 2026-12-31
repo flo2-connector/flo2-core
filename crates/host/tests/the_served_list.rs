@@ -33,9 +33,9 @@ use store::{OpenMode, Place, Store};
 mod captures;
 
 /// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-31 with the 76
-/// tools, `add_constraint`'s `calculation`, `add_decision`'s `calculations`, `record_finding`'s `root_cause`, `add_change_event`'s `finishes`, how a pin's path is written and `graph_report`'s `page` (detailed design 11, "The tool list").
-const PLAIN_BYTES: usize = 333_192;
-const ON_A_HUB_BYTES: usize = 380_112;
+/// tools, `add_constraint`'s `calculation`, `add_decision`'s `calculations` and `if_undone`, `record_finding`'s `root_cause`, `add_change_event`'s `finishes`, how a pin's path is written and `graph_report`'s `page` (detailed design 11, "The tool list").
+const PLAIN_BYTES: usize = 333_961;
+const ON_A_HUB_BYTES: usize = 380_881;
 
 /// The 76 kept tools, in reflow2's order, from the captured list.
 fn the_kept() -> Vec<String> {
