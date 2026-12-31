@@ -204,6 +204,37 @@ pub fn interfaces_not_here<R: Reader + ?Sized>(
     Ok(missing)
 }
 
+/// Why a generic write may not leave a record so: it would change the fingerprint a pin keeps, which says that this design
+/// looked at the other as it stood then. Only a declaration takes one, so only a declaration writes one. A value sent back
+/// as it was is no change, and an import, which brings what a file holds, does not ask.
+pub fn fingerprint_by_hand(
+    record_type: &str,
+    id: &str,
+    prior: Option<&Properties>,
+    after: &Properties,
+) -> Option<String> {
+    let is_pin = |p: &Properties| {
+        record_type == names::record::RESOURCE
+            && p.get("resource_type").and_then(Value::as_str) == Some(DESIGN_DEPENDENCY)
+    };
+    if !is_pin(after) {
+        return None;
+    }
+    let before = prior.filter(|p| is_pin(p));
+    let field = [WATCH[1], WATCH[4]]
+        .into_iter()
+        .find(|field| before.and_then(|p| p.get(*field)) != after.get(*field))?;
+    let call = match before {
+        Some(_) => format!("{{\"id\": \"{id}\"}}, and everything you leave out is kept"),
+        None => "its `id`, `name`, `source` and `version`, and where the design is watched".into(),
+    };
+    Some(format!(
+        "`{field}` of '{id}' is the fingerprint flo2-core takes of the pinned design, so it is not written by hand: it \
+         would say this design looked at the other as it stands, when nobody did. Call `external_dependency` with \
+         {call}: it reads the design and takes the fingerprint itself. Nothing was written"
+    ))
+}
+
 fn validation(property: &str, message: impl std::fmt::Display) -> Refused {
     Refused::Refusal(format!(
         "Validation error on {}.{property}: {message}",
@@ -355,6 +386,43 @@ mod tests {
             version: "v1".into(),
             ..Pin::default()
         }
+    }
+
+    #[test]
+    fn a_pins_fingerprint_is_changed_by_no_generic_write() {
+        let held = |kind: &str, hash: Option<&str>| {
+            let mut p =
+                Properties::from_iter([("resource_type".to_string(), Value::String(kind.into()))]);
+            if let Some(hash) = hash {
+                p.insert("design_export_hash".into(), Value::String(hash.into()));
+            }
+            p
+        };
+        let asked = |prior: Option<&Properties>, after: &Properties| {
+            fingerprint_by_hand("Resource", "dep:b", prior, after)
+        };
+        let one = held(DESIGN_DEPENDENCY, Some("sha256:1"));
+        let two = held(DESIGN_DEPENDENCY, Some("sha256:2"));
+        let none = held(DESIGN_DEPENDENCY, None);
+        // Changed, taken out, or put on a pin that had none: refused, naming the call that takes it.
+        for (prior, after) in [(&one, &two), (&one, &none), (&none, &one)] {
+            let words = asked(Some(prior), after).unwrap();
+            assert!(
+                words.contains("`external_dependency` with {\"id\": \"dep:b\"}"),
+                "{words}"
+            );
+        }
+        assert!(
+            asked(None, &one)
+                .unwrap()
+                .contains("`name`, `source` and `version`")
+        );
+        // A record that becomes a pin brings no fingerprint with it.
+        assert!(asked(Some(&held("library", Some("sha256:1"))), &one).is_some());
+        // Sent back as it was, on a pin with none, or on a record that is no pin: nothing to refuse.
+        assert_eq!(asked(Some(&one), &one), None);
+        assert_eq!(asked(None, &none), None);
+        assert_eq!(asked(None, &held("library", Some("sha256:1"))), None);
     }
 
     #[test]

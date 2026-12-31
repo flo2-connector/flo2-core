@@ -170,6 +170,12 @@ a `design_export` path is recorded and not read, and the reply says so in `expor
 need of, since it reads the file there. As in reflow2, a declaration made again while the design cannot be reached
 drops the fingerprint it held, the reply's `revision` names what went, and a snapshot keeps it.
 
+**A pin already here needs only its `id`** (2026-12-31; reported from use, F-006). `name`, `source` and `version` are
+kept when left out, as all else is, and the fingerprint is taken again. For an id that is no pin yet, what is missing is
+named and nothing is looked for. The day is dropped with a fingerprint that moved unless the call gives one, since
+flo2-core takes no clock. The generic writers refuse to change a fingerprint: the rule is `kinds`'
+(`fingerprint_by_hand` in `common/pin.rs`), asked by `create_node`, `create_nodes` and `replace_text`.
+
 ### `upstream_status`
 
 For each pinned design, the finder is asked for it, until the call's time is over (at most 16 until 2026-12-28, as in

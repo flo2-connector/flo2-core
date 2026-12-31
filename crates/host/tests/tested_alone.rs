@@ -817,6 +817,7 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::requirement::route_to",
             "kinds::root_cause::cause_said",
             "kinds::root_cause::refused",
+            "kinds::common::pin::fingerprint_by_hand",
             "kinds::typed_links::says_nothing_of_coverage",
             "kinds::artifact::is_built_status",
             "kinds::common::held_elsewhere::said_once",

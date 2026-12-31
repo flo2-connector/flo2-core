@@ -27,6 +27,15 @@ use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, EDITS, OWN_NA
 /// Arguments of reflow2's flo2-core does not take: the tool, the argument, why.
 const NOT_TAKEN: &[(&str, &str, &str)] = &[("reasoning_report", "map", NO_MAP)];
 
+/// Arguments reflow2 requires that flo2-core does not: the tool, the argument, why.
+const NOT_REQUIRED_HERE: &[(&str, &str, &str)] = &[
+    ("external_dependency", "name", KEPT_BY_ITS_ID),
+    ("external_dependency", "source", KEPT_BY_ITS_ID),
+    ("external_dependency", "version", KEPT_BY_ITS_ID),
+];
+const KEPT_BY_ITS_ID: &str =
+    "a pin already here is declared again by its `id` alone (2026-12-31, field F-006)";
+
 /// Arguments flo2-core adds to one tool: the tool, the argument, why. Each is optional and its words end with
 /// `ADDED_MARK` (interface 10, rule 8 and section 11).
 const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
@@ -616,6 +625,9 @@ fn named(tool: &str, writes: bool) -> BTreeMap<String, &'static str> {
             out.insert(format!("argument {argument}"), "added");
         }
     }
+    if NOT_REQUIRED_HERE.iter().any(|(t, _, _)| *t == tool) {
+        out.insert("inputSchema required".into(), "other");
+    }
     if writes {
         for (argument, _) in ADDED_ON_EVERY_WRITE_HERE {
             out.insert(format!("argument {argument}"), "added");
@@ -758,6 +770,12 @@ fn each_entry_is_reflow2s_with_exactly_the_named_differences_laid_over_it() {
         for (_, argument, _) in NOT_TAKEN.iter().filter(|(t, _, _)| *t == tool) {
             let offered = schema["properties"].as_object_mut().unwrap();
             assert!(offered.remove(*argument).is_some(), "{tool}: {argument}");
+        }
+        for (_, argument, _) in NOT_REQUIRED_HERE.iter().filter(|(t, _, _)| *t == tool) {
+            let required = schema["required"].as_array_mut().unwrap();
+            let before = required.len();
+            required.retain(|r| r != argument);
+            assert_eq!(required.len(), before - 1, "{tool}: {argument}");
         }
         // The arguments added, as flo2-core lists them: optional, and in words that say they are its own.
         let mut added: Vec<&str> = ADDED_TO_ONE_TOOL
