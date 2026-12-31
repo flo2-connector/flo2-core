@@ -571,6 +571,24 @@ named. `reports/beliefs.rs` reads what rested on a belief that ended ([interface
 
 It writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/what_rested_on_a_belief.rs`.
 
+### What a failed run takes back
+
+Built on 2026-12-31, on the owner's word that every report says when a function is no longer shown to work. The one reading of
+"this check passes" (`Stands::passes` in `gaps/stands.rs`) asks the check's last run as well as its status, so each report and gap
+follows from it; the reasoning reads it for itself in `reasoning/checks.rs`, and `planning` for a scheduled check.
+`reports/what_checks_show.rs` says which check it was and what it leaves unshown ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11).
+
+- **Whether a run failed is `kinds`' to say** (`verification::reconciled::failed_when_it_last_ran`), beside the function that writes
+  it. A run that skips the check after a failed one leaves a mark, `not_passed_since_it_failed`, without which the check would read
+  as one that had passed in between.
+- **The status stays.** It is somebody's claim, and rewriting it would lose that it was made.
+- **Only a run gives a claim back.** The record a computed check keeps says that its run failed and not when, so of two such
+  records nothing tells which is the later. It is read where a line of reasoning rests on the check, as before, and takes nothing
+  back here.
+- **Shown and claimed are counted over functions**, each by the best check it has, a check looked at once however many functions it
+  covers.
+
 ### What the accepted requirements do not say
 
 Built on 2026-12-31, for the owner's accepted requirements that a requirement says why it exists and leads up to a need.

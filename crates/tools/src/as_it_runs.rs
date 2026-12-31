@@ -1003,6 +1003,22 @@ impl Checks for AsItRuns {
         reports::beliefs::ended_by_the_write(before, after, changes)
     }
 
+    fn no_longer_shown(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::what_checks_show::NoLongerShown>, ChecksError> {
+        reports::what_checks_show::no_longer_shown(view, views, until)
+    }
+
+    fn shown_or_claimed(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<reports::what_checks_show::ShownOrClaimed, ChecksError> {
+        reports::what_checks_show::shown_or_claimed(view, views, until)
+    }
+
     fn still_rested_on(
         view: &dyn Reader,
         views: &dyn Kept,

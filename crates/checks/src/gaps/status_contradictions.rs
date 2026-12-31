@@ -54,9 +54,10 @@ impl Check for StatusContradictions {
                 vec![cap.id.clone()],
                 2,
                 format!(
-                    "Capability '{}' has status=verified and no incoming VERIFIES from a Verification with status=passing{}.",
+                    "Capability '{}' has status=verified and no incoming VERIFIES from a Verification with status=passing{}.{}",
                     cap.id,
-                    that_stands(withdrawn.len() + parts.len())
+                    that_stands(withdrawn.len() + parts.len()),
+                    stands.failed_since(&cap.id)?
                 ),
             ));
         }

@@ -159,6 +159,20 @@ pub trait Checks {
         changes: &[Change],
     ) -> Result<Vec<reports::beliefs::Ended>, ChecksError>;
 
+    /// Each check that failed when it last ran, with what nothing else shows.
+    fn no_longer_shown(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::what_checks_show::NoLongerShown>, ChecksError>;
+
+    /// The functions a passing check covers, by whether that check can be run again.
+    fn shown_or_claimed(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<reports::what_checks_show::ShownOrClaimed, ChecksError>;
+
     /// The beliefs that are true no longer and that something still rests on.
     fn still_rested_on(
         view: &dyn Reader,

@@ -17,6 +17,9 @@
 //! (interface 10, section 11; `crate::delivery_standing`). The document gives the counts in the delivery line's own
 //! paragraph.
 //!
+//! `no_longer_shown` and `shown_or_claimed`, flo2-core's own too, say what a failed run took back and which functions are only
+//! claimed to work (`crate::what_checks_show`).
+//!
 //! With `page`, an argument of flo2-core's own, it reports nothing here: it writes a page of the design and those it pins
 //! (`page.rs`).
 
@@ -77,6 +80,13 @@ pub(crate) fn graph_report<B: Below>(
             return match B::graph_report(view, &*given.views.kept_of(view)) {
                 Ok(r) => {
                     let mut document = markdown(&r);
+                    match crate::what_checks_show::in_a_document::<B>(
+                        view,
+                        &*given.views.kept_of(view),
+                    ) {
+                        Ok(words) => document.push_str(&words),
+                        Err(e) => return failed(e),
+                    }
                     if let Some(words) = crate::on_planning::NOT_HERE {
                         document.push_str(&format!("\n## Open increments\n\n_{words}._\n"));
                     }
@@ -160,6 +170,19 @@ pub(crate) fn graph_report<B: Below>(
     ) {
         Ok(field) => {
             crate::unanswered::put_on(&mut reply, crate::delivery_standing::FIELD, field);
+        }
+        Err(e) => return failed(e),
+    }
+    // What a failed run took back, and what is shown and what only claimed: the same fields as on `loop_status`'s reply.
+    match crate::what_checks_show::on_a_report::<B>(
+        view,
+        &*given.views.kept_of(view),
+        Until::none(),
+    ) {
+        Ok(fields) => {
+            for (name, field) in fields {
+                crate::unanswered::put_on(&mut reply, name, field);
+            }
         }
         Err(e) => return failed(e),
     }

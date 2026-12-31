@@ -93,6 +93,10 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    the answer as its `how` says: the link to the quantity or the file it is from, or the person's own
    word for it. It is not a defect, and it is named until it is answered.
 
+   **And read `no_longer_shown`.** Each check it names failed when it last ran, and nothing else shows
+   that what it covers works. Say so in plain words, with the day. Mend the cause and feed back a run
+   that passes: never mark the check `passing` by hand instead.
+
    **And read `rests_on_what_ended`.** Each record it names depends on a belief about the world that is
    true no longer, and the design is not clean while it does. Ask of each whether it still stands, and
    keep the answer as its `how` says. Never answer it for them.

@@ -250,6 +250,7 @@ const ALONE: &[Alone] = &[
             "tests/what_rests_on_a_decision.rs",
             "tests/what_requirements_do_not_say.rs",
             "tests/what_rested_on_a_belief.rs",
+            "tests/what_a_failed_run_takes_back.rs",
             "tests/one_part_with_many_functions.rs",
             "tests/what_a_change_works_within.rs",
             "tests/work_in_other_parts.rs",
@@ -953,6 +954,10 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::reports::said_of_delivery::SaidOfDelivery",
             "checks::reports::said_of_delivery::Withdrawn",
             "checks::reports::unclaimed::UnclaimedFindings",
+            "checks::reports::what_checks_show::Claimed",
+            "checks::reports::what_checks_show::NoLongerShown",
+            "checks::reports::what_checks_show::ShownOrClaimed",
+            "checks::reports::what_checks_show::Unshown",
             "checks::reports::what_next::WhatNext",
             // Of their arguments alone, each handed what a report already read: the same readings again, to be put beside another
             // design; the findings cut to a reply's size, or to the part of a design a call names; a report as a document or a

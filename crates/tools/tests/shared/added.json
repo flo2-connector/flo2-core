@@ -138,6 +138,26 @@
     },
     {
       "tool": "loop_status",
+      "field": "no_longer_shown",
+      "why": "The checks whose last run failed, or that are marked failing, with what says it works and nothing else shows: how many checks, the first five with the day, how much each took back and the first five of it, and what to do. No status is changed, and only a run that passes gives a claim back. The design does not read clean while it is there. Absent when nothing is taken back. Added on 2026-12-31 (increment \"what stops being true is seen\", step 3)."
+    },
+    {
+      "tool": "loop_status",
+      "field": "shown_or_claimed",
+      "why": "How many functions a passing check covers, how many of them a check that can be run again, and how many only by the word of one that cannot, with the first five and what to do. A count and no defect. Absent when none is only claimed. Added on 2026-12-31 (the same step)."
+    },
+    {
+      "tool": "graph_report",
+      "field": "no_longer_shown",
+      "why": "The checks whose last run failed, or that are marked failing, with what says it works and nothing else shows: how many checks, the first five with the day, how much each took back and the first five of it, and what to do. No status is changed, and only a run that passes gives a claim back. The same field as on `loop_status`'s reply; the `markdown` form says the same in a section of its own. Absent when nothing is taken back. Added on 2026-12-31 (increment \"what stops being true is seen\", step 3)."
+    },
+    {
+      "tool": "graph_report",
+      "field": "shown_or_claimed",
+      "why": "How many functions a passing check covers, how many of them a check that can be run again, and how many only by the word of one that cannot, with the first five and what to do. A count and no defect. The same field as on `loop_status`'s reply. Absent when none is only claimed. Added on 2026-12-31 (the same step)."
+    },
+    {
+      "tool": "loop_status",
       "field": "rests_on_what_ended",
       "why": "The records that depend directly on a belief about the world that is true no longer: how many, on how many such beliefs, the first five beliefs with the first five on each and the id the person's answer about each is given under, and what to do. The design does not read clean while it is there. Absent when nothing rests on such a belief. Added on 2026-12-31 (increment \"what stops being true is seen\", step 2)."
     },

@@ -5759,3 +5759,21 @@ The owner's word of 2026-12-31 on how a belief about the world is kept ([interfa
 +    keep the answer as its `how` says. Never answer it for them.
 +
 ```
+
+## 38. What a failed run takes back is said to the person, on 2026-12-31
+
+The owner's word of 2026-12-31 that every report says when a function is no longer shown to work ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a failed run takes back"). One text, one change.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 96** · before what rests on a belief that ended
+
+```diff
+     word for it. It is not a defect, and it is named until it is answered.
+
++    **And read `no_longer_shown`.** Each check it names failed when it last ran, and nothing else shows
++    that what it covers works. Say so in plain words, with the day. Mend the cause and feed back a run
++    that passes: never mark the check `passing` by hand instead.
++
+```

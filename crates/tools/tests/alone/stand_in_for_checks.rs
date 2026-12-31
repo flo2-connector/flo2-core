@@ -191,6 +191,24 @@ impl Checks for StandsIn {
         Ok(the_answer("ended_by_the_write").unwrap_or_default())
     }
 
+    fn no_longer_shown(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+        _until: checks::Until,
+    ) -> Result<Vec<reports::what_checks_show::NoLongerShown>, ChecksError> {
+        stored("no_longer_shown", "")?;
+        Ok(the_answer("no_longer_shown").unwrap_or_default())
+    }
+
+    fn shown_or_claimed(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+        _until: checks::Until,
+    ) -> Result<reports::what_checks_show::ShownOrClaimed, ChecksError> {
+        stored("shown_or_claimed", "")?;
+        Ok(the_answer("shown_or_claimed").unwrap_or_default())
+    }
+
     fn still_rested_on(
         _view: &dyn Reader,
         _views: &dyn Kept,

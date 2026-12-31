@@ -21,6 +21,17 @@ use crate::Refused;
 /// The outcomes of a real run that are a verdict: the check ran. `skipped` and `blocked` say it did not.
 const RAN: [&str; 2] = ["passed", "failed"];
 
+/// Kept on a check whose run failed and that was then only skipped or blocked: it has not passed since. A property of flo2-core's
+/// own, which the schema does not declare, since `last_reconciled_outcome` then says `skipped` and nothing else would tell this
+/// check from one that passed in between. It goes with the next run that gives a verdict.
+pub const NOT_PASSED_SINCE: &str = "not_passed_since_it_failed";
+
+/// Whether the last run that gave the check a verdict failed. No later pass has been recorded then, whatever its `status` says.
+pub fn failed_when_it_last_ran(check: &Properties) -> bool {
+    check.get("last_reconciled_outcome").and_then(Value::as_str) == Some("failed")
+        || check.get(NOT_PASSED_SINCE).and_then(Value::as_bool) == Some(true)
+}
+
 /// Stamp a check as compared with a real run (reflow2's `stamp_reconciled`): the outcome the run reported always;
 /// the caller's time when one was given; and, for a failed run with a time, that time apart, where a later pass
 /// does not clear it. The check's `status`, the design's claim, is not touched. Answers whether the check is there
@@ -47,8 +58,18 @@ pub fn stamp_compared(
             stamp("last_failed_run_at", at);
         }
     }
-    if !set.is_empty() {
-        batch.change_record(names::record::VERIFICATION, verification_id, set, &[])?;
+    let mut unset = Vec::new();
+    if RAN.contains(&outcome) {
+        if check.properties.contains_key(NOT_PASSED_SINCE) {
+            unset.push(NOT_PASSED_SINCE.to_string());
+        }
+    } else if failed_when_it_last_ran(&check.properties)
+        && !check.properties.contains_key(NOT_PASSED_SINCE)
+    {
+        set.insert(NOT_PASSED_SINCE.into(), Value::Bool(true));
+    }
+    if !set.is_empty() || !unset.is_empty() {
+        batch.change_record(names::record::VERIFICATION, verification_id, set, &unset)?;
     }
     // A real run gave the check a verdict: it answered, whether or not the run said anything new (interface 13,
     // section 2, "Marked as having answered"). A run that skipped it or was blocked gave none. The time is
@@ -170,6 +191,31 @@ mod tests {
         let mut b = batch(&d);
         assert!(!stamp_compared(&mut b, "ver:nobody", "passed", Some("day 3")).unwrap());
         assert!(!b.commit().unwrap().committed);
+    }
+
+    /// A run that skipped the check, or was blocked, is no pass: the failure before it stands until one is recorded.
+    #[test]
+    fn a_failed_run_stands_until_a_run_passes() {
+        let ver = names::record::VERIFICATION;
+        let (d, _s) = design();
+        put(&d, ver, "ver:a", &[("name", "A"), ("status", "passing")]);
+        let mut b = batch(&d);
+        for (outcome, failed, kept) in [
+            ("skipped", false, false),
+            ("failed", true, false),
+            ("skipped", true, true),
+            ("blocked", true, true),
+            ("failed", true, false),
+            ("blocked", true, true),
+            ("passed", false, false),
+            ("skipped", false, false),
+        ] {
+            assert!(stamp_compared(&mut b, "ver:a", outcome, Some("day 1")).unwrap());
+            let held = b.record(ver, "ver:a").unwrap().unwrap().properties;
+            assert_eq!(failed_when_it_last_ran(&held), failed, "{outcome}");
+            assert_eq!(held.contains_key(NOT_PASSED_SINCE), kept, "{outcome}");
+            assert_eq!(held["status"], Value::String("passing".into()));
+        }
     }
 
     /// A check a real run passed or failed has answered, on every pass, the same stamp again included; one the run

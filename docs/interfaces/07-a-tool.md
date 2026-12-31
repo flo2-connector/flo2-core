@@ -513,6 +513,7 @@ tools::below::Checks::invalidated_verifications(view: &dyn Reader, ids: &[&str])
 tools::below::Checks::lives_lower(view: &dyn Reader, views: &dyn Kept) -> Result<Vec<reports::lives_lower::LivesLower>, ChecksError>
 tools::below::Checks::loop_status_for(view: &dyn Reader, kept: &dyn Kept, contributor: Option<&str>, until: checks::Until) -> Result<reports::loop_status::LoopStatus, reports::loop_status::LoopStatusError>
 tools::below::Checks::many_functions(view: &dyn Reader, views: &dyn Kept) -> Result<reports::many_functions::OneBox, ChecksError>
+tools::below::Checks::no_longer_shown(view: &dyn Reader, views: &dyn Kept, until: checks::Until) -> Result<Vec<reports::what_checks_show::NoLongerShown>, ChecksError>
 tools::below::Checks::not_said_of_requirements(view: &dyn Reader, views: &dyn Kept, until: checks::Until) -> Result<reports::not_said_of_requirements::NotSaid, ChecksError>
 tools::below::Checks::not_tied(view: &dyn Reader) -> Result<Vec<reports::not_tied::NotTied>, ChecksError>
 tools::below::Checks::numbers_with_no_origin(view: &dyn Reader, views: &dyn Kept, until: checks::Until) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError>
@@ -535,6 +536,7 @@ tools::below::Checks::said_of_delivery(view: &dyn Reader, kept: &dyn Kept, until
 tools::below::Checks::said_of_delivery_of<'a>(view: &dyn Reader, kept: &dyn Kept, ids: impl IntoIterator<Item = &'a str>) -> Result<reports::said_of_delivery::SaidOfDelivery, ChecksError>
 tools::below::Checks::set_acknowledged_apart(view: &dyn Reader, findings: Vec<checks::Finding>) -> Result<checks::SetApart, ChecksError>
 tools::below::Checks::settled(before: &dyn Reader, after: &dyn Reader, changes: &[Change]) -> Result<Vec<reports::rests_on::RestsOn>, ChecksError>
+tools::below::Checks::shown_or_claimed(view: &dyn Reader, views: &dyn Kept, until: checks::Until) -> Result<reports::what_checks_show::ShownOrClaimed, ChecksError>
 tools::below::Checks::sources_changed(view: &dyn Reader, thread: &[ThreadSource], changes: &ChangeList) -> Result<Vec<(String, String)>, ChecksError>
 tools::below::Checks::stale_edge_evidence(view: &dyn Reader, id: &str) -> Result<reports::propagate::EdgeProseReport, ChecksError>
 tools::below::Checks::still_planned_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<String>, ChecksError>

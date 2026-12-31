@@ -33,6 +33,7 @@ use super::understated_statuses::still_planned;
 use crate::check::ChecksError;
 use crate::reads;
 use graph::{ById, Properties, Reader, Record, Value};
+use kinds::verification::reconciled::failed_when_it_last_ran;
 use schema::names;
 use views::{Kept, Withdrawn};
 
@@ -266,15 +267,15 @@ impl<'a> Stands<'a> {
         Ok(passing)
     }
 
-    /// The check, when it passes and stands; one that passes and was withdrawn is put in `withdrawn`.
+    /// The check, when it passes and stands; one that passes and was withdrawn is put in `withdrawn`. One whose last run failed
+    /// passes for nothing, whatever its status says, until a run passes (the owner's word of 2026-12-31).
     fn passes(
         &self,
         check: &str,
         withdrawn: &mut Vec<String>,
     ) -> Result<Option<Record>, ChecksError> {
         let record = self.view.record(names::record::VERIFICATION, check)?;
-        let Some(record) = record.filter(|v| text(&v.properties, "status") == Some("passing"))
-        else {
+        let Some(record) = record.filter(|v| says_it_passes(&v.properties)) else {
             return Ok(None);
         };
         if self.is_withdrawn(check)? {
@@ -282,6 +283,33 @@ impl<'a> Stands<'a> {
             return Ok(None);
         }
         Ok(Some(record))
+    }
+
+    /// In words, the checks of the record, or of a part it is allocated to, that say they pass and failed when they last ran;
+    /// empty when there is none. It is put after the words of a finding that says no passing check verifies the record.
+    pub(crate) fn failed_since(&self, id: &str) -> Result<String, ChecksError> {
+        let mut of = vec![id.to_string()];
+        of.extend(self.near_ends(id, names::link::ALLOCATED_TO)?.stand);
+        let mut said = BTreeSet::new();
+        for id in of {
+            for l in into(self.view, &id, names::link::VERIFIES)? {
+                let Some(check) = self.view.record(names::record::VERIFICATION, &l.from)? else {
+                    continue;
+                };
+                if text(&check.properties, "status") == Some("passing")
+                    && failed_when_it_last_ran(&check.properties)
+                    && !self.is_withdrawn(&check.id)?
+                {
+                    let on = text(&check.properties, "last_failed_run_at")
+                        .map_or(String::new(), |day| format!(", on {day}"));
+                    said.insert(format!(
+                        " '{}' says passing and failed when it last ran{on}.",
+                        check.id
+                    ));
+                }
+            }
+        }
+        Ok(said.into_iter().collect())
     }
 
     /// Whether a check that passes and stands verifies the record itself (reflow2's `has_passing_verification`).
@@ -410,6 +438,11 @@ impl<'a> Stands<'a> {
         }
         Ok(false)
     }
+}
+
+/// Whether a check's record says it passes: its status does, and its last run did not fail since.
+pub(crate) fn says_it_passes(check: &Properties) -> bool {
+    text(check, "status") == Some("passing") && !failed_when_it_last_ran(check)
 }
 
 /// What a finding's evidence adds to "none", where something is there and was withdrawn: nothing when nothing was, so a

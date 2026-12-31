@@ -11,6 +11,7 @@ use checks::reports::loop_status::{LoopStatus, OpenIncrements};
 use checks::reports::many_functions::{ManyFunctions, OneBox};
 use checks::reports::not_tied::NotTied;
 use checks::reports::beliefs::{Ended, Rested};
+use checks::reports::what_checks_show::{Claimed, NoLongerShown, ShownOrClaimed, Unshown};
 use checks::reports::not_said_of_requirements::{NotSaid, Unexplained, Unsaid};
 use checks::reports::numbers_with_no_origin::{NoOrigin, NumberAsked};
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
@@ -1466,6 +1467,68 @@ fn a_part_given_many_functions_is_a_question_and_no_defect() {
         reply["recorded_answers"],
         json!([{"decision_id": "dec:ack", "component_id": "cmp:deck", "one_box_is_right": true}])
     );
+}
+
+/// What a failed run took back keeps the design from reading clean; what is only claimed is a count beside it.
+#[test]
+fn what_a_failed_run_took_back_is_said_and_what_is_only_claimed_is_counted() {
+    let open = a_clean_loop();
+    let unshown = |n: usize| Unshown {
+        node_id: format!("cap:{n}"),
+        node_type: "Capability".into(),
+        name: "Ring the bell".into(),
+    };
+    let failed = |n: usize| NoLongerShown {
+        check: format!("ver:{n}"),
+        name: "The drill".into(),
+        failed_on: Some("2026-12-05".into()),
+        no_longer_shown: (0..7).map(unshown).collect(),
+    };
+    let claimed = |n: usize| Claimed {
+        function: format!("cap:{n}"),
+        name: "Light the stairs".into(),
+        check: "ver:lamp".into(),
+    };
+    answers(
+        "shown_or_claimed",
+        ShownOrClaimed {
+            checked: 9,
+            shown: 3,
+            claimed: (0..6).map(claimed).collect(),
+        },
+    );
+    for tool in ["loop_status", "graph_report"] {
+        let reply = data(call(&open, tool, json!({})));
+        let field = &reply["shown_or_claimed"];
+        assert_eq!(
+            (&field["functions_checked"], &field["shown"], &field["claimed"]),
+            (&json!(9), &json!(3), &json!(6))
+        );
+        assert_eq!(field["first_claimed"].as_array().unwrap().len(), 5);
+        assert!(reply.get("no_longer_shown").is_none(), "{reply}");
+        assert_ne!(reply.get("clean"), Some(&json!(false)), "{reply}");
+    }
+    answers("no_longer_shown", (0..6).map(failed).collect::<Vec<_>>());
+    for tool in ["loop_status", "graph_report"] {
+        let reply = data(call(&open, tool, json!({})));
+        let field = &reply["no_longer_shown"];
+        assert_eq!(field["checks"], 6);
+        assert_eq!(field["first"].as_array().unwrap().len(), 5);
+        let row = &field["first"][0];
+        assert_eq!(
+            (&row["check"], &row["takes_back"], &row["failed_on"]),
+            (&json!("ver:0"), &json!(7), &json!("2026-12-05"))
+        );
+        assert_eq!(row["first"].as_array().unwrap().len(), 5);
+        assert_ne!(reply.get("clean"), Some(&json!(true)), "{reply}");
+    }
+    let Answer::Reply(Reply::Prose(document)) =
+        call(&open, "graph_report", json!({"format": "markdown"}))
+    else {
+        panic!("a document");
+    };
+    assert!(document.contains("**The drill** failed when it last ran, on 2026-12-05"));
+    assert!(document.contains("; and 2 more.") && document.contains("- and 1 more checks"));
 }
 
 /// What still rests on a belief that is true no longer is counted whole and named in part, and the design does not read clean.

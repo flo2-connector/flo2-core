@@ -56,6 +56,7 @@ mod stands_to_others;
 mod unanswered;
 pub mod unknown_tool;
 mod who_acted;
+mod what_checks_show;
 pub mod with_no_module;
 mod work_elsewhere;
 pub mod worked_out;
