@@ -237,7 +237,10 @@ fn a_changed_weight_is_followed_to_the_total_and_the_decision_in_the_same_write(
 fn a_changed_weight_names_the_total_the_margin_and_the_decision_on_it() {
     let drone = Drone::new();
     for part in ["cmp:frame", "cmp:battery"] {
-        drone.ok("add_component", json!({"id": part, "name": part, "description": "A part of the drone."}));
+        drone.ok(
+            "add_component",
+            json!({"id": part, "name": part, "description": "A part of the drone."}),
+        );
     }
     let new = drone.ok(
         "add_constraint",
