@@ -13,6 +13,7 @@ use schema::names;
 use std::collections::BTreeMap;
 
 use graph::Reader;
+use kinds::verification::reconciled::failed_when_it_last_ran;
 use serde::Serialize;
 use serde_json::Value;
 use serde_json::json;
@@ -45,17 +46,22 @@ pub struct VerificationRecency {
     /// (interface 10, section 11), and absent when it stands.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub withdrawn: bool,
+    /// Whether it says it passes and failed when it last ran, with no pass since: then it counts as failing (the owner's word
+    /// of 2026-12-31). flo2-core's own, and absent when not.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub failed_when_it_last_ran: bool,
 }
 
 /// What the digest counts a withdrawn check under.
 const WITHDRAWN: &str = "withdrawn";
 
 impl VerificationRecency {
-    /// What it counts as: its status, or that it was withdrawn.
+    /// What it counts as: its status, or that it was withdrawn, or failing where its last run says so.
     fn counts_as(&self) -> &str {
-        match self.withdrawn {
-            true => WITHDRAWN,
-            false => &self.status,
+        match (self.withdrawn, self.failed_when_it_last_ran) {
+            (true, _) => WITHDRAWN,
+            (false, true) => "failing",
+            (false, false) => &self.status,
         }
     }
 
@@ -66,7 +72,7 @@ impl VerificationRecency {
 
     /// Whether it is live and does not pass.
     fn needs_attention(&self) -> bool {
-        self.is_live() && self.status != "passing"
+        self.is_live() && self.counts_as() != "passing"
     }
 }
 
@@ -95,6 +101,8 @@ pub(crate) fn verification_recency(
                 .filter(|t| !t.is_empty())
                 .map(str::to_string),
             withdrawn: stands.is_withdrawn(&v.id)?,
+            failed_when_it_last_ran: text(&v.properties, "status") == Some("passing")
+                && failed_when_it_last_ran(&v.properties),
             verification_id: v.id,
             verifies,
             has_executable_form,

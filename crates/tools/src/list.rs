@@ -644,6 +644,8 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 /// `add_constraint`'s `calculation` and `add_decision`'s `calculations` (2026-12-31; increment "a decision shows what it
 /// rests on and what undoing it costs"): a number worked out in the call that saves it, its calculation kept. And
 /// `add_decision`'s `if_undone` (the same increment, step 5): what the person said of undoing it.
+///
+/// `add_requirement`'s `rationale` (2026-12-31; increment "what stops being true is seen", step 1): why the need exists.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     CALCULATION,
@@ -655,6 +657,7 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("set_requirement_status", "scheduled_for", SCHEDULED_FOR),
     EXPORT_GRAPH_WORDS_AND_ANSWER_STAMPS,
     SNAPSHOT_BEFORE_CHANGE_RATIONALE,
+    ADD_REQUIREMENT_RATIONALE,
     ADD_CAPABILITY_COVERAGE,
     ("add_verification", "does_not_show", DOES_NOT_SHOW),
     ("set_verification_status", "does_not_show", DOES_NOT_SHOW),
@@ -895,6 +898,18 @@ const CALCULATIONS: (&str, &str, &str) = (
             r#""formula", "result""#
         ),
         r#","type": "object"},"type": ["array", "null"]}"#,
+    ),
+);
+
+/// `add_requirement`'s `rationale`, as a row of [`ADDED`]: why the need exists.
+const ADD_REQUIREMENT_RATIONALE: (&str, &str, &str) = (
+    "add_requirement",
+    "rationale",
+    concat!(
+        r#"{"default": null, "description": "WHY THIS IS WANTED, in the words of whoever wants it: what goes wrong without it, "#,
+        r#"or what it makes possible. Later, when it is in the way of something, this is what says whether it may go. Ask for "#,
+        r#"it, and never make one up: left out, nothing is written and `loop_status` counts it once the requirement is "#,
+        r#"accepted. flo2-core's own: reflow2 0.105.0 does not take it.", "type": ["string", "null"]}"#,
     ),
 );
 

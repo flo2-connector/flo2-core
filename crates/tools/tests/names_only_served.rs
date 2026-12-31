@@ -68,6 +68,17 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("documents", 1)],
     ),
     (
+        "tools/src/beliefs.rs",
+        "`depends_on` named as a `draw_edges` item, for the link to what a record rests on now: an item to send, not a tool to call",
+        &[("depends_on", 1)],
+    ),
+    (
+        "tools/src/not_said_of_requirements.rs",
+        "`decomposes` named as a `draw_edges` item, for the link to the need a requirement serves, and `verifies`, the argument of \
+         `add_verification`: an item and an argument to send, not tools to call",
+        &[("decomposes", 1), ("verifies", 1)],
+    ),
+    (
         "tools/src/numbers_with_no_origin.rs",
         "`depends_on` named as a `draw_edges` item, for the link to where a number is from: an item to send, not a tool to call",
         &[("depends_on", 1)],

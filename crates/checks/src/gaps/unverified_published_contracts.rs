@@ -106,9 +106,10 @@ impl Check for UnverifiedPublishedContracts {
                 } else {
                     format!(
                         "Interface '{}' has {attached} incoming VERIFIES, none of them passing{}; a check that has not \
-                         passed shows nothing.",
+                         passed shows nothing.{}",
                         n.id,
-                        that_stands(withdrawn.len())
+                        that_stands(withdrawn.len()),
+                        stands.failed_since(&n.id)?
                     )
                 },
             ));

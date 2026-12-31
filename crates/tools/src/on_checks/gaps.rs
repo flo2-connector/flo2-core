@@ -34,7 +34,9 @@ use graph::Writer;
 use std::collections::{BTreeMap, BTreeSet};
 use views::Results;
 
+use checks::reports::beliefs;
 use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, in_scope, parks, parks_route};
+use checks::reports::not_said_of_requirements::{Answered, answered};
 use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed, cut_to_size};
 use kinds::Refused;
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
@@ -480,6 +482,29 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                             "component_id": part,
                             "one_box_is_right": true,
                         }));
+                    }
+                    // Or that a record stands without a belief that is true no longer.
+                    if let Some((record, belief)) =
+                        beliefs::answered(&item.gap_id, &item.affected_ids)
+                    {
+                        answers.push(json!({
+                            "decision_id": id,
+                            "node_id": record,
+                            "stands_without": belief,
+                        }));
+                    }
+                    // Or that a requirement needs no more said of it, or that the design has no need of its own to state.
+                    match answered(&item.gap_id, &item.affected_ids) {
+                        Some(Answered::OfRequirement(requirement, what)) => answers.push(json!({
+                            "decision_id": id,
+                            "requirement_id": requirement,
+                            "needs_none": what.name(),
+                        })),
+                        Some(Answered::StatesNoNeed) => answers.push(json!({
+                            "decision_id": id,
+                            "states_no_need": true,
+                        })),
+                        None => {}
                     }
                     // Or that a number a decision states needs no origin, or whose word it is.
                     match B::answered_of_a_number(&*batch, &item.gap_id, &item.affected_ids) {

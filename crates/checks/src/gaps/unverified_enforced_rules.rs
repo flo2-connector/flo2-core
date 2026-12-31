@@ -61,9 +61,10 @@ impl Check for UnverifiedEnforcedRules {
             } else {
                 format!(
                     "DesignRule '{}' has enforced=true and {attached} incoming VERIFIES, none of them passing{}; a \
-                     check that has not passed cannot detect anything.",
+                     check that has not passed cannot detect anything.{}",
                     rule.id,
-                    that_stands(withdrawn.len())
+                    that_stands(withdrawn.len()),
+                    stands.failed_since(&rule.id)?
                 )
             };
             found.push(Finding::new(

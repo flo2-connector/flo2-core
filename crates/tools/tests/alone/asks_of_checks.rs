@@ -385,6 +385,10 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
         "many_functions",
         "work_elsewhere",
         "numbers_with_no_origin",
+        "not_said_of_requirements",
+        "still_rested_on",
+        "no_longer_shown",
+        "shown_or_claimed",
     ] {
         fails(ask, STOPPED);
     }
@@ -406,6 +410,14 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
             let field = &reply["causes_not_looked_for"];
             assert!(field["not_computed"].is_string(), "{reply}");
             let field = &reply["numbers_with_no_origin"];
+            assert!(field["not_computed"].is_string(), "{reply}");
+            for name in ["no_longer_shown", "shown_or_claimed"] {
+                let field = &reply[name];
+                assert!(field["not_computed"].is_string(), "{name}: {reply}");
+            }
+            let field = &reply["rests_on_what_ended"];
+            assert!(field["not_computed"].is_string(), "{reply}");
+            let field = &reply["not_said_of_requirements"];
             assert!(field["not_computed"].is_string(), "{reply}");
         }
     }

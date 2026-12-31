@@ -82,9 +82,10 @@ impl Check for UnverifiedCapabilities {
             } else {
                 format!(
                     "Capability '{}' has {attached} incoming VERIFIES, none of them passing{}; a check that has \
-                     not passed is not proof.",
+                     not passed is not proof.{}",
                     cap.id,
-                    that_stands(withdrawn.len())
+                    that_stands(withdrawn.len()),
+                    stands.failed_since(&cap.id)?
                 )
             };
             found.push(Finding::new(

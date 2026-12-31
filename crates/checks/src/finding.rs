@@ -156,6 +156,30 @@ pub(crate) fn needs_no_origin_id(id: &str, number: &str) -> String {
     )
 }
 
+/// The id a person's answer is given under that the requirement `id` needs no more said of `what` (its source, its reason, a
+/// check, the need it leads up to). Made of both, so that each is asked about for itself.
+pub(crate) fn needs_not_be_said_id(id: &str, what: &str) -> String {
+    format!(
+        "gap:{:016x}",
+        fnv1a(&format!("needs_not_be_said|{id}|{what}"))
+    )
+}
+
+/// The id a person's answer is given under that the design has no need of its own to state. A design keeps its own answers, so
+/// the id names none.
+pub(crate) fn states_no_need_id() -> String {
+    format!("gap:{:016x}", fnv1a("states_no_need"))
+}
+
+/// The id a person's answer is given under that the record `id` stands without the belief `belief`, which is true no longer. Made
+/// of both, so that what rests on another belief that ended is asked about for itself.
+pub(crate) fn stands_without_it_id(id: &str, belief: &str) -> String {
+    format!(
+        "gap:{:016x}",
+        fnv1a(&format!("stands_without_it|{id}|{belief}"))
+    )
+}
+
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
 pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)

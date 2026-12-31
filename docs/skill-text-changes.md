@@ -5775,6 +5775,107 @@ Reported from use (F-006): after each write in a member an agent carried the has
 +    record moved, the `id` alone does it: whatever is left out is kept, and no other tool writes a baseline.
 ```
 
+## 37. A requirement says why it is wanted, on 2026-12-31
+
+The owner's accepted requirements that a requirement says why it exists and which need it leads up to, and their word of
+2026-12-31 that it is asked as a count with a few named ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md),
+section 11, "`add_requirement`: the argument `rationale`" and "`loop_status`: the reply field `not_said_of_requirements`").
+Three texts, three changes.
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 120** · a need that is written down
+
+```diff
+    - **Requirements** — what must be true (a constraint, a must-have). → `add_requirement`
++      Pass who asked for it (`source`) and why (`rationale`), in their words. When they did not say
++      why, ask once: *what goes wrong without it?* Never make a reason up. The answer is often what it
++      is all for: that is a requirement of its own, `kind` `business`, and this one a piece of it (a
++      `decomposes` item of `draw_edges`).
+```
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 96** · after the numbers with no origin
+
+```diff
+    word for it. It is not a defect, and it is named until it is answered.
+
++    **And read `not_said_of_requirements` beside it.** It counts the accepted requirements that do not
++    say who asked for them, why, how anybody will know they are met, or which need they lead up to, and
++    names the first five. Ask about one or two in a round, in plain words (*why is this wanted? how
++    would you know?*), and write the answer as its `how` says. `states_no_need` is one question for the
++    whole design: what is all of this for?
++
+```
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 132** · the first requirements
+
+```diff
+    - `add_requirement` for each thing that must be true (P0).
++      Say who asked for it (`source`) and, where the brief says it, why (`rationale`). What it is all
++      for is a requirement too, `kind` `business`: the others lead up to it (`decomposes` items).
+```
+
+## 38. A belief that stops being true names what rested on it, on 2026-12-31
+
+The owner's word of 2026-12-31 on how a belief about the world is kept ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "A belief that stops being true"). Two texts, two changes.
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 58** · where a belief goes
+
+```diff
+  | "this is how we do X here" — operational know-how attached to a part or a place (a flag to pin, a file that must sit beside its store, the backup command that actually works) | **DesignRule** with `category: "runbook"` (the category is free text), then `governed_by` from the Environment or Component it concerns. Until 2026-09-18 this row said "nothing fits cleanly", and a droplet's whole run configuration went into a Decision's prose because of it (flo2, F5) — the vocabulary always fit; the row was wrong. `create_node` with type `EnvironmentRule` is NOT this: it is for what cannot be negotiated (a code, a law), and a flag default can |
++ | "as long as…", "we are counting on…", "assuming the supplier / the rule / the price stays…" — something believed true of the world that nobody here controls | **A belief** → `record_finding` with `fact_type: "belief"`, about the project or the part it concerns, its `source` and `valid_from`, then `draw_edges` with a `depends_on` item from each thing that rests on it. When they say it is true no longer, the same call with `valid_to`: the reply's `rested_on_what_ended` names everything that rested on it. Tell them, and ask of each whether it still stands |
+```
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 96** · before what the requirements do not say
+
+```diff
+     word for it. It is not a defect, and it is named until it is answered.
+
++    **And read `rests_on_what_ended`.** Each record it names depends on a belief about the world that is
++    true no longer, and the design is not clean while it does. Ask of each whether it still stands, and
++    keep the answer as its `how` says. Never answer it for them.
++
+```
+
+## 39. What a failed run takes back is said to the person, on 2026-12-31
+
+The owner's word of 2026-12-31 that every report says when a function is no longer shown to work ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a failed run takes back"). Two texts, two changes.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 96** · before what rests on a belief that ended
+
+```diff
+     word for it. It is not a defect, and it is named until it is answered.
+
++    **And read `no_longer_shown`.** Each check it names failed when it last ran, and nothing else shows
++    that what it covers works. Say so in plain words, with the day. Mend the cause and feed back a run
++    that passes: never mark the check `passing` by hand instead.
++
+```
+
+### where-am-i (`texts/skills/where-am-i/SKILL.md`)
+
+**Line 59** · after whether a real result ever came back
+
+```diff
+    them, so every pass on record is what somebody typed. Read it before quoting any pass rate.
++ - `loop_status` → `shown_or_claimed` — **which functions are shown to work, and which only said to.**
++   A function counts as shown when its check can be run again, and as claimed when nothing here says
++   how: `first_claimed` names some of those. Say "shown to work" of the first and "said to work" of
++   the second, and never the one for the other.
+```
+
 ## 40. The other reasoning guides say what is kept of a review, and what is worked in notes before it is written, on 2026-12-31
 
 The owner's word of 2026-12-31, asked whether the rules of section 35 go into the other reasoning guides ("yes, add the

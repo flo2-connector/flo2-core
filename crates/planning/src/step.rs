@@ -147,10 +147,13 @@ pub(crate) fn is_set_down(view: &dyn Reader, id: &str) -> Result<bool, ChecksErr
     ))
 }
 
-/// Whether a scheduled check passes. Whoever asks has read first that it was not withdrawn.
+/// Whether a scheduled check passes: its status says so, and its last run did not fail since. Whoever asks has read first that it was not withdrawn.
 pub(crate) fn check_passes(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     let check = view.record(names::record::VERIFICATION, id)?;
-    Ok(said(check.as_ref(), "status", "planned") == "passing")
+    Ok(check.is_some_and(|check| {
+        said(Some(&check), "status", "planned") == "passing"
+            && !kinds::verification::reconciled::failed_when_it_last_ran(&check.properties)
+    }))
 }
 
 /// What the item is missing to read done for `moment`; empty when it does, or when nobody wants it any more.

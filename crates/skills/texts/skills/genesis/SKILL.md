@@ -129,6 +129,8 @@ there are dependency edges, whoever calls them.
 
 2. **Seed the brief into P0/P1 — and stop there.** Extract the user's brief in context:
    - `add_requirement` for each thing that must be true (P0).
+     Say who asked for it (`source`) and, where the brief says it, why (`rationale`). What it is all
+     for is a requirement too, `kind` `business`: the others lead up to it (`decomposes` items).
    - `add_capability` for each thing the system does (P1); link it with a `draw_edges` `satisfies` item to the
      requirement(s) it fulfills, with `coverage` where the brief says whether it is all of the need
      (`full`) or a part (`partial`). Leave it out where the brief does not say.

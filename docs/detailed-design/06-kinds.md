@@ -1057,3 +1057,8 @@ pass does not clear it, and never the check's status; and `mark_drift_resolved`,
 `resolved` and nothing else. Neither writes what is already so. The artifact unit's `record_drift_event` draws
 its link to a check as it does to a file. The comparison is `reconcile`'s; the handler of
 `reconcile_verification` asks these for each item.
+
+Since 2026-12-31 `stamp_compared` also leaves `not_passed_since_it_failed` on a check that a run skipped or was blocked on after one
+failed, and takes it off with the next verdict; and `failed_when_it_last_ran` reads the two together, for every module above
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a failed run takes back"). It is a
+property the schema does not declare, as the answers on a defect's cause and on undoing a decision are.

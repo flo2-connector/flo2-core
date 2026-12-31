@@ -995,6 +995,46 @@ impl Checks for AsItRuns {
         reports::many_functions::many_functions(view, views)
     }
 
+    fn ended_by_the_write(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::beliefs::Ended>, ChecksError> {
+        reports::beliefs::ended_by_the_write(before, after, changes)
+    }
+
+    fn no_longer_shown(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::what_checks_show::NoLongerShown>, ChecksError> {
+        reports::what_checks_show::no_longer_shown(view, views, until)
+    }
+
+    fn shown_or_claimed(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<reports::what_checks_show::ShownOrClaimed, ChecksError> {
+        reports::what_checks_show::shown_or_claimed(view, views, until)
+    }
+
+    fn still_rested_on(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<Vec<reports::beliefs::Ended>, ChecksError> {
+        reports::beliefs::still_rested_on(view, views, until)
+    }
+
+    fn not_said_of_requirements(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        until: checks::Until,
+    ) -> Result<reports::not_said_of_requirements::NotSaid, ChecksError> {
+        reports::not_said_of_requirements::not_said_of_requirements(view, views, until)
+    }
+
     fn numbers_with_no_origin(
         view: &dyn Reader,
         views: &dyn Kept,

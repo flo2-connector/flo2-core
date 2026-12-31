@@ -5,16 +5,19 @@ use std::sync::Arc;
 
 use checks::plans::{IncrementsReached, Open};
 use checks::reports::behind::{RecordedAnswer, Unanswered, UnansweredItem};
+use checks::reports::beliefs::{Ended, Rested};
 use checks::reports::causes_not_looked_for::Owed;
 use checks::reports::functions::{BuiltFunction, BuiltWithNoRequirement, WithNoModule};
 use checks::reports::loop_status::{LoopStatus, OpenIncrements};
 use checks::reports::many_functions::{ManyFunctions, OneBox};
+use checks::reports::not_said_of_requirements::{NotSaid, Unexplained, Unsaid};
 use checks::reports::not_tied::NotTied;
 use checks::reports::numbers_with_no_origin::{NoOrigin, NumberAsked};
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
 use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
+use checks::reports::what_checks_show::{Claimed, NoLongerShown, ShownOrClaimed, Unshown};
 use checks::reports::work_elsewhere::{Elsewhere, WorkElsewhere, WorkedElsewhere};
 use checks::reports::works_within::{Called, FunctionAt, InterfaceOf, PartAt, WorksWithin};
 use checks::{Finding, FindingName, Found, NotComputed, Scope};
@@ -1464,6 +1467,170 @@ fn a_part_given_many_functions_is_a_question_and_no_defect() {
         reply["recorded_answers"],
         json!([{"decision_id": "dec:ack", "component_id": "cmp:deck", "one_box_is_right": true}])
     );
+}
+
+/// What a failed run took back keeps the design from reading clean; what is only claimed is a count beside it.
+#[test]
+fn what_a_failed_run_took_back_is_said_and_what_is_only_claimed_is_counted() {
+    let open = a_clean_loop();
+    let unshown = |n: usize| Unshown {
+        node_id: format!("cap:{n}"),
+        node_type: "Capability".into(),
+        name: "Ring the bell".into(),
+    };
+    let failed = |n: usize| NoLongerShown {
+        check: format!("ver:{n}"),
+        name: "The drill".into(),
+        failed_on: Some("2026-12-05".into()),
+        no_longer_shown: (0..7).map(unshown).collect(),
+    };
+    let claimed = |n: usize| Claimed {
+        function: format!("cap:{n}"),
+        name: "Light the stairs".into(),
+        check: "ver:lamp".into(),
+    };
+    answers(
+        "shown_or_claimed",
+        ShownOrClaimed {
+            checked: 9,
+            shown: 3,
+            claimed: (0..6).map(claimed).collect(),
+        },
+    );
+    for tool in ["loop_status", "graph_report"] {
+        let reply = data(call(&open, tool, json!({})));
+        let field = &reply["shown_or_claimed"];
+        assert_eq!(
+            (
+                &field["functions_checked"],
+                &field["shown"],
+                &field["claimed"]
+            ),
+            (&json!(9), &json!(3), &json!(6))
+        );
+        assert_eq!(field["first_claimed"].as_array().unwrap().len(), 5);
+        assert!(reply.get("no_longer_shown").is_none(), "{reply}");
+        assert_ne!(reply.get("clean"), Some(&json!(false)), "{reply}");
+    }
+    answers("no_longer_shown", (0..6).map(failed).collect::<Vec<_>>());
+    for tool in ["loop_status", "graph_report"] {
+        let reply = data(call(&open, tool, json!({})));
+        let field = &reply["no_longer_shown"];
+        assert_eq!(field["checks"], 6);
+        assert_eq!(field["first"].as_array().unwrap().len(), 5);
+        let row = &field["first"][0];
+        assert_eq!(
+            (&row["check"], &row["takes_back"], &row["failed_on"]),
+            (&json!("ver:0"), &json!(7), &json!("2026-12-05"))
+        );
+        assert_eq!(row["first"].as_array().unwrap().len(), 5);
+        assert_ne!(reply.get("clean"), Some(&json!(true)), "{reply}");
+    }
+    let Answer::Reply(tools::answer::Reply::Prose(document)) =
+        call(&open, "graph_report", json!({"format": "markdown"}))
+    else {
+        panic!("a document");
+    };
+    assert!(document.contains("**The drill** failed when it last ran, on 2026-12-05"));
+    assert!(document.contains("; and 2 more.") && document.contains("- and 1 more checks"));
+}
+
+/// What still rests on a belief that is true no longer is counted whole and named in part, and the design does not read clean.
+#[test]
+fn what_rests_on_a_belief_that_ended_keeps_the_design_from_reading_clean() {
+    let open = a_clean_loop();
+    let rested = |n: usize| Rested {
+        node_id: format!("dec:{n}"),
+        node_type: "Decision".into(),
+        name: "The ferry burns oil".into(),
+        through: None,
+        answer_under: Some(format!("gap:{n}")),
+    };
+    let ended = |n: usize| Ended {
+        belief: format!("fact:{n}"),
+        name: "Oil stays cheap".into(),
+        since: None,
+        rested_on_it: 7,
+        directly: 7,
+        or_more: false,
+        first: (0..7).map(rested).collect(),
+    };
+    answers("still_rested_on", (0..6).map(ended).collect::<Vec<_>>());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], false, "{reply}");
+    let field = &reply["rests_on_what_ended"];
+    assert_eq!(
+        (&field["count"], &field["on_beliefs"]),
+        (&json!(42), &json!(6))
+    );
+    let beliefs = field["beliefs"].as_array().unwrap();
+    assert_eq!(
+        (beliefs.len(), beliefs[0]["first"].as_array().unwrap().len()),
+        (5, 5)
+    );
+    assert_eq!(
+        beliefs[0]["first"][0],
+        json!({"node_id": "dec:0", "node_type": "Decision", "name": "The ferry burns oil", "answer_under": "gap:0"})
+    );
+    answers("still_rested_on", Vec::<Ended>::new());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], true, "{reply}");
+    assert!(reply.get("rests_on_what_ended").is_none(), "{reply}");
+}
+
+/// What the accepted requirements do not say is counted whole and named in part, with the id each answer is given under; it
+/// breaks nothing.
+#[test]
+fn what_requirements_do_not_say_is_counted_and_breaks_nothing() {
+    let open = a_clean_loop();
+    let one = |n: usize, what: &[Unsaid]| Unexplained {
+        requirement: format!("req:{n}"),
+        name: "The ferry runs at night".into(),
+        not_said: what
+            .iter()
+            .map(|w| (*w, format!("gap:{n}-{}", w.name())))
+            .collect(),
+    };
+    let found = NotSaid {
+        read: 9,
+        requirements: (0..7)
+            .map(|n| match n {
+                0 => one(n, &[Unsaid::Reason, Unsaid::Check]),
+                _ => one(n, &[Unsaid::Check]),
+            })
+            .collect(),
+        states_no_need: None,
+    };
+    answers("not_said_of_requirements", found);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], true, "{reply}");
+    let field = &reply["not_said_of_requirements"];
+    assert_eq!(
+        (&field["of"], &field["no_check"], &field["no_reason"]),
+        (&json!(9), &json!(7), &json!(1))
+    );
+    for absent in ["no_source", "no_need", "states_no_need"] {
+        assert!(field.get(absent).is_none(), "{field}");
+    }
+    assert_eq!(field["first"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        field["first"][0],
+        json!({"requirement": "req:0", "name": "The ferry runs at night",
+            "not_said": {"reason": "gap:0-reason", "check": "gap:0-check"}})
+    );
+
+    let asked_once = NotSaid {
+        read: 1,
+        requirements: Vec::new(),
+        states_no_need: Some("gap:need".into()),
+    };
+    answers("not_said_of_requirements", asked_once);
+    let field = &data(call(&open, "loop_status", json!({})))["not_said_of_requirements"];
+    assert_eq!(field["states_no_need"]["answer_under"], "gap:need");
+    assert!(field.get("first").is_none(), "{field}");
+    answers("not_said_of_requirements", NotSaid::default());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("not_said_of_requirements").is_none(), "{reply}");
 }
 
 /// A number a decision states with no origin is named by `loop_status`, with the id the answer is given under; it breaks

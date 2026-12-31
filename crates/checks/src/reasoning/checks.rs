@@ -15,6 +15,7 @@ use std::collections::BTreeSet;
 
 use graph::{Record, Value};
 use kinds::verification::hypothesis_test::HypothesisTest;
+use kinds::verification::reconciled::failed_when_it_last_ran;
 use schema::names::{link, record};
 
 use super::lines::Condition;
@@ -41,6 +42,15 @@ impl Evaluation<'_, '_> {
 
     fn check_read(&mut self, of: &Record, depth: usize) -> Result<Read, ChecksError> {
         match text(&of.properties, "status") {
+            // Its last run says otherwise than its status, and the run is what was seen (the owner's word of 2026-12-31).
+            Some("passing") if failed_when_it_last_ran(&of.properties) => {
+                let on = text(&of.properties, "last_failed_run_at")
+                    .map_or(String::new(), |day| format!(", on {day}"));
+                return Ok(Read::plain(
+                    Truth::Fails,
+                    format!("the check failed when it last ran{on}"),
+                ));
+            }
             Some("passing") => {}
             Some("failing") => return Ok(Read::plain(Truth::Fails, "the check is failing")),
             other => {

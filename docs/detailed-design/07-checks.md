@@ -554,6 +554,58 @@ Built on 2026-12-31, for the owner's accepted requirement that a decision that s
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/a_number_with_no_origin.rs`.
 
+### A belief that stops being true
+
+Built on 2026-12-31, for the owner's accepted requirement that a belief about the outside world is kept and what rests on it is
+named. `reports/beliefs.rs` reads what rested on a belief that ended ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11).
+
+- **A belief is a finding of the type `belief`** and no record type of its own: it has a day it began, a source and a day it
+  ended already. Only that type is read, so a defect that closes is not taken for a belief that failed.
+- **The write is asked over the changes it made**, so any tool that ends a belief is answered, and a write that ends none reads
+  nothing for it.
+- **It walks away from the belief by the links that say one thing is there because of another** (DEPENDS_ON, GOVERNED_BY and
+  SATISFIES), the nearest first, each record once, and stops past 500 records with a count that says so.
+- **What stays owed is only what rests on it directly.** What rests on those goes with them, and asking of each would ask one
+  question many times.
+
+It writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/what_rested_on_a_belief.rs`.
+
+### What a failed run takes back
+
+Built on 2026-12-31, on the owner's word that every report says when a function is no longer shown to work. The one reading of
+"this check passes" (`Stands::passes` in `gaps/stands.rs`) asks the check's last run as well as its status, so each report and gap
+follows from it; the reasoning reads it for itself in `reasoning/checks.rs`, and `planning` for a scheduled check.
+`reports/what_checks_show.rs` says which check it was and what it leaves unshown ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11).
+
+- **Whether a run failed is `kinds`' to say** (`verification::reconciled::failed_when_it_last_ran`), beside the function that writes
+  it. A run that skips the check after a failed one leaves a mark, `not_passed_since_it_failed`, without which the check would read
+  as one that had passed in between.
+- **The status stays.** It is somebody's claim, and rewriting it would lose that it was made.
+- **Only a run gives a claim back.** The record a computed check keeps says that its run failed and not when, so of two such
+  records nothing tells which is the later. It is read where a line of reasoning rests on the check, as before, and takes nothing
+  back here.
+- **Shown and claimed are counted over functions**, each by the best check it has, a check looked at once however many functions it
+  covers.
+
+### What the accepted requirements do not say
+
+Built on 2026-12-31, for the owner's accepted requirements that a requirement says why it exists and leads up to a need.
+`reports/not_said_of_requirements.rs` reads, of each accepted requirement, whether its source, its reason, a check and a need are
+said ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11).
+
+- **What stands beside a requirement counts.** On a design of this program's own family 136 requirements were accepted and none
+  held a reason in its own field, which no tool had offered; a decision or an idea gave one for 97 of them. Reading the field
+  alone would have named every requirement of every design, and a count that is always all of them says nothing.
+- **Its links are read once** for the four questions, and whether a function has a check once for all the requirements it serves.
+- **An answer is about one requirement and one of the four**, so that saying "nobody remembers who asked" does not also end the
+  question of how it is checked.
+- **It is no check.** It has no severity and does not keep a design from reading clean.
+
+Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
+`crates/checks/tests/what_requirements_do_not_say.rs`.
+
 ### A function whose work sits elsewhere
 
 Built on 2026-12-30, for the owner's accepted requirement that a function whose work sits in parts other than its own is found and

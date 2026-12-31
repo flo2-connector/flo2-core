@@ -276,6 +276,9 @@ Section 9 says which the owner has settled so far.
 | No reply says that what carries a function out sits in another part than the function's own: `graph_report` counts the functions another part pulls harder, from the links between functions | `detect_gaps` and `loop_status` hold `work_elsewhere` where the things that REALIZE a function sit in other parts, or where that cannot be told, as a question for the person: `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-30) | the owner's requirement, accepted on 2026-12-25: a function whose work sits in parts other than its own is found and asked about |
 | A number a decision states is text like any other, and nothing says whether anybody knows where it came from | the reply of a write that touched such a decision names it in `origin_not_said`, and `loop_status` names every one in `numbers_with_no_origin`, until a record joined to the decision gives it or a person said that it needs no origin. It is never refused, and `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-31) | the owner's accepted requirement that a decision that states a number says where the number came from, and the owner's word that it is named and never refused (2026-12-31) |
 | A decision is accepted without a word of what already rests on it: `propagate_from` tells it to whoever asks | the reply of a write that settles one says what rests directly on it, in `rests_on_what_was_settled`; with five or more built things and other decisions the write is refused until the person was asked what undoing it would cost and how far it goes, and the answer, `if_undone` of `add_decision`, is kept with the decision. An addition, set out whole in section 11 (2026-12-31) | two needs accepted from reflow2's design, which never built them (2026-12-27), and the owner's word on where the question begins (2026-12-31) |
+| A requirement keeps its reason in no argument of `add_requirement`, though the record has a field for it, and nothing says which requirements have none | `add_requirement` takes `rationale`, and `loop_status` counts in `not_said_of_requirements` the accepted requirements that do not say who asked for them, why, how they are checked or which need they lead up to, and names the first five; a design that states no need is asked once whether it has one. Nothing is refused, and `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-31) | two accepted requirements from the systems engineering template (2026-12-17), and the owner's word on how it is asked (2026-12-31) |
+| Something believed true of the world is a dated fact like any other, and nothing says what rested on it when it ends | a fact whose `fact_type` is `belief` is one. The write that ends it names everything that rested on it, in `rested_on_what_ended`, whichever tool wrote; and `loop_status` names in `rests_on_what_ended` what still rests on it directly, and does not read clean, until a person said that each stands without it. An addition, set out whole in section 11 (2026-12-31) | the owner's word on how a belief is kept (2026-12-31), on a need reflow2's design accepted and never built |
+| A check whose status says `passing` counts as passing whatever its last run said | one whose last run failed passes for nothing, in every report and gap, until a run passes: a run that skipped it is no pass, and a status set by hand is none either. No status is changed. `loop_status` and `graph_report` name what is no longer shown to work, with the check and the day, in `no_longer_shown`, and count what is only claimed in `shown_or_claimed`. Set out whole in section 11 (2026-12-31) | the owner's word on what a failed check takes back (2026-12-31) |
 | `loop_status` says what the loop owes, and not in one place what is open in a design: the increment being worked on is `what_next`'s, a defect a finding's, a question `open_questions`' | it holds `open_now`, what is open in the design, or on a hub itself in each of its designs, where anything is; `clean` and `next` are as they were: an addition, set out whole in section 11 (2026-12-28) | the owner's word that a hub used to run something says what is open now (2026-12-28) |
 | `graph_report` answers whoever calls it, in JSON or in Markdown, about one design. Nothing shows a design, or a hub's, to somebody who does not run the program | `page` writes one page file that opens in any browser: the design and those it pins, how they stand to one another, their parts, and what is decided, required and ruled in each where the person asked for it: an addition, set out whole in section 11 (2026-12-28) | the owner's words of 2026-12-27 and 2026-12-28: people who do not run flo2-core read a hub from one page, and flo2-core writes it |
 | `reconcile_artifacts` compares the registered files one by one, and nothing says which version of its source a design describes, or which files of a list no record knows | `source` keeps the version the design describes and, handed what changed since, answers which records those files stand behind and which files no record knows: an addition, set out whole in section 11 (2026-12-28) | the owner's choice of 2026-12-27: a design of something others change says how far behind its source it is, and the list of what changed is handed in |
@@ -876,11 +879,11 @@ over its input and output, and the one comparison script that starts the program
 | `propagate_from` | none | `increments_reached`, `works_within` | the reply names every open increment the change's radius reaches, each with its id and its name, and says how many records of the radius the field was made from: the whole walk, whatever the reply shows of it; and the part each function the change starts from is given to, what that part may use, and the specs of its interfaces (`works_within`) | 2026-12-16, increment "increments have teeth", step 5; `works_within` on 2026-12-30, increment "a design stays modular", step 2 |
 | `what_next` | none | `current_increment` | the reply names the current increment, says how many items are scheduled for it and how many of them are delivered, and lists the ones not yet delivered in the order their needs give, the first `limit` of them. With open increments and none current it says so in one sentence, and a session whose increment is no longer open is told so | 2026-12-16, increment "increments have teeth", step 6 |
 | `set_requirement_status` | `scheduled_for` | none | a requirement the call leaves at `accepted` is scheduled for the open increment named, in the same call; a call that names an increment and cannot be scheduled there is refused with nothing written | 2026-12-17, increment "increments have teeth", step 7 |
-| `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
+| `add_requirement` | `scheduled_for`, `rationale` | none | the same, on the call that makes a requirement at `accepted` (`scheduled_for`); and why the need exists is kept with it (`rationale`) | 2026-12-17, increment "increments have teeth", step 7; `rationale` on 2026-12-31, increment "what stops being true is seen", step 1 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_decision` | `scheduled_for`, `calculations`, `if_undone` | `worked_out` | the same, on the call that makes a decision at `accepted` (`scheduled_for`); and each number the decision rests on is worked out from a formula over named inputs, its calculation kept, and said in the reply (`calculations`, `worked_out`); and what the person said of undoing the decision is kept with it (`if_undone`) | 2026-12-17, increment "increments have teeth", step 7, and 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
-| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `exported_file`, `delivery_standing`, `stands_to_others`, `open_now`, `one_box`, `work_elsewhere`, `numbers_with_no_origin` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and how the file the design was last exported to stands to it, and `clean` is then false while the file is behind (`exported_file`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`); and which parts are given many functions with no parts inside them, as a question for the person (`one_box`); and which functions are carried out in other parts than their own, as a question too (`work_elsewhere`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of; `exported_file` on 2026-12-29, reported from use; `one_box` on 2026-12-30, increment "a design stays modular", step 1, and `work_elsewhere`, step 3 |
-| `graph_report` | `page` | `accepted_unscheduled`, `delivery_standing`, `page` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`); and, asked with `page`, one page file for a person who does not run flo2-core is written, and the reply is what is on it, in `page` alone | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole; `page` on 2026-12-28, increment "a hub on one machine is read whole, linked and seen", step 3 |
+| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `exported_file`, `delivery_standing`, `stands_to_others`, `open_now`, `one_box`, `work_elsewhere`, `numbers_with_no_origin`, `not_said_of_requirements`, `rests_on_what_ended`, `no_longer_shown`, `shown_or_claimed` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and how the file the design was last exported to stands to it, and `clean` is then false while the file is behind (`exported_file`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`); and which parts are given many functions with no parts inside them, as a question for the person (`one_box`); and which functions are carried out in other parts than their own, as a question too (`work_elsewhere`); and what the accepted requirements do not say, as a count with five named (`not_said_of_requirements`); and what still rests on a belief that is true no longer, and `clean` is then false (`rests_on_what_ended`); what a failed run took back, and `clean` is then false (`no_longer_shown`); and how many functions are shown by a check that can be run again and how many only claimed (`shown_or_claimed`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of; `exported_file` on 2026-12-29, reported from use; `one_box` on 2026-12-30, increment "a design stays modular", step 1, and `work_elsewhere`, step 3 |
+| `graph_report` | `page` | `accepted_unscheduled`, `delivery_standing`, `no_longer_shown`, `shown_or_claimed`, `page` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`); and, asked with `page`, one page file for a person who does not run flo2-core is written, and the reply is what is on it, in `page` alone; and what a failed run took back, with what is shown and what only claimed | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole; `page` on 2026-12-28, increment "a hub on one machine is read whole, linked and seen", step 3; the last two on 2026-12-31, increment "what stops being true is seen", step 3 |
 | `reconcile_artifacts` | `source` | `source` | which version of its source the design describes is said and kept; and, handed what changed since, the reply says which records those files stand behind and which files no record knows. The source is opened by nobody here. Asked so, the reply holds `source` alone | 2026-12-28, increment "a thing is written once in the design it is about", part 4 |
 | `export_graph` | `words_and_answer_stamps` | `unanswered_left_out` | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's (`words_and_answer_stamps`); and an export that does not carry the two times says how many items, behind how many sources, stand unanswered that the file cannot say (`unanswered_left_out`) | 2026-12-17, increment "a change leaves something owed", step 1; `unanswered_left_out` on 2026-12-18, step 4 |
 | `snapshot_before_change` | `rationale` | `absorbed_markup` | why the change is made, kept on the change event as `add_change_event` keeps it; nothing is written when it is left out (`rationale`). When the call's `name` swallowed it, as tool-call markup, the reply says so in reflow2's words (`absorbed_markup`) | 2026-12-23, the four faults copied from reflow2 |
@@ -925,6 +928,7 @@ argument too.
 | none | `budgets_moved` | a write that moved a budget says how it stands now and what it was ("How a budget stands"). Absent when it moved none, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | none | `origin_not_said` | a write that touched a decision which states a number with no origin names the number, and says how it is given one ("Where a decision's number came from"). Absent when there is none, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
 | none | `rests_on_what_was_settled` | a write that settles a decision says how many built things and other decisions rest directly on it, and is refused where that is five or more and the decision holds no answer in `if_undone` ("What rests on a decision"). Absent when nothing rests on it, and on an import | 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
+| none | `rested_on_what_ended` | a write that says a belief is true no longer names everything that rested on it, directly or through another ("A belief that stops being true"). Absent when it ended none that something rested on, and on an import | 2026-12-31, increment "what stops being true is seen", step 2 |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -3591,6 +3595,12 @@ And that work of a function is meant to sit in a part it is not given to (`work_
 Since 2026-12-31 so is one more: that a number a decision states needs no origin, or whose word it is
 (`numbers_with_no_origin`, below). It is given under that number's `answer_under`, with the decision's id in
 `affected_ids`; its row holds `decision_id`, `of_decision`, `number` and `origin_is_answered`.
+And two of requirements (`not_said_of_requirements`, below): that one needs no more said of its source, its reason, its check or
+its need, given under the id beside that word with the requirement in `affected_ids`, whose row holds `decision_id`,
+`requirement_id` and `needs_none`, the word; and that the design has no need of its own to state, whose row holds `decision_id`
+and `states_no_need`.
+And that a record stands without a belief that is true no longer (`rests_on_what_ended`, below): under its `answer_under`, with
+the record and the belief in `affected_ids`; its row holds `decision_id`, `node_id` and `stands_without`, the belief.
 
 **What is written** is what reflow2 0.105.0 writes for any acknowledgement, and nothing else: the accepted
 decision `decision:ack:` and the id's 16 digits, with reflow2's fixed words and the reason; a GOVERNED_BY link
@@ -5352,6 +5362,129 @@ answer. The refusal says what rests on it, and the questions: if this is wrong, 
 capped; if it is right, how far does it go. The answer goes to `add_decision` for the same id, in `if_undone`, and the refused
 call is then made again. A decision that holds an answer is not asked about again. An import settles nothing: what it brings
 was settled where it came from.
+
+### `add_requirement`: the argument `rationale`
+
+Added on 2026-12-31. Optional text: why the need exists, in the words of whoever has it, so that somebody who later finds it in
+the way of something can tell whether it may go. It is kept in the field `rationale` that a Requirement has in reflow2 0.105.0
+too, where no argument reached it, and reads back wherever the record does. A second call for the same id replaces it, and the
+earlier words are kept as those of any other field are; null takes it away. Left out, nothing is written and nothing is refused.
+Its published description, word for word:
+
+```json
+"rationale": {
+  "default": null,
+  "description": "WHY THIS IS WANTED, in the words of whoever wants it: what goes wrong without it, or what it makes possible. Later, when it is in the way of something, this is what says whether it may go. Ask for it, and never make one up: left out, nothing is written and `loop_status` counts it once the requirement is accepted. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": [
+    "string",
+    "null"
+  ]
+}
+```
+
+### `loop_status`: the reply field `not_said_of_requirements`
+
+Added on 2026-12-31. What the accepted requirements of the design leave unsaid. It is a count with the first few named. It
+refuses nothing, `clean` and `next` are as they were, and it is absent where there is nothing to ask.
+
+| Member | Holds |
+|---|---|
+| `of` | how many accepted requirements were read |
+| `no_source`, `no_reason`, `no_check`, `no_need` | how many of them do not say that. Each absent when it is none |
+| `first` | the first five: `requirement`, `name` and `not_said`, which holds `source`, `reason`, `check` or `need`, each with the id a person's answer is given under that this one needs none. The weightiest come first (`priority`), then those that leave most unsaid |
+| `how` | what to do |
+| `states_no_need` | on a design whose requirements hold no need: `answer_under`, the id a person's answer is given under that it has none of its own, and `how` |
+| `not_computed` | in place of the others, when the call was stopped before every requirement was read |
+
+**Which requirements.** Those at `accepted`: a thought nobody has accepted stays cheap, and one that is met needs no plan. Not one
+that is withdrawn or parked, nor a statement of an argument or a proof.
+
+**What counts as said.** The requirement's own words, or what stands beside it:
+
+| | Said by |
+|---|---|
+| source | its `source`; its author (AUTHORED_BY; who agreed to it is not who asked); a document or a piece of a source it came from |
+| reason | its `rationale`; an accepted decision it is governed by; an idea or another record it grew out of (EVOLVES_INTO). A person's answer to a finding is kept as a decision, and is no reason |
+| check | a check of it, planned or run; of something that satisfies it, or of the part that is given to; or of each of its pieces |
+| need | being a piece, at any depth, of a requirement of `kind` `business` |
+
+A piece of another requirement (DECOMPOSES) has its source and its reason in the whole. One that a decision brought about
+(`lineage` `derived`) has its source in that decision and is not asked for a need. A need is not asked for its reason: it is what
+the others are for. What another design holds is said there, and cannot be read here: it is not asked about.
+
+**A design that states no need** is asked one question and not one for each requirement: what is all of this for? Once it holds a
+need, each requirement that leads up to none is counted.
+
+Its tests: `crates/checks/tests/what_requirements_do_not_say.rs` on a school garden, and
+`crates/host/tests/a_requirement_says_why.rs` over the program's own call path.
+
+### A belief that stops being true
+
+Added on 2026-12-31. A design rests on things nobody on it controls: the supplier stays in business, the rule stays as it is.
+Such a belief is a finding (`record_finding`) whose `fact_type` is `belief`, about the project or the part it concerns, with who
+or what it is from in `source` and since when in `valid_from`. What rests on it is joined to it with DEPENDS_ON (`depends_on` of
+`draw_edges`). It ends when its `valid_to` holds the day it stopped being true, when something invalidates it, or when an accepted
+decision replaces it. A person says so: nothing here looks at the world, and no day is compared with today's.
+
+**The write that ends it** holds `rested_on_what_ended`, whichever tool wrote: `beliefs`, and `how`, what to do.
+
+| Member of one belief | Holds |
+|---|---|
+| `belief`, `name`, `since` | the belief, and the day it ended where it says one |
+| `rested_on_it`, `directly` | how many records rested on it, and how many of those directly |
+| `or_more` | `true` when 500 were counted and there may be more. Absent otherwise |
+| `first` | the first 25, the nearest first: `node_id`, `node_type`, `name`, and `through`, the record it rests on the belief by way of, absent on one that does so directly |
+
+**What rested on it** is what depends on it, and then what depends on that, is governed by it or satisfies it, and so on, each once.
+What is withdrawn is left out, and what a person said of a finding, and the records that tell what happened. The write is made as
+it was sent.
+
+**`loop_status` holds `rests_on_what_ended`** while something still rests on such a belief directly, and `clean` is then false: a
+part of the design stands on what is known to be false. It holds `count`, `on_beliefs`, `beliefs`, the first five as above with
+the first five on each and with `answer_under`, the id a person's answer is given under that this one stands without the belief,
+and `how`; or `not_computed` in their place when the call was stopped. A record leaves it when it is answered for, when it is
+replaced or withdrawn, or when the link was drawn in error and is taken away.
+
+A finding of any other type that closes says nothing of this. A premise of an argument that no longer holds is said by
+`now_refuted`, as before.
+
+Its tests: `crates/checks/tests/what_rested_on_a_belief.rs` on a small bakery, and `crates/host/tests/a_belief_ends.rs` over the
+program's own call path.
+
+### What a failed run takes back
+
+Added on 2026-12-31. A check's `status` is what somebody wrote, and a run is what was seen. So where a run fed back with
+`reconcile_verification` failed, the check passes for nothing in any report or gap, whatever its status says, until a run passes.
+A run that skipped it or was blocked is no pass, and neither is `passing` set by hand. No status is changed, neither the check's
+nor that of what it covers: what was claimed stays to be read beside what was seen.
+
+**`loop_status` and `graph_report` hold `no_longer_shown`** while a check that failed leaves something that no other check shows:
+`checks`, how many such checks; `first`, the first five; and `how`, what to do. On `loop_status`, `clean` is then false. The
+`markdown` form of `graph_report` says the same in a section of its own.
+
+| Member of one check | Holds |
+|---|---|
+| `check`, `name` | the check |
+| `failed_on` | the day its run failed, where the run or the check says one |
+| `takes_back` | how much it covers that nothing else shows |
+| `first` | the first five of it: `node_id`, `node_type`, `name` |
+
+What a check covers is what it verifies, and the functions given to a part it verifies. A planned function with nothing of its own
+was never shown, and is not named. A check whose own status is `failing` takes back only what still says `verified`; the rest is
+the gap `failing_verification`'s.
+
+**Both hold `shown_or_claimed`** while a function is covered only by the word of a check that nobody can run again from what the
+design holds: `functions_checked`, how many functions a passing check covers; `shown`, how many of them one that can be run again;
+`claimed`, the others; `first_claimed`, the first five with `function`, `name` and `check`; and `how`. A check can be run again
+when a file that stands is it (IMPLEMENTS), when a run of it was fed back and passed, or when it was computed and its record is
+kept. A thing somebody looked at is a fair check, so this is a count and never a defect, and `clean` does not turn on it.
+
+Either is `not_computed` alone when the call was stopped before it was read. The gaps that say no passing check verifies a record
+name each check that says it passes and failed, with the day, at the end of their `evidence`. In `verifications` such a check is
+counted under `failing` and holds `failed_when_it_last_ran`. In `reasoning_report` it reads as a check that is failing does.
+
+Its tests: `crates/checks/tests/what_a_failed_run_takes_back.rs` on a village hall, and `crates/host/tests/a_failed_run.rs` over the
+program's own call path.
 
 ### `add_decision`: the argument `if_undone`
 
