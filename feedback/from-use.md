@@ -76,3 +76,19 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
 - **Worked around by:** stopping that `curl` and running the installer again
 - **In the design:** `fact:field-f-005-the-installer-waits-without-end-when-a-download-stalls-2026-12-29` (2026-12-29)
 - **Fixed by:** pull request #195, merged to `main` on 2026-12-29 (c7a0c2f); released in 0.1.1
+
+## F-006 — Recording one finding in a member design takes about five calls, and the agent carries a hash between them by hand
+- **Date / version:** 2026-12-31, flo2-core 0.5.0 and 0.6.0, claude-opus-5-6; the two checks below hold in 0.8.0 too
+- **Kind:** missing
+- **Tool:** `external_dependency`, `create_node`, `get_node`, `export_graph`, on a hub that pins the member's export
+- **Happened:** after `record_finding` in the member, the agent exported it, read the hub's pin for its `as_read`, wrote
+  `design_export_hash` into the pin with `create_node`, and exported the hub, all in one shell script with variables. VS
+  Code held 14 of 16 commands with two or more calls for approval, and none of 41 with one call.
+  `external_dependency` takes the hash itself, but with only `id` it is refused (exit 2): `name`, `source` and `version`
+  are "required and was not given", though its description says re-declaring "keeps whatever you leave out".
+  `create_node` with a made-up `design_export_hash` is accepted (exit 0) and says nothing
+- **Expected:** a pin already there is refreshed by a small call, and a hash flo2-core works out is not written by hand
+  without a word
+- **Worked around by:** the long script
+- **In the design:** `fact:root-cause-field-f-006-refreshing-a-member-designs-pin-has-no-small-call-so-the-agent-copies-the-hash-by-hand-in-one-long-command-2026-12-31` (2026-12-31)
+- **Fixed by:** not yet
