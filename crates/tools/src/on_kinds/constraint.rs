@@ -34,5 +34,6 @@ pub(crate) fn add_constraint<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Ba
         rebuilt: &added.rebuilt,
     }
     .put(&mut reply, &given.session.held_back);
+    crate::worked_out::put(&mut reply, added.worked_out.as_slice());
     Answer::data(Value::Object(reply))
 }

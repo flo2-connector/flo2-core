@@ -82,6 +82,17 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
         "what the check did not show (2026-12-23, a part is never read as the whole)",
     ),
     (
+        "add_constraint",
+        "calculation",
+        "the limit worked out from a formula, its calculation kept (2026-12-31, increment \"a decision shows what it \
+         rests on and what undoing it costs\", step 1)",
+    ),
+    (
+        "add_decision",
+        "calculations",
+        "the numbers the decision rests on, worked out and kept (2026-12-31, the same step)",
+    ),
+    (
         "record_finding",
         "root_cause",
         "whether the cause of a defect was looked for (2026-12-28, a cause is written only with its steps walked)",

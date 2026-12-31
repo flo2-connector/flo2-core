@@ -57,6 +57,11 @@ type Counted = &'static [(&'static str, usize)];
 /// name and how many times it is found.
 const ALLOWED: &[(&str, &str, Counted)] = &[
     (
+        "calc/src/temperature.rs",
+        "the word, of what a calculation gives, in the calculator's module, which knows no tool",
+        &[("answers", 1)],
+    ),
+    (
         "checks/src/reasoning/says.rs",
         "the word: a source too weakly graded \"to check a citation against, so what it documents reads no stronger than \
          unverified\"",

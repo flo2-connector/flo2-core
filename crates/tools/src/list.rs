@@ -634,8 +634,13 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 ///
 /// `reconcile_artifacts`' `source` (2026-12-28; increment "a thing is written once in the design it is about", part 4): which
 /// version of its source the design describes, and what changed since.
+///
+/// `add_constraint`'s `calculation` and `add_decision`'s `calculations` (2026-12-31; increment "a decision shows what it
+/// rests on and what undoing it costs"): a number worked out in the call that saves it, its calculation kept.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
+    CALCULATION,
+    CALCULATIONS,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
     ("add_requirement", "scheduled_for", SCHEDULED_FOR),
     ("set_decision_status", "scheduled_for", SCHEDULED_FOR),
@@ -818,6 +823,71 @@ const SCHEDULED_FOR: &str = concat!(
     r#"0.105.0 does not take it.","#,
     r#"  "type": ["string", "null"]"#,
     r#"}"#,
+);
+
+/// The shape of one calculation, the same on both tools that take one. `$result` is what each says of `result`.
+macro_rules! calculation {
+    ($result:literal, $needed:literal) => {
+        concat!(
+            r#""additionalProperties": false,"#,
+            r#""properties": {"#,
+            r#"  "formula": {"description": "Over the names of `inputs`: `capacity / draw`. Also ( ) + - * ^, `min`, "#,
+            r#"`max`, `abs`, `round(x, 2)`, `convert(x, km)`. A number that has a unit or an origin is an input, not "#,
+            r#"part of the formula.", "type": "string"},"#,
+            r#"  "result": {"default": null, "description": ""#,
+            $result,
+            r#"", "type": ["string", "null"]},"#,
+            r#"  "unit": {"default": null, "description": "The unit the answer is wanted in.", "type": ["string", "null"]},"#,
+            r#"  "inputs": {"items": {"additionalProperties": false, "properties": {"#,
+            r#"    "name": {"description": "What the formula calls it.", "type": "string"},"#,
+            r#"    "from": {"default": null, "description": "The id of the quantity (a Constraint with a `limit`) or "#,
+            r#"kept calculation whose number it is; the answer then follows it when it changes. In place of `value`, "#,
+            r#"`unit` and `source`.", "type": ["string", "null"]},"#,
+            r#"    "value": {"default": null, "description": "`5200 mAh`, or a number with `unit` beside it.", "#,
+            r#""type": ["string", "number", "null"]},"#,
+            r#"    "unit": {"default": null, "type": ["string", "null"]},"#,
+            r#"    "source": {"default": null, "description": "Where the value came from: a data sheet, a measurement, "#,
+            r#"who said it.", "type": ["string", "null"]}"#,
+            r#"  }, "required": ["name"], "type": "object"}, "type": "array"}"#,
+            r#"}, "required": ["#,
+            $needed,
+            r#"]"#
+        )
+    };
+}
+
+/// `add_constraint`'s `calculation`, as a row of [`ADDED`].
+const CALCULATION: (&str, &str, &str) = (
+    "add_constraint",
+    "calculation",
+    concat!(
+        r#"{"default": null, "description": "WORK THE LIMIT OUT, exactly and with units, in place of `limit`: the "#,
+        r#"calculation is kept as an Artifact, which `limit_source` then names, and the number is worked out again, in the "#,
+        r#"same write, whenever a quantity it takes changes. The reply's `worked_out` gives the number and the working. "#,
+        r#"Refused, with nothing written, when units do not go together. Roots, statistics and lists are flo2-calc's. "#,
+        r#"flo2-core's own: reflow2 0.105.0 does not take it.","#,
+        calculation!("What the answer is called.", r#""formula""#),
+        r#","type": ["object", "null"]}"#,
+    ),
+);
+
+/// `add_decision`'s `calculations`, as a row of [`ADDED`].
+const CALCULATIONS: (&str, &str, &str) = (
+    "add_decision",
+    "calculations",
+    concat!(
+        r#"{"default": null, "description": "THE NUMBERS THIS DECISION RESTS ON, worked out here, exactly and with units, "#,
+        r#"instead of beforehand: each calculation is kept as an Artifact that DOCUMENTS the decision, and is worked out "#,
+        r#"again whenever a quantity it takes changes. The reply's `worked_out` gives each number and its working. Refused, "#,
+        r#"with nothing written, when units do not go together. Roots, statistics and lists are flo2-calc's. flo2-core's "#,
+        r#"own: reflow2 0.105.0 does not take it.","#,
+        r#""items": {"#,
+        calculation!(
+            "What the number is called: `flight_time`. Sent again under this name, it is worked out anew.",
+            r#""formula", "result""#
+        ),
+        r#","type": "object"},"type": ["array", "null"]}"#,
+    ),
 );
 
 /// `plan_epoch`'s `steps`, as a row of [`ADDED`].

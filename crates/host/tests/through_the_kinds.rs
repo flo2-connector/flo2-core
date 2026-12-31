@@ -263,7 +263,15 @@ fn kinds_uses_no_session_connection_or_gateway_code() {
         .collect();
     assert_eq!(
         dependencies,
-        ["graph", "views", "search", "schema", "serde", "serde_json"],
+        [
+            "graph",
+            "views",
+            "search",
+            "calc",
+            "schema",
+            "serde",
+            "serde_json"
+        ],
         "kinds' dependencies"
     );
 

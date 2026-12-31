@@ -18,10 +18,11 @@ fn nobody() -> CallFacts<Open> {
 }
 
 /// What the log says of the writes and what follows them.
-const A_WRITE: [&str; 6] = [
+const A_WRITE: [&str; 7] = [
     "who writes? None",
     "a batch",
     "write req:new",
+    "worked out again?",
     "refuted?",
     "credit",
     "commit",

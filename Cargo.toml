@@ -12,11 +12,12 @@ members = ["crates/*"]
 # (crates/host/tests/module_uses.rs). To take a newer one, change it in every line and run `cargo update -p store`.
 # A module that flo2-core builds one of its own on, under the same name, is taken as `shared_<name>`: `schema` and
 # `graph`, which keep here what is about designs. The others name nothing of a design, and are taken as they are.
-store = { git = "https://github.com/flo2-connector/modules", rev = "bcd5b95dc9015839d2b30f01489ab3e0a2e51ee6" }
-shared_schema = { git = "https://github.com/flo2-connector/modules", rev = "bcd5b95dc9015839d2b30f01489ab3e0a2e51ee6", package = "schema" }
-shared_graph = { git = "https://github.com/flo2-connector/modules", rev = "bcd5b95dc9015839d2b30f01489ab3e0a2e51ee6", package = "graph" }
-views = { git = "https://github.com/flo2-connector/modules", rev = "bcd5b95dc9015839d2b30f01489ab3e0a2e51ee6" }
-search = { git = "https://github.com/flo2-connector/modules", rev = "bcd5b95dc9015839d2b30f01489ab3e0a2e51ee6" }
+store = { git = "https://github.com/flo2-connector/modules", rev = "964f3fc2051829a3d1c1dbee5528a22a54f1da2f" }
+shared_schema = { git = "https://github.com/flo2-connector/modules", rev = "964f3fc2051829a3d1c1dbee5528a22a54f1da2f", package = "schema" }
+shared_graph = { git = "https://github.com/flo2-connector/modules", rev = "964f3fc2051829a3d1c1dbee5528a22a54f1da2f", package = "graph" }
+views = { git = "https://github.com/flo2-connector/modules", rev = "964f3fc2051829a3d1c1dbee5528a22a54f1da2f" }
+search = { git = "https://github.com/flo2-connector/modules", rev = "964f3fc2051829a3d1c1dbee5528a22a54f1da2f" }
+calc = { git = "https://github.com/flo2-connector/modules", rev = "964f3fc2051829a3d1c1dbee5528a22a54f1da2f" }
 
 [workspace.package]
 version = "0.7.0"

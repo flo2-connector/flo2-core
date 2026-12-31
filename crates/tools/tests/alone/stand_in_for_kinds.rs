@@ -7,8 +7,9 @@ use graph::dates::ClaimAge;
 use graph::{ById, CommitView, Expect, GraphError, Link, Properties, Reader, Record, Writer};
 use kinds::common::resolve::Unresolved;
 use kinds::{
-    Refused, artifact, capability, change_event, claims, common, component, constraint, decision,
-    epoch, finding, interface, project_start, question, requirement, typed_links, verification,
+    Refused, artifact, calculation, capability, change_event, claims, common, component,
+    constraint, decision, epoch, finding, interface, project_start, question, requirement,
+    typed_links, verification,
 };
 use search::ReadsAlike;
 use tools::below::Kinds;
@@ -380,6 +381,14 @@ impl Kinds for StandsIn {
     ) -> Result<constraint::Added, Refused> {
         refusable("add_constraint", &format!("{args:?} nulled={nulled:?}"))?;
         Ok(says("add_constraint"))
+    }
+
+    fn followed(
+        _batch: &dyn Writer,
+        asked_for: &[&str],
+    ) -> Result<Vec<calculation::Followed>, GraphError> {
+        stored("followed", &format!("{asked_for:?}"))?;
+        Ok(the_answer("followed").unwrap_or_default())
     }
 
     fn record_acknowledgement(
