@@ -147,6 +147,15 @@ pub fn meant_to_be_in_id(id: &str, part: &str) -> String {
     format!("gap:{:016x}", fnv1a(&format!("meant_to_be_in|{id}|{part}")))
 }
 
+/// The id a person's answer is given under that `number`, which the decision `id` states, needs no origin, or whose word it
+/// is. Made of both, so that another number of the decision is asked about for itself.
+pub(crate) fn needs_no_origin_id(id: &str, number: &str) -> String {
+    format!(
+        "gap:{:016x}",
+        fnv1a(&format!("needs_no_origin|{id}|{number}"))
+    )
+}
+
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
 pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)

@@ -600,6 +600,8 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
         r#"followed ["art:own"]"#,
         "changes_so_far",
         "budgets_moved",
+        "changes_so_far",
+        "numbers_with_no_origin_of",
     ];
     assert_eq!(asked(), asks);
     let followed = kinds::calculation::Followed {
@@ -639,11 +641,24 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
     };
     answers("budgets_moved", vec![moved]);
     assert_eq!(data(said(reply.clone()))["budgets_moved"][0]["left"], 15.0);
+    let no_origin = checks::reports::numbers_with_no_origin::NoOrigin {
+        decision: "dec:a".into(),
+        name: "The big battery".into(),
+        numbers: vec![],
+    };
+    answers("numbers_with_no_origin_of", vec![no_origin]);
+    let named = &data(said(reply.clone()))["origin_not_said"];
+    assert_eq!(named["decisions"][0]["decision"], "dec:a");
     asked();
     let refused = Answer::Refusal("no".into());
     assert_eq!(said(refused.clone()), refused);
     assert_eq!(asked(), ["batch"], "nothing is read for a refusal");
-    for ask in ["budgets_moved", "changes_so_far", "followed"] {
+    for ask in [
+        "budgets_moved",
+        "changes_so_far",
+        "followed",
+        "numbers_with_no_origin_of",
+    ] {
         fails(ask, "the disk is gone");
         let failed = said(reply.clone());
         assert!(matches!(failed, Answer::Failure(words) if words.contains("the disk is gone")));

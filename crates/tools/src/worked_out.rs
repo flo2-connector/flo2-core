@@ -1,9 +1,10 @@
 //! What a write says of the numbers it had worked out, and of those that followed (interface 10, section 11; detailed
 //! design 11): `worked_out`, on the reply of the call that sent a calculation, and `worked_out_again`, on the reply of any
 //! write that moved a quantity other numbers rest on; and `budgets_moved`, on the reply of any write that moved one, each with
-//! its total and what is left of its limit.
+//! its total and what is left of its limit. With them, `origin_not_said`: the numbers a decision the write touched states and gives no
+//! origin for ([`crate::numbers_with_no_origin`]).
 //!
-//! The last two are asked in one place, of every write, as [`crate::now_refuted`] is, since a quantity and a share of a
+//! The last three are asked in one place, of every write, as [`crate::now_refuted`] is, since a quantity and a share of a
 //! budget can be changed by more tools than the one that makes them. flo2-core's own; reflow2 works out no number.
 
 use checks::ChecksError;
@@ -12,6 +13,7 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::{Answer, Reply};
 use crate::below::Below;
+use crate::numbers_with_no_origin;
 
 /// The numbers the call sent a calculation for.
 const FIELD: &str = "worked_out";
@@ -59,6 +61,7 @@ fn set_off<B: Below>(
         .collect();
     let followed = B::followed(batch, &asked_for)?;
     let budgets = B::budgets_moved(B::before(batch), batch, &B::changes_so_far(batch)?)?;
+    let no_origin = numbers_with_no_origin::of_a_write::<B>(batch)?;
     let mut fields = Vec::new();
     if !followed.is_empty() {
         fields.push((AGAIN, json!(followed)));
@@ -66,5 +69,6 @@ fn set_off<B: Below>(
     if !budgets.is_empty() {
         fields.push((BUDGETS, json!(budgets)));
     }
+    fields.extend(no_origin.map(|field| (numbers_with_no_origin::ON_A_WRITE, field)));
     Ok(fields)
 }

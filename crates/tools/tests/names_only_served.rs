@@ -68,6 +68,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("documents", 1)],
     ),
     (
+        "tools/src/numbers_with_no_origin.rs",
+        "`depends_on` named as a `draw_edges` item, for the link to where a number is from: an item to send, not a tool to call",
+        &[("depends_on", 1)],
+    ),
+    (
         "tools/src/on_planning/sooner.rs",
         "`depends_on` named as a `draw_edges` item where no need is recorded: an item to send, not a tool to call",
         &[("depends_on", 1)],

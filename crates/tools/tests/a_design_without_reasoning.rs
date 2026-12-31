@@ -53,7 +53,8 @@ fn without_reasoning() -> (Value, Value) {
 /// `loop_status` read which functions each part is given, to ask of one box given many: 354 more of each, on both sides. And a walk
 /// reads what each record it starts from REALIZES, to hand on the part the change belongs to: 3 more of each, on both sides.
 /// And the gap list and the loop read what carries each function out and which parts that sits in: 506 more, on both sides.
-/// Since 2026-12-31 `closure_report` says how each budget stands: 300 more, on both sides.
+/// Since 2026-12-31 `closure_report` says how each budget stands: 300 more, on both sides. And
+/// `loop_status` asks once for the decisions, to name a number with no origin: 1 more, on both sides.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
@@ -66,7 +67,7 @@ const READS: &[(&str, usize, u64, u64)] = &[
     ("get_node", 984, 5_557, 6_897),
     ("get_node with its links", 984, 8_646, 9_954),
     ("graph_report", 1, 7_701, 7_702),
-    ("loop_status", 1, 30_798, 30_808),
+    ("loop_status", 1, 30_799, 30_809),
     ("propagate_from", 155, 18_803, 20_213),
     ("review_relations", 1, 5, 6),
     ("scan_nodes", 3, 1_047, 762),

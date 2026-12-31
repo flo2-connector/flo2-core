@@ -16,6 +16,7 @@ pub mod lives_lower;
 pub mod loop_status;
 pub mod many_functions;
 pub mod not_tied;
+pub mod numbers_with_no_origin;
 pub mod open_now;
 pub mod propagate;
 pub mod questions;

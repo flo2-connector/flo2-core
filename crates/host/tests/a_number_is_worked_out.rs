@@ -292,6 +292,68 @@ fn a_changed_weight_names_the_total_the_margin_and_the_decision_on_it() {
     assert_eq!(whole["each_budget"][0]["left"], 20.0, "{whole}");
 }
 
+/// A decision's number is named in the reply of the call that states it, and never refused; it is named no more once the
+/// calculation is kept, a quantity gives it, or the person said whose word it is.
+#[test]
+fn a_decisions_number_is_named_until_it_has_an_origin() {
+    let drone = Drone::new();
+    let decide = |more: Value| {
+        let mut call = json!({"id": "dec:flight", "name": "Short flights", "status": "accepted", "approver": "who:tester",
+            "decision": "It flies with the 90 g battery for 7 minutes, from a cell bought for $12."});
+        call.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        drone.ok("add_decision", call)
+    };
+    let numbers = |field: &Value| -> Vec<String> {
+        let of = field["decisions"][0]["numbers"].as_array();
+        let all = of.into_iter().flatten();
+        all.map(|n| n["number"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let owed = || {
+        let status = drone.ok("loop_status", json!({"budget_chars": 200_000}));
+        numbers(&status["numbers_with_no_origin"])
+    };
+    let said = decide(json!({}));
+    assert_eq!(
+        numbers(&said["origin_not_said"]),
+        ["90 g", "7 min", "$12"],
+        "{said}"
+    );
+    assert_eq!(drone.holds("dec:flight")["status"], "accepted");
+    assert_eq!(owed(), ["90 g", "7 min", "$12"]);
+    let worked_out = decide(json!({"calculations": [{"result": "flight", "unit": "min",
+        "formula": "charge / current",
+        "inputs": [{"name": "charge", "value": "0.7 Ah", "source": "the cell's data sheet"},
+            {"name": "current", "value": "6 A", "source": "measured on the stand"}]}]}));
+    assert_eq!(
+        numbers(&worked_out["origin_not_said"]),
+        ["90 g", "$12"],
+        "{worked_out}"
+    );
+    drone.ok(
+        "record_finding",
+        json!({"id": "fact:cell", "name": "The cell on the scale", "fact_type": "finding", "basis": "measured",
+            "statement": "The cell weighs 90 g.", "subject_id": "dec:flight"}),
+    );
+    assert_eq!(owed(), ["$12"]);
+    let status = drone.ok("loop_status", json!({"budget_chars": 200_000}));
+    let under = &status["numbers_with_no_origin"]["decisions"][0]["numbers"][0]["answer_under"];
+    let answered = drone.ok(
+        "acknowledge_gaps",
+        json!({"gaps": [{"gap_id": under, "affected_ids": ["dec:flight"],
+            "reason": "I paid it at the counter.", "approver": "who:tester"}]}),
+    );
+    let row = &answered["recorded_answers"][0];
+    assert_eq!(
+        (&row["number"], &row["origin_is_answered"]),
+        (&json!("$12"), &json!(true)),
+        "{answered}"
+    );
+    assert!(owed().is_empty());
+}
+
 #[test]
 fn a_number_follows_whichever_tool_changes_it() {
     let drone = Drone::new().with_a_total_and_a_decision();

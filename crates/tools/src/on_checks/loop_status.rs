@@ -414,6 +414,16 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::work_elsewhere::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // The numbers of decisions that no origin is given for (interface 10, section 11): named until each has one or a person
+    // said it needs none, and never a defect, so `clean` and `next` stay.
+    match crate::numbers_with_no_origin::on_the_loop::<B>(
+        view,
+        &*given.views.kept_of(view),
+        time.until(),
+    ) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::numbers_with_no_origin::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     // How the design stands to the others (interface 10, section 11): flo2-core's own field, worked out before the
     // handler ran, with which part a design that is a part of this one is. One that waits for a person's answer makes
     // `clean` false; and where one was not read, whether any waits is not known, which is not clean either.

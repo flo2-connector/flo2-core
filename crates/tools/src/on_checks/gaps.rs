@@ -481,6 +481,17 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                             "one_box_is_right": true,
                         }));
                     }
+                    // Or that a number a decision states needs no origin, or whose word it is.
+                    match B::answered_of_a_number(&*batch, &item.gap_id, &item.affected_ids) {
+                        Ok(Some((decision, number))) => answers.push(json!({
+                            "decision_id": id,
+                            "of_decision": decision,
+                            "number": number,
+                            "origin_is_answered": true,
+                        })),
+                        Ok(None) => {}
+                        Err(e) => return failed(e),
+                    }
                 }
                 Err(e) => return failed(e),
             },

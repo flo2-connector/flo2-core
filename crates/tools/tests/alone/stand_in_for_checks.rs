@@ -182,6 +182,32 @@ impl Checks for StandsIn {
         Ok(the_answer("many_functions").unwrap_or_default())
     }
 
+    fn numbers_with_no_origin(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+        _until: checks::Until,
+    ) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError> {
+        stored("numbers_with_no_origin", "")?;
+        Ok(the_answer("numbers_with_no_origin").unwrap_or_default())
+    }
+
+    fn numbers_with_no_origin_of(
+        _after: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError> {
+        stored("numbers_with_no_origin_of", "")?;
+        Ok(the_answer("numbers_with_no_origin_of").unwrap_or_default())
+    }
+
+    fn answered_of_a_number(
+        _view: &dyn Reader,
+        _answer_under: &str,
+        _named: &[String],
+    ) -> Result<Option<(String, String)>, ChecksError> {
+        stored("answered_of_a_number", "")?;
+        Ok(the_answer("answered_of_a_number").unwrap_or_default())
+    }
+
     fn works_within(
         _view: &dyn Reader,
         _views: &dyn Kept,
