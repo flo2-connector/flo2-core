@@ -88,6 +88,11 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    `checks_that_show_less` needs no answer: say what was not shown whenever you say that its
    requirements are delivered.
 
+   **And read `numbers_with_no_origin` on `loop_status`.** It names each number with a unit that a
+   decision states and nothing in the design gives. Ask where it came from, never guess it, and write
+   the answer as its `how` says: the link to the quantity or the file it is from, or the person's own
+   word for it. It is not a defect, and it is named until it is answered.
+
    **On a large design, ask for your part.** Pass `scope` (a node id — the Component your team
    owns) and the answer narrows to that part of the design, with `depth` controlling how far the
    region reaches. The reply always says what it left out: `total` across the whole design against
@@ -218,9 +223,11 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    ⭐ **AN ANSWER THAT RESTS ON NUMBERS IS WRITTEN BACK WITH ITS MATH.** When what settles a gap
    is a cost, a fit, a size or a yes or no that turns on conditions, the decision's rationale names
    where each input came from — the person, a cited document, a measured or reported value, never
-   your memory. If a calculator helper is connected (flo2-calc is one), compute the numbers there,
-   register its kept record (`add_artifact`) and draw a `documents` item with `draw_edges` from it to the decision; if none
-   is, show the arithmetic in the rationale. The reading you offer in step 2 is held to the same.
+   your memory. Work the number out in the call that saves the decision (`calculations` of
+   `add_decision`). Only what flo2-core refuses there goes to a calculator helper if one is connected
+   (flo2-calc is one): register the record it gives (`add_artifact`) and draw a `documents` item with
+   `draw_edges` from it to the decision; if none is, show the arithmetic in the rationale. The reading
+   you offer in step 2 is held to the same.
 4. **The question is recorded for you.** The serve pass of `gap_to_prompt` writes it into the
    graph, so a later session can see it was asked and in what words. When the user replies, call
    `answer_question` with the gap id and their answer *as well as* doing something about it — the

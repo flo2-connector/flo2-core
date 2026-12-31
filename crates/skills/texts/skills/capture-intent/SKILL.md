@@ -77,14 +77,23 @@ mis-file things**; this one names where it runs out, and that boundary is where 
 ⭐ **AN ANSWER THEY WILL ACT ON IS A DECISION, AND IT KEEPS ITS MATH.** When what they ask is
 worked out from numbers — a cost, a fit, a size, a yes or no that turns on conditions — record the
 answer with `add_decision` and name in its rationale where each input came from: the person, a
-cited document, a measured or reported value, never your memory. If a calculator helper is
-connected (flo2-calc is one), compute the numbers there, register its kept record (`add_artifact`)
-and draw a `documents` item with `draw_edges` from it to the decision; if none is, show the arithmetic in the rationale.
+cited document, a measured or reported value, never your memory. Work the number out in that same
+call, with `calculations`: a formula over named inputs, each `from` the quantity of the design it is,
+or with a `source`. The calculation is kept with the decision and is worked out again when an input
+changes. A limit that is worked out from other quantities is saved the same way (`calculation` of
+`add_constraint`). Only what flo2-core refuses there (a root, a statistic, a list) goes to a
+calculator helper if one is connected (flo2-calc is one): register the record it gives
+(`add_artifact`) and draw a `documents` item with `draw_edges` from it to the decision; if none is,
+show the arithmetic in the rationale.
 *(Measured 2026-10-05: three chats did such sums in their heads and kept nothing; the one sent to
 a calculator exposed a seat assumed at 7.5 mm that is really 7.6 mm.)* When the decision is also
 concluded by a step, the computation is a premise only as a passing check (`add_verification`,
-`computed: true`) whose `location` names that record and whose `findings` state the result; the
-record itself is never a premise, since a file carries no truth.
+`computed: true`) whose `location` names that kept calculation and whose `findings` state the result;
+the record itself is never a premise, since a file carries no truth.
+
+**A number in a decision with no such origin is named, and goes on being named**: on the write in
+`origin_not_said`, and on `loop_status` in `numbers_with_no_origin`. Do as its `how` says: draw the
+decision to the quantity or the file the number is from, or ask the person and keep their answer.
 
 ⭐ **A NEED THAT SOUNDS AS IF IT MUST HOLD NO MATTER WHAT: ASK, ONCE.** The signs: a number with a unit
 said as a limit, "no matter what", "without that there is no point", a need they come back to again

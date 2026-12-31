@@ -598,10 +598,11 @@ capture-session carry the build back; `left_unanswered` where revise-design and 
 function, module, interface and check, which the owner's choice for step 7 brings back in build 6; and
 `unanswered_left_out` and `words_and_answer_stamps` wherever a text tells how to export a design. Four additions of
 the increment "increments have teeth" have no sentence there either, `steps`, `plan`, `increments_reached` and
-`working_on`, and the same texts name them. The guides that meet a number still send it to the helper flo2-calc: they
-name `calculation`, `calculations`, `worked_out`, `worked_out_again`, `run_again`, `each_budget`, `budgets_moved`,
-`origin_not_said`, `numbers_with_no_origin`, `rests_on_what_was_settled` and `if_undone` with the last step of
-the increment "a decision shows what it rests on and what undoing it costs". `added_one_place.rs` holds that every
+`working_on`, and the same texts name them. The guides that meet a number say
+since the last step of the increment "a decision shows what it rests on and what undoing it costs" (2026-12-31) that it is
+worked out in the call that saves it, and name `calculation`, `calculations`, `worked_out`, `worked_out_again`, `run_again`,
+`each_budget`, `budgets_moved`, `origin_not_said`, `numbers_with_no_origin`, `rests_on_what_was_settled` and `if_undone` where
+each is met ([the skill text changes](../skill-text-changes.md), section 34). `added_one_place.rs` holds that every
 added argument and reply field is named in the skill text changes or here.
 
 **Written on 2026-12-18, with step 1 of build 6.** The sentences the paragraph above asks for are written, before

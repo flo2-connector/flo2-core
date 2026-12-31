@@ -57,12 +57,13 @@ would have found them.
 - **Do not create Requirements or Capabilities.** Promotion is step 5 and needs the user's word.
 - **Do not start building or researching** the idea unless asked. The point is the thinking.
 - **Do not work a number out in your head.** When an option turns on one (will it carry the load,
-  does it fit, what would it cost, how many does it take), compute it when the question comes up, in a
-  calculator helper if one is connected (flo2-calc is one), with where each input came from. That is
-  answering, not researching. When the result goes into an idea's record, keep the calculation too:
-  its kept record, drawn `documents` to the idea with `draw_edges`. A result with no record cannot be
-  checked, or worked out again when an input changes. With no calculator, write the arithmetic out
-  beside the idea.
+  does it fit, what would it cost, how many does it take), compute it when the question comes up,
+  with where each input came from. That is answering, not researching. When the result goes into an
+  idea's record, work it out in the call that saves it: `add_decision` with `calculations`, a formula
+  over named inputs. The calculation is kept with the idea, and is worked out again when an input
+  changes. What flo2-core refuses there (a root, a statistic, a list) goes to a calculator helper if
+  one is connected (flo2-calc is one): register the record it gives (`add_artifact`) and draw it
+  `documents` to the idea with `draw_edges`. With neither, write the arithmetic out beside the idea.
 - **Do not run detect-and-ask over brainstormed nodes.** It would ask the user to firm up exactly
   what they deliberately left soft, which teaches them that thinking out loud has a cost.
 - **Do not argue an idea down.** If there is a real counter-argument, record it *beside* the idea —
@@ -239,10 +240,11 @@ not said they want it, it is still just an idea nobody chose.
 - **A brainstorm is not a decision record.** When the user does decide, the decision gets its own
   rationale. Do not let "we talked about it" stand in for "we chose it, and here is why".
   When the choice rests on numbers, that rationale keeps its math: where each input came from
-  (the person, a cited document, a measured or reported value, never your memory), computed in a
-  calculator helper if one is connected (flo2-calc is one), its kept record registered
-  (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to the decision — and if none is, the arithmetic
-  written out.
+  (the person, a cited document, a measured or reported value, never your memory), and the number
+  worked out in the call that saves the decision (`calculations` of `add_decision`). Only what
+  flo2-core refuses there goes to a calculator helper if one is connected (flo2-calc is one), its
+  kept record registered (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to the
+  decision; with none, the arithmetic written out.
 
 - **The detector is aggregate, and low-severity, on purpose.** One finding names the practice and
   lists the ideas. Per-idea it would have fired 115 times on reflow2's own graph the day it

@@ -5490,3 +5490,201 @@ reply field `cause_stated`"). One change.
 +   reply holds `cause_stated` with your own words. Do as its `how` says. A cause nobody looked for is
 +   a guess, and it reads as a fact to everyone after you.
 ```
+
+## 34. A number is worked out in the call that saves it, on 2026-12-31
+
+The owner's word of 2026-12-30: the calculator is inside, so an agent does not go to a helper for what can be worked out where it is
+saved, a number says where it came from, and settling a decision shows what rests on it ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`add_constraint`: the argument `calculation`", "Where a
+decision's number came from" and "What rests on a decision"). A helper is named only for what flo2-core refuses. Eight texts, 14 changes.
+
+### brainstorm (`texts/skills/brainstorm/SKILL.md`)
+
+**Line 59** · while the thinking goes on
+
+```diff
+  - **Do not work a number out in your head.** When an option turns on one (will it carry the load,
+-   does it fit, what would it cost, how many does it take), compute it when the question comes up, in a
+-   calculator helper if one is connected (flo2-calc is one), with where each input came from. That is
+-   answering, not researching. When the result goes into an idea's record, keep the calculation too:
+-   its kept record, drawn `documents` to the idea with `draw_edges`. A result with no record cannot be
+-   checked, or worked out again when an input changes. With no calculator, write the arithmetic out
+-   beside the idea.
++   does it fit, what would it cost, how many does it take), compute it when the question comes up,
++   with where each input came from. That is answering, not researching. When the result goes into an
++   idea's record, work it out in the call that saves it: `add_decision` with `calculations`, a formula
++   over named inputs. The calculation is kept with the idea, and is worked out again when an input
++   changes. What flo2-core refuses there (a root, a statistic, a list) goes to a calculator helper if
++   one is connected (flo2-calc is one): register the record it gives (`add_artifact`) and draw it
++   `documents` to the idea with `draw_edges`. With neither, write the arithmetic out beside the idea.
+```
+
+**Line 242** · a decision keeps its math
+
+```diff
+    When the choice rests on numbers, that rationale keeps its math: where each input came from
+-   (the person, a cited document, a measured or reported value, never your memory), computed in a
+-   calculator helper if one is connected (flo2-calc is one), its kept record registered
+-   (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to the decision — and if none is, the arithmetic
+-   written out.
++   (the person, a cited document, a measured or reported value, never your memory), and the number
++   worked out in the call that saves the decision (`calculations` of `add_decision`). Only what
++   flo2-core refuses there goes to a calculator helper if one is connected (flo2-calc is one), its
++   kept record registered (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to the
++   decision; with none, the arithmetic written out.
+```
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 79** · an answer that rests on numbers
+
+```diff
+  answer with `add_decision` and name in its rationale where each input came from: the person, a
+- cited document, a measured or reported value, never your memory. If a calculator helper is
+- connected (flo2-calc is one), compute the numbers there, register its kept record (`add_artifact`)
+- and draw a `documents` item with `draw_edges` from it to the decision; if none is, show the arithmetic in the rationale.
++ cited document, a measured or reported value, never your memory. Work the number out in that same
++ call, with `calculations`: a formula over named inputs, each `from` the quantity of the design it is,
++ or with a `source`. The calculation is kept with the decision and is worked out again when an input
++ changes. A limit that is worked out from other quantities is saved the same way (`calculation` of
++ `add_constraint`). Only what flo2-core refuses there (a root, a statistic, a list) goes to a
++ calculator helper if one is connected (flo2-calc is one): register the record it gives
++ (`add_artifact`) and draw a `documents` item with `draw_edges` from it to the decision; if none is,
++ show the arithmetic in the rationale.
+```
+
+**Line 89** · what is said of a number with no origin
+
+```diff
+  concluded by a step, the computation is a premise only as a passing check (`add_verification`,
+- `computed: true`) whose `location` names that record and whose `findings` state the result; the
+- record itself is never a premise, since a file carries no truth.
++ `computed: true`) whose `location` names that kept calculation and whose `findings` state the result;
++ the record itself is never a premise, since a file carries no truth.
++
++ **A number in a decision with no such origin is named, and goes on being named**: on the write in
++ `origin_not_said`, and on `loop_status` in `numbers_with_no_origin`. Do as its `how` says: draw the
++ decision to the quantity or the file the number is from, or ask the person and keep their answer.
+```
+
+### capture-session (`texts/skills/capture-session/SKILL.md`)
+
+**Line 161** · the row of a choice that rests on numbers
+
+```diff
+- | A choice that was made, with its reasoning | Decision, accepted; the rationale carries *why the alternatives lost* — and, when the choice rests on numbers, where each input came from (the person, a cited document, a measured or reported value, never your memory) and its math: computed in a calculator helper if one is connected (flo2-calc is one), its kept record registered (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to the decision, else the arithmetic written out |
++ | A choice that was made, with its reasoning | Decision, accepted; the rationale carries *why the alternatives lost* — and, when the choice rests on numbers, where each input came from (the person, a cited document, a measured or reported value, never your memory) and its math: worked out in the call that saves it (`calculations` of `add_decision`); only what flo2-core refuses there computed in a calculator helper if one is connected (flo2-calc is one), its kept record registered (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to the decision, else the arithmetic written out |
+```
+
+### design-a-phenomenon (`texts/skills/design-a-phenomenon/SKILL.md`)
+
+**Line 103** · a value a prediction rests on
+
+```diff
+- sampling limit, an energy level) is computed in a calculator helper when one is connected
+- (flo2-calc is one on flo2.io) and kept as its record:
++ sampling limit, an energy level) is worked out in the call that saves it, `add_constraint` with
++ `calculation`: a formula over named inputs, its record kept as an Artifact with its checksum. What
++ flo2-core refuses there (a root, a logarithm, a statistic, an interval) is computed in a calculator
++ helper when one is connected (flo2-calc is one on flo2.io) and kept as its record:
+```
+
+**Line 108** · only a helper's record is registered by hand
+
+```diff
+- 1. Register the record as an Artifact with its checksum (`add_artifact`).
++ 1. Register the helper's record as an Artifact with its checksum (`add_artifact`). One flo2-core
++    worked out is registered already: the reply's `worked_out` names it.
+```
+
+**Line 131** · with neither
+
+```diff
+- **With no calculator connected** (a plain flo2-core install), state the number with its source in
++ **When flo2-core refuses it and no calculator is connected**, state the number with its source in
+```
+
+### design-a-proof (`texts/skills/design-a-proof/SKILL.md`)
+
+**Line 217** · a computed fact
+
+```diff
+  A calculation (a value, a factorization, a finite check) is a Verification with `computed` and its
+- calculator record registered as an Artifact with a checksum (`add_artifact`, then
+- `set_artifact_checksums`), named in the check's `location`. Without that record it reads asserted,
++ calculator record kept as an Artifact with a checksum, named in the check's `location`. Plain
++ arithmetic is worked out in the call that saves it (`calculation` of `add_constraint`, `calculations`
++ of `add_decision`), and the reply's `worked_out` names the record it keeps; any other record is
++ registered (`add_artifact`, then `set_artifact_checksums`). Without that record it reads asserted,
+  not passing, and holds nothing up. A computation at one value fixes that value: list it in `fixes`.
+```
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 91** · a decision's numbers with no origin
+
+```diff
++    **And read `numbers_with_no_origin` on `loop_status`.** It names each number with a unit that a
++    decision states and nothing in the design gives. Ask where it came from, never guess it, and write
++    the answer as its `how` says: the link to the quantity or the file it is from, or the person's own
++    word for it. It is not a defect, and it is named until it is answered.
++
+     **On a large design, ask for your part.** Pass `scope` (a node id — the Component your team
+```
+
+**Line 226** · an answer that rests on numbers
+
+```diff
+-    your memory. If a calculator helper is connected (flo2-calc is one), compute the numbers there,
+-    register its kept record (`add_artifact`) and draw a `documents` item with `draw_edges` from it to the decision; if none
+-    is, show the arithmetic in the rationale. The reading you offer in step 2 is held to the same.
++    your memory. Work the number out in the call that saves the decision (`calculations` of
++    `add_decision`). Only what flo2-core refuses there goes to a calculator helper if one is connected
++    (flo2-calc is one): register the record it gives (`add_artifact`) and draw a `documents` item with
++    `draw_edges` from it to the decision; if none is, show the arithmetic in the rationale. The reading
++    you offer in step 2 is held to the same.
+```
+
+### revise-design (`texts/skills/revise-design/SKILL.md`)
+
+**Line 95** · a number that is changed
+
+```diff
+-      from (the person, a cited document, a measured or reported value, never your memory). Redo
+-      the sum in a calculator helper if one is connected (flo2-calc is one), register its kept
+-      record (`add_artifact`) and draw a `documents` item with `draw_edges` from it to the decision; if none is, show the
+-      arithmetic.
++      from (the person, a cited document, a measured or reported value, never your memory). A number
++      flo2-core worked out is not typed over: change the quantity it came from, and the reply says what
++      followed (`worked_out_again`, and `budgets_moved` with the total and the margin of each budget).
++      Tell the person those, and look again at each decision named there. A new sum is worked out in the
++      call that saves it (`calculations` of `add_decision`, `calculation` of `add_constraint`). Only what
++      flo2-core refuses there is redone in a calculator helper if one is connected (flo2-calc is one),
++      its kept record registered (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to
++      the decision; if none is, show the arithmetic.
++      A kept calculation says `run_again` when it is read: build nothing by one that does not hold, or
++      whose `inputs_moved` says that its number is no longer the design's.
+```
+
+**Line 112** · before a decision is settled
+
+```diff
+       instead erases the fact the question was ever settled (`dec:reopen-supersedes`).
++
++    - **BEFORE A DECISION IS SETTLED, SHOW WHAT RESTS ON IT.** Accepting one, or replacing an accepted
++      one, answers with `rests_on_what_was_settled`: the built things and other decisions directly on
++      it. Tell the person. Where that is five or more the write is refused first: ask them, in plain
++      words, what undoing it would cost if it is wrong and whether that is capped, and how far it goes
++      if it is right. Keep what they say in `if_undone` of `add_decision`, or that they would rather not
++      say, and make the call again. Never answer it for them.
+```
+
+### where-am-i (`texts/skills/where-am-i/SKILL.md`)
+
+**Line 205** · after the closure line
+
+```diff
+     for this project; never pick a threshold for them.
++    Its `each_budget` holds every budget: say its total, what is left and which parts give no value,
++    those over their limit or inside it without their margin first.
+```
