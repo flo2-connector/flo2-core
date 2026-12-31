@@ -38,7 +38,9 @@ way. Run an attempt in this order:
    as an Artifact with its checksum (`add_artifact`, then `set_artifact_checksums`). The finding
    (`record_finding`, its `source` that Artifact, its `subject_id` the claim, or the Project while
    the design holds no claim yet) says what is stated, how it is argued, what is not settled, the
-   tests with their numbers, what the review did not cover and what was not done.
+   tests with their numbers, what the review did not cover and what was not done. With no file to
+   keep (a chat that holds no files), the finding's statement carries the notes whole, no
+   Artifact is registered, and no DOCUMENTS is drawn from one later.
 5. **Put the next step to the owner as a question in that design** (`ask_question`) before you ask
    it in the chat.
 

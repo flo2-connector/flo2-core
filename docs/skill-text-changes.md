@@ -5774,3 +5774,176 @@ Reported from use (F-006): after each write in a member an agent carried the has
 +    and the new `version`, which also re-takes the baseline of the member's record. When only that
 +    record moved, the `id` alone does it: whatever is left out is kept, and no other tool writes a baseline.
 ```
+
+## 40. The other reasoning guides say what is kept of a review, and what is worked in notes before it is written, on 2026-12-31
+
+The owner's word of 2026-12-31, asked whether the rules of section 35 go into the other reasoning guides ("yes, add the
+same rules to the other reasoning guides"). Each of the three guides gets the rules in its own terms. What a reviewer
+computed or checked is kept as a file beside its verdict, and that file is the review's working, never a number's
+record. A number nobody can explain is taken a second time before anything rests on it, and what was seen is recorded
+either way, with no cause written unless the root-cause steps were walked. A chain of one's own making that nobody has
+reviewed is worked in plain notes with a reviewer told to find errors, as design-a-proof says in its section 0, and
+written into the graph once no error found stands. Where a guide's own rule would be broken by waiting, the guide's rule
+stands: a prediction is still written before the data, a route, its refuter and its failure are still recorded as they
+happen, and a position somebody takes is recorded as given. work-a-proof-hole changes most: a route's chain was written
+step by step as it was worked, and now waits for its review, with a finding on the route saying where the notes stand at
+each round's end. A draft of this section's changes was read by one reviewer told to find errors, three times, and its
+findings were worked in; what the third reading found was mended without a further reading. Two findings were not worked
+in: nothing says yet what to do when no reviewer can be had, and design-a-phenomenon's opening still names sections 3
+and 4a of design-a-proof and not its section 0. One finding, that nothing says what to do with no file to keep, held for
+design-a-proof's section 0 as well, which gets one sentence. The rules were written from three proof attempts; they have
+not been tried on an argument or on a phenomenon. No tool, argument or reply changes. Four texts, 7 changes.
+
+### design-a-phenomenon (`texts/skills/design-a-phenomenon/SKILL.md`)
+
+**Line 192** · in section 6: an unexplained result, what a reviewer computed, a derivation of one's own worked in notes
+
+```diff
++ **A result nobody can explain bears on nothing until a second taking reproduces it.** A value
++ outside what every rival predicts, a signal where none should be: before any step or
++ contradiction is drawn from it, it is taken a second time in a way that removes the suspected
++ source of error (a second instrument, a second method, the raw data read again). Taking it is the
++ person's: put it to them (`ask_question`). The second taking is a result of its own, with its own
++ record, and under a test designed before the data it is a new check (design-a-proof, section 4a),
++ never a second try at the first. Say in each result's statement what was reproduced and what was
++ not. A first result the second does not reproduce, or one that cannot be taken again (a published
++ dataset, a single event), is recorded and nothing is drawn from it; whether it counts is the
++ owner's question. Write no cause for it as a fact. A cause is one more hypothesis: a supposition
++ with its own prediction (section 4). That prediction is written after the result it was made to
++ explain and reads post hoc against it, so say so, and name the experiment that would test it.
++ When the setup itself is suspected, the cause is found by the root-cause skill's steps.
++
++ **What a reviewer computed is kept beside its verdict.** When a person, a fresh agent or a
++ program checks a derivation, an analysis or a result by computing, its numbers are a file of
++ their own in the design, registered as an Artifact with its checksum (`add_artifact`, then
++ `set_artifact_checksums`). The finding that records its verdict (`record_finding`, its `source`
++ that Artifact, its `subject_id` what was reviewed) names that file and says what the review did
++ not cover. The file is the review's working, never a number's record: a value a prediction rests
++ on still goes through section 5. With no file to keep (numbers worked by hand, a chat that holds
++ no files), the finding's statement holds the numbers and nothing is registered.
++
++ **A derivation of your own that nobody has reviewed is worked in notes first**, as design-a-proof
++ says in its section 0: one notes file, one reviewer told to find errors, its corrections worked
++ in, then the notes file and one finding kept in the design (its `subject_id` the prediction). Its
++ steps are written here once the reviewer finds no error that stands; a derivation that fails
++ there is kept as its notes and its finding, never as steps. One taken from a source and only
++ written down here is recorded as section 3 says. The prediction does not wait for the notes: it
++ and the experiment's Decision are written before any data, as above. Until its steps are written
++ the prediction reads with nothing under it, and if the derivation changes its wording once a
++ result is in, it reads revised after the result. Both are the true reading: say them.
++
+  Anything only the person can settle (which model to hold, whether an idealization holds in their
+```
+
+**Line 297** · what the person asked for by typing the command
+
+```diff
++ - Have a result nobody can explain taken a second time before anything is drawn from it; keep what a reviewer computed as a file beside its verdict; and work a derivation of your own that nobody has reviewed in notes first, its prediction still written before the data.
+  - Say whether each prediction was stated before its result, after it (post hoc), or revised after it, as `prediction_order` reads it.
+```
+
+### design-a-proof (`texts/skills/design-a-proof/SKILL.md`)
+
+**Line 41** · in section 0, step 4: with no file to keep
+
+```diff
+-    tests with their numbers, what the review did not cover and what was not done.
++    tests with their numbers, what the review did not cover and what was not done. With no file to
++    keep (a chat that holds no files), the finding's statement carries the notes whole, no
++    Artifact is registered, and no DOCUMENTS is drawn from one later.
+```
+
+### design-an-argument (`texts/skills/design-an-argument/SKILL.md`)
+
+**Line 171** · at the end of section 5: a reviewer's file, an unexplained figure, a reply of one's own making worked in notes
+
+```diff
++ **When the argument is given to a reviewer, what it checked is kept beside its verdict.** A
++ person or a fresh agent asked to check a line of reasoning is told to find errors, and is given
++ the objections that could break it, never your confidence in it. What it read, counted or worked
++ out is a file of its own in the design, registered as an Artifact with its checksum
++ (`add_artifact`, then `set_artifact_checksums`). The finding that records its verdict
++ (`record_finding`, its `source` that Artifact, its `subject_id` the position or the step
++ reviewed) names that file and says what the review did not cover; with no file to keep, the
++ finding's statement holds what it checked and nothing is registered. A mistake it finds in how
++ something was recorded (a source misread, an objection aimed at the wrong record) is checked
++ against the source and corrected. What it finds against the reasoning itself is recorded as an
++ objection, aimed as section 4 says. Its verdict settles no dispute.
++
++ **A figure nobody can explain is looked at a second time before a premise rests on it.** A count
++ in a case that does not add up, a total that differs between two places of one source: read it
++ again in the source, or have it worked out a second way (design-a-proof or design-a-phenomenon).
++ Say in a finding (`record_finding`, its `subject_id` the record that carries the figure) what was
++ seen, what was reproduced and what was not, and write no cause for it unless the root-cause
++ skill's steps were walked. A figure that only lacks a second source is graded as section 2 grades
++ evidence; this is for one that does not make sense.
++
++ **A reply or an objection of your own making**, one neither the person nor a source has stated,
++ is worked in plain notes first, as design-a-proof says in its section 0: one notes file, one
++ reviewer told to find errors, its corrections worked in, then the notes file and one finding kept
++ in the design. It is written here once the mistakes found are mended, and what the reviewer still
++ has against it goes in with it, as objections. One that does not survive its mistakes is kept as
++ its notes and its finding, and is not written. Nothing else here waits for a review: a position
++ somebody takes, an objection somebody makes, a principle somebody chooses, and the step that
++ applies a chosen principle to a given case (section 3), are recorded as they are given.
++
+  ## 6. Read each question back, in the reader's own words
+```
+
+**Line 248** · what the person asked for by typing the command
+
+```diff
++ - When a reviewer checks the argument, keep what it checked as a file beside its verdict; look a second time at a figure nobody can explain before a premise rests on it; and work a reply or an objection of your own making in notes first.
+  - Put anything only I can settle to me as a question of your own, and never settle a dispute for me.
+```
+
+### work-a-proof-hole (`texts/skills/work-a-proof-hole/SKILL.md`)
+
+**Line 273** · in step ⑥: a route's chain waits for its review, where the notes stand, a reviewer's file, an unexplained number
+
+```diff
++ - **"As design-a-proof records a proof" begins at its section 0.** The chain of a route you are
++   finding yourself is a result nobody has reviewed, however sure of it you are (an answer already
++   written down elsewhere is cited, step ②). So its argument is worked in one plain notes file and
++   given to one reviewer who has not seen your reasoning, told to find errors, and its corrections
++   are worked in (steps 1 to 3 there). The chain is written here once the reviewer finds no error
++   in it that stands, and only then. A lemma the notes prove on the way is written with its steps
++   as soon as it has passed that review, whether or not the route goes through, and a claim the
++   notes come to need becomes a fork when it is met (step ③). The route is registered before any
++   of this (step ④) and its refuter named (step ⑤) and run; when the argument fails in the notes
++   or under review, the route is a failed route like any other (step ⑦).
++ - **Where the notes stand is in the design when the round ends.** A finding on the route
++   (`record_finding`, its `subject_id` the route's `alt:route-<slug>`; in later rounds the same
++   finding, revised) says where the notes file is, what the review covered and did not, and how
++   far the argument got, in words enough to go on from without the file. Once the argument has
++   passed review or failed, register the notes file as an Artifact with its checksum
++   (`add_artifact`, then `set_artifact_checksums`) and name it as that finding's `source`; while
++   the file still changes it is not registered. With no file to keep, the finding's statement
++   holds the notes and nothing is registered. The next round starts from the design alone: the
++   round's record (step ⑩) says in its one line that the route's argument is in notes and names
++   this finding, so the next round finds it. Otherwise that record is written as before, and a
++   round whose only movement was in the notes moved no claim and counts so toward the convergence
++   rule (step ⓪).
++ - **What a reviewer computed is kept beside its verdict**: its numbers are a file of their own,
++   registered as an Artifact with its checksum and named in the statement of the finding on the
++   route. That file is the review's working: a computation that is to refute or support anything
++   on the record still goes through its kept record, as above.
++ - **A number nobody can explain decides nothing until it has been run a second time.** Most
++   numbers that kill a route are explained: a counterexample that can be checked by hand needs no
++   second run. This is for a number the computation itself may have made: an excess over a bound
++   that should not be there, a value that should be zero and is not. Wherever such a number would
++   call a route dead or surviving (the sieve of step ③, a quick kill, a refuter), run it a second
++   time in a way that removes the suspected source of error (exact arithmetic in place of floating
++   point, a second method). Say in the finding on the route what was seen, what was reproduced and
++   what was not, and write no cause for it unless the root-cause skill's steps were walked. A
++   quick kill that rests on such a number, and whose box runs out before the second run, has not
++   killed: say so in the candidate's `promise`.
+  - **Read the result, not that the call finished.** After each step, `reasoning_report` on the hole:
+```
+
+**Line 443** · what the person asked for by typing the command
+
+```diff
++ - Work a route's argument in plain notes with a reviewer told to find errors, and write its chain once no error found stands; keep on the route, in the design, where the notes stand at each round's end and what a reviewer computed; run a number nobody can explain a second time before it decides anything.
+  - Record every route that fails as a failed route, with where it fails and why.
+```
