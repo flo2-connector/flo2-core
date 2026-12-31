@@ -974,7 +974,11 @@ second signal of its `main.rs` (`serve_http`, lines 3636-3642) and the stopping 
   of the grace. Each is said in reflow2's line, `closed design <id> (the server is stopping); N session(s) ended.`,
   N the sessions opened at its address. A design still held at the end of the 2 seconds is not closed by the
   program; its store is let go as the process ends, with everything committed on disk (interface 1), and the
-  operator is told which.
+  operator is told which. One whose close had begun and not ended by then, on a slow disk say, ends the same way and is
+  said apart from it, `not finished closing after 2s, though no request held it`; so is one whose close failed (since
+  2026-12-31; both read as held before). How often a close waits for the disk is the store's
+  ([the modules' detailed design 1](https://github.com/flo2-connector/modules/blob/main/docs/detailed-design/01-store.md),
+  section 3, "Close").
 - **The end.** The program says what was done, in reflow2's sentence: the requests that finished within the grace
   or were cut off, the sessions ended, the designs closed and whether every store was released cleanly, and the
   connections still open. It ends with 0.
@@ -1023,6 +1027,7 @@ as the owner decided them, for the owner to amend:
 | The handlers for a second signal are made once the first has come, in a task of their own, so a second signal sent in that moment can be lost | both signals are taken from the start, and the second is never lost | a supervisor that has decided must be heard |
 | The stores are waited for one after another, against one bound | each design is waited for and closed on its own, against the same bound | a design still held takes none of the others' time |
 | A request whose body is still arriving holds its design, so the stop says the design was "still held" and it closes as the process ends | the body is read whole before the design is taken, so the design is closed cleanly and the stop says so; the connection is dropped, as in reflow2 | a client that is slow, or gone, keeps no store open (seen on both programs, stopped live on 2026-12-22) |
+| A store whose close did not end within 2 seconds, or failed, is said to be "still held" | each is said as what it was; "still held" is said of a design a request holds | the operator is not sent looking for a request that was not there (2026-12-31) |
 | On macOS, `kern.maxfilesperproc` is read with `sysctlbyname` | the same number is read from the system's `sysctl` program | the workspace forbids `unsafe` code |
 
 ### A copy of every design while it is open

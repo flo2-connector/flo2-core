@@ -65,6 +65,8 @@ struct Shared {
     fails: Mutex<BTreeMap<&'static str, String>>,
     /// How long an open takes.
     opening_takes: Mutex<Duration>,
+    /// How long a close takes.
+    closing_takes: Mutex<Duration>,
     /// The calls of `wait` that have begun.
     waiting: AtomicUsize,
     memory: AtomicUsize,
@@ -99,6 +101,11 @@ impl StandIn {
     /// Make every later open take this long.
     pub fn opening_takes(&self, long: Duration) {
         *self.0.opening_takes.lock().unwrap() = long;
+    }
+
+    /// Make every later close take this long, as a slow disk does.
+    pub fn closing_takes(&self, long: Duration) {
+        *self.0.closing_takes.lock().unwrap() = long;
     }
 
     /// Serve the one skill with this summary.
@@ -336,6 +343,8 @@ impl Below for StandIn {
     }
 
     fn close(&self, store: Store) -> Result<(), StoreError> {
+        let long = *self.0.closing_takes.lock().unwrap();
+        std::thread::sleep(long);
         drop(store);
         self.ask_store("close")
     }

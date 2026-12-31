@@ -319,6 +319,8 @@ pub async fn serve<B: Below>(hosted: Hosted<'_>, below: B) -> Result<(), String>
             sessions: ended.total,
             designs: all.designs,
             still_held: all.still_held,
+            not_finished: all.not_finished,
+            failed: all.failed,
             connections_left,
         },
     };

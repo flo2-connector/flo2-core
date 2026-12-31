@@ -181,6 +181,27 @@ async fn a_close_that_fails_is_not_counted_as_closed_and_holds_nothing_up() {
     assert_eq!(d.hold(&id).await.unwrap().design().id(), id);
 }
 
+/// A close that takes longer than the stop allows, and one that fails, are each named as what they are. Until 2026-12-31
+/// both were named as held, which sent the reader to look for a request that was not there.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_stop_tells_a_slow_close_and_a_failed_one_from_a_design_still_held() {
+    let (below, folder) = (StandIn::default(), Folder::new("stop-slow"));
+    let id = folder.design(&below, "one");
+    let stop = async || {
+        let d = designs(&below, &folder, 8);
+        drop(d.hold(&id).await.unwrap());
+        let by = Instant::now() + Duration::from_millis(100);
+        let all = d.close_all(by, &HashMap::new()).await;
+        (all.designs, all.still_held, all.not_finished, all.failed)
+    };
+    let (none, one) = (Vec::new(), vec![id.clone()]);
+    below.fail("close", "the disk said no");
+    assert_eq!(stop().await, (1, none.clone(), none.clone(), one.clone()));
+    below.mend("close");
+    below.closing_takes(Duration::from_millis(400));
+    assert_eq!(stop().await, (1, none.clone(), one, none));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_stop_closes_what_is_let_go_names_what_is_held_and_opens_nothing_more() {
     let (below, folder) = (StandIn::default(), Folder::new("stop"));
