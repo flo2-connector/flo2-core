@@ -548,6 +548,7 @@ tools::below::Checks::stale_edge_evidence(view: &dyn Reader, id: &str) -> Result
 tools::below::Checks::still_planned_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<String>, ChecksError>
 tools::below::Checks::still_rested_on(view: &dyn Reader, views: &dyn Kept, until: checks::Until) -> Result<Vec<reports::beliefs::Ended>, ChecksError>
 tools::below::Checks::that_name_in_text(view: &dyn Reader, id: &str, candidates: &[(String, String)]) -> Result<Vec<reports::named_in_text::Named>, ChecksError>
+tools::below::Checks::that_name_the_design_pinned(view: &dyn Reader, id: &str, until: checks::Until) -> Result<Vec<reports::named_in_text::Named>, ChecksError>
 tools::below::Checks::together_answer(view: &dyn Reader, gap_id: &str, affected: &[String]) -> Result<Option<(String, Vec<String>)>, ChecksError>
 tools::below::Checks::turned_refuted(before: &dyn Reader, after: &dyn Reader, changes: &[Change]) -> Result<Vec<Self::Turned>, ChecksError>
 tools::below::Checks::unanswered_behind(view: &dyn Reader, withdrawn: &views::Withdrawn, thread: &[ThreadSource], source_type: &str, source: &str, allowance: &mut reports::behind::Allowance) -> Result<Option<reports::behind::Unanswered>, ChecksError>

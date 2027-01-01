@@ -242,6 +242,44 @@ fn a_link_drawn_between_the_two_ends_it_everywhere() {
     assert!(status.get("named_in_text").is_none(), "{status}");
 }
 
+/// The pull request of another project, named in words as people write it, and the link that then says what it is to this
+/// change: drawn to that project's own record of it, as the guide for a hub says.
+#[test]
+fn a_pull_request_of_a_pinned_project_is_shown_until_the_work_there_is_joined() {
+    let pump = Pump::new();
+    pump.ok(
+        "external_dependency",
+        json!({"id": "dep:motor", "name": "The motor's design", "source": "https://github.com/works/motor",
+            "version": "main", "graph_id": "a-motor"}),
+    );
+    let said = pump.ok(
+        "add_change_event",
+        json!({"id": "chg:a-wider-seal", "name": "A wider seal", "change_type": "new_feature",
+            "detected_at": "2026-05-04", "summary": "It goes in after works/motor#12."}),
+    );
+    let named = &said["names_not_linked"];
+    assert_eq!(
+        named["records"][0]["names"],
+        json!([{"node_id": "dep:motor", "node_type": "Resource", "name": "The motor's design",
+            "design": "a-motor", "pull_requests": ["works/motor#12"]}]),
+        "{said}"
+    );
+    let pin = pump.read("dep:motor");
+    let by = &pin["named_in_text"]["named_by"]["records"][0];
+    assert_eq!(by["node_id"], "chg:a-wider-seal", "{pin}");
+    assert_eq!(by["pull_requests"], json!(["works/motor#12"]), "{pin}");
+    pump.ok(
+        "review_relations",
+        json!({"node_id": "chg:a-wider-seal", "links": [{"relation": "DEPENDS_ON",
+            "other_design": "a-motor", "other_id": "chg:more-torque", "other_type": "ChangeEvent",
+            "other_name": "More torque", "evidence": "The seal needs the new shaft, so works/motor#12 goes in first."}]}),
+    );
+    for id in ["chg:a-wider-seal", "dep:motor"] {
+        let read = pump.read(id);
+        assert!(read.get("named_in_text").is_none(), "{read}");
+    }
+}
+
 /// A write that names nobody, or names with words that are no record's id, is answered as it was.
 #[test]
 fn a_write_that_names_no_record_says_nothing_of_it() {

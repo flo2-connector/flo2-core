@@ -677,6 +677,8 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
             node_id: "fact:b".into(),
             node_type: "TemporalFact".into(),
             name: "It leaks".into(),
+            design: None,
+            pull_requests: vec![],
         }],
     };
     answers("named_in_text_of", vec![names]);

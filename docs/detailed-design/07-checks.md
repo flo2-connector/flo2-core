@@ -548,6 +548,11 @@ link joins to it ([interface 10](../interfaces/10-the-tools-as-a-client-sees-the
 - **The records that name one** are found by the text index, which `tools` asks, and each is read here: an index finds words and
   not ids. So a read of one record costs no more on a larger design.
 - **Of the whole design** every record's text is read, and each id is looked up once.
+- **A pull request named** is matched to the design pinned here whose repository it is of (`reports/pull_requests.rs`; built on
+  2026-12-31, for the owner's accepted requirement). What a pin says of its source is all it goes by, whole names and no
+  likeness, and where two designs could be meant none is: a wrong link would be believed. The pins are read once in a reading,
+  and only when a text may name a pull request. The records that name a pin's design are found by reading every record's text,
+  which grows with the design: asked for the pin's id, the text index found 4 of 112 on a hub in use.
 
 ### A decision's number with no origin
 

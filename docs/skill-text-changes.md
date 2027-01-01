@@ -6207,3 +6207,21 @@ and `unclaimed_findings`: the reply field `did_not_look`"). One text, one change
 +    nothing is linked to, so nobody knows what a change to it reaches: say that, and do as its
 +    `because` says.
 ```
+
+## 47. A pull request named in a text shows the member it is of, on 2026-12-31
+
+The owner's word of 2026-12-31. A record that names a pull request of another member's repository is shown with that member's
+pin ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a record's text names"), and the guide
+says so where it says what is read from a text. It has not been tried by an agent on a real hub yet. One text, 1 change.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 182** · in section 3: a name in the text
+
+```diff
+-   link joins. Draw the relation where you know it. A change that will answer a finding once it is merged
+-   `MITIGATES` it until then.
++   link joins. A pull request it names (`owner/name#163`) shows the member whose pin has that repository
++   as its source. Draw the relation where you know it. A change that will answer a finding once it is merged
++   `MITIGATES` it until then.
+```

@@ -3,6 +3,7 @@
 
 use checks::reports::named_in_text::{
     Named, Names, of_the_design, of_the_record, of_the_write, that_name,
+    that_name_the_design_pinned,
 };
 use checks::{ChecksError, Until};
 use graph::stand_in::StandInReader;
@@ -42,6 +43,8 @@ fn leak() -> Named {
         node_id: LEAK.into(),
         node_type: record::TEMPORAL_FACT.into(),
         name: "The seal leaks".into(),
+        design: None,
+        pull_requests: vec![],
     }
 }
 
@@ -128,6 +131,104 @@ fn a_kept_copy_and_an_acknowledgement_name_nothing() {
     // A decision of the same words that is none of these does.
     let d = d.with_record(record::DECISION, "dec:known", says);
     assert_eq!(of_the_design(&d, Until::none()).unwrap().len(), 1);
+}
+
+const MOTOR: &str = "dep:motor";
+
+/// The pump's design, which pins the motor's: a change here names two pull requests of the motor's repository.
+fn pump_with_a_motor() -> StandInReader {
+    with_text()
+        .with_fulltext(record::RESOURCE, &["name", "description"])
+        .with_record(
+            record::RESOURCE,
+            MOTOR,
+            props! {"name" => "The motor's design", "resource_type" => "design-dependency",
+            "provider" => "https://github.com/works/motor", "dependency_graph_id" => "a-motor",
+            "description" => "Taken as works/motor#1 left it."},
+        )
+        .with_record(
+            record::CHANGE_EVENT,
+            MEND,
+            props! {"name" => "A wider seal", "change_type" => "defect_fix",
+            "summary" => "After motor#12 and works/motor#9; see https://github.com/works/motor/pull/12. Not pipe#3."},
+        )
+}
+
+/// A pull request is of a repository, and the pin of the design that is of it is what the record is shown with.
+#[test]
+fn a_pull_request_names_the_design_pinned_for_its_repository() {
+    let d = pump_with_a_motor();
+    let requests = vec!["works/motor#12".to_string(), "works/motor#9".to_string()];
+    let motor = Named {
+        node_id: MOTOR.into(),
+        node_type: record::RESOURCE.into(),
+        name: "The motor's design".into(),
+        design: Some("a-motor".into()),
+        pull_requests: requests.clone(),
+    };
+    // The pin names a pull request of its own design, which is no news.
+    let found = of_the_design(&d, Until::none()).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].names, [motor]);
+    let by = that_name_the_design_pinned(&d, MOTOR, Until::none()).unwrap();
+    assert_eq!(by.len(), 1);
+    assert_eq!((by[0].node_id.as_str(), &by[0].design), (MEND, &None));
+    assert_eq!(by[0].pull_requests, requests);
+}
+
+/// What a review found names its pull request as the source, which no search reads: it is read all the same, and a write
+/// that says it is told.
+#[test]
+fn a_pull_request_given_as_the_source_of_a_finding_is_read() {
+    let d = pump_with_a_motor().with_record(
+        record::TEMPORAL_FACT,
+        LEAK,
+        props! {"name" => "The seal leaks", "source" => "A review of works/motor#12"},
+    );
+    let wrote = |property: &str| {
+        let change = Change::RecordChanged {
+            record_type: record::TEMPORAL_FACT.into(),
+            id: LEAK.into(),
+            properties: vec![property.into()],
+        };
+        of_the_write(&d, &[change]).unwrap()
+    };
+    let said = wrote("source");
+    assert_eq!(said.len(), 1);
+    assert_eq!(said[0].names[0].pull_requests, ["works/motor#12"]);
+    assert_eq!(wrote("valid_from"), []);
+}
+
+/// A link to the pin, or to any record of the design it names, says how the two hang together.
+#[test]
+fn a_link_to_the_design_or_to_a_record_of_it_ends_it() {
+    for (to, ends) in [
+        (MOTOR, true),
+        ("xref:a-motor:chg:more-torque", true),
+        ("xref:a-motor-2:chg:more-torque", false),
+        ("xref:a-lamp:chg:brighter", false),
+    ] {
+        let d = pump_with_a_motor();
+        let d = if to == MOTOR {
+            d
+        } else {
+            d.with_record(record::RESOURCE, to, props! {"name" => "Another's record"})
+        };
+        let d = d.with_link(link::DEPENDS_ON, MEND, to, props! {});
+        let named = usize::from(!ends);
+        assert_eq!(
+            of_the_design(&d, Until::none()).unwrap().len(),
+            named,
+            "{to}"
+        );
+        assert_eq!(
+            that_name_the_design_pinned(&d, MOTOR, Until::none())
+                .unwrap()
+                .len(),
+            named,
+            "{to}"
+        );
+    }
 }
 
 #[test]

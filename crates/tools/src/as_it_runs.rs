@@ -1100,6 +1100,14 @@ impl Checks for AsItRuns {
         reports::named_in_text::that_name(view, id, candidates)
     }
 
+    fn that_name_the_design_pinned(
+        view: &dyn Reader,
+        id: &str,
+        until: checks::Until,
+    ) -> Result<Vec<reports::named_in_text::Named>, ChecksError> {
+        reports::named_in_text::that_name_the_design_pinned(view, id, until)
+    }
+
     fn settled(
         before: &dyn Reader,
         after: &dyn Reader,

@@ -199,7 +199,7 @@
     {
       "tool": "loop_status",
       "field": "named_in_text",
-      "why": "What each record's own text names by exact id, and no link joins to it, marked as from the text and not confirmed: how many, in how many records, the first five records with up to ten names each, and what to do. It is no finding, and `clean` and `next` stay. Absent when there is none. Added on 2026-12-31 (reported from use, F-007)."
+      "why": "What each record's own text names by exact id, or by a pull request of the design pinned for its repository, and no link joins to it, marked as from the text and not confirmed: how many, in how many records, the first five records with up to ten names each, and what to do. It is no finding, and `clean` and `next` stay. Absent when there is none. Added on 2026-12-31 (reported from use, F-007)."
     },
     {
       "tool": "graph_report",
@@ -289,7 +289,7 @@
     {
       "tool": "get_node",
       "field": "named_in_text",
-      "why": "On a record read with its links (`include_edges`): the records its text names by exact id and the records whose text names it, where no link joins the two, marked as from the text and not confirmed; each way a count and the first ten. Absent when there is none, and when the links were not asked for. Added on 2026-12-31 (reported from use, F-007)."
+      "why": "On a record read with its links (`include_edges`): the records its text names by exact id, or by a pull request of the design pinned for its repository, and the records whose text names it, where no link joins the two, marked as from the text and not confirmed; each way a count and the first ten. Absent when there is none, and when the links were not asked for. Added on 2026-12-31 (reported from use, F-007)."
     }
   ],
   "on_every_write": [
@@ -339,7 +339,7 @@
     },
     {
       "field": "names_not_linked",
-      "why": "What each record's own text names by exact id, and no link joins to it, marked as from the text and not confirmed, of the records the write made or whose text it changed: how many, in how many records, the first five, and what to do. The write is made all the same. Absent when there is none, and on an import. Added on 2026-12-31 (reported from use, F-007)."
+      "why": "What each record's own text names by exact id, or by a pull request of the design pinned for its repository, and no link joins to it, marked as from the text and not confirmed, of the records the write made or whose text it changed: how many, in how many records, the first five, and what to do. The write is made all the same. Absent when there is none, and on an import. Added on 2026-12-31 (reported from use, F-007)."
     },
     {
       "field": "a_risk_happened",
