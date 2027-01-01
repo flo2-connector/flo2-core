@@ -385,6 +385,7 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
         "many_functions",
         "work_elsewhere",
         "numbers_with_no_origin",
+        "named_in_text",
         "not_said_of_requirements",
         "still_rested_on",
         "no_longer_shown",
@@ -415,6 +416,8 @@ fn a_reading_that_is_stopped_says_it_was_not_worked_out() {
                 let field = &reply[name];
                 assert!(field["not_computed"].is_string(), "{name}: {reply}");
             }
+            let field = &reply["named_in_text"];
+            assert!(field["not_computed"].is_string(), "{reply}");
             let field = &reply["rests_on_what_ended"];
             assert!(field["not_computed"].is_string(), "{reply}");
             let field = &reply["not_said_of_requirements"];

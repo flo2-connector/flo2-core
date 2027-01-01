@@ -6048,3 +6048,38 @@ not been tried on an argument or on a phenomenon. No tool, argument or reply cha
 + - Work a route's argument in plain notes with a reviewer told to find errors, and write its chain once no error found stands; keep on the route, in the design, where the notes stand at each round's end and what a reviewer computed; run a number nobody can explain a second time before it decides anything.
   - Record every route that fails as a failed route, with where it fails and why.
 ```
+
+## 43. Work in two members is joined as it is recorded, on 2026-12-31
+
+The owner's word of 2026-12-31, after two changes of two members that need each other were reviewed in one session and nothing
+in either design said so (reported from use, F-007). The guide said where a fact goes, and no step said to join the two. It
+says so now, and names the fields `names_not_linked` and `named_in_text` ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11,
+"What a record's text names"). It has not been tried by an agent on a real hub yet. One text, 2 changes.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 172** · in section 3: the link between two members' work
+
+```diff
+    `other_design` and `other_id`). Where they differ, say so in one line and go on.
++ - **Work in one member that touches another is joined as you record it, and the person is not asked to
++   say that the two belong together.** You review a change in one member, and it makes that member work
++   with what another sets up, or has to go in before it: record each side in its own design, and in the
++   same turn draw the link from the one that needs the other: `review_relations` with `relation`
++   `DEPENDS_ON`, `other_design`, `other_id` and, as `evidence`, what it needs and in which order. "This
++   is merged before that is deployed" is such a link, never only a line in a task file. Say in one line
++   what you joined. On a person's own machine the other record has to be in its design's saved export:
++   export that design first, then refresh its pin where it is pinned.
++ - **A name in the text is not yet a relation.** A write's reply shows in `names_not_linked`, and
++   `loop_status` and a record read with its links in `named_in_text`, the records a text names by id and no
++   link joins. Draw the relation where you know it. A change that will answer a finding once it is merged
++   `MITIGATES` it until then.
+  - **Run the skill the fact calls for** (brainstorm, capture-intent, root-cause, jot) against the
+```
+
+**Line 265** · what the person asked for by typing the command
+
+```diff
+  - Write each fact to the lowest design that owns all of it, and say which design before writing.
++ - When work in one member touches another, draw the link between the two as you record it, without my asking.
+```

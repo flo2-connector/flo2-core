@@ -606,6 +606,8 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
         "numbers_with_no_origin_of",
         "changes_so_far",
         "ended_by_the_write",
+        "changes_so_far",
+        "named_in_text_of",
     ];
     assert_eq!(asked(), asks);
     let followed = kinds::calculation::Followed {
@@ -666,6 +668,19 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
     let named = &data(said(reply.clone()))["rested_on_what_ended"];
     assert_eq!(named["beliefs"][0]["belief"], "fact:cell-is-sold");
     assert!(named["how"].is_string());
+    let names = checks::reports::named_in_text::Names {
+        node_id: "chg:a".into(),
+        node_type: "ChangeEvent".into(),
+        names: vec![checks::reports::named_in_text::Named {
+            node_id: "fact:b".into(),
+            node_type: "TemporalFact".into(),
+            name: "It leaks".into(),
+        }],
+    };
+    answers("named_in_text_of", vec![names]);
+    let named = &data(said(reply.clone()))["names_not_linked"];
+    assert_eq!(named["link"], "from the text, not confirmed");
+    assert_eq!(named["records"][0]["names"][0]["node_id"], "fact:b");
     asked();
     let refused = Answer::Refusal("no".into());
     assert_eq!(said(refused.clone()), refused);
@@ -675,6 +690,7 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
         "changes_so_far",
         "ended_by_the_write",
         "followed",
+        "named_in_text_of",
         "numbers_with_no_origin_of",
         "settled",
     ] {

@@ -536,6 +536,19 @@ built things and the decisions directly on it ([interface 10](../interfaces/10-t
 
 It writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/what_rests_on_a_decision.rs`.
 
+### What a record's text names
+
+Built on 2026-12-31, for the owner's accepted requirement that a record is linked to the records its own text names, marked as
+not confirmed. `reports/named_in_text.rs` reads the ids out of a record's text and keeps those that are a record's and that no
+link joins to it ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a record's text names").
+
+- **Worked out, never stored.** No link type says only that one text names another record, and the nearest would each store a
+  false claim. The text is the source, so the reading cannot fall behind it.
+- **After a write** the records it made, and those whose text it changed, are read, and no other.
+- **The records that name one** are found by the text index, which `tools` asks, and each is read here: an index finds words and
+  not ids. So a read of one record costs no more on a larger design.
+- **Of the whole design** every record's text is read, and each id is looked up once.
+
 ### A decision's number with no origin
 
 Built on 2026-12-31, for the owner's accepted requirement that a decision that states a number says where the number came from.

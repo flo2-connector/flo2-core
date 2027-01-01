@@ -167,6 +167,11 @@
       "why": "What the accepted requirements do not say of who asked for them, why, how they are checked and which need they lead up to: how many leave each unsaid, the first five with the id the person's answer about each is given under, and what to do; and, on a design that states no need, one question whether it has one. It is no finding, and `clean` and `next` stay. Absent when there is nothing to ask. Added on 2026-12-31 (increment \"what stops being true is seen\", step 1)."
     },
     {
+      "tool": "loop_status",
+      "field": "named_in_text",
+      "why": "What each record's own text names by exact id, and no link joins to it, marked as from the text and not confirmed: how many, in how many records, the first five records with up to ten names each, and what to do. It is no finding, and `clean` and `next` stay. Absent when there is none. Added on 2026-12-31 (reported from use, F-007)."
+    },
+    {
       "tool": "graph_report",
       "field": "delivery_standing",
       "why": "Which requirements have something built and checked behind them and no link that says how much of them it covers, which are covered in part, which do not read delivered since what they rested on was withdrawn or marked `dropped`, which read delivered without a withdrawn or a dropped piece, and which passing checks behind delivered ones say what they did not show. The first five of each, on the reply in its `json` form. Absent when every link says `coverage`, none a part of what is built, nothing built was withdrawn, no piece was dropped, and no check says so. Added on 2026-12-23 (the owner's word: a part is never read as the whole). What it makes the reply's other fields read otherwise is held by the rule of that name in as_here.rs."
@@ -250,6 +255,11 @@
       "tool": "create_nodes",
       "field": "cause_stated",
       "why": "That a finding which is no defect says what the cause of something is, in which words, and not whether that cause was looked for, with what to do. The finding is written as sent: it is a question and never a refusal. Absent when none does, when the words stood there before, and when `root_cause` says whether it was looked for. Added on 2026-12-30 (increment \"a design stays modular\", step 4)."
+    },
+    {
+      "tool": "get_node",
+      "field": "named_in_text",
+      "why": "On a record read with its links (`include_edges`): the records its text names by exact id and the records whose text names it, where no link joins the two, marked as from the text and not confirmed; each way a count and the first ten. Absent when there is none, and when the links were not asked for. Added on 2026-12-31 (reported from use, F-007)."
     }
   ],
   "on_every_write": [
@@ -296,6 +306,10 @@
     {
       "field": "rested_on_what_ended",
       "why": "Each belief about the world that the write said is true no longer, with everything that rested on it, directly or through another: how many, the first 25 of them, the nearest first and by way of what, and what to do. The write is made as it was sent. Absent when it ended no belief that something rested on, and on an import. Added on 2026-12-31 (increment \"what stops being true is seen\", step 2)."
+    },
+    {
+      "field": "names_not_linked",
+      "why": "What each record's own text names by exact id, and no link joins to it, marked as from the text and not confirmed, of the records the write made or whose text it changed: how many, in how many records, the first five, and what to do. The write is made all the same. Absent when there is none, and on an import. Added on 2026-12-31 (reported from use, F-007)."
     }
   ],
   "beside_a_writer": [

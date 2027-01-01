@@ -244,6 +244,39 @@ impl Checks for StandsIn {
         Ok(the_answer("numbers_with_no_origin_of").unwrap_or_default())
     }
 
+    fn named_in_text(
+        _view: &dyn Reader,
+        _until: checks::Until,
+    ) -> Result<Vec<reports::named_in_text::Names>, ChecksError> {
+        stored("named_in_text", "")?;
+        Ok(the_answer("named_in_text").unwrap_or_default())
+    }
+
+    fn named_in_text_of(
+        _after: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Vec<reports::named_in_text::Names>, ChecksError> {
+        stored("named_in_text_of", "")?;
+        Ok(the_answer("named_in_text_of").unwrap_or_default())
+    }
+
+    fn named_in_text_by(
+        _view: &dyn Reader,
+        _of: &graph::Record,
+    ) -> Result<Option<reports::named_in_text::Names>, ChecksError> {
+        stored("named_in_text_by", "")?;
+        Ok(the_answer("named_in_text_by").unwrap_or_default())
+    }
+
+    fn that_name_in_text(
+        _view: &dyn Reader,
+        _id: &str,
+        _candidates: &[(String, String)],
+    ) -> Result<Vec<reports::named_in_text::Named>, ChecksError> {
+        stored("that_name_in_text", "")?;
+        Ok(the_answer("that_name_in_text").unwrap_or_default())
+    }
+
     fn settled(
         _before: &dyn Reader,
         _after: &dyn Reader,

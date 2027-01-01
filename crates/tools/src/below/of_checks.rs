@@ -200,6 +200,31 @@ pub trait Checks {
         changes: &[Change],
     ) -> Result<Vec<reports::numbers_with_no_origin::NoOrigin>, ChecksError>;
 
+    /// The records whose text names others that no link joins to them.
+    fn named_in_text(
+        view: &dyn Reader,
+        until: checks::Until,
+    ) -> Result<Vec<reports::named_in_text::Names>, ChecksError>;
+
+    /// The same, of the records that the changes a batch made wrote.
+    fn named_in_text_of(
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::named_in_text::Names>, ChecksError>;
+
+    /// The same, of one record.
+    fn named_in_text_by(
+        view: &dyn Reader,
+        of: &graph::Record,
+    ) -> Result<Option<reports::named_in_text::Names>, ChecksError>;
+
+    /// Those among these records, each a type and an id, whose text names `id` and that no link joins to it.
+    fn that_name_in_text(
+        view: &dyn Reader,
+        id: &str,
+        candidates: &[(String, String)],
+    ) -> Result<Vec<reports::named_in_text::Named>, ChecksError>;
+
     /// The decisions that the changes a batch made settle, each with what rests directly on it.
     fn settled(
         before: &dyn Reader,
