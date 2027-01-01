@@ -105,7 +105,7 @@ fn is_text(reader: &dyn Reader, record_type: &str, property: &str) -> Result<boo
 }
 
 /// Everything in `text` that is written as an id, each once, in order.
-fn written_as_ids(text: &str) -> Vec<&str> {
+pub fn written_as_ids(text: &str) -> Vec<&str> {
     let mut found: Vec<&str> = Vec::new();
     let runs = text.split(|c: char| !(c.is_alphanumeric() || IN_AN_ID.contains(c)));
     for run in runs {

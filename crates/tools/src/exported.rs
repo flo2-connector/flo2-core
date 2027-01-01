@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use exchange::{Asks, ExportDocument, ImportOptions, ItemLayout, Side};
 use graph::Record;
 use hub::finder::Exported;
+use hub::names_others::{is_its_own_work, of_the_records};
 use kinds::common::pin::Pin;
 use schema::names::record::RESOURCE;
 
@@ -53,11 +54,21 @@ impl Export {
     /// What a watch, a link or a reading of who names whom needs of it: the file's own content, before an import fills in, converts or skips
     /// anything, so its fingerprint is the one reflow2 works out from the same file.
     pub fn says(&self) -> Exported {
+        let nodes = || self.0.nodes.iter();
+        let ids = nodes().map(|n| n.node_id.clone()).collect();
+        let pins = self.pins();
+        let records = nodes().map(|n| (n.node_type.as_str(), n.node_id.as_str(), &n.properties));
+        let links = self.0.edges.iter();
+        let links = links.map(|e| (e.from_id.as_str(), e.to_id.as_str()));
+        let names_others = of_the_records(records, &ids, &pins, links);
+        let apart = nodes().filter(|n| !is_its_own_work(&n.node_type, &n.node_id));
         Exported {
             graph_id: self.0.graph_id.clone(),
             content_hash: self.0.compute_content_hash(),
-            ids: self.0.nodes.iter().map(|n| n.node_id.clone()).collect(),
-            pins: self.pins(),
+            apart: apart.map(|n| n.node_id.clone()).collect(),
+            ids,
+            pins,
+            names_others,
         }
     }
 

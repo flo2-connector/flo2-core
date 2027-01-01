@@ -14,5 +14,6 @@ mod places;
 mod replies;
 mod rests_on;
 mod stand_ins;
+mod tied;
 mod twice;
 mod walks;

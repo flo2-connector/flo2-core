@@ -181,7 +181,7 @@ pub fn exported(id: &str, state: &str, records: &[&str]) -> Exported {
         graph_id: id.into(),
         content_hash: format!("hash of {state}"),
         ids: records.iter().map(ToString::to_string).collect(),
-        pins: Vec::new(),
+        ..Exported::default()
     }
 }
 
@@ -323,6 +323,15 @@ impl AnswersForOthers for Open {
     }
 }
 
+/// The types of the records the tests give a design, as far as `records` is asked for them.
+pub const HELD: [&str; 5] = [
+    "Requirement",
+    "TemporalFact",
+    "Decision",
+    "Contributor",
+    "Resource",
+];
+
 impl SaysOfOthers for Open {
     fn called(&self) -> String {
         if self.goes_by_its_id {
@@ -339,11 +348,23 @@ impl SaysOfOthers for Open {
         }
         let pins = self.pins.iter().map(|(design, relation)| Pin {
             id: format!("dep:{design}"),
+            source: format!("https://example.org/valley/{design}"),
             graph_id: Some(design.to_string()),
             relation: relation.iter().map(ToString::to_string).collect(),
             ..Pin::default()
         });
         Ok(pins.collect())
+    }
+
+    fn records(&self, view: &StandInReader) -> Result<BTreeMap<String, String>, ChecksError> {
+        self.read(view)?;
+        let mut all = BTreeMap::new();
+        for of in HELD {
+            for record in view.records_of_type(of)? {
+                all.insert(record?.id, of.to_string());
+            }
+        }
+        Ok(all)
     }
 
     fn accepted(&self, _view: &StandInReader, id: &str) -> Result<bool, ChecksError> {

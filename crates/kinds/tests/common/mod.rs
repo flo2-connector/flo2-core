@@ -356,7 +356,9 @@ pub fn a_link_by_its_tools_name_an_authors_a_rulings_and_a_review(world: &dyn Wo
 
 /// A record handed to another design and one received from it, each kept as a reference this design can list.
 pub fn what_is_sent_to_another_design_and_received_from_it_is_listed(world: &dyn World) {
-    use kinds::common::design_reference::{kept_references, reference_id, references};
+    use kinds::common::design_reference::{
+        design_of_reference, is_of_the_design_itself, kept_references, reference_id, references,
+    };
     use kinds::requirement::handoff::{receive, received, send, sent};
     furnish(world);
     write(world, |w, _| {
@@ -390,7 +392,19 @@ pub fn what_is_sent_to_another_design_and_received_from_it_is_listed(world: &dyn
         assert_eq!(kept.len(), 3, "{kept:?}");
         for (id, design, record) in &kept {
             assert_eq!(*id, reference_id(design, &format!(" {record} ")));
+            assert_eq!(design_of_reference(id), Some(design.as_str()));
         }
+        for none in [
+            "dep:there",
+            "req:a",
+            "xref:there",
+            "xref::req:a",
+            "xref:there:",
+        ] {
+            assert_eq!(design_of_reference(none), None, "{none}");
+        }
+        assert!(is_of_the_design_itself("Requirement"));
+        assert!(!is_of_the_design_itself("Resource"));
         let all = references(view).unwrap();
         assert!(all.iter().all(|r| r.design == OTHER_DESIGN), "{all:?}");
         let there = kinds::typed_links::reference_target(view, &all[0].id).unwrap();

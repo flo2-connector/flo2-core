@@ -18,6 +18,7 @@ use hub::finder::{Exported, Exports, Finder, Held, Members, NotFound, Unread};
 use hub::picture::{Picture, Read, Shown};
 use hub::pins::Pins;
 use hub::place::{OpenAcross, Places};
+use hub::tied::Tied;
 use hub::twice::{HeldElsewhere, HeldIn};
 use hub::walk::{Carried, Reached};
 use kinds::common::held_elsewhere::{HeldAlike, Written};
@@ -858,6 +859,13 @@ impl Below for Stands {
         finder.members()?;
         note(&self.log, "open across");
         Some(OpenAcross::default())
+    }
+
+    fn tied(&self, finder: &dyn Finder<Open>, here: &str, until: &Until) -> Option<Tied> {
+        assert!(until.by.is_some(), "the reading has a clock");
+        finder.members()?;
+        note(&self.log, format!("tied, asked from {here}"));
+        Some(Tied::default())
     }
 
     fn held_elsewhere(

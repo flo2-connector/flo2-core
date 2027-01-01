@@ -6,7 +6,7 @@
 //! link is better than a wrong one. reflow2 0.105.0 has none of this.
 
 use graph::{GraphError, Reader};
-use kinds::common::pin::stated;
+use kinds::common::pin::{Pin, stated};
 
 use crate::reads::pins;
 
@@ -36,10 +36,61 @@ struct Request<'a> {
     number: &'a str,
 }
 
+/// A pull request or an issue as a text names it, kept apart from the text, to be matched where the repositories are known.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asked {
+    host: Option<String>,
+    owner: Option<String>,
+    name: String,
+    number: String,
+}
+
+/// The repositories of the designs a design pins.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Repositories(Vec<Pinned>);
+
+impl Repositories {
+    /// Those these pins give as where their designs come from.
+    pub fn of(pins: &[Pin]) -> Self {
+        Self(of_the_pins(pins))
+    }
+
+    /// The pinned design whose pull request this is, and the pull request as `owner/name#163`; none where no repository is
+    /// its own, or more than one design could be meant.
+    pub fn design_of(&self, asked: &Asked) -> Option<(&str, String)> {
+        let request = Request {
+            host: asked.host.as_deref(),
+            owner: asked.owner.clone(),
+            name: &asked.name,
+            number: &asked.number,
+        };
+        let (pinned, said) = of_one(&request, &self.0)?;
+        Some((&pinned.design, said))
+    }
+}
+
+/// Every pull request and issue a text names, whosever repository it is of, in order.
+pub fn asked(text: &str) -> Vec<Asked> {
+    if !may_be_in(text) {
+        return Vec::new();
+    }
+    let named = requests(text).into_iter().map(|request| Asked {
+        host: request.host.map(str::to_string),
+        owner: request.owner,
+        name: request.name.to_string(),
+        number: request.number.to_string(),
+    });
+    named.collect()
+}
+
 /// The designs pinned here with the repositories they are of, in the order of the pins.
 pub(super) fn repositories(reader: &dyn Reader) -> Result<Vec<Pinned>, GraphError> {
+    Ok(of_the_pins(&pins(reader)?))
+}
+
+fn of_the_pins(pins: &[Pin]) -> Vec<Pinned> {
     let mut found = Vec::new();
-    for pin in pins(reader)? {
+    for pin in pins {
         let Some(design) = stated(&pin.graph_id) else {
             continue;
         };
@@ -57,24 +108,32 @@ pub(super) fn repositories(reader: &dyn Reader) -> Result<Vec<Pinned>, GraphErro
             }
         }
     }
-    Ok(found)
+    found
 }
 
 /// The pinned designs whose pull requests `text` names, each with those named as `owner/name#163`, in order and once.
 pub(super) fn named<'a>(text: &str, pinned: &'a [Pinned]) -> Vec<(&'a Pinned, String)> {
     let mut found: Vec<(&Pinned, String)> = Vec::new();
     for request in requests(text) {
-        let mut of = pinned.iter().filter(|one| one.is_of(&request));
-        let Some(first) = of.next() else { continue };
-        if of.any(|other| other.pin != first.pin) {
+        let Some((first, said)) = of_one(&request, pinned) else {
             continue;
-        }
-        let said = format!("{}/{}#{}", first.owner, first.name, request.number);
+        };
         if !found.iter().any(|(_, known)| *known == said) {
             found.push((first, said));
         }
     }
     found
+}
+
+/// The one pinned design a pull request is of, and the pull request in full; none when there is none, or more than one.
+fn of_one<'a>(request: &Request<'_>, pinned: &'a [Pinned]) -> Option<(&'a Pinned, String)> {
+    let mut of = pinned.iter().filter(|one| one.is_of(request));
+    let first = of.next()?;
+    if of.any(|other| other.pin != first.pin) {
+        return None;
+    }
+    let said = format!("{}/{}#{}", first.owner, first.name, request.number);
+    Some((first, said))
 }
 
 /// Whether a text may name a pull request at all, so that one that cannot asks for no pin.

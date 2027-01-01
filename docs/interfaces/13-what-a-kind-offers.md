@@ -307,6 +307,7 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | The references a design keeps to records in other designs, with their links (the same) | `kinds::common::design_reference::Reference`, `kinds::common::design_reference::ReferenceLink`, `kinds::common::design_reference::references` |
 | The same references without their links, each by its id, the other design's and the record's there: for a change's spread carried into a design from another (interface 8, section 3; added 2026-12-22, build 8, step 4) | `kinds::common::design_reference::kept_references` |
 | The id a design keeps the reference to a record of another design by, for what a write names there (interface 8, section 3; added 2026-12-25) | `kinds::common::design_reference::reference_id` |
+| The other design such an id is of, for what a hub's records name (interface 8, section 3; added 2027-01-01); and whether the records of a type are of the design that holds them, and not people, pins, references or what was kept of a record | `kinds::common::design_reference::design_of_reference`, `kinds::common::design_reference::is_of_the_design_itself` |
 | Which version of its source a design describes: said, and read back ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "`reconcile_artifacts`: the argument `source`"; added 2026-12-28) | `kinds::common::described_source::DescribedSource`, `kinds::common::described_source::DESCRIBED_SOURCE`, `kinds::common::described_source::described_sources`, `kinds::common::described_source::describe_source`, `kinds::common::described_source::described_source_id` |
 | The unit of a Capability: `add_capability`, `set_capability_status`, and the hints its replies end with | `kinds::capability::AddCapability`, `kinds::capability::Added`, `kinds::capability::SetCapabilityStatus`, `kinds::capability::StatusMoved`, `kinds::capability::THREAD_DRAWN_HINT`, `kinds::capability::WIRE_SATISFIES_HINT`, `kinds::capability::add`, `kinds::capability::set_status` |
 | The unit of a Component: `add_component` | `kinds::component::AddComponent`, `kinds::component::Added`, `kinds::component::add` |
@@ -412,6 +413,8 @@ kinds::common::definitions::withdrawn_definition() -> Withdrawn
 kinds::common::described_source::describe_source(batch: &mut dyn Writer, source: &DescribedSource) -> Result<(), Refused>
 kinds::common::described_source::described_source_id(name: &str) -> String
 kinds::common::described_source::described_sources<R: Reader + ?Sized>(reader: &R) -> Result<Vec<DescribedSource>, GraphError>
+kinds::common::design_reference::design_of_reference(id: &str) -> Option<&str>
+kinds::common::design_reference::is_of_the_design_itself(record_type: &str) -> bool
 kinds::common::design_reference::kept_references<R: Reader + ?Sized>(reader: &R) -> Result<Vec<(String, String, String)>, GraphError>
 kinds::common::design_reference::reference_id(design: &str, record: &str) -> String
 kinds::common::design_reference::references<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Reference>, GraphError>

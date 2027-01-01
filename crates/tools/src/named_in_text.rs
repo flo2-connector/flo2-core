@@ -22,7 +22,7 @@ pub(crate) const FIELD: &str = "named_in_text";
 pub(crate) const ON_A_WRITE: &str = "names_not_linked";
 
 /// What marks each: nobody has said what the relation is.
-const MARK: &str = "from the text, not confirmed";
+pub(crate) const MARK: &str = "from the text, not confirmed";
 
 /// How many records the reply of a write and `loop_status` list; the counts are whole.
 const SHOWN: usize = 5;

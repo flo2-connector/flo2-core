@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 
 use kinds::common::pin::Pin;
 
+use crate::names_others::NamesOthers;
 use crate::pins::Pins;
 use crate::place::Says;
 
@@ -104,8 +105,12 @@ pub struct Exported {
     pub content_hash: String,
     /// The ids of its records.
     pub ids: BTreeSet<String>,
+    /// Those of the ids that are no work of its own: people, and the pins and references that stand for what is elsewhere.
+    pub apart: BTreeSet<String>,
     /// The other designs it pins, in id order of the pins.
     pub pins: Vec<Pin>,
+    /// What its records name of other designs.
+    pub names_others: Vec<NamesOthers>,
 }
 
 /// Why an export file was not read.

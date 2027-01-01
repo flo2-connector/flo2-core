@@ -188,7 +188,7 @@ pub(crate) fn risk_is_taken_id(id: &str, what: &str) -> String {
 }
 
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
-pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
+pub fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)
 }
 
