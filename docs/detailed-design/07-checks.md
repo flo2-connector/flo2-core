@@ -1107,7 +1107,9 @@ part of a total of what there is, or (b) would be why something else reads bette
   there is one are not. `what_next` counts them as retired, and raises no open decision for them.
 - **A decision that parks, governs, settles or answers** is one that reads so and was not itself withdrawn
   (`Stands::decision_reading`): `is_parked`, `encoding_undecided`, `kpp_contradicted`, `common_governor`, the
-  decisions leg of `closure_report`, `finding_arrived`, `choices_in_doubt`.
+  decisions leg of `closure_report`, `finding_arrived`, `choices_in_doubt`. For `encoding_undecided` a person's answer to
+  another question is no such decision, though it is kept as one (the owner's word, 2027-01-01): `acknowledge_gaps` joins what
+  an answer is about to it by GOVERNED_BY, and only the answer to this very question says how records of its kind are encoded.
 - **A file** withdrawn is no alternative of a decision, no kept record of a check, no kept output owed a re-run or
   that makes another owed, and holds nobody's instructions.
 - **A requirement** withdrawn or dropped is behind no function (`satisfies_nothing`), so the function is one nothing

@@ -1,8 +1,9 @@
 //! Which version of the schema a design is written under (detailed design 2, section 3, "The versions of the schema").
 //!
 //! A design is made under the newest version the program knows, and its store keeps that number. Its owner moves it to a
-//! later one with an accepted decision that names the version ([`MOVES_SCHEMA_TO`]), and that decision is the whole of the
-//! move: nothing else is written, so nothing already in the design is changed, and taking the word back takes the move back.
+//! later one with an accepted decision that names the version ([`MOVES_SCHEMA_TO`]), and that decision is the move: nothing
+//! already in the design is changed, and taking the word back takes the move back. What a store says it is written under
+//! follows this answer, so that a program that does not know the version refuses the design (`kinds`' rule and `exchange`).
 //! Every design is read with the newest version, which holds what each before it does; only a write asks this.
 
 use schema::names::record;

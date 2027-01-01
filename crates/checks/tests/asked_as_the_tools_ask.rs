@@ -73,6 +73,39 @@ fn a_region_holds_the_findings_of_its_own_records() {
 }
 
 /// A check that passes needs none, and one that fails does; both askers name the same.
+/// Five parts and none says what kind it is. An answer about one of them to some other question leaves the question whole; a
+/// decision that says how such a part is recorded, and the answer to this very question, take that part out of it.
+#[test]
+fn an_answer_to_another_question_about_a_part_does_not_say_how_such_parts_are_recorded() {
+    let parts = ["cmp:a", "cmp:b", "cmp:c", "cmp:d", "cmp:e"];
+    let governed_by = |decision: &str| {
+        let design = parts.iter().fold(StandInReader::new(), |d, id| {
+            named(d, record::COMPONENT, id, props! {})
+        });
+        let accepted = props! {"decision" => "It is fine.", "status" => "accepted"};
+        let design = named(design, record::DECISION, decision, accepted);
+        joined(design, link::GOVERNED_BY, "cmp:a", decision)
+    };
+    let asked = |design: &StandInReader| -> Option<(String, Vec<String>)> {
+        let kept = kept_of(design);
+        let picked: Vec<_> = checks::gaps::ALL
+            .iter()
+            .copied()
+            .filter(|c| c.name() == "encoding_undecided")
+            .collect();
+        let run = run_checks(design, &kept, &picked, Until::none(), "detect_gaps").unwrap();
+        let mut found = run.findings.into_iter();
+        let one = found.next().map(|f| (f.id, f.affected_ids));
+        assert!(found.next().is_none());
+        one
+    };
+    let (this, about) = asked(&governed_by("decision:ack:0000000000000000")).expect("asked");
+    assert_eq!(about, parts);
+    assert!(asked(&governed_by("dec:how-parts-are-recorded")).is_none());
+    let its_answer = this.replace("gap:", "decision:ack:");
+    assert!(asked(&governed_by(&its_answer)).is_none());
+}
+
 #[test]
 fn the_checks_that_need_attention_are_the_ones_not_passing() {
     let design = named(

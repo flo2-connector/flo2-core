@@ -1053,6 +1053,12 @@ fn walk(
     if !faults.is_empty() {
         return Err(ExchangeError::Faults(faults));
     }
+    // The file may have brought the owner's word, or a later state of the decision that was it: the store says the version
+    // the design is under with the file in, as it does after a write.
+    if options.made_under.is_some() {
+        let version = graph::written_under(&*batch, options.made_under, None)?;
+        batch.write_under(version)?;
+    }
 
     let twin_repairs = conversions::repair_pairs(batch, base, &from_file, &taken)?;
 
