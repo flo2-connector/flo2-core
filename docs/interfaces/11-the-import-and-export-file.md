@@ -107,8 +107,15 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
    section 6).** Imported somewhere else, a design exported with both arguments answers as it did. Exported without
    them it holds every record and link, and three things are gone with the times: when each record was made and
    changed; the order of the open increments, and what moved each last; and what stands unanswered after words
-   changed. So an export made to move or to keep a design takes both arguments. The design's name is in neither file:
+   changed. So an export made to move or to keep a design takes both arguments, and `last_written` beside them where who wrote each
+   thing is to go with it. The design's name is in neither file:
    the new folder gives it one.
+   **Who each record and link was last written for rides only when it is asked for too (added 2027-01-01).** With
+   `export_graph`'s argument `last_written`, a record or link somebody is known for holds a member more beside its
+   properties: `"last_written": {"for": "who:mia", "through": "who:bot"}`, the person and the agent, either left out where
+   it is not known. It needs no `stamps`. It is no property and is outside the content hash, so the hash is the same with it
+   and without, and a program that does not know the member, reflow2 0.105.0 and an earlier flo2-core among them, leaves it
+   out and still finds the hash right. It is off unless asked for because it names people, and a file is often handed on.
 5. **It is read from one view.** An export is as of one commit, whatever is written while it runs, and it makes
    no writer wait.
 6. **It says what it left out.** reflow2 leaves out an artifact's checksum when it equals the one its accepting
@@ -117,7 +124,7 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 
 `export_graph`'s arguments are reflow2's: `path` to write to a file, `overwrite` to allow replacing one,
 `accept_divergence` to write even though the file there holds work this design does not, and `stamps`; and one of
-flo2-core's own, `words_and_answer_stamps` (rule 4, added 2026-12-17). With no
+flo2-core's own, `words_and_answer_stamps` and `last_written` (rule 4, added 2026-12-17 and 2027-01-01). With no
 `path` the document is the reply. With a `path` (decided 2026-12-05, [detailed design 8](../detailed-design/08-exchange.md), choice X3): hosted, it
 is refused in the words `import_graph` uses, but for the way on: where `import_graph` says to send the document,
 this says to call `export_graph` without `path` (settled 2026-12-15); on the stdio way of running, the handler in
@@ -193,6 +200,9 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
    reads as a time flo2-core writes, and the design's newest such time is raised to it, so the next time written
    here is later than any the file brought (interface 3, rule 9, which also says what a file that brings neither
    leaves a record with). Neither is stored as a property. The report counts nothing for them.
+   **Who a file says wrote a record or link last is kept as the file's word (added 2027-01-01)**: marked as brought in, and never
+   taken for something seen here. Where the file says nobody, what the import made or changed has nobody known: whoever ran it
+   did not write it. A name with a hidden character is a fault, as an id is (rule 7).
 10. **The schema version in a file's stamp is compared with nothing**, as in reflow2 0.105.0, whose import of one file
     compares the format's version (`reflow2_version`) alone (read from its source, 2026-12-22). A file stamped with
     another schema version is imported as any other: what it holds is checked against the schema here, a type not
@@ -267,7 +277,8 @@ design.json merge=flo2-core
 ```
 
 1. **What one side changed is taken, and what both changed alike is taken once.** The file that comes out is ours with theirs
-   merged in: `prev_content_hash` is ours', the stamp is ours', and the records and links are in an export's order.
+   merged in: `prev_content_hash` is ours', the stamp is ours', and the records and links are in an export's order. A record or
+   link that comes out as one side held it says who wrote it last as that side's file does; one made of both says nobody.
 2. **What both changed differently is asked, never picked**: one value of a record or link, one id of two types, and a record
    or link one side took out while the other changed it. A record one side took out is asked about too when the other drew or
    changed a link to it.
@@ -292,6 +303,7 @@ design.json merge=flo2-core
 | A stamp carries a keyed seal showing which store wrote it | no seal (section 8) | none; interface 3 left it to this document |
 | What a check did not show is in the prose of its `findings` | it is a property of the Verification, `does_not_show`, which reflow2's schema does not declare. The file carries it as it carries every property. reflow2 0.105.0 imports such a file with no fault, keeps it, shows it in `get_node` and writes it in its own exports, the content hash equal to the file's (measured 2026-12-23 on a made-up design, there and back) | none; the owner's word of 2026-12-23 ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11) |
 | An export with `stamps` carries two times of each record, `server_created_at` and `server_changed_at`, and no argument asks for another. A property under any other name is an ordinary one: 0.105.0 imports a file that carries `server_words_changed_at` and `server_answered_at` with no fault, keeps both as properties the schema does not declare, shows them in `get_node`, and writes them in its own exports, with `stamps` (the content hash equal to the file's) and without (measured 2026-12-17 on a design of two made-up records) | `export_graph` takes one argument more, `words_and_answer_stamps`: with it and `stamps` the file carries those two names too, on each record that holds the time, and on import they are stored as the record's times and never as properties. Without it every export is reflow2's, so a file made for reflow2 never holds the names (section 3, rule 4, and section 4, rule 9) | none; added for the increment "a change leaves something owed", step 1. An added argument: [interface 10](10-the-tools-as-a-client-sees-them.md), sections 8 and 11 |
+| Nothing in a file says who a record or a link was last written for | `export_graph` takes `last_written`: with it each record and link somebody is known for says so, in a member beside its properties and outside the content hash, and an import keeps it as the file's word (section 3, rule 4, and section 4, rule 9) | none; the owner's word of 2027-01-01 |
 
 ## 8. Decided by the owner, and not decided
 
@@ -424,6 +436,7 @@ changing this table in the same pull request.
 | What it belongs to | Names in `exchange` |
 |---|---|
 | The file (section 2): the document, a record and a link in it | `exchange::ExportDocument`, `exchange::ExportedNode`, `exchange::ExportedEdge` |
+| Who a file says a record or a link was last written for, and the export told to say it (section 3, rule 4; added 2027-01-01) | `exchange::WrittenFor`, `exchange::name_last_writers` |
 | The file's `taken_at` and `stamp` fields, and the program a stamp names | `exchange::TakenAt`, `exchange::Stamp`, `exchange::WrittenBy` |
 | The format version flo2-core reads and writes (section 2, `stamp`) | `exchange::READS_AND_WRITES_AS` |
 | Reading a file's text or a sent document, and writing one out | `exchange::ExportDocument::from_text`, `exchange::ExportDocument::from_object`, `exchange::ExportDocument::to_file_text`, `exchange::ExportDocument::to_value` |
@@ -477,4 +490,5 @@ exchange::import(design: &Design, doc: &ExportDocument, options: ImportOptions, 
 exchange::import_asking(design: &Design, doc: &ExportDocument, options: ImportOptions, settling: &[SettleRule], asks: Asks<'_>, facts: WriterFacts, wait: Duration) -> Result<ImportReport, ExchangeError>
 exchange::import_into_batch(design_id: &str, base: &dyn Reader, batch: &mut dyn ImportWriter, doc: &ExportDocument, options: &ImportOptions, settling: &[SettleRule], keep: &mut KeepEarlier<'_>) -> Result<ImportReport, ExchangeError>
 exchange::merge(base: &ExportDocument, ours: &ExportDocument, theirs: &ExportDocument, decided: &BTreeMap<String, Side>) -> Result<Merged, String>
+exchange::name_last_writers(view: &impl Reader, document: &mut ExportDocument) -> Result<(), ExchangeError>
 ```

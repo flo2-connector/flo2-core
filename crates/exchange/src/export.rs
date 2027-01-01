@@ -6,10 +6,15 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Properties, Reader, STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, Value};
+use graph::{
+    LastWriter, Properties, Reader, STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS,
+    Value,
+};
 
 use crate::ExchangeError;
-use crate::document::{ExportDocument, ExportedEdge, ExportedNode, Stamp, current_acceptances};
+use crate::document::{
+    ExportDocument, ExportedEdge, ExportedNode, Stamp, WrittenFor, current_acceptances,
+};
 
 /// The whole design as of `view`'s commit, as one document: records of every type the schema declares (types by
 /// name, records by id), each record's links (by type and ends), an artifact's checksum left out while it equals
@@ -33,6 +38,28 @@ pub fn export_with_words_and_answers(
     graph_id: &str,
 ) -> Result<ExportDocument, ExchangeError> {
     export_carrying(view, graph_id, true, true)
+}
+
+/// Say in `document`, an export of the design `view` reads, who each record and link was last written for and through which
+/// agent, as `last_written` beside its properties; one nobody is known for gets none. The content hash stays what it was
+/// (interface 11, section 3, rule 4).
+pub fn name_last_writers(
+    view: &impl Reader,
+    document: &mut ExportDocument,
+) -> Result<(), ExchangeError> {
+    let said = |writer: Option<LastWriter>| {
+        writer.filter(|w| !w.is_unknown()).map(|writer| WrittenFor {
+            writes_for: writer.writes_for,
+            through: writer.acting_agent,
+        })
+    };
+    for node in &mut document.nodes {
+        node.last_written = said(view.record_writer(&node.node_type, &node.node_id)?);
+    }
+    for edge in &mut document.edges {
+        edge.last_written = said(view.link_writer(&edge.edge_type, &edge.from_id, &edge.to_id)?);
+    }
+    Ok(())
 }
 
 /// What a design's content comes to: its fingerprint, and how many records it is of.
@@ -78,6 +105,7 @@ fn export_carrying(
                 edges.push(ExportedEdge {
                     edge_type: link.link_type,
                     from_id: link.from,
+                    last_written: None,
                     properties: link.properties,
                     to_id: link.to,
                 });
@@ -107,6 +135,7 @@ fn export_carrying(
                 node_id: record.id,
                 properties: record.properties,
                 stamps: carried,
+                last_written: None,
             });
         }
     }

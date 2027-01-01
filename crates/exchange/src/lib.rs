@@ -22,8 +22,11 @@ pub use clean::HiddenCharacters;
 pub use conversions::TwinRepairs;
 pub use document::{
     ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS, Stamp, TakenAt, WrittenBy,
+    WrittenFor,
 };
-pub use export::{Fingerprint, export, export_with_words_and_answers, fingerprint};
+pub use export::{
+    Fingerprint, export, export_with_words_and_answers, fingerprint, name_last_writers,
+};
 pub use import::{
     ImportOptions, ImportReport, ReasoningSteps, SettleRule, SettleWhen, WouldWrite, import,
     import_asking, import_into_batch,

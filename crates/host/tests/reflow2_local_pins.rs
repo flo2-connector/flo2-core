@@ -81,6 +81,8 @@ struct Differences {
     version: usize,
     /// A sentence that calls the program by its name says flo2-core (`crates/tools/tests/shared/as_here.rs`).
     calls_itself: usize,
+    /// The refusal of an argument a tool does not take lists what it takes, flo2-core's own arguments among them.
+    takes: usize,
     /// A design pinned at a server is not looked at, where reflow2 asks the server: a declaration, and a finding.
     not_fetched: usize,
     /// A baseline not taken of a pinned file is said, where reflow2 says nothing.
@@ -127,7 +129,9 @@ fn as_answered_here(theirs: &Value, ours: &Value, met: &mut Differences) -> Valu
             answer[name] = part.clone();
         }
     }
-    met.calls_itself += as_here::AsHere::new().named_as_here(&mut answer);
+    let here = as_here::AsHere::new();
+    met.calls_itself += here.named_as_here(&mut answer);
+    met.takes += here.takes_as_here(&mut answer);
     let tool = theirs["tool"].as_str().unwrap();
     let args = &theirs["args"];
     if let Some(text) = answer.pointer_mut("/result/content/0/text") {
@@ -424,6 +428,7 @@ fn every_call_on_a_design_that_pins_others_is_answered_as_reflow2_answers_it() {
         version: 2,
         not_fetched: 6,
         calls_itself: 26,
+        takes: 2,
         said: 28,
         refused_whole: 1,
         no_such_type: 1,

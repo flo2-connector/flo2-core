@@ -77,6 +77,36 @@ fn an_export_is_asked_for_with_the_times_the_call_names() {
     assert!(words.contains("the disk is gone"), "{words}");
 }
 
+/// An export says who wrote each thing last only when the call asks, whatever times it carries.
+#[test]
+fn an_export_says_who_wrote_each_thing_last_when_the_call_asks() {
+    let open = holding(StandInReader::new());
+    for times in [
+        json!({}),
+        json!({"stamps": true, "words_and_answer_stamps": true}),
+    ] {
+        let ask = |said: Value| {
+            let mut args = times.clone();
+            args["last_written"] = said;
+            data(call(&open, "export_graph", args))
+        };
+        assert_eq!(
+            ask(json!(true))["nodes"][0]["last_written"]["for"],
+            "who:mia"
+        );
+        assert!(asked().contains(&"name_last_writers 0123456789abcdef".to_string()));
+        for off in [json!(false), Value::Null] {
+            assert!(ask(off)["nodes"][0].get("last_written").is_none());
+            assert!(!asked().iter().any(|a| a.starts_with("name_last_writers")));
+        }
+    }
+    fails("name_last_writers", "the disk is gone");
+    let Answer::Failure(words) = call(&open, "export_graph", json!({"last_written": true})) else {
+        panic!("a failure below is one here");
+    };
+    assert!(words.contains("the disk is gone"), "{words}");
+}
+
 /// An export is written where the session works, once; a file there is replaced only when the call says so, and one that
 /// holds what the design does not only when it says that too; one that holds the same is not written at all.
 #[test]

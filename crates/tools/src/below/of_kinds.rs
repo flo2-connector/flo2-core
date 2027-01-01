@@ -219,6 +219,12 @@ pub trait Kinds {
     /// Whether this contributor is an agent.
     fn is_an_agent(reader: &dyn Reader, id: &str) -> Result<bool, GraphError>;
 
+    /// Who something was last written for, in the words of a reply.
+    fn last_written(
+        reader: &dyn Reader,
+        writer: &graph::LastWriter,
+    ) -> Result<common::last_written::LastWritten, GraphError>;
+
     /// Who acted, of an author link that does not say.
     fn on_link(
         reader: &dyn Reader,
