@@ -2,7 +2,8 @@
 //! design 11): `worked_out`, on the reply of the call that sent a calculation, and `worked_out_again`, on the reply of any
 //! write that moved a quantity other numbers rest on; and `budgets_moved`, on the reply of any write that moved one, each with
 //! its total and what is left of its limit. With them, `origin_not_said`: the numbers a decision the write touched states and gives no
-//! origin for ([`crate::numbers_with_no_origin`]).
+//! origin for ([`crate::numbers_with_no_origin`]), and `names_not_linked`: the records the text it wrote names and no link joins
+//! ([`crate::named_in_text`]).
 //!
 //! And, before any of them, what rests on a decision the write settles ([`crate::rests_on`]): where that is much and nobody was
 //! asked, the write is refused.
@@ -17,6 +18,7 @@ use serde_json::{Map, Value, json};
 use crate::answer::{Answer, Reply};
 use crate::beliefs;
 use crate::below::Below;
+use crate::named_in_text;
 use crate::numbers_with_no_origin;
 use crate::rests_on::{self, Settles};
 use crate::risks;
@@ -75,6 +77,7 @@ fn set_off<B: Below>(
     let budgets = B::budgets_moved(B::before(batch), batch, &B::changes_so_far(batch)?)?;
     let no_origin = numbers_with_no_origin::of_a_write::<B>(batch)?;
     let ended = beliefs::of_a_write::<B>(batch)?;
+    let named = named_in_text::of_a_write::<B>(batch)?;
     let happened = risks::of_a_write::<B>(batch)?;
     let mut fields = Vec::new();
     if !followed.is_empty() {
@@ -85,6 +88,7 @@ fn set_off<B: Below>(
     }
     fields.extend(no_origin.map(|field| (numbers_with_no_origin::ON_A_WRITE, field)));
     fields.extend(ended.map(|field| (beliefs::ON_A_WRITE, field)));
+    fields.extend(named.map(|field| (named_in_text::ON_A_WRITE, field)));
     fields.extend(happened.map(|field| (risks::ON_A_WRITE, field)));
     Ok(fields)
 }

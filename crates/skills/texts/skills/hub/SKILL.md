@@ -169,6 +169,18 @@ format, which belongs to reflow2, so I'm recording it in reflow2."*
   `member`) and compare. Where both say one thing, tell the person which design it is about; on their
   yes keep it there, and have the other refer to it and not say it again (`review_relations` with
   `other_design` and `other_id`). Where they differ, say so in one line and go on.
+- **Work in one member that touches another is joined as you record it, and the person is not asked to
+  say that the two belong together.** You review a change in one member, and it makes that member work
+  with what another sets up, or has to go in before it: record each side in its own design, and in the
+  same turn draw the link from the one that needs the other: `review_relations` with `relation`
+  `DEPENDS_ON`, `other_design`, `other_id` and, as `evidence`, what it needs and in which order. "This
+  is merged before that is deployed" is such a link, never only a line in a task file. Say in one line
+  what you joined. On a person's own machine the other record has to be in its design's saved export:
+  export that design first, then refresh its pin where it is pinned.
+- **A name in the text is not yet a relation.** A write's reply shows in `names_not_linked`, and
+  `loop_status` and a record read with its links in `named_in_text`, the records a text names by id and no
+  link joins. Draw the relation where you know it. A change that will answer a finding once it is merged
+  `MITIGATES` it until then.
 - **Run the skill the fact calls for** (brainstorm, capture-intent, root-cause, jot) against the
   design you chose. This skill decides where; that one decides how.
 - **Where to record is not where to look.** Above all for a root cause: a failure that shows in one
@@ -262,6 +274,7 @@ By typing /hub the person asked for the following, in their own words:
 
 - Name the designs the hub coordinates, and what moved since I last looked, in one line.
 - Write each fact to the lowest design that owns all of it, and say which design before writing.
+- When work in one member touches another, draw the link between the two as you record it, without my asking.
 - An idea from a collaborator stays in the hub as brainstorming until someone who works on the right design routes it.
 - When routing, propose a destination for each idea and wait for my yes; leave a pointer in the hub, never a copy.
 - End with where each thing was written, then loop_status.

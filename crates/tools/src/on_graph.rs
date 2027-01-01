@@ -185,12 +185,16 @@ pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answ
         .budget_chars
         .map_or(edge_budget, |b| to_usize(b).min(edge_budget));
     match read_links::node_edges::<B>(view, &reasoning, &found, &query, edge_budget, spent_chars) {
-        Ok(edges) => bounded(
-            json!({ "node": node, "edges": edges }),
-            given.budget_chars,
-            node_said,
-            as_read,
-        ),
+        Ok(edges) => {
+            let mut reply = json!({ "node": node, "edges": edges });
+            // The links read from the text, beside the ones drawn (interface 10, section 11): flo2-core's own field.
+            match crate::named_in_text::of_a_record::<B>(given, view, &found) {
+                Ok(None) => {}
+                Ok(Some(named)) => reply[crate::named_in_text::FIELD] = named,
+                Err(words) => return Answer::Failure(words),
+            }
+            bounded(reply, given.budget_chars, node_said, as_read)
+        }
         Err(EdgesError::Refused(why)) => Answer::Refusal(why),
         Err(EdgesError::Read(e)) => Answer::Failure(e.to_string()),
         Err(EdgesError::Reasoning(e)) => Answer::Failure(e.to_string()),
