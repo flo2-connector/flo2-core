@@ -21,9 +21,10 @@ beside reflow2's, or an argument that may be left out, so nothing reflow2 answer
 not there when there is nothing to say.
 
 **Arguments and proofs are judged as reflow2 judges them.** A read says how a claim reads from the arguments for and
-against it, a write says what it has just refuted, and the reports count what the reasoning still owes. Three rules
-are the owner's own. So is a fourth thing: what a write says of a claim, a step or a test is what the next read says
-of it, where in four cases reflow2's reply says something the next read denies, or leaves out what it turned
+against it, a write says what it has just refuted, and the reports count what the reasoning still owes. Four rules
+are the owner's own; the newest, of 2027-01-01, is that a lemma proved twice counts by its confirmed proof, so what
+rests on it can read proven while the older proof is kept. So is a fifth thing: what a write says of a claim, a step
+or a test is what the next read says of it, where in four cases reflow2's reply says something the next read denies, or leaves out what it turned
 refuted.
 
 **Some faults of reflow2 were not copied.** `delete_node` with the wrong type loses nothing here; reflow2 deletes
@@ -187,13 +188,14 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `reasoning_report` reads a whole argument back as reflow2's does, and does not take `map`, which gives a proof search as one page. | The owner's word of 2026-12-24: the map of a proof search is not carried. | "`reasoning_report` takes `map`" |
 | `record_finding` refuses a round of a proof search. | A round recorded without its reading would be wrong if the map were added later. | "`record_finding` takes a round" |
 
-### Three rules of the owner's for a line of reasoning
+### Four rules of the owner's for a line of reasoning
 
 | Here | Why | Row of section 8 |
 |---|---|---|
 | A requirement that a step rests on as delivered reads by flo2-core's own rule of delivery: one delivered in part, or whose links do not say how much they cover, is not delivered, and the step waits on it. | The owner's word of 2026-12-23, that a part is never read as the whole. | "A step that rests on a requirement" |
 | What an accepted decision has withdrawn counts nowhere in a line of reasoning: a withdrawn step concludes nothing, and a withdrawn objection, reply or ruling is not listed. A premise that was withdrawn still fails the step that rests on it, as in reflow2. | The owner's word of 2026-12-23. In reflow2 the step reads as one that fails, and the objection as answered. | "A step an accepted decision" |
 | A claim more than 64 steps above its ground always reads unknown, whatever was asked first. In reflow2 it holds when a claim nearer the ground was read before it, so the same question can have two answers. | The owner's word of 2026-12-24. | "A claim more than 64 steps" |
+| A claim that rests on a lemma with two proofs reads proven when one of its own steps is confirmed and everything that step rests on is proven the same way: a lemma counts by its confirmed proof, and the older proof nobody confirmed is kept and still counted. In reflow2 every step beneath must be confirmed, so the claim reads shown until the older proof is removed. A confirmed proof that holds only under a bridge, a citation nobody checked or an assumption does not make a proof beside an unconfirmed one that holds outright. | The owner's word of 2027-01-01. | "A claim that rests on a lemma with two proofs" |
 
 ### What a write says is what the next read says
 

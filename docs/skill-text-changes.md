@@ -6226,7 +6226,26 @@ says so where it says what is read from a text. It has not been tried by an agen
 +   `MITIGATES` it until then.
 ```
 
-## 48. Which members the records tie together is read before work that may touch another, on 2027-01-01
+## 48. What `proven` means when a lemma has two proofs, on 2027-01-01
+
+The owner's word of 2027-01-01: a claim reads proven when its own step is confirmed and everything it rests on reads
+proven ([the list of differences](differences-from-reflow2.md), "A claim that rests on a lemma with two proofs"). The guide
+says a second proof is a second step that concludes the statement; it now says what that does to the reading. One text,
+1 change.
+
+### design-a-proof (`texts/skills/design-a-proof/SKILL.md`)
+
+**Line 419** · in section 6: under what `proven` means
+
+```diff
+  - `proven`: every step of one line under the claim is confirmed by a person or a checker.
++   A line takes one step for each statement on it: a lemma that two steps conclude counts by the
++   one that is confirmed. So a second proof of a lemma, confirmed step by step, makes what rests
++   on the lemma by confirmed steps proven too; the older proof nobody confirmed stays in the
++   design, and its steps are still counted as unconfirmed under the claim.
+```
+
+## 49. Which members the records tie together is read before work that may touch another, on 2027-01-01
 
 The owner's word of 2026-12-31, that nobody has to say that two projects belong together when the recorded work says it
 ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`loop_status`: the reply field `designs_tied`"). It

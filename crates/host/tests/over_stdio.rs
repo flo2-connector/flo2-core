@@ -1311,6 +1311,19 @@ fn the_reply_has_one_shape_whatever_name_the_client_gives() {
     }
 }
 
+/// A notification that does not read as one is passed over and never answered, as the protocol has it (rmcp since 3.17.1,
+/// 2027-01-01; it was answered -32600, with no id to say of what): the next call is answered, and nothing else came.
+#[test]
+fn a_notification_that_does_not_read_as_one_is_not_answered() {
+    let kept = Folder::new("over-stdio-notice");
+    let mut session = Session::start(&kept.0);
+    session.tell("notifications/cancelled", json!([]));
+    let identity = session.call("design_identity", json!({}));
+    assert!(identity["result"].is_object(), "{identity}");
+    assert_eq!(session.strays, Vec::<Value>::new());
+    session.stop();
+}
+
 /// Interface 9, section 8, and rule 7: a call the client cancels writes nothing. Over the program's input and
 /// output, through the holder, a client sends a write of two thousand records and, on the same line's heels, its
 /// cancellation. rmcp cancels the call, `host` raises the call's stop signal, and `callpath` discards its batch:
