@@ -16,6 +16,15 @@ use crate::below::Below;
 /// The field of the three replies.
 pub(crate) const FIELD: &str = "looked";
 
+/// The field of a reply that sets out from records or changes its caller names, where it could not look from some of them
+/// (interface 10, section 11, "`propagate_from` and `unclaimed_findings`: the reply field `did_not_look`").
+pub(crate) const DID_NOT_LOOK: &str = "did_not_look";
+
+/// That field: what the caller named and nothing was read from, and why.
+pub(crate) fn did_not_look(of: &[String], because: &str) -> Value {
+    json!({ "of": of, "because": because })
+}
+
 /// What the field says when the reading was stopped before the checks began.
 const NOT_COMPUTED: &str =
     "Which of the gap checks looked was not read: the call was stopped. Ask again.";

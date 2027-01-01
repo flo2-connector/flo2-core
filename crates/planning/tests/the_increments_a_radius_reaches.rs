@@ -377,6 +377,7 @@ fn radius_of(seeds: &[&str], reached: &[(String, usize)], max_depth: usize) -> B
     BlastRadius {
         seeds: seeds.iter().map(|s| s.to_string()).collect(),
         unknown_seeds: Vec::new(),
+        unlinked_seeds: Vec::new(),
         impacted: reached
             .iter()
             .map(|(id, distance)| ImpactedNode {

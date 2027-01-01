@@ -204,5 +204,6 @@ fn each_walk_answers_as_reflow2_answered_it() {
     assert_eq!(compared, 59);
     // Those that start from a function or a part of a design that has parts hold what the change is to keep within; with that
     // taken off, each of the 54 is, field for field, the reply reflow2 gave.
-    assert_eq!((answered, held_an_added_field), (54, 25));
+    // Two more say that nothing could be looked from: a whole project, and a change that names nothing it changed.
+    assert_eq!((answered, held_an_added_field), (54, 27));
 }

@@ -463,6 +463,7 @@ pub fn radius(design: &str, seeds: &[String], reached: &[&str], max_depth: usize
     BlastRadius {
         seeds: seeds.to_vec(),
         unknown_seeds: Vec::new(),
+        unlinked_seeds: Vec::new(),
         impacted: impacted.collect(),
         max_depth,
         truncated_beyond_depth: 0,

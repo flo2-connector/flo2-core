@@ -3,6 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use checks::reports::propagate::propagate_from;
+use checks::reports::unclaimed::unclaimed_findings_near;
 use checks::{Ran, Until, WhetherLooked, run_checks};
 use graph::stand_in::StandInReader;
 use graph::{Properties, props};
@@ -169,4 +171,63 @@ fn no_check_hands_back_an_empty_list_without_saying_that_it_looked() {
             );
         }
     }
+}
+
+/// What a change reaches is asked from records the caller names. One that nothing joins to anything is told apart from one
+/// whose links lead nowhere further: of the first, nobody knows what it affects.
+#[test]
+fn a_record_nothing_is_linked_to_is_no_record_that_affects_nothing() {
+    let design = StandInReader::new()
+        .with_record(record::COMPONENT, "cmp:gate", props! {"name" => "The gate"})
+        .with_record(
+            record::COMPONENT,
+            "cmp:hinge",
+            props! {"name" => "The hinge"},
+        )
+        .with_record(record::COMPONENT, "cmp:lamp", props! {"name" => "The lamp"})
+        .with_record(record::CONTRIBUTOR, "who:ada", props! {"name" => "Ada"})
+        .with_link(link::DEPENDS_ON, "cmp:gate", "cmp:hinge", Properties::new())
+        .with_link(link::AUTHORED_BY, "cmp:lamp", "who:ada", Properties::new());
+    let kept = StandInKept::over(&design)
+        .with_withdrawn_by(kinds::common::definitions::withdrawn_definition())
+        .with_network(kinds::common::definitions::network_definition());
+    let from = |seeds: &[&str]| {
+        let seeds: Vec<String> = seeds.iter().map(|s| s.to_string()).collect();
+        propagate_from(&design, &kept, "a-design", &seeds, 5).unwrap()
+    };
+    // Who wrote it down is no way a change goes.
+    let alone = from(&["cmp:lamp"]);
+    assert_eq!(
+        (alone.impacted.len(), alone.unlinked_seeds),
+        (0, vec!["cmp:lamp".to_string()])
+    );
+    let beside = from(&["cmp:hinge", "cmp:lamp", "cmp:none"]);
+    assert_eq!(beside.unlinked_seeds, ["cmp:lamp"]);
+    assert_eq!(beside.unknown_seeds, ["cmp:none"]);
+    assert_eq!(beside.impacted.len(), 1);
+    // Both ends named: nothing further is reached, and both were looked from.
+    let both = from(&["cmp:gate", "cmp:hinge"]);
+    assert_eq!((both.impacted.len(), both.unlinked_seeds.len()), (0, 0));
+}
+
+/// A change that names nothing it changed gives no record to read the findings of.
+#[test]
+fn a_change_that_names_nothing_it_changed_is_named_beside_the_findings() {
+    let design = StandInReader::new()
+        .with_record(record::COMPONENT, "cmp:gate", props! {"name" => "The gate"})
+        .with_record(
+            record::CHANGE_EVENT,
+            "chg:oiled",
+            props! {"name" => "Oiled"},
+        )
+        .with_record(
+            record::CHANGE_EVENT,
+            "chg:bare",
+            props! {"name" => "Something"},
+        )
+        .with_link(link::CHANGED, "chg:oiled", "cmp:gate", Properties::new());
+    let found = unclaimed_findings_near(&design, &["chg:oiled", "chg:bare", "chg:none"]).unwrap();
+    assert_eq!(found.changed_nothing_named, ["chg:bare"]);
+    assert_eq!(found.unknown_events, ["chg:none"]);
+    assert_eq!(found.subjects_examined, 1);
 }
