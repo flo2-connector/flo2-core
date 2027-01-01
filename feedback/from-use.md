@@ -92,3 +92,17 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
 - **Worked around by:** the long script
 - **In the design:** `fact:root-cause-field-f-006-refreshing-a-member-designs-pin-has-no-small-call-so-the-agent-copies-the-hash-by-hand-in-one-long-command-2026-12-31` (2026-12-31)
 - **Fixed by:** pull request #239, merged to `main` on 2026-12-31 (b14699d); released in 0.9.0
+
+## F-007 — A record is saved without the links its own text names, and nothing says so
+- **Date / version:** 2026-12-31, seen with flo2-core 0.6.0; the silent reply holds in 0.8.0 and 0.9.0 too; claude-opus-5-6
+- **Kind:** missing
+- **Tool:** `add_change_event` without `affected` or `answers`, with the ids of two findings in its text
+- **Happened:** the change was saved (exit 0) with no link to either finding. Neither the reply nor `loop_status` said that
+  its text names them. The agent had looked for `affected` with `describe_schema` and missed it: the arguments are under
+  `input_schema` in the brief form and under `served.inputSchema` in the full one
+- **Expected:** flo2-core links the two itself, marked as not confirmed; and work in one member of a hub that needs work in
+  another is joined without the person having to say so
+- **Worked around by:** nothing
+- **In the design:** `fact:root-cause-a-record-is-saved-without-the-links-its-own-text-names-and-nothing-says-so-2026-12-31` (2026-12-31)
+- **Fixed by:** not yet; pull request #244 is open for the ids a text names in one design, and for the hub guide. Not in it: a
+  pull request named in the text, a record of another design, and the two places `describe_schema` puts the arguments
