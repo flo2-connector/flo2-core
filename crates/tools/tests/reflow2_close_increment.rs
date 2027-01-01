@@ -78,9 +78,10 @@ fn close_increment_answers_as_reflow2_does() {
                     "add_epoch",
                     &json!({"id": c["args"]["epoch_id"], "status": "planned"}),
                 );
-                let ours = called
+                let mut ours = called
                     .answer
                     .unwrap_or_else(|w| panic!("{at} refused: {w}"));
+                replay::without_status_moves(&mut ours);
                 assert!(called.committed, "{at}");
                 assert_eq!(ours["node_id"], c["reply"]["node_id"], "{at}");
                 assert_eq!(ours["properties"], c["reply"]["properties"], "{at}");

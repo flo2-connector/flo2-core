@@ -608,6 +608,38 @@ clean while there is one. A finding that has ended, or whose subject an accepted
 Rejected: *a free text that says the steps were done*, which can be written without them; *refusing every finding that
 sounds like a cause*, which guesses from words; *a new tool*, against the owner's word that the tools stop at 76.
 
+### How a record's status moved (`status_moves`)
+
+Built on 2027-01-01, on the owner's choices of 2026-12-17 and 2027-01-01. reflow2 keeps the status a record has. A call that only
+moves a status keeps nothing of the one before, so when it moved, and through whom, could not be read back.
+
+`status_moves.rs` registers one rule, run after every ordinary write of a record of any type, whatever tool makes it. Where the
+status differs from the one before, it adds a line to the record's own property `status_moves`, a list, oldest first:
+
+| Member of a line | Holds |
+|---|---|
+| `from`, `to` | the status before and after; `from` is absent where the record said none |
+| `written` | the day it was written, from the time `graph` keeps of the write |
+| `took_effect` | the day the person whose word it is acted, where the call said one (`acted_at`, with an `approver`) |
+| `for` | the person the write was for, else the approver who signed the move, or "unknown" |
+| `through` | the agent it went through, or "unknown"; an agent that writes in its own name is that agent |
+
+- **The list is the rule's alone.** A write that leaves it out, as one that puts the whole record again does, or that sends
+  another, changes nothing of it. So no line is lost or written by hand. An import is not asked: whoever wrote the file moved the
+  status, and the list comes in with the record as every property does.
+- **What is no move.** The status a record is made with, also where the tool writes it after the record in the same call, as
+  `add_decision` does; and a status written again as it stands. A record with no list has not moved since this was built, and may
+  have before.
+- **The day it took effect**, and the approver where the write was for nobody, are put on where the approver signs
+  (`common/owners_word.rs`, `sign_as_approver`), which every tool that takes an approver goes through, and only on a move the
+  same call made.
+- **A revise replaces nothing there**, so the list is in no `revision`, and no earlier state is kept for its sake.
+
+The schema, whose files are reflow2's, does not declare the property, and both programs keep an undeclared one
+([interface 11](../interfaces/11-the-import-and-export-file.md), section 3). The list is not cut: a record is expected to move a
+handful of times. Rejected: *a dated finding for each move*, which fills the lists of findings and the search with bookkeeping;
+*an earlier state for each move*, which holds the whole record again and has no place for who or when.
+
 ### The steps a change finishes
 
 Added on 2026-12-28. `add_change_event` takes `finishes` (`change_event.rs`, `Finishes`; [interface

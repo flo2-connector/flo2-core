@@ -356,6 +356,7 @@ Section 9 says which the owner has settled so far.
 | `agent_instructions_unregistered` is raised once a design registers five files of any type | it is raised once five of its files are of type `code`, `test` or `config`: only such files say that there is a repository agents work in. A ring with its models, a building with its drawings and a story with its chapters are not asked. The words are reflow2's (2026-12-29) | found in use on a ring's design; flo2-core is a tool for designing anything; the owner's word of 2026-12-29 to mend it |
 | `mint_seat` says a minted seat's claim reads `unknown` in `claim_report`, and to release it with `release_claim` | `claim_report` is not named: the claim is said to read `unknown`. `claim_region` and `release_claim` are named once each is served, in build 7, in reflow2's words then (built 2026-12-18, build 6 step 5); both are named since 2026-12-21, build 7 step 6, and the reply offers `claim_region` as its next call, as reflow2's does | `claim_report` is not kept, and a reply names no tool before it is served (rule 7) |
 | `claim_region`'s refusal of a Contributor that is not there says to call `add_contributor` first | it says to record the Contributor first, then claim again (built 2026-12-21, build 7 step 6, `crates/tools/tests/reflow2_claims.rs`) | `add_contributor` is not kept (rule 7) |
+| A record holds the status it has; a call that only moves a status keeps nothing of the one before, nor when or through whom it moved | each move is kept on the record, in its property `status_moves`: the status before and after, the day it was written, the day it took effect where the call said so, the person it was for and the agent it went through, or "unknown". It is among the `properties` of every reply that shows the record, and in an export. An addition, set out whole in section 11 (2027-01-01) | the owner's choice of 2026-12-17 and word of 2027-01-01: who moved a status, and when, can be read back |
 | A reply that shows who wrote something, where no agent was named for the act, shows the person and leaves the agent out: an author link's role with no `authored_via`, `reviewed_via` or `approved_via`, a question's answer with no `answered_via`. Only the rows of decisions marked for an approver, in `what_next`'s `marked` and `loop_status`' `assigned_decisions`, say it, as `acted_through_note`: "no agent known" | the same, and one member more beside reflow2's fields, `who_acted`: for each of reflow2's agent fields left empty, its name, with "unknown agent". It is beside a link's `properties` where a reply shows an author link, beside a record's `properties` where a reply gives a question whole, and beside the answer's fields where a reply shows them one by one, in twelve tools; it is absent where every agent was named and where the writer is itself an agent. The two rows of marked decisions are reflow2's, which already say it there. Nothing stored changes and no write is refused for naming no agent: an addition, set out whole in section 11 (built 2026-12-21, build 7 step 7) | the template item the owner chose on 2026-12-17, "who acted is always said", its first stage: a blank is never read as a person, and reflow2's own fields keep reflow2's words until acceptance (rule 8) |
 | A name nothing serves is refused with the tool that makes a record type it names, how a record is changed when the name guesses at an update, and the nearest names of about 200 tools | the same, in reflow2's words, with the nearest of the 76; and a link is said to be changed by drawing it again with `draw_edges`, where reflow2 says to call its tool again (built 2026-12-23, `crates/tools/src/unknown_tool.rs`; from the shell with `--call` too) | the owner's word of 2026-12-23. Until then flo2-core pointed to `find_tools` alone, and an agent that guessed `update_requirement` was not told what does it |
 | The note that new words read like records already there is missing on two records of a crowded list in reflow2's own test, and is there on others like them: its search index holds earlier copies of records, which moves its scores. On a fresh copy of the same design it gives the note | it names every record the words are near, all four and all five | the owner's word of 2026-12-23: a note that comes and goes with what the index once held is one nobody can rely on |
@@ -5624,6 +5625,31 @@ counted under `failing` and holds `failed_when_it_last_ran`. In `reasoning_repor
 
 Its tests: `crates/checks/tests/what_a_failed_run_takes_back.rs` on a village hall, and `crates/host/tests/a_failed_run.rs` over the
 program's own call path.
+
+### How a record's status moved
+
+Added on 2027-01-01. Each time a write moves the `status` of a record already there, whatever tool makes it and whatever type the
+record is, one line is added to the record's property `status_moves`, oldest first:
+
+```json
+"status_moves": [
+  {"from": "proposed", "to": "accepted", "written": "2027-01-04", "took_effect": "2026-12-30",
+   "for": "who:owner", "through": "who:an-agent"},
+  {"from": "accepted", "to": "met", "written": "2027-02-11", "for": "who:owner", "through": "unknown"}
+]
+```
+
+- `written` is the day the write was made, in UTC. `took_effect` is the day the approver acted, and is there only where the call
+  gave one (`acted_at` beside `approver`).
+- `for` is the person the call was made for, else the `approver` it names. It and `through` are "unknown" where the call named
+  nobody, or no agent.
+- The status a record is made with is no move. A record without the property has not moved since 2027-01-01, and may have before.
+- It is read with the record, by every tool that shows its `properties`, and goes with it in an export. No write changes a line or
+  takes one away, `create_node` with other `props` included; an import stores what its file holds.
+- It is in no `revision`: the moves are added to and never replaced.
+
+Nothing more is read by a write that moves no status. Its tests: `crates/kinds/src/status_moves.rs`, and
+`crates/host/tests/a_status_says_how_it_moved.rs` over the program's own call path.
 
 ### `add_decision`: the argument `if_undone`
 

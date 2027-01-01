@@ -22,6 +22,7 @@ pub mod question;
 pub mod requirement;
 pub mod root_cause;
 mod schema_version;
+pub mod status_moves;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod typed_links;
@@ -30,12 +31,13 @@ pub mod verification;
 
 /// Register every unit's rules with `graph`, once, while a design is put together and before it is sealed (detailed
 /// design 6, "Registering, once"; interface 4, rule 6). Units register in the module list's order; of today's
-/// units the calculations, the schema's versions and the typed links register any. The design is whatever takes and runs a
+/// units the calculations, the schema's versions, the moves of a status and the typed links register any. The design is whatever takes and runs a
 /// kind's rules: `graph`'s open design in the program, and in a test the stand-in `graph` ships. `made_under` is the version
 /// of the schema its store was made under, and none reads as the newest.
 pub fn register_rules(design: &dyn RunsRules, made_under: Option<u32>) -> Result<(), GraphError> {
     calculation::register(design)?;
     schema_version::register(design, made_under)?;
+    status_moves::register(design)?;
     typed_links::register(design)
 }
 
