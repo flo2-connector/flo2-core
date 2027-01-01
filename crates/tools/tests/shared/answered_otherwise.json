@@ -1710,6 +1710,14 @@
       "refuses": "`external_dependency` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 2 problems — every one is listed, so the call can be fixed in one round trip:\n  · `echo`: expected one of `receipt`, `node`; got the string \"none of them\". — What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.\n  · `id` is required and was not given: a string. — Stable id, e.g. `dep:dynograph-foundation`.",
       "why": "a pin already here needs only its `id`, so `name`, `source` and `version` are not named as missing",
       "where": "section 8: `external_dependency` requires `name`"
+    },
+    {
+      "capture": "thin_tools",
+      "design": "a design brought in",
+      "label": "written out with an argument it does not take",
+      "refuses": "`export_graph` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `format`: expected one of `json`, `sysml`, or null; got the string \"yaml\".",
+      "why": "`format` is an argument here, and `yaml` is not one of its values",
+      "where": "section 8: `export_graph` writes a design in one form"
     }
   ]
 }

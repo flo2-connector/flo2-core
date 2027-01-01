@@ -47,6 +47,11 @@ mod on_planning;
 #[path = "without_planning.rs"]
 mod on_planning;
 pub mod on_reconcile;
+#[cfg(feature = "sysml")]
+mod on_sysml;
+#[cfg(not(feature = "sysml"))]
+#[path = "without_sysml.rs"]
+mod on_sysml;
 pub mod on_the_rest;
 mod one_box;
 mod open_now;

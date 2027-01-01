@@ -29,6 +29,7 @@ Bottom layer first, so that each module is designed against the one under it as 
 | 14 | `reconcile` | `graph` | [17, the design compared with what the outside reports](../interfaces/17-the-design-compared-with-what-the-outside-reports.md) |
 | 15 | `planning` | `graph`, `schema`, `views`, `kinds`, `checks` | [18, increments](../interfaces/18-increments.md) |
 | 16 | `calc` | nothing | [19, a calculation](../interfaces/19-a-calculation.md) |
+| 17 | `sysml` | `graph`, `schema`, `views`, `kinds` | [20, a design in SysML](../interfaces/20-a-design-in-sysml.md) |
 
 Plugin packaging is not a crate and has no detailed design of its own; it is written when `host` is.
 
@@ -40,6 +41,8 @@ The fifteenth, `planning`, was added on 2026-12-30, by the owner's word. Its doc
 detailed design 7 on increments, which moved with the code, and of what is new.
 
 The sixteenth, `calc`, was added on 2026-12-31, by the owner's word. It is a shared module, and `kinds` is built on it.
+
+The seventeenth, `sysml`, was added on 2027-01-01, by the owner's word.
 
 ## What each document holds
 

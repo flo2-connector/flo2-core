@@ -68,6 +68,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("documents", 1)],
     ),
     (
+        "sysml/src/links.rs",
+        "`allocate`, the word SysML has for giving a thing to a part, in the text a design is written out as",
+        &[("allocate", 2)],
+    ),
+    (
         "tools/src/beliefs.rs",
         "`depends_on` named as a `draw_edges` item, for the link to what a record rests on now: an item to send, not a tool to call",
         &[("depends_on", 1)],

@@ -44,11 +44,14 @@ signal-hook = { version = "0.4", default-features = false }
 [features]
 # The store on disk. On by default: the program always keeps a design on disk. Off only to check that the code
 # compiles without building RocksDB (detailed design 1: the memory backend is for tests).
-default = ["rocksdb", "planning"]
+default = ["rocksdb", "planning", "sysml"]
 rocksdb = ["store/rocksdb"]
 # Everything about increments (docs/modules.md, "planning"). On by default. A program built without it serves the other
 # 73 tools, and says in the replies that would speak of increments that it reads none (tests/without_planning.rs).
 planning = ["callpath/planning"]
+# A design written out as SysML (docs/modules.md, "sysml"). On by default. A program built without it serves the same tools,
+# and refuses that one `format` (tests/without_sysml.rs).
+sysml = ["callpath/sysml"]
 
 [lints]
 workspace = true

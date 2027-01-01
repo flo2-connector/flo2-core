@@ -328,6 +328,15 @@ const ALONE: &[Alone] = &[
         ],
         not_asked: &[],
     },
+    // On the stand-in design of `graph` and the stand-in results of `views`.
+    Alone {
+        module: "sysml",
+        joins: &[],
+        through_a_join: &[],
+        joining_file: None,
+        tests: &["tests/a_design_in_sysml.rs", "src/units.rs"],
+        not_asked: &[],
+    },
     // On the stand-in design, whose batch for an import it writes through. `import_asking` opens a real batch, asks what it
     // was handed to ask first, and hands the batch to
     // `import_into_batch`, which the tests ask. `tests/the_real_design.rs` holds an import into the real design and one into
@@ -450,6 +459,7 @@ const ALONE: &[Alone] = &[
             "tests/alone/stand_in_for_checks.rs",
             "tests/alone/stand_in_for_kinds.rs",
             "tests/alone/stand_in_for_planning.rs",
+            "tests/alone/stand_in_for_sysml.rs",
             "tests/alone/stand_ins.rs",
             "tests/alone/the_asks.rs",
             "tests/alone/what_is_offered.rs",
@@ -731,6 +741,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "kinds::calculation::InputOf",
             "kinds::calculation::ToWorkOut",
             "kinds::calculation::WorkedOut",
+            // The formula of a kept calculation, read from the record alone.
+            "kinds::calculation::formula_kept",
             "kinds::capability::AddCapability",
             "kinds::capability::Added",
             "kinds::capability::SetCapabilityStatus",
@@ -1057,6 +1069,15 @@ const PLAIN: &[(&str, &[&str])] = &[
             "planning::step::Step",
             "planning::unscheduled::AcceptedUnscheduled",
             "planning::unscheduled::UnscheduledItem",
+        ],
+    ),
+    (
+        "sysml",
+        &[
+            // Values: a design's text with its report, and why none was made.
+            "sysml::NotTranslated",
+            "sysml::Report",
+            "sysml::Translated",
         ],
     ),
     (

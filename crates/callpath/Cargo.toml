@@ -22,8 +22,10 @@ graph = { path = "../graph", features = ["stand-in"] }
 
 [features]
 # `tools`' own, handed on: everything about increments.
-default = ["planning"]
+default = ["planning", "sysml"]
 planning = ["tools/planning"]
+# And a design written out as SysML.
+sysml = ["tools/sysml"]
 
 [lints]
 workspace = true

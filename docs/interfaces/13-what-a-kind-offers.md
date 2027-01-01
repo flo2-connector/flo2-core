@@ -28,6 +28,7 @@ This document is the other half: what another module asks of a kind by calling i
 | Uses | `callpath` | asks for the writer's credit, once per batch, before the commit |
 | Uses | `checks` | asks what a kind says about one of its records, and writes through a kind's constructor |
 | Uses | `planning` | asks what is on the record of a moment's plan and what has withdrawn a moment, uses rules of plain data (the days, which status is an open increment's), and writes an increment, its steps and its close through the functions of the epoch, the schedule, the change event and the signature ([interface 18](18-increments.md); added 2026-12-30) |
+| Uses | `sysml` | the formula of a kept calculation ([interface 20](20-a-design-in-sysml.md); added 2027-01-01) |
 | Uses | `hub` | makes its own records through a kind's functions, as `checks` does (decided on 2026-12-04; section 2). Since 2026-12-26 the handler in `tools` hands it those functions, and what `kinds` read for it |
 
 ```mermaid
@@ -314,6 +315,7 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | The unit of an Interface: `add_interface`, `set_interface_spec` | `kinds::interface::AddInterface`, `kinds::interface::Added`, `kinds::interface::SetInterfaceSpec`, `kinds::interface::add`, `kinds::interface::set_spec` |
 | The unit of a Constraint: `add_constraint` | `kinds::constraint::AddConstraint`, `kinds::constraint::Added`, `kinds::constraint::LOOP_HINT`, `kinds::constraint::Target`, `kinds::constraint::add` |
 | The unit of a calculation (added 2026-12-31): the `calculation` of `add_constraint` and the `calculations` of `add_decision`, what the reply says of each, and what a batch's writes set off ([detailed design 6](../detailed-design/06-kinds.md), section 3, "A number worked out, and kept in step") | `kinds::calculation::Followed`, `kinds::calculation::InputOf`, `kinds::calculation::ToWorkOut`, `kinds::calculation::WorkedOut`, `kinds::calculation::followed` |
+| The formula of a kept calculation, as a person reads it, asked by `sysml` ([interface 20](20-a-design-in-sysml.md); added 2027-01-01) | `kinds::calculation::formula_kept` |
 | The unit of a Decision: `add_decision`, `set_decision_status`, `set_quality_target`, sending one on, and whether a status reads discontinued | `kinds::decision::AddDecision`, `kinds::decision::DecisionAdded`, `kinds::decision::SetDecisionStatus`, `kinds::decision::SetQualityTarget`, `kinds::decision::StatusMoved`, `kinds::decision::add`, `kinds::decision::discontinued`, `kinds::decision::landing_hint`, `kinds::decision::send`, `kinds::decision::set_quality_target`, `kinds::decision::set_status` |
 | The accepted Decision that acknowledges a finding, as the report tools record it ([interface 6](06-a-check.md), section 4) | `kinds::decision::acknowledge::Acknowledge`, `kinds::decision::acknowledge::record_acknowledgement` |
 | The unit of a Question: `ask_question`, `answer_question`, and the question that records a finding was put to someone | `kinds::question::AnswerQuestion`, `kinds::question::AnswerQuestion::named`, `kinds::question::Answered`, `kinds::question::AskQuestion`, `kinds::question::Asked`, `kinds::question::PutForFinding`, `kinds::question::answer`, `kinds::question::ask`, `kinds::question::record_put_for_finding` |
@@ -388,6 +390,7 @@ kinds::artifact::register::add_artifact(batch: &mut dyn Writer, args: AddArtifac
 kinds::artifact::register::link_artifact(batch: &mut dyn Writer, args: LinkArtifact, target_type: &str) -> Result<Linked, Refused>
 kinds::artifact::register::realizes(batch: &mut dyn Writer, artifact_id: &str, target_type: &str, target_id: &str, completeness: Option<&str>, conformance: Option<&str>) -> Result<Properties, GraphError>
 kinds::calculation::followed(batch: &dyn Writer, asked_for: &[&str]) -> Result<Vec<Followed>, GraphError>
+kinds::calculation::formula_kept(artifact: &Record) -> Option<&str>
 kinds::capability::add(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: AddCapability, nulled: &[String]) -> Result<Added, Refused>
 kinds::capability::set_status(batch: &mut dyn Writer, args: SetCapabilityStatus) -> Result<StatusMoved, Refused>
 kinds::change_event::add_change_event(batch: &mut dyn Writer, args: AddChangeEvent, nulled: &[String]) -> Result<ChangeAdded, Refused>

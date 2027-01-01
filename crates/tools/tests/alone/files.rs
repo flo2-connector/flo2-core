@@ -144,6 +144,80 @@ fn an_export_is_written_to_a_file_and_never_over_what_it_would_lose() {
     refused(export(json!({"path": "folder/"})), "item layout");
 }
 
+/// The design in SysML: the text and its report are the reply, or the text is the file's and the report the reply's.
+#[test]
+fn an_export_in_sysml_is_the_text_and_what_it_leaves_out() {
+    let folder = Folder::new("sysml");
+    let open = holding(StandInReader::new());
+    let export = |mut args: Value| {
+        args["format"] = json!("sysml");
+        call_by(&open, "export_graph", args, &folder.way(Files::Served))
+    };
+    let text = "package 'alone' {\n}\n";
+    let reply = data(export(json!({})));
+    assert_eq!(reply["sysml"], text);
+    assert_eq!(reply["report"]["records"]["held"], 3);
+    assert_eq!(
+        asked(),
+        ["in_sysml alone"],
+        "nothing is asked of `exchange`"
+    );
+
+    let written = data(export(json!({"path": "design.sysml"})));
+    let at = folder.0.join("design.sysml");
+    assert_eq!(std::fs::read_to_string(&at).unwrap(), text);
+    assert_eq!(
+        (&written["wrote"], &written["bytes"]),
+        (&json!("created"), &json!(text.len()))
+    );
+    assert_eq!(written["report"], reply["report"]);
+    assert!(written.get("sysml").is_none());
+
+    let refused = |answer: Answer, says: &str| match answer {
+        Answer::BadArguments(words) => assert!(words.contains(says), "{words}"),
+        other => panic!("not refused: {other:?}"),
+    };
+    refused(export(json!({"path": "design.sysml"})), "already exists");
+    let over = |path: &str| json!({"path": path, "overwrite": true});
+    assert_eq!(data(export(over("design.sysml")))["wrote"], "unchanged");
+    std::fs::write(&at, "package 'earlier' {}").unwrap();
+    assert_eq!(data(export(over("design.sysml")))["wrote"], "changed");
+    assert_eq!(std::fs::read_to_string(&at).unwrap(), text);
+
+    // What belongs to the design's own document is refused with this one, and that document is never replaced by it.
+    for of_the_other in [
+        "stamps",
+        "words_and_answer_stamps",
+        "last_written",
+        "accept_divergence",
+    ] {
+        refused(export(json!({of_the_other: true})), of_the_other);
+        data(export(json!({of_the_other: false})));
+    }
+    let own = folder.0.join("design.json");
+    let held = a_document("0123456789abcdef", &["req:a"])
+        .to_file_text()
+        .unwrap();
+    std::fs::write(&own, &held).unwrap();
+    refused(export(over("design.json")), "a design's own export");
+    assert_eq!(std::fs::read_to_string(&own).unwrap(), held);
+
+    let hosted = folder.way(Files::NotServed);
+    let sent = json!({"format": "sysml", "path": "design.sysml"});
+    refused(
+        call_by(&open, "export_graph", sent.clone(), &hosted),
+        "a path is not served here",
+    );
+    let answer = call_by(&open, "export_graph", sent, &folder.way(Files::ReadOnly));
+    assert!(matches!(answer, Answer::NotAllowed(_)), "{answer:?}");
+
+    fails("in_sysml", "the disk is gone");
+    let Answer::Failure(words) = export(json!({})) else {
+        panic!("a failure below is one here");
+    };
+    assert!(words.contains("the disk is gone"), "{words}");
+}
+
 /// Served for others, no path is opened, and nothing is asked of the modules below; for reading only, none is written.
 #[test]
 fn a_path_is_opened_only_where_files_are_served() {

@@ -63,6 +63,16 @@
       "why": "How many items stand unanswered, behind how many sources, that the export cannot say stand unanswered because it does not carry the two times, with a sentence on how to carry them. On the reply whether or not a file is written; absent when the export carries the times (`stamps` and `words_and_answer_stamps`) and when nothing stands unanswered. Added on 2026-12-18 (increment \"a change leaves something owed\", step 4)."
     },
     {
+      "tool": "export_graph",
+      "field": "sysml",
+      "why": "The design as SysML version 2 text. On the reply to a call with `format` `sysml` and no `path`, and on no other. Added on 2027-01-01 (increment \"a design goes to and from SysML, and is shown by concern\", step 2)."
+    },
+    {
+      "tool": "export_graph",
+      "field": "report",
+      "why": "What the SysML text does not hold, or holds in another form. On the reply to a call with `format` `sysml`, and on no other. Added with it."
+    },
+    {
       "tool": "loop_status",
       "field": "carriers_overdue",
       "makes_false": "clean",
@@ -431,6 +441,11 @@
     {
       "tool": "export_graph",
       "argument": "last_written",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "export_graph",
+      "argument": "format",
       "why": "Interface 10, section 11."
     },
     {
