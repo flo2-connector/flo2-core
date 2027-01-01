@@ -20,6 +20,7 @@ use graph::{Expect, GraphError, Properties, Reader, Record, Value, Writer};
 use serde::Serialize;
 
 use crate::common::resolve::first_type_holding;
+use crate::status_moves::STATUS_MOVES;
 
 /// The epoch the snapshots a write takes to keep earlier content are pinned to, made when one is first needed.
 pub const PRESERVE_EPOCH: &str = "epoch:preserved-on-write";
@@ -432,9 +433,15 @@ pub(crate) fn coverage<R: Reader + ?Sized>(
 fn removed(prior: &Properties, now: &Properties) -> Vec<String> {
     prior
         .keys()
-        .filter(|k| !now.contains_key(*k))
+        .filter(|k| is_said(k) && !now.contains_key(*k))
         .cloned()
         .collect()
+}
+
+/// Whether a property is what somebody said of the record. The moves of its status are kept by the write itself and never lose
+/// a line, so a revise replaces nothing there.
+fn is_said(property: &str) -> bool {
+    property != STATUS_MOVES
 }
 
 /// Keep what a revise would lose (reflow2's `preserve_prior`): when `now` replaced or removed a value `prior`
@@ -494,7 +501,7 @@ fn keep(
 ) -> Result<Kept, GraphError> {
     let replaced: Vec<String> = now
         .iter()
-        .filter(|(k, v)| prior.properties.get(*k).is_some_and(|old| old != *v))
+        .filter(|(k, v)| is_said(k) && prior.properties.get(*k).is_some_and(|old| old != *v))
         .map(|(k, _)| k.clone())
         .chain(removed(&prior.properties, now))
         .collect();
@@ -599,7 +606,7 @@ pub fn revision_of<R: Reader + ?Sized>(
             prior: old.clone(),
         });
     }
-    for (key, new_value) in now {
+    for (key, new_value) in now.iter().filter(|(k, _)| is_said(k)) {
         match prior.properties.get(key) {
             Some(old) if old != new_value => {
                 if let (Some(before), Some(after)) = (chars(old), chars(new_value))

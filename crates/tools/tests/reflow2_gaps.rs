@@ -300,6 +300,7 @@ fn detect_gaps_acknowledge_gaps_and_gap_to_prompt_answer_as_reflow2_does() {
             }
             let mut theirs = renamed(theirs, &prompt_ids);
             let mut ours = ours;
+            replay::without_status_moves(&mut ours);
             sizes_read_as_ours(
                 &mut theirs,
                 &e["calls"][i]["reply"],

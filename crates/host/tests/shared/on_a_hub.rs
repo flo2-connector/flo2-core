@@ -296,9 +296,22 @@ pub static ADDED: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../tools/tests/shared/added.json")).unwrap()
 });
 
+/// The moves of a status taken off every record in `value` that holds them, which reflow2 does not keep (interface 10, section 11,
+/// "How a record's status moved").
+pub fn without_status_moves(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            map.remove("status_moves");
+            map.values_mut().for_each(without_status_moves);
+        }
+        Value::Array(items) => items.iter_mut().for_each(without_status_moves),
+        _ => {}
+    }
+}
+
 /// A reply of `tool`'s with the fields flo2-core adds taken off, as `shared/added.rs` beside the list takes them off:
-/// those of every write and those of the tool, at the top; and the members beside a writer, anywhere but among a
-/// record's or a link's own properties.
+/// those of every write and those of the tool, at the top; the members beside a writer, anywhere but among a record's or a link's
+/// own properties; and the moves of a status.
 pub fn without_added(tool: &str, mut reply: Value) -> Value {
     fn take_off(value: &mut Value, members: &[&str]) {
         match value {
@@ -327,5 +340,6 @@ pub fn without_added(tool: &str, mut reply: Value) -> Value {
         .map(|row| row["member"].as_str().unwrap())
         .collect();
     take_off(&mut reply, &members);
+    without_status_moves(&mut reply);
     reply
 }
