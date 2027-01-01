@@ -20,7 +20,7 @@ search = { git = "https://github.com/flo2-connector/modules", rev = "5b368c20a33
 calc = { git = "https://github.com/flo2-connector/modules", rev = "5b368c20a33d2582f68e1d8a3c38dfcd1e611534" }
 
 [workspace.package]
-version = "0.11.0"
+version = "0.12.0"
 edition = "2024"
 rust-version = "1.99"
 license = "Apache-2.0"
