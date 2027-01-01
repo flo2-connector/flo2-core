@@ -9,6 +9,7 @@ mod captured;
 mod change_costs;
 mod changes;
 mod circles;
+mod confirmed_lines;
 mod delivery;
 mod far;
 mod objections;

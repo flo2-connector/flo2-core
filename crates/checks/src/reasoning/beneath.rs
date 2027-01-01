@@ -67,14 +67,76 @@ impl Seen {
 }
 
 /// The steps on the lines of a claim that hold.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct StepsBeneath {
     /// Every step on one of them, each once.
     pub(super) steps: usize,
     /// Those of them that a person or a checker confirmed.
     pub(super) confirmed: usize,
-    /// Whether every step of some one line is confirmed.
-    pub(super) a_line_is_confirmed: bool,
+    /// The steps concluding the claim that are confirmed all the way down, in the order they were given.
+    pub(super) confirmed_down: Vec<String>,
+    /// What no confirmed line goes through: each step beneath that nobody confirmed, and each premise that stands for
+    /// a record of another design that is not proven there.
+    pub(super) not_confirmed: BTreeSet<String>,
+}
+
+/// What one walk beneath a claim met, by number.
+#[derive(Default)]
+struct Walked {
+    /// Each step, and whether it counts as confirmed.
+    steps: Vec<(Number, bool)>,
+    /// How many premises of a step are not yet known to be confirmed all the way down.
+    waiting: HashMap<Number, usize>,
+    /// The steps that take a premise up.
+    taken_up_by: HashMap<Number, Vec<Number>>,
+    /// The premises a step concludes.
+    concludes: HashMap<Number, Vec<Number>>,
+    /// The premises no step concludes.
+    grounds: Vec<Number>,
+    /// The premises that stand for a record of another design that is not proven there.
+    unproven_elsewhere: BTreeSet<Number>,
+}
+
+impl Walked {
+    /// The steps that are confirmed all the way down: a step is when it is confirmed and every premise of it is, and a
+    /// premise is when no step concludes it, or one that is does. One that is not proven in its own design never is.
+    /// It starts from the ground and goes up, so a circle of steps that rests on nothing else is not.
+    fn confirmed_down(mut self) -> BTreeSet<Number> {
+        let mut steps: BTreeSet<Number> = BTreeSet::new();
+        let mut premises: BTreeSet<Number> = BTreeSet::new();
+        let mut to_raise: Vec<Number> = Vec::new();
+        for (step, confirmed) in &self.steps {
+            if *confirmed && self.waiting.get(step) == Some(&0) && steps.insert(*step) {
+                to_raise.push(*step);
+            }
+        }
+        let mut reached: Vec<Number> = std::mem::take(&mut self.grounds);
+        let confirmed: BTreeSet<Number> = self
+            .steps
+            .iter()
+            .filter_map(|(step, confirmed)| confirmed.then_some(*step))
+            .collect();
+        loop {
+            while let Some(premise) = reached.pop() {
+                if self.unproven_elsewhere.contains(&premise) || !premises.insert(premise) {
+                    continue;
+                }
+                for step in self.taken_up_by.get(&premise).into_iter().flatten() {
+                    let Some(left) = self.waiting.get_mut(step) else {
+                        continue;
+                    };
+                    *left -= 1;
+                    if *left == 0 && confirmed.contains(step) && steps.insert(*step) {
+                        to_raise.push(*step);
+                    }
+                }
+            }
+            let Some(step) = to_raise.pop() else {
+                return steps;
+            };
+            reached.extend(self.concludes.get(&step).into_iter().flatten());
+        }
+    }
 }
 
 impl Beneath {
@@ -181,47 +243,77 @@ impl Reasoning<'_> {
         Ok(grounds)
     }
 
-    /// The steps on the lines of the claim that these steps, which conclude it and hold, end. Whether a line is
-    /// confirmed is judged for each by itself, a step it shares with another among its own; one that rests on a record of
-    /// another design that is not proven there is not.
+    /// The steps on the lines of the claim that these steps, which conclude it and hold, end: every step beneath them,
+    /// through every step that concludes a premise, and which of the given steps are confirmed all the way down. A
+    /// premise that two steps conclude is confirmed when one of them is; one that rests on a record of another design
+    /// that is not proven there is not.
     pub(super) fn steps_on_lines(
         &self,
         claim: &str,
         holding: &[String],
     ) -> Result<StepsBeneath, ChecksError> {
         let mut beneath = self.beneath_numbered.borrow_mut();
-        let claim = beneath.number(claim);
-        let mut counted = Seen::default();
+        let (mut steps_seen, mut premises_seen) = (Seen::default(), Seen::default());
+        steps_seen.first(beneath.number(claim));
+        let mut walked = Walked::default();
+        let ends: Vec<Number> = holding.iter().map(|s| beneath.number(s)).collect();
+        let mut to_read = ends.clone();
+        while let Some(step) = to_read.pop() {
+            if !steps_seen.first(step) {
+                continue;
+            }
+            // What is no step is counted as none, and stands in no line's way.
+            let confirmed = beneath.says(self, step)?.step;
+            walked.steps.push((step, confirmed.unwrap_or(true)));
+            let premises: BTreeSet<Number> = beneath
+                .premises(self, step)?
+                .iter()
+                .map(|(premise, _)| *premise)
+                .collect();
+            walked.waiting.insert(step, premises.len());
+            for premise in premises {
+                walked.taken_up_by.entry(premise).or_default().push(step);
+                if !premises_seen.first(premise) {
+                    continue;
+                }
+                if self.is_unproven_elsewhere(&beneath.id(premise)) {
+                    walked.unproven_elsewhere.insert(premise);
+                }
+                let concluding = beneath.concluding(self, premise)?;
+                if concluding.is_empty() {
+                    walked.grounds.push(premise);
+                }
+                for by in concluding.iter() {
+                    walked.concludes.entry(*by).or_default().push(premise);
+                    to_read.push(*by);
+                }
+            }
+        }
         let mut found = StepsBeneath {
             steps: 0,
             confirmed: 0,
-            a_line_is_confirmed: false,
+            confirmed_down: Vec::new(),
+            not_confirmed: BTreeSet::new(),
         };
-        for step in holding {
-            let (mut steps_seen, mut premises_seen) = (Seen::default(), Seen::default());
-            steps_seen.first(claim);
-            let mut all_confirmed = true;
-            let mut to_read = vec![beneath.number(step)];
-            while let Some(step) = to_read.pop() {
-                if !steps_seen.first(step) {
-                    continue;
-                }
-                if let Some(confirmed) = beneath.says(self, step)?.step {
-                    if counted.first(step) {
-                        found.steps += 1;
-                        found.confirmed += usize::from(confirmed);
-                    }
-                    all_confirmed &= confirmed;
-                }
-                for (premise, _) in beneath.premises(self, step)?.iter() {
-                    if premises_seen.first(*premise) {
-                        all_confirmed &= !self.is_unproven_elsewhere(&beneath.id(*premise));
-                        to_read.extend(beneath.concluding(self, *premise)?.iter());
-                    }
+        for (step, _) in &walked.steps {
+            if let Some(confirmed) = beneath.says(self, *step)?.step {
+                found.steps += 1;
+                found.confirmed += usize::from(confirmed);
+                if !confirmed {
+                    found.not_confirmed.insert(beneath.id(*step).to_string());
                 }
             }
-            found.a_line_is_confirmed |= all_confirmed;
         }
+        let elsewhere = walked.unproven_elsewhere.iter();
+        found
+            .not_confirmed
+            .extend(elsewhere.map(|p| beneath.id(*p).to_string()));
+        let confirmed_down = walked.confirmed_down();
+        let ends = ends.iter().zip(holding);
+        found.confirmed_down = ends
+            .filter(|(end, _)| confirmed_down.contains(end))
+            .map(|(_, id)| id.clone())
+            .collect();
         Ok(found)
     }
 
