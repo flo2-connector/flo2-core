@@ -105,6 +105,6 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
 - **Worked around by:** nothing
 - **In the design:** `fact:root-cause-a-record-is-saved-without-the-links-its-own-text-names-and-nothing-says-so-2026-12-31` (2026-12-31)
 - **Fixed by:** in part, pull request #244, merged to `main` on 2026-12-31 (173073a), released in 0.10.0: the ids a text names in
-  one design, and the hub guide. Pull request #247, merged on 2027-01-01 (732ceaf), not released yet: a pull request named in
+  one design, and the hub guide. Pull request #247, merged on 2027-01-01 (732ceaf), released in 0.11.0: a pull request named in
   the text, where its repository is one the design pins. Not in them: a record of another design named by its id, a repository
   the design does not pin, and the two places `describe_schema` puts the arguments
