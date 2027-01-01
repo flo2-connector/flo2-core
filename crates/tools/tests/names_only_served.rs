@@ -1917,6 +1917,11 @@ const READ_BY_PROGRAMS: &[(&str, &str)] = &[
 /// Words that name reflow2 because they are about reflow2, each in the sentence it stands in, with a line break read as a
 /// space: the words, and why the name stays.
 const ABOUT_REFLOW2: &[(&str, &str)] = &[
+    // What an owner is told before their design may hold a record of a later version of the schema.
+    (
+        "in the older program reflow2",
+        "a file of a design that holds a risk, which reflow2 0.105.0 does not know",
+    ),
     // Either program's.
     (
         "flo2-core or reflow2",

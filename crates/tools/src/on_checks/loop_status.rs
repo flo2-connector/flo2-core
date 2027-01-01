@@ -54,10 +54,11 @@ use views::Results;
 use hub::place::Places;
 use serde_json::{Value, json};
 
-use checks::Until;
 use checks::reports::loop_status::{
     LOOP_SECTIONS, LoopStatus, LoopStatusError, attention_ids, digest, lens_field,
 };
+use checks::{ChecksError, Until};
+use graph::Reader;
 
 use crate::answer::Answer;
 use crate::answer::budget::{
@@ -384,6 +385,17 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::beliefs::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // What may go wrong and what did (interface 10, section 11): flo2-core's own field, with what is left of the call's time.
+    // What a risk that happened threatened keeps the design from reading clean until it is answered for; an open one only asks.
+    match risks_now::<B>(given, view, time.until()) {
+        Ok(field) => {
+            if field.as_ref().is_some_and(crate::risks::is_owed) {
+                reply["clean"] = json!(false);
+            }
+            unanswered::put_on(&mut reply, crate::risks::FIELD, field);
+        }
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     // How the file the design was last exported to stands to it (interface 10, section 11): flo2-core's own field. It is
     // read whole each time, on a person's own machine only, and is absent when the design was never exported to one.
     let file = match crate::exported_file::on_the_loop::<B>(given, view) {
@@ -473,6 +485,24 @@ pub(crate) fn loop_status<B: Below>(
         Err(e) => return Answer::Failure(e.to_string()),
     }
     Answer::data(reply)
+}
+
+/// What the design's risks ask now, with the increment the session is on.
+fn risks_now<B: Below>(
+    given: &GivenOf<'_, B>,
+    view: &B::View,
+    until: Until,
+) -> Result<Option<Value>, ChecksError> {
+    if view.count_records(Some(names::record::RISK))? == 0 {
+        return Ok(None);
+    }
+    let increment = crate::on_planning::current::<B>(view, given.session.working_on.as_deref())?;
+    crate::risks::on_the_loop::<B>(
+        view,
+        &*given.views.kept_of(view),
+        increment.as_deref(),
+        until,
+    )
 }
 
 /// reflow2's field for the designs this one pins that nothing says how they stand to it.
@@ -565,6 +595,25 @@ fn owed_beside_reflow2s<B: Below>(
         .is_some()
     {
         owed.push("a defect whose cause nobody has looked for");
+    }
+    if crate::beliefs::on_the_loop::<B>(view, &*kept, until)
+        .map_err(|e| e.to_string())?
+        .is_some()
+    {
+        owed.push("what rests on a belief that is true no longer");
+    }
+    if crate::what_checks_show::on_a_report::<B>(view, &*kept, until)
+        .map_err(|e| e.to_string())?
+        .iter()
+        .any(|(name, field)| *name == crate::what_checks_show::FAILED && field.is_some())
+    {
+        owed.push("what a failed check no longer shows to work");
+    }
+    if risks_now::<B>(given, view, until)
+        .map_err(|e| e.to_string())?
+        .is_some_and(|field| crate::risks::is_owed(&field))
+    {
+        owed.push("what a risk that happened threatened");
     }
     let file = crate::exported_file::on_the_loop::<B>(given, view).map_err(|e| e.to_string())?;
     if crate::exported_file::is_owed(file.as_ref()) {

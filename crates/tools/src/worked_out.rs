@@ -21,6 +21,7 @@ use crate::below::Below;
 use crate::named_in_text;
 use crate::numbers_with_no_origin;
 use crate::rests_on::{self, Settles};
+use crate::risks;
 
 /// The numbers the call sent a calculation for.
 const FIELD: &str = "worked_out";
@@ -77,6 +78,7 @@ fn set_off<B: Below>(
     let no_origin = numbers_with_no_origin::of_a_write::<B>(batch)?;
     let ended = beliefs::of_a_write::<B>(batch)?;
     let named = named_in_text::of_a_write::<B>(batch)?;
+    let happened = risks::of_a_write::<B>(batch)?;
     let mut fields = Vec::new();
     if !followed.is_empty() {
         fields.push((AGAIN, json!(followed)));
@@ -87,5 +89,6 @@ fn set_off<B: Below>(
     fields.extend(no_origin.map(|field| (numbers_with_no_origin::ON_A_WRITE, field)));
     fields.extend(ended.map(|field| (beliefs::ON_A_WRITE, field)));
     fields.extend(named.map(|field| (named_in_text::ON_A_WRITE, field)));
+    fields.extend(happened.map(|field| (risks::ON_A_WRITE, field)));
     Ok(fields)
 }

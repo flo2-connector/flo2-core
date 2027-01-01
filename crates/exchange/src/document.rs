@@ -105,9 +105,19 @@ impl WrittenBy {
 impl Stamp {
     /// The stamp this program writes: reflow2 0.105.0's file, with the schema it keeps, naming flo2-core as its writer.
     pub(crate) fn current() -> Stamp {
+        Self::of_version(schema::the_schema().version())
+    }
+
+    /// The stamp of a design under `version` of the schema: that version's number, types and values, whatever the program
+    /// knows beside them (detailed design 2, section 3).
+    fn of_version(version: u32) -> Stamp {
         let schema = schema::the_schema();
-        let node_type_names: Vec<String> = schema.record_types().map(str::to_string).collect();
-        let edge_type_names: Vec<String> = schema.link_types().map(str::to_string).collect();
+        let has = |name: &&str| schema.since(name).is_some_and(|since| since <= version);
+        let names = |all: &mut dyn Iterator<Item = &str>| -> Vec<String> {
+            all.filter(has).map(str::to_string).collect()
+        };
+        let node_type_names = names(&mut schema.record_types());
+        let edge_type_names = names(&mut schema.link_types());
         let mut enum_values = BTreeMap::new();
         for type_name in &node_type_names {
             let Some(def) = schema.record_type(type_name) else {
@@ -131,7 +141,7 @@ impl Stamp {
             enum_values: Some(enum_values),
             node_type_names: Some(node_type_names),
             reflow2_version: READS_AND_WRITES_AS.to_string(),
-            schema_version: schema.version(),
+            schema_version: version,
             written_by: Some(WrittenBy::this_program()),
         }
     }
@@ -315,6 +325,12 @@ impl io::Write for HashWriter {
 }
 
 impl ExportDocument {
+    /// Say in the stamp which version of the schema the design is under. An export says the newest until it is told, because
+    /// the version a store was made under is not in what a view reads. The stamp is outside the content hash.
+    pub fn under_version(&mut self, version: u32) {
+        self.stamp = Some(Stamp::of_version(version));
+    }
+
     /// Read a document from JSON text.
     pub fn from_text(text: &str) -> Result<ExportDocument, serde_json::Error> {
         serde_json::from_str(text)
@@ -502,6 +518,26 @@ mod tests {
             text,
             r#"{"node_id":"req:a","node_type":"Requirement","properties":{"name":"A","server_created_at":"2026-01-01T00:00:00.000000Z","statement":"S"}}"#
         );
+    }
+
+    /// A design under the first version of the schema says so in its file, and names no type that came later; the hash, which is
+    /// of the content, is the same.
+    #[test]
+    fn a_stamp_says_the_version_the_design_is_under_with_its_types() {
+        let mut doc = a_document();
+        let hash = doc.compute_content_hash();
+        let mut said = |version| {
+            doc.under_version(version);
+            let stamp = doc.stamp.as_ref().expect("a stamp");
+            let text = serde_json::to_string(stamp).expect("written");
+            (
+                stamp.schema_version,
+                text.contains("\"Risk\""),
+                doc.compute_content_hash(),
+            )
+        };
+        assert_eq!(said(1), (1, false, hash.clone()));
+        assert_eq!(said(2), (2, true, hash));
     }
 
     #[test]

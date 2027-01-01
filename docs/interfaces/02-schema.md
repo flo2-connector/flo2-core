@@ -8,7 +8,7 @@ calls for. It says what `schema` offers the modules that use it.
 
 **In two parts since 2026-12-27.** Reading schema files and checking a record or a link against them is the shared
 module of the same name, which other programs are built with too; its boundary is in
-[its own interface document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/02-schema.md). What is about designs is here: the 11 files
+[its own interface document](https://github.com/flo2-connector/modules/blob/main/docs/interfaces/02-schema.md). What is about designs is here: the 12 files
 and their versions, the keys only they use, the description, the names. `schema` here hands the shared part on, so a
 module of flo2-core uses this one alone and sees one schema. What it is asked and what it answers did not change.
 
@@ -40,8 +40,9 @@ flowchart LR
 
 ## 2. What the schema is
 
-- **28 record types and 71 link types, from 11 files built into the program.** The files are a copy of the ones
-  reflow2 0.105.0 carries, taken unchanged. That is what keeps `describe_schema`'s reply and what an import accepts
+- **29 record types and 71 link types, from 12 files built into the program.** Eleven of the files, with 28 of the record
+  types and every link type, are a copy of the ones reflow2 0.105.0 carries, taken unchanged. The twelfth is flo2-core's own
+  second version (2026-12-31) and adds `Risk`. That is what keeps `describe_schema`'s reply and what an import accepts
   the same as reflow2's. A later change to reflow2's schema is brought across on purpose, as a recorded change.
   105 descriptions name a tool or a skill flo2-core does not keep, or promise what it does not work out, and are
   said otherwise as the files are read (2026-12-22; [interface 10](10-the-tools-as-a-client-sees-them.md),
@@ -51,7 +52,8 @@ flowchart LR
   runs. Every open design shares the one copy, and no lock guards it.
 - It has a **version number**, read from the files. The program holds every version it knows as data, and a design says
   which one it is written under; a type is deprecated in a later version, never removed (the owner's decision of
-  2026-12-17; [detailed design 2](../detailed-design/02-schema.md), section 3). There is one version today, 1.
+  2026-12-17; [detailed design 2](../detailed-design/02-schema.md), section 3). There are two today: 1, reflow2 0.105.0's, and 2, which adds `Risk`. A design made under 1 holds none until its
+  owner says that it may.
 
 ## 3. What crosses
 
@@ -148,7 +150,7 @@ added 2026-12-27). The program does not start. This is a fault in the build, not
 
 Decided on 2026-12-02:
 
-- **Where the schema files live.** The 11 files are copied into flo2-core at 0.105.0, which is the baseline. A
+- **Where the schema files live.** reflow2's 11 files are copied into flo2-core at 0.105.0, which is the baseline and the schema's first version. A
   later reflow2 schema change is brought across on purpose. The other way, one source shared with reflow2, would
   tie the two projects' releases together. Two copies can drift apart; that is accepted, because the drift shows
   when the files are compared.
@@ -180,8 +182,8 @@ Not decided:
 
 For step 4.
 
-- The schema built from the files has 28 record types and 71 link types, and the described schema equals reflow2
-  0.105.0's for the same files.
+- The schema built from the files has 29 record types and 71 link types. The first version, described, equals reflow2
+  0.105.0's for the same files, and the second adds `Risk` and changes nothing else (2026-12-31).
 - Each kind of refusal (a required property missing, a value of the wrong kind, a value outside the allowed list,
   an end type a link does not allow, a link from a record to itself where that is not allowed) is raised, and
   several at once come back together, in the same order every time.
@@ -211,7 +213,8 @@ others reach a value, a property map, the date arithmetic and the hash through `
 | What it belongs to | Names in `schema` |
 |---|---|
 | The one schema of the program, read from the built-in files (`tools` hands it to `graph` when it puts a design together); and the same, or why the files do not make one (only tests ask that way yet) | `schema::the_schema`, `schema::try_the_schema`, `schema::LoadError` |
-| The schema, its name and its version, and the versions the program knows (section 3) | `schema::Schema`, `schema::Schema::name`, `schema::Schema::version`, `schema::Schema::versions_known` |
+| The schema, its name and its version, the versions the program knows, and the version that brought a type in (section 3) | `schema::Schema`, `schema::Schema::name`, `schema::Schema::version`, `schema::Schema::versions_known`, `schema::Schema::since` |
+| The schema as a program that knew no later version than the one named has it: what a comparison with reflow2 0.105.0 is made with (only tests ask; added 2026-12-31) | `schema::as_of` |
 | One record type and one link type: its definition | `schema::Schema::record_type`, `schema::RecordType`, `schema::Schema::link_type`, `schema::LinkType` |
 | What a definition holds for a property: its kind of value, and the link it is paired with | `schema::PropertyDef`, `schema::ValueKind`, `schema::TwinOf`, `schema::TwinEnd` |
 | What a definition holds besides: the record types allowed at an end, where an end is open on purpose, what tells a type from one it is confused with, and the names other fields use for it | `schema::Ends`, `schema::DeliberateOpenness`, `schema::DeliberateOpenness::covers`, `schema::Discrimination`, `schema::ConfusedWith`, `schema::FieldTerm` |
@@ -224,7 +227,7 @@ others reach a value, a property map, the date arithmetic and the hash through `
 | The value of a property, and a property map, whose copies share one map until one of them is changed (`props!` writes one out) | `schema::Value`, `schema::Properties`, `schema::props` |
 | Calendar arithmetic on the dates a property holds (reflow2's `dates.rs`, kept as it is) | `schema::dates::parse_day`, `schema::dates::days_between`, `schema::dates::civil_from_days`, `schema::dates::today_utc`, `schema::dates::claim_age`, `schema::dates::ClaimAge`, `schema::dates::ClaimAge::is_silent` |
 | The hash an id is made with | `schema::fnv1a` |
-| The record type names, as constants, and all of them in the order of the schema files ([detailed design 2](../detailed-design/02-schema.md), choice S5) | `schema::names::record::ACTOR`, `schema::names::record::ALL`, `schema::names::record::ARTIFACT`, `schema::names::record::CAPABILITY`, `schema::names::record::CHANGE_EVENT`, `schema::names::record::COMPONENT`, `schema::names::record::CONSTRAINT`, `schema::names::record::CONTRIBUTOR`, `schema::names::record::DECISION`, `schema::names::record::DESIGN_EPOCH`, `schema::names::record::DESIGN_RULE`, `schema::names::record::DIMENSION_ASSESSMENT`, `schema::names::record::DIMENSION_OBSERVATION`, `schema::names::record::DRIFT_EVENT`, `schema::names::record::ENVIRONMENT`, `schema::names::record::ENVIRONMENT_RULE`, `schema::names::record::FLOW`, `schema::names::record::FRAGMENT`, `schema::names::record::INFERENCE`, `schema::names::record::INTERFACE`, `schema::names::record::PROJECT`, `schema::names::record::QUESTION`, `schema::names::record::READINESS_ASSESSMENT`, `schema::names::record::RELEASE`, `schema::names::record::REQUIREMENT`, `schema::names::record::RESOURCE`, `schema::names::record::SNAPSHOT`, `schema::names::record::TEMPORAL_FACT`, `schema::names::record::VERIFICATION` |
+| The record type names, as constants, and all of them in the order of the schema files ([detailed design 2](../detailed-design/02-schema.md), choice S5) | `schema::names::record::ACTOR`, `schema::names::record::ALL`, `schema::names::record::ARTIFACT`, `schema::names::record::CAPABILITY`, `schema::names::record::CHANGE_EVENT`, `schema::names::record::COMPONENT`, `schema::names::record::CONSTRAINT`, `schema::names::record::CONTRIBUTOR`, `schema::names::record::DECISION`, `schema::names::record::DESIGN_EPOCH`, `schema::names::record::DESIGN_RULE`, `schema::names::record::DIMENSION_ASSESSMENT`, `schema::names::record::DIMENSION_OBSERVATION`, `schema::names::record::DRIFT_EVENT`, `schema::names::record::ENVIRONMENT`, `schema::names::record::ENVIRONMENT_RULE`, `schema::names::record::FLOW`, `schema::names::record::FRAGMENT`, `schema::names::record::INFERENCE`, `schema::names::record::INTERFACE`, `schema::names::record::PROJECT`, `schema::names::record::QUESTION`, `schema::names::record::READINESS_ASSESSMENT`, `schema::names::record::RELEASE`, `schema::names::record::REQUIREMENT`, `schema::names::record::RESOURCE`, `schema::names::record::SNAPSHOT`, `schema::names::record::TEMPORAL_FACT`, `schema::names::record::VERIFICATION`, `schema::names::record::RISK` |
 | The link type names, the same way | `schema::names::link::ABOUT_ENTITY`, `schema::names::link::ACTS_FOR`, `schema::names::link::ALL`, `schema::names::link::ALLOCATED_TO`, `schema::names::link::ANNOTATES`, `schema::names::link::ANSWERS`, `schema::names::link::ANTICIPATES`, `schema::names::link::ASKS_ABOUT`, `schema::names::link::ASSESSED_ON`, `schema::names::link::AT_EPOCH`, `schema::names::link::AUTHORED_BY`, `schema::names::link::BLOCKS`, `schema::names::link::CALIBRATED_AGAINST`, `schema::names::link::CAUSES`, `schema::names::link::CHANGED`, `schema::names::link::CLAIMS`, `schema::names::link::CLOSES`, `schema::names::link::COMPLEMENTS`, `schema::names::link::COMPLIES_WITH`, `schema::names::link::CONCLUDES`, `schema::names::link::CONSTRAINS`, `schema::names::link::CONSUMES`, `schema::names::link::CONTAINS`, `schema::names::link::CONTAINS_EPOCH`, `schema::names::link::CONTRADICTS`, `schema::names::link::DECOMPOSES`, `schema::names::link::DEPENDS_ON`, `schema::names::link::DEPLOYED_TO`, `schema::names::link::DOCUMENTS`, `schema::names::link::DUPLICATES`, `schema::names::link::EQUIVALENT_TO`, `schema::names::link::EVOLVES_INTO`, `schema::names::link::GATED_ON`, `schema::names::link::GOVERNED_BY`, `schema::names::link::HAS_OBSERVATION`, `schema::names::link::HAS_READINESS`, `schema::names::link::HAS_SNAPSHOT`, `schema::names::link::HAS_TEMPORAL_FACT`, `schema::names::link::IMPLEMENTS`, `schema::names::link::IMPOSES`, `schema::names::link::INCLUDES`, `schema::names::link::INTERACTS_WITH`, `schema::names::link::INVALIDATES`, `schema::names::link::MASKS`, `schema::names::link::MITIGATES`, `schema::names::link::OBSERVED_IN`, `schema::names::link::OBSOLETES`, `schema::names::link::OCCURS_DURING`, `schema::names::link::OPERATES_IN`, `schema::names::link::OWNED_BY`, `schema::names::link::PART_OF_FLOW`, `schema::names::link::PERFORMED_IN`, `schema::names::link::PRECEDES`, `schema::names::link::PREMISE_OF`, `schema::names::link::PRODUCES`, `schema::names::link::PROVIDES`, `schema::names::link::PUTS_TOGETHER`, `schema::names::link::REALIZES`, `schema::names::link::REQUIRES_RESOURCE`, `schema::names::link::RISKS`, `schema::names::link::SATISFIES`, `schema::names::link::SCHEDULED_FOR`, `schema::names::link::SPECIFIES`, `schema::names::link::SUPERSEDES`, `schema::names::link::SUPPLEMENTS`, `schema::names::link::TRIGGERS`, `schema::names::link::VALID_FROM`, `schema::names::link::VALID_TO`, `schema::names::link::VERIFIES`, `schema::names::link::VIOLATES`, `schema::names::link::VIOLATES_RULE`, `schema::names::link::YIELDED` |
 
 ## 10. How each function is called
@@ -256,6 +259,8 @@ schema::Schema::record_type(&self, name: &str) -> Option<&RecordType>
 schema::Schema::types_called(&self, word: &str) -> Vec<TermHome>
 schema::Schema::version(&self) -> u32
 schema::Schema::versions_known(&self) -> &[u32]
+schema::Schema::since(&self, type_name: &str) -> Option<u32>
+schema::as_of(version: u32) -> Option<Result<Schema, LoadError>>
 schema::dates::ClaimAge::is_silent(&self) -> bool
 schema::dates::civil_from_days(z: i64) -> String
 schema::dates::claim_age(props: &Properties, today: &str) -> ClaimAge

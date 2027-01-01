@@ -25,7 +25,6 @@ const NAMES_NONE: &[(&str, &str)] = &[
     ("hub", "says which design a record goes to"),
     ("jot", "notes one sentence and asks nothing"),
     ("link-artifacts", "registers files"),
-    ("optimize", "its numbers are measured, not worked out"),
     ("plan-increments", "puts work in order"),
     ("where-am-i", "reads back what the tools count"),
     ("where-does-it-go", "finds a place for a change"),

@@ -220,21 +220,23 @@ const LIMITS: &[(&str, u64, u64, u64)] = &[
     ("gap: internal_only_delivery", 2, 0, 463),
     ("gap: unverified_published_contracts", 1, 0, 65),
     ("gap: incomplete_published_contracts", 1, 0, 42),
-    ("defect: dangling_reference", 60, 4, 0),
-    ("defect: refused_by_schema", 127, 71, 0),
-    ("defect: untriaged_report", 29, 0, 127),
-    ("defect: orphan_node", 51, 0, 1753),
+    // Since 2026-12-31 the schema has one record type more, the risk: a check that goes through every type asks for one more
+    // whole type each time it does, which a larger design does not add to.
+    ("defect: dangling_reference", 62, 4, 0),
+    ("defect: refused_by_schema", 129, 71, 0),
+    ("defect: untriaged_report", 30, 0, 127),
+    ("defect: orphan_node", 53, 0, 1753),
     // Of each contradiction that is left, it asks what the two ends read in their lines of reasoning (2026-12-24).
-    ("defect: contradiction", 29, 1, 208),
-    ("defect: duplicate", 30, 2, 87),
-    ("defect: unresolved_setup", 29, 1, 78),
-    ("defect: unthreaded_cluster", 29, 0, 1277),
+    ("defect: contradiction", 30, 1, 208),
+    ("defect: duplicate", 31, 2, 87),
+    ("defect: unresolved_setup", 30, 1, 78),
+    ("defect: unthreaded_cluster", 30, 0, 1277),
     ("defect: single_point_of_failure", 26, 21, 356),
-    ("defect: circular_dependency", 29, 1, 316),
+    ("defect: circular_dependency", 30, 1, 316),
     ("defect: dead_end", 0, 0, 478),
     // A whole run asks twice more than its checks do: whether a finding set is kept with the view, and to keep its own.
     ("run: every gap check", 83, 4, 19481),
-    ("run: every defect check", 215, 101, 4640),
+    ("run: every defect check", 219, 101, 4640),
 ];
 
 #[test]

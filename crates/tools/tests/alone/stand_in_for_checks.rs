@@ -191,6 +191,25 @@ impl Checks for StandsIn {
         Ok(the_answer("ended_by_the_write").unwrap_or_default())
     }
 
+    fn happened_by_the_write(
+        _before: &dyn Reader,
+        _after: &dyn Reader,
+        _changes: &[Change],
+    ) -> Result<Vec<reports::risks::Happened>, ChecksError> {
+        stored("happened_by_the_write", "")?;
+        Ok(the_answer("happened_by_the_write").unwrap_or_default())
+    }
+
+    fn risks(
+        _view: &dyn Reader,
+        _views: &dyn Kept,
+        increment: Option<&str>,
+        _until: checks::Until,
+    ) -> Result<reports::risks::Risks, ChecksError> {
+        stored("risks", increment.unwrap_or_default())?;
+        Ok(the_answer("risks").unwrap_or_default())
+    }
+
     fn no_longer_shown(
         _view: &dyn Reader,
         _views: &dyn Kept,

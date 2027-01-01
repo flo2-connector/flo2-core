@@ -584,6 +584,23 @@ named. `reports/beliefs.rs` reads what rested on a belief that ended ([interface
 
 It writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/what_rested_on_a_belief.rs`.
 
+### What may go wrong, and what did
+
+Built on 2026-12-31, for the owner's accepted requirement that a risk is a record of its own with an owner and what answers it.
+`reports/risks.rs` reads the risks of a design ([interface
+10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "A risk, and what it asks").
+
+- **A risk that happened is read as a belief that ended is**, by the same walk (`Reached` in `reports/beliefs.rs`), which starts from
+  what RISKS runs to. The write is asked over the changes it made, so any tool that says so is answered.
+- **What stays owed is what it threatened directly**, until a person said of each that it still stands, and the design does not read
+  clean until then. The answer is kept under the id a belief's is, made of the record and the risk.
+- **An open risk asks and is no defect.** It is asked about for want of an owner, of something that answers it and stands, or of
+  anything it threatens; and once for each increment that something it threatens is scheduled for, however well it is answered,
+  because that is when it matters. Each answer is about one risk and one of these.
+- **Nothing here judges a risk.** The order the open ones are named in is the consequence a person gave, then the likelihood.
+
+It writes nothing, and reflow2 0.105.0 has none of it. Its tests: `crates/checks/tests/what_may_go_wrong.rs`.
+
 ### What a failed run takes back
 
 Built on 2026-12-31, on the owner's word that every report says when a function is no longer shown to work. The one reading of

@@ -76,6 +76,7 @@ pub const RULES: &[(&str, &str)] = &[
     ),
     ("nothing is going away", "interface 10, section 9"),
     ("the file says who wrote it", "interface 11"),
+    (A_TYPE_MORE, "section 8: The schema has 28 record"),
     (
         "a seat is the holder's",
         "section 8: Several sessions on one",
@@ -149,6 +150,9 @@ const TAKEN_OUT_OF_A_DOCUMENT: [&str; 2] = [
      joiner emoji use is kept. So an export of these records does not come back byte for byte as this document, and its \
      content hash is another.",
 ];
+
+/// The record type the schema's second version adds (2026-12-31): a file's stamp and the schema, described, name it.
+const A_TYPE_MORE: &str = "the schema has one record type more";
 
 /// The rule of the file a design was last exported to, or taken in from (the owner's word of 2026-12-29): while it is behind
 /// the design, the design does not read clean.
@@ -1275,6 +1279,9 @@ impl AsHere {
             "export_graph" if b["stamp"].is_object() => self.met("the file says who wrote it"),
             _ => {}
         }
+        if without_the_type_more(tool, &mut a, &b) {
+            self.met(A_TYPE_MORE);
+        }
         if tool == "search_design" {
             an_age_is_counted_to_today(&mut a, &mut b, today());
         }
@@ -1841,6 +1848,40 @@ fn rests_on_what_is_asked(standing: &Value, rows: &Value) -> BTreeSet<String> {
 }
 
 /// A count a value holds, none being no such member; and the member taken off.
+/// Take the record type that reflow2's schema does not have out of a file's stamp, or out of the schema, described: the type with
+/// its values, its place in the count, and the version that brought it. Anything else of them that differs still does.
+fn without_the_type_more(tool: &str, ours: &mut Value, theirs: &Value) -> bool {
+    const RISK: &str = "Risk";
+    let taken = |list: Option<&mut Value>, is_it: &dyn Fn(&Value) -> bool| {
+        let list = list.and_then(Value::as_array_mut);
+        list.is_some_and(|list| {
+            let all = list.len();
+            list.retain(|one| !is_it(one));
+            list.len() < all
+        })
+    };
+    match tool {
+        "describe_schema" => taken(ours.get_mut("node_types"), &|one| one["node_type"] == RISK),
+        "export_graph" if theirs["stamp"]["schema_version"] == json!(1) => {
+            let Some(stamp) = ours.get_mut("stamp") else {
+                return false;
+            };
+            if stamp["schema_version"] != json!(2)
+                || !taken(stamp.get_mut("node_type_names"), &|one| one == RISK)
+            {
+                return false;
+            }
+            stamp["schema_version"] = json!(1);
+            stamp["node_types"] = json!(stamp["node_types"].as_u64().map(|n| n - 1));
+            if let Some(values) = stamp["enum_values"].as_object_mut() {
+                values.retain(|property, _| !property.starts_with("Risk."));
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
 fn take_count(v: &mut Value, name: &str) -> u64 {
     v.as_object_mut()
         .and_then(|map| map.remove(name))

@@ -16,7 +16,7 @@ use written::{batch, close, empty, refusal, withdraw};
 /// served: the owner, an arrived epoch, two planned ones, and three requirements scheduled for the first.
 fn farm() -> StandInDesign {
     let d = empty();
-    kinds::register_rules(&d).unwrap();
+    kinds::register_rules(&d, None).unwrap();
     let mut b = batch(&d);
     b.put_record(
         "Contributor",

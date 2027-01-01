@@ -51,6 +51,7 @@ mod open_now;
 pub mod opening;
 pub mod record;
 mod rests_on;
+mod risks;
 pub mod served;
 pub mod skill_offers;
 mod stands_to_others;

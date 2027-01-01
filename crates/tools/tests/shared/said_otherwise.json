@@ -464,6 +464,11 @@
           "why": "A full commit id of a SHA-256 repository has 64 characters, and is taken here (the owner's word of 2026-12-26; interface 10, section 8).",
           "theirs": "expected hex, 7 to 40 characters",
           "ours": "expected hex, 7 to 64 characters"
+        },
+        {
+          "why": "a type not known is answered with every type there is, and the schema's second version has one more, the risk (the owner's word of 2026-12-31).",
+          "theirs": "Release, Requirement, Resource, Snapshot, TemporalFact, Verification.",
+          "ours": "Release, Requirement, Resource, Risk, Snapshot, TemporalFact, Verification."
         }
       ]
     },

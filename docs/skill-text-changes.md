@@ -6049,6 +6049,66 @@ not been tried on an argument or on a phenomenon. No tool, argument or reply cha
   - Record every route that fails as a failed route, with where it fails and why.
 ```
 
+## 41. A risk is written down, owned and answered, on 2026-12-31
+
+The owner's word of 2026-12-31 on how a design comes to hold risks ([interface
+10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "A risk, and what it asks", "`add_decision`: the argument
+`moves_schema_to`" and "`loop_status`: the reply field `risks`"). No tool is added: the general record writer makes one, and the
+guides say how. Three texts, three changes.
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 58** · where a risk goes
+
+```diff
+  | "as long as…", "we are counting on…", "assuming the supplier / the rule / the price stays…" — something believed true of the world that nobody here controls | **A belief** → `record_finding` with `fact_type: "belief"`, about the project or the part it concerns, its `source` and `valid_from`, then `draw_edges` with a `depends_on` item from each thing that rests on it. When they say it is true no longer, the same call with `valid_to`: the reply's `rested_on_what_ended` names everything that rested on it. Tell them, and ask of each whether it still stands |
++ | "what if…", "I am worried that…", "it could…", "there is a chance that…" — something that may happen and would do harm | **Risk** → `create_node` with `node_type: "Risk"`: `name`, `description`, and in the person's own judgment `likelihood`, `consequence` and `owner`, who watches it. Then `draw_edges` or `create_edge`: `RISKS` from it to each record it would harm, and `MITIGATES` to it from what makes it less likely or less bad. Ask who owns it and what answers it; never judge how likely it is for them. In a design made before risks were kept, the refusal says what to ask its owner first. `loop_status` names it in `risks` as long as it is open. When it happens, set `status` to `happened`: the reply's `a_risk_happened` names everything it threatened |
+```
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 102** · after what rests on a belief that ended
+
+```diff
+     keep the answer as its `how` says. Never answer it for them.
+
++    **And read `risks`.** `happened` names what a risk that came true threatened, and the design is not
++    clean while any of it is unanswered: ask of each whether it still stands. `to_ask` names open risks
++    that nobody owns, that nothing answers, or that threaten something in the work of now. Ask about the
++    first one or two in plain words (*who keeps an eye on this? what would you do if it happened?*) and
++    keep the answer as `how` says. How likely and how bad are the person's to say. `watched` names the
++    other open ones: nothing is to be asked of them.
++
+```
+
+### where-am-i (`texts/skills/where-am-i/SKILL.md`)
+
+**Line 63** · after what is shown and what only claimed
+
+```diff
+    the second, and never the one for the other.
++ - `loop_status` → `risks` — **what may still go wrong.** Say how many risks are open. Name any that
++   has happened, then the first that nobody owns or nothing answers (`to_ask`), then the first that
++   somebody watches (`watched`), with who does. No such field means that no risk on record is open,
++   and not that nothing can go wrong.
+```
+
+## 42. A budget that is worked out is worked out in the call that saves it, on 2026-12-31
+
+Section 34 sent each guide that has a number worked out to the call that saves it. This one was left out: its numbers were held to be
+measured only, and its step 4 has a limit derived. One text, one change.
+
+### optimize (`texts/skills/optimize/SKILL.md`)
+
+**Line 74** · where a budget is derived
+
+```diff
+  ought to be true.
++ When it falls out by arithmetic, send that with it: `calculation` of `add_constraint`, a formula over
++ named inputs, each with where it came from. The number is worked out in that call, how it was got is
++ kept with the budget, and it is worked out again when an input changes.
+```
+
 ## 43. Work in two members is joined as it is recorded, on 2026-12-31
 
 The owner's word of 2026-12-31, after two changes of two members that need each other were reviewed in one session and nothing

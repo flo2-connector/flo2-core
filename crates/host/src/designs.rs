@@ -1657,12 +1657,12 @@ pub(crate) mod tests {
         let root = scratch("version");
         let a = made(&root, "a");
         let store = store_under(&root.join("a"));
-        written_under(&store, 1, 2);
+        written_under(&store, 2, 3);
         let before = files_below(&root);
-        let words = "this design is written under schema version 2, and this program knows schema version 1. Read \
+        let words = "this design is written under schema version 3, and this program knows schema versions 1, 2. Read \
                      under a version it was not written under, it could show less than is there, so it was not \
                      opened, and nothing in it was changed. Open it with a newer flo2-core, one that knows schema \
-                     version 2.";
+                     version 3.";
         let refused = designs(&root, 8, None).hold(&a).await.unwrap_err();
         assert_eq!(refused.status(), 503);
         assert!(refused.text(&a).contains(words), "{}", refused.text(&a));
@@ -1682,7 +1682,7 @@ pub(crate) mod tests {
         };
         assert!(changed.is_empty(), "changed by a refused open: {changed:?}");
         // Put back to the version it was written under, it is the design it was.
-        written_under(&store, 2, 1);
+        written_under(&store, 3, 2);
         let d = designs(&root, 8, None);
         assert_eq!(d.hold(&a).await.unwrap().id(), a);
         closed_and_removed(&d, &root).await;

@@ -251,6 +251,10 @@ impl Below for StandsIn {
         design.identity.lock().unwrap().clone()
     }
 
+    fn made_under(_design: &Open) -> Option<u32> {
+        Some(schema::the_schema().version())
+    }
+
     fn store_stats(design: &Open) -> StoreStats {
         StoreStats {
             views_held: 1,

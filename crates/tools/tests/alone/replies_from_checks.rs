@@ -16,6 +16,7 @@ use checks::reports::numbers_with_no_origin::{NoOrigin, NumberAsked};
 use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
+use checks::reports::risks::{Happened, InThisIncrement, Lack, Risks, ToAsk, Watched};
 use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
 use checks::reports::what_checks_show::{Claimed, NoLongerShown, ShownOrClaimed, Unshown};
 use checks::reports::work_elsewhere::{Elsewhere, WorkElsewhere, WorkedElsewhere};
@@ -1675,6 +1676,125 @@ fn a_number_with_no_origin_is_named_and_breaks_nothing() {
         reply["recorded_answers"],
         json!([{"decision_id": "dec:ack", "of_decision": "dec:0", "number": "12 ft", "origin_is_answered": true}])
     );
+}
+
+/// An open risk asks and breaks nothing; what one that happened threatened keeps the design from reading clean. The counts are
+/// whole and five of each are shown. A design with no risk is not read for one.
+#[test]
+fn an_open_risk_only_asks_and_one_that_happened_keeps_the_design_from_reading_clean() {
+    let open = a_clean_loop();
+    fails("risks", STOPPED);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("risks").is_none(), "{reply}");
+
+    let open = holding(small().with_record("Risk", "risk:rain", props! {"name" => "It rains"}));
+    let clean = LoopStatus {
+        clean: true,
+        ..LoopStatus::default()
+    };
+    answers("loop_status_for", clean);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], false, "{reply}");
+    assert!(reply["risks"]["not_computed"].is_string(), "{reply}");
+    no_longer_fails("risks");
+
+    let to_ask = |n: usize| ToAsk {
+        risk: format!("risk:{n}"),
+        name: "It rains".into(),
+        likelihood: Some("high".into()),
+        consequence: None,
+        lacks: [(Lack::Owner, format!("gap:{n}"))].into(),
+        in_this_increment: Some(InThisIncrement {
+            threatens: ids(&["cap:b"]),
+            increment: "epoch:a".into(),
+            answer_under: format!("gap:in-{n}"),
+        }),
+    };
+    let asked_of = Risks {
+        open: 9,
+        to_ask: (0..7).map(to_ask).collect(),
+        ..Risks::default()
+    };
+    answers("risks", asked_of.clone());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], true, "{reply}");
+    let field = &reply["risks"];
+    assert_eq!(
+        (&field["open"], &field["to_ask"]["count"]),
+        (&json!(9), &json!(7))
+    );
+    assert_eq!(field["to_ask"]["first"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        field["to_ask"]["first"][0],
+        json!({"risk": "risk:0", "name": "It rains", "likelihood": "high", "lacks": {"owner": "gap:0"},
+            "in_this_increment": {"threatens": ["cap:b"], "increment": "epoch:a", "answer_under": "gap:in-0"}})
+    );
+
+    let threatened = |n: usize| Rested {
+        node_id: format!("cap:{n}"),
+        node_type: "Capability".into(),
+        name: "The stage stands outside".into(),
+        through: None,
+        answer_under: Some(format!("gap:{n}")),
+    };
+    let happened = |n: usize| Happened {
+        risk: format!("risk:{n}"),
+        name: "It rained".into(),
+        happened_at: Some("2026-12-30".into()),
+        threatened: 8,
+        directly: 7,
+        or_more: false,
+        first: (0..7).map(threatened).collect(),
+    };
+    let with_one = Risks {
+        happened: (0..6).map(happened).collect(),
+        ..asked_of
+    };
+    answers("risks", with_one);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], false, "{reply}");
+    let field = &reply["risks"]["happened"];
+    assert_eq!(
+        (&field["count"], &field["of_risks"]),
+        (&json!(42), &json!(6))
+    );
+    let risks = field["risks"].as_array().unwrap();
+    assert_eq!(
+        (risks.len(), risks[0]["first"].as_array().unwrap().len()),
+        (5, 5)
+    );
+
+    // One with nothing to ask is named while it is open, and the design is no less clean for it.
+    let watched = |n: usize| Watched {
+        risk: format!("risk:{n}"),
+        name: "It rains".into(),
+        likelihood: None,
+        consequence: Some("low".into()),
+        owner: Some("who:a".into()),
+    };
+    let looked_after = Risks {
+        open: 6,
+        watched: (0..6).map(watched).collect(),
+        ..Risks::default()
+    };
+    answers("risks", looked_after);
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert_eq!(reply["clean"], true, "{reply}");
+    let field = &reply["risks"];
+    assert!(field.get("to_ask").is_none(), "{reply}");
+    assert_eq!(
+        (&field["open"], &field["watched"]["count"]),
+        (&json!(6), &json!(6))
+    );
+    assert_eq!(field["watched"]["first"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        field["watched"]["first"][0],
+        json!({"risk": "risk:0", "name": "It rains", "consequence": "low", "owner": "who:a"})
+    );
+
+    answers("risks", Risks::default());
+    let reply = data(call(&open, "loop_status", json!({})));
+    assert!(reply.get("risks").is_none(), "none is open: {reply}");
 }
 
 fn an_item(id: &str, name: &str) -> Item {

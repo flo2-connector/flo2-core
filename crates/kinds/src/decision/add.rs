@@ -17,7 +17,7 @@
 use schema::names;
 use serde::Deserialize;
 
-use graph::{GraphError, Properties, Reader, Record, Value, Writer};
+use graph::{GraphError, MOVES_SCHEMA_TO, Properties, Reader, Record, Value, Writer};
 use search::ReadsAlike;
 
 use crate::calculation::{self, Ready, ToWorkOut, WorkedOut};
@@ -73,6 +73,8 @@ pub struct AddDecision {
     pub calculations: Option<Vec<ToWorkOut>>,
     /// flo2-core's own: what the person said of undoing the decision, asked before one that much rests on is settled.
     pub if_undone: Option<IfUndone>,
+    /// flo2-core's own: the later version of the schema the owner moves the design to with this decision.
+    pub moves_schema_to: Option<u32>,
 }
 
 /// One author named on a constructor (reflow2's `NamedAuthorReq`).
@@ -301,7 +303,14 @@ pub fn add(
     let nulled: Vec<String> = nulled
         .iter()
         .filter(|f| {
-            !["authored_by", "documented_by", "calculations", "if_undone"].contains(&f.as_str())
+            ![
+                "authored_by",
+                "documented_by",
+                "calculations",
+                "if_undone",
+                MOVES_SCHEMA_TO,
+            ]
+            .contains(&f.as_str())
         })
         .cloned()
         .collect();
@@ -389,6 +398,10 @@ pub fn add(
     }
     if let Some(answer) = &args.if_undone {
         set.insert(IF_UNDONE.into(), answer.kept().map_err(Refused::Refusal)?);
+    }
+    if let Some(version) = args.moves_schema_to {
+        // Whether there is such a version to move to is the write's own rule (`crate::schema_version`).
+        set.insert(MOVES_SCHEMA_TO.into(), Value::Int(version.into()));
     }
     let numbers = the_numbers(
         &*batch,

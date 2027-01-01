@@ -37,6 +37,7 @@ use views::Results;
 use checks::reports::beliefs;
 use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, in_scope, parks, parks_route};
 use checks::reports::not_said_of_requirements::{Answered, answered};
+use checks::reports::risks::{AnsweredOfARisk, answered_of_a_risk};
 use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed, cut_to_size};
 use kinds::Refused;
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
@@ -492,6 +493,21 @@ pub(crate) fn acknowledge_gaps<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::
                             "node_id": record,
                             "stands_without": belief,
                         }));
+                    }
+                    // Or that a risk is taken as it stands: that it needs no owner, no answer or nothing named that it
+                    // threatens, or that it is taken into an increment.
+                    match answered_of_a_risk(&item.gap_id, &item.affected_ids) {
+                        Some(AnsweredOfARisk::NeedsNo(risk, lack)) => answers.push(json!({
+                            "decision_id": id,
+                            "risk_id": risk,
+                            "needs_none": lack.name(),
+                        })),
+                        Some(AnsweredOfARisk::TakenInto(risk, increment)) => answers.push(json!({
+                            "decision_id": id,
+                            "risk_id": risk,
+                            "taken_into": increment,
+                        })),
+                        None => {}
                     }
                     // Or that a requirement needs no more said of it, or that the design has no need of its own to state.
                     match answered(&item.gap_id, &item.affected_ids) {

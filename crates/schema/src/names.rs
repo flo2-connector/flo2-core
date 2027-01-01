@@ -58,6 +58,9 @@ pub mod record {
     // readiness.yaml
     pub const READINESS_ASSESSMENT: &str = "ReadinessAssessment";
 
+    // risk.yaml, from the schema's second version
+    pub const RISK: &str = "Risk";
+
     /// Every constant above, in the order of the schema files.
     pub const ALL: &[&str] = &[
         PROJECT,
@@ -88,6 +91,7 @@ pub mod record {
         DIMENSION_ASSESSMENT,
         DIMENSION_OBSERVATION,
         READINESS_ASSESSMENT,
+        RISK,
     ];
 }
 

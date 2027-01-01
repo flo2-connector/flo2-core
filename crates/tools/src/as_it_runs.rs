@@ -639,7 +639,7 @@ impl Below for AsItRuns {
     }
 
     fn register_rules(design: &Design) -> Result<(), GraphError> {
-        kinds::register_rules(design)
+        kinds::register_rules(design, design.made_under())
     }
 
     fn register_views(design: &Design) -> Result<Views, GraphError> {
@@ -672,6 +672,10 @@ impl Below for AsItRuns {
 
     fn identity(design: &Design) -> Identity {
         design.identity()
+    }
+
+    fn made_under(design: &Design) -> Option<u32> {
+        design.made_under()
     }
 
     fn store_stats(design: &Design) -> StoreStats {
@@ -1001,6 +1005,23 @@ impl Checks for AsItRuns {
         changes: &[Change],
     ) -> Result<Vec<reports::beliefs::Ended>, ChecksError> {
         reports::beliefs::ended_by_the_write(before, after, changes)
+    }
+
+    fn happened_by_the_write(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::risks::Happened>, ChecksError> {
+        reports::risks::happened_by_the_write(before, after, changes)
+    }
+
+    fn risks(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        increment: Option<&str>,
+        until: checks::Until,
+    ) -> Result<reports::risks::Risks, ChecksError> {
+        reports::risks::risks(view, views, increment, until)
     }
 
     fn no_longer_shown(

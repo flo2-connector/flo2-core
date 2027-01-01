@@ -164,7 +164,7 @@ mod tests {
     /// A design in memory with every kind's rules registered, two people and a requirement.
     fn design() -> StandInDesign {
         let d = crate::testing::empty();
-        crate::register_rules(&d).unwrap();
+        crate::register_rules(&d, None).unwrap();
         let mut b = batch(&d, WriterFacts::nobody("a test"));
         for (id, name) in [("who:ann", "Ann"), ("who:bob", "Bob")] {
             let name = Properties::from_iter([("name".to_string(), Value::String(name.into()))]);
