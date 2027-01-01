@@ -1692,6 +1692,60 @@ fn null_arguments_and_a_header_sent_twice_are_refused_and_arguments_left_out_are
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// What rmcp answers otherwise since 3.17.1 (2027-01-01): in the version of 2026-07-28 a notification need not name its
+/// method in a header, which the protocol asks of requests alone, and one named otherwise than its body is still refused;
+/// and the last event read, sent twice, is refused as a session's header is.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_notification_need_not_name_its_method_in_a_header_and_the_last_event_is_sent_once() {
+    let (dir, root, run_dir) = root_and_run("notices");
+    let id = make(&root, "first", &run_dir);
+    let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    let port = hosted.port();
+    let path = format!("/g/{id}/");
+    let told = json!({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {
+        "requestId": 1,
+        "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {"name": "a test", "version": "1"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        },
+    }})
+    .to_string();
+    let tell = |method: &[(&str, &str)]| {
+        let version = [("MCP-Protocol-Version", "2026-07-28")];
+        send(port, "POST", &path, &[&version, method].concat(), &told)
+    };
+    for method in [&[][..], &[("Mcp-Method", "notifications/cancelled")][..]] {
+        let taken = tell(method);
+        assert_eq!(taken.status, 202, "{method:?}: {taken:#?}");
+    }
+    let otherwise = tell(&[("Mcp-Method", "tools/list")]);
+    assert_eq!(otherwise.status, 400, "{otherwise:#?}");
+
+    let (session, _) = Session::open(port, &path);
+    let twice = send(
+        port,
+        "GET",
+        &path,
+        &[
+            ("Mcp-Session-Id", &session.id),
+            ("MCP-Protocol-Version", VERSION),
+            ("Last-Event-ID", "0"),
+            ("Last-Event-ID", "0"),
+        ],
+        "",
+    );
+    assert_eq!(twice.status, 400, "{twice:#?}");
+    assert!(
+        twice.body.starts_with("Bad Request: duplicate ")
+            && twice.body.to_lowercase().contains("last-event-id"),
+        "{twice:#?}"
+    );
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// As reflow2 0.105.0 does after an import gives an empty design the document's id: the design stays open under the
 /// address it was opened at and answers there until it is closed; the new address cannot open the store the old one
 /// holds, 503 with a wait of 30 seconds, remembered; once the design is closed the old address is no such design,
