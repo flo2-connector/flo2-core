@@ -1342,7 +1342,7 @@ run against; and how a requirement stands with the steps that conclude it read t
 | `objections.rs`, `rulings.rs` | objections, replies that concede, and the owner's rulings on results | `inference.rs`; `inference_ruling.rs` |
 | `one_record.rs` | all that one record says, in one ask | reflow2's server, `decorate` |
 | `beneath.rs` | the walks to the ground, over numbers | `inference.rs` `foundations_walk`, `proof_chain_walk`, `claimants_of` |
-| `foundations.rs`, `proof.rs` | what a claim rests on in the end; how far it is shown | `inference.rs` `foundations_reading`, `proof_reading` |
+| `foundations.rs`, `proof.rs` | what a claim rests on in the end; how far it is shown. Since 2027-01-01 a line takes one step for each statement on it, so a statement two steps conclude counts by the confirmed one (`beneath.rs` `steps_on_lines`, and a second reading with the unconfirmed steps counted as lost): a named difference, interface 10, section 8 | `inference.rs` `foundations_reading`, `proof_reading` |
 | `statement.rs`, `failed_route.rs` | how a statement reads by its kind; a route that failed, whole | `inference.rs` `statement_reading`; `failed_route.rs` |
 | `reason_to_exist.rs`, `argued.rs` | the decisions that govern a requirement; what the argument for a link reads | `reason_to_exist.rs`; `reasoning.rs` `ClaimTruth` |
 | `tested.rs` | a statistical test, read; its record and its lock are read by the check unit of `kinds`, which writes them | `hypothesis.rs` `test_reading` |

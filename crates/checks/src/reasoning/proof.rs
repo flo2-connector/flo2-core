@@ -8,10 +8,14 @@
 //!
 //! Drawn from reflow2 0.105.0's `inference.rs` (`ProofStatus`, `ProofReading`, `PROOF_COUNTS_MEAN`, `proof_reading`,
 //! `proof_reading_counted`, `supported_given_line`, `superseded_reason`, `claimed_said`) and `inference_ruling.rs`
-//! (`held_said`), with their words. Nothing differs but what a claim reads.
+//! (`held_said`), with their words. What differs is what a line is ([`Reasoning::a_line_is_confirmed`]): it takes one
+//! step for each statement on it, so a statement that two steps conclude is on a confirmed line by the one that is
+//! confirmed. In reflow2 a line is a step that concludes the claim with every step beneath it, so a second proof of a
+//! lemma that nobody confirmed keeps everything above the lemma from reading proven. The owner's word of 2027-01-01.
 
 use std::collections::BTreeSet;
 
+use super::beneath::StepsBeneath;
 use super::lines::{Condition, joined, lines_said};
 use super::links::Reasoning;
 use super::reading::Read;
@@ -107,7 +111,7 @@ impl Reasoning<'_> {
         let unconfirmed = beneath.steps - beneath.confirmed;
         let by_its_steps = match self.not_outright(read, !holding.is_empty())? {
             Some(judged) => judged,
-            None if beneath.a_line_is_confirmed => (
+            None if self.a_line_is_confirmed(&beneath)? => (
                 ProofStatus::Proven,
                 "every step in at least one holding derivation is confirmed".to_string(),
                 Vec::new(),
@@ -133,6 +137,25 @@ impl Reasoning<'_> {
             counts: COUNTS_MEAN,
             given,
         }))
+    }
+
+    /// Whether every step of some one line of a claim that holds outright is confirmed. A line takes one step for each
+    /// statement on it, so one of the steps that conclude the claim must be confirmed all the way down
+    /// ([`Reasoning::steps_on_lines`]). Where a step beneath is not confirmed, that step must also hold outright with
+    /// the unconfirmed ones counted as lost: else a confirmed line that holds only under a bridge, beside an
+    /// unconfirmed one that holds outright, would read as a proof.
+    fn a_line_is_confirmed(&self, beneath: &StepsBeneath) -> Result<bool, ChecksError> {
+        if beneath.not_confirmed.is_empty() {
+            return Ok(!beneath.confirmed_down.is_empty());
+        }
+        let mut confirmed_alone = Evaluation::losing(self, &beneath.not_confirmed);
+        for step in &beneath.confirmed_down {
+            let reading = confirmed_alone.step(step, DEPTH)?;
+            if reading.verdict == Truth::Holds && reading.holds_as.is_none() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// What keeps a claim from being proven or shown, whatever its steps are confirmed by; none when nothing does, or no

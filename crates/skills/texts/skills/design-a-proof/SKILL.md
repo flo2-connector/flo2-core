@@ -417,6 +417,10 @@ words of their mathematics rather than flo2-core's, what the proof shows and wha
 the statuses exactly:
 
 - `proven`: every step of one line under the claim is confirmed by a person or a checker.
+  A line takes one step for each statement on it: a lemma that two steps conclude counts by the
+  one that is confirmed. So a second proof of a lemma, confirmed step by step, makes what rests
+  on the lemma by confirmed steps proven too; the older proof nobody confirmed stays in the
+  design, and its steps are still counted as unconfirmed under the claim.
 - `shown`: a line holds, but some step on it is unconfirmed — the usual state of a recorded proof.
 - `conditional`: it holds only under an assumption nothing on the way discharges, or only if an
   unverified citation says what it is recalled to say. Its truth in the read-back says
