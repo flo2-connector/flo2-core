@@ -240,6 +240,14 @@ pub trait Checks {
         candidates: &[(String, String)],
     ) -> Result<Vec<reports::named_in_text::Named>, ChecksError>;
 
+    /// Every record whose text names the design the pin `id` is of, by the pin's id or by a pull request, and that no link
+    /// joins to it.
+    fn that_name_the_design_pinned(
+        view: &dyn Reader,
+        id: &str,
+        until: checks::Until,
+    ) -> Result<Vec<reports::named_in_text::Named>, ChecksError>;
+
     /// The decisions that the changes a batch made settle, each with what rests directly on it.
     fn settled(
         before: &dyn Reader,

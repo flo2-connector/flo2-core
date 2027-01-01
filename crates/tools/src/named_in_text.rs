@@ -8,6 +8,7 @@
 use checks::reports::named_in_text::{Named, Names};
 use checks::{ChecksError, Until};
 use graph::{Reader, Record};
+use kinds::common::pin::Pin;
 use search::ReadsAlike;
 use serde_json::{Map, Value, json};
 
@@ -33,12 +34,15 @@ const NAMED_SHOWN: usize = 10;
 const ASKED_FOR: usize = 50;
 
 /// What to do with them.
-const HOW: &str = "Each record here names the others in its own text, by their ids, and no link joins them. flo2-core shows \
-                   them as linked, from the text and not confirmed: it says that the one names the other, and no report \
-                   counts it as anything more. Where you know what the relation is, draw it: `review_relations` with the \
-                   record as `node_id`; `add_change_event` with `affected` and `answers` for a change; or `draw_edges`. A \
-                   change that will answer a finding once it is merged MITIGATES it now, and `answers` it then. Where the \
-                   text only mentions the other, leave it.";
+const HOW: &str = "Each record here names the others in its own text, by their ids, and no link joins them. One with \
+                   `pull_requests` is another design, pinned here: the text names those pull requests or issues of \
+                   its repository. flo2-core shows them as linked, from the text and not confirmed: it says that the \
+                   one names the other, and no report counts it as anything more. Where you know what the relation \
+                   is, draw it: `review_relations` with the record as `node_id`; `add_change_event` with `affected` \
+                   and `answers` for a change; or `draw_edges`. To work in another design, draw it to the record of \
+                   that work there: `other_design` is the `design` given here, and `other_id` the record's id. A \
+                   change that will answer a finding once it is merged MITIGATES it now, and `answers` it then. Where \
+                   the text only mentions the other, leave it.";
 
 /// What the field says when the reading was stopped.
 const NOT_COMPUTED: &str = "What the records name in their text and no link joins was not read: the call was stopped. Ask again.";
@@ -92,23 +96,31 @@ pub(crate) fn on_the_loop<B: Below>(
 }
 
 /// The field of a record read with its links, or nothing: what its text names, and the records whose text names it. Those
-/// are found by the text index, so that a read of one record reads no more on a larger design.
+/// are found by the text index, so that a read of one record reads no more on a larger design. The pin of another design is
+/// the exception: a pull request is no word of the pin's, so every record's text is read for it.
 pub(crate) fn of_a_record<B: Below>(
     given: &GivenOf<'_, B>,
     view: &B::View,
     of: &Record,
 ) -> Result<Option<Value>, String> {
     let names = B::named_in_text_by(view, of).map_err(|e| e.to_string())?;
-    let close = given
-        .search
-        .read_alike(view, &of.id, ASKED_FOR, &[])
-        .map_err(|e| e.to_string())?;
-    let candidates: Vec<(String, String)> = close
-        .alike
-        .into_iter()
-        .map(|one| (one.record_type, one.id))
-        .collect();
-    let named_by = B::that_name_in_text(view, &of.id, &candidates).map_err(|e| e.to_string())?;
+    let (named_by, may_be_more) = if Pin::of(of.clone()).is_some() {
+        let found = B::that_name_the_design_pinned(view, &of.id, Until::none())
+            .map_err(|e| e.to_string())?;
+        (found, false)
+    } else {
+        let close = given
+            .search
+            .read_alike(view, &of.id, ASKED_FOR, &[])
+            .map_err(|e| e.to_string())?;
+        let candidates: Vec<(String, String)> = close
+            .alike
+            .into_iter()
+            .map(|one| (one.record_type, one.id))
+            .collect();
+        let found = B::that_name_in_text(view, &of.id, &candidates).map_err(|e| e.to_string())?;
+        (found, candidates.len() >= ASKED_FOR)
+    };
     if names.is_none() && named_by.is_empty() {
         return Ok(None);
     }
@@ -122,7 +134,7 @@ pub(crate) fn of_a_record<B: Below>(
     };
     put("names", names.as_ref().map_or(&[], |n| n.names.as_slice()));
     put("named_by", &named_by);
-    if !named_by.is_empty() && candidates.len() >= ASKED_FOR {
+    if !named_by.is_empty() && may_be_more {
         said.insert("may_be_more".into(), json!(MAY_BE_MORE));
     }
     Ok(Some(Value::Object(said)))

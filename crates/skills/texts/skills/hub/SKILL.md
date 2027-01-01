@@ -179,7 +179,8 @@ format, which belongs to reflow2, so I'm recording it in reflow2."*
   export that design first, then refresh its pin where it is pinned.
 - **A name in the text is not yet a relation.** A write's reply shows in `names_not_linked`, and
   `loop_status` and a record read with its links in `named_in_text`, the records a text names by id and no
-  link joins. Draw the relation where you know it. A change that will answer a finding once it is merged
+  link joins. A pull request it names (`owner/name#163`) shows the member whose pin has that repository
+  as its source. Draw the relation where you know it. A change that will answer a finding once it is merged
   `MITIGATES` it until then.
 - **Run the skill the fact calls for** (brainstorm, capture-intent, root-cause, jot) against the
   design you chose. This skill decides where; that one decides how.

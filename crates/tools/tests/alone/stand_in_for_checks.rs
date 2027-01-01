@@ -296,6 +296,15 @@ impl Checks for StandsIn {
         Ok(the_answer("that_name_in_text").unwrap_or_default())
     }
 
+    fn that_name_the_design_pinned(
+        _view: &dyn Reader,
+        _id: &str,
+        _until: checks::Until,
+    ) -> Result<Vec<reports::named_in_text::Named>, ChecksError> {
+        stored("that_name_the_design_pinned", "")?;
+        Ok(the_answer("that_name_the_design_pinned").unwrap_or_default())
+    }
+
     fn settled(
         _before: &dyn Reader,
         _after: &dyn Reader,

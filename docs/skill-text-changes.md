@@ -6143,3 +6143,21 @@ says so now, and names the fields `names_not_linked` and `named_in_text` ([inter
   - Write each fact to the lowest design that owns all of it, and say which design before writing.
 + - When work in one member touches another, draw the link between the two as you record it, without my asking.
 ```
+
+## 44. A pull request named in a text shows the member it is of, on 2026-12-31
+
+The owner's word of 2026-12-31. A record that names a pull request of another member's repository is shown with that member's
+pin ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a record's text names"), and the guide
+says so where it says what is read from a text. It has not been tried by an agent on a real hub yet. One text, 1 change.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 182** · in section 3: a name in the text
+
+```diff
+-   link joins. Draw the relation where you know it. A change that will answer a finding once it is merged
+-   `MITIGATES` it until then.
++   link joins. A pull request it names (`owner/name#163`) shows the member whose pin has that repository
++   as its source. Draw the relation where you know it. A change that will answer a finding once it is merged
++   `MITIGATES` it until then.
+```
