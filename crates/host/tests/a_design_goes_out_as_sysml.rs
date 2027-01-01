@@ -17,7 +17,7 @@ fn a_design_written_with_the_tools_goes_out_as_sysml() {
     );
     made.ok(
         "add_component",
-        json!({"id": "cmp:pipe", "name": "Pipe under the beds", "purpose": "Carries the warm water."}),
+        json!({"id": "cmp:pipe", "name": "Pipe under the beds", "description": "Carries the warm water."}),
     );
     made.ok(
         "draw_edges",
@@ -25,9 +25,11 @@ fn a_design_written_with_the_tools_goes_out_as_sysml() {
     );
     made.ok(
         "add_requirement",
-        json!({"id": "req:dry", "name": "Dry", "statement": "No pool stands on the floor.", "status": "dropped"}),
+        json!({"id": "req:dry", "name": "Dry", "statement": "No pool stands on the floor.", "status": "dropped",
+            "approver": "who:rosa"}),
     );
     let before = made.ok("export_graph", json!({}))["content_hash"].clone();
+    assert!(before.is_string(), "{before}");
     let reply = made.ok("export_graph", json!({"format": "sysml"}));
     let text = reply["sysml"].as_str().expect("a text");
     for line in [
