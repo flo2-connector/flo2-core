@@ -11,6 +11,7 @@ use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records};
 
 /// The unreleased-components check.
@@ -34,7 +35,7 @@ impl Check for UnreleasedComponents {
         let (view, views) = (reading.view, reading.views);
         let releases = live_records(view, views, names::record::RELEASE)?;
         if releases.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::NO_RELEASE));
         }
         let mut shipped: BTreeSet<String> = BTreeSet::new();
         for rel in &releases {
@@ -43,7 +44,7 @@ impl Check for UnreleasedComponents {
             }
         }
         if shipped.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::CannotKnow(not_there::NO_MANIFEST));
         }
         let mut frontier: Vec<String> = shipped.iter().cloned().collect();
         while let Some(id) = frontier.pop() {

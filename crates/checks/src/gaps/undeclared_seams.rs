@@ -103,11 +103,11 @@ impl Check for UndeclaredSeams {
         let view = reading.view;
         let (couplings, declared) = seam_sets(Stands::of(view, Some(reading.views)))?;
         if couplings.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let undeclared: Vec<(String, String)> = couplings.difference(&declared).cloned().collect();
         if undeclared.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let mut affected: Vec<String> = Vec::new();
         for (a, b) in &undeclared {

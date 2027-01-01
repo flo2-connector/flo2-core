@@ -77,6 +77,9 @@ struct Differences {
     /// `open_questions`' all-clear counts a member with no place yet among what the loop owes, on the hub and on that
     /// member: no other design of this hub pins the valve.
     no_place: usize,
+    /// What flo2-core adds to each design's gaps, whether the checks looked among it, takes the reply of every design
+    /// over its size, so each has a share and the note says so.
+    shared_out: usize,
 }
 
 /// Our answer in the shape the capture keeps: with what flo2-core adds taken off, the text beside the data as a mark,
@@ -248,6 +251,16 @@ fn as_answered_here(theirs: &Value, reads: u64, met: &mut Differences) -> Value 
             session["counted"] = json!(true);
             session.as_object_mut().unwrap().remove("note");
         }
+    }
+    if theirs["label"] == "the gaps of every design"
+        && let Some(Value::String(note)) = answer.pointer_mut("/result/structuredContent/view_note")
+    {
+        note.push_str(
+            " The designs' replies together were over budget_chars 30000, so each has a share of it. One that says \
+             `held_to_a_share` keeps whole fields only: `left_out` names each field that is not here, with how many \
+             entries a list has, and `call` gives all of it.",
+        );
+        met.shared_out += 1;
     }
     for id in [HUB, VALVE] {
         let its_own = format!("/result/structuredContent/by_design/{id}/loop_hint");
@@ -443,6 +456,7 @@ fn every_call_on_a_hub_is_answered_as_reflow2_answers_it() {
             counted: 8,
             set_by: 3,
             no_place: 2,
+            shared_out: 1,
         }
     );
 }

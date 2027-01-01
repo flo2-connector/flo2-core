@@ -61,6 +61,8 @@ fn without_reasoning() -> (Value, Value) {
 /// 115 more for each record read with its links, for up to 50 records the text index finds close to its id.
 /// And with a record type more, the risk, a report that counts or asks each type asks once more of each time it does: 1 more of
 /// `graph_report` and of a walk, and 5 of `loop_status`, which also asks once whether there is a risk; on both sides.
+/// And `graph_report` and `loop_status` ask the run of the gap checks once more which of them looked, which the commit keeps: 1
+/// more of each, on both sides.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
@@ -72,8 +74,8 @@ const READS: &[(&str, usize, u64, u64)] = &[
     ("draw_edges", 1, 4, 5),
     ("get_node", 984, 5_557, 6_897),
     ("get_node with its links", 984, 121_478, 122_786),
-    ("graph_report", 1, 8_382, 8_383),
-    ("loop_status", 1, 33_681, 33_691),
+    ("graph_report", 1, 8_383, 8_384),
+    ("loop_status", 1, 33_682, 33_692),
     ("propagate_from", 155, 18_804, 20_214),
     ("review_relations", 1, 5, 6),
     ("scan_nodes", 3, 1_047, 762),

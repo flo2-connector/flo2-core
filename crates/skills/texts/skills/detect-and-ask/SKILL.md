@@ -51,6 +51,12 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    couplings, quality drift.
    If empty, the design is coherent for now — proceed to build.
 
+   **Read `looked` before you say that there is none of something.** `did_not_look` names the checks
+   that raised nothing because the design does not hold what they need, each with what is missing, and
+   `cannot_know` those the design does not say enough for. Of these say "not looked at yet, because
+   ...", never "none found". It is not a gap and nobody owes an answer: what is missing is often the
+   next thing to ask about.
+
    **Read `unanswered` beside the list.** When the reply holds it, the words of a requirement,
    an accepted decision or an interface changed, and a file or a check behind it has not
    answered since. It is not a gap and is not in `count`, so an empty list with `unanswered`

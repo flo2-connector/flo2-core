@@ -196,12 +196,13 @@ fn every_reading() -> Vec<Asking> {
                 "open_increments",
                 "accepted_unscheduled 10",
                 "said_of_delivery",
+                "run_checks detect_gaps",
             ],
         ),
         (
             "graph_report",
             json!({"format": "markdown"}),
-            &["graph_report"],
+            &["graph_report", "run_checks detect_gaps"],
         ),
         (
             "closure_report",
@@ -219,6 +220,7 @@ fn every_reading() -> Vec<Asking> {
                 "accepted_unscheduled 10",
                 "unanswered_in_design",
                 "causes_not_looked_for",
+                "run_checks detect_gaps",
                 "said_of_delivery",
                 "many_functions",
                 "work_elsewhere",

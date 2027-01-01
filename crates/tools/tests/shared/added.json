@@ -108,6 +108,21 @@
     },
     {
       "tool": "detect_gaps",
+      "field": "looked",
+      "why": "Whether each gap check looked: how many were asked and how many looked, the ones that did not look because what they need is not in the design and the ones that cannot know, by name under the reason they share, and how many were stopped or failed. It is no finding, and `clean` and `next` stay. On every reply, also where every check looked. Added on 2027-01-01 (increment \"the rules of the two templates not yet met\", the rule on absence)."
+    },
+    {
+      "tool": "loop_status",
+      "field": "looked",
+      "why": "Whether each gap check looked: how many were asked and how many looked, the ones that did not look because what they need is not in the design and the ones that cannot know, by name under the reason they share, and how many were stopped or failed. It is no finding, and `clean` and `next` stay. On every reply, also where every check looked. Added on 2027-01-01 (increment \"the rules of the two templates not yet met\", the rule on absence)."
+    },
+    {
+      "tool": "graph_report",
+      "field": "looked",
+      "why": "Whether each gap check looked: how many were asked and how many looked, the ones that did not look because what they need is not in the design and the ones that cannot know, by name under the reason they share, and how many were stopped or failed. It is no finding, and `clean` and `next` stay. On every reply, also where every check looked. Added on 2027-01-01 (increment \"the rules of the two templates not yet met\", the rule on absence)."
+    },
+    {
+      "tool": "detect_gaps",
       "field": "one_box",
       "why": "Which parts of the design are given many functions and hold no parts of their own: how many, the first five with how many functions each is given and the id the answer that one box is right is given under, how many functions are given to a part at all, and what to do. It is a question for the person: no finding is made of it, and `clean` and `next` stay. Absent when no part is asked about. Added on 2026-12-30 (increment \"a design stays modular\", step 1)."
     },

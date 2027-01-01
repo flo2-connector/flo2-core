@@ -11,6 +11,7 @@ use super::common::{is_concluded, is_parked, name_of, priority_bump, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, is_a_statement, live_records};
 
 /// The unsatisfied-requirements check.
@@ -34,7 +35,7 @@ impl Check for UnsatisfiedRequirements {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
         if pop.capabilities == 0 {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::NO_CAPABILITY));
         }
         let mut found = Vec::new();
         for req in live_records(view, views, names::record::REQUIREMENT)? {

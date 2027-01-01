@@ -8,6 +8,7 @@ use super::stands::{Stands, that_stands_of};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records};
 use schema::names;
 
@@ -48,7 +49,7 @@ impl Check for ReleasesWithoutEpoch {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         if live_records(view, views, names::record::DESIGN_EPOCH)?.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::NO_EPOCH));
         }
         let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();
