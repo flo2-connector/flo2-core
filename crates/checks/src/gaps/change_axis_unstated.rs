@@ -35,7 +35,7 @@ impl Check for ChangeAxisUnstated {
             .map(|ev| ev.id.clone())
             .collect();
         if unstated.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let n = unstated.len();
         Ok(Ran::Findings(vec![Finding::new(

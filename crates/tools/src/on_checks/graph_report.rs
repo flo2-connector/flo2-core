@@ -20,6 +20,9 @@
 //! `no_longer_shown` and `shown_or_claimed`, flo2-core's own too, say what a failed run took back and which functions are only
 //! claimed to work (`crate::what_checks_show`).
 //!
+//! `looked`, flo2-core's own too, says which of the gap checks looked and why the others did not (`crate::looked`); the
+//! document says it in a section of its own where one did not.
+//!
 //! With `page`, an argument of flo2-core's own, it reports nothing here: it writes a page of the design and those it pins
 //! (`page.rs`).
 
@@ -84,6 +87,10 @@ pub(crate) fn graph_report<B: Below>(
                         view,
                         &*given.views.kept_of(view),
                     ) {
+                        Ok(words) => document.push_str(&words),
+                        Err(e) => return failed(e),
+                    }
+                    match crate::looked::in_a_document::<B>(view, &*given.views.kept_of(view)) {
                         Ok(words) => document.push_str(&words),
                         Err(e) => return failed(e),
                     }
@@ -184,6 +191,11 @@ pub(crate) fn graph_report<B: Below>(
                 crate::unanswered::put_on(&mut reply, name, field);
             }
         }
+        Err(e) => return failed(e),
+    }
+    // Whether each gap check looked: the same field as on `detect_gaps`' reply.
+    match crate::looked::on_a_report::<B>(view, &*given.views.kept_of(view), Until::none()) {
+        Ok(field) => crate::unanswered::put_on(&mut reply, crate::looked::FIELD, Some(field)),
         Err(e) => return failed(e),
     }
     Answer::data(reply)

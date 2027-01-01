@@ -171,10 +171,13 @@ fn a_check_that_did_not_run_is_named_and_not_read_as_nothing_found() {
         Found {
             findings: vec![],
             not_computed: vec![not_run.clone()],
+            looked: looked(),
         },
     );
     let reply = data(call(&open, "detect_gaps", json!({})));
     assert_eq!(reply["not_computed"], json!([not_run]));
+    // And whether each of the others looked, which is no finding: an empty list with this beside it is not "none of them".
+    assert_eq!(reply["looked"], looked_as_said(), "{reply}");
     let because = reply["empty_because"].as_str().unwrap();
     assert!(because.contains("1 check(s) did not run"), "{because}");
 
@@ -195,6 +198,7 @@ fn a_check_that_did_not_run_is_named_and_not_read_as_nothing_found() {
         Found {
             findings: vec![about("req:a"), about("req:far")],
             not_computed: vec![],
+            looked: looked(),
         },
     );
     asked();
@@ -213,6 +217,7 @@ fn a_check_that_did_not_run_is_named_and_not_read_as_nothing_found() {
         std::collections::BTreeSet::from(["req:a".to_string()]),
     );
     let part = data(call(&open, "detect_gaps", json!({"scope": "req:a"})));
+    assert_eq!(part["looked"], looked_as_said(), "{part}");
     let text = part.to_string();
     assert!(text.contains(&about("req:a").id), "{part}");
     assert!(!text.contains(&about("req:far").id), "{part}");
@@ -1931,4 +1936,91 @@ fn an_answer_that_a_design_belongs_to_nothing_is_said_back() {
     );
     let reply = ack(checks::belongs_to_nothing_id(THIRD), ANOTHER);
     assert!(reply.get("recorded_answers").is_none(), "{reply}");
+}
+
+/// A run of four checks: one looked, one had nothing to look at, one cannot know, and one was stopped.
+fn looked() -> checks::WhetherLooked {
+    let one = |because: &str, check: &str| {
+        std::collections::BTreeMap::from([(because.to_string(), vec![check.to_string()])])
+    };
+    checks::WhetherLooked {
+        checks: 4,
+        looked: 1,
+        did_not_look: one("the boat has no mast", "rigging"),
+        cannot_know: one("no crew list says who sails", "crew"),
+    }
+}
+
+fn looked_as_said() -> serde_json::Value {
+    json!({
+        "checks": 4,
+        "looked": 1,
+        "did_not_look": {"the boat has no mast": ["rigging"]},
+        "cannot_know": {"no crew list says who sails": ["crew"]},
+        "not_finished": 1,
+    })
+}
+
+/// The report of what is owed and the rolled up one say it as `detect_gaps` does, and the document says it in a section of its
+/// own. Nobody owes anything for it.
+#[test]
+fn three_reports_say_which_checks_looked() {
+    let open = holding(small());
+    answers(
+        "loop_status_for",
+        LoopStatus {
+            clean: true,
+            ..LoopStatus::default()
+        },
+    );
+    answers(
+        "run_checks",
+        Found {
+            findings: vec![],
+            not_computed: vec![],
+            looked: looked(),
+        },
+    );
+    for tool in ["loop_status", "graph_report", "detect_gaps"] {
+        let reply = data(call(&open, tool, json!({})));
+        assert_eq!(reply["looked"], looked_as_said(), "{tool}: {reply}");
+        if tool == "loop_status" {
+            assert_eq!(reply["clean"], true, "{reply}");
+            assert_eq!(reply["next"], json!([]), "{reply}");
+        }
+    }
+    let Answer::Reply(tools::answer::Reply::Prose(document)) =
+        call(&open, "graph_report", json!({"format": "markdown"}))
+    else {
+        panic!("a document");
+    };
+    for words in [
+        "1 of the 4 gap checks looked.",
+        "- the boat has no mast: rigging",
+        "- no crew list says who sails: crew",
+        "- stopped or failed: 1",
+    ] {
+        assert!(document.contains(words), "{words}: {document}");
+    }
+
+    // Where every check looked the field says so, and the document has nothing to add.
+    answers(
+        "run_checks",
+        Found {
+            looked: checks::WhetherLooked {
+                checks: 4,
+                looked: 4,
+                ..checks::WhetherLooked::default()
+            },
+            ..Found::default()
+        },
+    );
+    let reply = data(call(&open, "detect_gaps", json!({})));
+    assert_eq!(reply["looked"], json!({"checks": 4, "looked": 4}));
+    let Answer::Reply(tools::answer::Reply::Prose(document)) =
+        call(&open, "graph_report", json!({"format": "markdown"}))
+    else {
+        panic!("a document");
+    };
+    assert!(!document.contains("did not look"), "{document}");
 }

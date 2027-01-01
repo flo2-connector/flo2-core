@@ -14,6 +14,7 @@ use schema::names;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records};
 
 use super::common::name_of;
@@ -99,7 +100,7 @@ impl Check for UnallocatedCapabilities {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
         if !asks_on(pop.components, pop.flows) {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::NO_COMPONENT_OR_FLOW));
         }
         let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();

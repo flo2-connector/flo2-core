@@ -8,6 +8,7 @@ use super::common::text;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records};
 use schema::names;
 
@@ -31,8 +32,11 @@ impl Check for QualityTargetUnstated {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
-        if (pop.capabilities == 0 && pop.requirements == 0) || pop.reasoning_only {
-            return Ok(Ran::Findings(Vec::new()));
+        if pop.reasoning_only {
+            return Ok(Ran::DidNotLook(not_there::ONLY_REASONING));
+        }
+        if pop.capabilities == 0 && pop.requirements == 0 {
+            return Ok(Ran::DidNotLook(not_there::NO_INTENT));
         }
         let mut settled = false;
         let mut leaning: Vec<String> = Vec::new();
@@ -47,7 +51,7 @@ impl Check for QualityTargetUnstated {
             }
         }
         if settled {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         leaning.sort();
         let deferred = !leaning.is_empty();

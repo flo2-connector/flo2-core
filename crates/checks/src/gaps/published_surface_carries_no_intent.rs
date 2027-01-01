@@ -45,14 +45,14 @@ impl Check for PublishedSurfaceCarriesNoIntent {
                 .map(|n| n.id)
                 .collect();
         if published_boundaries.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let requirements = live_records(view, views, names::record::REQUIREMENT)?;
         if requirements
             .iter()
             .any(|n| text(&n.properties, "designation") == Some("published"))
         {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let boundary_count = published_boundaries.len();
         Ok(Ran::Findings(vec![Finding::new(

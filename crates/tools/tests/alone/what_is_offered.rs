@@ -143,6 +143,7 @@ fn the_findings_are_listed_with_what_was_acknowledged_apart() {
     let both = checks::Found {
         findings: vec![found("req:a"), found("req:b")],
         not_computed: vec![],
+        looked: Default::default(),
     };
     answers("run_checks", both);
     let all = findings::<StandsIn>(&view, open.kept()).unwrap();

@@ -1366,6 +1366,7 @@ impl AsHere {
         theirs: &mut Value,
     ) -> Vec<String> {
         if tool == "graph_report" && ours["text"].is_string() && theirs["text"].is_string() {
+            without_what_did_not_look(ours);
             return self.a_part_in_the_document(ours, theirs);
         }
         let Some(standing) = ours
@@ -1975,6 +1976,16 @@ fn open_increments(
         }
     }
     waiting
+}
+
+/// The document without the section that says which checks did not look, which is the last one and flo2-core's own
+/// (`looked` in `added.json` is the same on the report in its other form).
+fn without_what_did_not_look(ours: &mut Value) {
+    const STARTS: &str = "\n## What the checks did not look at\n";
+    let text = ours["text"].as_str().unwrap_or_default();
+    if let Some(at) = text.find(STARTS) {
+        ours["text"] = json!(text[..at]);
+    }
 }
 
 /// The same of the lines of the document, which give each increment one and the counts one above them.

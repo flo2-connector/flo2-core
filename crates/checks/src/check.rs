@@ -9,13 +9,24 @@ use crate::finding::Finding;
 use crate::names::FindingName;
 use crate::shared::{Shared, SharedResult};
 
-/// What a check answers when it ran.
+/// What a check answers when it ran: one of three things, and the type makes it say which, so an answer of none is
+/// never read where nothing was looked at (the rule of the knowledge graph template on absence).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Ran {
-    /// Its findings; none is a good answer.
+    /// It looked, and these are its findings; none is a good answer. A check that looked and found none says so with
+    /// [`Ran::found_none`].
     Findings(Vec<Finding>),
-    /// The records it needs are not in the design.
-    DoesNotApply,
+    /// It did not look: what it needs is not in the design, in these words.
+    DidNotLook(&'static str),
+    /// It looked and cannot know: what is there does not say, in these words.
+    CannotKnow(&'static str),
+}
+
+impl Ran {
+    /// It looked, and found none.
+    pub fn found_none() -> Self {
+        Ran::Findings(Vec::new())
+    }
 }
 
 /// What it reads: the view, the design's kept results, and this run's shared results. The first two are taken

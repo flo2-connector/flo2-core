@@ -30,6 +30,8 @@ pub struct Findings {
     pub acknowledged: Vec<(Finding, String)>,
     /// The checks that did not run or finish.
     pub not_computed: Vec<NotComputed>,
+    /// Of each check, whether it looked.
+    pub looked: checks::WhetherLooked,
 }
 
 /// Run the gap checks on `view`, with no time limit.
@@ -40,6 +42,7 @@ pub fn findings<B: Below>(
     let Found {
         findings,
         not_computed,
+        looked,
     } = B::run_checks(
         view,
         &*views.kept_of(view),
@@ -56,6 +59,7 @@ pub fn findings<B: Below>(
             .map(|(f, a)| (f, a.decision_id))
             .collect(),
         not_computed,
+        looked,
     })
 }
 

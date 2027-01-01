@@ -16,6 +16,7 @@ use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records};
 
 /// The unverified-capabilities check.
@@ -42,7 +43,7 @@ impl Check for UnverifiedCapabilities {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
         if pop.verifications == 0 {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::NO_VERIFICATION));
         }
         let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();

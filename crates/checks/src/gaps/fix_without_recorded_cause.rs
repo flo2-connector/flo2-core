@@ -70,7 +70,7 @@ impl Check for FixWithoutRecordedCause {
             }
         }
         if uncaused.is_empty() && mislabelled.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         uncaused.sort();
         mislabelled.sort();

@@ -92,7 +92,7 @@ impl Check for ProhibitionsInProse {
             }
         }
         if hits.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         hits.sort();
         let n = hits.len();

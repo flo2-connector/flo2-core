@@ -39,7 +39,7 @@ impl Check for PossibleDuplicates {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
         if pop.components < 2 {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let stands = Stands::of(view, Some(views));
         let mut by_component: BTreeMap<String, (String, BTreeSet<String>)> = BTreeMap::new();

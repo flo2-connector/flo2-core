@@ -636,6 +636,20 @@ said ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), secti
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/what_requirements_do_not_say.rs`.
 
+### Whether a check looked
+
+Built on 2027-01-01, for the knowledge graph template's rule on absence, in the way the owner chose on 2026-12-17. What
+a check hands back is one of three things in its type (`Ran`): `Findings`, `DidNotLook` and `CannotKnow`, the last two
+with the reason in words. The reasons are in `not_there.rs`, one sentence for one reason, so that `looked.rs` can name
+together the checks that share it. The run counts every check once, in `Found::looked`, which is kept with the findings.
+
+- **An empty list is written in one place**, `Ran::found_none`. A check that hands one back itself fails a test, so who
+  writes the next check has to say which of the two it means.
+- **A check whose subject is missing has looked.** Said of every check with nothing to judge, the field would name most
+  checks on a young design and tell nobody anything.
+- **A check may pass over some records and judge others**, the kinds of which fewer than three are held for one. That is
+  part of what it looks for and is not said.
+
 ### A function whose work sits elsewhere
 
 Built on 2026-12-30, for the owner's accepted requirement that a function whose work sits in parts other than its own is found and

@@ -37,7 +37,7 @@ impl Check for UnverifiedPublishedContracts {
         let (view, views) = (reading.view, reading.views);
         let interfaces = live_records(view, views, names::record::INTERFACE)?;
         if interfaces.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let published: Vec<_> = interfaces
             .iter()

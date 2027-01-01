@@ -6143,3 +6143,24 @@ says so now, and names the fields `names_not_linked` and `named_in_text` ([inter
   - Write each fact to the lowest design that owns all of it, and say which design before writing.
 + - When work in one member touches another, draw the link between the two as you record it, without my asking.
 ```
+
+## 44. A check that did not look is not read as one that found none, on 2027-01-01
+
+The knowledge graph template's rule on absence, kept the way the owner chose on 2026-12-17 ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md),
+section 11, "`detect_gaps`, `loop_status` and `graph_report`: the reply field `looked`"). One text, one change.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 54** · before what stands unanswered
+
+```diff
+     If empty, the design is coherent for now — proceed to build.
+  
++    **Read `looked` before you say that there is none of something.** `did_not_look` names the checks
++    that raised nothing because the design does not hold what they need, each with what is missing, and
++    `cannot_know` those the design does not say enough for. Of these say "not looked at yet, because
++    ...", never "none found". It is not a gap and nobody owes an answer: what is missing is often the
++    next thing to ask about.
++
+     **Read `unanswered` beside the list.** When the reply holds it, the words of a requirement,
+```

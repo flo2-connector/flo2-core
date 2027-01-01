@@ -35,7 +35,7 @@ flowchart TB
   tools -- "run this report, with these arguments" --> report
   hub -- "run this report on a member" --> report
   report -- "run" --> check
-  check -- "findings, does not apply, or stopped" --> report
+  check -- "findings, did not look, cannot know, or stopped" --> report
   check -- "reads" --> view
   check -- "asks for" --> shared
   shared -- "reads once" --> view
@@ -74,7 +74,7 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 | Ask | Given | Answer |
 |---|---|---|
 | What are you | nothing | its name; the names of the findings it can raise; the shared results it needs; the record types that must be present for it to apply |
-| Run | a read view with a read counter and a stop signal; the shared results of this run | its findings (none is a good answer); "does not apply"; or "stopped" |
+| Run | a read view with a read counter and a stop signal; the shared results of this run | one of three answers, and its type makes it say which: it looked, with its findings (none is a good answer); it did not look, with what is missing; or it cannot know, with what the design does not say. Or "stopped" |
 
 **What a check is handed, in the code (added 2026-12-16).** The read view reaches a check as the read asks of
 interface 3 and nothing else of a view, and the results the design keeps current reach it as the kept results of
@@ -162,7 +162,10 @@ built ([interface 17](17-the-design-compared-with-what-the-outside-reports.md)),
    constructors of `kinds` (interface 4), so the owner's-word rule is the same one every other write meets.
 3. **A check that stops or fails loses only itself.** The report carries on, and names the check in what was not
    computed: which section, what it would have said, which call gives it, why it did not run, and whether it had
-   started.
+   started. **A check that did not look never answers that it found none** (2027-01-01; the knowledge graph template's rule
+   on absence). It did not look when it passes over records it would otherwise judge, because something it needs is not in
+   the design. One whose own subject the design does not hold has looked, and there is none. The run keeps of every check
+   which it was (`checks::WhetherLooked`), and three reports say it.
 4. **A finding's id is fixed by what it is about.** It is the check's finding name and the sorted affected ids,
    put through the same hash reflow2 uses. A finding that counts a whole population uses the name and the word for
    the whole in place of the ids, so it keeps its id as the population grows. The ids must equal reflow2's,
@@ -303,6 +306,7 @@ is written out whole, and only the parts `tools` or a test names are here.
 | A finding, how wide it is, and what it is about: every name a finding can carry, as reflow2's replies word it | `checks::Finding`, `checks::Finding::new`, `checks::Scope`, `checks::FindingName`, `checks::FindingName::ALL`, `checks::FindingName::as_str`, `checks::FindingName::from_name` |
 | Every gap check, in reflow2's order | `checks::gaps::ALL` |
 | A run of checks, until the call's time is used: what it found, and what it did not compute (section 3; section 5, rule 10) | `checks::run_checks`, `checks::Until`, `checks::Until::none`, `checks::Until::is_past`, `checks::Found`, `checks::NotComputed`, `checks::NotComputed::line` |
+| Of each check asked, whether it looked, did not look or cannot know, and why (section 5, rule 3; added 2027-01-01) | `checks::WhetherLooked`, `checks::WhetherLooked::not_finished`, `checks::Ran::found_none` |
 | Whether a planned thing is delivered, handed on to `planning` (section 3, "Asked by `planning`, and asked of it"; added 2026-12-30): the trait it asks, what makes the reading over a view, how a requirement stands, why a thing is wanted by nobody, and how deep a split is read | `checks::delivered::ReadsDelivery`, `checks::delivered::delivery`, `checks::delivered::Reads`, `checks::delivered::NotWanted`, `checks::delivered::SPLIT_DEPTH` |
 | What three reports ask of increments (the same part of section 3): the trait, what is answered of the open ones as they stand now, one of them by its name, and the ones a walk's radius reaches, which `hub` carries from design to design | `checks::plans::ReadsPlans`, `checks::plans::IncrementsNow`, `checks::plans::Open`, `checks::plans::IncrementsReached` |
 | What a record is called where it is named in a list, and a name cut to a size | `checks::name_as_shown`, `checks::cut_name` |
@@ -368,11 +372,13 @@ checks::Finding::new(name: FindingName, scope: Scope, severity: f64, title: impl
 checks::FindingName::as_str(self) -> &'static str
 checks::FindingName::from_name(name: &str) -> Option<FindingName>
 checks::NotComputed::line(&self) -> String
+checks::Ran::found_none() -> Self
 checks::Shared::index(&self, view: &dyn Reader) -> Result<&BTreeMap<String, String>, ChecksError>
 checks::Shared::new() -> Self
 checks::Shared::population(&self, view: &dyn Reader, views: &dyn Kept) -> Result<Population, ChecksError>
 checks::Until::is_past(&self) -> bool
 checks::Until::none() -> Self
+checks::WhetherLooked::not_finished(&self) -> usize
 checks::acknowledgement(view: &dyn Reader, id: &str) -> Result<Option<Acknowledgement>, ChecksError>
 checks::belongs_here_id(id: &str) -> String
 checks::belongs_to_nothing_id(design: &str) -> String

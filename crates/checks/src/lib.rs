@@ -10,8 +10,10 @@ pub mod delivered;
 pub mod far;
 mod finding;
 pub mod gaps;
+mod looked;
 mod names;
 mod not_computed;
+mod not_there;
 pub mod plans;
 mod reads;
 mod reasoning;
@@ -26,6 +28,7 @@ pub use finding::{
     Finding, Scope, belongs_here_id, belongs_to_nothing_id, meant_to_be_in_id, no_part_is_it_id,
     one_box_is_right_id,
 };
+pub use looked::WhetherLooked;
 pub use names::FindingName;
 pub use not_computed::NotComputed;
 pub use reasoning::REASONING_SAID_OTHERWISE;
