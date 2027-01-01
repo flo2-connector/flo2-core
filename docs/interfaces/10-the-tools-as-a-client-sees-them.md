@@ -285,6 +285,7 @@ Section 9 says which the owner has settled so far.
 | An export's stamp says the program's version of the schema, which is every design's | the stamp says the version the design is written under, with that version's types (2026-12-31). For a design under version 1 it is reflow2's | the same |
 | A check whose status says `passing` counts as passing whatever its last run said | one whose last run failed passes for nothing, in every report and gap, until a run passes: a run that skipped it is no pass, and a status set by hand is none either. No status is changed. `loop_status` and `graph_report` name what is no longer shown to work, with the check and the day, in `no_longer_shown`, and count what is only claimed in `shown_or_claimed`. Set out whole in section 11 (2026-12-31) | the owner's word on what a failed check takes back (2026-12-31) |
 | `loop_status` says what the loop owes, and not in one place what is open in a design: the increment being worked on is `what_next`'s, a defect a finding's, a question `open_questions`' | it holds `open_now`, what is open in the design, or on a hub itself in each of its designs, where anything is; `clean` and `next` are as they were: an addition, set out whole in section 11 (2026-12-28) | the owner's word that a hub used to run something says what is open now (2026-12-28) |
+| `loop_status` does not say which designs of a hub are worked on together | on a hub on a person's own machine it holds `designs_tied`, each two designs that records tie together, by how many and by what, where any are; `clean` and `next` are as they were: an addition, set out whole in section 11 (2027-01-01) | the owner's word that the links between a hub's designs are made as the work is recorded (2026-12-31) |
 | `graph_report` answers whoever calls it, in JSON or in Markdown, about one design. Nothing shows a design, or a hub's, to somebody who does not run the program | `page` writes one page file that opens in any browser: the design and those it pins, how they stand to one another, their parts, and what is decided, required and ruled in each where the person asked for it: an addition, set out whole in section 11 (2026-12-28) | the owner's words of 2026-12-27 and 2026-12-28: people who do not run flo2-core read a hub from one page, and flo2-core writes it |
 | `reconcile_artifacts` compares the registered files one by one, and nothing says which version of its source a design describes, or which files of a list no record knows | `source` keeps the version the design describes and, handed what changed since, answers which records those files stand behind and which files no record knows: an addition, set out whole in section 11 (2026-12-28) | the owner's choice of 2026-12-27: a design of something others change says how far behind its source it is, and the list of what changed is handed in |
 | `loop_status`' `served_by` gives `reflow2_version`, the program file's date (`binary_mtime_unix`) and whether the file was replaced, by the kernel's mark on `/proc/self/exe` or, failing that, by its size and date against those read at start; when it was replaced or that cannot be told, `stale_note` and a line first in `next` say so and to refresh with `--stop-shared` | `served_by` gives `flo2_core_version` and `stale`: whether the program file was replaced, by the kernel's mark alone, `null` where that cannot be read; the note and the line say to restart the server (built 2026-12-13, build 5 step 8; the owner's choice of that day). Through the holder, `stale` is also true when the program a session started is another than the holder's, by its size or its time of change (built 2026-12-18, build 6 step 7; [detailed design 13](../detailed-design/13-host.md), R7) | the file's date and fingerprint are reads outside the design that the kernel's mark makes unneeded on Linux (choice C4); flo2-core has no shared server to stop |
@@ -892,7 +893,7 @@ over its input and output, and the one comparison script that starts the program
 | `add_requirement` | `scheduled_for`, `rationale` | none | the same, on the call that makes a requirement at `accepted` (`scheduled_for`); and why the need exists is kept with it (`rationale`) | 2026-12-17, increment "increments have teeth", step 7; `rationale` on 2026-12-31, increment "what stops being true is seen", step 1 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_decision` | `scheduled_for`, `calculations`, `if_undone`, `moves_schema_to` | `worked_out` | the same, on the call that makes a decision at `accepted` (`scheduled_for`); and each number the decision rests on is worked out from a formula over named inputs, its calculation kept, and said in the reply (`calculations`, `worked_out`); and what the person said of undoing the decision is kept with it (`if_undone`) | 2026-12-17, increment "increments have teeth", step 7, and 2026-12-31, increment "a decision shows what it rests on and what undoing it costs" |
-| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `exported_file`, `delivery_standing`, `stands_to_others`, `open_now`, `one_box`, `work_elsewhere`, `numbers_with_no_origin`, `named_in_text`, `not_said_of_requirements`, `rests_on_what_ended`, `no_longer_shown`, `shown_or_claimed`, `risks`, `looked` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and how the file the design was last exported to stands to it, and `clean` is then false while the file is behind (`exported_file`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`); and which parts are given many functions with no parts inside them, as a question for the person (`one_box`); and which functions are carried out in other parts than their own, as a question too (`work_elsewhere`); and what the records name in their text and no link joins (`named_in_text`); and what the accepted requirements do not say, as a count with five named (`not_said_of_requirements`); and what still rests on a belief that is true no longer, and `clean` is then false (`rests_on_what_ended`); what a failed run took back, and `clean` is then false (`no_longer_shown`); and how many functions are shown by a check that can be run again and how many only claimed (`shown_or_claimed`); and what a risk that happened threatened, and `clean` is then false, and what the open ones lack (`risks`); and which of the gap checks looked, and why the others did not (`looked`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of; `exported_file` on 2026-12-29, reported from use; `one_box` on 2026-12-30, increment "a design stays modular", step 1, and `work_elsewhere`, step 3; `looked` on 2027-01-01, the templates' rule on absence |
+| `loop_status` | none | `accepted_unscheduled`, `unanswered`, `carriers_overdue`, `causes_not_looked_for`, `exported_file`, `delivery_standing`, `stands_to_others`, `open_now`, `one_box`, `work_elsewhere`, `numbers_with_no_origin`, `named_in_text`, `not_said_of_requirements`, `rests_on_what_ended`, `no_longer_shown`, `shown_or_claimed`, `risks`, `looked`, `designs_tied` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, and `clean` is then false (`unanswered`); and whether the comparison of the registered files or the feeding back of test results has not run for more than 10 change records, and `clean` is then false (`carriers_overdue`); and how the file the design was last exported to stands to it, and `clean` is then false while the file is behind (`exported_file`); and the same, the first five of each (`delivery_standing`); and which other designs name this one as a part or as used, and which designs of a hub none names, and `clean` is then false (`stands_to_others`); and what is open now in the design, or in each design of a hub (`open_now`); and which parts are given many functions with no parts inside them, as a question for the person (`one_box`); and which functions are carried out in other parts than their own, as a question too (`work_elsewhere`); and what the records name in their text and no link joins (`named_in_text`); and what the accepted requirements do not say, as a count with five named (`not_said_of_requirements`); and what still rests on a belief that is true no longer, and `clean` is then false (`rests_on_what_ended`); what a failed run took back, and `clean` is then false (`no_longer_shown`); and how many functions are shown by a check that can be run again and how many only claimed (`shown_or_claimed`); and what a risk that happened threatened, and `clean` is then false, and what the open ones lack (`risks`); and which of the gap checks looked, and why the others did not (`looked`); and, on a hub on a person's own machine, which two of its designs the records tie together, and by what (`designs_tied`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4; `carriers_overdue` on 2026-12-18, step 6; 2026-12-23, a part is never read as the whole; `stands_to_others` on 2026-12-27, a design in a hub says what it is a part of; `exported_file` on 2026-12-29, reported from use; `one_box` on 2026-12-30, increment "a design stays modular", step 1, and `work_elsewhere`, step 3; `looked` on 2027-01-01, the templates' rule on absence; `designs_tied` on 2027-01-01, the owner's word of 2026-12-31 |
 | `get_node` | none | `named_in_text` | on a record read with its links, the records its text names by exact id and those whose text names it, where no link joins the two ("What a record's text names"). Absent when there is none | 2026-12-31, reported from use (F-007) |
 | `graph_report` | `page` | `accepted_unscheduled`, `delivery_standing`, `no_longer_shown`, `shown_or_claimed`, `looked`, `page` | the same field; with the argument that lists every open increment set to true it lists every one; and the requirements the delivery line does not count because nothing says how much of them is covered or because a part is, the first five of each, and the checks behind the delivered that say what they did not show (`delivery_standing`); and, asked with `page`, one page file for a person who does not run flo2-core is written, and the reply is what is on it, in `page` alone; and what a failed run took back, with what is shown and what only claimed; and which of the gap checks looked, and why the others did not (`looked`) | 2026-12-17, increment "increments have teeth", step 7; 2026-12-23, a part is never read as the whole; `page` on 2026-12-28, increment "a hub on one machine is read whole, linked and seen", step 3; the last two on 2026-12-31, increment "what stops being true is seen", step 3; `looked` on 2027-01-01, the templates' rule on absence |
 | `reconcile_artifacts` | `source` | `source` | which version of its source the design describes is said and kept; and, handed what changed since, the reply says which records those files stand behind and which files no record knows. The source is opened by nobody here. Asked so, the reply holds `source` alone | 2026-12-28, increment "a thing is written once in the design it is about", part 4 |
@@ -4787,6 +4788,109 @@ they are is worked out when it is asked.
 `crates/hub/tests/alone/places.rs` and `crates/callpath/tests/alone/on_a_hub.rs`; the sentences, the worked example and what is
 left out for size by the unit tests of `tools`' `open_now.rs` and by `crates/tools/tests/alone/replies_from_checks.rs`; and the
 whole over HTTP in `crates/host/tests/over_http.rs`, `one_question_about_a_hub_says_what_is_open_in_each_of_its_designs`.
+
+### `loop_status`: the reply field `designs_tied`
+
+Added on 2027-01-01, on the owner's word of 2026-12-31 that the links between a hub's designs are made by flo2-core as the work is
+recorded, and that nobody has to say that two projects belong together. Somebody reviews a pull request of one project and then
+one of another that goes with it, and the records say so in their text. Here it is added up: which two designs of a hub are tied
+together, by how many records, and by what.
+
+**Where it is asked.** On a person's own machine, of a hub: the design that pins others, whose exports are read beside it. It
+stands in the reply of `loop_status` on the hub itself and in no design's own. Behind a trusted gateway it is absent: there each
+design would have to be opened for it.
+
+**What ties two designs.** A record of one that names the other; and a record of the hub that names both. A tie to the hub itself is
+none, since it pins them all. A record names a design by
+
+- a pull request or an issue of its repository, as `named_in_text` reads one: the repository is the `source` of the hub's pin;
+- the id of a record of it, where no other design the hub pins holds a record of that id, or where the id is written with the
+  design's in front (`<design>:<id>`, or `xref:<design>:<id>`);
+- a link to the pin or to a reference kept of it.
+
+A person, a pin, a reference and an acknowledged finding are no work of a design: none ties anything, and none is tied to. What
+could be meant of two designs ties neither. **A record that names more than five designs is a list**, of what was released or moved
+together, and ties none; `lists_left_out` counts them.
+
+| Member | What it holds |
+|---|---|
+| `count` | how many pairs of designs are tied |
+| `no_design_says_so` | how many of them neither design pins the other in |
+| `link` | that what is read from a text is not confirmed |
+| `first` | the pairs, those with the most records first, as many as fit and at least one |
+| `lists_left_out` | how many records named more than five designs; absent when none |
+| `not_read` | each design that was not read, with why (`design`, `why`); absent when every one was |
+| `how` | what the rows say, and what to do |
+
+A row holds `designs`, the two with their ids and names; `records`, how many records tie them; `linked`, how many of those by a
+link that is drawn; `first`, three of the records, those that name a pull request first, a member's with its design in front of
+the id; `pull_requests`, how many of either's are named and the three named most often, absent when none is; and `said`, what
+either design's pins say of the other (`by`, `relation`), absent when neither pins the other.
+
+- **It is told and owes nothing**: `clean` and `next` stay. That two projects are worked on together is no statement of how they
+  stand to one another, which a person makes.
+- **Nothing is stored.** It is worked out each time from the records as they are, so a link drawn since, or a text put right, is
+  in the next reply.
+- **It is held to a sixth of `budget_chars`**, and at least 600 characters. The counts are always whole.
+- **It is absent** when no two designs are tied and every one was read.
+
+```text
+Each row is two designs of this hub that records tie together: a record of one names the other, or a record here names both, by a pull request of its repository, by a record's id, or by a link. `linked` counts the records where the link is drawn; the rest name it in their text, and nobody has confirmed it. `said` is what either design's pins say of the other. A row without it is two projects that are worked on together and no design says so: where the person says that one needs the other, call `external_dependency` in the design that does, with `relation` `uses`. Read the rows before work in one of the two that may touch the other. A record that names more than five designs is a list and ties none (`lists_left_out`).
+```
+
+**A worked example.** The hub "The mill" pins "The farm" and "The dam". The dam recorded its new gate, which goes in after
+valley/farm#7, and the mill a fact that is linked to both pins. Neither design pins the other.
+
+```json
+{
+  "count": 1,
+  "first": [
+    {
+      "designs": [
+        {
+          "design": "1111111111111111",
+          "name": "The farm"
+        },
+        {
+          "design": "fedcba9876543210",
+          "name": "The dam"
+        }
+      ],
+      "first": [
+        {
+          "id": "fact:sluice",
+          "name": "The sluice opens before sowing"
+        },
+        {
+          "id": "fedcba9876543210:chg:gate",
+          "name": "The new gate"
+        }
+      ],
+      "linked": 1,
+      "pull_requests": {
+        "count": 1,
+        "first": [
+          "valley/farm#7"
+        ]
+      },
+      "records": 2
+    }
+  ],
+  "how": "Each row is two designs of this hub that records tie together: a record of one names the other, or a record here names both, by a pull request of its repository, by a record's id, or by a link. `linked` counts the records where the link is drawn; the rest name it in their text, and nobody has confirmed it. `said` is what either design's pins say of the other. A row without it is two projects that are worked on together and no design says so: where the person says that one needs the other, call `external_dependency` in the design that does, with `relation` `uses`. Read the rows before work in one of the two that may touch the other. A record that names more than five designs is a list and ties none (`lists_left_out`).",
+  "link": "from the text, not confirmed",
+  "no_design_says_so": 1
+}
+```
+
+**What it costs.** The hub's records are read once, and the export of each pinned design, which the call has read already for
+`stands_to_others`, is not read again. It has 5 seconds at most, a time of its own (`hub::place::PLACES_TIME`); a design not read
+by then is named in `not_read`. On a hub of 28 designs with 6 MB of exports the whole call took about 0.4 seconds (2027-01-01).
+
+**How it is held.** One row of `fields` in `crates/tools/tests/shared/added.json` and the row of `loop_status` in the table
+"The additions". What a record names, whose it is and the adding up are `hub`'s, held by `crates/hub/tests/alone/tied.rs` on
+stand-ins for every other module; that it is asked once for a call by `crates/callpath/tests/alone/on_a_hub.rs`; the sentences, the
+worked example and the size by the unit tests of `tools`' `designs_tied.rs`; and the whole, from records written to the reply, by
+`crates/host/tests/a_hub_on_one_machine.rs`, `a_hub_shows_which_of_its_designs_the_records_tie_together`.
 
 ### `graph_report`: the argument `page`
 

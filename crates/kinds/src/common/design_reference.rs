@@ -145,6 +145,23 @@ pub fn reference_id(design: &str, record: &str) -> String {
     format!("xref:{}:{}", design.trim(), record.trim())
 }
 
+/// The other design whose record the reference `id` stands for, when it is written as [`reference_id`] writes one.
+pub fn design_of_reference(id: &str) -> Option<&str> {
+    let (design, record) = id.strip_prefix("xref:")?.split_once(':')?;
+    (!design.is_empty() && !record.is_empty()).then_some(design)
+}
+
+/// Whether the records of a type are of the design that holds them: not people, not what stands for something elsewhere (a pin, a
+/// reference), and not what was kept of another record.
+pub fn is_of_the_design_itself(record_type: &str) -> bool {
+    ![
+        names::record::RESOURCE,
+        names::record::CONTRIBUTOR,
+        names::record::SNAPSHOT,
+    ]
+    .contains(&record_type)
+}
+
 /// The reference this design keeps for `node_id` in `design`, written or refreshed (reflow2's
 /// `ensure_design_reference`); its id.
 pub(crate) fn ensure_reference(

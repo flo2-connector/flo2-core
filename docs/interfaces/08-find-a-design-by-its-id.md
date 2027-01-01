@@ -251,6 +251,22 @@ after the first has ended and with a clock of its own, again 5 seconds, since it
 named as not read, and what was read of their places stands. In the reply of every design it stands beside `by_design`. On any
 other call nothing is read of another design for it.
 
+### What ties a hub's designs together (added 2027-01-01)
+
+`loop_status` on a hub on a person's own machine says which two of its designs the records tie together
+([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "`loop_status`: the reply field `designs_tied`", which has the
+rules). All of it is `hub`'s:
+
+- **What a record names outside its own design** is read by one rule, from the hub's own design as it is open and from a pinned
+  design's export (`names_others`). It is kept as the text says it, since one design does not pin every other: whose a pull request
+  or an id is cannot be told there.
+- **Whose each is** is worked out from the hub's pins and from the ids every pinned design holds, and then added up (`tied`).
+- **From `checks`** it takes what every other reader of a text takes: the pull requests a text names, what in it is written as an
+  id, and which design a repository is of. Each works on the text it is given and reads no design.
+- **Of the open design** it asks its pins and the type of every record by id, as it asks the rest (`SaysOfOthers`).
+- **Whoever opens an export** hands on what `hub` reads from its records, in `Exported`.
+- **Nothing is read behind a gateway**, or where nothing is pinned. Nothing is kept past the call, and nothing is written.
+
 ### What a page is drawn from (added 2026-12-28)
 
 `graph_report` with `page` writes one file that shows a design and those it pins
@@ -740,6 +756,8 @@ The four tools (section 5), the finder (sections 2 and 3) and what `callpath` as
 | What a design's reasoning rests on elsewhere (section 3): what is asked of an open design, which `tools` answers; what a write names of other designs; what one call has read, how long that may take, and the reading of it for the design the call came to and for one the finder gave | `hub::far::AnswersForOthers`, `hub::far::FarEnds`, `hub::far::far_ends_of_a_call`, `hub::far::NamedElsewhere`, `hub::far::NamedElsewhere::in_arguments`, `hub::far::far_ends_of_a_write`, `hub::far::known`, `hub::far::Until`, `hub::far::read_for_the_one_here`, `hub::far::read_for_one_held` |
 | How the designs a call may read stand to one another (section 3): the reading and how long it may take; what is asked of an open design, which `tools` answers; what each design says, and the reading of it; a design that names another; and what is made of them | `hub::place::places`, `hub::place::PLACES_TIME`, `hub::place::SaysOfOthers`, `hub::place::Says`, `hub::place::says`, `hub::place::Names`, `hub::place::Places`, `hub::place::Places::named_by`, `hub::place::Places::is_a_part_elsewhere`, `hub::place::Places::not_placed`, `hub::place::Places::is_partial` |
 | What is open in a hub's designs (section 3): the reading and how long it may take; what was read, with a design's own; and what is kept of a design as it is closed | `hub::place::open_across`, `hub::place::OPEN_TIME`, `hub::place::OpenAcross`, `hub::place::OpenIn`, `hub::place::says_as_it_closes` |
+| What ties a hub's designs together (section 3; 2027-01-01): the reading; the pairs, what ties each and what either says of the other; the most designs a record names before it is a list, and how many records a pair names | `hub::tied::tied`, `hub::tied::Tied`, `hub::tied::Pair`, `hub::tied::Tie`, `hub::tied::Said`, `hub::tied::A_LIST`, `hub::tied::NAMED` |
+| What a design's records name of other designs (the same): a record and what it names, of an open design and of the records of an export; and which records are a design's own work | `hub::names_others::NamesOthers`, `hub::names_others::of_the_design`, `hub::names_others::of_the_records`, `hub::names_others::is_its_own_work` |
 | What a page is drawn from (section 3; 2026-12-28): the reading; each design with the row it stands in; what was read of one, or why it was not; and what a pin says | `hub::picture::picture`, `hub::picture::Picture`, `hub::picture::Shown`, `hub::picture::Read`, `hub::picture::Pinned`, `hub::place::Stands` |
 | What another design holds already (section 3; 2026-12-28): the reading and how long it may take; what is asked of an open design, which `tools` answers; and what the others answered | `hub::twice::held_elsewhere`, `hub::twice::TWICE_TIME`, `hub::twice::HoldsAlike`, `hub::twice::HeldElsewhere`, `hub::twice::HeldIn` |
 | What a pin leaves unsaid of how its design stands to this one (section 5), for `loop_status`' `members_unlinked` | `hub::pins::unlinked` |
@@ -801,6 +819,9 @@ hub::finder::Unread::state(&self) -> &'static str
 hub::finder::Unread::words(&self, path: &str) -> String
 hub::flowdown::receive_from_design<B>(batch: &mut B, this_design: &str, receive: Receives<B>, args: ReceiveFromDesign) -> Result<Received, Refused>
 hub::flowdown::send_to_design<B>(batch: &mut B, this_design: &str, units: &SentFrom<B>, args: SendToDesign) -> Result<Sent, Refused>
+hub::names_others::is_its_own_work(record_type: &str, id: &str) -> bool
+hub::names_others::of_the_design(view: &dyn Reader, here: &BTreeMap<String, String>, pins: &[Pin], until: checks::Until) -> Result<Vec<NamesOthers>, ChecksError>
+hub::names_others::of_the_records<'a>(records: impl Iterator<Item = (&'a str, &'a str, &'a Properties)>, ids: &BTreeSet<String>, pins: &[Pin], links: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<NamesOthers>
 hub::pins::Pinned::not_searched(&self, state: &'static str, why: String) -> NotSearched
 hub::picture::picture<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, standing: bool, until: &Until) -> Result<Picture, String>
 hub::pins::Pinned::readable(&self, exports: &dyn Exports) -> Result<&str, NotFound>
@@ -822,11 +843,13 @@ hub::place::SaysOfOthers::called(&self) -> String
 hub::place::SaysOfOthers::drawn(&self, view: &Self::View) -> Result<Drawn, ChecksError>
 hub::place::SaysOfOthers::open_now(&self, view: &Self::View) -> Result<OpenNow, ChecksError>
 hub::place::SaysOfOthers::pins_of(&self, view: &Self::View) -> Result<Vec<Pin>, GraphError>
+hub::place::SaysOfOthers::records(&self, view: &Self::View) -> Result<BTreeMap<String, String>, ChecksError>
 hub::place::SaysOfOthers::stands(&self, view: &Self::View, until: checks::Until) -> Result<Stands, ChecksError>
 hub::place::open_across<D: SaysOfOthers>(finder: &dyn Finder<D>, until: &Until) -> Option<OpenAcross>
 hub::place::places<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, until: &Until) -> Option<Places>
 hub::place::says<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError>
 hub::place::says_as_it_closes<D: SaysOfOthers>(design: &D, view: &D::View, id: &str) -> Result<Says, ChecksError>
+hub::tied::tied<D: SaysOfOthers>(finder: &dyn Finder<D>, here: &str, until: &Until) -> Option<Tied>
 hub::together::Answers::answered(&mut self, design: &str, part: Part)
 hub::together::Answers::by_design(self) -> (Value, String)
 hub::together::Answers::merged_search(&self, tracked: Option<&str>) -> Value

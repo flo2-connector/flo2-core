@@ -428,6 +428,18 @@ fn what_the_designs_say_of_one_another_is_read_once_and_handed_to_every_design()
     assert_eq!(across(json!({"member": "H"})), 1);
     assert_eq!(across(json!({"member": "mill"})), 0);
     assert_eq!(across(json!({})), 1);
+    // What ties a hub's designs together is asked of the hub's own design alone.
+    let tied = |sent: Value| {
+        run("loop_status", sent, on_a_hub(&log).facts());
+        let asked = taken(&log);
+        asked
+            .into_iter()
+            .filter(|what| what.starts_with("tied"))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tied(json!({"member": "H"})), ["tied, asked from H"]);
+    assert_eq!(tied(json!({"member": "mill"})), [""; 0]);
+    assert_eq!(tied(json!({})), ["tied, asked from H"]);
     // It stands once, beside the designs' replies, also where these are held to a size.
     for sent in [json!({}), json!({"budget_chars": 1})] {
         let every = run("loop_status", sent, on_a_hub(&log).facts());

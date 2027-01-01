@@ -61,6 +61,8 @@ One crate, `hub`.
 | `twice.rs` | what the hub's other designs hold already of what a write made: which are asked, on what clock, and what they answered; what that asks of an open design, as a trait `tools` answers (added 2026-12-28) | none: reflow2 0.105.0 has none of it |
 | `walk.rs` | carrying `propagate_from`'s spread into the hub's designs a change reaches (choice H2): which are entered, from where, and in what order; what a walk asks of an open design, as a trait `tools` answers | `service/far.rs` `walk_on`; reflow2-core `far.rs` `references_into` |
 | `place.rs` | how the designs a call may read stand to one another, as their pins say it: who names a design, and which member of a hub none names; what that asks of an open design, as a trait `tools` answers (added 2026-12-27) | none: reflow2 0.105.0 has none of it |
+| `names_others.rs` | what the records of one design name of other designs, by a pull request, an id or a link, read of an open design and of an export by one rule (added 2027-01-01) | none: reflow2 0.105.0 has none of it |
+| `tied.rs` | which designs of a hub the records tie together, and by what: whose each name is, the adding up, and what either design says of the other (added 2027-01-01) | none: reflow2 0.105.0 has none of it |
 
 ```mermaid
 flowchart TB
@@ -74,6 +76,8 @@ flowchart TB
     flow["flowdown.rs"]
     walk["walk.rs"]
     place["place.rs"]
+    tied["tied.rs"]
+    names["names_others.rs"]
   end
   finder["the finder, from host"]
   kd["kinds: the writes, and what a design keeps of others"]
@@ -87,6 +91,9 @@ flowchart TB
   tl --> flow
   cp --> walk
   cp --> place
+  cp --> tied
+  tied --> names
+  tied --> finder
   tl --> walk
   tl --> place
   aim --> finder
@@ -304,6 +311,25 @@ Built on 2026-12-27, in `place.rs`, for `loop_status`' field `stands_to_others`.
   long, and one clock over both would leave a design's place unknown, and `clean` false, because its open work was slow to
   read. `says_as_it_closes` reads it as a design is closed, so a closed one is not opened for it; when that fails it is left
   out of what is kept, and read when it is asked.
+
+### What ties a hub's designs together
+
+Built on 2027-01-01, in `names_others.rs` and `tied.rs`, for `designs_tied` of `loop_status`. The rules are interface 10's (section 11)
+and how they are shared out interface 8's (section 3).
+
+- **The whole function is here.** First the reading of a record stood in `checks`, which reads texts, and was asked for through
+  `tools`. The owner asked on 1 January 2027 whether the function was built inside its own module, and it was not: what a record
+  names of other designs serves working across designs and nothing else. So it came here, and what is asked of `checks` is what
+  every reader of a text asks. `callpath` asks for the answer and `tools` puts it into words, as with every other field.
+- **Two steps, because one design cannot do it alone.** A member's record names `#163` of a repository, and only the hub's pins say
+  whose that is. So a record's reading keeps what the text says, and `tied.rs` matches it with all the pins and all the ids.
+- **One rule for an open design and an export.** Both readings end in the same function of one record, and a test gives both
+  the same records.
+- **What is read of an export is read as it is opened**, beside its pins and its ids, so the file is gone through once for a call.
+- **Not stored.** Links written into the hub's design would have to be kept right as texts change, and would read as somebody's word.
+- **A list ties nothing.** Of 1,203 records of one hub of 29 designs, 33 named two or three designs, three named 25 or more, and
+  none a number between. Each of those three would have tied every design to every other.
+- **Not behind a gateway.** There each design would be opened for it, as `open_across` does, for a count nobody waits for.
 
 ### What a page is drawn from
 

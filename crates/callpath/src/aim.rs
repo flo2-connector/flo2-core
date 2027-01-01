@@ -327,7 +327,9 @@ impl<B: Below> Program<B> {
         };
         // What is open in a hub's designs is asked where the hub's own design answers, alone or first of all.
         let on_the_hub = matches!(to, To::Hub(_) | To::Every { .. });
-        let call = self.with_the_places(design, tool, call, facts, on_the_hub);
+        // What ties a hub's designs together is read where its own design answers on a person's own machine.
+        let here = !matches!(to, To::Pinned { .. } | To::Member { .. });
+        let call = self.with_the_places(design, tool, call, facts, [on_the_hub, here]);
         match to {
             To::Here => {
                 let call = self.here(design, call, facts, trace)?;
@@ -410,26 +412,31 @@ impl<B: Below> Program<B> {
 
     /// The call, with what the other designs it may read say of one another, for a tool that says what the loop is owed:
     /// `loop_status`, and `open_questions` of an empty list. Read once for a call, before any design it is aimed at is held,
-    /// and under a clock of its own. `loop_status` `on_the_hub` itself is told too what is open in each of its designs, under
-    /// another.
+    /// and under a clock of its own. `loop_status` `on_the_hub` itself is told too what is open in each of its designs, and a
+    /// hub on a person's own machine what ties its designs together, each under another.
     fn with_the_places(
         &self,
         design: &B::Design,
         tool: &Tool<B::Design>,
         mut call: Checked,
         facts: &CallFacts<B::Design>,
-        on_the_hub: bool,
+        [on_the_hub, asks_here]: [bool; 2],
     ) -> Checked {
         if matches!(tool.handler, Handler::ReadsPlaced(_)) {
             let here = design.identity().id;
             let until = within(facts, hub::place::PLACES_TIME);
             let mut places = self.below.places(&*facts.finder, &here, &until);
             if let Some(places) = &mut places
-                && on_the_hub
                 && tool.entry.name == LOOP_STATUS
             {
-                let until = within(facts, hub::place::OPEN_TIME);
-                places.open = self.below.open_across(&*facts.finder, &until);
+                if on_the_hub {
+                    let until = within(facts, hub::place::OPEN_TIME);
+                    places.open = self.below.open_across(&*facts.finder, &until);
+                }
+                if asks_here {
+                    let until = within(facts, hub::place::PLACES_TIME);
+                    places.tied = self.below.tied(&*facts.finder, &here, &until);
+                }
             }
             call.places = places.map(Arc::new);
         }

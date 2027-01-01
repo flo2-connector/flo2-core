@@ -312,6 +312,84 @@ fn a_hub_says_who_has_no_place_and_which_part_a_design_is_until_it_is_answered()
     assert_eq!(lines(&answered), 0, "{answered}");
 }
 
+/// The done test of "a hub shows which of its designs are tied together, and by what" (interface 10, section 11,
+/// `designs_tied`), by the one-shot call alone: a dam's record names a pull request of a farm, a record of the hub both, and
+/// nobody said that the two belong together.
+#[test]
+fn a_hub_shows_which_of_its_designs_the_records_tie_together() {
+    let folder = Folder::new("which designs are tied");
+    let hub = folder.0.join("hub");
+    let ask = |tool: &str, args: Value| one_call(&folder.0, &hub.join(".flo2/graph"), tool, &args);
+    let (dam, farm, road) = (id(0), id(2), id(4));
+    let members = [(&dam, "dam"), (&farm, "farm"), (&road, "road")];
+    let member = |design: &str, called: &str, record: Value| {
+        let at = hub.join("designs").join(called);
+        std::fs::create_dir_all(&at).unwrap();
+        let document = json!({"graph_id": design, "nodes": [record], "edges": []});
+        std::fs::write(at.join("graph.json"), document.to_string()).unwrap();
+    };
+    let change = |id: &str, name: &str, says: &str| {
+        let properties = json!({"name": name, "summary": says, "change_type": "refactor"});
+        json!({"node_type": "ChangeEvent", "node_id": id, "properties": properties})
+    };
+    member(
+        &dam,
+        "dam",
+        change(
+            "chg:gate",
+            "The new gate",
+            "It goes in after valley/farm#7.",
+        ),
+    );
+    member(
+        &farm,
+        "farm",
+        change("chg:sluice", "The sluice", "It opens at dawn."),
+    );
+    member(
+        &road,
+        "road",
+        change("chg:tar", "Tar", "No other is named."),
+    );
+    for (design, called) in members {
+        ask(
+            "external_dependency",
+            json!({"id": format!("dep:{called}"), "name": format!("The {called}"), "version": "v1", "graph_id": design,
+                "source": format!("https://github.com/valley/{called}"), "relation": ["uses"],
+                "design_export": format!("designs/{called}/graph.json")}),
+        );
+    }
+    let tied = |status: Value| status.get("designs_tied").cloned();
+    let field = tied(ask("loop_status", json!({}))).expect("two are tied");
+    assert_eq!(
+        (&field["count"], &field["no_design_says_so"]),
+        (&json!(1), &json!(1)),
+        "{field}"
+    );
+    let row = &field["first"][0];
+    assert_eq!(
+        row["designs"],
+        json!([{"design": dam, "name": "The dam"}, {"design": farm, "name": "The farm"}])
+    );
+    assert_eq!(
+        row["first"],
+        json!([{"id": format!("{dam}:chg:gate"), "name": "The new gate"}])
+    );
+    assert_eq!(row["pull_requests"]["first"], json!(["valley/farm#7"]));
+    assert_eq!((&row["records"], &row["linked"]), (&json!(1), &json!(0)));
+
+    // A record of the hub that names both ties them too, in the very next reply; and a member's own reply holds nothing.
+    ask(
+        "create_node",
+        json!({"node_type": "ChangeEvent", "id": "chg:both", "props": {"name": "Both land together",
+            "summary": "farm#7 and dam#2 land together.", "change_type": "refactor"}}),
+    );
+    let field = tied(ask("loop_status", json!({}))).expect("two are tied");
+    assert_eq!(field["first"][0]["records"], 2, "{field}");
+    assert_eq!(field["first"][0]["pull_requests"]["count"], 2, "{field}");
+    assert_eq!(tied(ask("loop_status", json!({"member": dam}))), None);
+}
+
 /// The done test of the page of a hub (interface 10, section 11, "`graph_report`: the argument `page`"), by the one-shot call
 /// alone, on a hub of four members: one whose place nobody said, one that is the design of a part drawn in the hub, one with
 /// no export, and one that is no design. The same call makes it again.

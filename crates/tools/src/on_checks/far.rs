@@ -2,6 +2,7 @@
 //! asked with the results kept for the design (interface 8, section 3). And what it says of the designs it pins, and what
 //! it holds already of what was written in another.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use checks::far::{FarReading, Reference};
@@ -63,6 +64,10 @@ impl<B: Below> SaysOfOthers for Assembled<B> {
 
     fn pins_of(&self, view: &Self::View) -> Result<Vec<Pin>, GraphError> {
         B::pins(view)
+    }
+
+    fn records(&self, view: &Self::View) -> Result<BTreeMap<String, String>, ChecksError> {
+        B::records(view)
     }
 
     fn accepted(&self, view: &Self::View, id: &str) -> Result<bool, ChecksError> {

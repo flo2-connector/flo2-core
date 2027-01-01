@@ -2,7 +2,7 @@
 //! for it ([`answers`](crate::stand_ins::answers)). Nothing here asks the real `checks`: a read nobody wrote an answer for
 //! finds nothing, and a report nobody wrote out is an empty one, or ends the test where no empty one can be made.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
 use std::sync::Arc;
 
@@ -560,6 +560,11 @@ impl Checks for StandsIn {
     ) -> Result<reports::open_now::OpenNow, ChecksError> {
         stored("open_now", held.unwrap_or_default())?;
         Ok(the_answer("open_now").unwrap_or_default())
+    }
+
+    fn records(_view: &dyn Reader) -> Result<BTreeMap<String, String>, ChecksError> {
+        stored("records", "")?;
+        Ok(the_answer("records").unwrap_or_default())
     }
 
     fn drawn(_view: &dyn Reader, _kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError> {

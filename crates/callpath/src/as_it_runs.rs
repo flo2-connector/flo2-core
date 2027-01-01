@@ -10,6 +10,7 @@ use hub::far::{FarEnds, NamedElsewhere, Until};
 use hub::finder::{Exports, Finder, Held, NotFound};
 use hub::picture::Picture;
 use hub::place::{OpenAcross, Places};
+use hub::tied::Tied;
 use hub::together::Its;
 use hub::twice::HeldElsewhere;
 use hub::walk::{Carried, Walks};
@@ -205,6 +206,10 @@ impl Below for AsItRuns {
 
     fn open_across(&self, finder: &dyn Finder<OpenDesign>, until: &Until) -> Option<OpenAcross> {
         hub::place::open_across(finder, until)
+    }
+
+    fn tied(&self, finder: &dyn Finder<OpenDesign>, here: &str, until: &Until) -> Option<Tied> {
+        hub::tied::tied(finder, here, until)
     }
 
     fn picture(

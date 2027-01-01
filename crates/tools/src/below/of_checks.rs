@@ -6,7 +6,7 @@
 //! its own, [`ReadsReasoning`]. What it answers there, and in two of its reports, is put on a reply as it is, so nothing is
 //! asked of those types but that they can be.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
 use std::sync::Arc;
 
@@ -430,6 +430,9 @@ pub trait Checks {
         held: Option<&str>,
         until: checks::Until,
     ) -> Result<reports::open_now::OpenNow, ChecksError>;
+
+    /// The type of every record of the design, by the record's id.
+    fn records(view: &dyn Reader) -> Result<BTreeMap<String, String>, ChecksError>;
 
     /// What is drawn of the design on a page.
     fn drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError>;

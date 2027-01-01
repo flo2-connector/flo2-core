@@ -2,7 +2,7 @@
 //! of tools over those. Each function here is one ask handed on, and this file decides nothing:
 //! `crates/host/tests/tested_alone.rs` holds it to that, and holds the module's other files to naming nothing real.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -1314,6 +1314,10 @@ impl Checks for AsItRuns {
         until: checks::Until,
     ) -> Result<reports::open_now::OpenNow, ChecksError> {
         reports::open_now::open_now(view, kept, held, until, &PlansAsTheyAre)
+    }
+
+    fn records(view: &dyn Reader) -> Result<BTreeMap<String, String>, ChecksError> {
+        checks::Shared::default().index(view).cloned()
     }
 
     fn drawn(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::drawn::Drawn, ChecksError> {

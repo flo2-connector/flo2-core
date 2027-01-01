@@ -182,6 +182,10 @@ format, which belongs to reflow2, so I'm recording it in reflow2."*
   link joins. A pull request it names (`owner/name#163`) shows the member whose pin has that repository
   as its source. Draw the relation where you know it. A change that will answer a finding once it is merged
   `MITIGATES` it until then.
+- **Look at `designs_tied` before work that may touch another member.** On a hub on the person's own
+  machine, `loop_status` adds up which two members the records tie together, and by which pull requests.
+  Read the other member's records named there, and do not ask the person whether the two belong together.
+  A pair no design says anything of (`no_design_says_so`) is worth one question: does one need the other?
 - **Run the skill the fact calls for** (brainstorm, capture-intent, root-cause, jot) against the
   design you chose. This skill decides where; that one decides how.
 - **Where to record is not where to look.** Above all for a root cause: a failure that shows in one
