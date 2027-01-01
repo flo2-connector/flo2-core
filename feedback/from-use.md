@@ -104,6 +104,6 @@ Copy this form. If an entry already says it, add a line to that one: `- **Again:
   another is joined without the person having to say so
 - **Worked around by:** nothing
 - **In the design:** `fact:root-cause-a-record-is-saved-without-the-links-its-own-text-names-and-nothing-says-so-2026-12-31` (2026-12-31)
-- **Fixed by:** in part, pull request #244, merged to `main` on 2026-12-31 (173073a), not released yet: the ids a text names in
+- **Fixed by:** in part, pull request #244, merged to `main` on 2026-12-31 (173073a), released in 0.10.0: the ids a text names in
   one design, and the hub guide. Not in it: a pull request named in the text, a record of another design, and the two places
   `describe_schema` puts the arguments
