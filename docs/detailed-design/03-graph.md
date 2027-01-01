@@ -66,6 +66,7 @@ flo2-core's settings choose there:
 | The version (choice G4) | one number: a new design is made under the schema's, a design opens only under one the program knows, newer or not. Only the owner's word moves it to a later one, and the one it was made under is kept beside it (2027-01-01; [detailed design 2](02-schema.md), section 3) |
 | A whole number for a property declared as a number | written as that number, as reflow2 writes it |
 | The two later times: when a record's words last changed, and when it last answered | kept |
+| Who each record and link was last written for, and through which agent (2027-01-01; interface 3, rule 15) | kept |
 | The words of a refusal | reflow2's |
 
 **Before a program opens a design for writing** it can ask whether the version there is one it knows, with nothing

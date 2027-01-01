@@ -166,6 +166,20 @@ pub(crate) fn is_newer(candidate: &str, than: &str) -> bool {
     version_key(candidate) > version_key(than)
 }
 
+/// Who a record or a link was last written for, and the agent it went through, as a file says it: a member beside the
+/// properties, `last_written`, there only when somebody is known and only when the export was asked for it. It is outside the
+/// content hash, so that a program which does not know the member, reflow2 among them, leaves it out and still finds the
+/// hash right (interface 11, section 3, rule 4).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WrittenFor {
+    /// The person's id.
+    #[serde(rename = "for", default, skip_serializing_if = "Option::is_none")]
+    pub writes_for: Option<String>,
+    /// The agent's id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub through: Option<String>,
+}
+
 /// A record, as a file holds it. On disk the times (`server_created_at`, `server_changed_at`, `server_seal`, and
 /// flo2-core's own `server_words_changed_at` and `server_answered_at`) sit in its properties; here they are held
 /// apart, in `stamps`, so nothing that reads a record's properties sees a time as content.
@@ -179,6 +193,8 @@ pub struct ExportedNode {
     pub properties: Properties,
     /// The times it carried, as the file stated them.
     pub stamps: Properties,
+    /// Who it was last written for, where the file says.
+    pub last_written: Option<WrittenFor>,
 }
 
 #[derive(Deserialize)]
@@ -187,6 +203,8 @@ struct NodeOnDisk {
     node_id: String,
     #[serde(default)]
     properties: Properties,
+    #[serde(default)]
+    last_written: Option<WrittenFor>,
 }
 
 impl ExportedNode {
@@ -207,6 +225,7 @@ impl ExportedNode {
             node_id,
             properties,
             stamps,
+            last_written: None,
         }
     }
 }
@@ -214,11 +233,10 @@ impl ExportedNode {
 impl<'de> Deserialize<'de> for ExportedNode {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let n = NodeOnDisk::deserialize(d)?;
-        Ok(ExportedNode::from_disk(
-            n.node_type,
-            n.node_id,
-            n.properties,
-        ))
+        Ok(ExportedNode {
+            last_written: n.last_written,
+            ..ExportedNode::from_disk(n.node_type, n.node_id, n.properties)
+        })
     }
 }
 
@@ -247,21 +265,36 @@ impl Serialize for OnDiskProperties<'_> {
     }
 }
 
+/// A record as it is written. Fields in sorted order, as the file has them.
+#[derive(Serialize)]
+struct NodeOut<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    last_written: Option<&'a WrittenFor>,
+    node_id: &'a str,
+    node_type: &'a str,
+    properties: OnDiskProperties<'a>,
+}
+
+impl<'a> NodeOut<'a> {
+    /// The record as its content is: without who wrote it last.
+    fn content(node: &'a ExportedNode) -> Self {
+        NodeOut {
+            last_written: None,
+            node_id: &node.node_id,
+            node_type: &node.node_type,
+            properties: OnDiskProperties {
+                properties: &node.properties,
+                stamps: &node.stamps,
+            },
+        }
+    }
+}
+
 impl Serialize for ExportedNode {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        #[derive(Serialize)]
-        struct NodeOut<'a> {
-            node_id: &'a str,
-            node_type: &'a str,
-            properties: OnDiskProperties<'a>,
-        }
         NodeOut {
-            node_id: &self.node_id,
-            node_type: &self.node_type,
-            properties: OnDiskProperties {
-                properties: &self.properties,
-                stamps: &self.stamps,
-            },
+            last_written: self.last_written.as_ref(),
+            ..NodeOut::content(self)
         }
         .serialize(s)
     }
@@ -274,11 +307,34 @@ pub struct ExportedEdge {
     pub edge_type: String,
     /// The id of the record it leaves.
     pub from_id: String,
+    /// Who it was last written for, where the file says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_written: Option<WrittenFor>,
     /// Its properties.
     #[serde(default)]
     pub properties: Properties,
     /// The id of the record it enters.
     pub to_id: String,
+}
+
+/// A link as its content is: without who wrote it last. Fields in sorted order.
+#[derive(Serialize)]
+struct EdgeContent<'a> {
+    edge_type: &'a str,
+    from_id: &'a str,
+    properties: &'a Properties,
+    to_id: &'a str,
+}
+
+impl<'a> EdgeContent<'a> {
+    fn of(edge: &'a ExportedEdge) -> Self {
+        EdgeContent {
+            edge_type: &edge.edge_type,
+            from_id: &edge.from_id,
+            properties: &edge.properties,
+            to_id: &edge.to_id,
+        }
+    }
 }
 
 /// A whole design, as one document (interface 11, section 2). Fields in sorted order, as the file has them.
@@ -356,22 +412,22 @@ impl ExportDocument {
     }
 
     /// The content hash: `sha256:` and the SHA-256, in lower-case hex, of the compact JSON of the design's id,
-    /// records and links, every name in sorted order. The stamp, the chain, the notes and `taken_at` are not in
-    /// it; a record's times are, when the document carries them.
+    /// records and links, every name in sorted order. The stamp, the chain, the notes, `taken_at` and who
+    /// wrote each record and link last are not in it; a record's times are, when the document carries them.
     pub fn compute_content_hash(&self) -> String {
         #[derive(Serialize)]
         struct Content<'a> {
-            edges: &'a [ExportedEdge],
+            edges: Vec<EdgeContent<'a>>,
             graph_id: &'a str,
-            nodes: &'a [ExportedNode],
+            nodes: Vec<NodeOut<'a>>,
         }
         let mut writer = HashWriter(Sha256::new());
         serde_json::to_writer(
             &mut writer,
             &Content {
-                edges: &self.edges,
+                edges: self.edges.iter().map(EdgeContent::of).collect(),
                 graph_id: &self.graph_id,
-                nodes: &self.nodes,
+                nodes: self.nodes.iter().map(NodeOut::content).collect(),
             },
         )
         .expect("a document's content writes as JSON");
@@ -492,6 +548,7 @@ mod tests {
             edges: vec![ExportedEdge {
                 edge_type: "SATISFIES".into(),
                 from_id: "cap:a".into(),
+                last_written: None,
                 properties: Properties::new(),
                 to_id: "req:a".into(),
             }],
@@ -585,6 +642,7 @@ mod tests {
         let changed = |from: &str, seq: i64, sum: &str| ExportedEdge {
             edge_type: names::link::CHANGED.into(),
             from_id: from.into(),
+            last_written: None,
             properties: props! {"accepted_seq" => seq, "checksum_after" => sum},
             to_id: "art:a".into(),
         };

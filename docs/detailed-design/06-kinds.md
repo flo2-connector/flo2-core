@@ -635,6 +635,10 @@ status differs from the one before, it adds a line to the record's own property 
   same call made.
 - **A revise replaces nothing there**, so the list is in no `revision`, and no earlier state is kept for its sake.
 
+**Who changed a record or a link last, whatever was changed** (2027-01-01), is `graph`'s to keep (interface 3, rule 15), and
+`common/last_written.rs` makes it into the words of a reply: "unknown" where nobody was named, and an agent that writes in its own
+name as the agent. A move's line is made by the same function.
+
 The schema, whose files are reflow2's, does not declare the property, and both programs keep an undeclared one
 ([interface 11](../interfaces/11-the-import-and-export-file.md), section 3). The list is not cut: a record is expected to move a
 handful of times. Rejected: *a dated finding for each move*, which fills the lists of findings and the search with bookkeeping;

@@ -1,5 +1,6 @@
 //! A record says how its status moved: when, for whom and through which agent, whichever tool moved it (interface 10, section 11,
-//! "How a record's status moved"), through the program's own stages: a garden's water pump.
+//! "How a record's status moved"), and who it and each of its links was last written for, whatever was changed (the same
+//! section, "`get_node`: the argument `last_written`"), through the program's own stages: a garden's water pump.
 
 use callpath::session::{
     Allows, CallFacts, Connection, Counts, Established, Increments, Named, Stop, WayOfRunning,
@@ -302,4 +303,65 @@ fn a_record_of_any_kind_keeps_its_moves_and_an_export_carries_them() {
         other.moves("cap:pumps"),
         ["planned realized - who:tester who:bot"]
     );
+}
+
+#[test]
+fn whoever_changed_a_record_or_a_link_last_is_named_when_it_is_asked() {
+    let garden = Garden::new();
+    let need = json!({"id": "req:water", "name": "The beds are watered",
+        "statement": "Every bed gets water each dry day."});
+    garden.says("add_requirement", need, Some("who:bot"));
+    let pumps = json!({"id": "cap:pumps", "name": "It pumps", "description": "It lifts water to the beds.",
+        "satisfies": "req:water", "coverage": "full"});
+    garden.says("add_capability", pumps, None);
+    let read = |id: &str| {
+        let asks = json!({"id": id, "include_edges": true, "last_written": true});
+        garden.says("get_node", asks, None)
+    };
+    let said = |through: &str| json!({"for": "who:tester", "through": through});
+    let of = |reply: &Value| reply["node"]["last_written"].clone();
+    let link = |reply: &Value, link_type: &str| {
+        let mut rows = reply["edges"]["items"].as_array().unwrap().iter();
+        let row = rows.find(|row| row["edge_type"] == link_type).unwrap();
+        row["last_written"].clone()
+    };
+    let water = read("req:water");
+    assert_eq!(of(&water), said("who:bot"));
+    assert_eq!(link(&water, "AUTHORED_BY"), said("who:bot"));
+    // The link the other call drew is the other call's.
+    assert_eq!(link(&water, "SATISFIES"), said("unknown"));
+    // A change of its words is a write like any other, and one that changes nothing is none.
+    let words = json!({"node_id": "req:water", "field": "statement", "old": "each dry day", "new": "on each dry day"});
+    garden.says("replace_text", words, None);
+    assert_eq!(of(&read("req:water")), said("unknown"));
+    let same = json!({"id": "cap:pumps", "name": "It pumps", "description": "It lifts water to the beds."});
+    garden.says("add_capability", same, Some("who:bot"));
+    assert_eq!(of(&read("cap:pumps")), said("unknown"));
+    // Made by the first write, before there was anybody to name.
+    assert_eq!(
+        of(&read("who:tester")),
+        json!({"for": "unknown", "through": "unknown"})
+    );
+
+    // The whole design, moved with the argument, says the same of each, and says it was brought in.
+    let moved = garden.says("export_graph", json!({"last_written": true}), None);
+    let there = Garden {
+        program: Program::new(callpath::VERSION).expect("the call path"),
+        design: empty_design("a-garden"),
+    };
+    let import = json!({"document": moved});
+    let nobody = CallFacts::nobody_named();
+    data(&call(
+        &there.program,
+        &there.design,
+        "import_graph",
+        import,
+        &nobody,
+    ));
+    let asks = json!({"id": "req:water", "include_edges": true, "last_written": true});
+    let arrived = there.says("get_node", asks, None);
+    let brought =
+        |through: &str| json!({"for": "who:tester", "through": through, "brought_in": true});
+    assert_eq!(of(&arrived), brought("unknown"));
+    assert_eq!(link(&arrived, "AUTHORED_BY"), brought("who:bot"));
 }

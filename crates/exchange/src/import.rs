@@ -19,8 +19,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
 
 use graph::{
-    ById, Design, GraphError, ImportWrite, ImportWriter, ImportedTimes, Properties, Reader,
-    STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, StopSignal, Value, WriterFacts,
+    ById, Design, GraphError, ImportWrite, ImportWriter, ImportedTimes, LastWriter, Properties,
+    Reader, STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, StampOrigin, StopSignal,
+    Value, WriterFacts,
 };
 use serde::Serialize;
 
@@ -32,7 +33,7 @@ use crate::conversions::{
     widen_whole_numbers,
 };
 use crate::document::{
-    ExportDocument, ExportedEdge, READS_AND_WRITES_AS, current_acceptances, is_newer,
+    ExportDocument, ExportedEdge, READS_AND_WRITES_AS, WrittenFor, current_acceptances, is_newer,
 };
 use crate::kept::{Asks, KeepEarlier, PriorStatePreserved};
 
@@ -432,6 +433,29 @@ fn fatal(e: &GraphError) -> bool {
 /// Whether the import may go on: once the call's stop signal is raised, the walk ends at the next record or link,
 /// as a stream of a stopped view ends at its next pull. A record is read by its id, and a point read does not look
 /// at the signal (interface 3), so the walk looks before each one.
+/// Who a file says a record or link was last written for, for `graph` to keep as the file's word.
+fn writer_of(said: Option<&WrittenFor>) -> Option<LastWriter> {
+    said.map(|said| LastWriter {
+        writes_for: said.writes_for.clone(),
+        acting_agent: said.through.clone(),
+        origin: StampOrigin::Imported,
+    })
+}
+
+/// Why the ids a file names as a last writer are faults: a hidden character in one would name somebody else.
+fn hidden_in_a_writer(said: Option<&WrittenFor>) -> Vec<String> {
+    let Some(said) = said else {
+        return Vec::new();
+    };
+    [
+        ("`last_written.for`", &said.writes_for),
+        ("`last_written.through`", &said.through),
+    ]
+    .into_iter()
+    .filter_map(|(what, id)| hidden_in_an_id(what, id.as_ref()?))
+    .collect()
+}
+
 fn still_going(options: &ImportOptions) -> Result<(), GraphError> {
     if options.stop.is_raised() {
         Err(GraphError::Stopped)
@@ -779,7 +803,11 @@ fn walk(
                 .map(|h| format!(" — {h}"))
                 .unwrap_or_default()
         };
-        match batch.put_imported_record(&n.node_type, &n.node_id, props, times) {
+        let writer = writer_of(n.last_written.as_ref());
+        for fault in hidden_in_a_writer(n.last_written.as_ref()) {
+            faults.push(format!("nodes[{index}] {}: {fault}", n.node_id));
+        }
+        match batch.put_imported_record(&n.node_type, &n.node_id, props, times, writer) {
             Ok(ImportWrite::Written(_)) => {
                 let stored = batch
                     .record(&n.node_type, &n.node_id)?
@@ -877,6 +905,12 @@ fn walk(
                 ));
             }
         }
+        for fault in hidden_in_a_writer(e.last_written.as_ref()) {
+            faults.push(format!(
+                "edges[{index}] {} {} -> {}: {fault}",
+                e.edge_type, e.from_id, e.to_id
+            ));
+        }
         let from = match types.get(e.from_id.as_str()) {
             Some(t) => Some(t.clone()),
             None => existing.type_of(&e.from_id)?,
@@ -947,7 +981,8 @@ fn walk(
                 .map(|h| format!(" — {h}"))
                 .unwrap_or_default()
         };
-        match batch.put_imported_link(edge_type, &ft, &e.from_id, &tt, &e.to_id, props) {
+        let writer = writer_of(e.last_written.as_ref());
+        match batch.put_imported_link(edge_type, &ft, &e.from_id, &tt, &e.to_id, props, writer) {
             Ok(ImportWrite::Written(_)) => {
                 edges_written += 1;
                 let stored = batch

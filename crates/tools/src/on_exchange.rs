@@ -124,6 +124,9 @@ fn item_layout_refused(path: &str) -> String {
 /// The argument flo2-core adds to `export_graph` (a row of `list::ADDED`).
 const WORDS_AND_ANSWER_STAMPS: &str = "words_and_answer_stamps";
 
+/// Another: the file says who each record and link was last written for.
+const LAST_WRITTEN: &str = "last_written";
+
 /// The handler.
 pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let stamps = flag(given, "stamps");
@@ -149,6 +152,12 @@ pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
         Ok(export) => export,
         Err(e) => return Answer::Failure(e.to_string()),
     };
+    // flo2-core's own argument too: who each record and link was last written for, outside the content hash.
+    if flag(given, LAST_WRITTEN)
+        && let Err(e) = B::name_last_writers(view, &mut export)
+    {
+        return Answer::Failure(e.to_string());
+    }
     // The stamp says the version the design is under, which its owner may have moved (detailed design 2, section 3).
     match graph::written_under(view, given.session.made_under, None) {
         Ok(version) => export.under_version(version),

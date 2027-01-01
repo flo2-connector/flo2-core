@@ -647,6 +647,9 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 ///
 /// `add_requirement`'s `rationale` (2026-12-31; increment "what stops being true is seen", step 1): why the need exists. And
 /// `add_decision`'s `moves_schema_to` (the same increment, step 4): the owner's word that a design may hold a risk.
+///
+/// `last_written` on `get_node` and `export_graph` (2027-01-01; increment "the rules of the two templates not yet met", rule
+/// T2): who a record and a link was last written for, and through which agent.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     CALCULATION,
@@ -658,6 +661,8 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("set_decision_status", "scheduled_for", SCHEDULED_FOR),
     ("set_requirement_status", "scheduled_for", SCHEDULED_FOR),
     EXPORT_GRAPH_WORDS_AND_ANSWER_STAMPS,
+    EXPORT_GRAPH_LAST_WRITTEN,
+    GET_NODE_LAST_WRITTEN,
     SNAPSHOT_BEFORE_CHANGE_RATIONALE,
     ADD_REQUIREMENT_RATIONALE,
     ADD_CAPABILITY_COVERAGE,
@@ -868,6 +873,32 @@ macro_rules! calculation {
         )
     };
 }
+
+/// `export_graph`'s `last_written`, as a row of [`ADDED`].
+const EXPORT_GRAPH_LAST_WRITTEN: (&str, &str, &str) = (
+    "export_graph",
+    "last_written",
+    concat!(
+        r#"{"default": null, "description": "ALSO CARRY WHO EACH NODE AND EDGE WAS LAST WRITTEN FOR, and through which "#,
+        r#"agent, as `last_written` beside its properties, where that is known. For a backup or a move that flo2-core "#,
+        r#"reads back: `import_graph` here keeps it, marked as brought in. It names people, so leave it out of a file "#,
+        r#"others will read. Outside `content_hash`, which stays the same, and left out by a program that does not "#,
+        r#"know it. flo2-core's own: reflow2 0.105.0 does not take it.", "type": ["boolean", "null"]}"#,
+    ),
+);
+
+/// `get_node`'s `last_written`, as a row of [`ADDED`].
+const GET_NODE_LAST_WRITTEN: (&str, &str, &str) = (
+    "get_node",
+    "last_written",
+    concat!(
+        r#"{"default": null, "description": "ALSO SAY WHO THE NODE WAS LAST WRITTEN FOR, and through which agent: "#,
+        r#"`last_written`, `{for, through}`, beside its properties, and beside those of each edge `include_edges` "#,
+        r#"lists. `unknown` where nobody was named; `brought_in` where an imported file said it. The last write that "#,
+        r#"changed it, whatever tool made it: who a claim or a decision is credited to is its AUTHORED_BY edge. "#,
+        r#"flo2-core's own: reflow2 0.105.0 does not take it.", "type": ["boolean", "null"]}"#,
+    ),
+);
 
 /// `add_constraint`'s `calculation`, as a row of [`ADDED`].
 const CALCULATION: (&str, &str, &str) = (

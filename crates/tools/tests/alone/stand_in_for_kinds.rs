@@ -339,6 +339,19 @@ impl Kinds for StandsIn {
         }
     }
 
+    fn last_written(
+        _reader: &dyn Reader,
+        writer: &graph::LastWriter,
+    ) -> Result<common::last_written::LastWritten, GraphError> {
+        let who = writer.writes_for.clone().unwrap_or("-".into());
+        stored("last_written", &who)?;
+        Ok(common::last_written::LastWritten {
+            writes_for: who,
+            through: "the kinds' word".into(),
+            brought_in: false,
+        })
+    }
+
     fn is_an_agent(_reader: &dyn Reader, id: &str) -> Result<bool, GraphError> {
         stored("is_an_agent", id)?;
         Ok(the_answer("is_an_agent").unwrap_or_default())

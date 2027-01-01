@@ -575,6 +575,7 @@ fn a_link_from_a_record_to_itself_is_one_link() {
     doc.edges.push(exchange::ExportedEdge {
         edge_type: "DEPENDS_ON".into(),
         from_id: "req:base".into(),
+        last_written: None,
         properties: Properties::new(),
         to_id: "req:base".into(),
     });

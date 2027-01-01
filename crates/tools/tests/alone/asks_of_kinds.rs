@@ -412,6 +412,66 @@ fn a_record_is_read_with_what_the_kinds_say_of_it() {
     each_read_that_fails_is_the_answer(&open, "scan_nodes", &args, &reads);
 }
 
+/// `get_node` says who a record and each link it lists was last written for, beside their properties, only when it is asked.
+#[test]
+fn a_record_says_who_it_was_last_written_for_when_it_is_asked() {
+    let by = |who: &str| graph::LastWriter {
+        writes_for: Some(who.into()),
+        ..graph::LastWriter::unknown()
+    };
+    let holds = StandInReader::new()
+        .with_record("Actor", "who:a", props! {"name" => "A"})
+        .with_record("Actor", "who:b", props! {"name" => "B"})
+        .with_link("DEPENDS_ON", "who:a", "who:b", props! {})
+        .with_link("DEPENDS_ON", "who:b", "who:a", props! {})
+        .with_record_writer("Actor", "who:a", by("who:mia"))
+        .with_link_writer("DEPENDS_ON", "who:b", "who:a", by("who:sam"));
+    let open = holding(holds);
+    answers("discontinued", false);
+    let member = "last_written";
+    for args in [
+        json!({"id": "who:a", "include_edges": true}),
+        json!({"id": "who:a", "include_edges": true, "last_written": false}),
+        json!({"id": "who:a", "include_edges": true, "last_written": null}),
+    ] {
+        let reply = data(call(&open, "get_node", args));
+        assert!(!reply.to_string().contains(member), "{reply}");
+        assert!(!asked().iter().any(|a| a.starts_with(member)));
+    }
+    let args = json!({"id": "who:a", "include_edges": true, "last_written": true});
+    let mut reply = data(call(&open, "get_node", args.clone()));
+    let word = |who: &str| json!({"for": who, "through": "the kinds' word"});
+    assert_eq!(reply["node"][member], word("who:mia"), "{reply}");
+    assert!(reply["node"]["properties"].get(member).is_none());
+    for row in reply["edges"]["items"].as_array_mut().unwrap() {
+        let who = match row["direction"] == "in" {
+            true => "who:sam",
+            false => "-",
+        };
+        assert_eq!(row[member], word(who), "{row}");
+        row.as_object_mut().unwrap().remove(member);
+    }
+    // Everything else is the reply that was not asked for it, whatever the budget.
+    reply["node"].as_object_mut().unwrap().remove(member);
+    let plain = json!({"id": "who:a", "include_edges": true});
+    assert_eq!(reply, data(call(&open, "get_node", plain)));
+    asked();
+    let alone = json!({"id": "who:a", "last_written": true, "budget_chars": 1});
+    let alone = data(call(&open, "get_node", alone));
+    assert_eq!(alone["node"][member], word("who:mia"), "{alone}");
+    each_read_that_fails_is_the_answer(&open, "get_node", &args, &[member]);
+    // There is nobody to name for a record that is not there.
+    let none = data(call(
+        &open,
+        "get_node",
+        json!({"id": "who:c", "last_written": true}),
+    ));
+    assert!(
+        none["node"].is_null() && none.get(member).is_none(),
+        "{none}"
+    );
+}
+
 /// A hit is given its claim's age, and a linked record that stands for another design's is given that design and id.
 #[test]
 fn a_hit_is_given_its_age_and_what_a_reference_stands_for() {

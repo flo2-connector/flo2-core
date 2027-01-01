@@ -80,6 +80,21 @@ impl Reader for Asked<'_> {
     fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError> {
         self.of.stamps(record_type, id)
     }
+    fn record_writer(
+        &self,
+        record_type: &str,
+        id: &str,
+    ) -> Result<Option<graph::LastWriter>, GraphError> {
+        self.of.record_writer(record_type, id)
+    }
+    fn link_writer(
+        &self,
+        link_type: &str,
+        from: &str,
+        to: &str,
+    ) -> Result<Option<graph::LastWriter>, GraphError> {
+        self.of.link_writer(link_type, from, to)
+    }
     fn content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError> {
         self.of.content_hash(record_type, id)
     }

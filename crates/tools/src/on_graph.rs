@@ -59,7 +59,7 @@ fn bounded(
     budget_chars: Option<u64>,
     node_said: Option<kinds::common::who_acted::WhoActed>,
     as_read: String,
-) -> Answer {
+) -> Value {
     let rows = crate::who_acted::take_off(
         reply.pointer_mut("/edges/items"),
         crate::who_acted::link_key,
@@ -80,6 +80,36 @@ fn bounded(
         if let Some(said) = node_said {
             node.insert(kinds::common::who_acted::MEMBER.into(), json!(said));
         }
+    }
+    reply
+}
+
+/// The argument and the member that say who a record and each link shown with it was last written for.
+const LAST_WRITTEN: &str = "last_written";
+
+/// The reply, with who the record and each link still shown was last written for put beside its properties when `asked`. It
+/// is read only then, and is outside the budget, as `who_acted` is (interface 10, section 11).
+fn answered<B: Below>(view: &B::View, found: &Record, asked: bool, mut reply: Value) -> Answer {
+    let put = |reply: &mut Value| -> Result<(), graph::GraphError> {
+        let said = |writer: Option<graph::LastWriter>| {
+            let writer = writer.unwrap_or_else(graph::LastWriter::unknown);
+            B::last_written(view, &writer).map(|said| json!(said))
+        };
+        if let Some(node) = reply.get_mut("node").filter(|node| node.is_object()) {
+            node[LAST_WRITTEN] = said(view.record_writer(&found.record_type, &found.id)?)?;
+        }
+        let rows = reply
+            .pointer_mut("/edges/items")
+            .and_then(Value::as_array_mut);
+        for row in rows.into_iter().flatten() {
+            let text = |field: &str| row[field].as_str().unwrap_or_default().to_string();
+            let (link_type, from, to) = (text("edge_type"), text("from_id"), text("to_id"));
+            row[LAST_WRITTEN] = said(view.link_writer(&link_type, &from, &to)?)?;
+        }
+        Ok(())
+    };
+    if asked && let Err(e) = put(&mut reply) {
+        return Answer::Failure(e.to_string());
     }
     Answer::data(reply)
 }
@@ -170,13 +200,11 @@ pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answ
         Err(e) => return Answer::Failure(e.to_string()),
     };
     let as_read = crate::as_read::mark(&found.properties);
+    let last_written = given.args.get(LAST_WRITTEN).and_then(Value::as_bool) == Some(true);
     let Some((query, edge_budget)) = edges_asked else {
-        return bounded(
-            json!({ "node": node }),
-            given.budget_chars,
-            node_said,
-            as_read,
-        );
+        let reply = json!({ "node": node });
+        let reply = bounded(reply, given.budget_chars, node_said, as_read);
+        return answered::<B>(view, &found, last_written, reply);
     };
     // The record is sent whole, as it always is; the links get what is left of the budget, the smaller of
     // their own and the whole reply's.
@@ -193,7 +221,8 @@ pub(crate) fn get_node<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answ
                 Ok(Some(named)) => reply[crate::named_in_text::FIELD] = named,
                 Err(words) => return Answer::Failure(words),
             }
-            bounded(reply, given.budget_chars, node_said, as_read)
+            let reply = bounded(reply, given.budget_chars, node_said, as_read);
+            answered::<B>(view, &found, last_written, reply)
         }
         Err(EdgesError::Refused(why)) => Answer::Refusal(why),
         Err(EdgesError::Read(e)) => Answer::Failure(e.to_string()),

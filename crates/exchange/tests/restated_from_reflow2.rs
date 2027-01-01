@@ -110,6 +110,7 @@ fn a_bad_document_imports_nothing() {
         node_id: "x:1".into(),
         properties: Default::default(),
         stamps: Default::default(),
+        last_written: None,
     });
     let g = empty();
     let err = import(&g, &doc).expect_err("an unknown type fails loud");

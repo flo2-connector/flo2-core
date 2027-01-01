@@ -197,6 +197,12 @@ pub trait Below: Checks + Kinds + Plans + Debug + Sized + 'static {
         id: &str,
     ) -> Result<ExportDocument, ExchangeError>;
 
+    /// Say in an export who each record and link was last written for.
+    fn name_last_writers(
+        view: &Self::View,
+        document: &mut ExportDocument,
+    ) -> Result<(), ExchangeError>;
+
     /// Import a document, whole or not at all, asking `asks` before anything is read into the batch and of what each
     /// record held.
     fn import(
