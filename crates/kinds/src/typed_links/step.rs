@@ -847,7 +847,7 @@ mod tests {
     /// Five plain statements, `st:a` to `st:e`, and a hypothesis, `st:h`.
     fn design() -> StandInDesign {
         let design = crate::testing::empty();
-        crate::register_rules(&design).unwrap();
+        crate::register_rules(&design, None).unwrap();
         let mut b = batch(&design);
         for name in ["a", "b", "c", "d", "e", "h"] {
             let kind = if name == "h" {

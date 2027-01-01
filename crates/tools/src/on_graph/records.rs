@@ -156,7 +156,10 @@ fn undeclared(record_type: &str, set: &Properties) -> Vec<String> {
             !matches!(
                 (record_type, k.as_str()),
                 (record::TEMPORAL_FACT, kinds::root_cause::ROOT_CAUSE)
-                    | (record::DECISION, kinds::undoing::IF_UNDONE)
+                    | (
+                        record::DECISION,
+                        kinds::undoing::IF_UNDONE | graph::MOVES_SCHEMA_TO
+                    )
             )
         })
         .cloned()

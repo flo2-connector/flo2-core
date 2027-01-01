@@ -108,6 +108,12 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
          same increment)",
     ),
     (
+        "add_decision",
+        "moves_schema_to",
+        "the owner's word that a design may hold what a later version of the schema brings (2026-12-31, increment \"what stops \
+         being true is seen\", step 4)",
+    ),
+    (
         "add_requirement",
         "rationale",
         "why the need exists (2026-12-31, increment \"what stops being true is seen\", step 1)",

@@ -72,6 +72,9 @@ counts only one side.
 cannot. Good derivations look like *"setup must not dominate the work it sets up, and the work
 here is twenty operations at 55 µs, so 1 ms"* — the number falls out of a statement about what
 ought to be true.
+When it falls out by arithmetic, send that with it: `calculation` of `add_constraint`, a formula over
+named inputs, each with where it came from. The number is worked out in that call, how it was got is
+kept with the budget, and it is worked out again when an input changes.
 
 State the honest limits in the same breath: which machine, which build profile, what it does NOT
 cover. A budget that pretends to be a portable guarantee will be quoted as one.

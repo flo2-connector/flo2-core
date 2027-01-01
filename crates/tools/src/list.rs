@@ -645,12 +645,14 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 /// rests on and what undoing it costs"): a number worked out in the call that saves it, its calculation kept. And
 /// `add_decision`'s `if_undone` (the same increment, step 5): what the person said of undoing it.
 ///
-/// `add_requirement`'s `rationale` (2026-12-31; increment "what stops being true is seen", step 1): why the need exists.
+/// `add_requirement`'s `rationale` (2026-12-31; increment "what stops being true is seen", step 1): why the need exists. And
+/// `add_decision`'s `moves_schema_to` (the same increment, step 4): the owner's word that a design may hold a risk.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     CALCULATION,
     CALCULATIONS,
     IF_UNDONE,
+    MOVES_SCHEMA_TO,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
     ("add_requirement", "scheduled_for", SCHEDULED_FOR),
     ("set_decision_status", "scheduled_for", SCHEDULED_FOR),
@@ -926,6 +928,21 @@ const IF_UNDONE: (&str, &str, &str) = (
         r#""type": ["boolean", "null"]}, "if_right": {"default": null, "type": ["string", "null"]}, "rather_not_say": "#,
         r#"{"default": false, "description": "They were asked, and would rather not say.", "type": "boolean"}}, "type": "#,
         r#"["object", "null"]}"#,
+    ),
+);
+
+/// `add_decision`'s `moves_schema_to`, as a row of [`ADDED`]: the owner's word that the design may hold what a later version
+/// of the schema brings.
+const MOVES_SCHEMA_TO: (&str, &str, &str) = (
+    "add_decision",
+    "moves_schema_to",
+    concat!(
+        r#"{"default": null, "description": "THE OWNER'S WORD THAT THIS DESIGN MAY HOLD WHAT A LATER VERSION OF THE SCHEMA "#,
+        r#"BRINGS, by that version's number. Version 2 brings the Risk. Only for a design made before that version: a write "#,
+        r#"it refuses names the version and what to ask the owner. With `status` `accepted` and the owner as `approver` the "#,
+        r#"decision is the move; nothing already in the design changes, and it can be taken back until the first such record "#,
+        r#"is written. Never said for them. flo2-core's own: reflow2 0.105.0 does not take it.", "format": "uint32", "#,
+        r#""minimum": 1, "type": ["integer", "null"]}"#,
     ),
 );
 

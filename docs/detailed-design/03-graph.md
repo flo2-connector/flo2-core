@@ -37,6 +37,7 @@ One crate, `graph`.
 |---|---|
 | `lib.rs` | `settings`, which makes what a design is opened with from the schema handed in; and what the shared module offers, handed on name by name, its stand-ins behind the `stand-in` feature |
 | `words.rs` | reflow2's words for each refusal, made from the reason's data; and flo2-core's where reflow2 has none: a version not known, and the two times reflow2 does not keep |
+| `written_under.rs` | which version of the schema a design is written under: the one its store was made under, or a later one an accepted decision moves it to; and the records it holds of types that version does not have ([detailed design 2](02-schema.md), section 3; added 2026-12-31). Read by `kinds`' rules, `exchange`'s import and the stamp of an export |
 
 Every type a module above names (`Design`, `View`, `Batch`, `Record`, the traits) is the shared one, handed on.
 Nothing is wrapped, so a call goes straight there.

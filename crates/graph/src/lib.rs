@@ -27,6 +27,7 @@
 //! ```
 
 mod words;
+mod written_under;
 
 // The items handed on, one by one, so that what `graph` offers is written here and compared with its documents.
 
@@ -49,6 +50,8 @@ pub use shared_graph::{
     WriteOutcome, Writer, WriterFacts, Written, content_hash, format_stamp_time, key_spaces,
     plain_words, props, sanitize_text,
 };
+
+pub use written_under::{MOVES_SCHEMA_TO, held_beyond, moves_to, written_under};
 
 /// The arithmetic of dates and the hash of a text, handed on from `schema` for a module that may use `graph` and not
 /// `schema`.

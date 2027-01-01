@@ -17,7 +17,7 @@ as constants) and `dates.rs` (calendar arithmetic), all read as source.
 
 ## 1. What `schema` is for
 
-It says what the 28 record types and 71 link types are, and checks one record or link against them. It also
+It says what the 29 record types and 71 link types are, and checks one record or link against them. It also
 hands on a property's value and holds the calendar arithmetic on dates. It reads no design.
 
 - **Provides:** [interface 2](../interfaces/02-schema.md), to `graph`, `kinds`, `checks`, `exchange` and `tools`.
@@ -29,9 +29,9 @@ One crate, `schema`.
 
 | File | Holds |
 |---|---|
-| `files/*.yaml` | the 11 schema files, copied unchanged from reflow2 0.105.0 (decided 2026-12-02) |
+| `files/*.yaml` | 11 schema files copied unchanged from reflow2 0.105.0 (decided 2026-12-02), and `risk.yaml`, the second version's (2026-12-31) |
 | `lib.rs` | `the_schema()`, which hands every caller the one schema of the program; the public types |
-| `load.rs` | the versions of the schema the program knows, each with its files (section 3); hands the 11 files to the shared module with the names of the keys only they use, checks that they give one version, and reads those keys into types of its own |
+| `load.rs` | the versions of the schema the program knows, each with the files it adds (section 3); hands the 12 files to the shared module with the names of the keys only they use, checks that each gives the version it is listed with, and reads those keys into types of its own |
 | `words.rs` | reflow2's words for each refusal, made from the refusal's data |
 | `said_otherwise.rs` | flo2-core's words where a description names a tool or a skill it does not keep, or promises what it does not work out (since 2026-12-22; interface 10, section 8): one table of edits, each with every place it is made, reflow2's words and flo2-core's, put in as the files are read, so the files stay as copied; and a second, `OWN_NAME`, where a description calls the program by its name (since 2026-12-23) |
 | `hints.rs` | what a check says beyond yes or no, held once for every module that checks: what a refused link should have been, the link types modelled for a pair (build 5 step 7: before it, `graph`, `kinds` and `exchange` held copies). It hands on the shared module's widening of a whole number and its reading of the properties that name a record |
@@ -54,8 +54,8 @@ shared schema never changes. So the definitions are held twice, once each for th
 
 ```mermaid
 flowchart LR
-  files["11 schema files, built into the program"]
-  load["load.rs: name the keys only these files use, check one version, read those keys"]
+  files["12 schema files, built into the program"]
+  load["load.rs: name the keys only these files use, check each version, read those keys"]
   shared["the shared schema: read, join, compare, build tables, check"]
   schema["the one Schema, made at start"]
   words["words.rs: reflow2's words for a refusal"]
@@ -71,7 +71,7 @@ flowchart LR
 
 ### Making the schema
 
-The 11 files are built into the program, as reflow2 does. They are read once, when the program starts, by `host`
+The 12 files are built into the program, as reflow2 does. They are read once, when the program starts, by `host`
 calling `the_schema()` before anything else; every later call gets the same copy, with no lock. reflow2 measured
 this read at 41.3 ms and moved it to once per process for that reason (its own record of the change). If the files
 do not read, or disagree with each other, the program does not start (interface 2, section 5). A test reads them in
@@ -92,33 +92,47 @@ While reading, the shared module builds the tables every later ask uses, so no a
 ### The versions of the schema
 
 Decided by the owner on 2026-12-17: a design's schema version moves only when its owner says so. Built on 2026-12-22
-(build 8, step 6), as far as one version needs it.
+(build 8, step 6), as far as one version needs it; the rest on 2026-12-31, with the second version and the owner's six
+answers on how a design comes to hold what a later version brings.
 
 - **Each design says which version it is written under.** It takes the program's newest when it is made, and `graph`
-  keeps it ([detailed design 3](03-graph.md), choice G4). No commit, import or open changes it.
+  keeps it ([detailed design 3](03-graph.md), choice G4). No commit, import or open changes what is kept there.
 - **The program holds every version it knows as data, named in one place:** `VERSIONS` in `load.rs`, each version's
-  number beside its files, oldest first. `the_schema()` is the last. `Schema::versions_known` gives every number
-  listed. The program does not start when a version's files give another number than the list, or when the list is out
-  of order. There is one version today, 1, reflow2 0.105.0's.
+  number beside the files it adds, oldest first. `the_schema()` is all of them read together. `Schema::versions_known`
+  gives every number listed, and `Schema::since` the version a type came with, which is that of the file it stands in.
+  The program does not start when a file gives another number than the version it is listed with, or when the list is
+  out of order. There are two: 1, reflow2 0.105.0's, and 2 (2026-12-31), which adds `Risk` in `risk.yaml`.
 - **A design under a version not listed is not opened** (detailed design 3, "Opening a design").
 - **A type is deprecated and never removed, and an old record is never relabelled.** A later version may add a type or
   a property, or say of one that nothing new should use it. It drops none, and it gives a record already written no
   other type or meaning.
 
-Nothing yet lets an owner move a design, because there is no second version to move one to. It comes with the first
-new version, which is added to `VERSIONS` only together with answers to these:
+**How a design made under an earlier version comes to hold what a later one brings** (the owner's word, 2026-12-31):
 
-1. how `graph` is handed the version a design is written under, where today every design is handed the newest: `tools`
-   learns it from the store before it puts the design together;
-2. how the owner gives the word, and what shows it was the owner's: an argument of a kept tool, or the shell. Further
-   tools are kept to a minimum;
-3. what moving writes: the version alone, or also what the new version asks of a record already there; and whether a
-   move can be taken back;
-4. what an export's stamp says: today the program's version, which is every design's; then the design's own;
-5. what a design in a hub does with a member under another version;
-6. how reflow2, which knows one version, reads a file from a design under a later one.
+1. **Every design is read with the newest version, and only its writes are held to its own.** A record of a type the
+   design's version does not have is refused, by an import too, in words that say which version brings it and what to ask
+   the owner. So no version has to be handed to `graph` when it opens a design, and a read never fails for one.
+2. **The owner's word is an accepted decision with the owner as its approver**, written with `add_decision` and its
+   argument `moves_schema_to`. No tool is added.
+3. **Moving writes that decision and nothing else.** No record already there changes. It can be taken back, by setting
+   the decision to another status or deleting it, until the design holds a record of a type that only the later version
+   has; from then on taking it back is refused, and the refusal says how many there are.
+4. **An export's stamp says the design's own version**, with that version's types.
+5. **In a hub each member stands under its own version**, and a write to a member is held to that member's.
+6. **A file of a design under version 1 reads in reflow2 0.105.0 as before.** That is not promised of a design that holds
+   a risk: reflow2 does not know the type.
 
-No way of reading old records under a newer version is part of the decision.
+Which version a design is under is worked out in one place, `graph::written_under`: the one its store was made under, or a
+later one an accepted decision moves it to. The rules that hold a write to it are `kinds`'
+([detailed design 6](06-kinds.md)), since what a decision means is that module's to say.
+
+A design made new takes the newest version, so its owner is asked nothing. A store made under version 2 is not opened by a
+program that knows version 1 alone.
+
+A store made under version 1 keeps that number when its owner moves the design, so a program that knows version 1 alone still
+opens it. Tried on 2027-01-01 with flo2-core 0.9.0 on a moved design that held one risk: every other record was read and
+written as before, and the risk was still there afterwards; asked for by its id, the risk was refused; and an export left it
+out and did not say so. So after going back to such a program, an export of a moved design is not a whole copy of it.
 
 ### The asks about the types
 
@@ -126,7 +140,7 @@ Each is a lookup in a table made at start. "Not known" is an answer, not a failu
 
 ### The three checks
 
-They are the shared module's. What follows is what they do with these 11 files, which declare no retired name and no
+They are the shared module's. What follows is what they do with these 12 files, which declare no retired name and no
 direction.
 
 `check_record(type, properties)`:
@@ -206,7 +220,7 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 
 | reflow2 | Here |
 |---|---|
-| the 11 files under `schema/` | copied unchanged |
+| the 11 files under `schema/` | copied unchanged; what a later version adds goes in files of its own |
 | `src/schema.rs`: the files built in and read once | kept |
 | `foundation/core/schema.rs`: the types, the checks of a record and a link, the indexed and full-text lists, the full-text mark | kept, with the two checks of each kind made one check that returns every refusal (interface 2, section 6) |
 | `foundation/core/schema.rs`: adding a type or a property while running, merging a schema after start, the summary text for a model | not kept (S6) |
@@ -221,8 +235,8 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 
 **The planned check for interface 2**, as its section 8 lists:
 
-- the schema built from the files has 28 record types and 71 link types, and the described schema equals reflow2
-  0.105.0's;
+- the schema built from the files has 29 record types and 71 link types; the first version, described, equals reflow2
+  0.105.0's, and the second adds `Risk` and changes nothing else;
 - each kind of refusal is raised, several at once come back together, in the same order every time;
 - a missing property with a default is filled in and is not a refusal;
 - an undeclared property is accepted and named;

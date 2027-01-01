@@ -604,7 +604,7 @@ mod tests {
     #[test]
     fn a_withdrawn_moment_takes_no_claim() {
         let d = crate::testing::empty();
-        crate::register_rules(&d).unwrap();
+        crate::register_rules(&d, None).unwrap();
         put(
             &d,
             "Requirement",
@@ -689,7 +689,7 @@ mod tests {
     #[test]
     fn a_delete_loses_no_plan_that_is_not_on_the_record() {
         let d = crate::testing::empty();
-        crate::register_rules(&d).unwrap();
+        crate::register_rules(&d, None).unwrap();
         let mut b = batch(&d);
         for (id, name) in [("req:a", "A"), ("req:b", "B")] {
             b.put_record(
@@ -1007,7 +1007,7 @@ mod tests {
     #[test]
     fn items_leave_a_moment_together_only_while_its_whole_plan_is_on_the_record() {
         let d = crate::testing::empty();
-        crate::register_rules(&d).unwrap();
+        crate::register_rules(&d, None).unwrap();
         for id in ["req:a", "req:b", "req:c", "req:d"] {
             put(&d, "Requirement", id, &[("name", id), ("statement", id)]);
         }

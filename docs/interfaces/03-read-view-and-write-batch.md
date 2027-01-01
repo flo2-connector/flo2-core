@@ -480,6 +480,7 @@ beside how each function is called.
 | For the checks that count: what the store reports of itself, how many batches were opened, and a clock a test sets | `graph::Clock`, `graph::format_stamp_time` |
 | A record, a link, and what their properties are made of (`schema`'s own, handed on; `props` writes a property map out) | `graph::Record`, `graph::Link`, `graph::Properties`, `graph::Value`, `graph::props` |
 | `schema`'s date and hash helpers, handed on | `graph::dates`, `graph::fnv1a` |
+| Which version of the schema a design is written under, the property of a decision that moves it to a later one, and what a design under a version holds that it may not ([detailed design 2](../detailed-design/02-schema.md), section 3; added 2026-12-31) | `graph::MOVES_SCHEMA_TO`, `graph::moves_to`, `graph::written_under`, `graph::held_beyond` |
 | A commit number | `graph::CommitNumber` |
 | A read view, and every read ask of section 3, answered alike by a view and a batch | `graph::View`, `graph::Reader` |
 | A stream of records or links, one record by its id alone, and a record read in full with what its read rules added | `graph::Stream`, `graph::ById`, `graph::Reading` |
@@ -512,5 +513,8 @@ test reads this section and fails when it and the code differ, either way (`crat
 
 ```text
 graph::fnv1a(input: &str) -> u64
+graph::held_beyond(reader: &dyn Reader, version: u32) -> Result<Vec<(&'static str, u64)>, GraphError>
+graph::moves_to(decision: &Record) -> Option<u32>
 graph::settings(schema: &'static schema::Schema) -> Settings
+graph::written_under(reader: &dyn Reader, made_under: Option<u32>, but: Option<&str>) -> Result<u32, GraphError>
 ```

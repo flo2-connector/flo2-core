@@ -80,7 +80,9 @@ flowchart LR
 Read every record of every type the schema declares, and each one's links, from one view; leave out the stamps
 unless `stamps` is asked; leave out an artifact's checksum when it equals the one its current acceptance recorded
 (the accepting change with the highest sequence), with reflow2's sentence in `reading_notes`; write the document;
-work out its hash. The document is as of the view's commit and makes no writer wait (interface 11, section 3).
+work out its hash. The stamp names the program's version of the schema until the caller says which one the design is
+under (`under_version`, 2026-12-31), since the version a store was made under is not in what a view reads; the hash covers no
+stamp. The document is as of the view's commit and makes no writer wait (interface 11, section 3).
 
 The two times `graph` keeps since 2026-12-17 ride only when they are asked for (interface 11, section 3, rule
 4). `export` is as it was: with `stamps` it carries the created and changed times and no other, so its document is
@@ -168,7 +170,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 |---|---|---|
 | Not an export document | the document or file cannot be read as one | reflow2's words, and where |
 | Written by a later version | its stamp is newer and `accept_newer` was not given | reflow2's words, with both versions |
-| Faults | any record or link refused by the schema, by a rule of X2, or by `add_only` or `proposals_only` | every fault, each naming its record or link; nothing written |
+| Faults | any record or link refused by the schema, by a rule of X2, or by `add_only` or `proposals_only`; or, once the whole document is in, a record of a type the design's own version of the schema does not have (2026-12-31) | every fault, each naming its record or link; nothing written |
 | A path is not served here | hosted, a `path` on either tool | reflow2's words for `import_graph` |
 | A file would be replaced, or the file there holds more | X3 | which, and the argument that allows it |
 | Storage failed, or busy | any read or write | the failure, unchanged (interface 3) |

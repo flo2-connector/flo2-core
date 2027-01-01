@@ -606,6 +606,8 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
         "numbers_with_no_origin_of",
         "changes_so_far",
         "ended_by_the_write",
+        "changes_so_far",
+        "happened_by_the_write",
     ];
     assert_eq!(asked(), asks);
     let followed = kinds::calculation::Followed {
@@ -666,6 +668,19 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
     let named = &data(said(reply.clone()))["rested_on_what_ended"];
     assert_eq!(named["beliefs"][0]["belief"], "fact:cell-is-sold");
     assert!(named["how"].is_string());
+    let happened = checks::reports::risks::Happened {
+        risk: "risk:cell-burns".into(),
+        name: "A cell burns".into(),
+        happened_at: None,
+        threatened: 2,
+        directly: 1,
+        or_more: false,
+        first: vec![],
+    };
+    answers("happened_by_the_write", vec![happened]);
+    let named = &data(said(reply.clone()))["a_risk_happened"];
+    assert_eq!(named["risks"][0]["risk"], "risk:cell-burns");
+    assert!(named["how"].is_string());
     asked();
     let refused = Answer::Refusal("no".into());
     assert_eq!(said(refused.clone()), refused);
@@ -675,6 +690,7 @@ fn what_a_write_set_off_is_asked_beside_what_the_call_asked_for() {
         "changes_so_far",
         "ended_by_the_write",
         "followed",
+        "happened_by_the_write",
         "numbers_with_no_origin_of",
         "settled",
     ] {

@@ -764,7 +764,7 @@ mod on_disk {
         let root = scratch("backup-version");
         made(&root, "later");
         let store = store_under(&root.join("later"));
-        written_under(&store, 1, 2);
+        written_under(&store, 2, 3);
         let before = files_below(&root);
         let d = designs(&root, 8, None);
         let (backup, _tell) = backup(&d, &root);
@@ -773,8 +773,8 @@ mod on_disk {
         assert!(files_below(&root) == before, "a file of it changed");
         // The copy is the design: put back to the version known, it opens with its last commit.
         let copy = at.join("later/graph");
-        written_under(&copy, 2, 1);
-        written_under(&store, 2, 1);
+        written_under(&copy, 3, 2);
+        written_under(&store, 3, 2);
         assert_eq!(opened(&copy), opened(&store));
         closed_and_removed(&d, &root).await;
         std::fs::remove_dir_all(backup.dir.unwrap()).unwrap();

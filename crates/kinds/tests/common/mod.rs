@@ -50,7 +50,7 @@ impl StandIns {
         let nothing = StandInReader::new().with_settings(graph::settings(schema::the_schema()));
         let design = StandInDesign::new(DESIGN_ID, nothing);
         design.set_clock(clock());
-        kinds::register_rules(&design).unwrap();
+        kinds::register_rules(&design, None).unwrap();
         let types: Vec<String> = schema::the_schema()
             .record_types()
             .map(str::to_string)

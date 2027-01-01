@@ -89,20 +89,70 @@ fn s(v: &J) -> &str {
 }
 
 // ---------------------------------------------------------------------------
-// Point 1: 28 record types and 71 link types; the described schema equals
-// reflow2 0.105.0's for the same files.
+// Point 1: 29 record types and 71 link types; the first version, described,
+// equals reflow2 0.105.0's for the same files, and the second only adds.
 // ---------------------------------------------------------------------------
 
 #[test]
-fn the_schema_built_from_the_files_has_28_record_types_and_71_link_types() {
+fn the_schema_built_from_the_files_has_29_record_types_and_71_link_types() {
     let schema = the_schema();
-    assert_eq!(schema.record_types().len(), 28);
+    assert_eq!(schema.record_types().len(), 29);
     assert_eq!(schema.link_types().len(), 71);
+}
+
+/// The schema as reflow2 0.105.0 has it: the first version.
+fn the_first() -> schema::Schema {
+    schema::as_of(1).expect("known").expect("the files make it")
+}
+
+/// A design under the first version is read with the second, so nothing the first says may read otherwise there.
+#[test]
+fn the_second_version_adds_the_risk_and_changes_nothing_else() {
+    let (first, now) = (the_first(), the_schema());
+    assert_eq!((first.version(), now.version()), (1, 2));
+    assert_eq!(now.versions_known(), [1, 2]);
+    assert!(schema::as_of(3).is_none());
+    let added: Vec<_> = now
+        .record_types()
+        .filter(|t| first.record_type(t).is_none())
+        .collect();
+    assert_eq!(added, [schema::names::record::RISK]);
+    for name in first.record_types() {
+        assert_eq!(now.since(name), Some(1), "{name}");
+        let of = |s: &schema::Schema| format!("{:?}", s.record_type(name));
+        assert_eq!(of(&first), of(now), "{name}");
+    }
+    assert_eq!(now.since(schema::names::record::RISK), Some(2));
+    assert_eq!(
+        first.link_types().collect::<Vec<_>>(),
+        now.link_types().collect::<Vec<_>>()
+    );
+    for name in first.link_types() {
+        let of = |s: &schema::Schema| format!("{:?}", s.link_type(name));
+        assert_eq!(of(&first), of(now), "{name}");
+    }
+}
+
+/// A risk is joined to what it threatens and to what answers it by links the first version has.
+#[test]
+fn a_risk_is_checked_as_any_record_and_threatens_any_other() {
+    let schema = the_schema();
+    let report = schema.check_record("Risk", props! {"name" => "It rains"});
+    assert!(report.refusals.is_empty(), "{:?}", report.refusals);
+    assert_eq!(report.properties["status"], Value::from("open"));
+    let wrong = schema.check_record(
+        "Risk",
+        props! {"name" => "It rains", "likelihood" => "often"},
+    );
+    assert_eq!(wrong.refusals.len(), 1);
+    for link in ["RISKS", "MITIGATES", "OWNED_BY"] {
+        assert!(schema.link_type(link).is_some(), "{link}");
+    }
 }
 
 #[test]
 fn the_described_schema_equals_reflow2s() {
-    let schema = the_schema();
+    let schema = the_first();
     let want = golden("describe.json");
 
     assert_eq!(
@@ -164,7 +214,7 @@ fn the_described_schema_equals_reflow2s() {
 
 #[test]
 fn the_asks_about_the_types_equal_reflow2s() {
-    let schema = the_schema();
+    let schema = the_first();
     let want = golden("tables.json");
     assert_eq!(schema.name(), s(&want["name"]));
     assert_eq!(

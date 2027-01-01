@@ -543,7 +543,7 @@ fn a_client_reads_a_records_links_lists_a_type_and_asks_the_vocabulary() {
 
     let vocabulary = session.call("describe_schema", json!({}));
     let vocabulary = &vocabulary["result"]["structuredContent"];
-    assert_eq!(vocabulary["node_types"].as_array().unwrap().len(), 28);
+    assert_eq!(vocabulary["node_types"].as_array().unwrap().len(), 29);
     assert_eq!(vocabulary["edge_types"].as_array().unwrap().len(), 71);
     let tool = session.call("describe_schema", json!({"tool": "scan_nodes"}));
     assert_eq!(

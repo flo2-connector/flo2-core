@@ -159,6 +159,21 @@ pub trait Checks {
         changes: &[Change],
     ) -> Result<Vec<reports::beliefs::Ended>, ChecksError>;
 
+    /// The risks that the changes a batch made say happened, and everything each threatened.
+    fn happened_by_the_write(
+        before: &dyn Reader,
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::risks::Happened>, ChecksError>;
+
+    /// What the risks of the design ask of a person.
+    fn risks(
+        view: &dyn Reader,
+        views: &dyn Kept,
+        increment: Option<&str>,
+        until: checks::Until,
+    ) -> Result<reports::risks::Risks, ChecksError>;
+
     /// Each check that failed when it last ran, with what nothing else shows.
     fn no_longer_shown(
         view: &dyn Reader,
