@@ -79,6 +79,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("decomposes", 1), ("verifies", 1)],
     ),
     (
+        "tools/src/named_in_text.rs",
+        "`answers`, the argument of `add_change_event`: an argument to send, not a tool to call",
+        &[("answers", 2)],
+    ),
+    (
         "tools/src/numbers_with_no_origin.rs",
         "`depends_on` named as a `draw_edges` item, for the link to where a number is from: an item to send, not a tool to call",
         &[("depends_on", 1)],

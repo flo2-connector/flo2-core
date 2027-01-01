@@ -1071,6 +1071,35 @@ impl Checks for AsItRuns {
         reports::numbers_with_no_origin::of_the_write(after, changes)
     }
 
+    fn named_in_text(
+        view: &dyn Reader,
+        until: checks::Until,
+    ) -> Result<Vec<reports::named_in_text::Names>, ChecksError> {
+        reports::named_in_text::of_the_design(view, until)
+    }
+
+    fn named_in_text_of(
+        after: &dyn Reader,
+        changes: &[Change],
+    ) -> Result<Vec<reports::named_in_text::Names>, ChecksError> {
+        reports::named_in_text::of_the_write(after, changes)
+    }
+
+    fn named_in_text_by(
+        view: &dyn Reader,
+        of: &graph::Record,
+    ) -> Result<Option<reports::named_in_text::Names>, ChecksError> {
+        reports::named_in_text::of_the_record(view, of)
+    }
+
+    fn that_name_in_text(
+        view: &dyn Reader,
+        id: &str,
+        candidates: &[(String, String)],
+    ) -> Result<Vec<reports::named_in_text::Named>, ChecksError> {
+        reports::named_in_text::that_name(view, id, candidates)
+    }
+
     fn settled(
         before: &dyn Reader,
         after: &dyn Reader,

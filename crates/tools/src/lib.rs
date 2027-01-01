@@ -29,6 +29,7 @@ mod lessons;
 pub mod link_tools;
 pub mod links;
 pub mod may_belong_lower;
+mod named_in_text;
 mod not_said_of_requirements;
 pub mod now_refuted;
 mod numbers_with_no_origin;

@@ -16,6 +16,7 @@ pub mod graph_report;
 pub mod lives_lower;
 pub mod loop_status;
 pub mod many_functions;
+pub mod named_in_text;
 pub mod not_said_of_requirements;
 pub mod not_tied;
 pub mod numbers_with_no_origin;

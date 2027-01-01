@@ -454,6 +454,12 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::numbers_with_no_origin::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // What the records name in their text and no link joins (interface 10, section 11): links read from the text, never a
+    // defect, so `clean` and `next` stay.
+    match crate::named_in_text::on_the_loop::<B>(view, time.until()) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::named_in_text::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     // What the accepted requirements do not say (interface 10, section 11): a count with a few named, asked of a person and
     // never a defect, so `clean` and `next` stay.
     match crate::not_said_of_requirements::on_the_loop::<B>(
