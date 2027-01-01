@@ -62,10 +62,12 @@ handler file uses one module below it.
 | `below/of_kinds.rs` | the trait `Kinds`, which `Below` includes: what the tools ask of `kinds` (added 2026-12-27, the same section) | none |
 | `below/of_checks.rs` | the traits `Checks`, which `Below` includes, and `ReadsReasoning`: what the tools ask of `checks` (added 2026-12-27, the same section) | none |
 | `below/of_planning.rs` | the trait `Plans`, which `Below` includes: what the tools ask of `planning` (added 2026-12-30, the same section) | none |
+| `below/of_sysml.rs` | the trait `Translates`, which `Below` includes: what the tools ask of `sysml` (added 2027-01-01, the same section) | none |
 | `as_it_runs.rs` | `AsItRuns`, which answers `Below` with the real modules, the list of tools over it, and what `callpath` hands `host` to open a design with (added 2026-12-27) | none |
 | `increment.rs` | the argument `working_on`, the field `increment`, and what both sides of it hold: what a call said, what a write changed, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. `callpath`'s stage 12 asks its one function, which `on_planning` answers | nothing: reflow2 0.105.0 has none of it |
 | `on_planning.rs`, `on_planning/` | everything the tools say and do about increments, over `planning` (gathered 2026-12-30; "What a build without `planning` says", below): the three handlers `plan_epoch`, `close_increment` (`epoch.rs`) and `arrival_delta` (`arrival.rs`); what a write's reply says of the increment (`after_a_write.rs`), of the steps a change finishes (`steps.rs`), of what is accepted and scheduled for nothing (`unscheduled.rs`) and of a function built with no requirement (`functions.rs`); and what is next in the current increment (`next.rs`) | the three handlers: `tools/temporal_tools.rs`, `operate_tools.rs`; the rest: none |
 | `without_planning.rs` | what stands in the place of `on_planning.rs` in a build without `planning`: the same names, each answering that no increment is read (added 2026-12-30) | none |
+| `on_sysml.rs`, `without_sysml.rs` | `export_graph` with `format` `sysml`, over `sysml`; and what stands in its place in a build without that module, which refuses (added 2027-01-01) | none: reflow2 has no SysML |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
 | `what_checks_show.rs` | what a failed run took back, and what is shown and what only claimed: the fields `no_longer_shown` and `shown_or_claimed` of `loop_status` and `graph_report`, and the section of its document, their shape and what to do, each once, made of `checks`' `what_checks_show` (added 2026-12-31) | none: reflow2 0.105.0 has none of it |
 | `worked_out.rs` | the numbers a call worked out (`worked_out`), the ones its writes set off (`worked_out_again`) and the budgets they moved (`budgets_moved`), said on its answer; the last two, `origin_not_said` of `numbers_with_no_origin.rs` and `rested_on_what_ended` of `beliefs.rs`, are asked by `callpath`'s stage 6 of every write, before the commit (since 2026-12-31) | none: reflow2 0.105.0 has none of it |
@@ -194,8 +196,8 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2027-01-01 with the 76 tools: 336,170 bytes in the plain form and 383,090 in a hub's, `member` adding 46,920
-(335,140 and 382,060 on 2026-12-31, before `get_node` and `export_graph` took `last_written`; 334,531 and 381,451 earlier that day, before `add_decision` took `moves_schema_to`; 334,095 and 381,015 earlier that day, before `add_requirement` took `rationale`; 333,961 and 380,881 earlier that day, before `external_dependency` said that a pin already here needs only its `id`; 333,192 and 380,112 earlier that day, before `add_decision` took `if_undone`; 329,582 and 376,502 on 2026-12-29, before `add_constraint` took `calculation` and `add_decision` `calculations`; 329,477 and 376,397 on 2026-12-28, before `page.lists` took `standing`; 327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
+2027-01-01 with the 76 tools: 336,758 bytes in the plain form and 383,678 in a hub's, `member` adding 46,920
+(336,170 and 383,090 earlier that day, before `export_graph` took `format`; 335,140 and 382,060 on 2026-12-31, before `get_node` and `export_graph` took `last_written`; 334,531 and 381,451 earlier that day, before `add_decision` took `moves_schema_to`; 334,095 and 381,015 earlier that day, before `add_requirement` took `rationale`; 333,961 and 380,881 earlier that day, before `external_dependency` said that a pin already here needs only its `id`; 333,192 and 380,112 earlier that day, before `add_decision` took `if_undone`; 329,582 and 376,502 on 2026-12-29, before `add_constraint` took `calculation` and `add_decision` `calculations`; 329,477 and 376,397 on 2026-12-28, before `page.lists` took `standing`; 327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
 2026-12-27; 309,873 and 356,793 on 2026-12-25, before `add_component` and `draw_edges` named `contain_component`;
 309,826 and
 356,746 earlier that day, before `release_includes_all` named what it leaves out as withdrawn;
@@ -952,6 +954,14 @@ budget (`answered` in `on_graph.rs`), on the record and on the links still shown
 asked for it is what it was and costs what it did. Both put nothing of their own together: the words are `kinds`'
 (`common/last_written.rs`), the file is `exchange`'s. Rejected: *showing it on every read*, which names people in every reply; *a tool
 of its own*, against the owner's word that the tools stop at 76.
+
+### An argument that asks for the design in another language
+
+Built on 2027-01-01 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`export_graph`: the argument
+`format`"). One row of `ADDED`. `export_graph` refuses what belongs to the JSON document alone and hands the call to `on_sysml.rs`,
+which asks `sysml` through the trait `Translates` and gives the text or writes it; the file is written by `on_exchange.rs`, which
+stays the only file of `tools` that touches one. In a build without `sysml`, `without_sysml.rs` stands in its place and refuses.
+Rejected: *a tool of its own*, against the owner's word that the tools stop at 76.
 
 ### What stands unanswered, in three replies
 

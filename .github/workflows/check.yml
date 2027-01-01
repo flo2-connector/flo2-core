@@ -170,15 +170,15 @@ jobs:
 
       - name: The build without RocksDB, linted and tested
         run: |
-          cargo clippy --workspace --all-targets --no-default-features --features host/planning -- -D warnings
-          cargo test --workspace --no-default-features --features host/planning
+          cargo clippy --workspace --all-targets --no-default-features --features host/planning,host/sysml -- -D warnings
+          cargo test --workspace --no-default-features --features host/planning,host/sysml
 
-      # flo2-core can be built without the module `planning` (docs/modules.md): that it compiles, and what its replies say of
-      # increments then, on a design with no plan and on one that holds one (2026-12-30).
-      - name: The build without planning, linted and tried
+      # flo2-core can be built without the modules `planning` and `sysml` (docs/modules.md): that it compiles without both, and
+      # what its replies say of increments then (2026-12-30) and of a design asked for in SysML (2027-01-01).
+      - name: The build without planning and sysml, linted and tried
         run: |
-          cargo clippy -p host --no-default-features --test without_planning -- -D warnings
-          cargo test -p host --no-default-features --test without_planning
+          cargo clippy -p host --no-default-features --test without_planning --test without_sysml -- -D warnings
+          cargo test -p host --no-default-features --test without_planning --test without_sysml
 
       - name: The disk left, after the build and tests without RocksDB
         if: always()

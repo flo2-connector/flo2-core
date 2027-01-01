@@ -175,8 +175,8 @@ fn every_crate_uses_only_the_modules_its_entry_lists() {
     let allowed: BTreeMap<String, Allowed> = allowed_uses(&modules_md).into_iter().collect();
     assert_eq!(
         allowed.len(),
-        16,
-        "the module list names sixteen modules: {:?}",
+        17,
+        "the module list names seventeen modules: {:?}",
         allowed.keys()
     );
 
@@ -332,6 +332,7 @@ fn the_rule_is_read_as_the_list_writes_it() {
             "kinds",
             "checks",
             "planning",
+            "sysml",
             "reconcile",
             "exchange",
             "hub",

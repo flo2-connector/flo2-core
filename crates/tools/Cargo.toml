@@ -18,6 +18,7 @@ search.workspace = true
 kinds = { path = "../kinds" }
 checks = { path = "../checks" }
 planning = { path = "../planning", optional = true }
+sysml = { path = "../sysml", optional = true }
 reconcile = { path = "../reconcile" }
 hub = { path = "../hub" }
 exchange = { path = "../exchange" }
@@ -26,8 +27,11 @@ skills = { path = "../skills" }
 [features]
 # Everything about increments (docs/modules.md, "planning"). On by default; without it the three tools of `planning` are
 # not served, and a reply that would speak of increments says that this build reads none (`src/without_planning.rs`).
-default = ["planning"]
+default = ["planning", "sysml"]
 planning = ["dep:planning"]
+# A design written out as SysML (docs/modules.md, "sysml"). On by default; without it `export_graph` refuses that `format`
+# (`src/without_sysml.rs`).
+sysml = ["dep:sysml"]
 # The check of interface 6 that a batch commits while a report runs is made on RocksDB as well as the in-memory
 # store: `cargo test -p tools --features rocksdb`. Off by default, as it is in `views`, `graph` and `store`.
 # `views`' and `search`'s own is passed on, so a build with every feature is the one their repository tests with every

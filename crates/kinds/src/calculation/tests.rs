@@ -77,6 +77,15 @@ fn a_quantity_is_worked_out_in_the_call_that_saves_it_and_its_calculation_is_kep
     assert_eq!(p["limit_source"], Value::String(out.calculation.clone()));
     assert_eq!(out.result, "in_the_air");
     assert_eq!(out.exact.as_deref(), Some("52/3 min"));
+    let kept = b
+        .record(names::record::ARTIFACT, &out.calculation)
+        .unwrap()
+        .unwrap();
+    assert!(formula_kept(&kept).unwrap().contains("capacity / draw"));
+    let quantity = b
+        .record(names::record::CONSTRAINT, "con:in-the-air")
+        .unwrap();
+    assert_eq!(formula_kept(&quantity.unwrap()), None);
     assert!(out.inputs_without_source.is_empty(), "{out:?}");
 
     // What is kept can be run again by itself, and its checksum is the text's own.

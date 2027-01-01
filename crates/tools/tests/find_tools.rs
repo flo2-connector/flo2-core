@@ -359,6 +359,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("add_requirement", "argument scheduled_for added"),
     ("add_verification", "argument does_not_show added"),
     ("coverage_report", "summary"),
+    ("export_graph", "argument format added"),
     ("export_graph", "argument last_written added"),
     ("export_graph", "argument words_and_answer_stamps added"),
     ("find_tools", "summary"),

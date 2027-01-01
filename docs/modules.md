@@ -31,6 +31,9 @@ On 2026-12-31 the owner added a sixteenth module, `calc`, the calculator, kept w
 programs are built with it too, and agreed its entry and that `kinds` uses it. One interface document came with it (19,
 section 4). Section 5 lists the point.
 
+On 2027-01-01 the owner added a seventeenth module, `sysml`, which writes a design out in SysML version 2, and agreed its
+entry. One interface document came with it (20, section 4). Section 5 lists the point.
+
 It is built on [reflow2 as found](reflow2-as-found.md). Each choice below names the finding it answers.
 
 ## 1. The rules of the structure
@@ -52,7 +55,7 @@ not claimed here.
 
 ## 2. The modules
 
-Sixteen modules. An arrow reads "uses".
+Seventeen modules. An arrow reads "uses".
 
 ```mermaid
 flowchart TB
@@ -62,6 +65,7 @@ flowchart TB
   skills["skills: the kept skill texts"]
   hub["hub: working across designs"]
   planning["planning: increments, their steps and their needs"]
+  sysml["sysml: a design as SysML version 2 text"]
   checks["checks: the whole-design reports, one check per unit"]
   reconcile["reconcile: the design compared with what the outside reports"]
   exchange["exchange: import and export"]
@@ -78,6 +82,7 @@ flowchart TB
   tools --> skills
   tools --> hub
   tools --> planning
+  tools --> sysml
   tools --> checks
   tools --> reconcile
   tools --> exchange
@@ -86,6 +91,8 @@ flowchart TB
   hub --> exchange
   planning --> checks
   planning --> kinds
+  sysml --> kinds
+  sysml --> views
   checks --> kinds
   checks --> views
   kinds --> views
@@ -223,6 +230,14 @@ list is in each entry below.
 - **The rules that keep a plan from being lost stay in `kinds`**, so a flo2-core built without `planning` still keeps
   them.
 - **Durations, dates and people are not in it.**
+
+### sysml
+
+- **Job:** turns a design into SysML version 2 text, with a report of everything that was left out or went only in part.
+  It only translates: it writes nothing into the design and opens no file.
+- **May use:** `graph`, `schema`, `views`, `kinds`.
+- **Used by** `tools` alone, and flo2-core can be built without it.
+- **Different from reflow2:** reflow2 has no SysML.
 
 ### reconcile
 
@@ -401,6 +416,10 @@ And one on 2026-12-31, with the sixteenth.
 
 19. **A calculation:** what `calc` offers `kinds`.
 
+And one on 2027-01-01, with the seventeenth.
+
+20. **A design in SysML:** what `sysml` offers `tools`, and which record and link becomes what.
+
 These four cover twelve of the sixteen. One of the twelve, `hub` with `views`, was covered only by a line saying
 that no document stated the use; on 2026-12-05, when `hub` was designed in detail, it was found unused and taken off
 `hub`'s list. Four
@@ -413,6 +432,9 @@ with `graph`, which is a line in interface 3 (section 1).
 
 The fifteenth adds six: `tools` with `planning`, and `planning` with `checks`, which interface 18 covers; and `planning`
 with `graph`, `schema`, `views` and `kinds`, each a line in interface 18 (section 1).
+
+The seventeenth adds five: `tools` with `sysml`, which interface 20 covers; and `sysml` with `graph`, `schema`, `views` and
+`kinds`, each a line in interface 20 (section 1).
 
 ## 5. Decided after the first pass, and not decided here
 
@@ -493,6 +515,7 @@ Settled by the owner on 2026-12-14:
 | Two more kept skills, sixteen in all (twenty since 2026-12-25, with the four on arguments and proofs) | where-does-it-go, from reflow2's onboarding, also answered as `onboarding`; and build-gate, from reflow2's ci-gate, also answered as `ci-gate`, with a small script that calls flo2-core. Both texts read and agreed by the owner on 2026-12-18 | the `skills` entry; interface 16; [detailed design 10](detailed-design/10-skills.md), S5 and S6; [the skill text changes](skill-text-changes.md), section 6 |
 | A fifteenth module (2026-12-30) | `planning`: everything about increments. It may use `graph`, `schema`, `views`, `kinds` and `checks`, is used by `tools` alone, and flo2-core can be built without it | the `planning` entry; interface 18 |
 | A sixteenth module (2026-12-31) | `calc`: the calculator, kept with the shared modules. It uses no other module, and `kinds` uses it | the `calc` entry; interface 19 |
+| A seventeenth module (2027-01-01) | `sysml`: a design as SysML version 2 text, with a report of what was left out. It may use `graph`, `schema`, `views` and `kinds`, is used by `tools` alone, and flo2-core can be built without it | the `sysml` entry; interface 20 |
 
 Not decided here:
 

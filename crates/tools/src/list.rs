@@ -650,6 +650,9 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 ///
 /// `last_written` on `get_node` and `export_graph` (2027-01-01; increment "the rules of the two templates not yet met", rule
 /// T2): who a record and a link was last written for, and through which agent.
+///
+/// `export_graph`'s `format` (2027-01-01; increment "a design goes to and from SysML, and is shown by concern", step 2): the
+/// design as SysML version 2 text.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     CALCULATION,
@@ -662,6 +665,7 @@ pub const ADDED: &[(&str, &str, &str)] = &[
     ("set_requirement_status", "scheduled_for", SCHEDULED_FOR),
     EXPORT_GRAPH_WORDS_AND_ANSWER_STAMPS,
     EXPORT_GRAPH_LAST_WRITTEN,
+    EXPORT_GRAPH_FORMAT,
     GET_NODE_LAST_WRITTEN,
     SNAPSHOT_BEFORE_CHANGE_RATIONALE,
     ADD_REQUIREMENT_RATIONALE,
@@ -884,6 +888,20 @@ const EXPORT_GRAPH_LAST_WRITTEN: (&str, &str, &str) = (
         r#"reads back: `import_graph` here keeps it, marked as brought in. It names people, so leave it out of a file "#,
         r#"others will read. Outside `content_hash`, which stays the same, and left out by a program that does not "#,
         r#"know it. flo2-core's own: reflow2 0.105.0 does not take it.", "type": ["boolean", "null"]}"#,
+    ),
+);
+
+/// `export_graph`'s `format`, as a row of [`ADDED`].
+const EXPORT_GRAPH_FORMAT: (&str, &str, &str) = (
+    "export_graph",
+    "format",
+    concat!(
+        r#"{"default": null, "description": "`sysml`: THE DESIGN AS SysML VERSION 2 TEXT, to hand to somebody who works "#,
+        r#"in that language, with a `report` of everything left out or written in another form. Tell the person what it "#,
+        r#"says. A hand-over and not a backup: `import_graph` does not read it. People's records stay out; the words "#,
+        r#"of a record may still name somebody, and the report says which. With `path` the text goes to that file. "#,
+        r#"Left out or `json`, the design's own document. flo2-core's own: reflow2 0.105.0 does not take it.", "#,
+        r#""enum": ["json", "sysml", null], "type": ["string", "null"]}"#,
     ),
 );
 

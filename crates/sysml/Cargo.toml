@@ -1,0 +1,25 @@
+[package]
+name = "sysml"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "flo2-core: A design turned into SysML version 2 text, with a report of what was left out"
+
+[dependencies]
+graph = { path = "../graph" }
+schema = { path = "../schema" }
+views.workspace = true
+kinds = { path = "../kinds" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+# For the tests only: the stand-ins `graph` and `views` ship, so that this module runs with no store and no open design.
+# No program is built with either.
+graph = { path = "../graph", features = ["stand-in"] }
+views = { workspace = true, features = ["stand-in"] }

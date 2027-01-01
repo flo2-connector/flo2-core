@@ -1390,6 +1390,17 @@ impl ReadsReasoning for Readings<'_> {
     }
 }
 
+#[cfg(feature = "sysml")]
+impl crate::below::Translates for AsItRuns {
+    fn in_sysml(
+        view: &dyn Reader,
+        kept: &dyn Kept,
+        named: &str,
+    ) -> Result<sysml::Translated, sysml::NotTranslated> {
+        sysml::translate(view, kept, named)
+    }
+}
+
 #[cfg(feature = "planning")]
 impl crate::below::Plans for AsItRuns {
     fn arrival_delta(

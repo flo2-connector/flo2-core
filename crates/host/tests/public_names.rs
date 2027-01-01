@@ -1128,7 +1128,7 @@ fn only_names_in_the_section_are_read_from_a_document() {
 #[test]
 fn every_module_can_be_read_in_full() {
     let modules = every_module();
-    assert_eq!(modules.len(), 16, "the module list has sixteen modules");
+    assert_eq!(modules.len(), 17, "the module list has seventeen modules");
     let unread: Vec<&String> = modules.values().flat_map(|m| &m.unread).collect();
     assert!(
         unread.is_empty(),

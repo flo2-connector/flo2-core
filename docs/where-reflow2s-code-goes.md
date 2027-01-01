@@ -19,6 +19,8 @@ table below is as measured for the thirteen modules and the 66 tools; it is not 
 `coverage.rs`, which no kept tool reached before; `measure.rs` is not carried, to start
 ([detailed design 14](detailed-design/14-reconcile.md), section 7).
 
+**Changed on 2027-01-01.** The owner added a seventeenth, `sysml`. Nothing of reflow2 goes to it: reflow2 has no SysML.
+
 **Changed on 2026-12-31.** The owner added a sixteenth, `calc`. Nothing of reflow2 goes to it: reflow2 works out no
 number.
 

@@ -77,6 +77,12 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
          templates not yet met\", rule T2)",
     ),
     (
+        "export_graph",
+        "format",
+        "the design as SysML version 2 text (2027-01-01, increment \"a design goes to and from SysML, and is shown by \
+         concern\", step 2)",
+    ),
+    (
         "get_node",
         "last_written",
         "who the record and its links were last written for (2027-01-01, the same rule)",

@@ -115,6 +115,12 @@ fn kept_text(artifact: &Record) -> Option<&str> {
     text(&artifact.properties, TEXT).filter(|t| t.starts_with('{') && t.contains(FORMAT))
 }
 
+/// The formula of an Artifact that keeps a calculation, as a person reads it, with its steps behind each other; none for
+/// any other Artifact.
+pub fn formula_kept(artifact: &Record) -> Option<&str> {
+    kept_text(artifact).and_then(|_| text(&artifact.properties, "description"))
+}
+
 /// Whether the record `id` is a calculation flo2-core kept.
 fn is_kept<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<bool, GraphError> {
     let artifact = reader.record(names::record::ARTIFACT, id)?;

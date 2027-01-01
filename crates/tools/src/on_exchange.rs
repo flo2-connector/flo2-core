@@ -127,6 +127,9 @@ const WORDS_AND_ANSWER_STAMPS: &str = "words_and_answer_stamps";
 /// Another: the file says who each record and link was last written for.
 const LAST_WRITTEN: &str = "last_written";
 
+/// Another: the language the design is written in.
+const FORMAT: &str = "format";
+
 /// The handler.
 pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> Answer {
     let stamps = flag(given, "stamps");
@@ -138,6 +141,22 @@ pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
         if is_item_layout(path, &on_disk(given, path)) {
             return Answer::BadArguments(item_layout_refused(path));
         }
+    }
+    // flo2-core's own argument (interface 10, section 11): the design in another language, which nothing reads back.
+    if text(given, FORMAT) == Some("sysml") {
+        let not_with = [
+            "stamps",
+            WORDS_AND_ANSWER_STAMPS,
+            LAST_WRITTEN,
+            "accept_divergence",
+        ];
+        if let Some(sent) = not_with.iter().find(|name| flag(given, name)) {
+            return Answer::BadArguments(format!(
+                "`{sent}` is about the design's own JSON document, and `format` asks for SysML, which carries none of \
+                 it. Nothing was written. Leave one of the two out."
+            ));
+        }
+        return crate::on_sysml::export(given, view, path.as_deref());
     }
     // flo2-core's own argument (interface 10, section 11): with `stamps`, the two times reflow2 0.105.0 does not
     // know ride too. It is read only with `stamps`, as `overwrite` and `accept_divergence` are read only with
@@ -183,21 +202,10 @@ pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
             Err(e) => Answer::Failure(format!("failed to serialize result: {e}")),
         };
     };
-    if given.files == Files::ReadOnly {
-        return Answer::NotAllowed(format!(
-            "this flo2-core server is READ-ONLY, and `export_graph` would write {path}. Read-only \
-             changes nothing, in the design or on disk, so no file was written. Call \
-             `export_graph` without `path` to get the document in the reply, or use a server \
-             started without --read-only."
-        ));
-    }
-    let target = on_disk(given, &path);
-    if target.exists() && !flag(given, "overwrite") {
-        return Answer::BadArguments(format!(
-            "{path} already exists — refusing to overwrite it. Pass overwrite=true \
-             to replace it, or choose a path that does not exist."
-        ));
-    }
+    let target = match may_write(given, &path) {
+        Ok(target) => target,
+        Err(refused) => return refused,
+    };
     let written = match chain_and_write(
         &mut export,
         &path,
@@ -241,6 +249,64 @@ pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
     unanswered::put_on(&mut receipt, unanswered::LEFT_OUT, left_out);
     exported_file::note(&given.session, &target, export);
     Answer::data(receipt)
+}
+
+/// Where `path` names on disk, when an export may be written there; otherwise the refusal.
+fn may_write<B: Below>(given: &GivenOf<'_, B>, path: &str) -> Result<PathBuf, Answer> {
+    if given.files == Files::ReadOnly {
+        return Err(Answer::NotAllowed(format!(
+            "this flo2-core server is READ-ONLY, and `export_graph` would write {path}. Read-only \
+             changes nothing, in the design or on disk, so no file was written. Call \
+             `export_graph` without `path` to get the document in the reply, or use a server \
+             started without --read-only."
+        )));
+    }
+    let target = on_disk(given, path);
+    if target.exists() && !flag(given, "overwrite") {
+        return Err(Answer::BadArguments(format!(
+            "{path} already exists — refusing to overwrite it. Pass overwrite=true \
+             to replace it, or choose a path that does not exist."
+        )));
+    }
+    Ok(target)
+}
+
+/// What writing a text in another language did.
+#[cfg(feature = "sysml")]
+pub(crate) struct Replaced {
+    /// Where the file is.
+    pub(crate) at: String,
+    /// `created`, `changed` or `unchanged`.
+    pub(crate) wrote: &'static str,
+}
+
+/// Write `words` at `path`, which no import reads back. A design's own export there is never replaced by it: that file can
+/// be the only copy of somebody's work.
+#[cfg(feature = "sysml")]
+pub(crate) fn replace_text<B: Below>(
+    given: &GivenOf<'_, B>,
+    path: &str,
+    words: &str,
+) -> Result<Replaced, Answer> {
+    let target = may_write(given, path)?;
+    let there = std::fs::read_to_string(&target).ok();
+    if let Some(there) = &there
+        && ExportDocument::from_text(there).is_ok()
+    {
+        return Err(Answer::BadArguments(format!(
+            "REFUSED: {path} holds a design's own export, which can be read back, and the SysML text cannot. Nothing \
+             was written. Name another file, such as one ending in .sysml."
+        )));
+    }
+    let wrote = match there {
+        Some(there) if there == words => "unchanged",
+        _ if target.exists() => "changed",
+        _ => "created",
+    };
+    std::fs::write(&target, words)
+        .map_err(|e| Answer::BadArguments(format!("cannot write export to {path}: {e}")))?;
+    let at = std::fs::canonicalize(&target).map_or(path.to_string(), |p| p.display().to_string());
+    Ok(Replaced { at, wrote })
 }
 
 /// What writing the file did.
