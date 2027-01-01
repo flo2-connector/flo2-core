@@ -163,7 +163,11 @@ fn the_same_checks_find_nothing_where_nothing_is_missing() {
     );
     let kept = StandInKept::over(&design);
     let found = run_checks(&design, &kept, &picked(), Until::none(), "detect_gaps").unwrap();
-    assert_eq!(found, checks::Found::default());
+    assert_eq!(
+        (found.findings, found.not_computed),
+        (Vec::new(), Vec::new())
+    );
+    assert_eq!(found.looked.looked, PICKED.len(), "each of them looked");
 }
 
 /// A read that answers a storage failure fails the whole run, and the caller is told the store's own words.
@@ -302,7 +306,8 @@ fn a_check_raises_only_what_it_names_and_only_where_it_applies() {
         }
         let applies_when = check.applies_when();
         if !applies_when.is_empty() && !applies_when.iter().any(|t| held.contains(t)) {
-            assert_eq!(found, checks::Found::default(), "{}", check.name());
+            assert_eq!(found.findings, Vec::new(), "{}", check.name());
+            assert_eq!(found.looked.looked, 0, "{}", check.name());
             not_applied += 1;
         }
     }

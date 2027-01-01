@@ -353,8 +353,11 @@ fn each_field_is_there_while_something_stands_unanswered_and_gone_when_nothing_d
         ("loop_status", FIELD),
         ("export_graph", LEFT_OUT),
     ] {
-        let reply = design.call(tool, &json!({}));
+        let mut reply = design.call(tool, &json!({}));
         assert!(reply.get(field).is_none(), "{tool}");
+        // Which checks looked is on every reply of a report.
+        let looked = reply.as_object_mut().unwrap().remove("looked");
+        assert_eq!(looked.is_some(), tool != "export_graph", "{tool}");
         assert_eq!(added::without_added(tool, reply.clone()), reply, "{tool}");
         // The export, set beside this one, which is reflow2's (section 8): the designs the files under `captured/`
         // hold keep four of the top fields of reflow2's document, so they cannot say which are reflow2's.

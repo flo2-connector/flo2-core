@@ -13,6 +13,7 @@ use super::stands::{Stands, that_stands};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records};
 
 /// The unallocated-components check.
@@ -35,8 +36,11 @@ impl Check for UnallocatedComponents {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
-        if pop.components == 0 || pop.capabilities == 0 {
-            return Ok(Ran::Findings(Vec::new()));
+        if pop.components == 0 {
+            return Ok(Ran::DidNotLook(not_there::NO_COMPONENT));
+        }
+        if pop.capabilities == 0 {
+            return Ok(Ran::DidNotLook(not_there::NO_CAPABILITY));
         }
         let mut unallocated: Vec<String> = Vec::new();
         let mut leaves = 0usize;
@@ -75,7 +79,7 @@ impl Check for UnallocatedComponents {
             unallocated.push(cmp.id.clone());
         }
         if unallocated.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         unallocated.sort();
         let n = unallocated.len();

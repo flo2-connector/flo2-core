@@ -379,6 +379,12 @@ pub(crate) fn loop_status<B: Below>(
         }
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // Whether each gap check looked (interface 10, section 11): flo2-core's own field, on every reply. Where the call's time
+    // ended first, the checks it did not reach are counted as not finished.
+    match crate::looked::on_a_report::<B>(view, &*given.views.kept_of(view), time.until()) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::looked::FIELD, Some(field)),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     // What still rests on a belief that is true no longer (interface 10, section 11): flo2-core's own field, with what is
     // left of the call's time. When nothing does the field is absent.
     match crate::beliefs::on_the_loop::<B>(view, &*given.views.kept_of(view), time.until()) {

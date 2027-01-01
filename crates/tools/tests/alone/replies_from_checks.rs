@@ -17,7 +17,7 @@ use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
 use checks::reports::risks::{Happened, InThisIncrement, Lack, Risks, ToAsk, Watched};
-use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
+use checks::reports::said_of_delivery::{APart, HandedToAPart, SaidOfDelivery, Withdrawn};
 use checks::reports::what_checks_show::{Claimed, NoLongerShown, ShownOrClaimed, Unshown};
 use checks::reports::work_elsewhere::{Elsewhere, WorkElsewhere, WorkedElsewhere};
 use checks::reports::works_within::{Called, FunctionAt, InterfaceOf, PartAt, WorksWithin};
@@ -144,6 +144,47 @@ fn what_stands_unanswered_is_said_and_only_where_it_applies() {
     );
 }
 
+/// A requirement handed to a part is one row, with the part, how many functions it has and the first five; and the question
+/// with it.
+#[test]
+fn a_requirement_handed_to_a_part_is_a_question_with_the_functions_it_has() {
+    let open = holding(small());
+    let row = HandedToAPart {
+        requirement: "req:dry".into(),
+        name: Some("It keeps the rain out".into()),
+        name_cut: false,
+        parts: vec![APart {
+            id: "cmp:roof".into(),
+            functions: (1..=7).map(|n| format!("cap:{n}")).collect(),
+        }],
+    };
+    let of_delivery = SaidOfDelivery {
+        which_function: vec![row],
+        ..SaidOfDelivery::default()
+    };
+    answers("said_of_delivery", Arc::new(of_delivery));
+    let reply = data(call(&open, "detect_gaps", json!({})));
+    let asked = &reply["delivery_standing"]["which_function"];
+    assert_eq!(asked["count"], 1, "{reply}");
+    assert_eq!(
+        asked["items"],
+        json!([{
+            "requirement_id": "req:dry",
+            "name": "It keeps the rain out",
+            "parts": [{
+                "component_id": "cmp:roof",
+                "function_count": 7,
+                "function_ids": ["cap:1", "cap:2", "cap:3", "cap:4", "cap:5"],
+            }],
+        }])
+    );
+    let ask = asked["ask"].as_str().unwrap();
+    assert!(
+        ask.contains("which function of that part meets it?"),
+        "{ask}"
+    );
+}
+
 /// A finding is listed as it was found, one on a part of the design only when it is about that part; a check that did not
 /// run is named, and a design is never said to have no gap when one did not.
 #[test]
@@ -171,10 +212,13 @@ fn a_check_that_did_not_run_is_named_and_not_read_as_nothing_found() {
         Found {
             findings: vec![],
             not_computed: vec![not_run.clone()],
+            looked: looked(),
         },
     );
     let reply = data(call(&open, "detect_gaps", json!({})));
     assert_eq!(reply["not_computed"], json!([not_run]));
+    // And whether each of the others looked, which is no finding: an empty list with this beside it is not "none of them".
+    assert_eq!(reply["looked"], looked_as_said(), "{reply}");
     let because = reply["empty_because"].as_str().unwrap();
     assert!(because.contains("1 check(s) did not run"), "{because}");
 
@@ -195,6 +239,7 @@ fn a_check_that_did_not_run_is_named_and_not_read_as_nothing_found() {
         Found {
             findings: vec![about("req:a"), about("req:far")],
             not_computed: vec![],
+            looked: looked(),
         },
     );
     asked();
@@ -213,6 +258,7 @@ fn a_check_that_did_not_run_is_named_and_not_read_as_nothing_found() {
         std::collections::BTreeSet::from(["req:a".to_string()]),
     );
     let part = data(call(&open, "detect_gaps", json!({"scope": "req:a"})));
+    assert_eq!(part["looked"], looked_as_said(), "{part}");
     let text = part.to_string();
     assert!(text.contains(&about("req:a").id), "{part}");
     assert!(!text.contains(&about("req:far").id), "{part}");
@@ -411,6 +457,37 @@ fn an_acknowledgement_that_answers_says_what_it_answers() {
         answered(),
         Some(json!([{"decision_id": "dec:ack", "capability_id": "cap:a", "still_planned": true}]))
     );
+}
+
+/// An empty reach says when it is empty because nothing is linked, or because the change names nothing it changed.
+#[test]
+fn an_empty_reach_says_that_nobody_could_look() {
+    let open = holding(small());
+    let from = |seeds: &[&str], unlinked: &[&str]| BlastRadius {
+        seeds: ids(seeds),
+        unlinked_seeds: ids(unlinked),
+        design: "0123456789abcdef".into(),
+        ..BlastRadius::default()
+    };
+    let walk = |args: Value| data(call(&open, "propagate_from", args));
+    answers("propagate_from", from(&["req:a", "cap:b"], &["cap:b"]));
+    let reply = walk(json!({"seed_ids": ["req:a", "cap:b"]}));
+    assert_eq!(reply["did_not_look"]["of"], json!(["cap:b"]), "{reply}");
+    assert!(reply.get("unlinked_seeds").is_none(), "{reply}");
+    answers("propagate_from", from(&["req:a"], &[]));
+    let reply = walk(json!({"seed_ids": ["req:a"]}));
+    assert!(reply.get("did_not_look").is_none(), "{reply}");
+    // A change named beside others is walked as a record, and the reply has its own words for that.
+    answers("propagate_from", from(&["chg:a", "cap:b"], &["chg:a"]));
+    let reply = walk(json!({"seed_ids": ["chg:a", "cap:b"]}));
+    assert!(reply.get("did_not_look").is_none(), "{reply}");
+    assert!(reply["change_seeds_walked_as_nodes"].is_object(), "{reply}");
+    answers("change_seeds", ids(&[]));
+    answers("propagate_from", from(&[], &[]));
+    let reply = walk(json!({"seed_ids": ["chg:a"]}));
+    assert_eq!(reply["did_not_look"]["of"], json!(["chg:a"]), "{reply}");
+    let because = reply["did_not_look"]["because"].as_str().unwrap();
+    assert!(because.contains("`add_change_event`"), "{because}");
 }
 
 /// What a change reaches is walked from what it changed, with the wording it left behind and the open increments it touches; a
@@ -1597,6 +1674,7 @@ fn what_requirements_do_not_say_is_counted_and_breaks_nothing() {
         requirements: (0..7)
             .map(|n| match n {
                 0 => one(n, &[Unsaid::Reason, Unsaid::Check]),
+                6 => one(n, &[Unsaid::Check, Unsaid::Origin]),
                 _ => one(n, &[Unsaid::Check]),
             })
             .collect(),
@@ -1610,6 +1688,7 @@ fn what_requirements_do_not_say_is_counted_and_breaks_nothing() {
         (&field["of"], &field["no_check"], &field["no_reason"]),
         (&json!(9), &json!(7), &json!(1))
     );
+    assert_eq!(field["no_origin"], 1, "{field}");
     for absent in ["no_source", "no_need", "states_no_need"] {
         assert!(field.get(absent).is_none(), "{field}");
     }
@@ -1931,4 +2010,91 @@ fn an_answer_that_a_design_belongs_to_nothing_is_said_back() {
     );
     let reply = ack(checks::belongs_to_nothing_id(THIRD), ANOTHER);
     assert!(reply.get("recorded_answers").is_none(), "{reply}");
+}
+
+/// A run of four checks: one looked, one had nothing to look at, one cannot know, and one was stopped.
+fn looked() -> checks::WhetherLooked {
+    let one = |because: &str, check: &str| {
+        std::collections::BTreeMap::from([(because.to_string(), vec![check.to_string()])])
+    };
+    checks::WhetherLooked {
+        checks: 4,
+        looked: 1,
+        did_not_look: one("the boat has no mast", "rigging"),
+        cannot_know: one("no crew list says who sails", "crew"),
+    }
+}
+
+fn looked_as_said() -> serde_json::Value {
+    json!({
+        "checks": 4,
+        "looked": 1,
+        "did_not_look": {"the boat has no mast": ["rigging"]},
+        "cannot_know": {"no crew list says who sails": ["crew"]},
+        "not_finished": 1,
+    })
+}
+
+/// The report of what is owed and the rolled up one say it as `detect_gaps` does, and the document says it in a section of its
+/// own. Nobody owes anything for it.
+#[test]
+fn three_reports_say_which_checks_looked() {
+    let open = holding(small());
+    answers(
+        "loop_status_for",
+        LoopStatus {
+            clean: true,
+            ..LoopStatus::default()
+        },
+    );
+    answers(
+        "run_checks",
+        Found {
+            findings: vec![],
+            not_computed: vec![],
+            looked: looked(),
+        },
+    );
+    for tool in ["loop_status", "graph_report", "detect_gaps"] {
+        let reply = data(call(&open, tool, json!({})));
+        assert_eq!(reply["looked"], looked_as_said(), "{tool}: {reply}");
+        if tool == "loop_status" {
+            assert_eq!(reply["clean"], true, "{reply}");
+            assert_eq!(reply["next"], json!([]), "{reply}");
+        }
+    }
+    let Answer::Reply(tools::answer::Reply::Prose(document)) =
+        call(&open, "graph_report", json!({"format": "markdown"}))
+    else {
+        panic!("a document");
+    };
+    for words in [
+        "1 of the 4 gap checks looked.",
+        "- the boat has no mast: rigging",
+        "- no crew list says who sails: crew",
+        "- stopped or failed: 1",
+    ] {
+        assert!(document.contains(words), "{words}: {document}");
+    }
+
+    // Where every check looked the field says so, and the document has nothing to add.
+    answers(
+        "run_checks",
+        Found {
+            looked: checks::WhetherLooked {
+                checks: 4,
+                looked: 4,
+                ..checks::WhetherLooked::default()
+            },
+            ..Found::default()
+        },
+    );
+    let reply = data(call(&open, "detect_gaps", json!({})));
+    assert_eq!(reply["looked"], json!({"checks": 4, "looked": 4}));
+    let Answer::Reply(tools::answer::Reply::Prose(document)) =
+        call(&open, "graph_report", json!({"format": "markdown"}))
+    else {
+        panic!("a document");
+    };
+    assert!(!document.contains("did not look"), "{document}");
 }

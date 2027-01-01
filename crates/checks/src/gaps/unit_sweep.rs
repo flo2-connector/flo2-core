@@ -117,7 +117,7 @@ impl Check for UnitSweep {
             }
         }
         if bearings.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let mut found = Vec::new();
 

@@ -12,6 +12,7 @@ use super::common::{alternatives_for, has_review_relation, is_parked, linked_eit
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records, takes_part_in_reasoning};
 use schema::names;
 
@@ -101,11 +102,11 @@ impl Check for UnlinkedIntent {
             .filter(|d| text(&d.properties, "status") == Some("accepted"))
             .count();
         if total < UNLINKED_INTENT_FLOOR {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::LITTLE_INTENT));
         }
         let unlinked = unlinked(view, views)?;
         if unlinked.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let n = unlinked.len();
         Ok(Ran::Findings(vec![Finding::new(

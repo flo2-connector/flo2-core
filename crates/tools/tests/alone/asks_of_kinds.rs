@@ -609,6 +609,7 @@ fn findings_are_acknowledged_all_or_none() {
         checks::Found {
             findings: vec![bare.clone()],
             not_computed: vec![],
+            looked: Default::default(),
         },
     );
     let found = data(call(&open, "detect_gaps", json!({})));

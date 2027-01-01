@@ -24,7 +24,9 @@ const HOW: &str = "Each requirement in `first` is accepted and leaves unsaid wha
                    is, and never make an answer up. `source` and `reason`: `add_requirement` for the same id, with who asked for it in \
                    `source` and why it is wanted in `rationale`. `check`: ask how they would know it is met, and `add_verification` \
                    with the requirement in `verifies`; it can stay planned. `need`: `draw_edges` with `decomposes` from it to the \
-                   need it serves. Where it needs none: `acknowledge_gaps` with the id beside that word as `gap_id`, the \
+                   need it serves. `origin`: it says that it was split from another requirement, or that a decision brought \
+                   it about, and names none. Ask which, and `draw_edges` with `decomposes` to the whole, or `governed_by` to the \
+                   decision; where the person asked for it themselves, `set_requirement_lineage` to `original`. Where it needs none: `acknowledge_gaps` with the id beside that word as `gap_id`, the \
                    requirement's id in `affected_ids`, the person as `approver` and their words as `reason`: it is not asked \
                    again. Take the first few, not all of them at once.";
 

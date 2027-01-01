@@ -52,7 +52,7 @@ use crate::delivery_standing;
 use crate::one_box;
 use crate::served::GivenOf;
 use crate::unanswered::{self, Report};
-use crate::work_elsewhere;
+use crate::{looked, work_elsewhere};
 
 /// What `detect_gaps` says when nothing is open.
 const NOTHING_OPEN: &str = "no open gap: every anchored gap has been put to the user or accepted — or the design \
@@ -118,13 +118,13 @@ fn lift_parks_route(mut out: Value) -> Value {
     out
 }
 
-/// The open findings of `view`, and the checks that did not run or finish.
+/// The open findings of `view`, the checks that did not run or finish, and of each check whether it looked.
 fn open_findings<B: Below>(
     view: &dyn CommitView,
     views: &dyn Results,
-) -> Result<(Vec<Finding>, Vec<NotComputed>), checks::ChecksError> {
+) -> Result<(Vec<Finding>, Vec<NotComputed>, checks::WhetherLooked), checks::ChecksError> {
     let found = crate::on_checks::findings::<B>(view, views)?;
-    Ok((found.open, found.not_computed))
+    Ok((found.open, found.not_computed, found.looked))
 }
 
 /// A check that stopped or failed is named in the reply, so a shorter list is never read as a quieter design
@@ -162,10 +162,13 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
             Err(e) => return failed(e),
         }
     }
-    let (open, not_computed) = match open_findings::<B>(view, given.views) {
+    let (open, not_computed, looked) = match open_findings::<B>(view, given.views) {
         Ok(found) => found,
         Err(e) => return failed(e),
     };
+    // Whether each check looked (interface 10, section 11): flo2-core's own field, on every reply. It is of the whole
+    // design, with a scope too: what a check needs is asked of the design, never of a part of it.
+    let looked = looked::field(&looked);
     // What stands unanswered (interface 10, section 11): flo2-core's own field, put on after reflow2's reply is
     // made and held to its size. When nothing stands unanswered it is absent and the reply is reflow2's.
     let unanswered = |region: Option<&BTreeSet<String>>| {
@@ -230,7 +233,7 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
                 Err(e) => return failed(e),
             };
             match standing(None) {
-                Ok(standing) => with_fields(answer, field, standing, of_parts),
+                Ok(standing) => with_fields(answer, field, standing, of_parts, looked),
                 Err(e) => failed(e),
             }
         }
@@ -258,6 +261,7 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
                     field,
                     standing,
                     of_parts,
+                    looked,
                 ),
                 Err(e) => failed(e),
             }
@@ -266,12 +270,13 @@ pub(crate) fn detect_gaps<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> A
 }
 
 /// `detect_gaps`' answer with the fields `unanswered` and `delivery_standing` and those about parts put on, each when there
-/// is one.
+/// is one, and `looked` always.
 fn with_fields(
     answer: Answer,
     unanswered: Option<Value>,
     standing: Option<Value>,
     of_parts: [(&str, Option<Value>); 2],
+    looked: Value,
 ) -> Answer {
     let Answer::Reply(Reply::Data(mut reply)) = answer else {
         return answer;
@@ -279,6 +284,7 @@ fn with_fields(
     let first = [
         (unanswered::FIELD, unanswered),
         (delivery_standing::FIELD, standing),
+        (looked::FIELD, Some(looked)),
     ];
     for (name, field) in first.into_iter().chain(of_parts) {
         if let Some(field) = field {
@@ -626,7 +632,7 @@ pub(crate) fn gap_to_prompt<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Bat
         }
     };
     let open = match open_findings::<B>(B::before(batch), given.views) {
-        Ok((open, _)) => open,
+        Ok((open, _, _)) => open,
         Err(e) => return failed(e),
     };
     let Some(mut gap) = open.into_iter().find(|f| f.id == gap_id) else {

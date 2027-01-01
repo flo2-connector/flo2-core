@@ -50,7 +50,7 @@ impl Check for SettledDecisionNamedOpen {
             hits.push((dec.id.clone(), name));
         }
         if hits.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         hits.sort();
         let n = hits.len();

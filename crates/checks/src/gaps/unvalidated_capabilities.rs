@@ -46,7 +46,7 @@ impl Check for UnvalidatedCapabilities {
             }
         }
         if unvalidated.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let affected: Vec<String> = unvalidated.iter().map(|(id, _)| id.clone()).collect();
         let names: Vec<String> = unvalidated.iter().map(|(_, n)| n.clone()).collect();

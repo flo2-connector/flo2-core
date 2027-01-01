@@ -22,7 +22,9 @@
 use crate::below::Below;
 use std::collections::BTreeSet;
 
-use checks::reports::said_of_delivery::{Asked, Less, Planned, SaidOfDelivery, Withdrawn};
+use checks::reports::said_of_delivery::{
+    Asked, HandedToAPart, Less, Planned, SaidOfDelivery, Withdrawn,
+};
 use checks::{ChecksError, Until};
 use graph::{Link, Reader};
 use schema::names;
@@ -44,7 +46,7 @@ const LISTED: usize = 5;
 const SHARE: usize = 4;
 
 /// How many lists of rows the field holds.
-const LISTS: usize = 7;
+const LISTS: usize = 8;
 
 /// How many characters of what a check did not show a report quotes; `get_node` on the check gives it whole.
 const QUOTED: usize = 240;
@@ -103,6 +105,16 @@ const ASK_WHETHER_BUILT: &str = "Each of these functions is marked `planned` and
                                  part. It is not: acknowledge_gaps with the row's `still_planned_gap_id`, the function as \
                                  `affected_ids`, and the person's words and name; it is asked again when another of its \
                                  parts is built or checked. Never answer it from the function's own description.";
+
+/// The one question of a requirement handed to a part and to no function, and how each answer is recorded.
+const ASK_WHICH_FUNCTION: &str = "Each of these requirements is handed to a part and to no function, so nothing says what \
+                                  in the part does the work. It is kept as handed to that part, and that does not deliver \
+                                  it. Ask the person once for each, naming the part and the functions it has: which \
+                                  function of that part meets it? One it has: a `satisfies` item of draw_edges from that \
+                                  function, with `coverage`. One it has not: add_capability, and draw `allocate` and \
+                                  `satisfies`. None, since the part itself meets it, as with a weight or a size: a \
+                                  `satisfies` item from the part with `coverage` `full`, and it reads delivered once the \
+                                  part is built and checked. Never pick the function from its name.";
 
 /// Where the rows not listed are read.
 const MORE: &str = "detect_gaps lists more of them with a larger `budget_chars`.";
@@ -207,6 +219,22 @@ fn whether_built_row(of: &Planned) -> Value {
     Value::Object(out)
 }
 
+/// One requirement's row, with the parts it is handed to and the first functions each has.
+fn which_function_row(of: &HandedToAPart) -> Value {
+    let mut out = Map::new();
+    named(&mut out, &of.requirement, of.name.as_deref(), of.name_cut);
+    let parts = of.parts.iter().map(|part| {
+        let first: Vec<&String> = part.functions.iter().take(LISTED).collect();
+        json!({
+            "component_id": part.id,
+            "function_count": part.functions.len(),
+            "function_ids": first,
+        })
+    });
+    out.insert("parts".into(), parts.collect::<Vec<_>>().into());
+    Value::Object(out)
+}
+
 /// One check's row.
 fn less_row(less: &Less) -> Value {
     let whole = less.does_not_show.chars().count() <= QUOTED;
@@ -290,6 +318,11 @@ fn field(found: &SaidOfDelivery, most: usize, share: usize) -> Option<Value> {
             .filter_map(without_row)
             .collect(),
         found.whether_built.iter().map(whether_built_row).collect(),
+        found
+            .which_function
+            .iter()
+            .map(which_function_row)
+            .collect(),
     ];
     let sizes = rows
         .each_ref()
@@ -369,6 +402,12 @@ fn made(found: &SaidOfDelivery, rows: &[Vec<Value>; LISTS], shown: [usize; LISTS
         out.insert(
             "whether_built".into(),
             list(6, ("ask", ASK_WHETHER_BUILT), None),
+        );
+    }
+    if !rows[7].is_empty() {
+        out.insert(
+            "which_function".into(),
+            list(7, ("ask", ASK_WHICH_FUNCTION), None),
         );
     }
     if found.links_saying_nothing > 0 {
@@ -462,6 +501,7 @@ mod tests {
                 SAY_WITHOUT,
                 SAY_WITHOUT_DROPPED,
                 ASK_WHETHER_BUILT,
+                ASK_WHICH_FUNCTION,
                 MORE,
                 NOT_COMPUTED
             ]
@@ -488,6 +528,7 @@ mod tests {
             "acknowledge_gaps",
             "detect_gaps",
             "set_capability_status",
+            "add_capability",
         ] {
             assert!(
                 crate::list::captured_entry(tool).is_some(),
@@ -503,7 +544,9 @@ mod tests {
                 "{value}"
             );
         }
-        assert!(crate::link_tools::schema_of("decomposes").is_some());
+        for item in ["decomposes", "allocate"] {
+            assert!(crate::link_tools::schema_of(item).is_some(), "{item}");
+        }
     }
 
     fn many(n: usize) -> SaidOfDelivery {

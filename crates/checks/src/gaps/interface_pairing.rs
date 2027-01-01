@@ -34,7 +34,7 @@ impl Check for InterfacePairing {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         if reading.shared.population(view, views)?.interfaces == 0 {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let stands = Stands::of(view, Some(views));
         let mut found = Vec::new();

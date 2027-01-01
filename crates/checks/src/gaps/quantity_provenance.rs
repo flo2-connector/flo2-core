@@ -122,7 +122,7 @@ impl Check for QuantityProvenance {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let s = sweep(reading.view, reading.views)?;
         if s.limits == 0 {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let mut found = Vec::new();
         if !s.unsourced.is_empty() {

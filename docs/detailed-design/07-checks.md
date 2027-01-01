@@ -633,13 +633,42 @@ said ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), secti
 - **What stands beside a requirement counts.** On a design of this program's own family 136 requirements were accepted and none
   held a reason in its own field, which no tool had offered; a decision or an idea gave one for 97 of them. Reading the field
   alone would have named every requirement of every design, and a count that is always all of them says nothing.
-- **Its links are read once** for the four questions, and whether a function has a check once for all the requirements it serves.
-- **An answer is about one requirement and one of the four**, so that saying "nobody remembers who asked" does not also end the
+- **Where it says it came from, it names what** (added 2027-01-01). A piece with no whole and a derived one with no decision are
+  asked about, by the links read already. On the same design 2 of 142 accepted requirements said that they were pieces and
+  named no requirement as their whole.
+- **Its links are read once** for the five questions, and whether a function has a check once for all the requirements it serves.
+- **An answer is about one requirement and one of the five**, so that saying "nobody remembers who asked" does not also end the
   question of how it is checked.
 - **It is no check.** It has no severity and does not keep a design from reading clean.
 
 Like the others it writes nothing, and reflow2 0.105.0 has none of it. Its tests:
 `crates/checks/tests/what_requirements_do_not_say.rs`.
+
+### Whether a check looked
+
+Built on 2027-01-01, for the knowledge graph template's rule on absence, in the way the owner chose on 2026-12-17. What
+a check hands back is one of three things in its type (`Ran`): `Findings`, `DidNotLook` and `CannotKnow`, the last two
+with the reason in words. The reasons are in `not_there.rs`, one sentence for one reason, so that `looked.rs` can name
+together the checks that share it. The run counts every check once, in `Found::looked`, which is kept with the findings.
+
+- **An empty list is written in one place**, `Ran::found_none`. A check that hands one back itself fails a test, so who
+  writes the next check has to say which of the two it means.
+- **A check whose subject is missing has looked.** Said of every check with nothing to judge, the field would name most
+  checks on a young design and tell nobody anything.
+- **A check may pass over some records and judge others**, the kinds of which fewer than three are held for one. That is
+  part of what it looks for and is not said.
+
+The reports that run none of the gap checks were read for the same fault on the same day:
+
+| Report | When it finds nothing |
+|---|---|
+| `closure_report` | a leg with nothing to run on cannot read as closed, and with no criterion there is no verdict |
+| `arrival_delta` | with nothing `required`, it says that there is no obligation to miss and that it is not ready to cut |
+| `reasoning_report` | its `note` says that there is no reasoning to read |
+| `repair_report` | its `note` tells three apart: no repair is recorded, nobody has said, and every one has |
+| `choices_in_doubt` | its `note` says that a design never tested looks the same, and where to read which it is |
+| `propagate_from` | nothing told a record with no links from one whose change affects nothing: mended, `did_not_look` |
+| `unclaimed_findings` | it passed over a change that names nothing it changed: mended, the same field |
 
 ### A function whose work sits elsewhere
 
@@ -1039,6 +1068,12 @@ the answer "it is still planned" is kept under, of the function and the parts th
 requirements, and `unfinished_items` names those behind an item, for the refusal of a close. It adds nothing to `clean`.
 `accepted_unscheduled` leaves out a requirement that waits on that answer, as it leaves out one whose links do not say how
 much they cover: listed there, it would be said to be unbuilt after all. Once the answer is "still planned" it is listed.
+
+**A requirement handed to a part** (built on 2027-01-01, for the owner's accepted requirement of 2026-12-26). A page lets a
+person hand a requirement straight to a part, which draws a SATISFIES link from the component, and `unsatisfied_requirements`
+counts any link that stands. `said_of_delivery.rs` gathers the ones behind which there are parts alone (`which_function`),
+each with the functions its parts have. How a requirement stands is not changed by it. A part's own link that says `full` ends the question:
+a weight or a size is the part's own, and no function is to be named for it. It adds nothing to `clean`.
 
 **What an accepted decision has withdrawn no longer counts** (the owner's word of 2026-12-23, in two steps: first a
 function, his answer to what the step above left open; then whatever else is withdrawn). reflow2 0.105.0 leaves a

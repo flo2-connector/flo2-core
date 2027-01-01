@@ -16,6 +16,7 @@ use super::stands::{Stands, that_stands_of};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records};
 
 /// Whether no requirement is behind a function: no SATISFIES link runs out of it to one that is wanted. A requirement
@@ -66,7 +67,7 @@ impl Check for UnmotivatedCapabilities {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
         if pop.requirements == 0 {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::NO_REQUIREMENT));
         }
         let stands = Stands::of(view, Some(views));
         let deferred = deferred_subjects(stands)?;

@@ -235,7 +235,7 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
     let mut blocks = 0;
     // How many requirements awaiting the owner's word a step delivers, which is said by the step's rule.
     let mut steps = 0;
-    // How many of flo2-core's replies held a field flo2-core adds, by the design they were on.
+    // How many of flo2-core's replies held a field flo2-core adds, but for `looked`, which each of them holds, by the design they were on.
     let mut with_an_added_field = Vec::new();
     for d in captured["designs"].as_array().unwrap() {
         let name = d["design"].as_str().unwrap();
@@ -254,7 +254,7 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
             let ours = ours.unwrap_or_else(|w| panic!("{at} refused: {w}"));
             if added_fields()
                 .iter()
-                .any(|(of, field, _)| of == tool && ours.get(field).is_some())
+                .any(|(of, field, _)| of == tool && field != "looked" && ours.get(field).is_some())
             {
                 with_an_added_field.push(name.to_string());
             }

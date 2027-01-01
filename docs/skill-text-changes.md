@@ -6144,7 +6144,71 @@ says so now, and names the fields `names_not_linked` and `named_in_text` ([inter
 + - When work in one member touches another, draw the link between the two as you record it, without my asking.
 ```
 
-## 44. A pull request named in a text shows the member it is of, on 2026-12-31
+## 44. A check that did not look is not read as one that found none, on 2027-01-01
+
+The knowledge graph template's rule on absence, kept the way the owner chose on 2026-12-17 ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md),
+section 11, "`detect_gaps`, `loop_status` and `graph_report`: the reply field `looked`"). One text, one change.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 54** · before what stands unanswered
+
+```diff
+     If empty, the design is coherent for now — proceed to build.
+  
++    **Read `looked` before you say that there is none of something.** `did_not_look` names the checks
++    that raised nothing because the design does not hold what they need, each with what is missing, and
++    `cannot_know` those the design does not say enough for. Of these say "not looked at yet, because
++    ...", never "none found". It is not a gap and nobody owes an answer: what is missing is often the
++    next thing to ask about.
++
+     **Read `unanswered` beside the list.** When the reply holds it, the words of a requirement,
+```
+
+## 45. A requirement handed to a part is asked which function meets it, and one that came from another which, on 2027-01-01
+
+The owner's accepted requirement of 2026-12-26 ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "The
+reports of what is delivered: the reply field `delivery_standing`", `which_function`), and the one of 2026-12-14 that a requirement knows where it came from (the same section,
+"`loop_status`: the reply field `not_said_of_requirements`"). One text, two changes.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 81** · after the functions marked `planned`
+
+```diff
+     they belong to is built and checked: ask once for each, "is it built?", and write the answer as its
+     `ask` says.
++    `which_function` lists the requirements handed to a part and to no function: ask once for each which
++    function of that part meets it, naming the ones it has. A weight or a size is the part's own, and
++    its `ask` says how that is written.
+```
+
+**Line 125** · after what the requirements do not say
+
+```diff
+     would you know?*), and write the answer as its `how` says. `states_no_need` is one question for the
+     whole design: what is all of this for?
++    `no_origin` counts the ones that say they were split from another requirement, or that a decision
++    made them necessary, and name none: ask which.
+```
+
+## 46. A reach of none is not read as a change that affects nothing, on 2027-01-01
+
+The same rule on absence as section 44 ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`propagate_from`
+and `unclaimed_findings`: the reply field `did_not_look`"). One text, one change.
+
+### revise-design (`texts/skills/revise-design/SKILL.md`)
+
+**Line 31** · after the part the work belongs to
+
+```diff
+     their specs. Whoever makes the change keeps to those; do as its `how` says when they do not fit.
++    **Read `did_not_look` before you say that nothing is affected.** It names what you asked about that
++    nothing is linked to, so nobody knows what a change to it reaches: say that, and do as its
++    `because` says.
+```
+
+## 47. A pull request named in a text shows the member it is of, on 2026-12-31
 
 The owner's word of 2026-12-31. A record that names a pull request of another member's repository is shown with that member's
 pin ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "What a record's text names"), and the guide

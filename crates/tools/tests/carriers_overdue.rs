@@ -175,10 +175,13 @@ fn rows(reply: &Value) -> Vec<(String, u64, bool, bool)> {
         .collect()
 }
 
-/// That the reply holds no field: and no field flo2-core adds at all, so it is reflow2's.
+/// That the reply holds no field: and no field flo2-core adds at all but the one that is on every reply, so it is
+/// reflow2's.
 fn holds_none(reply: &Value) {
     assert!(reply.get(FIELD).is_none(), "no carrier is overdue");
-    assert_eq!(&added::without_added("loop_status", reply.clone()), reply);
+    let mut reply = reply.clone();
+    assert!(reply.as_object_mut().unwrap().remove("looked").is_some());
+    assert_eq!(added::without_added("loop_status", reply.clone()), reply);
 }
 
 #[test]

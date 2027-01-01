@@ -11,6 +11,7 @@ use schema::names;
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
+use crate::not_there;
 use crate::shared::{SharedResult, live_records};
 
 /// The closure-criterion check.
@@ -33,16 +34,16 @@ impl Check for ClosureCriterion {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         if reading.shared.population(view, views)?.reasoning_only {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::ONLY_REASONING));
         }
         let live_reqs = live_records(view, views, names::record::REQUIREMENT)?.len();
         if live_reqs == 0 {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::DidNotLook(not_there::NO_REQUIREMENT));
         }
         let mut projects = live_records(view, views, names::record::PROJECT)?;
         projects.sort_by(|a, b| a.id.cmp(&b.id));
         if projects.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let declared = projects.iter().any(|p| {
             matches!(p.properties.get("closure_legs"), Some(Value::List(items)) if !items.is_empty())
@@ -52,7 +53,7 @@ impl Check for ClosureCriterion {
                     .is_some()
         });
         if declared {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let affected: Vec<String> = projects.iter().map(|p| p.id.clone()).collect();
         Ok(Ran::Findings(vec![Finding::new(

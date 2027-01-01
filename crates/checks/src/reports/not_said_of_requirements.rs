@@ -33,11 +33,20 @@ pub enum Unsaid {
     Check,
     /// The need it leads up to.
     Need,
+    /// What it came from, where it says that it came from something: the whole it is a piece of, or the decision that
+    /// brought it about.
+    Origin,
 }
 
 impl Unsaid {
     /// Each of them.
-    pub const ALL: [Self; 4] = [Self::Source, Self::Reason, Self::Check, Self::Need];
+    pub const ALL: [Self; 5] = [
+        Self::Source,
+        Self::Reason,
+        Self::Check,
+        Self::Need,
+        Self::Origin,
+    ];
 
     /// Its name, as it is written in a reply.
     pub fn name(self) -> &'static str {
@@ -46,6 +55,7 @@ impl Unsaid {
             Self::Reason => "reason",
             Self::Check => "check",
             Self::Need => "need",
+            Self::Origin => "origin",
         }
     }
 }
@@ -175,7 +185,8 @@ struct Read<'a> {
 impl Read<'_> {
     fn not_said(&mut self, r: &Record) -> Result<BTreeMap<Unsaid, String>, ChecksError> {
         let said = |field: &str| text(&r.properties, field).is_some_and(|s| !s.trim().is_empty());
-        let derived = text(&r.properties, "lineage") == Some("derived");
+        let lineage = text(&r.properties, "lineage");
+        let derived = lineage == Some("derived");
         let need = self.needs.contains(&r.id);
         let from: Vec<Link> = self.links_out(&r.id)?;
         let into: Vec<Link> = self.links_in(&r.id)?;
@@ -217,6 +228,10 @@ impl Read<'_> {
         // A derived one was brought about by a decision and not asked for: that decision is what it leads up to.
         if !self.needs.is_empty() && !derived && !self.leads_up_to_a_need(&r.id)? {
             unsaid.push(Unsaid::Need);
+        }
+        // One somebody stated came from nothing here. The two others each name what they came from with a link.
+        if (lineage == Some("decomposed") && !piece) || (derived && !decided) {
+            unsaid.push(Unsaid::Origin);
         }
 
         let mut not_said = BTreeMap::new();

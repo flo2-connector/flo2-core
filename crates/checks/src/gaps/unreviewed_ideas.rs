@@ -61,7 +61,7 @@ impl Check for UnreviewedIdeas {
         let (view, views) = (reading.view, reading.views);
         let unreviewed = unreviewed(view, views)?;
         if unreviewed.is_empty() {
-            return Ok(Ran::Findings(Vec::new()));
+            return Ok(Ran::found_none());
         }
         let proposed = live_records(view, views, names::record::DECISION)?
             .iter()

@@ -74,6 +74,17 @@ pub(crate) struct Said {
     pub part: Vec<String>,
     /// Nothing.
     pub nothing: Vec<String>,
+    /// `planned`: a promise, which covers nothing.
+    pub promised: Vec<String>,
+}
+
+impl Said {
+    /// Whatever its link says, in order of id within each list.
+    pub(crate) fn by_any(&self) -> impl Iterator<Item = &String> {
+        [&self.all, &self.part, &self.nothing, &self.promised]
+            .into_iter()
+            .flatten()
+    }
 }
 
 /// What the functions of one requirement make of it, before its pieces are read.
@@ -293,23 +304,29 @@ impl<'a> WithoutSteps<'a> {
         Ok(found)
     }
 
-    /// What the links into the requirement say; a link that says `planned` is a promise and is in no list. A function an
-    /// accepted decision has withdrawn is in none of the three, whatever its link says: it covers nothing (the owner's
+    /// What the links into the requirement say; a link that says `planned` is a promise and stands apart. A function an
+    /// accepted decision has withdrawn is in none of the four, whatever its link says: it covers nothing (the owner's
     /// word of 2026-12-23), and the question and its answer are about the functions that stand.
     pub(crate) fn said_by_its_links(&self, id: &str) -> Result<Said, ChecksError> {
         let mut said = Said::default();
         for l in into(self.view, id, names::link::SATISFIES)? {
             let coverage = text(&l.properties, "coverage");
-            if coverage == Some("planned") || self.is_withdrawn(&l.from)? {
+            if self.is_withdrawn(&l.from)? {
                 continue;
             }
             match coverage {
                 Some("full") => said.all.push(l.from),
                 Some("partial") => said.part.push(l.from),
+                Some("planned") => said.promised.push(l.from),
                 _ => said.nothing.push(l.from),
             }
         }
-        for list in [&mut said.all, &mut said.part, &mut said.nothing] {
+        for list in [
+            &mut said.all,
+            &mut said.part,
+            &mut said.nothing,
+            &mut said.promised,
+        ] {
             list.sort();
             list.dedup();
         }

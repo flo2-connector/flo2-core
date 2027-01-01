@@ -27,6 +27,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::far;
 use crate::finding::{self, Finding, acknowledgement_id};
 use crate::gaps::stands::Stands;
+use crate::looked::WhetherLooked;
 use crate::not_computed::NotComputed;
 use crate::shared::Shared;
 
@@ -53,6 +54,8 @@ pub struct Found {
     pub findings: Vec<Finding>,
     /// The checks that did not run, or did not finish.
     pub not_computed: Vec<NotComputed>,
+    /// Of each check asked, whether it looked.
+    pub looked: WhetherLooked,
 }
 
 /// The name the finding set of every gap check is kept under with its view.
@@ -95,6 +98,7 @@ fn run_now(
         shared: &shared,
     };
     let mut found = Found::default();
+    found.looked.checks = checks.len();
     for check in checks {
         let why_stopped = || {
             if view.is_stopped() {
@@ -110,11 +114,17 @@ fn run_now(
             continue;
         }
         if !applies(*check, views)? {
+            let because = format!("no {}", check.applies_when().join(" and no "));
+            found.looked.did_not_look(check.name(), &because);
             continue;
         }
         match check.run(&reading) {
-            Ok(Ran::Findings(f)) => found.findings.extend(f),
-            Ok(Ran::DoesNotApply) => {}
+            Ok(Ran::Findings(f)) => {
+                found.looked.looked += 1;
+                found.findings.extend(f);
+            }
+            Ok(Ran::DidNotLook(because)) => found.looked.did_not_look(check.name(), because),
+            Ok(Ran::CannotKnow(because)) => found.looked.cannot_know(check.name(), because),
             Err(ChecksError::Stopped) => {
                 found
                     .not_computed

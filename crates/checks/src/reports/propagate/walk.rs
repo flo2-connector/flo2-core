@@ -153,6 +153,7 @@ fn published_interfaces(view: &dyn Reader) -> Result<BTreeSet<String>, ChecksErr
 struct Walked<'a> {
     types: Types<'a>,
     unknown_seeds: Vec<String>,
+    unlinked_seeds: Vec<String>,
     boundary_crossings: BTreeSet<String>,
     visited: HashMap<String, Listed>,
     beyond_depth: HashSet<String>,
@@ -187,6 +188,7 @@ fn walk<'a>(
     let published = published_interfaces(view)?;
     let mut boundary_crossings: BTreeSet<String> = BTreeSet::new();
     let mut visited: HashMap<String, Listed> = HashMap::new();
+    let mut unlinked_seeds = Vec::new();
     let mut queue: VecDeque<Item> = VecDeque::new();
     let mut beyond_depth: HashSet<String> = HashSet::new();
 
@@ -210,11 +212,13 @@ fn walk<'a>(
                 h.edge_type == names::link::VERIFIES && h.direction == ImpactDirection::Upstream
             })
         });
+        let mut linked = false;
         for (forward, hop) in impact_neighbours(view, &item.id, &inference)? {
             let other = if forward { &hop.to_id } else { &hop.from_id };
             let Some(node_type) = types.known(other)? else {
                 continue;
             };
+            linked = true;
             if seed_set.contains(other.as_str()) {
                 continue;
             }
@@ -301,12 +305,17 @@ fn walk<'a>(
                 climbed: next_climbed,
             });
         }
+        // A seed is taken from the queue once, at depth 0, and nothing else is.
+        if item.depth == 0 && !linked {
+            unlinked_seeds.push(item.id);
+        }
     }
 
     beyond_depth.retain(|id| !visited.contains_key(id));
     Ok(Walked {
         types,
         unknown_seeds,
+        unlinked_seeds,
         boundary_crossings,
         visited,
         beyond_depth,
@@ -327,6 +336,7 @@ pub fn propagate_from(
     let Walked {
         mut types,
         unknown_seeds,
+        unlinked_seeds,
         boundary_crossings,
         visited,
         beyond_depth,
@@ -391,6 +401,7 @@ pub fn propagate_from(
     Ok(BlastRadius {
         seeds: seeds.to_vec(),
         unknown_seeds,
+        unlinked_seeds,
         impacted,
         max_depth,
         truncated_beyond_depth: beyond_depth.len(),

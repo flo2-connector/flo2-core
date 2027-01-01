@@ -121,6 +121,7 @@ fn unclaimed() -> UnclaimedFindings {
         candidates: vec![],
         subjects_examined: 4,
         unknown_events: vec!["chg:none".into()],
+        changed_nothing_named: vec!["chg:bare".into()],
     }
 }
 
@@ -196,12 +197,13 @@ fn every_reading() -> Vec<Asking> {
                 "open_increments",
                 "accepted_unscheduled 10",
                 "said_of_delivery",
+                "run_checks detect_gaps",
             ],
         ),
         (
             "graph_report",
             json!({"format": "markdown"}),
-            &["graph_report"],
+            &["graph_report", "run_checks detect_gaps"],
         ),
         (
             "closure_report",
@@ -219,6 +221,7 @@ fn every_reading() -> Vec<Asking> {
                 "accepted_unscheduled 10",
                 "unanswered_in_design",
                 "causes_not_looked_for",
+                "run_checks detect_gaps",
                 "said_of_delivery",
                 "many_functions",
                 "work_elsewhere",
@@ -515,16 +518,20 @@ fn a_report_is_answered_as_it_was_read() {
         json!(arrived())
     );
     assert_eq!(reply(&open, "what_next", json!({})), json!(nothing_next()));
+    let unclaimed = reply(
+        &open,
+        "unclaimed_findings",
+        json!({"change_event_ids": ["chg:none"]}),
+    );
     assert_eq!(
-        reply(
-            &open,
-            "unclaimed_findings",
-            json!({"change_event_ids": ["chg:none"]})
-        ),
+        unclaimed,
         json!({
             "count": 0, "candidates": [], "subjects_examined": 4, "unknown_events": ["chg:none"],
+            "did_not_look": {"of": ["chg:bare"], "because": unclaimed["did_not_look"]["because"]},
         })
     );
+    let because = unclaimed["did_not_look"]["because"].as_str().unwrap();
+    assert!(because.contains("`add_change_event`"), "{because}");
     let markdown = call(&open, "graph_report", json!({"format": "markdown"}));
     assert_eq!(
         markdown,

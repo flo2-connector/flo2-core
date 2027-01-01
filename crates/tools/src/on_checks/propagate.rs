@@ -37,6 +37,7 @@ use hub::walk::{Across, Carried, Reached, Walkable};
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_rows_first, chars_of};
 use crate::answer::{Answer, Reply};
 use crate::assemble::Assembled;
+use crate::looked::{DID_NOT_LOOK, did_not_look};
 use crate::served::GivenOf;
 use crate::works_within;
 
@@ -336,7 +337,14 @@ fn answer<B: Below>(
             increments: crate::on_planning::reached::<B>(view, &*kept, &arriving.radius)?,
             radius: arriving.radius,
         };
-        return Ok(with_increments(bound_radius(out, budget), &walked, None));
+        let mut out = bound_radius(out, budget);
+        if let (Some(field), Some(obj)) = (
+            not_looked_from(&walked.radius, None, &[]),
+            out.as_object_mut(),
+        ) {
+            obj.insert(DID_NOT_LOOK.into(), field);
+        }
+        return Ok(with_increments(out, &walked, None));
     }
     if asked.seeds.is_empty() {
         return Ok(Answer::BadArguments(
@@ -381,6 +389,12 @@ fn answer<B: Below>(
     if let (Some(change), Some(obj)) = (the_change, out.as_object_mut()) {
         obj.insert("seeded_by_change".into(), json!(change));
     }
+    if let (Some(field), Some(obj)) = (
+        not_looked_from(&from.radius, the_change, &changes),
+        out.as_object_mut(),
+    ) {
+        obj.insert(DID_NOT_LOOK.into(), field);
+    }
     let within = works_within::of_a_change::<B>(
         view,
         &*given.views.kept_of(view),
@@ -391,6 +405,30 @@ fn answer<B: Below>(
         obj.insert(works_within::FIELD.into(), field);
     }
     Ok(with_increments(out, from, across))
+}
+
+/// What is said of what the walk set out from and nothing joins to anything.
+const UNLINKED: &str = "No link that a change is followed along joins these to another record, so what a change to them affects is not \
+                        known: that nothing was reached from them does not say that nothing is affected. Ask what each one \
+                        depends on and what it serves and draw the links, or name the parts it is made of, and ask again.";
+
+/// What is said of a recorded change that names nothing it changed.
+const NOTHING_CHANGED: &str = "This change names nothing that it changed, so there was nowhere to set out from. Send \
+                               `add_change_event` again with its id and what it touched in `affected`, and ask again.";
+
+/// What the call named and the walk could not set out from, where there is any: an empty reach is then not read as a change
+/// that affects nothing. The `others` are the recorded changes walked as records, of which the reply says what to do instead.
+fn not_looked_from(radius: &BlastRadius, change: Option<&str>, others: &[&str]) -> Option<Value> {
+    if let (Some(change), true) = (change, radius.seeds.is_empty()) {
+        return Some(did_not_look(&[change.to_string()], NOTHING_CHANGED));
+    }
+    let of: Vec<String> = radius
+        .unlinked_seeds
+        .iter()
+        .filter(|id| !others.contains(&id.as_str()))
+        .cloned()
+        .collect();
+    (!of.is_empty()).then(|| did_not_look(&of, UNLINKED))
 }
 
 /// What a walk was carried into, put on its reply before that is held to its size (reflow2's `carry_walk_on`): each
