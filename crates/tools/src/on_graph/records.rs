@@ -365,9 +365,18 @@ pub(crate) fn create_node<B: Below>(given: &GivenOf<'_, B>, batch: &mut B::Batch
         Err(e) if below(&e) => return Answer::Failure(e.to_string()),
         Err(e) => return Answer::BadArguments(node_error(record_type, &e.to_string())),
     };
-    if let Err(answer) = sign::<B>(batch, &record, approver, text(given, "acted_at")) {
+    let acted_at = text(given, "acted_at");
+    if let Err(answer) = sign::<B>(batch, &record, approver, acted_at) {
         return answer;
     }
+    // The day the person acted is kept on the record, with the move of its status.
+    let record = match (approver, acted_at) {
+        (Some(_), Some(_)) => match batch.record(record_type, id) {
+            Ok(now) => now.unwrap_or(record),
+            Err(e) => return Answer::Failure(e.to_string()),
+        },
+        _ => record,
+    };
     let revision = match &prior {
         Some(prior) => {
             let kept = B::preserve_prior(batch, prior, &record.properties)

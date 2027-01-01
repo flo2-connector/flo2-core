@@ -424,7 +424,8 @@ fn every_call_on_a_hub_is_answered_as_reflow2_answers_it() {
                 ("tank", TANK),
                 ("blank", BLANK),
             ] {
-                let ours = holds(&program, &folder.designs[id]);
+                let mut ours = holds(&program, &folder.designs[id]);
+                on_a_hub::without_status_moves(&mut ours);
                 let theirs = json!({
                     "nodes": file["after"][which]["nodes"], "edges": file["after"][which]["edges"],
                     "graph_id": file["after"][which]["graph_id"],

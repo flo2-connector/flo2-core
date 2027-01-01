@@ -508,7 +508,8 @@ pub fn authored_by(
     Ok(Ok(()))
 }
 
-/// The owner's signature on a record: the author link with the role `approver` (reflow2's `sign_as_approver`).
+/// The owner's signature on a record: the author link with the role `approver` (reflow2's `sign_as_approver`). A move of
+/// status this call made keeps who signed it and the day given (`crate::status_moves`).
 pub fn sign_as_approver(
     batch: &mut dyn Writer,
     record_type: &str,
@@ -517,7 +518,13 @@ pub fn sign_as_approver(
     acted_at: Option<&str>,
 ) -> Result<Result<(), String>, GraphError> {
     match approver {
-        Some(who) => authored_by(batch, record_type, id, who, "approver", acted_at),
+        Some(who) => {
+            let signed = authored_by(batch, record_type, id, who, "approver", acted_at)?;
+            if signed.is_ok() {
+                crate::status_moves::signed(batch, record_type, id, who, acted_at)?;
+            }
+            Ok(signed)
+        }
         None => Ok(Ok(())),
     }
 }

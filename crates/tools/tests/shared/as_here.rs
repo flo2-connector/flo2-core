@@ -126,6 +126,10 @@ pub const RULES: &[(&str, &str)] = &[
         "section 8: A finding of a defect may be recorded",
     ),
     (
+        A_STATUS_SAYS_HOW_IT_MOVED,
+        "section 8: A record holds the status it has",
+    ),
+    (
         A_STEP_IS_SAID_BY_ITS_RULE,
         "section 8: `awaiting_word` says of a requirement",
     ),
@@ -175,6 +179,9 @@ const A_PLANNED_FUNCTION_IS_ASKED_ABOUT: &str = "a planned function is asked abo
 /// The rule of a finding of a defect (the owner's word of 2026-12-28): it says whether its cause was looked for, and is
 /// refused until it does.
 const A_CAUSE_IS_SAID_LOOKED_FOR_OR_NOT: &str = "a cause is said looked for, or not";
+
+/// The rule of a record whose status moved (the owner's word of 2027-01-01): the moves are kept on it.
+const A_STATUS_SAYS_HOW_IT_MOVED: &str = "a status says how it moved";
 
 /// What the finding keeps where nobody looked.
 const NOBODY_LOOKED: &str = r#"{"looked_for":false}"#;
@@ -684,12 +691,7 @@ impl AsHere {
         if capture != GOES_ON_FROM_A_DEFECT || !without_the_answer(reply) {
             return;
         }
-        let data = &mut reply["result"]["structuredContent"];
-        let said = data.to_string();
-        let more = said.contains("\"elided\":") || said.contains("\"prior_chars\":");
-        if !more && let Some(data) = data.as_object_mut() {
-            data.remove("receipt_note");
-        }
+        without_a_note_on_nothing(&mut reply["result"]["structuredContent"]);
     }
 
     /// Whether flo2-core has what a hint points to.
@@ -1063,6 +1065,10 @@ impl AsHere {
             }
         }
         self.without_what_is_beside(tool, reply);
+        if without_status_moves(reply) {
+            self.met(A_STATUS_SAYS_HOW_IT_MOVED);
+            without_a_note_on_nothing(reply);
+        }
         remove(reply, "index_rebuilt");
         if remove(reply, "reasoning_steps") {
             self.met("the steps of reasoning a file holds");
@@ -1100,6 +1106,13 @@ impl AsHere {
         ours: &Answer,
         so_far: &mut SoFar,
     ) -> Vec<String> {
+        let (mut theirs, mut ours) = (theirs.clone(), ours.clone());
+        if let (Answer::Reply { data: theirs, .. }, Answer::Reply { data: ours, .. }) =
+            (&mut theirs, &mut ours)
+        {
+            a_mark_of_a_record_that_moved(ours, theirs);
+        }
+        let (theirs, ours) = (&theirs, &ours);
         let tool = call["tool"].as_str().unwrap();
         let args = &call["args"];
         let row = self.calls.iter().position(|row| {
@@ -2335,6 +2348,78 @@ fn as_no_helper(words: &str) -> String {
     match words.contains("is not a typed edge helper") {
         true => "<not a typed link helper>".into(),
         false => words.into(),
+    }
+}
+
+/// A receipt's data without its note, where nothing is left in it that is given by size.
+fn without_a_note_on_nothing(data: &mut Value) {
+    let said = data.to_string();
+    let more = said.contains("\"elided\":") || said.contains("\"prior_chars\":");
+    if !more && let Some(data) = data.as_object_mut() {
+        data.remove("receipt_note");
+    }
+}
+
+/// The mark of what a revised record held before, taken off both replies where that record holds the moves of its status: the mark
+/// is of all it held, and reflow2's held no moves. Only beside the record itself, whole or under `node`, in the same row of both.
+fn a_mark_of_a_record_that_moved(ours: &mut Value, theirs: &mut Value) {
+    match (ours, theirs) {
+        (Value::Object(ours), Value::Object(theirs)) => {
+            let moved = [
+                ours.get("properties"),
+                ours.get("node").map(|n| &n["properties"]),
+            ]
+            .into_iter()
+            .flatten()
+            .any(|held| held.get("status_moves").is_some());
+            if moved {
+                for reply in [&mut *ours, &mut *theirs] {
+                    if let Some(revision) = reply.get_mut("revision") {
+                        remove(revision, "prior_content_hash");
+                    }
+                }
+            }
+            for (name, inner) in ours {
+                if let Some(theirs) = theirs.get_mut(name) {
+                    a_mark_of_a_record_that_moved(inner, theirs);
+                }
+            }
+        }
+        (Value::Array(ours), Value::Array(theirs)) => {
+            for (ours, theirs) in ours.iter_mut().zip(theirs) {
+                a_mark_of_a_record_that_moved(ours, theirs);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// `value` without the moves of a status, wherever a record in it holds them, whole, by their size, or in the text a snapshot
+/// keeps of it; whether it held any.
+pub fn without_status_moves(value: &mut Value) -> bool {
+    match value {
+        Value::Object(map) => {
+            let held = map.remove("status_moves").is_some();
+            let held = map
+                .values_mut()
+                .fold(held, |held, inner| without_status_moves(inner) | held);
+            if held && map.get("elided") == Some(&json!({})) {
+                map.remove("elided");
+            }
+            held
+        }
+        Value::Array(items) => items
+            .iter_mut()
+            .fold(false, |held, inner| without_status_moves(inner) | held),
+        Value::String(text) if text.starts_with('{') && text.contains("\"status_moves\":") => {
+            let Ok(mut kept) = serde_json::from_str::<Value>(text) else {
+                return false;
+            };
+            let held = without_status_moves(&mut kept);
+            *text = kept.to_string();
+            held
+        }
+        _ => false,
     }
 }
 

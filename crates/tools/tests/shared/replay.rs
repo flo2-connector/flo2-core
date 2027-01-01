@@ -18,6 +18,8 @@ use tools::{assemble::Assembled, key_spaces, put_together};
 #[allow(dead_code)]
 mod as_here;
 #[allow(unused_imports)]
+pub use as_here::without_status_moves;
+#[allow(unused_imports)]
 pub use as_here::{
     Answer as Compared, AsHere, SoFar, a_split_that_waits, a_step_is_said_by_its_rule,
     an_idea_whose_heir_waits, each_text, put_in_place, said_first,
@@ -218,8 +220,10 @@ pub fn a_part_is_not_the_whole(tool: &str, ours: &mut Value, theirs: &mut Value)
     assert!(wrong.is_empty(), "{tool}: {}", wrong.join("\n"));
 }
 
-/// The design's id masked wherever a record carries it: reflow2 held each design under its own.
+/// The design's id masked wherever a record carries it, reflow2 having held each design under its own, and the moves of a
+/// status left out, which reflow2 does not keep (`as_here.rs`).
 pub fn masked(mut reply: Value) -> Value {
+    as_here::without_status_moves(&mut reply);
     match &mut reply {
         Value::Object(o) => {
             for (k, v) in o.iter_mut() {
