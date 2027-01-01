@@ -85,6 +85,10 @@ pub struct BlastRadius {
     pub seeds: Vec<String>,
     /// Seeds no record has.
     pub unknown_seeds: Vec<String>,
+    /// Seeds no link a change crosses joins to another record: what a change to them affects is not known. It is not in the
+    /// report as it is written out: who answers with it says so in words.
+    #[serde(skip)]
+    pub unlinked_seeds: Vec<String>,
     /// The records reached, nearest first.
     pub impacted: Vec<ImpactedNode>,
     /// The depth the walk was held to.

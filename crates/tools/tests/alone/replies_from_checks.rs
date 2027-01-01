@@ -459,6 +459,37 @@ fn an_acknowledgement_that_answers_says_what_it_answers() {
     );
 }
 
+/// An empty reach says when it is empty because nothing is linked, or because the change names nothing it changed.
+#[test]
+fn an_empty_reach_says_that_nobody_could_look() {
+    let open = holding(small());
+    let from = |seeds: &[&str], unlinked: &[&str]| BlastRadius {
+        seeds: ids(seeds),
+        unlinked_seeds: ids(unlinked),
+        design: "0123456789abcdef".into(),
+        ..BlastRadius::default()
+    };
+    let walk = |args: Value| data(call(&open, "propagate_from", args));
+    answers("propagate_from", from(&["req:a", "cap:b"], &["cap:b"]));
+    let reply = walk(json!({"seed_ids": ["req:a", "cap:b"]}));
+    assert_eq!(reply["did_not_look"]["of"], json!(["cap:b"]), "{reply}");
+    assert!(reply.get("unlinked_seeds").is_none(), "{reply}");
+    answers("propagate_from", from(&["req:a"], &[]));
+    let reply = walk(json!({"seed_ids": ["req:a"]}));
+    assert!(reply.get("did_not_look").is_none(), "{reply}");
+    // A change named beside others is walked as a record, and the reply has its own words for that.
+    answers("propagate_from", from(&["chg:a", "cap:b"], &["chg:a"]));
+    let reply = walk(json!({"seed_ids": ["chg:a", "cap:b"]}));
+    assert!(reply.get("did_not_look").is_none(), "{reply}");
+    assert!(reply["change_seeds_walked_as_nodes"].is_object(), "{reply}");
+    answers("change_seeds", ids(&[]));
+    answers("propagate_from", from(&[], &[]));
+    let reply = walk(json!({"seed_ids": ["chg:a"]}));
+    assert_eq!(reply["did_not_look"]["of"], json!(["chg:a"]), "{reply}");
+    let because = reply["did_not_look"]["because"].as_str().unwrap();
+    assert!(because.contains("`add_change_event`"), "{because}");
+}
+
 /// What a change reaches is walked from what it changed, with the wording it left behind and the open increments it touches; a
 /// change arriving from another design says how it came in, or that it does not.
 #[test]

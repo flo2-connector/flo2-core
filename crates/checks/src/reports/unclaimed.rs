@@ -39,6 +39,8 @@ pub struct UnclaimedFindings {
     pub subjects_examined: usize,
     /// The ids given that name no recorded change, in the order given.
     pub unknown_events: Vec<String>,
+    /// Recorded changes that name nothing they CHANGED: no record was read for them.
+    pub changed_nothing_named: Vec<String>,
 }
 
 /// The open, unclaimed findings near the changes `change_event_ids` (reflow2's `unclaimed_findings_near`).
@@ -48,15 +50,18 @@ pub fn unclaimed_findings_near(
 ) -> Result<UnclaimedFindings, ChecksError> {
     let stands = Stands::of(view, None);
     let mut unknown_events = Vec::new();
+    let mut changed_nothing_named = Vec::new();
     let mut subjects: BTreeSet<String> = BTreeSet::new();
     for id in change_event_ids {
         if view.record(names::record::CHANGE_EVENT, id)?.is_none() {
             unknown_events.push((*id).to_string());
             continue;
         }
-        for l in out_of(view, id, names::link::CHANGED)? {
-            subjects.insert(l.to);
+        let changed = out_of(view, id, names::link::CHANGED)?;
+        if changed.is_empty() {
+            changed_nothing_named.push((*id).to_string());
         }
+        subjects.extend(changed.into_iter().map(|l| l.to));
     }
     let mut by_subject: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut open_facts: BTreeMap<String, Record> = BTreeMap::new();
@@ -116,5 +121,6 @@ pub fn unclaimed_findings_near(
         candidates: candidates.into_values().collect(),
         subjects_examined: subjects.len(),
         unknown_events,
+        changed_nothing_named,
     })
 }

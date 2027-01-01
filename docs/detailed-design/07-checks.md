@@ -653,6 +653,18 @@ together the checks that share it. The run counts every check once, in `Found::l
 - **A check may pass over some records and judge others**, the kinds of which fewer than three are held for one. That is
   part of what it looks for and is not said.
 
+The reports that run none of the gap checks were read for the same fault on the same day:
+
+| Report | When it finds nothing |
+|---|---|
+| `closure_report` | a leg with nothing to run on cannot read as closed, and with no criterion there is no verdict |
+| `arrival_delta` | with nothing `required`, it says that there is no obligation to miss and that it is not ready to cut |
+| `reasoning_report` | its `note` says that there is no reasoning to read |
+| `repair_report` | its `note` tells three apart: no repair is recorded, nobody has said, and every one has |
+| `choices_in_doubt` | its `note` says that a design never tested looks the same, and where to read which it is |
+| `propagate_from` | nothing told a record with no links from one whose change affects nothing: mended, `did_not_look` |
+| `unclaimed_findings` | it passed over a change that names nothing it changed: mended, the same field |
+
 ### A function whose work sits elsewhere
 
 Built on 2026-12-30, for the owner's accepted requirement that a function whose work sits in parts other than its own is found and

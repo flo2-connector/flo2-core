@@ -6191,3 +6191,19 @@ reports of what is delivered: the reply field `delivery_standing`", `which_funct
 +    `no_origin` counts the ones that say they were split from another requirement, or that a decision
 +    made them necessary, and name none: ask which.
 ```
+
+## 46. A reach of none is not read as a change that affects nothing, on 2027-01-01
+
+The same rule on absence as section 44 ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`propagate_from`
+and `unclaimed_findings`: the reply field `did_not_look`"). One text, one change.
+
+### revise-design (`texts/skills/revise-design/SKILL.md`)
+
+**Line 31** · after the part the work belongs to
+
+```diff
+     their specs. Whoever makes the change keeps to those; do as its `how` says when they do not fit.
++    **Read `did_not_look` before you say that nothing is affected.** It names what you asked about that
++    nothing is linked to, so nobody knows what a change to it reaches: say that, and do as its
++    `because` says.
+```

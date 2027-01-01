@@ -274,6 +274,7 @@ Section 9 says which the owner has settled so far.
 | `loop_status` says nothing of which designs name this one, nor of a design of a hub that none names | it holds `stands_to_others` where another design names this one, where a design of the hub has no place, or where one that is a part of this one is not said to be any part here, and `clean` is then false for the last two: an addition, set out whole in section 11 (2026-12-27; on a person's own machine, and which part it is, 2026-12-28) | the same requirement |
 | A design where one part is given nearly every function and holds no parts reads clean: every reading of how a design is divided needs several parts before it can speak | `detect_gaps` and `loop_status` hold `one_box` where a part with no parts inside it is given many functions, as a question for the person: `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-30) | the owner's requirement, accepted on 2026-12-25: the agent asks about one black box that is given many functions |
 | A check that finds nothing because the design does not hold what it needs answers as one that looked and found none: a design with functions and no requirement is not told that nobody looked for functions nobody asked for | `detect_gaps`, `loop_status` and `graph_report` hold `looked`: how many checks looked, and the others by name under what is missing; the report as a document says it in a section of its own. reflow2's own sentences, its findings, `clean` and `next` are left as they are. An addition, set out whole in section 11 (2027-01-01) | the knowledge graph template's rule on absence, and the owner's choice of how it is kept (2026-12-17) |
+| A reach of none from a record nothing is linked to, or from a change that names nothing it changed, reads like the reach of a change that affects nothing; and `unclaimed_findings` passes over such a change without a word | `propagate_from` and `unclaimed_findings` hold `did_not_look`: what the caller named and nothing was read from, and why. reflow2's own fields are left as they are. An addition, set out whole in section 11 (2027-01-01) | the knowledge graph template's rule on absence, and the owner's choice of how it is kept (2026-12-17) |
 | No reply says that what carries a function out sits in another part than the function's own: `graph_report` counts the functions another part pulls harder, from the links between functions | `detect_gaps` and `loop_status` hold `work_elsewhere` where the things that REALIZE a function sit in other parts, or where that cannot be told, as a question for the person: `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-30) | the owner's requirement, accepted on 2026-12-25: a function whose work sits in parts other than its own is found and asked about |
 | A number a decision states is text like any other, and nothing says whether anybody knows where it came from | the reply of a write that touched such a decision names it in `origin_not_said`, and `loop_status` names every one in `numbers_with_no_origin`, until a record joined to the decision gives it or a person said that it needs no origin. It is never refused, and `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-31) | the owner's accepted requirement that a decision that states a number says where the number came from, and the owner's word that it is named and never refused (2026-12-31) |
 | An id in a record's text is text like any other, and a record saved without the links its own words name is answered as a complete one | the records a record's text names by exact id, where no link joins the two, are shown as linked, from the text and not confirmed: on a write's reply (`names_not_linked`), on a record read with its links and on `loop_status` (`named_in_text`). Nothing is stored or refused, and `clean` and the findings are left as they are. An addition, set out whole in section 11 (2026-12-31) | the owner's word of 2026-12-31 that flo2-core makes these links itself, marked as not confirmed, and works them out from the text |
@@ -882,7 +883,8 @@ over its input and output, and the one comparison script that starts the program
 | Tool | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|---|
 | `plan_epoch` | `steps` | `plan` | the increment's steps are given as records of the design, each is scheduled for the increment in the same call, the needs between them are drawn, and the reply says what the increment holds and its longest chain of needs | 2026-12-16, increment "increments have teeth", step 2 |
-| `propagate_from` | none | `increments_reached`, `works_within` | the reply names every open increment the change's radius reaches, each with its id and its name, and says how many records of the radius the field was made from: the whole walk, whatever the reply shows of it; and the part each function the change starts from is given to, what that part may use, and the specs of its interfaces (`works_within`) | 2026-12-16, increment "increments have teeth", step 5; `works_within` on 2026-12-30, increment "a design stays modular", step 2 |
+| `propagate_from` | none | `increments_reached`, `works_within`, `did_not_look` | the reply names every open increment the change's radius reaches, each with its id and its name, and says how many records of the radius the field was made from: the whole walk, whatever the reply shows of it; and the part each function the change starts from is given to, what that part may use, and the specs of its interfaces (`works_within`); and what the call named and the walk could not set out from (`did_not_look`) | 2026-12-16, increment "increments have teeth", step 5; `works_within` on 2026-12-30, increment "a design stays modular", step 2; `did_not_look` on 2027-01-01, increment "the rules of the two templates not yet met" |
+| `unclaimed_findings` | none | `did_not_look` | the reply names the changes that name nothing they changed, for which no record was read | 2027-01-01, increment "the rules of the two templates not yet met" |
 | `what_next` | none | `current_increment` | the reply names the current increment, says how many items are scheduled for it and how many of them are delivered, and lists the ones not yet delivered in the order their needs give, the first `limit` of them. With open increments and none current it says so in one sentence, and a session whose increment is no longer open is told so | 2026-12-16, increment "increments have teeth", step 6 |
 | `set_requirement_status` | `scheduled_for` | none | a requirement the call leaves at `accepted` is scheduled for the open increment named, in the same call; a call that names an increment and cannot be scheduled there is refused with nothing written | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_requirement` | `scheduled_for`, `rationale` | none | the same, on the call that makes a requirement at `accepted` (`scheduled_for`); and why the need exists is kept with it (`rationale`) | 2026-12-17, increment "increments have teeth", step 7; `rationale` on 2026-12-31, increment "what stops being true is seen", step 1 |
@@ -4572,6 +4574,44 @@ the run the same commit keeps.
 more is run on a design that lacks it by `crates/checks/tests/whether_it_looked.rs`, which also fails on a check that
 hands back an empty list and does not say that it looked. The field is held by
 `crates/tools/tests/alone/replies_from_checks.rs`.
+
+### `propagate_from` and `unclaimed_findings`: the reply field `did_not_look`
+
+Designed and built on 2027-01-01, for the same rule on absence. These two set out from what the caller names, and both could
+answer "none" where nobody could look. A reach of none is the one that does harm: a part whose links were never drawn read like
+one that a change can be made to freely.
+
+**When it is there.** When something the caller named gave the call nothing to look from. Otherwise it is absent and the reply is
+as it was.
+
+| In `did_not_look` | What it holds |
+|---|---|
+| `of` | the ids the caller named that nothing was read from |
+| `because` | why, and what to do, one of the three sentences below |
+
+- **A record nothing is linked to.** No link that a change is followed along joins it to another record. Who wrote a record and
+  when it changed are no such links. A record whose links lead only to the others named is not one: it was looked from, and nothing
+  more was reached.
+- **A change that names nothing it CHANGED**, asked for alone of `propagate_from`, or among others of `unclaimed_findings`.
+- A recorded change named beside other seeds is walked as a record, and `change_seeds_walked_as_nodes` says what to do instead: it is
+  not named here.
+- An id no record holds is none of these: `unknown_seeds` and `unknown_events` name it, as in reflow2.
+
+```text
+No link that a change is followed along joins these to another record, so what a change to them affects is not known: that nothing was reached from them does not say that nothing is affected. Ask what each one depends on and what it serves and draw the links, or name the parts it is made of, and ask again.
+```
+
+```text
+This change names nothing that it changed, so there was nowhere to set out from. Send `add_change_event` again with its id and what it touched in `affected`, and ask again.
+```
+
+```text
+These changes name nothing that they changed, so no record was read for them, and a finding one of them made untrue would not be listed here. Send `add_change_event` again with the change's id and what it touched in `affected`, and ask again.
+```
+
+It is outside `budget_chars`, and nothing more is read for it. The walks under `across_designs` hold none: each set out from a
+reference that this design's walk reached. Its tests: `crates/checks/tests/whether_it_looked.rs`, and
+`crates/tools/tests/alone/replies_from_checks.rs` and `asks_of_checks.rs`.
 
 ### `detect_gaps` and `loop_status`: the reply field `work_elsewhere`
 

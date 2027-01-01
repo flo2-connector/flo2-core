@@ -259,8 +259,8 @@ fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() 
     assert_eq!(compared, 32);
     assert_eq!(next_compared, 26, "every reply reflow2 gave for what_next");
     assert_eq!(
-        held_an_added_field, 0,
-        "no captured design holds an open increment, so no reply holds a field flo2-core adds"
+        held_an_added_field, 1,
+        "no captured design holds an open increment: the one added field is on the findings near a change that names nothing it changed"
     );
     assert_eq!(questions_compared, 9);
 }
