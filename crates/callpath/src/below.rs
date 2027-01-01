@@ -14,6 +14,7 @@ use hub::far::{NamedElsewhere, Until};
 use hub::finder::{Exports, Finder, Held, NotFound};
 use hub::picture::Picture;
 use hub::place::{OpenAcross, Places};
+use hub::tied::Tied;
 use hub::twice::HeldElsewhere;
 use hub::walk::Carried;
 use kinds::common::held_elsewhere::Written;
@@ -189,6 +190,9 @@ pub trait Below: Debug + Send + Sync + 'static {
 
     /// What is open in each design of the hub whose finder this is; `None` when the design it came to is no hub.
     fn open_across(&self, finder: &dyn Finder<Self::Design>, until: &Until) -> Option<OpenAcross>;
+
+    /// What ties the designs that `here` pins together; `None` where that is no hub on a person's own machine.
+    fn tied(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Option<Tied>;
 
     /// What a page of the design `here` and those it pins is drawn from; with `standing`, how each
     /// stands too. `Err` says why `here` could not be read.

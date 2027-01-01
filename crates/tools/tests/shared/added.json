@@ -98,6 +98,11 @@
     },
     {
       "tool": "loop_status",
+      "field": "designs_tied",
+      "why": "On a hub on a person's own machine, which two of its designs the records tie together: how many pairs, how many of them no design says anything of, and of the first pairs how many records tie them, how many by a drawn link, the pull requests they name, three of the records, and what either design says of the other. What is read from a text is marked as not confirmed. It is no finding, and `clean` and `next` stay. Absent when no two are tied and every design was read. Added on 2027-01-01 (the owner's word of 2026-12-31)."
+    },
+    {
+      "tool": "loop_status",
       "field": "open_now",
       "why": "What is open now: the increment being worked on, the increments with nothing left, the defects that read open, those whose cause nobody looked for, those a change may have fixed, what waits for a person, and what nothing recorded has touched for 28 days; one row for the design, or on a hub itself one for each of its designs. It leaves `clean` and `next` as they were. Absent when nothing is open and every design was read. Added on 2026-12-28 (increment \"several sessions work one plan\", step 3)."
     },

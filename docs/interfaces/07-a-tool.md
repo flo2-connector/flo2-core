@@ -422,6 +422,7 @@ callpath::below::Below::read_for_the_one_here(&self, far: &mut Self::Far<'_>, id
 callpath::below::Below::read_since(&self, batch: &<Self::Design as Opened>::Batch, sent: &AsRead) -> Result<Option<String>, GraphError>
 callpath::below::Below::served(&self) -> &'static [Tool<Self::Design>]
 callpath::below::Below::set_out(&self, design: &Self::Design, view: &<Self::Design as Opened>::View, argument: Argument<'_, '_>) -> Result<Option<Carried>, String>
+callpath::below::Below::tied(&self, finder: &dyn Finder<Self::Design>, here: &str, until: &Until) -> Option<Tied>
 callpath::below::Below::walks<'a>(&self, finder: &'a dyn Finder<Self::Design>, clock: Clock, stop: StopSignal) -> Option<Self::Walks<'a>>
 callpath::below::Below::with_no_module(&self, view: &<Self::Design as Opened>::View, wrote: &Wrote) -> Option<Value>
 callpath::below::Below::worked_out_again(&self, batch: &<Self::Design as Opened>::Batch, answer: Answer) -> Answer
@@ -535,6 +536,7 @@ tools::below::Checks::reasoning_of<'a>(view: &'a dyn Reader, kept: Option<&'a dy
 tools::below::Checks::reasoning_references(view: &dyn Reader, kept: &dyn Kept, every_reference: fn(&dyn Reader) -> Result<Vec<far::Reference>, GraphError>) -> Result<Arc<Vec<far::Reference>>, ChecksError>
 tools::below::Checks::reasoning_report(view: &dyn Reader, kept: &dyn Kept, asked: reports::reasoning_report::Asked<'_>) -> Result<Option<Self::ReasoningReport>, ChecksError>
 tools::below::Checks::recorded_answer(view: &dyn Reader, thread: &[ThreadSource], gap_id: &str, affected: &[String]) -> Result<Option<reports::behind::RecordedAnswer>, ChecksError>
+tools::below::Checks::records(view: &dyn Reader) -> Result<BTreeMap<String, String>, ChecksError>
 tools::below::Checks::region_around(view: &dyn Reader, seed: &str, depth: usize) -> Result<BTreeSet<String>, ChecksError>
 tools::below::Checks::repair_report(view: &dyn Reader, kept: &dyn Kept) -> Result<reports::repair::RepairReport, ChecksError>
 tools::below::Checks::risks(view: &dyn Reader, views: &dyn Kept, increment: Option<&str>, until: checks::Until) -> Result<reports::risks::Risks, ChecksError>

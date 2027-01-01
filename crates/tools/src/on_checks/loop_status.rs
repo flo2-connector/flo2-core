@@ -490,6 +490,10 @@ pub(crate) fn loop_status<B: Below>(
         Ok(field) => unanswered::put_on(&mut reply, crate::open_now::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
+    // Which designs of a hub the records tie together (interface 10, section 11): flo2-core's own field, added up before the
+    // handler ran. Nothing is owed by it, so `clean` and `next` stay.
+    let field = crate::designs_tied::on_the_loop(places, here, budget);
+    unanswered::put_on(&mut reply, crate::designs_tied::FIELD, field);
     Answer::data(reply)
 }
 

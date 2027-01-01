@@ -3,11 +3,13 @@
 
 use checks::reports::named_in_text::{
     Named, Names, of_the_design, of_the_record, of_the_write, that_name,
-    that_name_the_design_pinned,
+    that_name_the_design_pinned, written_as_ids,
 };
-use checks::{ChecksError, Until};
+use checks::reports::pull_requests::{Repositories, asked};
+use checks::{ChecksError, Until, is_an_acknowledgement};
 use graph::stand_in::StandInReader;
 use graph::{Change, Reader, props};
+use kinds::common::pin::Pin;
 use schema::names::{link, record};
 
 const LEAK: &str = "fact:the-seal-leaks-2026-05-04";
@@ -238,4 +240,48 @@ fn a_reading_stopped_gives_no_part_of_the_answer() {
         of_the_design(&pump(), past),
         Err(ChecksError::Stopped)
     ));
+}
+
+/// What a text names is kept apart from whose it is: a reader who does not know the repositories hands it to one who does.
+#[test]
+fn a_pull_request_a_text_names_is_matched_where_the_repositories_are_known() {
+    let pin = |of: &str| Pin {
+        id: format!("dep:{of}"),
+        source: format!("https://example.org/valley/{of}"),
+        graph_id: Some(of.into()),
+        ..Pin::default()
+    };
+    let named =
+        asked("After valley/farm#7 and dam#12, as bridge#3 was; not #4, and nothing twice.");
+    let all = Repositories::of(&[pin("dam"), pin("farm")]);
+    let whose: Vec<_> = named.iter().map(|one| all.design_of(one)).collect();
+    assert_eq!(
+        whose,
+        [
+            Some(("farm", "valley/farm#7".to_string())),
+            Some(("dam", "valley/dam#12".to_string())),
+            None
+        ]
+    );
+    let twice = Repositories::of(&[
+        pin("dam"),
+        Pin {
+            graph_id: Some("another".into()),
+            id: "dep:another".into(),
+            ..pin("dam")
+        },
+    ]);
+    assert_eq!(twice.design_of(&named[1]), None, "either could be meant");
+    assert_eq!(asked("none at all"), []);
+}
+
+/// What is written as an id is told from the rest of a sentence, and an accepted finding's id from another decision's.
+#[test]
+fn an_id_is_told_by_how_it_is_written() {
+    assert_eq!(
+        written_as_ids("see req:a, and (dec:b)."),
+        ["req:a", "dec:b"]
+    );
+    assert!(is_an_acknowledgement("decision:ack:0a1b"));
+    assert!(!is_an_acknowledgement("decision:the-gate-is-oak"));
 }

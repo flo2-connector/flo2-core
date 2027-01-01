@@ -6244,3 +6244,21 @@ says a second proof is a second step that concludes the statement; it now says w
 +   on the lemma by confirmed steps proven too; the older proof nobody confirmed stays in the
 +   design, and its steps are still counted as unconfirmed under the claim.
 ```
+
+## 49. Which members the records tie together is read before work that may touch another, on 2027-01-01
+
+The owner's word of 2026-12-31, that nobody has to say that two projects belong together when the recorded work says it
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`loop_status`: the reply field `designs_tied`"). It
+has not been tried by an agent on a real hub yet. One text, 1 change.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 185** · in section 3: what ties two members
+
+```diff
+    `MITIGATES` it until then.
++ - **Look at `designs_tied` before work that may touch another member.** On a hub on the person's own
++   machine, `loop_status` adds up which two members the records tie together, and by which pull requests.
++   Read the other member's records named there, and do not ask the person whether the two belong together.
++   A pair no design says anything of (`no_design_says_so`) is worth one question: does one need the other?
+```

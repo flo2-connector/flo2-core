@@ -24,7 +24,7 @@
 //! ([`OPEN_TIME`]), since it takes longer than they do: a slow one is then a row that is missing, and never a design that is
 //! not known to have a place.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use checks::reports::drawn::Drawn;
@@ -36,6 +36,7 @@ use kinds::common::pin::Pin;
 use crate::far::{AnswersForOthers, Until};
 use crate::finder::{Exports, Finder, NotFound};
 use crate::pins::Pins;
+use crate::tied::Tied;
 
 /// How long the designs may take to be read, counted from when the reading starts. An open given up on goes on, so the
 /// next call finds the design open.
@@ -56,6 +57,9 @@ pub trait SaysOfOthers: AnswersForOthers {
 
     /// Every design it pins.
     fn pins_of(&self, view: &Self::View) -> Result<Vec<Pin>, GraphError>;
+
+    /// The type of every record it holds, by the record's id.
+    fn records(&self, view: &Self::View) -> Result<BTreeMap<String, String>, ChecksError>;
 
     /// Whether a person accepted the finding `id` in it.
     fn accepted(&self, view: &Self::View, id: &str) -> Result<bool, ChecksError>;
@@ -123,6 +127,8 @@ pub struct Places {
     pub may_not_read: Vec<String>,
     /// What is open in each design of the hub; `None` where that was not asked.
     pub open: Option<OpenAcross>,
+    /// What ties the hub's designs together; `None` where that was not asked, or nothing could say it.
+    pub tied: Option<Tied>,
 }
 
 /// What is open in a hub's designs.
