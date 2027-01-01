@@ -91,6 +91,60 @@ fn a_thought_and_a_statement_of_an_argument_are_not_read() {
     assert_eq!(read(&withdrawn), NotSaid::default());
 }
 
+/// Where a requirement came from: one somebody stated, a piece of another, or one a decision brought about. The last two name
+/// what they came from, and one that names nothing is asked what it was.
+#[test]
+fn a_requirement_that_says_it_came_from_something_names_what() {
+    let from = |lineage: &str| {
+        StandInReader::new().with_record(
+            record::REQUIREMENT,
+            DRY,
+            props! {"name" => "The shed stays dry", "status" => "accepted", "source" => "The gardener",
+            "rationale" => "Seed that gets wet is lost.", "lineage" => lineage},
+        )
+    };
+    assert_eq!(of(&from("original"), DRY), ["check"]);
+    assert_eq!(of(&from("decomposed"), DRY), ["check", "origin"]);
+    assert_eq!(of(&from("derived"), DRY), ["check", "origin"]);
+
+    let whole = |d: StandInReader| {
+        d.with_record(record::REQUIREMENT, "req:seed", wanted("The seed lasts"))
+            .with_link(link::DECOMPOSES, DRY, "req:seed", props! {})
+    };
+    assert_eq!(of(&whole(from("decomposed")), DRY), ["check"]);
+    let decided = |d: StandInReader, status: &str| {
+        d.with_record(
+            record::DECISION,
+            "dec:shed",
+            props! {"name" => "A shed and no cellar", "status" => status},
+        )
+        .with_link(link::GOVERNED_BY, DRY, "dec:shed", props! {})
+    };
+    assert_eq!(of(&decided(from("derived"), "accepted"), DRY), ["check"]);
+    assert_eq!(
+        of(&decided(from("derived"), "proposed"), DRY),
+        ["check", "origin"],
+        "one that nobody settled has brought nothing about"
+    );
+    // The one is not the other: a decision does not say which whole it was split from.
+    assert_eq!(
+        of(&decided(from("decomposed"), "accepted"), DRY),
+        ["check", "origin"]
+    );
+    assert_eq!(of(&whole(from("derived")), DRY), ["check", "origin"]);
+
+    let asked = read(&from("derived")).requirements.remove(0).not_said;
+    let answer_under = &asked[&Unsaid::Origin];
+    assert_eq!(
+        answered(answer_under, &[DRY.to_string()]),
+        Some(Answered::OfRequirement(DRY.into(), Unsaid::Origin))
+    );
+    assert_eq!(
+        of(&with_answer(from("derived"), answer_under), DRY),
+        ["check"]
+    );
+}
+
 /// What stands beside the requirement says it too.
 #[test]
 fn a_reason_and_a_source_are_found_where_they_were_kept() {
@@ -252,8 +306,8 @@ fn needs_are_asked_for_one_by_one_only_where_the_design_states_one() {
         );
     assert_eq!(
         of(&derived, DRY),
-        ["source", "reason", "check"],
-        "a decision brought it about, and it leads up to that"
+        ["source", "reason", "check", "origin"],
+        "a decision brought it about: it leads up to that and to no need, and is asked which decision it was"
     );
 }
 

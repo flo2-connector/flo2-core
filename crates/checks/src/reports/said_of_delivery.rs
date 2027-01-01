@@ -7,6 +7,9 @@
 //! Beside them stand the functions of which it is asked whether they are built: marked `planned`, with nothing of their own to
 //! show, while a part they are allocated to is built and checked (the owner's word of 2026-12-28; `gaps/planned.rs`).
 //!
+//! And beside them the requirements that are handed to a part and to no function: which function of that part meets it?
+//! (The owner's accepted requirement of 2026-12-26.)
+//!
 //! It is no check and raises no finding, and reflow2 0.105.0 has none of it. How a requirement stands is
 //! [`Deliveries::standing`](crate::gaps::deliveries::Deliveries::standing)'s alone, so a requirement listed here is one that every report reads as
 //! not delivered, and a check listed here is one behind a requirement that every report reads as delivered.
@@ -26,9 +29,10 @@ use crate::ChecksError;
 use crate::far;
 use crate::gaps::common::{is_parked, priority_bump, text};
 use crate::gaps::deliveries::Deliveries;
-use crate::gaps::delivery::{Gone, SPLIT_DEPTH, ShowsLess, Standing, Waiting, together_id};
+use crate::gaps::delivery::{Gone, SPLIT_DEPTH, Said, ShowsLess, Standing, Waiting, together_id};
 use crate::gaps::planned::{parts_not_counted, still_planned_id, whether_built};
 use crate::run::Until;
+use crate::shared::is_a_statement;
 use crate::shown::name_as_shown;
 
 /// The name the whole design's reading is kept under with its view.
@@ -145,6 +149,28 @@ pub struct Planned {
     pub still_planned_id: String,
 }
 
+/// A part a requirement is handed to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct APart {
+    /// The component.
+    pub id: String,
+    /// The functions allocated to it that stand, in order of id: among them may be the one that meets the requirement.
+    pub functions: Vec<String>,
+}
+
+/// A requirement that is handed to a part, or to several, and to no function.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HandedToAPart {
+    /// The requirement.
+    pub requirement: String,
+    /// Its name as an item is shown.
+    pub name: Option<String>,
+    /// Whether the name was cut.
+    pub name_cut: bool,
+    /// The parts, in order of id.
+    pub parts: Vec<APart>,
+}
+
 /// What is not said of how much is delivered, every count whole.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SaidOfDelivery {
@@ -168,6 +194,9 @@ pub struct SaidOfDelivery {
     pub delivered_without: Vec<Withdrawn>,
     /// The functions of which it is asked whether they are built, in order of id.
     pub whether_built: Vec<Planned>,
+    /// The requirements handed to a part and to no function, of which it is asked which function meets them: not one that
+    /// is met, deferred, parked or split, nor one a part is said to cover in full. In the same order as `not_said`.
+    pub which_function: Vec<HandedToAPart>,
     /// How many SATISFIES links into the requirements read say nothing of how much they cover.
     pub links_saying_nothing: usize,
     /// How many of those come from a function that is not built and checked yet, so that the answer changes nothing now.
@@ -227,6 +256,18 @@ impl SaidOfDelivery {
                 })
                 .cloned()
                 .collect(),
+            which_function: self
+                .which_function
+                .iter()
+                .filter(|row| {
+                    region.contains(&row.requirement)
+                        || row.parts.iter().any(|part| {
+                            region.contains(&part.id)
+                                || part.functions.iter().any(|f| region.contains(f))
+                        })
+                })
+                .cloned()
+                .collect(),
             links_saying_nothing: 0,
             links_from_functions_not_done: 0,
         }
@@ -247,6 +288,7 @@ struct Gathering<'a> {
     less: BTreeMap<ShowsLess, BTreeSet<String>>,
     /// By the function.
     whether_built: BTreeMap<String, Planned>,
+    which_function: BTreeMap<Order, HandedToAPart>,
     found: SaidOfDelivery,
 }
 
@@ -285,6 +327,9 @@ impl Gathering<'_> {
                 self.found.links_from_functions_not_done += 1;
             }
         }
+        if !matches!(standing, Standing::Delivered(_)) {
+            self.which_function(record, &said)?;
+        }
         match standing {
             Standing::Delivered(by) => {
                 let gone = self.deliveries.delivered_without(id, &by)?;
@@ -315,6 +360,55 @@ impl Gathering<'_> {
             Standing::Not => self.withdrawn(record, SPLIT_DEPTH)?,
             Standing::NotWanted(_) => {}
         }
+        Ok(())
+    }
+
+    /// Where all that stands behind a requirement is a part, or several: which function of it does the work. A part that
+    /// is said to cover it in full is the answer that no function is to be named, as for a weight or a size.
+    fn which_function(&mut self, record: &Record, said: &Said) -> Result<(), ChecksError> {
+        let id = record.id.as_str();
+        let status = text(&record.properties, "status");
+        if !said.all.is_empty()
+            || said.by_any().next().is_none()
+            || matches!(status, Some("met" | "deferred"))
+            || is_a_statement(&record.properties)
+        {
+            return Ok(());
+        }
+        let stands = self.deliveries.stands();
+        let mut ids: Vec<&String> = said.by_any().collect();
+        ids.sort();
+        let mut parts = Vec::with_capacity(ids.len());
+        for part in ids {
+            if self.view.record(names::record::COMPONENT, part)?.is_none() {
+                return Ok(());
+            }
+            parts.push(part);
+        }
+        if is_parked(self.view, id)?
+            || self.deliveries.is_concluded(id)?
+            || !self.deliveries.pieces(id)?.stand.is_empty()
+        {
+            return Ok(());
+        }
+        let parts = parts
+            .into_iter()
+            .map(|part| {
+                let functions = stands.far_ends(part, names::link::ALLOCATED_TO)?.stand;
+                Ok(APart {
+                    id: part.clone(),
+                    functions,
+                })
+            })
+            .collect::<Result<_, ChecksError>>()?;
+        let (name, name_cut) = name_as_shown(record);
+        let row = HandedToAPart {
+            requirement: record.id.clone(),
+            name,
+            name_cut,
+            parts,
+        };
+        self.which_function.insert(order_of(record), row);
         Ok(())
     }
 
@@ -408,6 +502,7 @@ impl Gathering<'_> {
         found.withdrawn = self.withdrawn.into_values().collect();
         found.delivered_without = self.delivered_without.into_values().collect();
         found.whether_built = self.whether_built.into_values().collect();
+        found.which_function = self.which_function.into_values().collect();
         found.shows_less = self
             .less
             .into_iter()
@@ -488,6 +583,7 @@ fn gathering<'a>(view: &'a dyn Reader, kept: &'a dyn Kept) -> Gathering<'a> {
         in_part: BTreeMap::new(),
         less: BTreeMap::new(),
         whether_built: BTreeMap::new(),
+        which_function: BTreeMap::new(),
         found: SaidOfDelivery::default(),
     }
 }

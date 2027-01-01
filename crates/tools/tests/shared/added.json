@@ -184,7 +184,7 @@
     {
       "tool": "loop_status",
       "field": "not_said_of_requirements",
-      "why": "What the accepted requirements do not say of who asked for them, why, how they are checked and which need they lead up to: how many leave each unsaid, the first five with the id the person's answer about each is given under, and what to do; and, on a design that states no need, one question whether it has one. It is no finding, and `clean` and `next` stay. Absent when there is nothing to ask. Added on 2026-12-31 (increment \"what stops being true is seen\", step 1)."
+      "why": "What the accepted requirements do not say of who asked for them, why, how they are checked, which need they lead up to and, for one that says it was split from another or brought about by a decision, which: how many leave each unsaid, the first five with the id the person's answer about each is given under, and what to do; and, on a design that states no need, one question whether it has one. It is no finding, and `clean` and `next` stay. Absent when there is nothing to ask. Added on 2026-12-31 (increment \"what stops being true is seen\", step 1)."
     },
     {
       "tool": "loop_status",

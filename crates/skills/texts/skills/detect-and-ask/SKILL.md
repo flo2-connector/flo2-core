@@ -78,6 +78,9 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    `whether_built` lists the functions marked `planned` that show nothing of their own while the part
    they belong to is built and checked: ask once for each, "is it built?", and write the answer as its
    `ask` says.
+   `which_function` lists the requirements handed to a part and to no function: ask once for each which
+   function of that part meets it, naming the ones it has. A weight or a size is the part's own, and
+   its `ask` says how that is written.
 
    **Read `one_box` beside it too.** It names each part that is given many functions and has no parts
    inside it. Ask the person whether one box is what they want, or whether to define new parts and the
@@ -119,6 +122,8 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    names the first five. Ask about one or two in a round, in plain words (*why is this wanted? how
    would you know?*), and write the answer as its `how` says. `states_no_need` is one question for the
    whole design: what is all of this for?
+   `no_origin` counts the ones that say they were split from another requirement, or that a decision
+   made them necessary, and name none: ask which.
 
    **On a large design, ask for your part.** Pass `scope` (a node id — the Component your team
    owns) and the answer narrows to that part of the design, with `depth` controlling how far the

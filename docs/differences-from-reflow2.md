@@ -206,6 +206,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | Here | Why | Row of section 8 |
 |---|---|---|
 | A function marked `planned`, with no file and no passing check of its own, is not counted as built because the part it belongs to is. The person is asked whether it is built. In reflow2 it reads built and checked, and a need resting on it reads delivered. | The owner's word of 2026-12-28: a plan is not to be reported as a thing that is there. | "A function marked `planned` reads built" |
+| A requirement handed straight to a part, with no function named, is asked about: which function of that part meets it. In reflow2 any link that satisfies a requirement ends its question, so nothing asks. | The owner's accepted requirement of 2026-12-26, built 2027-01-01. | "The finding that nothing satisfies a requirement is silent" |
 | `record_finding` with a cause that is not there says nothing was written. reflow2 says the finding was written, and it was not. | A refusal must say what is true of the design. | "`record_finding` with a cause" |
 | A null sent to `create_nodes` unsets the property, as it does in `create_node`. reflow2 stores the null. | One meaning for one thing. | "`create_node` reads a null" |
 | The refusal of a list of records names what was wrong when an approver is not there. | reflow2's heading gives another reason. | "`create_nodes`' refusal of items" |
