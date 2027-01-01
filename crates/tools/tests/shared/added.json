@@ -424,6 +424,16 @@
       "why": "Interface 10, section 11."
     },
     {
+      "tool": "export_graph",
+      "argument": "last_written",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "get_node",
+      "argument": "last_written",
+      "why": "Interface 10, section 11."
+    },
+    {
       "tool": "snapshot_before_change",
       "argument": "rationale",
       "why": "Interface 10, section 11."

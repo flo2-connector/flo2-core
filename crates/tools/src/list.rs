@@ -882,8 +882,8 @@ const EXPORT_GRAPH_LAST_WRITTEN: (&str, &str, &str) = (
         r#"{"default": null, "description": "ALSO CARRY WHO EACH NODE AND EDGE WAS LAST WRITTEN FOR, and through which "#,
         r#"agent, as `last_written` beside its properties, where that is known. For a backup or a move that flo2-core "#,
         r#"reads back: `import_graph` here keeps it, marked as brought in. It names people, so leave it out of a file "#,
-        r#"others will read. Outside `content_hash`, which stays the same; reflow2 reading the file leaves it out. "#,
-        r#"flo2-core's own: reflow2 0.105.0 does not take it.", "type": ["boolean", "null"]}"#,
+        r#"others will read. Outside `content_hash`, which stays the same, and left out by a program that does not "#,
+        r#"know it. flo2-core's own: reflow2 0.105.0 does not take it.", "type": ["boolean", "null"]}"#,
     ),
 );
 

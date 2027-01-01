@@ -113,6 +113,7 @@ it.
 | Records by an indexed property | a type, a property, a value | a stream of records |
 | Whether one record's indexed property holds a value | its type and id, the property and the value | yes or no; no where there is no such record. A view reads the one index key that says so: one stored item where it is there and none where it is not, and it is counted as an ask by an indexed property. A batch reads the record, since it reads its own writes (added 2026-12-23, for the same reading as the far ends above: whether a requirement on its path is marked `dropped`) |
 | A record's stamps | its type and id | when it was created, when it last changed, and whether those times were written here or came in with an import; and, since 2026-12-17, when its words last changed and when it last answered, each absent when none was recorded (rule 9) |
+| Who a record was last written for; who a link was | the record's type and id; the link's type and both ends | the person and the agent of the batch that last changed it, each absent where nobody was named, and whether that was seen here or came in with an import; "absent" where there is no such record or link (rule 15; added 2027-01-01). It is asked for on its own and no read of a record or link carries it |
 | A record's content hash | its type and id | reflow2's hash of its properties, stamps left out, or "absent" (added 2026-12-05, detailed design 3, choice G8) |
 | The full-text properties of a type | the type | their names (handed on from `schema`, because `search` may not use `schema`) |
 | The full-text mark | nothing | the short text that changes whenever any full-text property is added or dropped (handed on from `schema` in the same way; added 2026-12-05, detailed design 5, choice T2) |
@@ -308,6 +309,13 @@ program.
     `meta` of its own commit. `graph` names no run and no type: the caller names both. A design written before holds
     no mark, and counts from its next commit. Added on 2026-12-18, for the loop's reading of whether a carrier back
     from the build is overdue ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11).
+15. **A record and a link say who they were last written for, and through which agent (added 2027-01-01, on the owner's word).**
+    What is kept is what the batch that last changed them was opened with. A write that changes nothing leaves it. What was
+    written for nobody named, and what was written before this was kept, has nobody known, which is an answer of its own and is
+    never guessed. An import keeps whom the file names, marked as brought in; where the file names nobody, what the import made
+    or changed has nobody known, since whoever ran it did not write it. An earlier flo2-core opens the same design, and a change
+    it makes takes the name away, so no design has to move to a later version of the schema for this. The shared module's
+    interface 3, rule 16, says it in full.
 
 ## 5. Failures
 
@@ -486,6 +494,7 @@ beside how each function is called.
 | A stream of records or links, one record by its id alone, and a record read in full with what its read rules added | `graph::Stream`, `graph::ById`, `graph::Reading` |
 | The far ends of one type's links into a record, at most a number of them, and whether there are more (section 3; added 2026-12-17) | `graph::Ends` |
 | A record's stamps: the reserved names, the times, and whether they were written here or came with an import. The two names reflow2 0.105.0 does not know, for when a record's words last changed and when it last answered, are `STAMP_WORDS` and `STAMP_ANSWERED` (added 2026-12-17, rule 9) | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES`, `graph::STAMP_WORDS`, `graph::STAMP_ANSWERED` |
+| Who a record or a link was last written for, and through which agent (rule 15; added 2027-01-01) | `graph::LastWriter` |
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadKind` |
 | A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20); and the same signal raised of itself too at a time, for one design's part of a call to every design of a hub, with whether that time stopped a reader (since 2026-12-22) | `graph::StopSignal` |

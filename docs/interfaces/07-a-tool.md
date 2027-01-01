@@ -474,6 +474,7 @@ tools::below::Below::external_dependency(batch: &mut Self::Batch, pins: Vec<Pin>
 tools::below::Below::identity(design: &Self::Design) -> Identity
 tools::below::Below::import(design: &Self::Design, import: ToImport<'_>, asks: Asks<'_>) -> Result<ImportReport, ExchangeError>
 tools::below::Below::into_store(design: Self::Design) -> Option<Self::Store>
+tools::below::Below::name_last_writers(view: &Self::View, document: &mut ExportDocument) -> Result<(), ExchangeError>
 tools::below::Below::is_read_only(store: &Self::Store) -> bool
 tools::below::Below::let_go(search: &Self::Search)
 tools::below::Below::made_under(design: &Self::Design) -> Option<u32>
@@ -591,6 +592,7 @@ tools::below::Kinds::held_alike(view: &dyn Reader, search: &dyn ReadsAlike, desi
 tools::below::Kinds::includes_all(batch: &mut dyn Writer, args: epoch::includes_all::IncludesAll) -> Result<epoch::includes_all::Manifest, Refused>
 tools::below::Kinds::interfaces_not_here(reader: &dyn Reader, pin: &common::pin::Pin) -> Result<Vec<String>, GraphError>
 tools::below::Kinds::is_an_agent(reader: &dyn Reader, id: &str) -> Result<bool, GraphError>
+tools::below::Kinds::last_written(reader: &dyn Reader, writer: &graph::LastWriter) -> Result<common::last_written::LastWritten, GraphError>
 tools::below::Kinds::keep_before_an_import(keeping: &mut Self::Keeping, batch: &mut dyn Writer, prior: &Record, now: &Properties) -> Result<common::keep_prior::Kept, GraphError>
 tools::below::Kinds::kept_references(reader: &dyn Reader) -> Result<Vec<(String, String, String)>, GraphError>
 tools::below::Kinds::link_artifact(batch: &mut dyn Writer, args: artifact::register::LinkArtifact, target_type: &str) -> Result<artifact::register::Linked, Refused>

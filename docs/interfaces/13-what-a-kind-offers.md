@@ -361,6 +361,7 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | Prose a status move may have left behind, as a reply and a check read it | `kinds::common::prose::AbsorbedMarkup`, `kinds::common::prose::EXCERPT_CHARS`, `kinds::common::prose::NameStillReadsOpen`, `kinds::common::prose::OpenProse`, `kinds::common::prose::ProseCurrency`, `kinds::common::prose::SettledQuestionProse`, `kinds::common::prose::absorbed_markup`, `kinds::common::prose::name_leads_with_open`, `kinds::common::prose::name_still_reads_open`, `kinds::common::prose::prose_currency` |
 | How old a record's claim is, and what overturned it | `kinds::common::claim_age::claim_age` |
 | Who acted, said where a reply shows who wrote something: the member flo2-core puts beside reflow2's fields where an author link or a question's answer names no agent, and whether a contributor is an agent (since build 7 of 8, step 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11) | `kinds::common::who_acted::MEMBER`, `kinds::common::who_acted::UNKNOWN_AGENT`, `kinds::common::who_acted::WhoActed`, `kinds::common::who_acted::is_an_agent`, `kinds::common::who_acted::is_an_agent_record`, `kinds::common::who_acted::of_answer`, `kinds::common::who_acted::of_author_link`, `kinds::common::who_acted::on_link`, `kinds::common::who_acted::on_record` |
+| Who a record or a link was last written for and the agent it went through, in the words a reply says it in, with "unknown" where nobody was named (added 2027-01-01; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11) | `kinds::common::last_written::LastWritten`, `kinds::common::last_written::UNKNOWN`, `kinds::common::last_written::of` |
 
 ## 10. How each function is called
 
@@ -439,6 +440,7 @@ kinds::common::keep_prior::preserve_prior(batch: &mut dyn Writer, prior: &Record
 kinds::common::keep_prior::revision_of<R: Reader + ?Sized>(reader: &R, prior: &Record, now: &Properties) -> Result<Revision, GraphError>
 kinds::common::keep_prior::snapshot_state(batch: &mut dyn Writer, epoch: &str, record_type: &str, id: &str, state: &Properties) -> Result<String, GraphError>
 kinds::common::keep_prior::snapshots_of<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Vec<Record>, GraphError>
+kinds::common::last_written::of<R: Reader + ?Sized>(reader: &R, writer: &LastWriter) -> Result<LastWritten, GraphError>
 kinds::common::near_match::SearchFirst::speaks(&self) -> bool
 kinds::common::near_match::judged_distinct(batch: &dyn Writer, id: &str, stored: &[String], judged: &[String]) -> Result<Option<JudgedDistinct>, GraphError>
 kinds::common::near_match::search_first(batch: &dyn Writer, search: &dyn ReadsAlike, new: &BatchRecord, text: &str) -> Result<Checked, GraphError>

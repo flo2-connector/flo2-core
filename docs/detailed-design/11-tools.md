@@ -193,8 +193,8 @@ record: the read counter stands still while both forms are made into the reply o
 skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-31 with the 76 tools: 335,140 bytes in the plain form and 382,060 in a hub's, `member` adding 46,920
-(334,531 and 381,451 earlier that day, before `add_decision` took `moves_schema_to`; 334,095 and 381,015 earlier that day, before `add_requirement` took `rationale`; 333,961 and 380,881 earlier that day, before `external_dependency` said that a pin already here needs only its `id`; 333,192 and 380,112 earlier that day, before `add_decision` took `if_undone`; 329,582 and 376,502 on 2026-12-29, before `add_constraint` took `calculation` and `add_decision` `calculations`; 329,477 and 376,397 on 2026-12-28, before `page.lists` took `standing`; 327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
+2027-01-01 with the 76 tools: 336,170 bytes in the plain form and 383,090 in a hub's, `member` adding 46,920
+(335,140 and 382,060 on 2026-12-31, before `get_node` and `export_graph` took `last_written`; 334,531 and 381,451 earlier that day, before `add_decision` took `moves_schema_to`; 334,095 and 381,015 earlier that day, before `add_requirement` took `rationale`; 333,961 and 380,881 earlier that day, before `external_dependency` said that a pin already here needs only its `id`; 333,192 and 380,112 earlier that day, before `add_decision` took `if_undone`; 329,582 and 376,502 on 2026-12-29, before `add_constraint` took `calculation` and `add_decision` `calculations`; 329,477 and 376,397 on 2026-12-28, before `page.lists` took `standing`; 327,973 and 374,893 earlier that day, before `reconcile_artifacts` took `source`; 326,610 and 373,530 before that, before `graph_report` took `page`; 326,475 and 373,395 before that, before `external_dependency` said how a path is written; 309,930 and 356,850 on
 2026-12-27; 309,873 and 356,793 on 2026-12-25, before `add_component` and `draw_edges` named `contain_component`;
 309,826 and
 356,746 earlier that day, before `release_includes_all` named what it leaves out as withdrawn;
@@ -942,6 +942,15 @@ the comparisons take it off by name; reflow2's replies they hold are of designs 
 absent anyway. The handler asks `unanswered::left_out_of_an_export` before it answers, inside the handler, and puts
 the field on the document when the reply is the document and on the receipt when a file is written; the file itself
 never holds it.
+
+### An argument that asks who wrote a record and its links last
+
+Built on 2027-01-01 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`get_node`: the argument
+`last_written`"). Two rows of `ADDED`, on `get_node` and `export_graph`. `get_node` puts the member on once the reply is fitted to its
+budget (`answered` in `on_graph.rs`), on the record and on the links still shown, and reads only then, so a reply that was not
+asked for it is what it was and costs what it did. Both put nothing of their own together: the words are `kinds`'
+(`common/last_written.rs`), the file is `exchange`'s. Rejected: *showing it on every read*, which names people in every reply; *a tool
+of its own*, against the owner's word that the tools stop at 76.
 
 ### What stands unanswered, in three replies
 

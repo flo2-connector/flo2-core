@@ -96,6 +96,13 @@ them is read and written by the code that carried the older two. The handler of 
 the second when the call gives both `stamps` and flo2-core's own argument `words_and_answer_stamps`
 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11), and the first otherwise.
 
+Who each record and link was last written for (2027-01-01; interface 11, section 3, rule 4) is put on a finished document by a
+function of its own, `name_last_writers`, which asks the same view for each record and link the document holds. So it goes
+with either export, and the export without it reads nothing more. It is a field of a record and of a link, not one of the stamps: a
+link has no stamps, and the content hash is made of each record and link without it, so that an older program, which passes over a
+member it does not know, finds the same hash. An import hands it to `graph` as the file's word. Rejected: *a reserved name
+among the properties*, as the times have: reflow2 would keep the name of a person as a property of the design.
+
 With no `path` the document is the reply. With a `path`, see choice X3.
 
 ### An import

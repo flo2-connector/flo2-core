@@ -420,24 +420,25 @@ fn a_record_says_who_it_was_last_written_for_when_it_is_asked() {
         ..graph::LastWriter::unknown()
     };
     let holds = StandInReader::new()
-        .with_record("Component", "cmp:a", props! {"name" => "A"})
-        .with_record("Component", "cmp:b", props! {"name" => "B"})
-        .with_link("DEPENDS_ON", "cmp:a", "cmp:b", props! {})
-        .with_link("DEPENDS_ON", "cmp:b", "cmp:a", props! {})
-        .with_record_writer("Component", "cmp:a", by("who:mia"))
-        .with_link_writer("DEPENDS_ON", "cmp:b", "cmp:a", by("who:sam"));
+        .with_record("Actor", "who:a", props! {"name" => "A"})
+        .with_record("Actor", "who:b", props! {"name" => "B"})
+        .with_link("DEPENDS_ON", "who:a", "who:b", props! {})
+        .with_link("DEPENDS_ON", "who:b", "who:a", props! {})
+        .with_record_writer("Actor", "who:a", by("who:mia"))
+        .with_link_writer("DEPENDS_ON", "who:b", "who:a", by("who:sam"));
     let open = holding(holds);
+    answers("discontinued", false);
     let member = "last_written";
     for args in [
-        json!({"id": "cmp:a", "include_edges": true}),
-        json!({"id": "cmp:a", "include_edges": true, "last_written": false}),
-        json!({"id": "cmp:a", "include_edges": true, "last_written": null}),
+        json!({"id": "who:a", "include_edges": true}),
+        json!({"id": "who:a", "include_edges": true, "last_written": false}),
+        json!({"id": "who:a", "include_edges": true, "last_written": null}),
     ] {
         let reply = data(call(&open, "get_node", args));
         assert!(!reply.to_string().contains(member), "{reply}");
         assert!(!asked().iter().any(|a| a.starts_with(member)));
     }
-    let args = json!({"id": "cmp:a", "include_edges": true, "last_written": true});
+    let args = json!({"id": "who:a", "include_edges": true, "last_written": true});
     let mut reply = data(call(&open, "get_node", args.clone()));
     let word = |who: &str| json!({"for": who, "through": "the kinds' word"});
     assert_eq!(reply["node"][member], word("who:mia"), "{reply}");
@@ -452,10 +453,10 @@ fn a_record_says_who_it_was_last_written_for_when_it_is_asked() {
     }
     // Everything else is the reply that was not asked for it, whatever the budget.
     reply["node"].as_object_mut().unwrap().remove(member);
-    let plain = json!({"id": "cmp:a", "include_edges": true});
+    let plain = json!({"id": "who:a", "include_edges": true});
     assert_eq!(reply, data(call(&open, "get_node", plain)));
     asked();
-    let alone = json!({"id": "cmp:a", "last_written": true, "budget_chars": 1});
+    let alone = json!({"id": "who:a", "last_written": true, "budget_chars": 1});
     let alone = data(call(&open, "get_node", alone));
     assert_eq!(alone["node"][member], word("who:mia"), "{alone}");
     each_read_that_fails_is_the_answer(&open, "get_node", &args, &[member]);
@@ -463,7 +464,7 @@ fn a_record_says_who_it_was_last_written_for_when_it_is_asked() {
     let none = data(call(
         &open,
         "get_node",
-        json!({"id": "cmp:c", "last_written": true}),
+        json!({"id": "who:c", "last_written": true}),
     ));
     assert!(
         none["node"].is_null() && none.get(member).is_none(),

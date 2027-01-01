@@ -780,6 +780,18 @@ impl AsHere {
         self.named.load(Ordering::Relaxed) - before
     }
 
+    /// `answer` with what flo2-core adds to a tool named in each list of what that tool takes, and in how many of its texts
+    /// a list changed: for the same comparisons.
+    pub fn takes_as_here(&self, answer: &mut Value) -> usize {
+        let changed = std::cell::Cell::new(0);
+        each_text(answer, &|text| {
+            let said = self.what_a_tool_takes(text);
+            changed.set(changed.get() + usize::from(said != text));
+            said
+        });
+        changed.get()
+    }
+
     /// Each sentence that calls the program reflow2, with flo2-core's name in it.
     fn its_own_name(&self, words: &str) -> String {
         let mut said = words.to_string();

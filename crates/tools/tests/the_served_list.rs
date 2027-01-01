@@ -71,6 +71,17 @@ const ADDED_TO_ONE_TOOL: &[(&str, &str, &str)] = &[
          \"a change leaves something owed\", step 1)",
     ),
     (
+        "export_graph",
+        "last_written",
+        "the file says who each record and link was last written for (2027-01-01, increment \"the rules of the two \
+         templates not yet met\", rule T2)",
+    ),
+    (
+        "get_node",
+        "last_written",
+        "who the record and its links were last written for (2027-01-01, the same rule)",
+    ),
+    (
         "snapshot_before_change",
         "rationale",
         "why the change is made, as `add_change_event` takes it (2026-12-23, the four faults copied from reflow2)",
