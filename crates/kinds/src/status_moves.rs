@@ -16,14 +16,14 @@ use graph::{
     Written,
 };
 
-use crate::common::who_acted::is_an_agent;
+use crate::common::last_written::through;
 
 /// The property of a record that holds its moves, oldest first. The schema, whose files are reflow2's, does not declare it;
 /// both programs name an undeclared property and keep it (interface 11, section 3), as [`crate::root_cause::ROOT_CAUSE`].
 pub const STATUS_MOVES: &str = "status_moves";
 
 /// What a line says where nobody was named.
-pub const UNKNOWN: &str = "unknown";
+pub const UNKNOWN: &str = crate::common::last_written::UNKNOWN;
 
 const STATUS: &str = "status";
 const TOOK_EFFECT: &str = "took_effect";
@@ -169,12 +169,7 @@ fn line(
         .and_then(|s| s.changed)
         .and_then(|at| at.get(..10).map(str::to_string));
     let person = facts.writes_for.as_deref();
-    let agent = match (facts.acting_agent.as_deref(), person) {
-        (Some(agent), _) => Some(agent),
-        // An agent that writes in its own name is the one it went through.
-        (None, Some(who)) if is_an_agent(batch, who)? => Some(who),
-        _ => None,
-    };
+    let agent = through(batch, person, facts.acting_agent.as_deref())?;
     let said = [
         ("from", from),
         ("to", Some(to)),

@@ -2,8 +2,8 @@
 //!
 //! It is built on the shared module of the same name, which it takes as `shared_graph`: that one keeps the records and
 //! links of any program, in views, batches and lists of changes. What is a design's is here: the [`settings`] a design
-//! is opened with (which versions of the schema it may be written under, the two later times, a whole number read as the
-//! number a property declares) and reflow2's words for what `graph` refuses. The rest it hands on, so a module of
+//! is opened with (which versions of the schema it may be written under, the two later times, who each record and link was
+//! last written for, a whole number read as the number a property declares) and reflow2's words for what `graph` refuses. The rest it hands on, so a module of
 //! flo2-core names this one alone. It keeps [interface 3](../../../docs/interfaces/03-read-view-and-write-batch.md) (read
 //! view and write batch), [interface 4](../../../docs/interfaces/04-a-kinds-rules.md) (a kind's rules) and
 //! [interface 5](../../../docs/interfaces/05-list-of-changes.md) (list of changes).
@@ -42,9 +42,9 @@ pub use shared_graph::{
     Batch, Bell, Beside, ById, Change, ChangeList, Changes, Clock, CommitNumber, CommitView,
     ConsumerFailure, ConsumerId, DerivedState, Design, Ends, Established, Expect, Fields,
     FollowerId, GraphError, Identity, ImportFault, ImportReport, ImportWrite, ImportWriter,
-    ImportedTimes, InStepConsumer, LIST_LIMIT, LISTS_KEPT, Link, LinkPut, ListsAfter, Mark,
-    OpenMode, Place, Properties, ReadCounter, ReadKind, Reader, Reading, Reason, Receipt, Record,
-    RecordPut, Refused, Rule, RuleSet, Runs, RunsRules, STAMP_ANSWERED, STAMP_CHANGED,
+    ImportedTimes, InStepConsumer, LIST_LIMIT, LISTS_KEPT, LastWriter, Link, LinkPut, ListsAfter,
+    Mark, OpenMode, Place, Properties, ReadCounter, ReadKind, Reader, Reading, Reason, Receipt,
+    Record, RecordPut, Refused, Rule, RuleSet, Runs, RunsRules, STAMP_ANSWERED, STAMP_CHANGED,
     STAMP_CREATED, STAMP_NAMES, STAMP_WORDS, SanitizeReport, Schema, Scope, Settings, StampOrigin,
     Stamps, StopSignal, Stream, TellsFollowers, TellsInStep, Value, Versions, View, Words,
     WriteOutcome, Writer, WriterFacts, Written, content_hash, format_stamp_time, key_spaces,
@@ -59,7 +59,7 @@ pub use schema::{dates, fnv1a};
 
 /// How a design is kept, over the schema it is opened with: the program's one version number and every one it knows (a
 /// design under another is not opened), reflow2's words for a refusal, a whole number widened where the schema declares
-/// a number, and the two later times.
+/// a number, the two later times, and who each record and link was last written for.
 pub fn settings(schema: &'static schema::Schema) -> Settings {
     let mut settings = Settings::new(schema);
     settings.words = words::reflow2s;
@@ -69,5 +69,6 @@ pub fn settings(schema: &'static schema::Schema) -> Settings {
     };
     settings.widen_whole_numbers = true;
     settings.later_times = true;
+    settings.last_writer = true;
     settings
 }

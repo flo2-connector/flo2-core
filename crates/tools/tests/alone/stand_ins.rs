@@ -395,6 +395,18 @@ impl Below for StandsIn {
         Ok(a_document(id, &["req:a"]))
     }
 
+    fn name_last_writers(
+        _view: &StandInReader,
+        document: &mut ExportDocument,
+    ) -> Result<(), ExchangeError> {
+        stored("name_last_writers", &document.graph_id)?;
+        document.nodes[0].last_written = Some(exchange::WrittenFor {
+            writes_for: Some("who:mia".into()),
+            through: None,
+        });
+        Ok(())
+    }
+
     fn import(
         design: &Open,
         import: ToImport<'_>,

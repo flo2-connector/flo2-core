@@ -305,6 +305,7 @@ fn an_import_with_one_faulty_record_writes_nothing_and_lists_that_record() {
         node_id: "req:faulty".into(),
         properties: props! {"name" => "Faulty", "statement" => "S", "status" => "nonsense"},
         stamps: Default::default(),
+        last_written: None,
     });
     let refused = import(&g, &d)
         .expect_err("one record is faulty")

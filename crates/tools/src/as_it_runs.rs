@@ -325,6 +325,13 @@ impl Kinds for AsItRuns {
         common::who_acted::is_an_agent(reader, id)
     }
 
+    fn last_written(
+        reader: &dyn Reader,
+        writer: &graph::LastWriter,
+    ) -> Result<common::last_written::LastWritten, GraphError> {
+        common::last_written::of(reader, writer)
+    }
+
     fn on_link(
         reader: &dyn Reader,
         link: &Link,
@@ -770,6 +777,10 @@ impl Below for AsItRuns {
         id: &str,
     ) -> Result<ExportDocument, ExchangeError> {
         exchange::export_with_words_and_answers(view, id)
+    }
+
+    fn name_last_writers(view: &View, document: &mut ExportDocument) -> Result<(), ExchangeError> {
+        exchange::name_last_writers(view, document)
     }
 
     fn import(

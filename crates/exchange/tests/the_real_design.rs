@@ -164,7 +164,27 @@ fn a_node(n: &mut Numbers, rough: bool) -> ExportedNode {
         },
         properties: p,
         stamps,
+        last_written: a_writer(n, rough),
     }
+}
+
+/// Who a file may say a record or a link was last written for: nobody, a person, an agent, both; or an id nobody has.
+fn a_writer(n: &mut Numbers, rough: bool) -> Option<exchange::WrittenFor> {
+    let hidden = rough && n.one_in(60);
+    let who = |name: &str| match hidden {
+        true => format!("who:{name}\u{200B}"),
+        false => format!("who:{name}"),
+    };
+    let (writes_for, through) = match n.below(6) {
+        0 => (Some(who("a")), None),
+        1 => (None, Some(who("bot"))),
+        2 => (Some(who("b")), Some(who("bot"))),
+        _ => return None,
+    };
+    Some(exchange::WrittenFor {
+        writes_for,
+        through,
+    })
 }
 
 /// A link as a file may state it: of a type that fits its ends, mostly; an author link in the older shape or the set's; one
@@ -208,6 +228,7 @@ fn an_edge(n: &mut Numbers, rough: bool) -> ExportedEdge {
             false => edge_type.to_string(),
         },
         from_id,
+        last_written: a_writer(n, rough),
         properties,
         to_id,
     }
@@ -302,6 +323,7 @@ fn an_import_answers_and_leaves_the_same_on_a_real_design_and_on_the_stand_in() 
         },
     ];
     let (mut imported, mut checked, mut faulted, mut refused, mut later) = (0, 0, 0, 0, 0);
+    let mut writers = 0;
     // How many imports said each thing a report may say beside its counts.
     let mut said = [0; 14];
     for seed in 1..=60 {
@@ -375,12 +397,19 @@ fn an_import_answers_and_leaves_the_same_on_a_real_design_and_on_the_stand_in() 
                 exchange::export_with_words_and_answers(&a, "x"),
                 "{at}"
             );
+            let (mut of_a, mut of_b) = (export_of(&real), export_of(&real));
+            exchange::name_last_writers(&a, &mut of_a).unwrap();
+            exchange::name_last_writers(&*b, &mut of_b).unwrap();
+            assert_eq!(of_b, of_a, "{at}");
+            let named = of_a.nodes.iter().filter(|n| n.last_written.is_some());
+            writers += named.count();
         }
     }
     println!(
         "  {imported} imported, {checked} checked, {faulted} checked with faults, {refused} refused, {later} of a \
          later version; imports that said each other thing: {said:?}"
     );
+    assert!(writers > 100, "{writers} records with a writer");
     assert!(imported > 120 && checked > 20 && faulted > 10 && refused > 40 && later > 5);
     assert!(said.iter().all(|n| *n > 5), "{said:?}");
 }
@@ -435,10 +464,12 @@ fn after_an_import_opening_the_design_reads_no_record_and_the_conversions_leave_
             node_id: "who:someone".into(),
             properties: props! {"name" => "Someone"},
             stamps: Default::default(),
+            last_written: None,
         });
         d.edges.push(exchange::ExportedEdge {
             edge_type: "AUTHORED_BY".into(),
             from_id: "req:offline".into(),
+            last_written: None,
             properties: props! {"role" => "author"},
             to_id: "who:someone".into(),
         });
@@ -448,6 +479,7 @@ fn after_an_import_opening_the_design_reads_no_record_and_the_conversions_leave_
                 node_id: format!("req:more-{i:04}"),
                 properties: props! {"name" => "More", "statement" => "One more"},
                 stamps: Default::default(),
+                last_written: None,
             });
         }
         let g = empty();

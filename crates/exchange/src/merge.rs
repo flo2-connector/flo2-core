@@ -8,8 +8,8 @@
 //!
 //! Three things differ, each where reflow2's rule loses something without a word. A record one side took out, unchanged
 //! on the other, is asked about when the other drew or changed a link to it: reflow2 takes it out and leaves the link with
-//! no end, which the next import skips. A record that comes out as one side held it keeps the times that side's file
-//! states. Exports of two different designs are refused.
+//! no end, which the next import skips. A record or link that comes out as one side held it keeps the times, and who wrote it
+//! last, that that side's file states. Exports of two different designs are refused.
 //!
 //! Pure: the same three documents and the same answers give the same document, and nothing is read or written here.
 
@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use graph::{Properties, Value};
 use schema::fnv1a;
 
-use crate::document::{ExportDocument, ExportedEdge, ExportedNode};
+use crate::document::{ExportDocument, ExportedEdge, ExportedNode, WrittenFor};
 
 /// Which of the three documents an answer takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -113,6 +113,7 @@ pub fn merge(
         .chain(tl.keys())
         .copied()
         .collect();
+    let writers = [ours, theirs, base].map(writers);
     let mut edges = Vec::new();
     for key in keys {
         let three = (
@@ -120,7 +121,10 @@ pub fn merge(
             ol.get(&key).copied(),
             tl.get(&key).copied(),
         );
-        edges.extend(asking.link(key, three));
+        edges.extend(asking.link(key, three).map(|edge| ExportedEdge {
+            last_written: written_as(&edge, &writers),
+            ..edge
+        }));
     }
     let unknown: Vec<&str> = decided
         .keys()
@@ -149,10 +153,7 @@ pub fn merge(
     let (left_out, edges): (Vec<_>, Vec<_>) = edges
         .into_iter()
         .partition(|e| gone(&e.from_id) || gone(&e.to_id));
-    merged.links_left_out = left_out
-        .iter()
-        .map(|e| link_name((&e.edge_type, &e.from_id, &e.to_id)))
-        .collect();
+    merged.links_left_out = left_out.iter().map(|e| link_name(key_of(e))).collect();
     // The order of an export: records by type, then id; links are in it by their keys.
     nodes.sort_by(|a, b| (&a.node_type, &a.node_id).cmp(&(&b.node_type, &b.node_id)));
     let mut document = ExportDocument {
@@ -179,15 +180,32 @@ fn records(of: &ExportDocument) -> BTreeMap<&str, &ExportedNode> {
     of.nodes.iter().map(|n| (n.node_id.as_str(), n)).collect()
 }
 
+/// Who wrote each link last, where a side's file says, with the properties it had there.
+type Writers<'a> = BTreeMap<Link<'a>, (&'a Properties, &'a WrittenFor)>;
+
+fn writers(of: &ExportDocument) -> Writers<'_> {
+    of.edges
+        .iter()
+        .filter_map(|e| Some((key_of(e), (&e.properties, e.last_written.as_ref()?))))
+        .collect()
+}
+
+/// Who wrote `edge` last, by the first of `sides` that held it as it came out.
+fn written_as(edge: &ExportedEdge, sides: &[Writers<'_>; 3]) -> Option<WrittenFor> {
+    let held = sides.iter().filter_map(|side| side.get(&key_of(edge)));
+    held.filter(|(properties, _)| **properties == edge.properties)
+        .map(|(_, writer)| (*writer).clone())
+        .next()
+}
+
+fn key_of(edge: &ExportedEdge) -> Link<'_> {
+    (&edge.edge_type, &edge.from_id, &edge.to_id)
+}
+
 fn links(of: &ExportDocument) -> BTreeMap<Link<'_>, &Properties> {
     of.edges
         .iter()
-        .map(|e| {
-            (
-                (e.edge_type.as_str(), e.from_id.as_str(), e.to_id.as_str()),
-                &e.properties,
-            )
-        })
+        .map(|e| (key_of(e), &e.properties))
         .collect()
 }
 
@@ -283,16 +301,17 @@ impl Asking<'_> {
                 let properties = self.values(id, before, &o.properties, &t.properties);
                 let as_is =
                     |n: &&&ExportedNode| n.node_type == node_type && n.properties == properties;
-                let stamps = [&o, &t]
+                let (stamps, last_written) = [&o, &t]
                     .into_iter()
                     .find(as_is)
-                    .map(|n| n.stamps.clone())
+                    .map(|n| (n.stamps.clone(), n.last_written.clone()))
                     .unwrap_or_default();
                 Some(ExportedNode {
                     node_type,
                     node_id: id.to_string(),
                     properties,
                     stamps,
+                    last_written,
                 })
             }
         }
@@ -365,6 +384,7 @@ impl Asking<'_> {
         Some(ExportedEdge {
             edge_type: edge_type.to_string(),
             from_id: from.to_string(),
+            last_written: None,
             properties,
             to_id: to.to_string(),
         })

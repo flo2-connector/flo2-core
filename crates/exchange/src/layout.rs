@@ -115,6 +115,7 @@ impl ItemLayout {
                     ExportedEdge {
                         edge_type,
                         from_id,
+                        last_written: None,
                         properties: file.properties,
                         to_id,
                     },
