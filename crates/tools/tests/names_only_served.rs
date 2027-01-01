@@ -74,9 +74,10 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "tools/src/not_said_of_requirements.rs",
-        "`decomposes` named as a `draw_edges` item, for the link to the need a requirement serves, and `verifies`, the argument of \
+        "`decomposes` named as a `draw_edges` item, for the links to the need a requirement serves and to the whole it is a \
+         piece of, and `verifies`, the argument of \
          `add_verification`: an item and an argument to send, not tools to call",
-        &[("decomposes", 1), ("verifies", 1)],
+        &[("decomposes", 2), ("verifies", 1)],
     ),
     (
         "tools/src/named_in_text.rs",
@@ -478,9 +479,9 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "tools/src/delivery_standing.rs",
-        "the word, and `satisfies` and `decomposes` as `draw_edges` items, in the question of what a link covers and how \
-         each answer is written",
-        &[("decomposes", 1), ("satisfies", 2)],
+        "the word, and `satisfies`, `decomposes` and `allocate` as `draw_edges` items, in the questions of what a link \
+         covers and of which function of a part meets a requirement, and how each answer is written",
+        &[("allocate", 1), ("decomposes", 1), ("satisfies", 5)],
     ),
     (
         "tools/src/on_planning/functions.rs",

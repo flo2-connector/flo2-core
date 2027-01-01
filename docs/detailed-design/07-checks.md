@@ -628,8 +628,11 @@ said ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), secti
 - **What stands beside a requirement counts.** On a design of this program's own family 136 requirements were accepted and none
   held a reason in its own field, which no tool had offered; a decision or an idea gave one for 97 of them. Reading the field
   alone would have named every requirement of every design, and a count that is always all of them says nothing.
-- **Its links are read once** for the four questions, and whether a function has a check once for all the requirements it serves.
-- **An answer is about one requirement and one of the four**, so that saying "nobody remembers who asked" does not also end the
+- **Where it says it came from, it names what** (added 2027-01-01). A piece with no whole and a derived one with no decision are
+  asked about, by the links read already. On the same design 2 of 142 accepted requirements said that they were pieces and
+  named no requirement as their whole.
+- **Its links are read once** for the five questions, and whether a function has a check once for all the requirements it serves.
+- **An answer is about one requirement and one of the five**, so that saying "nobody remembers who asked" does not also end the
   question of how it is checked.
 - **It is no check.** It has no severity and does not keep a design from reading clean.
 
@@ -1048,6 +1051,12 @@ the answer "it is still planned" is kept under, of the function and the parts th
 requirements, and `unfinished_items` names those behind an item, for the refusal of a close. It adds nothing to `clean`.
 `accepted_unscheduled` leaves out a requirement that waits on that answer, as it leaves out one whose links do not say how
 much they cover: listed there, it would be said to be unbuilt after all. Once the answer is "still planned" it is listed.
+
+**A requirement handed to a part** (built on 2027-01-01, for the owner's accepted requirement of 2026-12-26). A page lets a
+person hand a requirement straight to a part, which draws a SATISFIES link from the component, and `unsatisfied_requirements`
+counts any link that stands. `said_of_delivery.rs` gathers the ones behind which there are parts alone (`which_function`),
+each with the functions its parts have. How a requirement stands is not changed by it. A part's own link that says `full` ends the question:
+a weight or a size is the part's own, and no function is to be named for it. It adds nothing to `clean`.
 
 **What an accepted decision has withdrawn no longer counts** (the owner's word of 2026-12-23, in two steps: first a
 function, his answer to what the step above left open; then whatever else is withdrawn). reflow2 0.105.0 leaves a

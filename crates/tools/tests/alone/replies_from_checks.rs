@@ -17,7 +17,7 @@ use checks::reports::open_now::{AtWork, Item, Listed, OpenNow};
 use checks::reports::propagate::{Arriving, BlastRadius, EdgeProseReport, StaleEdgeEvidence};
 use checks::reports::questions::AskedRecord;
 use checks::reports::risks::{Happened, InThisIncrement, Lack, Risks, ToAsk, Watched};
-use checks::reports::said_of_delivery::{SaidOfDelivery, Withdrawn};
+use checks::reports::said_of_delivery::{APart, HandedToAPart, SaidOfDelivery, Withdrawn};
 use checks::reports::what_checks_show::{Claimed, NoLongerShown, ShownOrClaimed, Unshown};
 use checks::reports::work_elsewhere::{Elsewhere, WorkElsewhere, WorkedElsewhere};
 use checks::reports::works_within::{Called, FunctionAt, InterfaceOf, PartAt, WorksWithin};
@@ -141,6 +141,47 @@ fn what_stands_unanswered_is_said_and_only_where_it_applies() {
             field["source_count"] == 2 && field["item_count"] == 3 && field["how"].is_string()
         }),
         "{left_out}"
+    );
+}
+
+/// A requirement handed to a part is one row, with the part, how many functions it has and the first five; and the question
+/// with it.
+#[test]
+fn a_requirement_handed_to_a_part_is_a_question_with_the_functions_it_has() {
+    let open = holding(small());
+    let row = HandedToAPart {
+        requirement: "req:dry".into(),
+        name: Some("It keeps the rain out".into()),
+        name_cut: false,
+        parts: vec![APart {
+            id: "cmp:roof".into(),
+            functions: (1..=7).map(|n| format!("cap:{n}")).collect(),
+        }],
+    };
+    let of_delivery = SaidOfDelivery {
+        which_function: vec![row],
+        ..SaidOfDelivery::default()
+    };
+    answers("said_of_delivery", Arc::new(of_delivery));
+    let reply = data(call(&open, "detect_gaps", json!({})));
+    let asked = &reply["delivery_standing"]["which_function"];
+    assert_eq!(asked["count"], 1, "{reply}");
+    assert_eq!(
+        asked["items"],
+        json!([{
+            "requirement_id": "req:dry",
+            "name": "It keeps the rain out",
+            "parts": [{
+                "component_id": "cmp:roof",
+                "function_count": 7,
+                "function_ids": ["cap:1", "cap:2", "cap:3", "cap:4", "cap:5"],
+            }],
+        }])
+    );
+    let ask = asked["ask"].as_str().unwrap();
+    assert!(
+        ask.contains("which function of that part meets it?"),
+        "{ask}"
     );
 }
 
@@ -1602,6 +1643,7 @@ fn what_requirements_do_not_say_is_counted_and_breaks_nothing() {
         requirements: (0..7)
             .map(|n| match n {
                 0 => one(n, &[Unsaid::Reason, Unsaid::Check]),
+                6 => one(n, &[Unsaid::Check, Unsaid::Origin]),
                 _ => one(n, &[Unsaid::Check]),
             })
             .collect(),
@@ -1615,6 +1657,7 @@ fn what_requirements_do_not_say_is_counted_and_breaks_nothing() {
         (&field["of"], &field["no_check"], &field["no_reason"]),
         (&json!(9), &json!(7), &json!(1))
     );
+    assert_eq!(field["no_origin"], 1, "{field}");
     for absent in ["no_source", "no_need", "states_no_need"] {
         assert!(field.get(absent).is_none(), "{field}");
     }

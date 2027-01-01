@@ -6164,3 +6164,30 @@ section 11, "`detect_gaps`, `loop_status` and `graph_report`: the reply field `l
 +
      **Read `unanswered` beside the list.** When the reply holds it, the words of a requirement,
 ```
+
+## 45. A requirement handed to a part is asked which function meets it, and one that came from another which, on 2027-01-01
+
+The owner's accepted requirement of 2026-12-26 ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "The
+reports of what is delivered: the reply field `delivery_standing`", `which_function`), and the one of 2026-12-14 that a requirement knows where it came from (the same section,
+"`loop_status`: the reply field `not_said_of_requirements`"). One text, two changes.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 81** · after the functions marked `planned`
+
+```diff
+     they belong to is built and checked: ask once for each, "is it built?", and write the answer as its
+     `ask` says.
++    `which_function` lists the requirements handed to a part and to no function: ask once for each which
++    function of that part meets it, naming the ones it has. A weight or a size is the part's own, and
++    its `ask` says how that is written.
+```
+
+**Line 125** · after what the requirements do not say
+
+```diff
+     would you know?*), and write the answer as its `how` says. `states_no_need` is one question for the
+     whole design: what is all of this for?
++    `no_origin` counts the ones that say they were split from another requirement, or that a decision
++    made them necessary, and name none: ask which.
+```
