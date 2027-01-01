@@ -203,6 +203,12 @@ impl Festival {
         self.ok("loop_status", json!({"budget_chars": 200_000}))
     }
 
+    /// The version its store says it was made under, and the one it says it is under now: what an older program looks at.
+    fn store_says(&self) -> (Option<u32>, Option<u32>) {
+        let design = self.design.design();
+        (design.made_under(), design.written_under())
+    }
+
     /// The version and the number of record types an export says the design has.
     fn stamp(&self) -> (Value, bool) {
         let stamp = self.ok("export_graph", json!({}))["stamp"].clone();
@@ -319,17 +325,20 @@ fn a_design_made_before_holds_none_until_its_owner_says_so() {
     let reply = festival.ok("add_decision", proposed);
     assert!(!reply.to_string().contains("undeclared"), "{reply}");
     festival.refused("create_node", the_power_may_fail());
+    assert_eq!(festival.store_says(), (Some(1), Some(1)));
 
     let settle = json!({"decision_id": "dec:risks", "status": "accepted", "approver": "who:tester",
         "acted_at": "2026-12-31", "chose": "Yes, it may."});
     festival.ok("set_decision_status", settle.clone());
     assert_eq!(festival.stamp(), (json!(2), true));
+    assert_eq!(festival.store_says(), (Some(1), Some(2)));
     // Taken back, and given again.
     festival.ok(
         "set_decision_status",
         json!({"decision_id": "dec:risks", "status": "proposed"}),
     );
     assert_eq!(festival.stamp(), (json!(1), false));
+    assert_eq!(festival.store_says(), (Some(1), Some(1)));
     festival.ok("set_decision_status", settle);
     festival.ok("create_node", the_power_may_fail());
 
@@ -344,6 +353,7 @@ fn a_design_made_before_holds_none_until_its_owner_says_so() {
         json!({"node_type": "Decision", "id": "dec:risks"}),
     );
     assert!(kept.contains("1 of type Risk"), "{kept}");
+    assert_eq!(festival.store_says(), (Some(1), Some(2)));
     festival.ok(
         "delete_node",
         json!({"node_type": "Risk", "id": "risk:power"}),
@@ -353,6 +363,7 @@ fn a_design_made_before_holds_none_until_its_owner_says_so() {
         json!({"node_type": "Decision", "id": "dec:risks"}),
     );
     assert_eq!(festival.stamp(), (json!(1), false));
+    assert_eq!(festival.store_says(), (Some(1), Some(1)));
 }
 
 #[test]
@@ -407,6 +418,7 @@ fn a_file_that_brings_a_risk_is_refused_without_the_owners_word() {
     let other = Festival::new(Some(1));
     let words = other.refused("import_graph", send(&without));
     assert!(words.contains("under version 1"), "{words}");
+    assert_eq!(other.store_says(), (Some(1), Some(1)));
     assert_eq!(
         other.ok("scan_nodes", json!({"node_type": "Risk"}))["count"],
         0
@@ -418,4 +430,5 @@ fn a_file_that_brings_a_risk_is_refused_without_the_owners_word() {
         "{brought}"
     );
     assert_eq!(other.stamp(), (json!(2), true));
+    assert_eq!(other.store_says(), (Some(1), Some(2)));
 }

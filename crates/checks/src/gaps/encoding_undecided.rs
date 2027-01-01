@@ -4,14 +4,16 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_encoding_undecided`), with its words and severities, except its
 //! pointer to the establish-taxonomy skill, which flo2-core does not keep and which is left out (interface 10,
-//! rule 7 and section 8).
+//! rule 7 and section 8); and except that an answer to another question is no encoding decision (the owner's word of
+//! 2027-01-01). `acknowledge_gaps` joins the records its answer is about to the answer, which is an accepted decision, so
+//! in reflow2 an answer to anything at all about a part counts as the decision how parts of its kind are recorded.
 
 use schema::names;
 
 use super::common::{out_of, text};
 use super::stands::Stands;
 use crate::check::{Check, ChecksError, Ran, Reading};
-use crate::finding::{Finding, Scope};
+use crate::finding::{Finding, Scope, acknowledgement_id, finding_id, is_an_acknowledgement};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 
@@ -55,6 +57,8 @@ impl Check for EncodingUndecided {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let stands = Stands::of(view, Some(views));
+        // The answer to this question is under one id, whatever it is about.
+        let answers_this = acknowledgement_id(&finding_id(FindingName::EncodingUndecided, &[]));
         let mut found = Vec::new();
         for (ty, prop, what) in DISCRIMINATORS {
             let mut nodes = live_records(view, views, ty)?;
@@ -85,6 +89,9 @@ impl Check for EncodingUndecided {
             for id in &unstated {
                 let mut governed = false;
                 for l in out_of(view, id, names::link::GOVERNED_BY)? {
+                    if is_an_acknowledgement(&l.to) && l.to != answers_this {
+                        continue;
+                    }
                     if stands.decision_reading(&l.to, "accepted")?.is_some() {
                         governed = true;
                         break;

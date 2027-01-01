@@ -96,7 +96,7 @@ Decided by the owner on 2026-12-17: a design's schema version moves only when it
 answers on how a design comes to hold what a later version brings.
 
 - **Each design says which version it is written under.** It takes the program's newest when it is made, and `graph`
-  keeps it ([detailed design 3](03-graph.md), choice G4). No commit, import or open changes what is kept there.
+  keeps it ([detailed design 3](03-graph.md), choice G4). Only its owner's word, given or taken back, changes what is kept there (below).
 - **The program holds every version it knows as data, named in one place:** `VERSIONS` in `load.rs`, each version's
   number beside the files it adds, oldest first. `the_schema()` is all of them read together. `Schema::versions_known`
   gives every number listed, and `Schema::since` the version a type came with, which is that of the file it stands in.
@@ -114,7 +114,7 @@ answers on how a design comes to hold what a later version brings.
    the owner. So no version has to be handed to `graph` when it opens a design, and a read never fails for one.
 2. **The owner's word is an accepted decision with the owner as its approver**, written with `add_decision` and its
    argument `moves_schema_to`. No tool is added.
-3. **Moving writes that decision and nothing else.** No record already there changes. It can be taken back, by setting
+3. **Moving writes that decision, and the version the store says it is under.** No record already there changes. It can be taken back, by setting
    the decision to another status or deleting it, until the design holds a record of a type that only the later version
    has; from then on taking it back is refused, and the refusal says how many there are.
 4. **An export's stamp says the design's own version**, with that version's types.
@@ -129,10 +129,12 @@ later one an accepted decision moves it to. The rules that hold a write to it ar
 A design made new takes the newest version, so its owner is asked nothing. A store made under version 2 is not opened by a
 program that knows version 1 alone.
 
-A store made under version 1 keeps that number when its owner moves the design, so a program that knows version 1 alone still
-opens it. Tried on 2027-01-01 with flo2-core 0.9.0 on a moved design that held one risk: every other record was read and
-written as before, and the risk was still there afterwards; asked for by its id, the risk was refused; and an export left it
-out and did not say so. So after going back to such a program, an export of a moved design is not a whole copy of it.
+**A program too old to know the version a design was moved to does not open it** (the owner's word, 2027-01-01). The write that
+gives the owner's word, or a file that brings it, has the store say the version the design is under from then on, in the same
+commit, and keep beside it the one it was made under ([detailed design 3](03-graph.md), choice G4). The program refuses the
+store in plain words and changes no file of it. Taking the word back puts the store's number back with it, and the older program
+opens the design again. Without this it opened one: tried with flo2-core 0.9.0 on a moved design that held one risk, an export
+left the risk out and did not say so. No release let an owner move a design before this was so.
 
 ### The asks about the types
 

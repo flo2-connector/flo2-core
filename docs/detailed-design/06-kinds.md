@@ -545,7 +545,7 @@ decision").
 
 ### A design moves to a later version of the schema on its owner's word
 
-Built on 2026-12-31. `schema_version.rs` registers three rules, run at every ordinary write whatever tool makes it. Which version a
+Built on 2026-12-31. `schema_version.rs` registers four rules, run at every ordinary write whatever tool makes it. Which version a
 design is under is `graph::written_under`'s answer ([detailed design 2](02-schema.md), section 3).
 
 1. **A record of a type that came with a later version than the design's is refused** (before it is put), in words that say what to
@@ -554,9 +554,12 @@ design is under is `graph::written_under`'s answer ([detailed design 2](02-schem
    refused on a decision that was accepted without it, since the acceptance was then of something else.
 3. **The word is not taken back while it is leaned on**: setting that decision to another status, naming an earlier version in it or
    deleting it is refused while the design holds a record its version would then not have.
+4. **The store says the version the design is under** (after the write; the owner's word of 2027-01-01): a write that gives the word,
+   takes it back or changes the version it names has the batch say the version that then holds, so a program that does not know it
+   refuses the design. Any other write of a decision asks nothing.
 
 An import is not held by these: a file may bring the word after the records it allows, so `exchange` asks the same of the whole
-file ([detailed design 8](08-exchange.md)). The version a store was made under is handed to `register_rules` by whoever opens the
+file, and has the store say the version that holds with the file in ([detailed design 8](08-exchange.md)). The version a store was made under is handed to `register_rules` by whoever opens the
 design; none given reads as the newest.
 
 ### Whether the cause of a defect was looked for (`root_cause`)
