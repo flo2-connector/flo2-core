@@ -501,7 +501,7 @@ kinds::question::AnswerQuestion::named(&self) -> Option<&str>
 kinds::question::answer(batch: &mut dyn Writer, named: &str, args: AnswerQuestion) -> Result<Answered, Refused>
 kinds::question::ask(batch: &mut dyn Writer, args: AskQuestion) -> Result<Asked, Refused>
 kinds::question::record_put_for_finding(batch: &mut dyn Writer, put: &PutForFinding) -> Result<String, Refused>
-kinds::register_rules(design: &dyn RunsRules) -> Result<(), GraphError>
+kinds::register_rules(design: &dyn RunsRules, made_under: Option<u32>) -> Result<(), GraphError>
 kinds::requirement::add(batch: &mut dyn Writer, search: &dyn ReadsAlike, args: AddRequirement, nulled: &[String]) -> Result<Added, Refused>
 kinds::requirement::handoff::Handoff::as_str(self) -> &'static str
 kinds::requirement::handoff::receive(batch: &mut dyn Writer, this_design: &str, args: ReceiveFromDesign) -> Result<Received, Refused>

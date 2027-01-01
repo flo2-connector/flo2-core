@@ -249,6 +249,7 @@ const ALONE: &[Alone] = &[
             "tests/how_a_budget_stands.rs",
             "tests/what_rests_on_a_decision.rs",
             "tests/what_requirements_do_not_say.rs",
+            "tests/what_may_go_wrong.rs",
             "tests/what_rested_on_a_belief.rs",
             "tests/what_a_failed_run_takes_back.rs",
             "tests/one_part_with_many_functions.rs",
@@ -617,6 +618,11 @@ const PLAIN: &[(&str, &[&str])] = &[
             "graph::fnv1a",
             "graph::props",
             "graph::sanitize_text",
+            // Which version of the schema a design is under, and what it holds beyond one: read through the `Reader` they are
+            // given, which a stand-in answers, and of one record.
+            "graph::held_beyond",
+            "graph::moves_to",
+            "graph::written_under",
         ],
     ),
     (
@@ -885,6 +891,13 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::reports::behind::UnansweredItem",
             "checks::reports::beliefs::Ended",
             "checks::reports::beliefs::Rested",
+            "checks::reports::risks::AnsweredOfARisk",
+            "checks::reports::risks::Happened",
+            "checks::reports::risks::InThisIncrement",
+            "checks::reports::risks::Watched",
+            "checks::reports::risks::Lack",
+            "checks::reports::risks::Risks",
+            "checks::reports::risks::ToAsk",
             "checks::reports::budgets::BudgetMoved",
             "checks::reports::budgets::BudgetStands",
             "checks::reports::causes_not_looked_for::Owed",
@@ -975,6 +988,8 @@ const PLAIN: &[(&str, &[&str])] = &[
             "checks::cut_to_size",
             // What an id a person answers under is about: hashes of the ids named beside it.
             "checks::reports::beliefs::answered",
+            "checks::reports::risks::answered_of_a_risk",
+            "checks::reports::risks::Lack::name",
             "checks::reports::not_said_of_requirements::answered",
             // What one record is called in a list, and what one says of itself, read from the record alone.
             "checks::cut_name",

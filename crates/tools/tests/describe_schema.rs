@@ -106,7 +106,7 @@ fn the_whole_vocabulary_names_every_type_and_link_and_lists_no_deprecations() {
         ],
         "held to the default budget by its prose, never its lists"
     );
-    assert_eq!(names(&all["node_types"], "node_type").len(), 28);
+    assert_eq!(names(&all["node_types"], "node_type").len(), 29);
     let edges = names(&all["edge_types"], "edge_type");
     assert_eq!(edges.len(), 71);
     assert!(edges.contains(&"PREMISE_OF".to_string()));
@@ -144,7 +144,7 @@ fn describe_schema_keeps_to_its_budget_and_every_name_survives_a_shortened_list(
     let reply = ok(json!({"budget_chars": 4000}));
     let all_names = &reply["all_names"];
     assert_eq!(all_names["edge_types"].as_array().unwrap().len(), 71);
-    assert_eq!(all_names["node_types"].as_array().unwrap().len(), 28);
+    assert_eq!(all_names["node_types"].as_array().unwrap().len(), 29);
     assert!(
         all_names["edge_types"]
             .as_array()

@@ -163,6 +163,11 @@
     },
     {
       "tool": "loop_status",
+      "field": "risks",
+      "why": "How many risks are open; the records that a risk that happened threatened directly and nobody has answered for, with the id each answer is given under; and the open risks that nobody owns, nothing answers, that name nothing they threaten, or that threaten something scheduled for the current increment, the worse and likelier first. The design does not read clean while something waits after a risk that happened; an open one only asks. Absent when no risk asks anything. Added on 2026-12-31 (increment \"what stops being true is seen\", step 4)."
+    },
+    {
+      "tool": "loop_status",
       "field": "not_said_of_requirements",
       "why": "What the accepted requirements do not say of who asked for them, why, how they are checked and which need they lead up to: how many leave each unsaid, the first five with the id the person's answer about each is given under, and what to do; and, on a design that states no need, one question whether it has one. It is no finding, and `clean` and `next` stay. Absent when there is nothing to ask. Added on 2026-12-31 (increment \"what stops being true is seen\", step 1)."
     },
@@ -296,6 +301,10 @@
     {
       "field": "rested_on_what_ended",
       "why": "Each belief about the world that the write said is true no longer, with everything that rested on it, directly or through another: how many, the first 25 of them, the nearest first and by way of what, and what to do. The write is made as it was sent. Absent when it ended no belief that something rested on, and on an import. Added on 2026-12-31 (increment \"what stops being true is seen\", step 2)."
+    },
+    {
+      "field": "a_risk_happened",
+      "why": "Each risk that the write said happened, with everything it threatened, directly or through another: how many, the first 25 of them, the nearest first and by way of what, and what to do. The write is made as it was sent. Absent when it said that of none, and on an import. Added on 2026-12-31 (increment \"what stops being true is seen\", step 4)."
     }
   ],
   "beside_a_writer": [
@@ -408,6 +417,11 @@
     {
       "tool": "add_decision",
       "argument": "if_undone",
+      "why": "Interface 10, section 11."
+    },
+    {
+      "tool": "add_decision",
+      "argument": "moves_schema_to",
       "why": "Interface 10, section 11."
     },
     {

@@ -121,6 +121,10 @@ impl Opened for Open {
         Identity::new(self.id, format!("the {}", self.id))
     }
 
+    fn made_under(&self) -> Option<u32> {
+        None
+    }
+
     fn whole(&self) -> &StandInDesign {
         &self.holds
     }

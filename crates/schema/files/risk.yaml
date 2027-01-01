@@ -1,0 +1,38 @@
+# risk.yaml — what may go wrong, before it does.
+#
+# flo2-core's own, and the first type a later version of the schema adds: the
+# schema's second version (the owner's word, 2026-12-31). A design under the
+# first version holds none until its owner says it may. The two links a risk
+# is read by, RISKS and MITIGATES, are the first version's (inference.yaml).
+
+schema:
+  name: risk
+  version: 2
+
+  node_types:
+
+    Risk:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true, description: "What may happen, in a few words." }
+        description: { type: string, fulltext: true, description: "What may happen, what would bring it about, and what would follow." }
+        likelihood: { type: enum, values: [low, medium, high], indexed: true, description: "How likely it is, as the person judges it. Absent means nobody has said." }
+        consequence: { type: enum, values: [low, medium, high, critical], indexed: true, description: "How bad it would be for the design as a whole, as the person judges it. How bad it would be for one record is the `severity` on the RISKS link to that record. Absent means nobody has said." }
+        owner: { type: string, indexed: true, description: "Who watches it and acts on it: a Contributor by id where there is one, else a name or a role. A risk with no owner is asked about." }
+        status: { type: enum, values: [open, happened, retired], default: open, indexed: true, description: "`open`: it may still happen. `happened`: it did; the write that says so names what it threatened. `retired`: it can no longer happen, or no longer matters, and `outcome` says why." }
+        happened_at: { type: string, indexed: true, description: "The day it happened, as a plain date." }
+        outcome: { type: string, fulltext: true, description: "What came of it: why it was retired, or what was done when it happened." }
+      embedding_field: description
+      extraction_hint: >
+        Something that may happen and would do harm: the supplier may close, the
+        ground may be softer than the survey says, the one person who knows the
+        part may leave. Link it with RISKS to each record it threatens
+        (`severity` on the link: how bad for that one), and link what makes it less
+        likely or less bad to the risk with MITIGATES. Not for something already wrong (a dated
+        finding), nor for something held true of the world (a dated fact of
+        `fact_type` `belief`).
+      discrimination:
+        cues: ["what if", "might", "could go wrong", "I am worried that", "there is a chance that", "exposed if"]
+        confused_with:
+          - { type: TemporalFact, why: "A TemporalFact records what was seen or is held true. A Risk has not happened and may never." }
+          - { type: Constraint, why: "A Constraint must hold and can be broken. A Risk is what may happen whether or not anybody breaks anything." }
+        counter_example: "\"The pump failed on Tuesday\" has happened: that is a dated finding, not a Risk."

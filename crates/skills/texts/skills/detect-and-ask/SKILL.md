@@ -101,6 +101,13 @@ the record**: the gaps stay counted and stay loud (`req:no-idea-goes-quiet`).
    true no longer, and the design is not clean while it does. Ask of each whether it still stands, and
    keep the answer as its `how` says. Never answer it for them.
 
+   **And read `risks`.** `happened` names what a risk that came true threatened, and the design is not
+   clean while any of it is unanswered: ask of each whether it still stands. `to_ask` names open risks
+   that nobody owns, that nothing answers, or that threaten something in the work of now. Ask about the
+   first one or two in plain words (*who keeps an eye on this? what would you do if it happened?*) and
+   keep the answer as `how` says. How likely and how bad are the person's to say. `watched` names the
+   other open ones: nothing is to be asked of them.
+
    **And read `not_said_of_requirements` beside it.** It counts the accepted requirements that do not
    say who asked for them, why, how anybody will know they are met, or which need they lead up to, and
    names the first five. Ask about one or two in a round, in plain words (*why is this wanted? how

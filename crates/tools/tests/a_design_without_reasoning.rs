@@ -57,6 +57,8 @@ fn without_reasoning() -> (Value, Value) {
 /// `loop_status` asks once for the decisions, to name a number with no origin: 1 more, on both sides. The same day both it and
 /// `graph_report` came to read what each check shows and which functions and files it is about: 680 more of each, on both sides;
 /// and `loop_status` what the accepted requirements do not say and what rests on a belief that ended: 223 more, on both sides.
+/// And with a record type more, the risk, a report that counts or asks each type asks once more of each time it does: 1 more of
+/// `graph_report` and of a walk, and 5 of `loop_status`, which also asks once whether there is a risk; on both sides.
 const READS: &[(&str, usize, u64, u64)] = &[
     ("add_constraint", 1, 4, 5),
     ("add_decision", 1, 8, 9),
@@ -68,9 +70,9 @@ const READS: &[(&str, usize, u64, u64)] = &[
     ("draw_edges", 1, 4, 5),
     ("get_node", 984, 5_557, 6_897),
     ("get_node with its links", 984, 8_646, 9_954),
-    ("graph_report", 1, 8_381, 8_382),
-    ("loop_status", 1, 31_702, 31_712),
-    ("propagate_from", 155, 18_803, 20_213),
+    ("graph_report", 1, 8_382, 8_383),
+    ("loop_status", 1, 31_707, 31_717),
+    ("propagate_from", 155, 18_804, 20_214),
     ("review_relations", 1, 5, 6),
     ("scan_nodes", 3, 1_047, 762),
 ];

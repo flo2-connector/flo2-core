@@ -1,8 +1,8 @@
 // From reflow2 0.105.0 crates/reflow2-core/src/foundation/core/schema.rs (the types) and src/schema.rs (read once per process).
-//! `schema`: what the 28 record types and 71 link types of a design are, and what flo2-core says of them.
+//! `schema`: what the 29 record types and 71 link types of a design are, and what flo2-core says of them.
 //!
 //! It is built on the shared module of the same name, which it takes as `shared_schema`: that one reads schema files,
-//! joins them and checks a record or a link, for any program. What is about designs is here: the 11 files and their
+//! joins them and checks a record or a link, for any program. What is about designs is here: the 12 files and their
 //! versions ([`the_schema`]), the keys only these files use (what tells a type from the one it is confused with, how a
 //! link is read, the words of other fields), the schema described for `describe_schema`, reflow2's words for a refusal,
 //! and the names of the types ([`names`]). It keeps [interface 2](../../../docs/interfaces/02-schema.md) as detailed
@@ -69,6 +69,13 @@ pub fn try_the_schema() -> Result<&'static Schema, &'static LoadError> {
     THE_SCHEMA.as_ref()
 }
 
+/// The schema as a program that knew no later version than `version` has it, or `None` when there is no such version. No design is
+/// opened with one: it is what a comparison with reflow2 0.105.0, whose schema is the first, is made with.
+pub fn as_of(version: u32) -> Option<Result<Schema, LoadError>> {
+    let at = load::VERSIONS.iter().position(|(v, _)| *v == version)?;
+    Some(load::newest(&load::VERSIONS[..=at]))
+}
+
 // =============================================================================
 // The schema and its types
 // =============================================================================
@@ -98,12 +105,20 @@ impl Schema {
         &self.whole.versions()[0].name
     }
 
-    /// The schema's version number: the one every file gives.
+    /// The schema's version number: the newest the program knows.
     pub fn version(&self) -> u32 {
-        self.whole.versions()[0].version
+        self.versions_known.last().copied().unwrap_or_default()
     }
 
-    /// Every version of the schema the program knows, oldest first: this one is the last. A design is opened only
+    /// The version that brought a record type or a link type in, or `None`: not known (rule 5). A design under an earlier
+    /// version may not hold one. Where two files declare the type, it is as old as the first.
+    pub fn since(&self, type_name: &str) -> Option<u32> {
+        let file = self.whole.declared_in(type_name, None)?;
+        let of = self.whole.versions().iter().find(|f| f.file == file);
+        of.map(|f| f.version)
+    }
+
+    /// Every version of the schema the program knows, oldest first: this one is the last, and holds what each before it does. A design is opened only
     /// when the version it says it is written under is among them.
     pub fn versions_known(&self) -> &[u32] {
         &self.versions_known

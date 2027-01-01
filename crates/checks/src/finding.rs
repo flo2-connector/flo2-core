@@ -180,6 +180,13 @@ pub(crate) fn stands_without_it_id(id: &str, belief: &str) -> String {
     )
 }
 
+/// The id a person's answer is given under that the risk `id` needs no more said or done of `what` (its owner, what answers it,
+/// what it threatens), or, with an increment's id, that it is taken into that increment as it stands. Made of both, so that each
+/// is asked about for itself.
+pub(crate) fn risk_is_taken_id(id: &str, what: &str) -> String {
+    format!("gap:{:016x}", fnv1a(&format!("risk_is_taken|{id}|{what}")))
+}
+
 /// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
 pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
     id.starts_with(ACKNOWLEDGES)

@@ -65,6 +65,7 @@ ones, which answer those traits, so no caller changed. The rules a unit register
 | decision | `add_decision`, `set_decision_status`, `set_quality_target`; the write of `send_to_design` with `derived`, through `hub` (the same) | the discontinued mark (read, every type) |
 | constraint and targets | `add_constraint` | a budget summed down its parts (read) |
 | calculation (added 2026-12-31) | the `calculation` of `add_constraint` and the `calculations` of `add_decision` | a number follows the quantities it was worked out from (after a Constraint or an Artifact is written) |
+| the version of the schema (added 2026-12-31) | the `moves_schema_to` of `add_decision` | a type of a later version, a decision that moves a design, and that word taken back (before a record is put or deleted) |
 | verification | `add_verification`, `set_verification_status` | the kept-record rule (decided 2026-12-03), built with build 5's checks, its first readers (the owner's word of 2026-12-10) |
 | finding | `record_finding` | none |
 | artifact and checksums | `add_artifact`, `link_artifact`, `set_artifact_checksums`, `realizes` | a component's built reading (read) |
@@ -541,6 +542,22 @@ on the decision as `root_cause` is kept on a finding, a JSON text under a proper
 says nothing, or says both that they would rather not and something else, is refused. This module does not say when it is asked
 for: that rests on what is built, which `checks` reads and `tools` asks ([detailed design 7](07-checks.md), "What rests on a
 decision").
+
+### A design moves to a later version of the schema on its owner's word
+
+Built on 2026-12-31. `schema_version.rs` registers three rules, run at every ordinary write whatever tool makes it. Which version a
+design is under is `graph::written_under`'s answer ([detailed design 2](02-schema.md), section 3).
+
+1. **A record of a type that came with a later version than the design's is refused** (before it is put), in words that say what to
+   ask the owner. One rule stands for each such type, so a write of any other type asks nothing.
+2. **A decision's `moves_schema_to` names a version there is to move to**: one the program knows, later than the design's own. It is
+   refused on a decision that was accepted without it, since the acceptance was then of something else.
+3. **The word is not taken back while it is leaned on**: setting that decision to another status, naming an earlier version in it or
+   deleting it is refused while the design holds a record its version would then not have.
+
+An import is not held by these: a file may bring the word after the records it allows, so `exchange` asks the same of the whole
+file ([detailed design 8](08-exchange.md)). The version a store was made under is handed to `register_rules` by whoever opens the
+design; none given reads as the newest.
 
 ### Whether the cause of a defect was looked for (`root_cause`)
 

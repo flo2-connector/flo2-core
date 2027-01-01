@@ -125,6 +125,10 @@ impl<B: Below> Opened for Assembled<B> {
         B::identity(&self.design)
     }
 
+    fn made_under(&self) -> Option<u32> {
+        B::made_under(&self.design)
+    }
+
     fn whole(&self) -> &B::Design {
         &self.design
     }

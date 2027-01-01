@@ -202,36 +202,62 @@ fn touched(after: &dyn Reader, changes: &[Change]) -> Result<BTreeSet<String>, C
     Ok(ids)
 }
 
-/// Everything that rests on a belief: what depends on it, what depends on that, is governed by it or satisfies it, and so on,
-/// each once and by the shortest way.
 fn everything_on(stands: Stands<'_>, belief: &Record) -> Result<Ended, ChecksError> {
-    let mut seen = BTreeSet::from([belief.id.clone()]);
-    let mut nearest = directly_on(stands, &belief.id, &seen)?;
-    let directly = nearest.len();
-    let mut all = Vec::new();
-    while !nearest.is_empty() && all.len() < LOOKED_AT {
-        seen.extend(nearest.iter().map(|row| row.node_id.clone()));
-        let mut next: BTreeMap<String, Rested> = BTreeMap::new();
-        for row in &nearest {
-            for further in directly_on(stands, &row.node_id, &seen)? {
-                next.entry(further.node_id.clone()).or_insert(Rested {
-                    through: Some(row.node_id.clone()),
-                    ..further
-                });
-            }
-        }
-        all.extend(nearest);
-        nearest = next.into_values().collect();
-    }
+    let nearest = directly_on(stands, &belief.id, &BTreeSet::from([belief.id.clone()]))?;
+    let reached = Reached::from(stands, &belief.id, nearest)?;
     Ok(Ended {
         belief: belief.id.clone(),
         name: name_of(belief),
         since: since(belief),
-        rested_on_it: all.len(),
-        directly,
-        or_more: !nearest.is_empty(),
-        first: all.into_iter().take(NAMED).collect(),
+        rested_on_it: reached.all,
+        directly: reached.directly,
+        or_more: reached.or_more,
+        first: reached.first,
     })
+}
+
+/// What is reached from the records a thing touches directly: those, what depends on them, is governed by them or satisfies them,
+/// and so on, each once and by the shortest way. For a belief that ended and, in `risks`, for a risk that happened.
+pub(super) struct Reached {
+    /// How many, at least.
+    pub all: usize,
+    pub directly: usize,
+    /// Whether there may be more than were counted.
+    pub or_more: bool,
+    /// The first of them, the nearest first.
+    pub first: Vec<Rested>,
+}
+
+impl Reached {
+    pub(super) fn from(
+        stands: Stands<'_>,
+        start: &str,
+        mut nearest: Vec<Rested>,
+    ) -> Result<Self, ChecksError> {
+        let mut seen = BTreeSet::from([start.to_string()]);
+        let directly = nearest.len();
+        let mut all = Vec::new();
+        while !nearest.is_empty() && all.len() < LOOKED_AT {
+            seen.extend(nearest.iter().map(|row| row.node_id.clone()));
+            let mut next: BTreeMap<String, Rested> = BTreeMap::new();
+            for row in &nearest {
+                for further in directly_on(stands, &row.node_id, &seen)? {
+                    next.entry(further.node_id.clone()).or_insert(Rested {
+                        through: Some(row.node_id.clone()),
+                        ..further
+                    });
+                }
+            }
+            all.extend(nearest);
+            nearest = next.into_values().collect();
+        }
+        Ok(Self {
+            all: all.len(),
+            directly,
+            or_more: !nearest.is_empty(),
+            first: all.into_iter().take(NAMED).collect(),
+        })
+    }
 }
 
 /// What stands and rests on a record one link away, in order of id: without what is in `seen`, what a person said of a finding,

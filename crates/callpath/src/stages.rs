@@ -361,6 +361,7 @@ impl<B: Below> Program<B> {
             read_only: connection.allows.read_only,
             seat: None,
             working_on: None,
+            made_under: None,
             held_back: Default::default(),
             program_version: connection.program_version,
             program_stale: connection.program_stale,
@@ -517,6 +518,7 @@ impl<B: Below> Program<B> {
         // What the caller said it is working on, as it stands when the call arrives: read, and not changed.
         let identity = design.identity();
         session.working_on = facts.increments.said_for(&facts.caller(), &identity.id);
+        session.made_under = design.made_under();
         let writes = tool.access() == Access::Writes;
         // The end-of-batch hints held back from this caller, which a write words its hint by (stage 4; reflow2
         // reads them for a write alone).

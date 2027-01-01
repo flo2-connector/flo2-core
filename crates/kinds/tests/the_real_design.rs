@@ -24,7 +24,7 @@ impl Real {
         let design =
             Design::in_memory(graph::settings(schema::the_schema()), DESIGN_ID, "test").unwrap();
         design.set_clock(common::clock());
-        kinds::register_rules(&design).unwrap();
+        kinds::register_rules(&design, None).unwrap();
         let views = Views::register(&design, view_definitions()).unwrap();
         let definitions = search_definitions();
         let search =

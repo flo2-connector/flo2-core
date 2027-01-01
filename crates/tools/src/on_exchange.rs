@@ -149,6 +149,11 @@ pub(crate) fn export_graph<B: Below>(given: &GivenOf<'_, B>, view: &B::View) -> 
         Ok(export) => export,
         Err(e) => return Answer::Failure(e.to_string()),
     };
+    // The stamp says the version the design is under, which its owner may have moved (detailed design 2, section 3).
+    match graph::written_under(view, given.session.made_under, None) {
+        Ok(version) => export.under_version(version),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
     // flo2-core's own field (interface 10, section 11): an export that does not carry the two times says how many
     // items it leaves out that stand unanswered, read here, inside the handler. One that carries them, or of a
     // design with nothing unanswered, is answered as it was.
@@ -512,6 +517,8 @@ pub(crate) fn import_graph<B: Below>(
         add_only: flag(given, "add_only"),
         proposals_only: flag(given, "proposals_only"),
         stop,
+        // Read from the design where the import begins.
+        made_under: None,
     };
     let check_only = options.check_only;
     let whole = !(options.check_only || options.add_only || options.proposals_only);

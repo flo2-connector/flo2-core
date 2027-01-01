@@ -106,6 +106,9 @@ pub trait Below: Checks + Kinds + Plans + Debug + Sized + 'static {
     /// The design's id and name.
     fn identity(design: &Self::Design) -> Identity;
 
+    /// The version of the schema its store was made under.
+    fn made_under(design: &Self::Design) -> Option<u32>;
+
     /// What the design's store reports of itself.
     fn store_stats(design: &Self::Design) -> StoreStats;
 

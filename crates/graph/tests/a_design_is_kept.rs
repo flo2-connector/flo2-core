@@ -233,20 +233,20 @@ fn a_design_written_under_a_version_not_known_is_refused_whether_newer_or_not() 
             .expect_err("refused")
             .to_string()
     };
-    assert_eq!(schema::the_schema().versions_known(), [1]);
+    assert_eq!(schema::the_schema().versions_known(), [1, 2]);
     assert_eq!(
-        refused(2),
-        "this design is written under schema version 2, and this program knows schema version 1. Read under a \
+        refused(3),
+        "this design is written under schema version 3, and this program knows schema versions 1, 2. Read under a \
          version it was not written under, it could show less than is there, so it was not opened, and nothing in it \
-         was changed. Open it with a newer flo2-core, one that knows schema version 2."
+         was changed. Open it with a newer flo2-core, one that knows schema version 3."
     );
     assert_eq!(
         refused(0),
-        "this design is written under schema version 0, and this program knows schema version 1. Read under a \
+        "this design is written under schema version 0, and this program knows schema versions 1, 2. Read under a \
          version it was not written under, it could show less than is there, so it was not opened, and nothing in it \
          was changed. Open it with the program that wrote it, or with a flo2-core that knows schema version 0."
     );
-    assert_eq!(design().made_under(), Some(1));
+    assert_eq!(design().made_under(), Some(2));
 }
 
 /// The rest of what `graph` refuses: each speaks of a design and not of a store.
@@ -394,4 +394,47 @@ fn the_content_hash_equals_reflow2s_for_each_record_of_a_sample() {
 fn schemas_two_helpers_are_handed_on() {
     assert_eq!(graph::fnv1a("a design"), schema::fnv1a("a design"));
     assert_eq!(graph::dates::parse_day("1970-01-02"), Some(1));
+}
+
+/// A design made under the first version is moved to the second by its owner's word, and by nothing else: an accepted decision
+/// that names it (detailed design 2, section 3).
+#[test]
+fn a_design_is_under_the_version_its_store_was_made_under_or_an_accepted_decision_names() {
+    use graph::{MOVES_SCHEMA_TO, held_beyond, moves_to, written_under};
+    let design = design();
+    let mut b = batch(&design);
+    let word = |status: &str, to: i64| {
+        let mut held =
+            props! {"name" => "Risks may be held", "decision" => "Yes.", "status" => status};
+        held.insert(MOVES_SCHEMA_TO.into(), Value::Int(to));
+        held
+    };
+    let under = |b: &Batch, but: Option<&str>| written_under(b, Some(1), but).unwrap();
+    assert_eq!(under(&b, None), 1);
+    b.put_record("Decision", "dec:word", word("proposed", 2), Expect::New)
+        .unwrap();
+    assert_eq!(under(&b, None), 1, "nobody accepted it yet");
+    b.put_record(
+        "Decision",
+        "dec:word",
+        word("accepted", 2),
+        Expect::Existing,
+    )
+    .unwrap();
+    assert_eq!((under(&b, None), under(&b, Some("dec:word"))), (2, 1));
+    // A design whose store says nothing, or says the newest, is under the newest.
+    assert_eq!(written_under(&b, None, None).unwrap(), 2);
+    let named = b.record("Decision", "dec:word").unwrap().unwrap();
+    assert_eq!(moves_to(&named), Some(2));
+
+    assert!(held_beyond(&b, 1).unwrap().is_empty());
+    b.put_record(
+        "Risk",
+        "risk:rain",
+        props! {"name" => "It rains"},
+        Expect::New,
+    )
+    .unwrap();
+    assert_eq!(held_beyond(&b, 1).unwrap(), [("Risk", 1)]);
+    assert!(held_beyond(&b, 2).unwrap().is_empty());
 }

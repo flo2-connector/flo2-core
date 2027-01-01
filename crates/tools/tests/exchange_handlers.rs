@@ -24,7 +24,7 @@ fn design() -> (Design, Beside) {
         "exchange handlers",
     )
     .unwrap();
-    kinds::register_rules(&design).unwrap();
+    kinds::register_rules(&design, None).unwrap();
     let views =
         views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
     let index = search::Search::attach(
@@ -247,7 +247,7 @@ fn the_two_newer_times_ride_only_when_asked_with_stamps_and_an_import_brings_the
                 "empty",
             )
             .unwrap();
-            kinds::register_rules(&design).unwrap();
+            kinds::register_rules(&design, None).unwrap();
             let views =
                 views::Views::register(&design, kinds::common::definitions::view_definitions())
                     .unwrap();

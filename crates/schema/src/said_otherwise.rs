@@ -532,7 +532,8 @@ pub(crate) fn say_otherwise(schema: &mut Schema) {
 ///
 /// As [`crate::try_the_schema`], if the built-in files do not make a schema.
 pub fn reflow2s_words() -> Result<BTreeMap<String, String>, LoadError> {
-    let (_, files) = load::VERSIONS.last().copied().unwrap_or_default();
+    // The first version's files are reflow2's; what a later version adds is flo2-core's own words, with none of reflow2's.
+    let (_, files) = load::VERSIONS.first().copied().unwrap_or_default();
     let mut theirs = load::read(files)?;
     let mut ours = theirs.clone();
     say_otherwise(&mut ours);
@@ -554,10 +555,11 @@ mod tests {
 
     use super::*;
 
+    /// The first version, which is reflow2's: in its words, and as flo2-core says it.
     fn read_twice() -> (Schema, Schema) {
-        let (_, files) = load::VERSIONS.last().copied().expect("a version");
+        let (_, files) = load::VERSIONS.first().copied().expect("a version");
         let theirs = load::read(files).expect("reads");
-        let ours = load::newest(load::VERSIONS).expect("reads");
+        let ours = load::newest(&load::VERSIONS[..1]).expect("reads");
         (theirs, ours)
     }
 

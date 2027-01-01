@@ -43,7 +43,7 @@ fn no_two_types_have_the_same_code() {
             panic!("{other} and {name} share the code {code}");
         }
     }
-    assert_eq!(seen.len(), 28 + 71);
+    assert_eq!(seen.len(), 29 + 71);
 }
 
 #[test]

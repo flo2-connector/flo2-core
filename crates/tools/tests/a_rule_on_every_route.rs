@@ -8,7 +8,8 @@
 //! and nothing is written. `kinds` registers four before a record is put, one for each type whose value settles
 //! intent: where nothing establishes the caller, no write settles (since build 7 of 8, step 4). A record's other
 //! guards, the owner's word and the near-match check, are its units' code, and reflow2 words those with each tool's
-//! own name; the replay of reflow2's captures holds them. It registers seven before a link is put.
+//! own name; the replay of reflow2's captures holds them. Since 2026-12-31 it registers two more there, for what a later
+//! version of the schema brings. It registers seven before a link is put.
 
 use std::time::Duration;
 
@@ -26,14 +27,28 @@ const SETTLE_RULE: &str = kinds::typed_links::signature::SETTLE_RULE;
 /// A design with every kind's rules registered, as the program puts one together, holding the records the cases
 /// write between: a requirement and a decision, both proposed, two contributors, and a line of reasoning with a
 /// failed route beside it.
+///
+/// Its store is one made under the first version of the schema, as a program that knew no later one left it, so that the rules
+/// on what a later version brings have something to refuse.
 fn design() -> Assembled {
     let store = Store::open(&Place::Memory, &key_spaces(), OpenMode::MakeNew).unwrap();
-    let design = put_together(
-        &Place::Memory,
-        store,
-        Some(("4444444444444444".into(), "every route".into())),
-    )
-    .unwrap();
+    // The design's own record as `graph` writes it: three names, each with its value, in MessagePack.
+    let text = |s: &str| [&[0xa0 | u8::try_from(s.len()).unwrap()], s.as_bytes()].concat();
+    let own = [
+        vec![0x83],
+        text("id"),
+        text("4444444444444444"),
+        text("name"),
+        text("every route"),
+        text("schema_version"),
+        vec![1],
+    ]
+    .concat();
+    let mut first = store::Batch::new();
+    first.put("meta", b"design", own);
+    store.commit(first).unwrap();
+    let design = put_together(&Place::Memory, store, None).unwrap();
+    assert_eq!(design.design().made_under(), Some(1));
     let mut batch = design
         .design()
         .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
@@ -391,6 +406,35 @@ fn cases() -> Vec<Case> {
             routes,
         });
     }
+    // What a later version of the schema brings, in a design whose owner has not said it may hold it: the record itself, and a
+    // decision that names a version there is none of.
+    let risk = json!({"name": "The pump fails"});
+    let one = json!({"node_type": "Risk", "id": "risk:pump", "props": risk});
+    cases.push(Case {
+        rule: "a design holds the types of its own version of the schema (Risk)".to_string(),
+        put: Put::Record("Risk", "risk:pump"),
+        properties: risk,
+        facts: nobody(),
+        routes: vec![
+            ("create_node", one.clone()),
+            ("create_nodes", json!({"nodes": [one]})),
+        ],
+    });
+    let word = json!({"name": "It may hold more", "decision": "It may.", "moves_schema_to": 9});
+    let one = json!({"node_type": "Decision", "id": "dec:more", "props": word});
+    let mut by_its_tool = word.clone();
+    by_its_tool["id"] = json!("dec:more");
+    cases.push(Case {
+        rule: "a decision that moves a design to a later version of the schema".to_string(),
+        put: Put::Record("Decision", "dec:more"),
+        properties: word,
+        facts: nobody(),
+        routes: vec![
+            ("add_decision", by_its_tool),
+            ("create_node", one.clone()),
+            ("create_nodes", json!({"nodes": [one]})),
+        ],
+    });
     cases
 }
 

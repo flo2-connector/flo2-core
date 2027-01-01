@@ -26,6 +26,7 @@ pub mod reasoning;
 pub mod reasoning_report;
 pub mod repair;
 pub mod rests_on;
+pub mod risks;
 pub mod said_of_delivery;
 pub mod unclaimed;
 pub mod what_checks_show;

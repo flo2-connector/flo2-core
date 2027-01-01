@@ -192,7 +192,7 @@ mod tests {
     /// is tested through the import itself (`tools`' `exchange_handlers`): only `exchange` opens an import batch.
     fn design() -> StandInDesign {
         let d = crate::testing::empty();
-        crate::register_rules(&d).unwrap();
+        crate::register_rules(&d, None).unwrap();
         let mut b = batch(&d, WriterFacts::nobody("a test"));
         for (id, name) in [
             ("who:ann", "Ann"),

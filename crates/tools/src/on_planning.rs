@@ -66,6 +66,14 @@ pub(crate) fn of_a_change<B: Below>(
         .collect())
 }
 
+/// The current increment's id, by what the session said it is working on, or none.
+pub(crate) fn current<B: Below>(
+    view: &dyn Reader,
+    held: Option<&str>,
+) -> Result<Option<String>, ChecksError> {
+    Ok(B::current_increment(view, None, held)?.current)
+}
+
 /// The open increments a walk's radius reaches, or nothing on a design with no open increment.
 pub(crate) fn reached<B: Below>(
     view: &dyn Reader,

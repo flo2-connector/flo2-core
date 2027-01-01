@@ -54,6 +54,9 @@ pub struct ImportOptions {
     /// lets its batch go and writes nothing. Not one of reflow2's arguments: a signal never raised, the default,
     /// changes nothing an import does.
     pub stop: StopSignal,
+    /// The version of the schema the design's store was made under, which [`import`] reads from the design; none reads as
+    /// the newest. A file that would leave the design with records of a version its owner did not move it to is refused.
+    pub made_under: Option<u32>,
 }
 
 /// What a check would write.
@@ -516,7 +519,7 @@ pub fn import(
 pub fn import_asking(
     design: &Design,
     doc: &ExportDocument,
-    options: ImportOptions,
+    mut options: ImportOptions,
     settling: &[SettleRule],
     asks: Asks<'_>,
     facts: WriterFacts,
@@ -526,6 +529,7 @@ pub fn import_asking(
     if let Some(refused) = refused_as_later(doc, &options) {
         return refused;
     }
+    options.made_under = design.made_under();
     let mut batch = design.import_batch(wait, facts, false)?;
     // The call's stop signal around the batch, and the view it writes over (interface 9, rule 7).
     batch.set_stop(options.stop.clone());
@@ -584,6 +588,25 @@ fn clean_acceptances(edges: &[ExportedEdge]) -> BTreeMap<String, (String, Option
         .into_iter()
         .map(|(id, (checksum, basis))| (id, (clean(checksum), basis.map(clean))))
         .collect()
+}
+
+/// What the design would hold, with the document in, of a version of the schema its owner did not move it to: one fault for
+/// each record type.
+fn beyond_its_version(
+    batch: &dyn ImportWriter,
+    made_under: Option<u32>,
+) -> Result<Vec<String>, GraphError> {
+    let version = graph::written_under(batch, made_under, None)?;
+    let held = graph::held_beyond(batch, version)?;
+    let words = held.into_iter().map(|(record_type, n)| {
+        format!(
+            "the design would hold {n} of type {record_type}, and it is under version {version} of the schema, which has none: \
+             only its owner can let it hold them, with an accepted decision that says so (`{}`). Ask them first, or bring \
+             the document into a new design",
+            graph::MOVES_SCHEMA_TO
+        )
+    });
+    Ok(words.collect())
 }
 
 #[allow(clippy::too_many_lines)]
@@ -1006,6 +1029,9 @@ fn walk(
             )),
         }
     }
+
+    // Asked with every record in, since the file may bring the owner's word beside the records it allows.
+    faults.extend(beyond_its_version(batch, options.made_under)?);
 
     if options.check_only && !faults.is_empty() {
         return Ok(ImportReport {

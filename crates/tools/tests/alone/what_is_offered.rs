@@ -240,6 +240,8 @@ fn a_refused_call_counts_and_acts_on_nothing() {
 fn an_open_design_hands_out_what_it_is_made_of() {
     let open = holding(small());
     assert_eq!(StandsIn::identity(open.whole()), open.identity());
+    let newest = Some(schema::the_schema().version());
+    assert_eq!(open.made_under(), newest);
     let before = StandsIn::store_stats(open.whole()).values_copied_out;
     let view = open.seen(StopSignal::default(), None);
     assert!(view.record("Requirement", "req:a").unwrap().is_some());

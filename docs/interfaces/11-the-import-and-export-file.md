@@ -200,6 +200,10 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
     written under ([detailed design 2](../detailed-design/02-schema.md), section 3), an empty design that takes the
     file's id included. Held since 2026-12-22 by `crates/exchange/tests/restated_from_reflow2.rs`,
     `a_file_stamped_with_another_schema_version_imports_as_any_other`.
+    What the file holds is asked, and not its stamp (added 2026-12-31): a file that would leave the design with a record of
+    a type that came with a later version of the schema than the design's own is refused, unless the design or the file
+    holds its owner's word that it may ([detailed design 2](../detailed-design/02-schema.md), section 3). An export's stamp
+    gives the version its design is under.
 
 11. **What an import replaces is kept** (the owner's word of 2026-12-23; until then it was kept nowhere, as in
     reflow2). When the document replaced or removed a value of a record the design held, what the record held, with the
@@ -426,6 +430,7 @@ changing this table in the same pull request.
 | The files of a design laid out as one for each record and link, taken in one at a time and made into the document (section 1; added 2026-12-22, build 8, step 12) | `exchange::ItemLayout`, `exchange::ItemLayout::name`, `exchange::ItemLayout::add`, `exchange::ItemLayout::document` |
 | The content hash: worked out, read, and checked against the file's own (sections 2 and 3) | `exchange::ExportDocument::compute_content_hash`, `exchange::ExportDocument::effective_content_hash`, `exchange::ExportDocument::hash_without_times`, `exchange::ExportDocument::verify_content_hash` |
 | A file with no stamp, and chaining `prev_content_hash` from the file it replaces (section 3) | `exchange::ExportDocument::is_unstamped`, `exchange::ExportDocument::chain_after` |
+| The version of the schema the design is under, said in the stamp (section 3; added 2026-12-31) | `exchange::ExportDocument::under_version` |
 | An export (section 3), and the export with `stamps` that also carries the two times reflow2 0.105.0 does not know (rule 4; added 2026-12-17) | `exchange::export`, `exchange::export_with_words_and_answers` |
 | A design's content fingerprint, worked out from a read view as from an export of it without times (section 1; added 2026-12-22) | `exchange::fingerprint`, `exchange::Fingerprint` |
 | An import and its arguments (section 4) | `exchange::import`, `exchange::ImportOptions` |
@@ -456,6 +461,7 @@ exchange::ExportDocument::hash_without_times(self) -> String
 exchange::ExportDocument::is_unstamped(&self) -> bool
 exchange::ExportDocument::to_file_text(&self) -> Result<String, serde_json::Error>
 exchange::ExportDocument::to_value(&self) -> Result<serde_json::Value, serde_json::Error>
+exchange::ExportDocument::under_version(&mut self, version: u32)
 exchange::ExportDocument::verify_content_hash(&self) -> Option<bool>
 exchange::ItemLayout::add(&mut self, place: &str, content: &[u8]) -> Result<(), String>
 exchange::ItemLayout::document(self) -> Result<ExportDocument, String>

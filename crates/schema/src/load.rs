@@ -35,14 +35,19 @@ pub(crate) const FILES: &[(&str, &str)] = &[
     ("readiness.yaml", include_str!("../files/readiness.yaml")),
 ];
 
-/// One version of the schema: its number, and its files as `(name, text)`.
+/// One version of the schema: its number, and the files it adds to the versions before it, as `(name, text)`.
 type Version<'a> = (u32, &'a [(&'a str, &'a str)]);
 
 /// Every version of the schema this program knows, oldest first: the one place that names them (the owner's decision
-/// of 2026-12-17). There is one, reflow2 0.105.0's. A later version is added here beside the ones before it, which
-/// stay: a design says which version it is written under, and one written under a version not listed is not opened.
-/// What else the first new version needs decided is in detailed design 2, section 3, "The versions of the schema".
-pub(crate) const VERSIONS: &[Version<'static>] = &[(1, FILES)];
+/// of 2026-12-17). The first is reflow2 0.105.0's. A later one lists only the files it adds, because a version drops
+/// nothing and gives nothing already written another meaning: a type is as old as the file it is first declared in, and
+/// a design holds the types of its own version and of those before it (detailed design 2, section 3, "The versions of
+/// the schema"). A file already listed is never changed for a later version; what it adds goes in a file of its own.
+pub(crate) const VERSIONS: &[Version<'static>] = &[
+    (1, FILES),
+    // The risk (the owner's word, 2026-12-31).
+    (2, &[("risk.yaml", include_str!("../files/risk.yaml"))]),
+];
 
 /// The keys the files use that the shared module does not know. Each is read below, into a type that refuses what it
 /// does not know inside it.
@@ -66,11 +71,12 @@ const KEPT: KeysKept<'static> = KeysKept {
     property: &[],
 };
 
-/// The newest of `versions`, which are oldest first, read into a schema that also names every version listed.
+/// The newest of `versions`, which are oldest first: the files of every version read into one schema, which also names
+/// every version listed.
 pub(crate) fn newest(versions: &[Version<'_>]) -> Result<Schema, LoadError> {
     let known: Vec<u32> = versions.iter().map(|(version, _)| *version).collect();
-    let (listed, files) = versions.last().copied().unwrap_or_default();
-    let mut schema = read(files)?;
+    let files: Vec<_> = versions.iter().flat_map(|(_, own)| *own).copied().collect();
+    let mut schema = read(&files)?;
     if !known.is_sorted_by(|a, b| a < b) {
         return Err(LoadError::InFile {
             file: schema.versions()[0].file.clone(),
@@ -79,14 +85,23 @@ pub(crate) fn newest(versions: &[Version<'_>]) -> Result<Schema, LoadError> {
             ),
         });
     }
-    if let Some(other) = schema.versions().iter().find(|f| f.version != listed) {
-        return Err(LoadError::InFile {
-            file: other.file.clone(),
-            fault: format!(
-                "it gives the schema version {}, and the program lists its files as version {listed}",
-                other.version
-            ),
-        });
+    let listed = versions
+        .iter()
+        .flat_map(|(version, own)| own.iter().map(move |(file, _)| (*file, *version)));
+    for (file, version) in listed {
+        if let Some(other) = schema
+            .versions()
+            .iter()
+            .find(|f| f.file == file && f.version != version)
+        {
+            return Err(LoadError::InFile {
+                file: other.file.clone(),
+                fault: format!(
+                    "it gives the schema version {}, and the program lists it with version {version}",
+                    other.version
+                ),
+            });
+        }
     }
     schema.versions_known = known;
     said_otherwise::say_otherwise(&mut schema);
@@ -261,16 +276,28 @@ schema:
 
     #[test]
     fn the_newest_version_listed_is_the_schema_and_it_names_every_version_listed() {
-        let four = ONE.replace("version: 3", "version: 4");
-        let (three, four) = ([("one.yaml", ONE)], [("one.yaml", four.as_str())]);
+        let more = "schema:\n  name: more\n  version: 4\n  node_types:\n    Added:\n      properties:\n        name: { type: string }\n";
+        let (three, four) = ([("one.yaml", ONE)], [("more.yaml", more)]);
         let both = newest(&[(3, &three), (4, &four)]).expect("reads");
         assert_eq!((both.version(), both.versions_known()), (4, &[3, 4][..]));
+        // The later one holds everything the earlier did, and a type is as old as the file it stands in.
+        assert_eq!(both.record_types().collect::<Vec<_>>(), ["Added", "Thing"]);
+        let since = |name: &str| both.since(name);
+        assert_eq!(
+            (
+                since("Thing"),
+                since("LINKS"),
+                since("Added"),
+                since("Not one")
+            ),
+            (Some(3), Some(3), Some(4), None)
+        );
         // A list that disagrees with its files, or is out of order, does not make a schema.
         let other = said(newest(&[(3, &three), (5, &four)]));
         assert!(
-            other.contains("one.yaml")
+            other.contains("more.yaml")
                 && other.contains(
-                    "it gives the schema version 4, and the program lists its files as version 5"
+                    "it gives the schema version 4, and the program lists it with version 5"
                 ),
             "{other}"
         );

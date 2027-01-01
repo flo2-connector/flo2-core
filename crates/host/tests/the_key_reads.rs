@@ -236,7 +236,9 @@ fn the_design_they_are_asked_on_holds_one_of_everything_and_the_answers_show_it(
     session.stop();
     let schema = &schema["result"]["structuredContent"];
     let set = |of: Vec<String>| of.into_iter().collect::<BTreeSet<_>>();
-    let records = set(texts(&schema["node_types"], "node_type"));
+    let mut records = set(texts(&schema["node_types"], "node_type"));
+    // The design is reflow2's, which has no risk: that type came with the schema's second version.
+    assert!(records.remove("Risk"));
     let links = set(texts(&schema["edge_types"], "edge_type"));
     assert_eq!((records.len(), links.len()), (28, 71));
     let design = of_reflow2();

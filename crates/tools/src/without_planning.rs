@@ -97,6 +97,14 @@ pub(crate) fn next<B: Below>(
     Ok(NOT_HERE.map(Value::from))
 }
 
+/// No increment is read, so none is current.
+pub(crate) fn current<B: Below>(
+    _view: &dyn Reader,
+    _held: Option<&str>,
+) -> Result<Option<String>, ChecksError> {
+    Ok(None)
+}
+
 /// Nothing: the walk is whole without it.
 pub(crate) fn reached<B: Below>(
     _view: &dyn Reader,
