@@ -894,6 +894,12 @@ impl SessionManager for ByAddress {
         self.sessions.restore_session(id)
     }
 
+    /// rmcp asks since 3.17.1, of a session that ended between its check and the request it is handed: such a request
+    /// is answered 404, as one with any id not known, where it was answered 500.
+    fn is_session_gone(&self, error: &Self::Error) -> bool {
+        self.sessions.is_session_gone(error)
+    }
+
     fn event_store(
         &self,
     ) -> Option<Arc<dyn rmcp::transport::streamable_http_server::session::EventStore>> {
@@ -1789,6 +1795,24 @@ mod tests {
         read_the_rest(server, short, long).await;
         assert!(began.elapsed() >= short);
         sends.await.unwrap();
+    }
+
+    // ---- the table of sessions ----
+
+    /// The table answers for rmcp's own which refusals mean the session has ended: left to the default, no refusal
+    /// does, and a request that came as its session closed would be answered 500.
+    #[tokio::test]
+    async fn a_request_for_a_session_that_has_just_ended_is_known_as_one_with_no_session() {
+        let table = ByAddress::default();
+        let told: ClientJsonRpcMessage = serde_json::from_value(
+            serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+        )
+        .unwrap();
+        let ended = table
+            .accept_message(&SessionId::from("ended"), told)
+            .await
+            .unwrap_err();
+        assert!(table.is_session_gone(&ended), "{ended:?}");
     }
 
     // ---- a connection ----
