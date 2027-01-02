@@ -7,7 +7,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `reasoning.rs` (`ReasoningDebt`, `REASONING_DEBT_LIST_CAP`, `REASONING_DEBT_NOTE`) and the
 //! lines `report.rs` (`loop_status`) puts in `next` for it, with its fields, their order, when each is left out, and its
-//! words but where [`super::words`] says otherwise.
+//! words but where [`super::words`] says otherwise. The bridges, listed beside them too, are flo2-core's own.
+
+use std::collections::BTreeSet;
 
 use super::reading::RulingReading;
 
@@ -28,6 +30,11 @@ const NOTE: &str = "What the reasoning still owes. An UNCONFIRMED step is one no
      CHECK whose conditions no longer hold. Confirming a step is the owner's word, never an agent's. \
      reasoning_report reads each one in full.";
 
+/// What a bridge is and is not owed, carried with the count of them.
+const BRIDGES_MEAN: &str = "A BRIDGE says that a formal statement models a claim of another field. It is listed apart and is \
+     no uncited premise: what rests on it reads conditional on it, whatever source it cites, and whether it models what \
+     it is taken to is for its owner to judge.";
+
 fn is_zero(n: &usize) -> bool {
     *n == 0
 }
@@ -44,6 +51,13 @@ pub(crate) struct ReasoningDebt {
     pub shown_not_proven: usize,
     /// Premises taken as given, a cited result and a piece of evidence among them.
     pub stated_foundations: usize,
+    /// Premises no step concludes that say a formal statement models a claim of another field. They are not owed.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub bridges: usize,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bridge_ids: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bridges_mean: Option<&'static str>,
     /// Premises read as their owner's intent, which the owner accepted.
     #[serde(skip_serializing_if = "is_zero")]
     pub held_on_the_owners_word: usize,
@@ -112,6 +126,7 @@ pub(super) struct Lists {
     pub(super) stated_foundations: usize,
     pub(super) unconfirmed: Vec<String>,
     pub(super) uncited: Vec<String>,
+    pub(super) bridges: BTreeSet<String>,
     pub(super) shown: Vec<String>,
     pub(super) held_on_word: Vec<String>,
     pub(super) awaiting_word: Vec<String>,
@@ -134,6 +149,7 @@ impl From<Lists> for ReasoningDebt {
         let (unconfirmed_steps, unconfirmed_step_ids) = capped(lists.unconfirmed);
         let (uncited_premises, uncited_premise_ids) = capped(lists.uncited);
         let (shown_not_proven, shown_not_proven_ids) = capped(lists.shown);
+        let (bridges, bridge_ids) = capped(lists.bridges.into_iter().collect());
         let (held_on_the_owners_word, held_on_the_owners_word_ids) = capped(lists.held_on_word);
         let (awaiting_the_owners_word, awaiting_the_owners_word_ids) = capped(lists.awaiting_word);
         let (undischarged_assumptions, undischarged_assumption_ids) = capped(lists.undischarged);
@@ -159,6 +175,9 @@ impl From<Lists> for ReasoningDebt {
             uncited_premises,
             shown_not_proven,
             stated_foundations: lists.stated_foundations,
+            bridges,
+            bridge_ids,
+            bridges_mean: (bridges > 0).then_some(BRIDGES_MEAN),
             held_on_the_owners_word,
             held_on_the_owners_word_ids,
             awaiting_the_owners_word,

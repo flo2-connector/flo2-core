@@ -3,11 +3,15 @@
 //! It is asked of a whole design each time somebody asks where the design stands, so each part of it is one pass: every
 //! step is read once ([`super::ground_up`]), each claim's truth once, and what lies far beneath a claim is found by a pass
 //! from the ground up and never by a walk from the claim. What is left of walks is said where each is made: from a step
-//! that discharges an assumption, from both ends of a stated independence, and from a step that generalizes.
+//! that discharges an assumption, from both ends of a stated independence, from a step that generalizes, and from a claim
+//! with a line that may be confirmed beside one that is not.
+//!
+//! A premise is counted as `reasoning_report` lists it, and a claim as its own record reads: what is worked out here in
+//! a quicker way is held to those two by `tests/one_answer.rs`.
 //!
 //! Drawn from reflow2 0.105.0's `reasoning.rs` (`reasoning_debt_computed`), with its order. What differs is what an accepted
 //! decision has withdrawn, and a requirement marked `dropped`: it is in no list and no count, as a step, a premise, a
-//! claim or a check. A design whose every step was withdrawn owes nothing and has no debt to say.
+//! claim or a check. A bridge is counted apart, and is no premise that cites no source (2027-01-02). A design whose every step was withdrawn owes nothing and has no debt to say.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,6 +21,7 @@ use super::debt::{Lists, ReasoningDebt};
 use super::findings::Unfollowed;
 use super::ground_up::{Among, Steps};
 use super::links::Reasoning;
+use super::proof::ProofStatus;
 use super::reading::Read;
 use super::rules::{DEPTH, ReadsAs, Truth};
 use super::rulings::Ruled;
@@ -87,7 +92,7 @@ impl Reasoning<'_> {
     }
 
     /// The premises no step concludes: held on their owner's word or awaiting it, where a step reads them as intent; else
-    /// taken as given, cited, or uncited.
+    /// a bridge, taken as given, cited, or uncited.
     fn read_foundations(&self, steps: &Steps, lists: &mut Lists) -> Result<(), ChecksError> {
         // Whether any step that reads it as intent finds it accepted.
         let mut as_intent: BTreeMap<&str, bool> = BTreeMap::new();
@@ -108,6 +113,14 @@ impl Reasoning<'_> {
                 }
             }
         }
+        for id in as_itself.iter().chain(as_intent.keys()) {
+            if self
+                .held(id)?
+                .is_some_and(|r| says::is_a_bridge(&r.properties))
+            {
+                lists.bridges.insert(id.to_string());
+            }
+        }
         for (id, held) in as_intent {
             let list = if held {
                 &mut lists.held_on_word
@@ -120,7 +133,7 @@ impl Reasoning<'_> {
             let Some(held) = self.held(id)? else {
                 continue;
             };
-            if held.record_type == record::ARTIFACT {
+            if held.record_type == record::ARTIFACT || lists.bridges.contains(id) {
                 continue;
             }
             let properties = &held.properties;
@@ -155,12 +168,14 @@ impl Reasoning<'_> {
                     .any(|p| self.is_unproven_elsewhere(&p.id))
         });
         let over_unconfirmed = steps.and_above(unconfirmed);
+        let confirmed_down = steps.confirmed_down(|premise| self.is_unproven_elsewhere(premise));
         let mut found = Conclusions::default();
         for claim in &steps.conclusions {
             self.goes_on()?;
             let mut evaluation = Evaluation::new(self);
             let read = evaluation.truth(claim, DEPTH)?;
-            if self.is_shown(claim, &read, &mut evaluation, steps, &over_unconfirmed)? {
+            let passes = (&over_unconfirmed, &confirmed_down);
+            if self.is_shown(claim, &read, &mut evaluation, steps, passes)? {
                 found.shown.push(claim.clone());
             }
             let unfollowed = self.unfollowed(claim, read, &mut evaluation)?;
@@ -169,34 +184,44 @@ impl Reasoning<'_> {
         Ok(self.known.whole.conclusions.get_or_init(|| found))
     }
 
-    /// Whether the claim reads `shown` ([`super::proof`]): it holds outright on a line, and on every line that holds a step
-    /// is unconfirmed, or rests on what is not proven in its own design. Which steps rest on such a one was found for all of
-    /// them in one pass.
+    /// Whether the claim reads `shown` ([`super::proof`]): it holds outright, and no line of it is confirmed all the way
+    /// down. Two passes over all of the steps settle nearly every claim: one of its steps holds outright and rests on
+    /// nothing unconfirmed, and it is proven, or none that holds is confirmed all the way down, and it is shown. What is
+    /// left has a confirmed line beside an unconfirmed one, and its own record is asked.
     fn is_shown(
         &self,
         claim: &str,
         read: &Read,
         evaluation: &mut Evaluation<'_, '_>,
         steps: &Steps,
-        over_unconfirmed: &Among,
+        (over_unconfirmed, confirmed_down): (&Among, &Among),
     ) -> Result<bool, ChecksError> {
         if read.truth != Truth::Holds || !read.lightest().is_outright() {
             return Ok(false);
         }
-        // A step on its own line is no step beneath itself, which the walk knows and the pass does not.
-        if self.get(record::INFERENCE, claim)?.is_some() {
+        let by_its_own_record = || -> Result<bool, ChecksError> {
             let proof = self.proof(claim, read)?;
-            return Ok(proof.is_some_and(|p| p.status == super::proof::ProofStatus::Shown));
+            Ok(proof.is_some_and(|p| p.status == ProofStatus::Shown))
+        };
+        // A step on its own line is no step beneath itself, which the walk knows and the passes do not.
+        if self.get(record::INFERENCE, claim)?.is_some() {
+            return by_its_own_record();
         }
-        let mut a_line_holds = false;
+        let (mut a_line_holds, mut one_may_be_confirmed) = (false, false);
         for place in steps.concluding(claim) {
             let step = &steps.all[*place].id;
-            if evaluation.step(step, DEPTH)?.verdict == Truth::Holds {
-                if !over_unconfirmed.has(*place) {
+            let reading = evaluation.step(step, DEPTH)?;
+            if reading.verdict == Truth::Holds {
+                let rests_on_none = !over_unconfirmed.has(*place);
+                if rests_on_none && reading.holds_as.is_none() {
                     return Ok(false);
                 }
                 a_line_holds = true;
+                one_may_be_confirmed |= rests_on_none || confirmed_down.has(*place);
             }
+        }
+        if one_may_be_confirmed {
+            return by_its_own_record();
         }
         Ok(a_line_holds)
     }

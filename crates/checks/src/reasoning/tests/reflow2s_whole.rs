@@ -35,7 +35,7 @@ const GIVEN: [(&str, usize); 9] = [
 ];
 
 /// What differs from reflow2's, by design and part, under why. Each must differ.
-const DIFFER: [(&str, &[&str]); 6] = [
+const DIFFER: [(&str, &[&str]); 7] = [
     (
         "a requirement reads delivered by this program's own rule: a function that covers a part of it, covers it \
          on a plan, or does not say how much, delivers nothing alone, and a claim that rests on it as delivered is \
@@ -109,6 +109,38 @@ const DIFFER: [(&str, &[&str]); 6] = [
         "the owner's rule of 64 steps again: there a requirement's own reading takes one level of the 64, so the closure report counts \
          one fewer delivered along the chain than the graph report, and here both read one bound",
         &["a_chain_past_the_depth | undelivered requirements"],
+    ),
+    (
+        "a premise that says a formal statement models a claim of another field is counted apart, as \
+         `reasoning_report` lists it, and is no premise that cites no source (the owner's word of 2027-01-02)",
+        &[
+            "bridges | debt.bridge_ids",
+            "bridges | debt.bridges",
+            "bridges | debt.bridges_mean",
+            "bridges | debt.uncited_premise_ids",
+            "bridges | debt.uncited_premises",
+            "bridges | next",
+            "bridges | unconfirmed_reasoning gap:8692b7d4a429b64f",
+            "kinds_as_premises | debt.bridge_ids",
+            "kinds_as_premises | debt.bridges",
+            "kinds_as_premises | debt.bridges_mean",
+            "kinds_as_premises | debt.uncited_premise_ids",
+            "kinds_as_premises | debt.uncited_premises",
+            "kinds_as_premises | next",
+            "kinds_as_premises | unconfirmed_reasoning gap:8692b7d4a429b64f",
+            "kinds_on_constraints | debt.bridge_ids",
+            "kinds_on_constraints | debt.bridges",
+            "kinds_on_constraints | debt.bridges_mean",
+            "kinds_on_constraints | debt.uncited_premise_ids",
+            "kinds_on_constraints | debt.uncited_premises",
+            "kinds_on_constraints | next",
+            "kinds_on_constraints | unconfirmed_reasoning gap:8692b7d4a429b64f",
+            "kinds_taken_as_given | debt.bridge_ids",
+            "kinds_taken_as_given | debt.bridges",
+            "kinds_taken_as_given | debt.bridges_mean",
+            "kinds_taken_as_given | debt.stated_foundations",
+            "kinds_taken_as_given | unconfirmed_reasoning gap:8692b7d4a429b64f",
+        ],
     ),
 ];
 
