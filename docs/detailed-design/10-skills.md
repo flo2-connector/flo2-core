@@ -12,7 +12,8 @@ check of them; since step 3 `tools` serves them with `get_skill` and `get_instru
 served skill in the text a new connection is given; and since step 9 build-gate is served too, with its script
 beside its text. On 2026-12-25 the four skills on arguments and proofs joined them, which makes twenty
 (section 4, S8), and where this document says sixteen it speaks of the day it names. bring-in-a-sysml-model is the
-first skill written for flo2-core itself, the twenty-first (section 4, S9).
+first skill written for flo2-core itself, the twenty-first (section 4, S9), and show-a-design-to-a-reader the second
+(S10).
 
 It is built on interface 16; on the `skills` entry of the [module list](../modules.md); on the decisions that keep
 fourteen skills (the owner's thirteen of 2026-12-02 and the hub skill, with the three proof and argument skills
@@ -36,6 +37,7 @@ One crate, `skills`, and the texts beside it in the repository:
 | Part | Holds | Drawn from |
 |---|---|---|
 | `texts/skills/bring-in-a-sysml-model/SKILL.md` | flo2-core's own skill: a SysML version 2 model brought into a design, and an account of every element (S9) | written for flo2-core; nothing of reflow2's stands behind it |
+| `texts/skills/show-a-design-to-a-reader/SKILL.md` | flo2-core's own skill: a design shown to somebody by what that reader wants to know (S10) | written for flo2-core; nothing of reflow2's stands behind it |
 | `texts/skills/<name>/SKILL.md` (20) | adopt, brainstorm, capture-intent, capture-session, detect-and-ask, genesis, hub, jot, link-artifacts, optimize, plan-increments, revise-design, root-cause, where-am-i; from 2026-12-18, where-does-it-go and build-gate; and, from 2026-12-25, design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole | reflow2 0.105.0's kit, edited (choice S1); where-does-it-go from reflow2's onboarding and build-gate from its ci-gate, each a proposal the owner read and agreed on 2026-12-18 (S5, S6); the last four each a proposal that waits for the owner (S8) |
 | build-gate's script, beside its text | the small script build-gate sets up: it starts flo2-core on a new store, imports the committed export and calls flo2-core's tools (S6) | written for flo2-core in step 9 of build 6, in place of reflow2's `reflow2_check.py`: `texts/skills/build-gate/build_gate.py`, Python's standard library only, as built below |
 | `texts/AGENTS.md` | the opening instructions, about 36 KB, in sections | reflow2's `getting-started/AGENTS.md`, edited (S1) |
@@ -82,7 +84,7 @@ One crate, `skills`, and the texts beside it in the repository:
   build-gate, then the four of 2026-12-25. Every text is embedded from step 2, build-gate's too; which are served, and
   from when, is the step that serves them (section 3).
 - **The other names.** reflow2's for the skills kept: `req`, `gaps`, `where`, `note` and `log-issue`; `onboarding`
-  and `ci-gate` (S5, S6). `debt`, `decisions` and `next` answer no skill, and the sentence for their refusal names
+  and `ci-gate` (S5, S6); and `reader`, flo2-core's own, for show-a-design-to-a-reader (S10). `debt`, `decisions` and `next` answer no skill, and the sentence for their refusal names
   the kept tool to call, in reflow2's words. reflow2's other names for skills not kept are not carried.
 - **The line that heads the skill list a new connection is given** is built in code, not held in a text (the skill
   text changes, section 5). It comes with step 3, which serves that list.
@@ -130,6 +132,7 @@ Decided by the owner on 2027-01-02, who read the text ("yes on the new skill"):
 | # | Choice | Decided |
 |---|---|---|
 | S9 | How a SysML version 2 model comes into a design | **By a skill the agent follows, and no reader of SysML in the program.** The export's table ([interface 20](../interfaces/20-a-design-in-sysml.md), section 3) is turned round in the text, and `import_graph` with `check_only`, `add_only` and `proposals_only` does the writing, so nothing lands as settled and no tool is added. An agent reads a model for what it means (which of several wholes is the design, what a definition is folded into), which a translator would have to be told. What a translator would give for nothing, that no element is passed over, the skill asks for as an account held against a counted list. A reader in the program is built when a real model shows that this does not do |
+| S10 | How a design is shown to somebody else | **By a skill the agent follows, with no new tool and no new record type.** The agent asks who the reader is and what they want to know, reads what answers it, and shows it in the form that answers it, with what the design does not say. There is no fixed list of views: the text gives the commonest questions, what to read for each and the form that usually answers it. Which question a reader has, and what answers it, is a judgement on words, so it is not worked out in the program. A view that is kept is a registered file whose description begins "For: <role>. Answers: <question>.", and names the reader's role and never the person. The text was tried on one made-up design by three agents that had only the text, one reader each, and mended after each; the owner read it and agreed to it ("add this guide to flo2-core with the corrected text") |
 
 ## 5. Failures
 
@@ -149,7 +152,7 @@ tells a project to run.
 
 ## 7. What comes from reflow2 0.105.0
 
-bring-in-a-sysml-model does not (S9).
+bring-in-a-sysml-model and show-a-design-to-a-reader do not (S9, S10).
 
 | From | What happens to it |
 |---|---|

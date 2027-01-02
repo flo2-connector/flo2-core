@@ -296,9 +296,10 @@ list is in each entry below.
 ### skills
 
 - **Job:** the twenty kept skill texts (the fourteen; where-does-it-go and build-gate, kept and their texts agreed
-  by the owner on 2026-12-18; and the four on arguments and proofs, on 2026-12-25) and flo2-core's own,
-  bring-in-a-sysml-model (its text agreed by the owner on 2027-01-02), and the opening instructions, as data, and
-  build-gate's script, `build_gate.py`, kept beside its text and not in the program.
+  by the owner on 2026-12-18; and the four on arguments and proofs, on 2026-12-25) and flo2-core's own
+  two, bring-in-a-sysml-model and show-a-design-to-a-reader (the text of each agreed by the owner on 2027-01-02), and
+  the opening instructions, as data, and build-gate's script, `build_gate.py`, kept beside its text and not in the
+  program.
 - **May use:** nothing.
 - **Does the work for:** `get_skill`, `get_instructions`.
 
