@@ -170,7 +170,7 @@ const COMPARED: [(&str, usize); 7] = [
 
 /// The replies that differ from reflow2's, by design, tool and what it was asked of, under why. Each must differ. What the
 /// evaluator itself says otherwise is listed part by part in `checks`' own tests (`reasoning/tests/reflow2s_*.rs`).
-const DIFFER: [(&str, &[&str]); 5] = [
+const DIFFER: [(&str, &[&str]); 6] = [
     (BY_ITS_OWN_RESULT, &["computed_checks | loop_status -"]),
     (
         BY_DELIVERY,
@@ -259,6 +259,23 @@ const DIFFER: [(&str, &[&str]); 5] = [
             "a_chain_past_the_depth | propagate_from req:link-035",
         ],
     ),
+    (
+        BY_BRIDGES,
+        &[
+            "bridges | detect_gaps -",
+            "bridges | graph_report -",
+            "bridges | loop_status -",
+            "kinds_as_premises | detect_gaps -",
+            "kinds_as_premises | graph_report -",
+            "kinds_as_premises | loop_status -",
+            "kinds_on_constraints | detect_gaps -",
+            "kinds_on_constraints | graph_report -",
+            "kinds_on_constraints | loop_status -",
+            "kinds_taken_as_given | detect_gaps -",
+            "kinds_taken_as_given | graph_report -",
+            "kinds_taken_as_given | loop_status -",
+        ],
+    ),
 ];
 
 /// Asked again of the design with every link that satisfies saying that it covers the whole, each of these is reflow2's
@@ -279,6 +296,10 @@ const BY_64_STEPS: &str = "a claim more than 64 steps above its ground always re
 const BY_ITS_OWN_RESULT: &str = "a computed check whose kept result says it failed is a failure that came back (the \
      owner's word of 2026-12-29)";
 
+/// Each of these designs holds a bridge, which the test holds.
+const BY_BRIDGES: &str = "a premise that says a formal statement models a claim of another field is counted apart, as \
+     reasoning_report lists it, and is no premise that cites no source (the owner's word of 2027-01-02)";
+
 /// The one reply of [`BY_DELIVERY`] that says how many requirements are covered in part: with every link saying it covers the
 /// whole, none is.
 const COUNTS_THE_PARTS: &str = "delivery | graph_report -";
@@ -292,6 +313,12 @@ fn holds_something_withdrawn(export: &Value) -> bool {
             .unwrap()
             .iter()
             .any(|e| e["edge_type"] == "OBSOLETES")
+}
+
+/// Whether the design holds a bridge.
+fn holds_a_bridge(export: &Value) -> bool {
+    let is_one = |n: &Value| n["properties"]["statement_kind"] == "bridge";
+    export["nodes"].as_array().unwrap().iter().any(is_one)
 }
 
 /// The design with every link that satisfies a requirement saying that it covers the whole of it.
@@ -419,6 +446,7 @@ fn every_reply_that_reads_the_reasoning_is_reflow2s() {
                         .map(|d| format!("{at} | {}", d.chars().take(700).collect::<String>())),
                 ),
                 Some(BY_WITHDRAWAL) => assert!(holds_something_withdrawn(export), "{at}"),
+                Some(BY_BRIDGES) => assert!(holds_a_bridge(export), "{at}"),
                 Some(why @ (BY_DELIVERY | BY_BOTH)) => {
                     let full = in_full.get_or_insert_with(|| {
                         imported(&export["stamp"], &covered_in_full(export))
