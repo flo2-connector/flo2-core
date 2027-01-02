@@ -4,7 +4,7 @@
 //! Drawn from reflow2 0.105.0's `crates/reflow2-mcp/src/tools/skills_tools.rs` (`get_skill`, `get_instructions`), in
 //! its words, with what flo2-core says otherwise named in interface 10, section 8:
 //!
-//! - The skills served are the twenty kept, build-gate among them since step 9 of build 6, which built its script
+//! - The skills served are the twenty kept and flo2-core's own, build-gate since step 9 of build 6, which built its script
 //!   (interface 16, section 2). A name that is not one of them is refused as reflow2 refuses it, listing those
 //!   served.
 //! - A skill reads its hosted or its local line by the way of running (reflow2's `Served::for_rule`): hosted, where

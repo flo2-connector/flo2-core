@@ -10,7 +10,8 @@ link of a design becomes what in SysML.
 SysML is the language many engineers draw and write a system in. Its second version has a written form, which other programs
 read. A design goes out in it to be handed to somebody who works that way. It is a hand-over and not a backup: nothing here
 reads the text back, and a design's own file ([interface 11](11-the-import-and-export-file.md)) is the one that loses
-nothing. [Detailed design 17](../detailed-design/17-sysml.md) says how the text is made.
+nothing. A model somebody else wrote is brought in by an agent that follows the skill bring-in-a-sysml-model
+([interface 16](16-the-skill-texts.md)). [Detailed design 17](../detailed-design/17-sysml.md) says how the text is made.
 
 ## 1. The sides
 
