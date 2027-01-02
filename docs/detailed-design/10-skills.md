@@ -11,7 +11,8 @@ Since step 2 of build 6 `skills` holds the sixteen texts, the opening instructio
 check of them; since step 3 `tools` serves them with `get_skill` and `get_instructions`, with the line on each
 served skill in the text a new connection is given; and since step 9 build-gate is served too, with its script
 beside its text. On 2026-12-25 the four skills on arguments and proofs joined them, which makes twenty
-(section 4, S8), and where this document says sixteen it speaks of the day it names.
+(section 4, S8), and where this document says sixteen it speaks of the day it names. bring-in-a-sysml-model is the
+first skill written for flo2-core itself, the twenty-first (section 4, S9).
 
 It is built on interface 16; on the `skills` entry of the [module list](../modules.md); on the decisions that keep
 fourteen skills (the owner's thirteen of 2026-12-02 and the hub skill, with the three proof and argument skills
@@ -25,8 +26,8 @@ themselves: `getting-started/skills/<name>/SKILL.md`, `getting-started/AGENTS.md
 
 ## 1. What `skills` is for
 
-The twenty kept skill texts and the opening instructions, as data fixed when the program is built, the same for
-every design and every caller. It provides interface 16 and uses no module.
+The twenty kept skill texts, flo2-core's own, and the opening instructions, as data fixed when the program is built,
+the same for every design and every caller. It provides interface 16 and uses no module.
 
 ## 2. Its parts
 
@@ -34,6 +35,7 @@ One crate, `skills`, and the texts beside it in the repository:
 
 | Part | Holds | Drawn from |
 |---|---|---|
+| `texts/skills/bring-in-a-sysml-model/SKILL.md` | flo2-core's own skill: a SysML version 2 model brought into a design, and an account of every element (S9) | written for flo2-core; nothing of reflow2's stands behind it |
 | `texts/skills/<name>/SKILL.md` (20) | adopt, brainstorm, capture-intent, capture-session, detect-and-ask, genesis, hub, jot, link-artifacts, optimize, plan-increments, revise-design, root-cause, where-am-i; from 2026-12-18, where-does-it-go and build-gate; and, from 2026-12-25, design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole | reflow2 0.105.0's kit, edited (choice S1); where-does-it-go from reflow2's onboarding and build-gate from its ci-gate, each a proposal the owner read and agreed on 2026-12-18 (S5, S6); the last four each a proposal that waits for the owner (S8) |
 | build-gate's script, beside its text | the small script build-gate sets up: it starts flo2-core on a new store, imports the committed export and calls flo2-core's tools (S6) | written for flo2-core in step 9 of build 6, in place of reflow2's `reflow2_check.py`: `texts/skills/build-gate/build_gate.py`, Python's standard library only, as built below |
 | `texts/AGENTS.md` | the opening instructions, about 36 KB, in sections | reflow2's `getting-started/AGENTS.md`, edited (S1) |
@@ -96,7 +98,7 @@ One crate, `skills`, and the texts beside it in the repository:
 - **The opening instructions:** the whole text and a list of its sections with their sizes, or one section, as
   reflow2's `get_instructions` does. `tools` also hands them to `callpath` for a new connection (decided
   2026-12-04).
-- **The names:** the twenty, in a fixed order, each from the step that builds its text.
+- **The names:** the twenty, then flo2-core's own (`OWN`), in a fixed order, each from the step that builds its text.
 
 ## 4. Choices
 
@@ -123,6 +125,12 @@ Decided on 2026-12-25, on the owner's word ("Yes, make the two corrections and m
 |---|---|---|
 | S8 | Whether the four skills on arguments and proofs are served, and in what words | **All four are served**: design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole, each reflow2 0.105.0's text with the changes of [the skill text changes](../skill-text-changes.md), section 11. The corrections are two: a principle that is silent on a case has its record, and a claim 64 or more steps above the start of its line reads unproven. A text left out later goes with its folder, its name in `skills::NAMES`, and each pointer to it in the other three, which section 11 lists |
 
+Decided by the owner on 2027-01-02, who read the text ("yes on the new skill"):
+
+| # | Choice | Decided |
+|---|---|---|
+| S9 | How a SysML version 2 model comes into a design | **By a skill the agent follows, and no reader of SysML in the program.** The export's table ([interface 20](../interfaces/20-a-design-in-sysml.md), section 3) is turned round in the text, and `import_graph` with `check_only`, `add_only` and `proposals_only` does the writing, so nothing lands as settled and no tool is added. An agent reads a model for what it means (which of several wholes is the design, what a definition is folded into), which a translator would have to be told. What a translator would give for nothing, that no element is passed over, the skill asks for as an account held against a counted list. A reader in the program is built when a real model shows that this does not do |
+
 ## 5. Failures
 
 | Failure | When | What it carries |
@@ -141,6 +149,8 @@ tells a project to run.
 
 ## 7. What comes from reflow2 0.105.0
 
+bring-in-a-sysml-model does not (S9).
+
 | From | What happens to it |
 |---|---|
 | `build.rs`, `skills.rs`, `skill_variants.rs` | kept, with the check of S2 |
@@ -154,7 +164,7 @@ tells a project to run.
 
 ## 8. Tests
 
-- each of the twenty is served under its name, its slash commands and its other name (`onboarding` for
+- each is served under its name, its slash commands and its other name (`onboarding` for
   where-does-it-go, `ci-gate` for build-gate), hosted and local, with the right line of each marked pair;
 - the build fails on a text naming a tool that is not served, and passes on the name of a `draw_edges` item (S2);
 - `get_instructions` returns the whole text and each section, and its list of sections;
@@ -188,8 +198,8 @@ answered on 2026-12-18 on two designs, one with no lessons and one with people a
 - `get_instructions` answers each captured call as reflow2 did: the whole text, each section, the pointer, a section
   that is not there, and the whole text held to five sizes, reading nothing of the design, with the differences of
   interface 10, section 8;
-- `record_finding` takes each of the twenty as a step, and refuses `onboarding` and a step that is no skill or tool
-  in reflow2's words, writing nothing (S4); a lesson filed under all twenty is given at each skill served;
+- `record_finding` takes each skill as a step, and refuses `onboarding` and a step that is no skill or tool
+  in reflow2's words, writing nothing (S4); a lesson filed under every skill is given at each skill served;
 - the fixed part of the text a new connection is given is reflow2's less what is not carried, and lists the skills
   served (`crates/tools/src/opening.rs`, and `crates/callpath/src/opening.rs` for the lines put in front of it).
 

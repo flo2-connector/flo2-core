@@ -1,6 +1,7 @@
 //! Each text `skills` holds is reflow2 0.105.0's text with the changes `docs/skill-text-changes.md` sets out, and
 //! nothing more (interface 16, section 8; detailed design 10, section 8), so the document and the texts cannot
-//! drift apart.
+//! drift apart. The skills written for flo2-core (`skills::OWN`) have no text of reflow2's behind them: they are held to
+//! that, and the document changes none of them.
 //!
 //! reflow2's texts are held beside this file, in `reflow2-0.105.0/`, as captured from reflow2's repository with
 //! `git show v0.105.0:getting-started/AGENTS.md`, `getting-started/POINTER.md` and
@@ -251,6 +252,7 @@ fn each_text_is_reflow2s_with_the_documented_changes() {
     let made = made();
     let mut held: Vec<String> = skills::NAMES
         .iter()
+        .filter(|n| !skills::OWN.contains(n))
         .map(|n| format!("skills/{n}/SKILL.md"))
         .chain(["AGENTS.md".to_string(), "POINTER.md".to_string()])
         .collect();
@@ -259,7 +261,7 @@ fn each_text_is_reflow2s_with_the_documented_changes() {
     changed.sort();
     assert_eq!(
         changed, held,
-        "the document changes exactly the texts skills holds"
+        "the document changes exactly the texts skills holds from reflow2"
     );
     for (target, text) in &made {
         let file = crate_dir().join("texts").join(target);
@@ -269,6 +271,18 @@ fn each_text_is_reflow2s_with_the_documented_changes() {
              differs: {:?}",
             file.display(),
             read(&file).lines().zip(text.lines()).find(|(a, b)| a != b)
+        );
+    }
+}
+
+#[test]
+fn a_skill_of_flo2_cores_own_has_no_text_of_reflow2s() {
+    for name in skills::OWN {
+        assert!(skills::find(name).is_some(), "{name} is held");
+        let theirs = crate_dir().join(format!("tests/reflow2-0.105.0/skills/{name}"));
+        assert!(
+            !theirs.exists(),
+            "{name} is called flo2-core's own, and reflow2 has a text of that name"
         );
     }
 }

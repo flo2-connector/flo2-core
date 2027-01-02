@@ -19,7 +19,7 @@
 //! Here each export is imported and each call made. Every reply must be reflow2's but for what flo2-core says
 //! otherwise, each a named difference (interface 10, section 8; interface 16, section 5):
 //!
-//! - the skills served are the twenty kept, build-gate among them since step 9: a refusal lists them, and a skill
+//! - the skills served are the twenty kept and flo2-core's own, build-gate since step 9: a refusal lists them, and a skill
 //!   reflow2 serves that flo2-core does not keep is refused;
 //! - onboarding is served as where-does-it-go, and answered as `onboarding` too, and ci-gate as build-gate, answered
 //!   as `ci-gate` too; a lesson filed under `onboarding` is given at where-does-it-go;
@@ -31,7 +31,7 @@
 //! - `describe_schema` gives a tool's lessons as records in both forms, says they are given there and not in the
 //!   tool list, and names `create_node` where reflow2 names `add_design_rule`;
 //! - the opening text has no line on a reminder at the end of a session, its skills' heading names no tool that is
-//!   not kept, and its skills are the ones served, in flo2-core's order.
+//!   not kept, and its skills are the ones served, in flo2-core's order, its own last.
 
 use std::collections::BTreeMap;
 
@@ -117,7 +117,7 @@ fn ask(open: &Assembled, tool: &str, args: &Value, files: Files) -> Asked {
     }
 }
 
-/// The skills served, by name, in flo2-core's order: the twenty kept.
+/// The skills served, by name, in flo2-core's order: the twenty kept, then its own.
 fn served_skills() -> Vec<&'static str> {
     skills::NAMES.to_vec()
 }
@@ -619,8 +619,11 @@ fn the_opening_text_is_reflow2s_less_what_is_not_carried() {
     let listed: Vec<String> = served_skills()
         .into_iter()
         .map(|n| {
-            assert_eq!(theirs[n], skills::find(n).unwrap().use_when, "{n}");
-            format!("\n- {n}: {}", theirs[n])
+            let ours = skills::find(n).unwrap().use_when;
+            // flo2-core's own skills are not in reflow2's list; each other line is reflow2's.
+            let own = skills::OWN.contains(&n);
+            assert_eq!(theirs.get(n).copied(), (!own).then_some(ours), "{n}");
+            format!("\n- {n}: {ours}")
         })
         .collect();
     let expected = format!("{head}\n\nSKILLS ARE SERVED{heading}{}", listed.concat());
@@ -633,7 +636,7 @@ fn the_opening_text_is_reflow2s_less_what_is_not_carried() {
     }
 }
 
-/// Detailed design 10, choice S4: a finding's `steps` are checked against the kept skills, the twenty whether served
+/// Detailed design 10, choice S4: a finding's `steps` are checked against the skills, each whether served
 /// yet or not, and the kept tools; a step that is neither is refused in reflow2's words and nothing is written.
 /// reflow2's name `onboarding` is not one of them: a lesson for where-does-it-go is filed under that name.
 #[test]
@@ -668,7 +671,7 @@ fn a_findings_steps_name_the_kept_skills() {
         );
         assert!(!called.committed, "nothing is written");
     }
-    // The lesson filed under all twenty is given at each skill served, build-gate's included.
+    // The lesson filed under every skill is given at each skill served, build-gate's included.
     for name in served_skills() {
         let reply = ask(
             &open,

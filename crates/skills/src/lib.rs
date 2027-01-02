@@ -1,9 +1,9 @@
-//! `skills`: The twenty kept skill texts and the opening instructions, as data.
+//! `skills`: The skill texts and the opening instructions, as data: the twenty kept from reflow2 and flo2-core's own.
 //!
 //! See `docs/modules.md` and `docs/detailed-design/10-skills.md` for what this module does and may use: it uses no
 //! other module. The texts are files beside the code (`texts/skills/<name>/SKILL.md`, `texts/AGENTS.md`,
-//! `texts/POINTER.md`), each reflow2 0.105.0's text with the changes `docs/skill-text-changes.md` sets out, and a
-//! test holds them to that document (`tests/the_documented_changes.rs`). `build.rs` embeds them when the program
+//! `texts/POINTER.md`), each reflow2 0.105.0's text with the changes `docs/skill-text-changes.md` sets out, apart from
+//! those of `OWN`, and a test holds them to that document (`tests/the_documented_changes.rs`). `build.rs` embeds them when the program
 //! is built and refuses to build when one names a tool that is not listed (choice S2).
 //!
 //! Drawn from reflow2 0.105.0's `skills.rs`: a skill found by its name, its slash command or its other name; the
@@ -16,9 +16,9 @@ mod variants;
 
 use std::borrow::Cow;
 
-/// The twenty kept skills' names, in a fixed order (interface 16: "the names of the skills"): the fourteen of
-/// 2026-12-05, the two the owner kept on 2026-12-18, then the four on arguments and proofs, prepared on 2026-12-25.
-pub const NAMES: [&str; 20] = [
+/// The skills' names, in a fixed order (interface 16: "the names of the skills"): the fourteen of 2026-12-05, the two
+/// the owner kept on 2026-12-18, the four on arguments and proofs, prepared on 2026-12-25, then flo2-core's own.
+pub const NAMES: [&str; 21] = [
     "adopt",
     "brainstorm",
     "capture-intent",
@@ -39,7 +39,11 @@ pub const NAMES: [&str; 20] = [
     "design-a-proof",
     "design-a-phenomenon",
     "work-a-proof-hole",
+    "bring-in-a-sysml-model",
 ];
+
+/// The skills written for flo2-core, which reflow2 never had: no text of reflow2's stands behind them.
+pub const OWN: [&str; 1] = ["bring-in-a-sysml-model"];
 
 /// One skill, embedded from `texts/skills/<name>/SKILL.md` when the program is built.
 #[derive(Debug)]
@@ -224,18 +228,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_twenty_names_are_each_given_once_in_the_documents_order() {
+    fn the_names_are_each_given_once_in_the_documents_order() {
         let mut once = NAMES.to_vec();
         once.sort_unstable();
         once.dedup();
-        assert_eq!(once.len(), 20);
-        // The fourteen of 2026-12-05 in the order of their names, the two of 2026-12-18, then the four of 2026-12-25.
+        assert_eq!(once.len(), 21);
+        // The fourteen of 2026-12-05 in the order of their names, the two of 2026-12-18, the four of 2026-12-25, then
+        // flo2-core's own.
         let mut fourteen = NAMES[..14].to_vec();
         fourteen.sort_unstable();
         assert_eq!(fourteen, NAMES[..14].to_vec());
         assert_eq!(NAMES[14..16], ["where-does-it-go", "build-gate"]);
         assert_eq!(
-            NAMES[16..],
+            NAMES[16..20],
             [
                 "design-an-argument",
                 "design-a-proof",
@@ -243,6 +248,7 @@ mod tests {
                 "work-a-proof-hole"
             ]
         );
+        assert_eq!(NAMES[20..], OWN);
     }
 
     /// Each command finds the skill it is listed with, and one that is no skill is not listed.
@@ -257,7 +263,7 @@ mod tests {
     }
 
     #[test]
-    fn the_embedded_texts_are_the_twenty() {
+    fn the_embedded_texts_are_the_named_ones() {
         let mut embedded: Vec<&str> = SKILLS.iter().map(|s| s.name).collect();
         let mut names = NAMES.to_vec();
         embedded.sort_unstable();

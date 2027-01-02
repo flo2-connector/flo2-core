@@ -15,7 +15,7 @@
 //! Where reflow2's words name a kept tool that is left out until it is served, `PENDING` says where, and fails once
 //! the tool is served, so that reflow2's words are put back.
 //!
-//! A third thing is read since step 2 of build 6: the twenty skill texts, the opening instructions and the pointer
+//! A third thing is read since step 2 of build 6: the skill texts, the opening instructions and the pointer
 //! `skills` holds (interface 16, rule 3). Every backquoted name among the 200 in them is a tool served, a name
 //! `draw_edges` takes as an item, or one listed by name in `IN_THE_TEXTS`: a kept tool still to be served, with the
 //! step that serves it, or an argument's name. Each is listed with how many times each text names it.
@@ -1288,7 +1288,7 @@ fn no_item_description_names_a_tool_draw_edges_cannot_reach() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// Each text `skills` holds, by its name: the twenty skills, the opening instructions and the pointer.
+/// Each text `skills` holds, by its name: the skills, the opening instructions and the pointer.
 fn skill_texts() -> Vec<(String, &'static str)> {
     skills::NAMES
         .iter()
@@ -1385,7 +1385,7 @@ fn the_texts_are_read_for_backquoted_words() {
         ),
         ["get_node", "get_skill", "root", "cause", "text"]
     );
-    assert_eq!(skill_texts().len(), 22);
+    assert_eq!(skill_texts().len(), 23);
 }
 
 /// Every string in `v`, at any depth.
