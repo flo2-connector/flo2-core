@@ -125,9 +125,9 @@ Decided on 2026-12-25, on the owner's word ("Yes, make the two corrections and m
 |---|---|---|
 | S8 | Whether the four skills on arguments and proofs are served, and in what words | **All four are served**: design-an-argument, design-a-proof, design-a-phenomenon and work-a-proof-hole, each reflow2 0.105.0's text with the changes of [the skill text changes](../skill-text-changes.md), section 11. The corrections are two: a principle that is silent on a case has its record, and a claim 64 or more steps above the start of its line reads unproven. A text left out later goes with its folder, its name in `skills::NAMES`, and each pointer to it in the other three, which section 11 lists |
 
-Put to the owner on 2027-01-02, with the text:
+Decided by the owner on 2027-01-02, who read the text ("yes on the new skill"):
 
-| # | Choice | Proposed |
+| # | Choice | Decided |
 |---|---|---|
 | S9 | How a SysML version 2 model comes into a design | **By a skill the agent follows, and no reader of SysML in the program.** The export's table ([interface 20](../interfaces/20-a-design-in-sysml.md), section 3) is turned round in the text, and `import_graph` with `check_only`, `add_only` and `proposals_only` does the writing, so nothing lands as settled and no tool is added. An agent reads a model for what it means (which of several wholes is the design, what a definition is folded into), which a translator would have to be told. What a translator would give for nothing, that no element is passed over, the skill asks for as an account held against a counted list. A reader in the program is built when a real model shows that this does not do |
 

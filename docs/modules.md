@@ -296,8 +296,9 @@ list is in each entry below.
 ### skills
 
 - **Job:** the twenty kept skill texts (the fourteen; where-does-it-go and build-gate, kept and their texts agreed
-  by the owner on 2026-12-18; and the four on arguments and proofs, on 2026-12-25) and the opening instructions, as
-  data, and build-gate's script, `build_gate.py`, kept beside its text and not in the program.
+  by the owner on 2026-12-18; and the four on arguments and proofs, on 2026-12-25) and flo2-core's own,
+  bring-in-a-sysml-model (its text agreed by the owner on 2027-01-02), and the opening instructions, as data, and
+  build-gate's script, `build_gate.py`, kept beside its text and not in the program.
 - **May use:** nothing.
 - **Does the work for:** `get_skill`, `get_instructions`.
 
@@ -516,6 +517,7 @@ Settled by the owner on 2026-12-14:
 | A fifteenth module (2026-12-30) | `planning`: everything about increments. It may use `graph`, `schema`, `views`, `kinds` and `checks`, is used by `tools` alone, and flo2-core can be built without it | the `planning` entry; interface 18 |
 | A sixteenth module (2026-12-31) | `calc`: the calculator, kept with the shared modules. It uses no other module, and `kinds` uses it | the `calc` entry; interface 19 |
 | A seventeenth module (2027-01-01) | `sysml`: a design as SysML version 2 text, with a report of what was left out. It may use `graph`, `schema`, `views` and `kinds`, is used by `tools` alone, and flo2-core can be built without it | the `sysml` entry; interface 20 |
+| A skill of flo2-core's own (2027-01-02) | bring-in-a-sysml-model, beside the twenty kept skill texts: a SysML version 2 model is brought into a design by an agent that follows it. Its text read and agreed by the owner on 2027-01-02 | the `skills` entry; interface 16; [detailed design 10](detailed-design/10-skills.md), S9 |
 
 Not decided here:
 

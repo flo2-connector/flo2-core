@@ -57,7 +57,7 @@ too ([the skill text changes](../skill-text-changes.md), section 11).
 
 bring-in-a-sysml-model is flo2-core's own: a SysML version 2 model is brought into a design by an agent that follows it,
 with an account of every element ([detailed design 10](../detailed-design/10-skills.md), S9). No text of reflow2's
-stands behind it, so the skill text changes say nothing of it.
+stands behind it, so the skill text changes say nothing of it. The owner read and agreed its text on 2027-01-02 (rule 7).
 
 The sixteen are held from step 2 of build 6, each made from reflow2 0.105.0's text by the changes
 [the skill text changes](../skill-text-changes.md) sets out, and a test holds them to that document
