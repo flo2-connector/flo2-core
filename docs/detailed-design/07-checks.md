@@ -1616,7 +1616,8 @@ What is asked of all the reasoning at once, as values that no reply gives yet (t
 - `Reasoning::debt` is what `loop_status` serves as `reasoning`: how many steps nobody has confirmed, premises
   nobody cited, claims shown and not proven, places where the reasoning is not as it says it is, and what has lost
   its reason, each with the first twenty ids. `ReasoningDebt::next` gives the lines said of it. A design with no
-  step that stands has no debt, which is not a debt of nothing.
+  step that stands has no debt, which is not a debt of nothing. The bridges, premises that say a formal statement
+  models a claim of another field, are counted beside what is owed and are none of it (2027-01-02).
 - `conclusion_does_not_follow`, `unconfirmed_reasoning` and `reasoning_not_as_stated` give the findings of those
   names. They are not in `gaps::ALL`: the next step puts them there.
 - `single_points` gives each record that every line of a claim rests on, as the defect `single_point_of_failure`,
@@ -1633,6 +1634,11 @@ read once, with what it concludes and takes up, and what lies far beneath a clai
 up from the unconfirmed steps to all that rests on one, up from what another design withdrew, over the recorded
 equivalences once to number the classes they make. The debt and the finding of what is not as stated are made of one
 reading, kept for the commit.
+
+A claim is shown and not proven by two such passes: up from the unconfirmed steps, and up from the ground through the
+confirmed ones. One concluded by a step that holds outright with nothing unconfirmed beneath it is proven, and one
+with no step confirmed all the way down is shown. A claim that is neither has a confirmed line beside an unconfirmed one, and
+only then is its own record's reading worked out, with its walk.
 
 What is still walked is walked for few: down from each step that discharges an assumption, from both ends of a
 stated independence, and from each step that generalizes. For the single points a claim must be read again with a
@@ -1659,9 +1665,16 @@ what is shown.
 126 debts field for field and their 162 lines, 197 findings and four single points, each whole with its id, which
 253 contradictions are left as defects, by their text, since two claims that object to each other share an id, how
 many requirements are delivered, and which is the first that is not. It names
-the 38 parts, in six designs, that differ: 18 by the rule of delivery, 14 by what is withdrawn or dropped, two by
-both, and four by the bound of 64 levels. That the passes find what each record says of itself when it is read alone
+the 64 parts, in ten designs, that differ: 18 by the rule of delivery, 14 by what is withdrawn or dropped, two by
+both, four by the bound of 64 levels, and 26 by the bridges, which are counted apart. That the passes find what each record says of itself when it is read alone
 is held on the same designs.
+
+`one_answer.rs` holds the debt to the other two reads of the same records, on those designs and on ones made for where
+they parted: its uncited premises and its bridges are those `reasoning_report` lists, and its claims shown and not
+proven are those whose own record, and the report, read `shown`. Two kinds of premise are still told apart there by
+name, as in reflow2: evidence that no source documents is an unverified citation in the debt and uncited in the
+report, and a step that is itself a premise is uncited in the debt and in no list of the report. The designs reflow2 was captured on hold no claim with
+a confirmed proof beside an unconfirmed one, which is why the comparison on them alone did not see the two part.
 
 ### As built, build 5 of 8
 

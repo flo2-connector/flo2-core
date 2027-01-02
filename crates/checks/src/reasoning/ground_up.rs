@@ -99,6 +99,45 @@ impl Steps {
         })
     }
 
+    /// The steps that are confirmed all the way down: a step is when it is confirmed and every premise of it is, and a
+    /// premise is when no step concludes it, or one that is does. One that is `unproven_elsewhere` never is. It is the
+    /// rule of [`Reasoning::steps_on_lines`], for every step in one pass from the ground up, so a circle of steps that
+    /// rests on nothing else is not.
+    pub(super) fn confirmed_down(&self, unproven_elsewhere: impl Fn(&str) -> bool) -> Among {
+        let mut found = vec![false; self.all.len()];
+        // How many premises of each step are not yet known to be confirmed all the way down.
+        let mut waiting: Vec<usize> = vec![0; self.all.len()];
+        for taking_up in self.taking_up.values() {
+            for step in taking_up.iter().collect::<BTreeSet<_>>() {
+                waiting[*step] += 1;
+            }
+        }
+        let with_none = waiting.iter().enumerate().filter(|(_, n)| **n == 0);
+        let mut to_raise: Vec<Place> = with_none.map(|(step, _)| step).collect();
+        let on_the_ground = self.premises().filter(|p| self.concluding(p).is_empty());
+        let mut reached: Vec<&String> = on_the_ground.collect();
+        let mut premises = HashSet::new();
+        loop {
+            while let Some(premise) = reached.pop() {
+                if unproven_elsewhere(premise) || !premises.insert(premise.as_str()) {
+                    continue;
+                }
+                for step in self.taking_up(premise).iter().collect::<BTreeSet<_>>() {
+                    waiting[*step] -= 1;
+                    if waiting[*step] == 0 {
+                        to_raise.push(*step);
+                    }
+                }
+            }
+            let Some(step) = to_raise.pop() else {
+                return Among(found);
+            };
+            if self.all[step].confirmed && !std::mem::replace(&mut found[step], true) {
+                reached.extend(&self.all[step].concludes);
+            }
+        }
+    }
+
     /// These steps and every step one of them rests on.
     pub(super) fn and_beneath(&self, from: impl IntoIterator<Item = Place>) -> Among {
         self.pass(from, |step| {

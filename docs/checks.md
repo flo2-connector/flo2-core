@@ -814,7 +814,7 @@ them on two designs of very many). `index.json` names each design with the rules
 hold each value a worked-out field can take, and fails when a value is in none and no reason is given. The
 evaluator's own tests read them (detailed design 7, "How a line of reasoning reads"), and since 2026-12-24
 `crates/tools/tests/reflow2_reasoning.rs` asks the seven of these tools that are served again, each through its own
-handler, and compares 3,162 replies whole. 67 differ, each named there with the owner's word it comes from; the 38
+handler, and compares 3,162 replies whole. 80 differ, each named there with the owner's word it comes from; the 38
 that come from the rule of delivery alone are asked again of the design with every link saying that it covers the
 whole, where they are reflow2's, but for one that counts the links that say a part.
 `captured/reasoning/read_back.json` holds the 545 calls of `reasoning_report` it answered on 61 of those designs on

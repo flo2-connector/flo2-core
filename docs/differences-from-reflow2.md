@@ -190,7 +190,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | `reasoning_report` reads a whole argument back as reflow2's does, and does not take `map`, which gives a proof search as one page. | The owner's word of 2026-12-24: the map of a proof search is not carried. | "`reasoning_report` takes `map`" |
 | `record_finding` refuses a round of a proof search. | A round recorded without its reading would be wrong if the map were added later. | "`record_finding` takes a round" |
 
-### Four rules of the owner's for a line of reasoning
+### Five rules of the owner's for a line of reasoning
 
 | Here | Why | Row of section 8 |
 |---|---|---|
@@ -198,6 +198,7 @@ The words in quotation marks are how the row of interface 10, section 8, opens, 
 | What an accepted decision has withdrawn counts nowhere in a line of reasoning: a withdrawn step concludes nothing, and a withdrawn objection, reply or ruling is not listed. A premise that was withdrawn still fails the step that rests on it, as in reflow2. | The owner's word of 2026-12-23. In reflow2 the step reads as one that fails, and the objection as answered. | "A step an accepted decision" |
 | A claim more than 64 steps above its ground always reads unknown, whatever was asked first. In reflow2 it holds when a claim nearer the ground was read before it, so the same question can have two answers. | The owner's word of 2026-12-24. | "A claim more than 64 steps" |
 | A claim that rests on a lemma with two proofs reads proven when one of its own steps is confirmed and everything that step rests on is proven the same way: a lemma counts by its confirmed proof, and the older proof nobody confirmed is kept and still counted. In reflow2 every step beneath must be confirmed, so the claim reads shown until the older proof is removed. A confirmed proof that holds only under a bridge, a citation nobody checked or an assumption does not make a proof beside an unconfirmed one that holds outright. | The owner's word of 2027-01-01. | "A claim that rests on a lemma with two proofs" |
+| `loop_status` counts what a proof owes as `reasoning_report` and `get_node` read it. A premise that says a formal statement models a claim of another field (a bridge) is counted under a name of its own and not as a premise that cites no source, and a claim counts as shown but not proven only when its own record reads shown. In reflow2 a bridge with no source is among the uncited premises there, and is listed apart by `reasoning_report`. | The owner's word of 2027-01-02. | "`loop_status`' `reasoning` counts what a proof owes" |
 
 ### What a write says is what the next read says
 

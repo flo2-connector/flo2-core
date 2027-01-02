@@ -50,6 +50,12 @@ pub(super) fn is_evidence(properties: &Properties) -> bool {
     kind(properties) == Some("evidence")
 }
 
+/// Whether the record says that a formal statement models a claim of another field. It is listed apart from what cites no
+/// source: what rests on it holds as far as it models what it is taken to.
+pub(super) fn is_a_bridge(properties: &Properties) -> bool {
+    kind(properties) == Some("bridge")
+}
+
 /// Whether the record is a contradiction derived inside an argument.
 pub(super) fn is_falsum(properties: &Properties) -> bool {
     kind(properties) == Some("falsum")
