@@ -18,7 +18,7 @@ use std::borrow::Cow;
 
 /// The skills' names, in a fixed order (interface 16: "the names of the skills"): the fourteen of 2026-12-05, the two
 /// the owner kept on 2026-12-18, the four on arguments and proofs, prepared on 2026-12-25, then flo2-core's own.
-pub const NAMES: [&str; 21] = [
+pub const NAMES: [&str; 22] = [
     "adopt",
     "brainstorm",
     "capture-intent",
@@ -40,10 +40,11 @@ pub const NAMES: [&str; 21] = [
     "design-a-phenomenon",
     "work-a-proof-hole",
     "bring-in-a-sysml-model",
+    "show-a-design-to-a-reader",
 ];
 
 /// The skills written for flo2-core, which reflow2 never had: no text of reflow2's stands behind them.
-pub const OWN: [&str; 1] = ["bring-in-a-sysml-model"];
+pub const OWN: [&str; 2] = ["bring-in-a-sysml-model", "show-a-design-to-a-reader"];
 
 /// One skill, embedded from `texts/skills/<name>/SKILL.md` when the program is built.
 #[derive(Debug)]
@@ -87,7 +88,7 @@ impl Skill {
 
 /// The other names a skill answers to, and the commands that are no skill (reflow2's `COMMAND_ALIASES`, for the
 /// skills kept). reflow2 serves onboarding and ci-gate under those names; here they are where-does-it-go and
-/// build-gate, and reflow2's names are their other names (the owner's words of 2026-12-18).
+/// build-gate, and reflow2's names are their other names (the owner's words of 2026-12-18). `reader` is flo2-core's.
 const OTHER_NAMES: &[(&str, Result<&str, &str>)] = &[
     ("req", Ok("capture-intent")),
     ("gaps", Ok("detect-and-ask")),
@@ -108,6 +109,7 @@ const OTHER_NAMES: &[(&str, Result<&str, &str>)] = &[
     ("log-issue", Ok("jot")),
     ("onboarding", Ok("where-does-it-go")),
     ("ci-gate", Ok("build-gate")),
+    ("reader", Ok("show-a-design-to-a-reader")),
 ];
 
 /// The skill a name means: its own name, its slash command or its other name, each with or without a leading
@@ -232,7 +234,7 @@ mod tests {
         let mut once = NAMES.to_vec();
         once.sort_unstable();
         once.dedup();
-        assert_eq!(once.len(), 21);
+        assert_eq!(once.len(), 22);
         // The fourteen of 2026-12-05 in the order of their names, the two of 2026-12-18, the four of 2026-12-25, then
         // flo2-core's own.
         let mut fourteen = NAMES[..14].to_vec();
@@ -255,7 +257,7 @@ mod tests {
     #[test]
     fn the_commands_are_the_other_names_that_mean_a_skill() {
         let listed = commands();
-        assert!(listed.contains(&("req", "capture-intent")) && listed.len() == 7);
+        assert!(listed.contains(&("req", "capture-intent")) && listed.len() == 8);
         for (command, skill) in listed {
             assert_eq!(find(command).map(|s| s.name), Some(skill));
             assert!(!NAMES.contains(&command));
@@ -301,6 +303,7 @@ mod tests {
             ("log-issue", "jot"),
             ("onboarding", "where-does-it-go"),
             ("ci-gate", "build-gate"),
+            ("reader", "show-a-design-to-a-reader"),
         ] {
             assert_eq!(find(other).map(|s| s.name), Some(skill), "{other}");
             assert_eq!(

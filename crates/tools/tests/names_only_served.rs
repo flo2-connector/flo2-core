@@ -1385,7 +1385,7 @@ fn the_texts_are_read_for_backquoted_words() {
         ),
         ["get_node", "get_skill", "root", "cause", "text"]
     );
-    assert_eq!(skill_texts().len(), 23);
+    assert_eq!(skill_texts().len(), 24);
 }
 
 /// Every string in `v`, at any depth.

@@ -12,7 +12,7 @@ Since step 2 of build 6 `skills` holds the sixteen texts, the opening instructio
 check of them; since step 3 `get_skill` and `get_instructions` serve them, which the text a new connection is given
 lists; and since step 9 build-gate is served too, with its script. Since 2026-12-25 it holds twenty: the four on
 arguments and proofs came in with the owner's word that day (rule 7; section 6). bring-in-a-sysml-model, the
-twenty-first, is the first written for flo2-core itself.
+twenty-first, is the first written for flo2-core itself, and show-a-design-to-a-reader, the twenty-second, the next.
 
 It is built on interfaces [7 (a tool)](07-a-tool.md), [9 (a session)](09-a-session.md) and
 [10 (the tools as a client sees them)](10-the-tools-as-a-client-sees-them.md), on the `skills` and `tools`
@@ -45,7 +45,7 @@ flowchart LR
 |---|---|---|
 | One skill's text | its name | the text, or "no such skill"; for a slash command that is no skill, the sentence that names the tool to call |
 | The opening instructions | nothing | the text |
-| The names of the skills | nothing | the twenty-one names, in a fixed order |
+| The names of the skills | nothing | the twenty-two names, in a fixed order |
 
 A skill is asked for by its name, by one of its slash commands, or by its other name: where-does-it-go is also
 answered as `onboarding`, reflow2's name for it, and build-gate as `ci-gate` (the owner's words of 2026-12-18;
@@ -59,11 +59,15 @@ bring-in-a-sysml-model is flo2-core's own: a SysML version 2 model is brought in
 with an account of every element ([detailed design 10](../detailed-design/10-skills.md), S9). No text of reflow2's
 stands behind it, so the skill text changes say nothing of it. The owner read and agreed its text on 2027-01-02 (rule 7).
 
+show-a-design-to-a-reader is flo2-core's own too, also answered as `reader`: when somebody else is to understand a
+design, the agent asks who they are and what they want to know, and shows what answers it
+([detailed design 10](../detailed-design/10-skills.md), S10). The owner read and agreed its text on 2027-01-02 (rule 7).
+
 The sixteen are held from step 2 of build 6, each made from reflow2 0.105.0's text by the changes
 [the skill text changes](../skill-text-changes.md) sets out, and a test holds them to that document
 ([detailed design 10](../detailed-design/10-skills.md), section 2). The other names are reflow2's for the skills
-kept: `req`, `gaps`, `where`, `note` and `log-issue`, with `onboarding` and `ci-gate`; `debt`, `decisions` and
-`next` answer no skill.
+kept: `req`, `gaps`, `where`, `note` and `log-issue`, with `onboarding` and `ci-gate`, and `reader` is
+flo2-core's own; `debt`, `decisions` and `next` answer no skill.
 
 `skills` is handed no view and no batch. The lessons a design holds about a skill are read by the handler in
 `tools`, through `graph`, and put beside the fixed text (the `tools` entry of the module list; interface 10,
@@ -111,7 +115,7 @@ section 3). Decided on 2026-12-04.
 |---|---|---|
 | The skill texts name tools from all 200 | each is edited to name only the 76 | interface 10, section 8 |
 | The texts call the program reflow2 | each says flo2-core where it means the program the reader is talking to (2026-12-23); a section whose heading names the program is still given by reflow2's name for it | interface 10, section 8; [the skill text changes](../skill-text-changes.md), section 7 |
-| More skills are served | twenty-one: fourteen kept on 2026-12-05, where-does-it-go and build-gate on 2026-12-18, the four on arguments and proofs on 2026-12-25, and bring-in-a-sysml-model, which reflow2 never had | the module list; [the reasoning rules](../reasoning-rules.md), section 1; section 6 below |
+| More skills are served | twenty-two: fourteen kept on 2026-12-05, where-does-it-go and build-gate on 2026-12-18, the four on arguments and proofs on 2026-12-25, and bring-in-a-sysml-model and show-a-design-to-a-reader, which reflow2 never had | the module list; [the reasoning rules](../reasoning-rules.md), section 1; section 6 below |
 | onboarding is served as `onboarding`, and answered as `/where-does-it-go` | served as where-does-it-go and answered as `onboarding` too; the five tools its text names that are not kept are replaced by kept ones, and a walk of a new function from its requirement to its check is added | [the skill text changes](../skill-text-changes.md), section 6 |
 | ci-gate sets up `reflow2_check.py`, which starts reflow2 and reads its export, its lineage and its store | build-gate sets up a small script that starts flo2-core and calls its tools on the committed export; three of reflow2's ten reasons to fail rest on what flo2-core does not have and leave | [the skill text changes](../skill-text-changes.md), section 6 |
 | Three kept skills, and the opening instructions, have a step that writes a line of reasoning | the same since 2026-12-25, when `add_inference` was served; until then the step was left out of each. The program's name is flo2-core's, and `satisfies` and `depends_on` are named as items of `draw_edges` | [the skill text changes](../skill-text-changes.md), section 2; [the reasoning rules](../reasoning-rules.md), section 5 |
@@ -233,10 +237,10 @@ decided with `skills` (section 6).
 
 For step 4.
 
-- The skills served are exactly the twenty-one names, each under its other name too where it has one: the fourteen of
+- The skills served are exactly the twenty-two names, each under its other name too where it has one: the fourteen of
   2026-12-05, the two texts of section 6 of [the skill text changes](../skill-text-changes.md), which the owner read
   on 2026-12-18 (rule 7), and the four of its section 11, which he agreed to on 2026-12-25; and each text but
-  flo2-core's own, bring-in-a-sysml-model, equals reflow2 0.105.0's apart from the edits named for it there (compared
+  flo2-core's own, bring-in-a-sysml-model and show-a-design-to-a-reader, equals reflow2 0.105.0's apart from the edits named for it there (compared
   by program,
   `crates/skills/tests/the_documented_changes.rs`, from step 2 of build 6).
 - No skill text, and not the opening instructions, names a tool outside the 76, apart from the 30 names
